@@ -181,7 +181,7 @@ need_driver() {
 golden_run() { "$driver" test tests/cases --jobs "$jobs"; }
 
 # with_shard <command...>: the command with BAYAN_TEST_SHARD set to --shard's value (the golden part only).
-with_shard() { BAYAN_TEST_SHARD="$shard" "$@"; }
+with_shard() { BAYAN_TEST_PROGRESS=1 BAYAN_TEST_SHARD="$shard" "$@"; }
 
 bayan_tests() {
   local rc=0 d

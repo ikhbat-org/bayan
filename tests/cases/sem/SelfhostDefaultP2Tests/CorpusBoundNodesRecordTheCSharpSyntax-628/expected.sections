@@ -2,7 +2,3 @@
 12..50 blockStmt
 18..48 localDecl
 36..40 moveExpr
-41..48 lambdaExpr
-47..48 literalExpr integer
-47..48 literalExpr integer
-47..48 literalExpr integer

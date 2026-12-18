@@ -4,7 +4,7 @@ order: 70
 template: docs
 ---
 <p>The compiler provides these without an import: free functions, the <code>Io</code> namespace, codecs, and members of strings, spans, lists, maps and a few other built-in types. Each entry: signature, behaviour, failure mode, cost. Every example ran with the compiler; the output is real.</p>
-<p>Names designed but not compiled (<code>Fs</code>, <code>Env</code>, <code>Path</code>, <code>Target</code>, the numeric members, most collection queries) are under <a href="#planned">Planned</a>; calling one errors.</p>
+<p>Modules you import (<code>std.json</code>, <code>std.regex</code>, <code>std.encoding</code>, <code>std.fs</code>, <code>std.path</code>, <code>std.time</code>) are documented in their source under <code>lib/std/</code>. Names designed but not compiled (the rest of <code>Fs</code>, <code>Env</code> and <code>Path</code>, the numeric members, the remaining collection queries) are under <a href="#planned">Planned</a>; calling one errors.</p>
 
 <h2 id="notation">How signatures are written</h2>
 <p>Signatures read as declared: return type, name, parameters; a role particle labels the argument (see <a href="parameters.html">Parameters and arguments</a>). <code>fails E</code>: the call can fail with an <code>E</code> error and needs <code>try</code> or <code>catch</code>; <code>T?</code>: the result may be <code>null</code>; <code>= x</code>: an optional parameter.</p>
@@ -63,7 +63,10 @@ T value.trustUnchecked() because "reason"</code></pre>
 <pre><code class="byn">string Io.readText(string path) fails IoError
 List&lt;u8&gt; Io.readFile(string path) fails IoError
 void Io.writeFile(string path, ReadOnlySpan&lt;u8&gt; bytes) fails IoError
-List&lt;string&gt; Io.listDir(string path) fails IoError</code></pre>
+List&lt;string&gt; Io.listDir(string path) fails IoError
+void Io.remove(string path) fails IoError
+void Io.createDirectory(string path) fails IoError
+void Io.removeDirectory(string path) fails IoError</code></pre>
 <p><code>readText</code> reads the whole file as text, failing with <code>.invalidUtf8</code> on bad bytes; <code>readFile</code> reads it as bytes. <code>writeFile</code> replaces the file with the bytes, creating it if needed; for text pass <code>text.bytes</code>. No append call: read, add and write back. <code>listDir</code> returns entry names (not paths), byte-sorted. Both reads return new values from <code>context.allocator</code>.</p>
 <example name="std-io-files"/>
 
@@ -77,6 +80,24 @@ enum EntryKind { file, directory, symlink, other }</code></pre>
     print($"{e.name} {e.kind} {e.size}")
 }</code></pre>
 <p><code>Fs.entries</code> lists a directory in one call, sorted by name like <code>listDir</code>, with what a file browser shows for each entry. <code>size</code> is a file's byte count and 0 for any other kind. A link is <code>.symlink</code> with its own time: it is not followed (call <code>Fs.realPath</code> for the target). <code>hidden</code> means a name starting with <code>.</code> on Linux and macOS, and the hidden attribute on Windows. It fails as <code>listDir</code> does; an entry deleted while the folder is read is left out.</p>
+
+<h3 id="fs-path-env">Paths, file facts and the environment</h3>
+<pre><code class="byn">bool Fs.fileExists(string path) uses fs
+i64 Fs.fileSize(string path) uses fs fails IoError
+Time Fs.modified(string path) uses fs fails IoError
+void Fs.setModified(string path, to: Time time) uses fs fails IoError
+void Fs.rename(string path, to: string target) uses fs fails IoError
+void Fs.copy(string path, to: string target) uses fs fails IoError
+string Fs.realPath(string path) uses fs, alloc fails IoError
+string Path.combine(string path1, string path2)
+string Path.combine(ReadOnlySpan&lt;string&gt; paths)
+string Path.fileName(string path)
+string? Path.directoryName(string path)
+string Path.fullPath(string path)
+string Path.relative(from: string base, to: string path)
+bool Path.isRooted(string path)
+string? Env.get(string name) uses env, alloc</code></pre>
+<p><code>Path</code> works on text only and touches no file. <code>Env.get</code> returns <code>null</code> for an unset variable.</p>
 
 <h3 id="io-file">Open files</h3>
 <pre><code class="byn">File Io.open(string path) uses fs, alloc fails IoError
@@ -113,7 +134,9 @@ IoInput Io.stdin
 Result&lt;string, IoError&gt; stdin.readAll()
 Untrusted&lt;ReadOnlySpan&lt;u8&gt;&gt;? stdin.read(to: Untrusted&lt;Span&lt;u8&gt;&gt; buffer) uses console, suspend fails IoError
 Untrusted&lt;string&gt;? stdin.readLine(max: i64) uses console, suspend fails IoError
-i64 Io.monotonicNanos()</code></pre>
+i64 Io.monotonicNanos()
+Time Time.now() uses clock
+Uptime Uptime.now() uses clock   // import std.time</code></pre>
 <p><code>Io.stdout.write(text)</code> and <code>Io.stderr.write(text)</code> write text as is, no newline. <code>Io.stdin.readAll()</code> reads standard input to the end and returns a result: read <code>value</code> or <code>err</code> after <code>isOk</code>; no <code>fails</code> call, so no <code>try</code>.</p>
 <pre><code class="byn">let input = Io.stdin.readAll()
 if input.isOk {
@@ -122,7 +145,7 @@ if input.isOk {
 <p><code>Io.stdin.read(to:)</code> fills a buffer you own with the bytes available now, without waiting for the end of input, and returns the filled part, or <code>null</code> at the end; an empty buffer stops the program. <code>readLine(max:)</code> returns one line without its line break, and fails <code>IoError.lineTooLong</code> past <code>max</code> bytes. Both results are <code>Untrusted</code>, and both let other fibers run while they wait.</p>
 <pre><code class="byn">let buffer = Untrusted(stackalloc u8[4096])
 let chunk = Io.stdin.read(to: buffer) catch return</code></pre>
-<p><code>Io.monotonicNanos()</code> is a forward-only nanosecond clock. The start point is unspecified, so subtract two readings. See the <a href="cookbook-time.html">time cookbook</a>.</p>
+<p><code>Io.monotonicNanos()</code> is a forward-only nanosecond clock. The start point is unspecified, so subtract two readings. <code>Uptime.now()</code> is the same kind of reading as a typed value: <code>later - start</code> is a <code>Duration</code>. <code>Time.now()</code> reads the wall clock, the type <code>Fs.modified</code> returns. See the <a href="cookbook-time.html">time cookbook</a>.</p>
 
 <h2 id="tasks">Fibers, tasks and channels</h2>
 <pre><code class="byn">void Fiber.sleep(for: Duration d) uses suspend
@@ -315,12 +338,12 @@ void arena.reset()</code></pre>
 <h2 id="planned">Planned</h2>
 <note>Planned: not in the compiler yet. Each is specified and an error today (BYN2001 unknown namespace, BYN2003 unknown member).</note>
 <ul>
-<li><code>Fs</code>, <code>Env</code>, <code>Path</code> and <code>Target</code>: file-system, environment-variable, path and build-target namespaces. The specification gives <code>Path.join(rest parts)</code> for segments. Until then, use <code>Io</code> for files, <code>main</code>'s <code>args</code> for arguments, and plain strings for paths.</li>
+<li>The rest of <code>Fs</code>, <code>Env</code> and <code>Path</code>, and <code>Target</code>: directory walks, temporary files, <code>Path.join(rest parts)</code> (specification section 10). <code>Target.os</code> and <code>Target.arch</code> work only in <code>comptime if</code>.</li>
 <li>Numeric members: <code>abs</code>, <code>sqrt</code>, <code>floor</code>, <code>ceiling</code>, <code>rounded()</code>, <code>truncated()</code>, <code>clamped(from:, through:)</code>, <code>pow</code>, and the free functions <code>min</code> and <code>max</code> (specification section 16.2).</li>
-<li>List and sequence queries: <code>first</code>, <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>any</code>, <code>all</code>, <code>where</code>, <code>select</code>, <code>sorted</code>, <code>reversed</code>, <code>prepend</code>, <code>insert</code>, <code>Set</code>, <code>Deque</code> (section 16).</li>
+<li>List and sequence queries beyond <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code>: <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>all</code>, <code>select</code>, <code>sumBy</code>, <code>sorted</code>, <code>reversed</code>, <code>prepend</code>, <code>insert</code>, <code>Set</code>, <code>Deque</code> (section 16).</li>
 <li>Text beyond the string members above: full Unicode case folding, normalization, grapheme handling (section 16.4).</li>
+<li>The calendar side of <code>std.time</code>: <code>Instant</code>, <code>Date</code>, <code>DateTime</code>, <code>Offset</code>, <code>TimeZone</code>, formatting and parsing (section 16.5).</li>
 <li><code>Event&lt;T&gt;</code> for in-process notification (section 16.1) and <code>std.db</code> (section 16.3).</li>
 </ul>
 <pre><code class="byn">let joined = Path.join(root, "orders", $"{id}.json")
-let home = Env.get("HOME") ?? "/"
-let first = xs.first ?? 0</code></pre>
+let last = xs.last ?? 0</code></pre>

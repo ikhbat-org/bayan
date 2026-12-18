@@ -1,0 +1,2 @@
+section: Fixed
+- The release Fil-C gate (`scripts/hardening/filc.sh`) no longer fails on output Fil-C changes without a memory-safety finding: its programs link a native `abort()` (`scripts/hardening/filc-abort.c`, exit 134 without Fil-C's "abort() called" trailer), it also runs `// mode: debug` cases and finds the fiber stub on a `.test.byn` case's stdout, and fiber-stub (unchecked) cases leave the golden counts; Fil-C safety errors are still findings.

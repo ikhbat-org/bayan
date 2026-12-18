@@ -20,6 +20,7 @@
 #   suite [test.sh args]      bash scripts/test.sh --jobs J <args>; prints test.sh's part rows and failed lines
 #   golden <selector>...      bayan test tests/cases --only <selector> for all selectors in one run with --jobs J; --update sets BAYAN_UPDATE=1 (rewrite expected)
 #   regen [base]              bootstrap/ regenerated as scripts/selfhost/land.sh does, stage 0 from <base> (default dev)
+#   script <path> [args]      bash <path> <args> under the cap, its output streamed line by line (and to tmp/hosts-script.log); no stage 1 built here
 #   prepush                   scripts/ci/pre-push.sh <sha> after fetching origin dev and main (public repo)
 # After golden and regen, the tracked files they changed and the new ones are packed to ~/code/.hosts/<clone>-changes.tar
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
@@ -42,7 +43,7 @@ while [ $# -gt 0 ]; do
 done
 [ $# -ge 1 ] || { echo "in-clone: no step (check, setup, suite, golden, regen, prepush)" >&2; exit 2; }
 step=$1; shift
-case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
+case "$step" in (check|setup|suite|golden|regen|prepush|script) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
 # the clone name becomes ~/code/<clone> and is removed under; one plain path component only
 case "$clone" in (""|.*|*[!A-Za-z0-9._-]*) [ -z "$clone" ] || { echo "in-clone: bad clone name '$clone'" >&2; exit 2; } ;; esac
 export PATH="$HOME/.local/bin:$PATH"
@@ -128,6 +129,9 @@ pack() {
 }
 rc=0
 case "$step" in
+  (script)
+    [ $# -ge 1 ] || { echo "in-clone: script needs a path" >&2; finish 2; }
+    "${cap[@]}" bash "$@" 2>&1 | tee "$log"; rc=${PIPESTATUS[0]} ;;
   (suite)
     "${cap[@]}" bash scripts/test.sh --jobs "$jobs" "$@" > "$log" 2>&1 || rc=$?
     grep -aE '^test: |^(failed|timed out) |^FAIL|✗' "$log" | head -60 ;;
@@ -135,7 +139,7 @@ case "$step" in
     [ $# -ge 1 ] || { echo "in-clone: golden needs at least one selector" >&2; finish 2; }
     : > "$log"
     sel=(); for s in "$@"; do sel+=(--only "$s"); done
-    "${cap[@]}" "$BAYAN_EXE" test tests/cases --jobs "$jobs" "${sel[@]}" >> "$log" 2>&1 || rc=1
+    BAYAN_TEST_PROGRESS=1 "${cap[@]}" "$BAYAN_EXE" test tests/cases --jobs "$jobs" "${sel[@]}" >> "$log" 2>&1 || rc=1
     grep -aE '^(failed|timed out) |passed.*failed|[0-9]+ passed' "$log" | tail -20
     pack || rc=1 ;;
   (regen)

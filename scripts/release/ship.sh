@@ -4,7 +4,7 @@
 #
 # Commands:
 #   merge-dev <branch>                      Clean --no-ff merge of <branch> into dev and push origin/dev
-#   cut <X.Y.Z>                             Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks & commit
+#   cut <X.Y.Z>                             Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap)
 #   dry-run <X.Y.Z> [--dispatch] [--rc N]   Push release/<X.Y.Z> and open/reuse PR into main (optional workflow dispatch)
 #   merge-release <X.Y.Z> [--pr N]          Verify PR checks are green, merge the PR into main (head release/<X.Y.Z>, else chore/release-<X.Y.Z>, or --pr N), fast-forward local main if it is not checked out elsewhere
 #   tag <X.Y.Z>                             Verify green dry-run tree & create/push lightweight tag v<X.Y.Z> on origin/main (works from any checkout;
@@ -62,6 +62,39 @@ die() {
   failed_reported=1
   exit 1
 }
+# split_commits <label> <start message>: commit the whole tree as up to three commits, so scripts/ci/pre-commit.sh and
+# golden-commit-check.sh (pre-push) accept them (spec 019 R14): everything else as <start message>, then the expected files
+# ("test: expected output for <label> (cause: <first commit>)", with FREEZE.tsv), then bootstrap/. `git add -f`: some
+# tracked expected files sit under ignored directories (tests/cases/out/), where a plain `git add` exits 1.
+split_commits() {
+  local label=$1 msg=$2 all_changed exp_files start_files boot_files cause
+  git add -A
+  all_changed="$(git diff --cached --name-only)"
+  exp_files="$(printf '%s\n' "$all_changed" | bash scripts/ci/golden-commit-check.sh --expected-paths)"
+  start_files="$(printf '%s\n' "$all_changed" | grep -vxF -f <(printf '%s\n' "$exp_files") | grep -v '^bootstrap/' || true)"
+  boot_files="$(printf '%s\n' "$all_changed" | grep '^bootstrap/' || true)"
+  git reset -q
+  if [ -n "$start_files" ]; then
+    printf '%s\n' "$start_files" | git add -A -f --pathspec-from-file=-
+  fi
+  GIT_ALLOW_PROTECTED=1 git commit --allow-empty -q -m "$msg"
+  cause="$(git rev-parse --short=12 HEAD)"
+  if [ -n "$exp_files" ]; then
+    printf '%s\n' "$exp_files" | git add -A -f --pathspec-from-file=-
+    if [ -f tests/cases/FREEZE.tsv ]; then
+      # pre-push's freeze-check refuses expected files the manifest does not list
+      bash scripts/ci/freeze-check.sh --write
+      git add -A -- tests/cases/FREEZE.tsv
+    fi
+    GIT_ALLOW_PROTECTED=1 git commit -q -m "test: expected output for $label (cause: $cause)"
+  fi
+  if [ -n "$boot_files" ]; then
+    printf '%s\n' "$boot_files" | git add -A -f --pathspec-from-file=-
+    GIT_ALLOW_PROTECTED=1 git commit -q -m "chore(bootstrap): regenerate for $label"
+  fi
+  [ -z "$(git status --porcelain)" ] || die "tree is dirty after splitting commits: $(git status --porcelain | head -n 5)"
+}
+
 require_clean() {
   [ -z "$(git status --porcelain)" ] || die "working tree is dirty; commit or stash changes first"
 }
@@ -143,10 +176,9 @@ case "$cmd" in
     step="bootstrap-check"
     bash scripts/ci/bootstrap-check.sh
     step="preflight"
-    bash scripts/release/preflight.sh --host wp1
+    bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01,wp1}"
     step="commit"
-    git add -A
-    git commit -m "chore(release): $v"
+    split_commits "$v" "chore(release): $v"
     cut_rollback=0
     echo "ship: release/$v cut and verified at $(git rev-parse --short HEAD)"
     echo "next: bash scripts/release/ship.sh dry-run $v"
@@ -334,31 +366,7 @@ $bad_checks"
     bash scripts/docs/check.sh
     step="split-commits"
     # three commits, so scripts/ci/golden-commit-check.sh (pre-push) accepts them: golden-update commits hold only expected files
-    git add -A
-    all_changed="$(git diff --cached --name-only)"
-    exp_files="$(printf '%s\n' "$all_changed" | bash scripts/ci/golden-commit-check.sh --expected-paths)"
-    start_files="$(printf '%s\n' "$all_changed" | grep -vxF -f <(printf '%s\n' "$exp_files") | grep -v '^bootstrap/' || true)"
-    boot_files="$(printf '%s\n' "$all_changed" | grep '^bootstrap/' || true)"
-    git reset -q
-    if [ -n "$start_files" ]; then
-      printf '%s\n' "$start_files" | git add -A --pathspec-from-file=-
-    fi
-    GIT_ALLOW_PROTECTED=1 git commit --allow-empty -q -m "chore: start $v-dev"
-    cause="$(git rev-parse --short=12 HEAD)"
-    if [ -n "$exp_files" ]; then
-      printf '%s\n' "$exp_files" | git add -A --pathspec-from-file=-
-      if [ -f tests/cases/FREEZE.tsv ]; then
-        # pre-push's freeze-check refuses expected files the manifest does not list
-        bash scripts/ci/freeze-check.sh --write
-        git add -A -- tests/cases/FREEZE.tsv
-      fi
-      GIT_ALLOW_PROTECTED=1 git commit -q -m "test: expected output for $v-dev (cause: $cause)"
-    fi
-    if [ -n "$boot_files" ]; then
-      printf '%s\n' "$boot_files" | git add -A --pathspec-from-file=-
-      GIT_ALLOW_PROTECTED=1 git commit -q -m "chore(bootstrap): regenerate for $v-dev"
-    fi
-    [ -z "$(git status --porcelain)" ] || die "tree is dirty after splitting commits: $(git status --porcelain | head -n 5)"
+    split_commits "$v-dev" "chore: start $v-dev"
     step="regen-bootstrap"
     regen_host="${PRE_PUSH_HOST:-}"
     if [ -z "$regen_host" ]; then

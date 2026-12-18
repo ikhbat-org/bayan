@@ -1,0 +1,1 @@
+- 2026-12-18: Windows CI failure of `run/ffi-callback-workers` (0.5.7) traced on wp1 to the runtime's `worker threads beyond worker 0 are not supported on Windows yet (spec 027 phase 2)` panic (exit 127), not to the callback registry; the case gets `// os: unix` like the other `scope(workers: .compute)` cases, and its emit/run-c digest moves with the shifted `#line`s.

@@ -230,7 +230,14 @@ public bool isPointerTemp(Ctx c, for LocalId l) => c.locals[l].kind == .temp && 
 
 /// CEmitter.cs:1261 `HasSlot` (Q845): whether local `l` has a moved slot (ownership checks on, an owned local of a unique type).
 public bool hasSlot(ref CCtx cc, for ref CFunc f, from ref Ctx c, at semantics.LocalId l) uses alloc {
-    return cc.ownershipChecks && isOwner(c, for: l) && semantics.isUnique(ref c, for: c.locals[l].type)
+    return false if !cc.ownershipChecks || !isOwner(c, for: l) || !semantics.isUnique(ref c, for: c.locals[l].type)
+    // A lambda's capture lives in its environment tuple, which has no slot beside it (its C name is no identifier to prefix).
+    if f.fn != -1 {
+        for k in c.functions[f.fn].captures {
+            return false if k == l
+        }
+    }
+    return true
 }
 
 /// CEmitter.cs:1263 `Slot` (Q845): the C name of local `l`'s moved slot.
@@ -1035,7 +1042,7 @@ string debug(ref CCtx cc, from ref Ctx c, for Type type, at string v, to string 
     // Closures task 8: a closure shows its type and the lambda's place, never its captures (design 2026-12-10).
     if semantics.isDynFunction(ref c, for: type) {
         let shown = semantics.typeDisplay(ref c, by: type)
-        return $"byn_w_str({w}, {stringLiteral(shown)}); if ({v}.vt->site) {{ byn_w_str({w}, {stringLiteral(" at ")}); byn_w_str({w}, (byn_str){{(const uint8_t*){v}.vt->site, (int64_t)strlen({v}.vt->site)}}); }}"
+        return $"byn_w_str({w}, {stringLiteral(shown)}); if ({v}.vt->site.len != 0) {{ byn_w_str({w}, {stringLiteral(" at ")}); byn_w_str({w}, {v}.vt->site); }}"
     }
     // `Uptime` has no display; its debug view is `Uptime(<n> ns)` (spec 028 D-U9).
     if type == semantics.builtinType(.uptime) {
