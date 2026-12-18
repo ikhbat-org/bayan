@@ -46,10 +46,17 @@ the `sh` pool for the interrupt group.
 Measured on wp1 (6 CPUs, shared host, `--mem 6G`), stage 1 of this commit, `bayan test tests/cases --only run/` with a cold
 program cache, `time-jobs.sh` (prebuild/run split from the `BAYAN_TEST_PROGRESS` lines):
 
-(pending: the wp1 run was in progress when this was written; host load 11.6 on 6 CPUs, so absolute times are noisy)
+| `--jobs` | wall | prebuild | case phase | CPU (user + sys) | busy cores | peak RSS (GNU time `%M`) |
+|---|---|---|---|---|---|---|
+| 3 | 90.9 s | ~5 s | ~86 s | 145.5 + 68.5 s | 2.35 of 3 (78%) | 197 MB |
+| 6 | 55.8 s | ~6 s | ~50 s | 177.7 + 74.8 s | 4.5 of 6 (75%) | 197 MB |
 
-Reading: wall time is dominated by the prebuild (`cc` of every shared program) and by the children themselves; the parent only
-waits. A run/ case is a child process whatever schedules it, so a fiber in the parent replaces a `sh` `&` with an
+wp1 has 16 CPUs and was shared (load 11.6 at the start), so absolute times are noisy; 836 cases, 831 passed, 5 pending. The
+prebuild was ~5 s in both runs: the programs came from the build cache, which `rm -rf tmp/cache` did not clear, so this measures
+the case phase. Doubling the workers gave 1.63x; the pool keeps 75–78% of its workers busy.
+
+Reading: wall time is the children's work (the driver building and running each case's program); the parent only waits. The
+idle 22–25% (worker tail, 100-case restarts, file I/O) is the most any scheduler can recover: at best ~1.3x, not 3–6x. A run/ case is a child process whatever schedules it, so a fiber in the parent replaces a `sh` `&` with an
 `Io.start` and saves nothing per case: process start, `cc`, and the program run are the same. The only scheduling loss today
 is the **tail of the static mod-N slices** (the last worker still running while the others idle) and the 100-case restarts
 (one driver start, ~tens of ms, per 100 cases).
@@ -91,7 +98,7 @@ readers as `t13CaptureStderr` does, `child.wait()`, and writing its result into 
 No, not on POSIX. The parent is not the bottleneck: both pools already run `--jobs` N children (default 4 for golden,
 CPU count up to 8 for blocks), and each case is a child process whatever schedules it. The plan row compared against a serial
 loop that only exists on Windows and under `--jobs 1`. Expected POSIX gain from a fiber rewrite: the golden tail (a few
-percent; bounded by one worker's last slice), nothing for test blocks. Expected Windows gain: close to min(N, cores) x for
+percent, at most the 22–25% idle measured above), nothing for test blocks. Expected Windows gain: close to min(N, cores) x for
 both, since Windows runs serially today.
 
 ## Recommendation
