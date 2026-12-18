@@ -8,3 +8,4 @@ BYN2781 24:13 `ys` is used after it was moved
 BYN2781 39:13 `zs` is used after it was moved
   label a `defer failing` on line 38 uses it at scope exit
   help move `zs` before the `defer failing`, or move a `.copy(to: alloc)` of it instead
+returns build

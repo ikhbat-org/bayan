@@ -1,3 +1,4 @@
 == diags.diag/for-dyn-ref-coalesce
 BYN2106 15:25 cannot modify this value
   label it is borrowed element by element as `dyn ref IC`
+returns none

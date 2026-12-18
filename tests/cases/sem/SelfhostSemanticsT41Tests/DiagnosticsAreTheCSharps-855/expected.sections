@@ -6,3 +6,5 @@ BYN3004 8:5 `buf` is modified while `t` still borrows it
   label `t` is used again on line 9
   help finish using `t` first, or copy what it needs before changing `buf`
 returns get 0
+returns main$lambda1
+returns main$lambda2

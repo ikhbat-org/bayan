@@ -1,4 +1,8 @@
 == diags.run/map-copy-allowed
+returns Counted
+returns bump
+returns formatInto
+returns found
 returns fresh 1
 returns passThrough 0
 store bump 1 0 666..669

@@ -1,1 +1,4 @@
 == diags.run/suq-quote
+returns code
+returns describe
+returns formatInto

@@ -1,2 +1,4 @@
 == diags.run/dyn-ref-places
+returns advance
+returns pick
 store pick 0 -2 567..574

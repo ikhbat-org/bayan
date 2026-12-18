@@ -1,1 +1,3 @@
 == diags.diag/number-agreement-clean
+returns add
+returns addAll

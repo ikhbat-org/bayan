@@ -1,4 +1,15 @@
 == diags.run/suq-order
+returns addLine
+returns cancel
+returns code
+returns errorName
+returns formatInto
+returns markPaid
+returns markShipped
+returns place
+returns removeLine
+returns statusLabel
+returns tea
 returns tracking -1
 store addLine 0 -1 3919..3923
 store cancel 0 -1 5152..5170
