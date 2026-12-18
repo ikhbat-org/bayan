@@ -643,3 +643,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1397
 
 1397. **Which pointees `p.value` reaches (2026-12-17, owner decision 2b (a) of 2026-12-13).** The decision names `T*` to a `@cLayout` struct or a C scalar. A pointer to a Bayān number (`u8* buf`, `i32*`, also allowed as an extern pointee) and to `bool` is not named, and neither is address-of: the owner picked (a) alone, rejecting (c) `C.addressOf(ref x)` for now. *Answered (owner 2026-12-18, Neon agreed):* `.value` is allowed for `@cLayout` structs, the C types `c_char` … `c_double` (not `c_void`), and the Bayān numbers with an exact C equivalent (`u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`, `f32`, `f64`). `bool*` stays BYN2003 (a non-0/1 byte read as `bool` is undefined); no address-of; `readonly T*` stays read-only.
+
+### Q1398
+
+1398. **What `Time` names (2026-12-18, docs audit).** The built-in `Time` is a wall-clock reading (`Time.now()`, `.nanos` since the Unix epoch), while spec §16.5 defines `Time` as a time of day beside `Date` and `DateTime`. Options: (a) rename the built-in to `Instant` (§16.5's name for a point in time) with `Time` kept as a deprecated alias until 0.6, and give §16.5's `Time` the name; (b) keep the built-in and rename §16.5's time of day to `TimeOfDay`. Conservative meanwhile: nothing changes; the docs say what the built-in is. Neon's read pending; lean (a), since `Instant` is already the spec's word.
