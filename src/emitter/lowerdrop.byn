@@ -7,13 +7,17 @@
 // arena the release does nothing (`byn_release`). An owner change clears the old owner, so its release finds empty
 // storage: `move x`, `return x` and a bare local in an error payload read `x` and then clear it. Assigning a new value
 // to such a place (a local, field, tuple item, list, span or array element, or map entry) frees the old value first. A
-// call result never bound is held in a temporary released at the end of its statement. A local of a `scope` body's own
+// call result never bound is held in a temporary released at the end of its statement; since release 0.5.8 by default
+// (`ldMarkCallOperands`), unless the region summaries say the call that reads it may keep it, also in a loop condition
+// or switch subject (released once it has its value, or after the switch), and so are `try`/`catch` values and the text
+// an interpolation builds (`tests/cases/run/leak-shape-*`, gate `scripts/hardening/sanitize.sh --leak-shapes`; the known
+// gaps are in docs/memory-leaks.md). A local of a `scope` body's own
 // block is released after the scope joins its children. What is not released (the old leak stays, nothing is freed
 // twice): `StrBuf` (a `finish()` string may outlive the buffer, revision 0018, Q1380), `Owned<T>` boxes other than
 // `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), `Result` and error values
 // holding one, parts a `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6
-// releases the rest otherwise), temporaries outside the statements that hold them (loop
-// conditions, iterables, switch subjects), locals of blocks nested inside a `scope` body, and entries of a map in a
+// releases the rest otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
+// (Q1399), the text a call returns (Q1400, spec 033), locals of blocks nested inside a `scope` body, and entries of a map in a
 // lock's content assigned over. A generator cannot hold such a local (R7, BYN2844). A value holding a `File` is the
 // exception in a `scope` body: no task can borrow a local of a nested block (BYN3002) or one assigned over (BYN3004),
 // so its file closes there as anywhere else, and a `File` operand no place holds closes at the end of its statement in
@@ -332,6 +336,16 @@ bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) {
 /// result outlives the loop, after which (or at an exit from it) the statement releases it.
 void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let type = semantics.exprType(in c, for: e)
+    // Release 0.5.8: the bytes of a string or the span of a list (`$"{x}".bytes`, `make().asSpan()`) borrow their
+    // receiver only while the loop runs, when the loop variable copies plain items.
+    if semantics.kindOf(type) == .span && !ltree.isLowered(e) && semantics.boundKind(e) == .builtinCall {
+        let i = i64(e & 0xFFFFFFFF)
+        if c.bBuiltinCalls[i].member is .stringBytes or .listAsSpan
+                && plainValue(ref c, for: c.spanTypes[i64(type & 0xFFFFFFFF)].element, at: 0) {
+            ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].receiver)
+        }
+        return
+    }
     return if semantics.kindOf(type) != .list || ldOwnsHeap(c, for: c.listTypes[i64(type & 0xFFFFFFFF)])
     ldMarkTemporary(ref c, through: ref l, for: e)
 }
@@ -392,8 +406,25 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     l.tempCalls[core] = true if ldOwnsHeap(c, for: c.bBuiltinCalls[i].type)
                     return
                 }
-                return if c.bBuiltinCalls[i].member != .mapIndex
+                // Release 0.5.8: an `Owned` value read for a member (`box().count()`) borrows the box.
+                return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue)
                 core = c.bBuiltinCalls[i].receiver
+            case .interpolated:
+                // Release 0.5.8: the text an interpolation built, which no place holds (`ldHoldTemporary`).
+                l.tempCalls[core] = true
+                return
+            case .tryExpr:
+                // Release 0.5.8: `try f()` of a Bayān function: its value is new, as a call result is
+                // (`ldHoldTemporary` holds the temporary `lowerTry` put it in).
+                l.tempCalls[core] = true if ldFreshCall(c, for: c.bTries[i].operand)
+                    && ldOwnsHeap(c, for: c.bTries[i].type)
+                return
+            case .catchExpr:
+                // Release 0.5.8: `f() catch v` of a Bayān function: the temporary `lowerCatch` puts the value in owns
+                // it either way, as a handler's value that owns storage is new or moved in (a copy is BYN2780).
+                l.tempCalls[core] = true if ldFreshCall(c, for: c.bCatches[i].operand)
+                    && ldOwnsHeap(c, for: c.bCatches[i].type)
+                return
             case .collection:
                 // Release 0.5.6: a list or map literal of items that own no storage is a new buffer nothing else
                 // holds (an item that owns storage may share it with the place it was read from: not marked).
@@ -409,6 +440,7 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 }
                 return
             case .call:
+                l.readCalls[core] = true
                 let fn = c.bCalls[i].function
                 return if c.functions[fn].builtin != .none
                     || c.functions[fn].kind == .invoke
@@ -419,6 +451,13 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             default: return
         }
     }
+}
+
+/// Release 0.5.8: whether `e` is a call of a Bayān function (not a builtin or a function value), whose result is new.
+bool ldFreshCall(Ctx c, for BExpr e) {
+    return false if ltree.isLowered(e) || semantics.boundKind(e) != .call
+    let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
+    return c.functions[fn].builtin == .none && c.functions[fn].kind != .invoke
 }
 
 /// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,
@@ -463,25 +502,107 @@ bool ldSelfContained(ref Ctx c, for Type type, at i64 depth) {
     }
 }
 
-/// Marks the operands of call `e` that it only borrows, when its result keeps nothing of them: arguments to plain or
-/// `in` parameters and a receiver it does not take with `move this`, for a Bayān function. The result keeps nothing
-/// when it is a plain value or nothing (`ldDetached`), or holds only storage of its own (`ldSelfContained`, release
-/// 0.5.7: `keep.append(again(make(32)))` releases `make(32)`'s list after the statement).
+/// Marks the operands of call `e` that it only borrows: arguments to plain or `in` parameters and a receiver it does
+/// not take with `move this`. Default-drop (release 0.5.8), with these exceptions: an operand the call may keep, by the
+/// region summaries the borrow check trusts (`semantics.callMayKeep`: its result may borrow it, or it may store it, a
+/// borrow of it or a part of it into another operand), is not released. A `List`, `Map` or `Owned` operand is unique, so
+/// a callee cannot store it (BYN2780): when the result keeps nothing by its type (`ldDetached`, or `ldSelfContained`,
+/// release 0.5.7) only a stored borrow of it keeps it, which also covers a function value, interface method or `extern`
+/// function, whose result the summaries say borrows everything. An interpolation's text is a copyable `string`, so it
+/// needs the summaries to say the call keeps nothing of it. A builtin function's arguments: `ldMarkBuiltinArguments`.
+/// A function value (`.invoke`) is its own receiver, never released here.
 void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     return if !l.tempsOn
     let i = i64(e & 0xFFFFFFFF)
     let fn = c.bCalls[i].function
-    return if c.functions[fn].builtin != .none || c.functions[fn].kind == .invoke
-    return if !ldDetached(ref c, for: c.bCalls[i].type) && !ldSelfContained(ref c, for: c.bCalls[i].type, at: 0)
-    if c.bCalls[i].receiver != -1 && c.functions[fn].moveThis is null {
-        ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver)
+    if c.functions[fn].builtin != .none {
+        ldMarkBuiltinArguments(ref c, through: ref l, for: e)
+        return
+    }
+    // Release 0.5.8: a result only read within the statement (`same(t()).length`) keeps a borrow no longer than the
+    // statement holds its temporaries.
+    let keepsNothing = ldDetached(ref c, for: c.bCalls[i].type) || ldSelfContained(ref c, for: c.bCalls[i].type, at: 0)
+        || l.readCalls.contains(e)
+    if c.bCalls[i].receiver != -1 && c.functions[fn].moveThis is null && c.functions[fn].kind != .invoke {
+        ldMarkOperand(ref c, through: ref l, for: e, at: -1, as: c.bCalls[i].receiver, by: keepsNothing)
     }
     let parameters = c.functions[fn].parameters.length
     for k in 0..c.bCalls[i].arguments.length {
         continue if k >= parameters
         let modifier = c.locals[c.functions[fn].parameters[k]].modifier
         continue if !(modifier is .none or .inKeyword)
+        ldMarkOperand(ref c, through: ref l, for: e, at: k, as: c.bCalls[i].arguments[k], by: keepsNothing)
+    }
+}
+
+/// Marks `operand`, operand `k` of call `e` (`-1` the receiver), when the call keeps nothing of it (`ldMarkCallOperands`).
+/// A function value or interface method whose result keeps nothing by its type can only keep an operand through a
+/// store, which its `ref`/`out` parameters and a `ref this` receiver show (`callMayStore`); a `dyn F` closure may also
+/// keep one in its own state, and an `extern` function anywhere, so for those only the summaries' answer counts (and
+/// `callMayKeep` is always true for them).
+void ldMarkOperand(ref Ctx c, through ref LCtx l, for BExpr e, at i64 k, as BExpr operand, by bool keepsNothing)
+        uses alloc {
+    let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
+    let receiver = c.bCalls[i64(e & 0xFFFFFFFF)].receiver
+    let closure = c.functions[fn].kind == .invoke && receiver != -1
+        && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: receiver))
+    let foreign = (c.functions[fn].modifiers & 128) != 0
+    let reads = keepsNothing && !closure && !foreign && !semantics.callMayStore(ref c, for: e, at: k)
+    return if !reads && semantics.callMayKeep(ref c, for: e, at: k)
+    let core = ldStrip(in c, for: operand)
+    if !ltree.isLowered(core) && semantics.boundKind(core) == .interpolated {
+        ldMarkTemporary(ref c, through: ref l, for: core)
+        return
+    }
+    ldMarkTemporary(ref c, through: ref l, for: operand)
+}
+
+/// Release 0.5.8: marks the arguments of a call `e` of a builtin function that only reads them (an allowlist: output,
+/// file and path operations that copy what they are given) and whose result is a plain value or nothing; a `move`
+/// parameter is never marked.
+void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+    let i = i64(e & 0xFFFFFFFF)
+    let fn = c.bCalls[i].function
+    let builtin = c.functions[fn].builtin
+    return if !ldDetached(ref c, for: c.bCalls[i].type)
+    return if !(builtin is .print
+        or .log
+        or .ioWriteFile
+        or .ioRemove
+        or .ioCreateDirectory
+        or .ioRemoveDirectory
+        or .fsFileExists
+        or .fsRename
+        or .fsCopy
+        or .pathIsRooted)
+    let parameters = c.functions[fn].parameters.length
+    for k in 0..c.bCalls[i].arguments.length {
+        continue if k < parameters && c.locals[c.functions[fn].parameters[k]].modifier == .moveKeyword
         ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].arguments[k])
+    }
+}
+
+/// Release 0.5.8: marks the arguments of the call `e` of builtin member `member` that only reads or copies them (an
+/// allowlist: string searches and comparisons, `m.contains(k)`, `xs.appendAll(ys)`, which copies items that own no
+/// storage (BYN2781), and `StrBuf` appends, which copy the text) and whose result is a plain value or nothing.
+void ldMarkMemberArguments(ref Ctx c, through ref LCtx l, for BExpr e, as semantics.BuiltinMember member) uses alloc {
+    return if !l.tempsOn
+    let i = i64(e & 0xFFFFFFFF)
+    return if !ldDetached(ref c, for: c.bBuiltinCalls[i].type)
+    return if !(member is .stringStartsWith
+        or .stringEndsWith
+        or .stringContains
+        or .stringPosition
+        or .stringLastPosition
+        or .stringCount
+        or .stringEquals
+        or .mapContains
+        or .listAppendAll
+        or .strBufAppend
+        or .strBufAppendRepeated
+        or .strBufInsert)
+    for k in 0..c.bBuiltinCalls[i].arguments.length {
+        ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].arguments[k])
     }
 }
 
@@ -560,10 +681,16 @@ void ldEndTemporaries(ref Ctx c, through ref LCtx l, for BStmt s, from i64 mark)
 
 /// A loop condition or switch subject `e`, lowered. The `File` operands it held (`ldHoldFile`) are released once its
 /// value is in hand (a plain value keeps nothing of them): a loop condition runs again each time round, so the end of
-/// its statement would close only the last.
-BExpr ldLowerReleasing(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+/// its statement would close only the last. Release 0.5.8: the call results and interpolations it holds
+/// (`ldMarkTemporary`) too, where a statement may hold them (`ldTempsAllowed`); with `subject`, `e` itself (a switch
+/// whose patterns bind nothing only reads its subject) is held to the end of the switch statement.
+BExpr ldLowerReleasing(ref Ctx c, through ref LCtx l, for BExpr e, bool subject = false) uses alloc {
     let mark = l.temps.length
+    let outer = l.tempsOn
+    l.tempsOn = l.fiberScopes.length == 0 && l.unwinding == 0 && l.generator < 0
+    ldMarkTemporary(ref c, through: ref l, for: e) if subject
     let value = lowerExpr(ref c, through: ref l, for: e)
+    l.tempsOn = outer
     return value if l.temps.length <= mark || isNeverExpr(value)
     return value if !ldDetached(ref c, for: t2Type(in c, through: in l, for: value))
     let held = spill(ref c, through: ref l, for: value)

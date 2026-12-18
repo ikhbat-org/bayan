@@ -1,1 +1,7 @@
 == diags.run/lambda-capture-by-copy
+returns functionRow$lambda2
+returns functionRow$lambda3
+returns stringRow$lambda1
+returns stringRow$lambda2
+returns tupleRow$lambda1
+returns tupleRow$lambda2

@@ -16,5 +16,7 @@ BYN3002 22:9 arena `arena` does not live as long as `b`, which borrows it
 BYN3004 24:9 `arena` is modified while `b` still borrows it
   label `b` is used again on line 26
   help finish using `b` first, or copy what it needs before changing `arena`
+returns put
+returns viaDyn
 store put 0 -1 134..135
 store viaDyn 1 0 189..197

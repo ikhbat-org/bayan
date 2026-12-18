@@ -11,4 +11,6 @@ BYN2310 38:16 `ts` is never written through; use `ReadOnlySpan<Token>`
 BYN2310 54:14 `ts` is never written through; use `ReadOnlySpan<Token>`
   help take a `ReadOnlySpan`; it also accepts strings and read-only views
   fix 54:14-54:18 ReadOnlySpan
+returns main$lambda10
 returns render 0 1
+returns upper

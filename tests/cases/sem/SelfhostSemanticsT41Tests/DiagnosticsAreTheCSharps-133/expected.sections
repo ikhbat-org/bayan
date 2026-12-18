@@ -3,4 +3,5 @@ BYN3002 14:9 arena `arena` does not live as long as `b`, which borrows it
   label arena `arena` is freed at the end of its block
   help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
   related 6:9-6:10 `pass` stores `s` into `g` here
+returns pass
 store pass 0 1 76..77

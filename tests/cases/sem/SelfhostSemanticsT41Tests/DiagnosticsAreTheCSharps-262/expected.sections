@@ -13,3 +13,5 @@ BYN3002 23:16 the lambda on line 23 does not live as long as `last`, which borro
   help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
 BYN3003 29:16 cannot return a borrow of the lambda on line 29, which is freed when `main$lambda7` returns
   help let the caller pass the buffer or allocator in, and borrow or allocate from that
+returns main$lambda7
+returns main$lambda8

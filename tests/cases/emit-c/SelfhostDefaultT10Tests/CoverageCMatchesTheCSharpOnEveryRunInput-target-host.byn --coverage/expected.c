@@ -167,6 +167,8 @@ void byn_main__main(void) {
 #line 6 "target-host.byn"
             l2_osKnown = true;
         }
+#line 6 "target-host.byn"
+        byn_strbuf_release(&t5);
     continue_2:;
 #line 5 "target-host.byn"
         t4 = byn_addw_i64(t4, INT64_C(1));
@@ -207,6 +209,8 @@ break_1:;
 #line 10 "target-host.byn"
             l6_archKnown = true;
         }
+#line 10 "target-host.byn"
+        byn_strbuf_release(&t9);
     continue_4:;
 #line 9 "target-host.byn"
         t8 = byn_addw_i64(t8, INT64_C(1));
@@ -235,7 +239,7 @@ break_3:;
         byn_w_println(w);
     }
 }
-#line 239 "main.c"
+#line 243 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

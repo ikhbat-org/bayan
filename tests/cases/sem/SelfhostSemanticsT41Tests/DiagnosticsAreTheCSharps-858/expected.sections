@@ -19,6 +19,8 @@ BYN3003 19:16 cannot return a borrow of `local`, which is freed when `scratch` r
   help let the caller pass the buffer or allocator in, and borrow or allocate from that
 BYN3003 43:22 cannot return a borrow of the temporary on line 43, which is freed when `view` returns
   help let the caller pass the buffer or allocator in, and borrow or allocate from that
+returns push
+returns scratch
 returns spanAndCount -1
 returns tokens -1
 returns view -1

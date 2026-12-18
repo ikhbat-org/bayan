@@ -1,1 +1,3 @@
 == diags.diag/doer-without-verb-clean
+returns encode
+returns formatOp

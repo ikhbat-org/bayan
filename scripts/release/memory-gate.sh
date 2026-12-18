@@ -80,6 +80,7 @@ run "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'
 grep -qE '(^|[^0-9])4 passed' "$log" || failed+=("the result-store (R22) blocks did not all pass")
 # The bayan-mcp bound builds the server with BAYAN_EXE and runs it; a non-zero exit is named by run (failed+=).
 run bash tests/tooling/mcp/bound.sh
+run bash scripts/hardening/sanitize.sh --leak-shapes
 run env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'
 # The block is pending only on Windows (no sh or ps); anywhere else pending, or a title that selects nothing, means it did
 # not run, which must not pass. A block that ran and failed is named once, by run.

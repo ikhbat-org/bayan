@@ -1,1 +1,2 @@
 == diags.run/lambda-captures
+returns main$lambda3

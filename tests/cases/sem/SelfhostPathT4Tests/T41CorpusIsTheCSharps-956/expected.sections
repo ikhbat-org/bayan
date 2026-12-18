@@ -1,1 +1,4 @@
 == diags.run/interface-field-witness-dyn
+returns greet
+returns viaConstraint
+returns viaDyn

@@ -213,6 +213,8 @@ void byn_main__main(void) {
                 byn_w_i64(w, (int64_t)(byn_main__width(l1_msg)));
                 byn_w_println(w);
             }
+#line 19 "interpolation-expression.byn"
+            byn_strbuf_release(&t3);
         }
     }
 #line 20 "interpolation-expression.byn"
@@ -322,7 +324,7 @@ break_1:;
 #line 27 "interpolation-expression.byn"
     byn_arena_free(l13_arena);
 }
-#line 326 "main.c"
+#line 328 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -6,12 +6,15 @@
 #      files take dev's side and are regenerated (FREEZE.tsv, bootstrap/, diagdocs.byn, runtime.byn, DIAGNOSTICS.md);
 #      CHANGELOG.md, docs/bayan-progress-log.md and docs/bayan-questions.md keep both sides. Anything else aborts the merge.
 #   2. golden with --update on <host> (scripts/hosts/run.sh), then a commit of the changed expected files naming <cause-sha>.
+#   2b. the leak-shape gate on <host> (run.sh step leakshapes, scripts/hardening/sanitize.sh --leak-shapes): LeakSanitizer over
+#      run/leak-shape-*, any byte not in scripts/hardening/leak-shape-gaps.tsv fails the landing; where LeakSanitizer cannot
+#      run (not Linux, no ASan in the C compiler) it prints `leak-shapes: skipped ...` and the landing goes on.
 #   3. bootstrap regen on REGEN_HOST/REGEN_CLONE (default <host>/<clone>). Only a landing regenerates; workers never do.
 #   4. if dev moved meanwhile: merge it again and regen again (the --no-ff merge must be treesame to the branch).
 #   5. golden-commit-check dev..HEAD, then `git merge --no-ff worker/<id>` in the main checkout (which must be on dev).
 # A host whose env-check refuses (disk floor, memory) is retried LANDQ_ENV_TRIES times (3), LANDQ_ENV_WAIT s apart (300).
 # Output: progress lines; the last line is `LANDED <dev sha>` (exit 0) or `FAIL: <reason>` (exit 1), the reason being
-# `CONFLICT <file>`, `GOLDEN FAILED`, `REGEN FAILED`, `DISK FLOOR on <host>`, ... Nothing is pushed.
+# `CONFLICT <file>`, `GOLDEN FAILED`, `LEAK SHAPES FAILED`, `REGEN FAILED`, `DISK FLOOR on <host>`, ... Nothing is pushed.
 # Overrides (tests): LANDQ_WORKTREE, LANDQ_RUN_SH (default the worktree's scripts/hosts/run.sh), LANDQ_SELECTORS
 # (default "run/ diag/ emit/ emit-c/"), LANDQ_JOBS (6).
 # Shell, not a Bayān program in tools/ (decision 012 §1): it drives git and ssh around a tree that may not build yet,
@@ -104,6 +107,11 @@ EOF
     [ -f scripts/ci/freeze-check.sh ] && bash scripts/ci/freeze-check.sh --write > /dev/null 2>&1
     git add tests/cases && G commit -q -m "test: expected output after merging dev (cause: $cause)" || fail "EXPECTED COMMIT FAILED"
   fi
+  if ! onhost leakshapes tmp/land-leakshapes.txt --host "$host" --clone "$clone" leakshapes; then
+    grep -a '^leak-shapes\|^  ' tmp/land-leakshapes.txt | tail -12
+    fail "LEAK SHAPES FAILED"
+  fi
+  grep -a '^leak-shapes' tmp/land-leakshapes.txt | grep -av ': running ' | tail -1
   regen
   if ! git merge-base --is-ancestor dev HEAD; then
     echo "dev moved; merging it again and regenerating"

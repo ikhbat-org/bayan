@@ -10,8 +10,11 @@ BYN3002 33:9 arena `arena` does not live as long as `kept`, which borrows it
 BYN3002 34:16 arena `arena` does not live as long as `kept`, which borrows it
   label arena `arena` is freed at the end of its block
   help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+returns fill
+returns give
 returns make 0
 returns make2 0
+returns many
 store give -1 0 72..73
 store many 0 2 251..252
 store many 0 3 231..232
