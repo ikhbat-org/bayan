@@ -37,7 +37,7 @@ i64 take(move Arena a) uses alloc {
     return t
 }
 
-Arena fresh() uses alloc {
+Arena fresh() uses alloc, console {
     let a = Arena()
     let name = "made".copy(to: a)
     print($"{name} in fresh")
