@@ -7288,8 +7288,17 @@ static bool byn_handler_wait(bool* done, int64_t until_ms, bool second) {
     }
 }
 
+static bool byn_signal_claimed(int sig);
+static int byn_signal_case(int sig);
+
 static void byn_forward_handler(int sig) {
     int saved = errno;
+    /* §13.10 rule 7, Q1405: a signal an open `SignalReceiver` claims goes to its pipe only. */
+    int sig_case = byn_signal_case(sig);
+    if (byn_signal_claimed(sig) || (sig_case >= 0 && sig_case < 3)) { /* resize, stop, resume are never fatal */
+        errno = saved;
+        return;
+    }
     bool done[BYN_GROUPS_MAX] = {false};
     bool any = false;
     for (int i = 0; i < BYN_GROUPS_MAX; i++) {
@@ -7331,12 +7340,142 @@ static void byn_forward_install(void) {
     for (int i = 0; i < 4; i++) {
         struct sigaction old;
         if (sigaction(byn_forwarded[i], NULL, &old) != 0 || old.sa_handler == SIG_IGN) continue;
+        if (old.sa_handler == byn_forward_handler) continue; /* a `SignalReceiver` installed the dispatcher already */
         struct sigaction sa;
         memset(&sa, 0, sizeof sa);
         sa.sa_handler = byn_forward_handler;
         byn_forward_set(&sa.sa_mask);
         sigaction(byn_forwarded[i], &sa, NULL);
     }
+}
+
+/* ── Signals (§13.10) ──────────────────────────────────────────────────────
+ * A `SignalReceiver` claims some of the seven cases (`Signal` order: resize, stop, resume, interrupt, terminate, hangup,
+ * quit). Each claimed signal's disposition is byn_forward_handler, the one dispatcher: it sets the case's bit in the
+ * owner's pending mask and writes one byte to the owner's non-blocking O_CLOEXEC self-pipe (EAGAIN: a wake is already
+ * pending). Repeats coalesce into the bit. Closing restores each signal's previous disposition, except that INT, TERM,
+ * HUP and QUIT stay on the dispatcher while `Process.cleanup` or child forwarding needs it. */
+struct byn_sigrecv {
+    int pipe[2];
+    int64_t pending; /* bit k: case k arrived and was not received */
+    uint32_t claimed; /* bit k: this receiver owns case k */
+    struct sigaction old[7];
+};
+#ifndef SIGWINCH
+#define SIGWINCH 28 /* Linux, macOS and the BSDs; hidden by _POSIX_C_SOURCE on macOS */
+#endif
+static const int byn_signal_numbers[7] = {SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT};
+static byn_sigrecv* volatile byn_signal_owner[7];
+
+static int byn_signal_case(int sig) {
+    for (int k = 0; k < 7; k++)
+        if (byn_signal_numbers[k] == sig) return k;
+    return -1;
+}
+
+static bool byn_signal_claimed(int sig) {
+    int k = byn_signal_case(sig);
+    byn_sigrecv* r = k < 0 ? NULL : byn_signal_owner[k];
+    if (!r) return false;
+    __atomic_fetch_or(&r->pending, (int64_t)1 << k, __ATOMIC_SEQ_CST);
+    ssize_t w = write(r->pipe[1], "s", 1);
+    (void)w; /* EAGAIN: a wake is already pending */
+    return true;
+}
+
+/* Blocks the seven signals (the dispatcher's mask too) while dispositions and owners change. */
+static void byn_signal_set(sigset_t* set) {
+    sigemptyset(set);
+    for (int k = 0; k < 7; k++) sigaddset(set, byn_signal_numbers[k]);
+}
+
+byn_sigrecv* byn_signals_open(const int64_t* cases, int64_t n, int64_t capacity, int32_t* already) {
+    if (capacity < 1) byn_panic("a signal receiver's capacity must be at least 1", NULL, 0);
+    *already = 0;
+    uint32_t want = 0;
+    for (int64_t i = 0; i < n; i++)
+        if (cases[i] >= 0 && cases[i] < 7) want |= 1u << cases[i];
+    sigset_t all, prev;
+    byn_signal_set(&all);
+    sigprocmask(SIG_BLOCK, &all, &prev);
+    for (int k = 0; k < 7; k++)
+        if ((want & (1u << k)) && byn_signal_owner[k]) {
+            sigprocmask(SIG_SETMASK, &prev, NULL);
+            *already = 1;
+            return NULL;
+        }
+    byn_sigrecv* r = (byn_sigrecv*)calloc(1, sizeof *r);
+    if (!r) byn_panic("out of memory", NULL, 0);
+    if (pipe(r->pipe) != 0) {
+        sigprocmask(SIG_SETMASK, &prev, NULL);
+        free(r);
+        byn_panic("cannot open a signal receiver's pipe", NULL, 0);
+    }
+    for (int i = 0; i < 2; i++) {
+        fcntl(r->pipe[i], F_SETFL, fcntl(r->pipe[i], F_GETFL) | O_NONBLOCK);
+        fcntl(r->pipe[i], F_SETFD, FD_CLOEXEC);
+    }
+    r->claimed = want;
+    for (int k = 0; k < 7; k++) {
+        if (!(want & (1u << k))) continue;
+        sigaction(byn_signal_numbers[k], NULL, &r->old[k]);
+        byn_signal_owner[k] = r;
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = byn_forward_handler;
+        byn_signal_set(&sa.sa_mask);
+        sa.sa_flags = SA_RESTART;
+        sigaction(byn_signal_numbers[k], &sa, NULL);
+    }
+    sigprocmask(SIG_SETMASK, &prev, NULL);
+    return r;
+}
+
+/* The lowest pending case, cleared, or -1 when none is pending. Drains the pipe first, so a wake after this read is
+ * for a newer signal. */
+int64_t byn_sigrecv_take(byn_sigrecv* r) {
+    char buf[64];
+    while (read(r->pipe[0], buf, sizeof buf) > 0) {
+    }
+    int64_t bits = __atomic_load_n(&r->pending, __ATOMIC_SEQ_CST);
+    for (int k = 0; k < 7; k++)
+        if (bits & ((int64_t)1 << k)) {
+            __atomic_fetch_and(&r->pending, ~((int64_t)1 << k), __ATOMIC_SEQ_CST);
+            return k;
+        }
+    return -1;
+}
+
+/* `receive()`: the next case, parking on the pipe while none is pending; -2 when the wait was canceled. */
+int64_t byn_sigrecv_receive(byn_sigrecv* r) {
+    for (;;) {
+        int64_t k = byn_sigrecv_take(r);
+        if (k >= 0) return k;
+        int ready = 0;
+        if (byn_sched_wait_fd(r->pipe[0], BYN_WAIT_READ, &ready) != 0) return -2;
+    }
+}
+
+void byn_sigrecv_close(byn_sigrecv* r) {
+    if (!r) return;
+    sigset_t all, prev;
+    byn_signal_set(&all);
+    sigprocmask(SIG_BLOCK, &all, &prev);
+    for (int k = 0; k < 7; k++) {
+        if (!(r->claimed & (1u << k))) continue;
+        byn_signal_owner[k] = NULL;
+        bool fatal = k >= 3;
+        if (fatal && byn_forward_installed && r->old[k].sa_handler != SIG_IGN) continue; /* the dispatcher stays */
+        sigaction(byn_signal_numbers[k], &r->old[k], NULL);
+    }
+    sigprocmask(SIG_SETMASK, &prev, NULL);
+    close(r->pipe[0]);
+    close(r->pipe[1]);
+    free(r);
+}
+
+void byn_signals_stop_now(void) {
+    raise(SIGSTOP);
 }
 
 /* Called with the forwarded signals blocked. A free slot's index, or -1 when the list is full (the spawn is refused). */

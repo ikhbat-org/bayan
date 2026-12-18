@@ -796,6 +796,17 @@ ok
 "
 fi
 
+# signals-receiver.c (§13.10, runtime 34): pending bits, coalescing, a refused second claim, the restored disposition.
+if [ $windows = 1 ]; then skip signals-receiver.c "POSIX only"
+else
+    check signals-receiver "open 1 0
+resize 0 then -1
+terminate 4
+second 0 1
+restored 1
+"
+fi
+
 # assert-diff.c: byn_assert_diff (spec 029 T15a–T15c), under AddressSanitizer (leaks included on Linux) where the compiler links it;
 # elsewhere plainly, with a skip line for the sanitizer. Then the R17 bound without ASan: the 1 MiB pair grows the peak RSS
 # by under 64 MiB (POSIX; Windows prints 0) and takes under 2 s; the width test of R11 on two 32 MiB sides keeps the same
