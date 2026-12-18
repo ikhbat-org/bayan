@@ -116,9 +116,14 @@ int64_t byn_main__build(int64_t p_n, bynt_fn1u1_i64_alloc_i64 p_f);
 void byn_main__main(void);
 int64_t byn_main__main__lambda1(void* env, int64_t p_n);
 
+static void bynh_arena_drop(byn_arena* a);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_rel_list_i64(bynt_list_i64* p);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -142,7 +147,7 @@ int64_t byn_main__build(int64_t p_n, bynt_fn1u1_i64_alloc_i64 p_f) {
 #line 1 "lambda-uses-provide.byn"
     return p_f.fn(p_f.env, p_n);
 }
-#line 146 "main.c"
+#line 151 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -192,9 +197,10 @@ void byn_main__main(void) {
 #line 13 "lambda-uses-provide.byn"
     byn_context = ctx0;
 #line 4 "lambda-uses-provide.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 198 "main.c"
+#line 204 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_n) {
     bynt_list_i64 l0_xs = {0};
@@ -239,7 +245,25 @@ break_1:;
 #line 7 "lambda-uses-provide.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 243 "main.c"
+#line 249 "main.c"
+
+static int bynh_main_argc;
+static byn_str* bynh_main_argv;
+static byn_err bynh_main_err;
+static int32_t bynh_main_code;
+
+static void bynh_main_fiber(void* p) {
+    (void)p;
+    int argc = bynh_main_argc;
+    byn_str* byn_argv = bynh_main_argv;
+    byn_err err = {0};
+    int32_t code = 0;
+    (void)argc;
+    (void)byn_argv;
+    byn_main__main();
+    bynh_main_err = err;
+    bynh_main_code = code;
+}
 
 int main(int argc, char** argv) {
     byn_err err = {0};
@@ -247,7 +271,13 @@ int main(int argc, char** argv) {
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    byn_main__main();
+    bynh_main_argc = argc;
+    bynh_main_argv = byn_argv;
+    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
+    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 3);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    err = bynh_main_err;
+    byn_worker_stop();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

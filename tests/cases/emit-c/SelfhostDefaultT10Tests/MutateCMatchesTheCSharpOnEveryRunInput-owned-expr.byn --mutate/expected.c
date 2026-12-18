@@ -112,6 +112,7 @@ void byn_main__main(void);
 static byn_main_Expr* bynh_own_main__Expr(byn_main_Expr v);
 static void bynh_fmt_main__Expr(byn_writer* w, byn_main_Expr v);
 static bool bynh_eq_main__Expr(byn_main_Expr a, byn_main_Expr b);
+static void bynh_arena_drop(byn_arena* a);
 
 static byn_main_Expr* bynh_own_main__Expr(byn_main_Expr v) {
     return (byn_main_Expr*)byn_owned_new(&v, (int64_t)sizeof v, byn_context);
@@ -154,6 +155,10 @@ static bool bynh_eq_main__Expr(byn_main_Expr a, byn_main_Expr b) {
         && bynh_eq_main__Expr((*a.u.mul.r), (*b.u.mul.r));
     default: return true;
     }
+}
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
 }
 
 int64_t byn_main__eval(byn_main_Expr p_e) {
@@ -224,7 +229,7 @@ switch_end_1:;
 #line 7 "owned-expr.byn"
     return t0;
 }
-#line 228 "main.c"
+#line 233 "main.c"
 
 byn_main_Expr byn_main__sum(int64_t p_n) {
     byn_main_Expr* t0 = {0};
@@ -238,7 +243,7 @@ byn_main_Expr byn_main__sum(int64_t p_n) {
 #line 18 "owned-expr.byn"
     return ((byn_main_Expr){.tag = 1, .u.add = {t0, bynh_own_main__Expr(byn_main__sum((byn_mutant_is(9) ? byn_add_i64(p_n, (byn_mutant_is(10) ? INT64_C(2) : (byn_mutant_is(11) ? INT64_C(0) : INT64_C(1))), byn_file_0, 18) : byn_sub_i64(p_n, (byn_mutant_is(10) ? INT64_C(2) : (byn_mutant_is(11) ? INT64_C(0) : INT64_C(1))), byn_file_0, 18))))}});
 }
-#line 242 "main.c"
+#line 247 "main.c"
 
 byn_main_Expr byn_main__sample(void) {
     byn_main_Expr* t0 = {0};
@@ -250,7 +255,7 @@ byn_main_Expr byn_main__sample(void) {
 #line 22 "owned-expr.byn"
     return ((byn_main_Expr){.tag = 2, .u.mul = {t1, bynh_own_main__Expr(byn_main__sum((byn_mutant_is(16) ? INT64_C(5) : (byn_mutant_is(17) ? INT64_C(3) : INT64_C(4)))))}});
 }
-#line 254 "main.c"
+#line 259 "main.c"
 
 int64_t byn_main__depth(byn_main_Expr p_e) {
     int64_t l0_a = {0};
@@ -292,7 +297,7 @@ int64_t byn_main__depth(byn_main_Expr p_e) {
     }
 switch_end_1:;
 }
-#line 296 "main.c"
+#line 301 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -407,9 +412,28 @@ void byn_main__main(void) {
 #line 41 "owned-expr.byn"
     byn_context = ctx0;
 #line 40 "owned-expr.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 413 "main.c"
+#line 419 "main.c"
+
+static int bynh_main_argc;
+static byn_str* bynh_main_argv;
+static byn_err bynh_main_err;
+static int32_t bynh_main_code;
+
+static void bynh_main_fiber(void* p) {
+    (void)p;
+    int argc = bynh_main_argc;
+    byn_str* byn_argv = bynh_main_argv;
+    byn_err err = {0};
+    int32_t code = 0;
+    (void)argc;
+    (void)byn_argv;
+    byn_main__main();
+    bynh_main_err = err;
+    bynh_main_code = code;
+}
 
 int main(int argc, char** argv) {
     byn_err err = {0};
@@ -417,7 +441,13 @@ int main(int argc, char** argv) {
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    byn_main__main();
+    bynh_main_argc = argc;
+    bynh_main_argv = byn_argv;
+    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
+    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 39);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    err = bynh_main_err;
+    byn_worker_stop();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;
