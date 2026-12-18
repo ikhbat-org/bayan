@@ -682,7 +682,8 @@ bool isFunctionStart(ref Parser p) {
         let close = scanTypeArgs(ref p, at: after + 1)
         return p.kindAt(close) == .openParen if close > 0
     }
-    return p.kindAt(after + 1) == .openParen
+    // A `(` on the next line starts a member of its own (a field of a parenthesized function type, Q1379), not parameters.
+    return p.kindAt(after + 1) == .openParen && !p.lexed.tokens[after + 1].hasNewlineBefore
 }
 
 /// The input form `f(…) -> T`, or `f(…)` with no return type before `{` or `fails` on its line

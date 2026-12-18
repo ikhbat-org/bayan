@@ -290,6 +290,36 @@ string placeOf(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
     return emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: e)
 }
 
+/// Q1379: the C place of `e` when it is a `@cLayout` function field (`s.f`, C's function pointer) or an element of a table
+/// of them (`s.table[i]`, bounds-checked as an array index is), else null.
+public string? t1379RawPlace(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e) uses alloc {
+    if ltree.isLowered(e) {
+        return null if ltree.lKindOf(e) != .indexUnchecked
+        let k = ltree.lIndexOf(e)
+        if let inner = t1379RawPlace(ref cc, for: ref f, from: ref c, through: t, at: t.indexUncheckeds[k].target) {
+            return $"{inner}[{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.indexUncheckeds[k].index)}]"
+        }
+        return null
+    }
+    let i = i64(e & 0xFFFFFFFF)
+    switch semantics.boundKind(e) {
+        case .field:
+            return null if cLayoutPointerField(in c, for: c.bFields[i].field) != 3
+            return placeOf(ref cc, for: ref f, from: ref c, through: t, at: e)
+        case .index:
+            let target = c.bIndexes[i].target
+            let found = t1379RawPlace(ref cc, for: ref f, from: ref c, through: t, at: target)
+            return null if found is null
+            let inner = found ?? ""
+            let n = c.arrayTypes[i64(ltree.typeOf(in c, through: in t, for: target) & 0xFFFFFFFF)].length
+            let iv = $"(int64_t){emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bIndexes[i].index)}"
+            let at = c.bIndexes[i].fromEnd ? $"{n} - {iv}" : iv
+            return $"{inner}[byn_index({at}, {n}, {loc(in c, by: in f, at: c.bIndexes[i].span)})]"
+        default:
+            return null
+    }
+}
+
 /// CEmitter.cs:1294 `CheckedStore` (Q845): `target = value` through the ownership checker, or null when it needs no hook.
 public string? checkedStore(
     ref CCtx cc,
@@ -637,10 +667,18 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 let target = c.bAssigns[i].target
                 let value = c.bAssigns[i].value
                 var string? store = null
+                // Q1379: a `@cLayout` function field, or an element of a table of them, holds C function pointers.
+                var string? raw = null
                 if c.bAssigns[i].op is null {
+                    raw = t1379RawPlace(ref cc, for: ref f, from: ref c, through: t, at: target)
+                }
+                if raw is null && c.bAssigns[i].op is null {
                     store = checkedStore(ref cc, for: ref f, from: ref c, through: t, at: target, to: value)
                 }
-                if let stored = store {
+                if let place = raw {
+                    let type = ltree.typeOf(in c, through: in t, for: target)
+                    line(ref sb, by: in f, for: t1379Store(ref cc, from: ref c, through: t, at: value, for: type, to: place))
+                } else if let stored = store {
                     line(ref sb, by: in f, for: $"(void){stored};")
                 } else if !ltree.isLowered(target)
                         && semantics.boundKind(target) == .local
