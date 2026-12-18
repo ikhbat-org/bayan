@@ -472,14 +472,22 @@ i32 ccCommand(in List<string> kept) uses alloc, console, env, fs, process {
                 rest.append(kept[k])
             }
             i = kept.length
-        } else if a == "--target" || a == "--mode" {
-            if i + 1 >= kept.length {
-                Io.stderr.write($"bayan: `{a}` needs a value\n")
-                return exitUsage
+        } else if (a is "--target" or "--mode") || a.startsWith("--target=") || a.startsWith("--mode=") {
+            // `--target <x>` or `--target=<x>`, as `takeGlobalOptions` reads `--color`
+            let eq = a.position("=") ?? -1
+            let name = eq < 0 ? a : a[0..eq]
+            var value = ""
+            if eq >= 0 {
+                value = a[eq + 1..a.length]
+            } else {
+                if i + 1 >= kept.length {
+                    Io.stderr.write($"bayan: `{a}` needs a value\n")
+                    return exitUsage
+                }
+                i += 1
+                value = kept[i]
             }
-            i += 1
-            let value = kept[i]
-            if a == "--target" {
+            if name == "--target" {
                 if value != "host" && !targetIsKnown(value) {
                     Io.stderr.write($"bayan: unknown target `{value}` (expected host, {t5Join(in targetNames())})\n")
                     return exitUsage

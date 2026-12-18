@@ -1,7 +1,0 @@
-cc
---target
-linux-arm64
--c
-<repo>/tmp/bayan-cc/cross/glue.c
--o
-<repo>/tmp/bayan-cc/cross/glue.o

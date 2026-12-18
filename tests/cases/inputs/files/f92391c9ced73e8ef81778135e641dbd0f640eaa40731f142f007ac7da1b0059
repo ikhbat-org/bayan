@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "x.c:1:1: error: expected a declaration" >&2
+exit 3

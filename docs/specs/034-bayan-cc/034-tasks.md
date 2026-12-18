@@ -22,13 +22,13 @@ compiler, one the flags).
 - [x] A1 `bayan cc [--target <name>] [--mode debug|safe|fast] [--] <compiler args>…` in `src/driver/cc.byn`
   (`ccCommand`), dispatched from `src/driver/main.byn` — covers: R1, R3 — done when: the compiler is `t5FindCompiler()`
   (the same call `bayan build` makes), the arguments are `compiler[1..]`, the target flags, the mode flags when `--mode`
-  is given, then every other argument in order; `--target`/`--mode` are taken anywhere before `--`, everything after
+  is given, then every other argument in order; `--target`/`--mode` (also `--target=<x>`, `--mode=<m>`) are taken anywhere before `--`, everything after
   `--` goes to the compiler unchanged; the compiler's stdout, stderr and exit code are passed through (a signal exits
   128 + the signal, as `bayan run`). Tests: `cli/` (fake `BAYAN_CC` that prints the flags it got; a real `-c` compile).
 - [x] A2 target flags shared with `bayan build` — covers: R2, R3, L-a — done when: `ccTargetFlags` is the one place
   that gives `-target <triple>` (cross) or `-mcpu=baseline` (host, zig), and `ccFlags` (the build) uses it; `--target
   host` and the host's own name give no triple, as in the build. Tests: `unit` (`ccFlags` starts with `ccTargetFlags`),
-  `cli/` (a cross `-c` compile for `linux-arm64` with zig).
+  `cli/` (a stub `zig` on `PATH`: the cross triple, the host's `-mcpu=baseline`).
 - [x] A3 mode flags — covers: R7 — done when: `--mode <m>` adds exactly `ccFlags(m)` after the target flags (`-std=c11
   -fwrapv -ffp-contract=off -w` and `-O0 -g -DBYN_DEBUG` or `-O2 -DBYN_NDEBUG`); with no `--mode` no flag beyond the
   target's is added (Q1408). Tests: `cli/` (fake compiler, `--mode debug`; no mode).
@@ -36,7 +36,7 @@ compiler, one the flags).
   `bayan build`'s message (`unknown target `nope` (expected host, <all names>)`) and exits 2; an unknown `--mode`
   likewise; a missing value or no compiler arguments print the usage and exit 2; every `ccRefusal` (no compiler,
   relative `BAYAN_CC`, cross build without zig) prints `bayan: <refusal>` and exits 4, as `bayan build`; a compiler
-  that cannot be started exits 4. Tests: `cli/` (unknown target, no arguments).
+  that cannot be started exits 4. Tests: `cli/` (unknown target, unknown mode, missing value, no arguments, relative `BAYAN_CC`, unstartable compiler, a compiler's non-zero exit).
 - [x] A5 help — done when: `bayan help cc`, `bayan cc --help` print the command's help (options, the discovery
   order, exit codes); `bayan --help` stays at its 28-line cap, so `cc` is left out of it like `mutate` and `mcp`. Tests: `cli/` (`cc --help`), `unit` (`help.test.byn` command list).
 - [x] A6 docs — covers: R9 (partial) — done when: spec §21.2 (the CLI table) has a `bayan cc` row; changelog
