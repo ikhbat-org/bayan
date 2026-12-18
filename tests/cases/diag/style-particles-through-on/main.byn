@@ -11,7 +11,7 @@ struct Counter {
 
 // Inclusive ends: none reported.
 bool between(i64 value, from i64 low, through i64 high) => value >= low && value <= high
-bool inRange(char letter, from char first, through char last) => letter >= first && letter <= last
+bool inRange(rune letter, from rune first, through rune last) => letter >= first && letter <= last
 bool upTo(Level level, through Level top) => level == top
 
 // Not inclusive ends: each reported.
@@ -25,3 +25,5 @@ void measure(string text, through out i64 length) {
 }
 
 i64 stepsOf(string text, through Counter counter) => counter.steps
+
+print("ok")

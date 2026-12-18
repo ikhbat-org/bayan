@@ -1529,7 +1529,7 @@ struct ParamFacts {
 
 /// BYN5108 (`particles.through`, a style lint reported by `bayan check` only): `through` marks the inclusive end of a
 /// range, so the parameter it labels is a value with an order. Reported when it is `ref` or `out` (scratch state or a
-/// result), or when its type has no order: not an integer, float, `dec`, `char`, `string`, enum, unit, distinct type
+/// result), or when its type has no order: not an integer, float, `dec`, `rune`, `string`, enum, unit, distinct type
 /// or type parameter (an optional of one counts). A std file has none.
 void lintThrough(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params) {
     return if c.quiet || c.modules[c.files[f].module].directory.startsWith("<std>/")
