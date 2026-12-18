@@ -266054,105 +266054,139 @@ bool byn_emitter_cprint__isPointerTemp(bynt_semantics__Ctx p_c, int64_t p_l) {
 #line 266055 "main.c"
 
 bool byn_emitter_cprint__hasSlot(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, int64_t p_l) {
+    int64_t l0_k = {0};
+    bynt_list_i64 t1 = {0};
+    int64_t t2 = {0};
 #line 233 "emitter/cprint/func.byn"
-    return (((*p_cc).ownershipChecks && byn_emitter_cprint__isOwner((*p_c), p_l)) && byn_semantics__isUnique(&(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)p_l, false, byn_file_87, 233)).type));
+    if ((((!(*p_cc).ownershipChecks) || (!byn_emitter_cprint__isOwner((*p_c), p_l))) || (!byn_semantics__isUnique(&(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)p_l, false, byn_file_87, 233)).type)))) {
+#line 233 "emitter/cprint/func.byn"
+        return false;
+    }
+#line 235 "emitter/cprint/func.byn"
+    if ((!((*p_f).fn == INT64_C(-1)))) {
+#line 236 "emitter/cprint/func.byn"
+        t1 = (*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)(*p_f).fn, false, byn_file_87, 236)).captures;
+#line 236 "emitter/cprint/func.byn"
+        t2 = INT64_C(0);
+#line 236 "emitter/cprint/func.byn"
+        for (;;) {
+#line 236 "emitter/cprint/func.byn"
+            if ((!(t2 < t1.len))) {
+#line 236 "emitter/cprint/func.byn"
+                goto break_1;
+            }
+#line 236 "emitter/cprint/func.byn"
+            l0_k = t1.ptr[t2];
+#line 237 "emitter/cprint/func.byn"
+            if ((l0_k == p_l)) {
+#line 237 "emitter/cprint/func.byn"
+                return false;
+            }
+        continue_2:;
+#line 236 "emitter/cprint/func.byn"
+            t2 = byn_addw_i64(t2, INT64_C(1));
+        }
+    break_1:;
+    }
+#line 240 "emitter/cprint/func.byn"
+    return true;
 }
-#line 266061 "main.c"
+#line 266095 "main.c"
 
 byn_str byn_emitter_cprint__slot(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, int64_t p_l) {
     byn_writer t0 = {0};
-#line 238 "emitter/cprint/func.byn"
+#line 245 "emitter/cprint/func.byn"
     t0 = byn_strbuf_temp(byn_context);
-#line 238 "emitter/cprint/func.byn"
+#line 245 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t0;
         w->file = byn_file_87;
-        w->line = 238;
+        w->line = 245;
         byn_w_str(w, BYN_STR("own_", 4));
-        byn_w_str(w, bynh_index_map_i64_str((*p_f).names, p_l, byn_file_87, 238));
+        byn_w_str(w, bynh_index_map_i64_str((*p_f).names, p_l, byn_file_87, 245));
     }
-#line 238 "emitter/cprint/func.byn"
+#line 245 "emitter/cprint/func.byn"
     return byn_strbuf_str(t0);
 }
-#line 266078 "main.c"
+#line 266112 "main.c"
 
 int64_t byn_emitter_cprint__ownerRoot(bynt_semantics__Ctx p_c, int64_t p_e) {
     int64_t l0_i = {0};
     byn_semantics_BoundKind t1 = {0};
-#line 243 "emitter/cprint/func.byn"
+#line 250 "emitter/cprint/func.byn"
     if (byn_emitter_ltree__isLowered(p_e)) {
-#line 243 "emitter/cprint/func.byn"
+#line 250 "emitter/cprint/func.byn"
         return INT64_C(-1);
     }
-#line 244 "emitter/cprint/func.byn"
+#line 251 "emitter/cprint/func.byn"
     l0_i = ((int64_t)(p_e & INT64_C(4294967295)));
-#line 245 "emitter/cprint/func.byn"
+#line 252 "emitter/cprint/func.byn"
     t1 = byn_semantics__boundKind(p_e);
-#line 246 "emitter/cprint/func.byn"
+#line 253 "emitter/cprint/func.byn"
     if ((t1 == ((byn_semantics_BoundKind)4))) {
-#line 246 "emitter/cprint/func.byn"
-        return (byn_emitter_cprint__isOwner(p_c, (*bynh_at_list_semantics__BLocal(p_c.bLocals, (int64_t)l0_i, false, byn_file_87, 246)).local) ? (*bynh_at_list_semantics__BLocal(p_c.bLocals, (int64_t)l0_i, false, byn_file_87, 246)).local : INT64_C(-1));
-#line 246 "emitter/cprint/func.byn"
+#line 253 "emitter/cprint/func.byn"
+        return (byn_emitter_cprint__isOwner(p_c, (*bynh_at_list_semantics__BLocal(p_c.bLocals, (int64_t)l0_i, false, byn_file_87, 253)).local) ? (*bynh_at_list_semantics__BLocal(p_c.bLocals, (int64_t)l0_i, false, byn_file_87, 253)).local : INT64_C(-1));
+#line 253 "emitter/cprint/func.byn"
         goto switch_end_1;
     }
-#line 247 "emitter/cprint/func.byn"
+#line 254 "emitter/cprint/func.byn"
     if ((t1 == ((byn_semantics_BoundKind)6))) {
-#line 247 "emitter/cprint/func.byn"
-        return byn_emitter_cprint__ownerRoot(p_c, (*bynh_at_list_semantics__BField(p_c.bFields, (int64_t)l0_i, false, byn_file_87, 247)).receiver);
-#line 247 "emitter/cprint/func.byn"
+#line 254 "emitter/cprint/func.byn"
+        return byn_emitter_cprint__ownerRoot(p_c, (*bynh_at_list_semantics__BField(p_c.bFields, (int64_t)l0_i, false, byn_file_87, 254)).receiver);
+#line 254 "emitter/cprint/func.byn"
         goto switch_end_1;
     }
-#line 248 "emitter/cprint/func.byn"
+#line 255 "emitter/cprint/func.byn"
     if ((t1 == ((byn_semantics_BoundKind)7))) {
-#line 248 "emitter/cprint/func.byn"
-        return byn_emitter_cprint__ownerRoot(p_c, (*bynh_at_list_semantics__BTupleElement(p_c.bTupleElements, (int64_t)l0_i, false, byn_file_87, 248)).receiver);
-#line 248 "emitter/cprint/func.byn"
+#line 255 "emitter/cprint/func.byn"
+        return byn_emitter_cprint__ownerRoot(p_c, (*bynh_at_list_semantics__BTupleElement(p_c.bTupleElements, (int64_t)l0_i, false, byn_file_87, 255)).receiver);
+#line 255 "emitter/cprint/func.byn"
         goto switch_end_1;
     }
-#line 249 "emitter/cprint/func.byn"
+#line 256 "emitter/cprint/func.byn"
     return INT64_C(-1);
 switch_end_1:;
 }
-#line 266117 "main.c"
+#line 266151 "main.c"
 
 int64_t byn_emitter_cprint__root(bynt_semantics__Ctx p_c, int64_t p_e) {
     int64_t l0_i = {0};
     byn_semantics_BoundKind t1 = {0};
-#line 255 "emitter/cprint/func.byn"
+#line 262 "emitter/cprint/func.byn"
     if (byn_emitter_ltree__isLowered(p_e)) {
-#line 255 "emitter/cprint/func.byn"
+#line 262 "emitter/cprint/func.byn"
         return INT64_C(-1);
     }
-#line 256 "emitter/cprint/func.byn"
+#line 263 "emitter/cprint/func.byn"
     l0_i = ((int64_t)(p_e & INT64_C(4294967295)));
-#line 257 "emitter/cprint/func.byn"
+#line 264 "emitter/cprint/func.byn"
     t1 = byn_semantics__boundKind(p_e);
-#line 258 "emitter/cprint/func.byn"
+#line 265 "emitter/cprint/func.byn"
     if ((t1 == ((byn_semantics_BoundKind)4))) {
-#line 258 "emitter/cprint/func.byn"
-        return (*bynh_at_list_semantics__BLocal(p_c.bLocals, (int64_t)l0_i, false, byn_file_87, 258)).local;
-#line 258 "emitter/cprint/func.byn"
+#line 265 "emitter/cprint/func.byn"
+        return (*bynh_at_list_semantics__BLocal(p_c.bLocals, (int64_t)l0_i, false, byn_file_87, 265)).local;
+#line 265 "emitter/cprint/func.byn"
         goto switch_end_1;
     }
-#line 259 "emitter/cprint/func.byn"
+#line 266 "emitter/cprint/func.byn"
     if ((t1 == ((byn_semantics_BoundKind)6))) {
-#line 259 "emitter/cprint/func.byn"
-        return byn_emitter_cprint__root(p_c, (*bynh_at_list_semantics__BField(p_c.bFields, (int64_t)l0_i, false, byn_file_87, 259)).receiver);
-#line 259 "emitter/cprint/func.byn"
+#line 266 "emitter/cprint/func.byn"
+        return byn_emitter_cprint__root(p_c, (*bynh_at_list_semantics__BField(p_c.bFields, (int64_t)l0_i, false, byn_file_87, 266)).receiver);
+#line 266 "emitter/cprint/func.byn"
         goto switch_end_1;
     }
-#line 260 "emitter/cprint/func.byn"
+#line 267 "emitter/cprint/func.byn"
     if ((t1 == ((byn_semantics_BoundKind)7))) {
-#line 260 "emitter/cprint/func.byn"
-        return byn_emitter_cprint__root(p_c, (*bynh_at_list_semantics__BTupleElement(p_c.bTupleElements, (int64_t)l0_i, false, byn_file_87, 260)).receiver);
-#line 260 "emitter/cprint/func.byn"
+#line 267 "emitter/cprint/func.byn"
+        return byn_emitter_cprint__root(p_c, (*bynh_at_list_semantics__BTupleElement(p_c.bTupleElements, (int64_t)l0_i, false, byn_file_87, 267)).receiver);
+#line 267 "emitter/cprint/func.byn"
         goto switch_end_1;
     }
-#line 261 "emitter/cprint/func.byn"
+#line 268 "emitter/cprint/func.byn"
     return INT64_C(-1);
 switch_end_1:;
 }
-#line 266156 "main.c"
+#line 266190 "main.c"
 
 byn_str byn_emitter_cprint__placeOf(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_e) {
     int64_t l0_i = {0};
@@ -266165,90 +266199,90 @@ byn_str byn_emitter_cprint__placeOf(bynt_emitter_cprint__CCtx* p_cc, bynt_emitte
     byn_writer t7 = {0};
     byn_str l8_receiver = {0};
     byn_writer t9 = {0};
-#line 267 "emitter/cprint/func.byn"
+#line 274 "emitter/cprint/func.byn"
     if ((!byn_emitter_ltree__isLowered(p_e))) {
-#line 268 "emitter/cprint/func.byn"
+#line 275 "emitter/cprint/func.byn"
         l0_i = ((int64_t)(p_e & INT64_C(4294967295)));
-#line 269 "emitter/cprint/func.byn"
+#line 276 "emitter/cprint/func.byn"
         t1 = byn_semantics__boundKind(p_e);
-#line 270 "emitter/cprint/func.byn"
+#line 277 "emitter/cprint/func.byn"
         if ((t1 == ((byn_semantics_BoundKind)4))) {
-#line 271 "emitter/cprint/func.byn"
-            l2_l = (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)l0_i, false, byn_file_87, 271)).local;
-#line 272 "emitter/cprint/func.byn"
+#line 278 "emitter/cprint/func.byn"
+            l2_l = (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)l0_i, false, byn_file_87, 278)).local;
+#line 279 "emitter/cprint/func.byn"
             l3_pointer = (byn_semantics__paramByPointer(&(*p_c), l2_l) || byn_emitter_cprint__isPointerTemp((*p_c), l2_l));
-#line 273 "emitter/cprint/func.byn"
+#line 280 "emitter/cprint/func.byn"
             if (l3_pointer) {
-#line 273 "emitter/cprint/func.byn"
+#line 280 "emitter/cprint/func.byn"
                 t4 = byn_strbuf_temp(byn_context);
-#line 273 "emitter/cprint/func.byn"
+#line 280 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t4;
                     w->file = byn_file_87;
-                    w->line = 273;
+                    w->line = 280;
                     byn_w_str(w, BYN_STR("(*", 2));
-                    byn_w_str(w, bynh_index_map_i64_str((*p_f).names, l2_l, byn_file_87, 273));
+                    byn_w_str(w, bynh_index_map_i64_str((*p_f).names, l2_l, byn_file_87, 280));
                     byn_w_str(w, BYN_STR(")", 1));
                 }
-#line 273 "emitter/cprint/func.byn"
+#line 280 "emitter/cprint/func.byn"
                 t5 = byn_strbuf_str(t4);
             } else {
-#line 273 "emitter/cprint/func.byn"
-                t5 = bynh_index_map_i64_str((*p_f).names, l2_l, byn_file_87, 273);
+#line 280 "emitter/cprint/func.byn"
+                t5 = bynh_index_map_i64_str((*p_f).names, l2_l, byn_file_87, 280);
             }
-#line 273 "emitter/cprint/func.byn"
+#line 280 "emitter/cprint/func.byn"
             return t5;
-#line 270 "emitter/cprint/func.byn"
+#line 277 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 274 "emitter/cprint/func.byn"
+#line 281 "emitter/cprint/func.byn"
         if ((t1 == ((byn_semantics_BoundKind)6))) {
-#line 275 "emitter/cprint/func.byn"
-            l6_receiver = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BField((*p_c).bFields, (int64_t)l0_i, false, byn_file_87, 275)).receiver);
-#line 276 "emitter/cprint/func.byn"
+#line 282 "emitter/cprint/func.byn"
+            l6_receiver = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BField((*p_c).bFields, (int64_t)l0_i, false, byn_file_87, 282)).receiver);
+#line 283 "emitter/cprint/func.byn"
             t7 = byn_strbuf_temp(byn_context);
-#line 276 "emitter/cprint/func.byn"
+#line 283 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t7;
                 w->file = byn_file_87;
-                w->line = 276;
+                w->line = 283;
                 byn_w_str(w, l6_receiver);
                 byn_w_str(w, BYN_STR(".", 1));
-                byn_w_str(w, byn_emitter_cprint__fieldName((*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)(*bynh_at_list_semantics__BField((*p_c).bFields, (int64_t)l0_i, false, byn_file_87, 276)).field, false, byn_file_87, 276)).name));
+                byn_w_str(w, byn_emitter_cprint__fieldName((*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)(*bynh_at_list_semantics__BField((*p_c).bFields, (int64_t)l0_i, false, byn_file_87, 283)).field, false, byn_file_87, 283)).name));
             }
-#line 276 "emitter/cprint/func.byn"
+#line 283 "emitter/cprint/func.byn"
             return byn_strbuf_str(t7);
-#line 274 "emitter/cprint/func.byn"
+#line 281 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 277 "emitter/cprint/func.byn"
+#line 284 "emitter/cprint/func.byn"
         if ((t1 == ((byn_semantics_BoundKind)7))) {
-#line 278 "emitter/cprint/func.byn"
-            l8_receiver = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BTupleElement((*p_c).bTupleElements, (int64_t)l0_i, false, byn_file_87, 278)).receiver);
-#line 279 "emitter/cprint/func.byn"
+#line 285 "emitter/cprint/func.byn"
+            l8_receiver = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BTupleElement((*p_c).bTupleElements, (int64_t)l0_i, false, byn_file_87, 285)).receiver);
+#line 286 "emitter/cprint/func.byn"
             t9 = byn_strbuf_temp(byn_context);
-#line 279 "emitter/cprint/func.byn"
+#line 286 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t9;
                 w->file = byn_file_87;
-                w->line = 279;
+                w->line = 286;
                 byn_w_str(w, l8_receiver);
                 byn_w_str(w, BYN_STR(".item", 5));
-                byn_w_i64(w, (int64_t)(byn_add_i64((*bynh_at_list_semantics__BTupleElement((*p_c).bTupleElements, (int64_t)l0_i, false, byn_file_87, 279)).index, INT64_C(1), byn_file_87, 279)));
+                byn_w_i64(w, (int64_t)(byn_add_i64((*bynh_at_list_semantics__BTupleElement((*p_c).bTupleElements, (int64_t)l0_i, false, byn_file_87, 286)).index, INT64_C(1), byn_file_87, 286)));
             }
-#line 279 "emitter/cprint/func.byn"
+#line 286 "emitter/cprint/func.byn"
             return byn_strbuf_str(t9);
-#line 277 "emitter/cprint/func.byn"
+#line 284 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 280 "emitter/cprint/func.byn"
+#line 287 "emitter/cprint/func.byn"
         return byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, p_e);
     switch_end_1:;
     }
-#line 283 "emitter/cprint/func.byn"
+#line 290 "emitter/cprint/func.byn"
     return byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, p_e);
 }
-#line 266252 "main.c"
+#line 266286 "main.c"
 
 bynt_opt_str byn_emitter_cprint__checkedStore(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_target, int64_t p_value, bool p_claim) {
     int64_t l0_r = {0};
@@ -266265,73 +266299,73 @@ bynt_opt_str byn_emitter_cprint__checkedStore(bynt_emitter_cprint__CCtx* p_cc, b
     byn_writer t11 = {0};
     byn_str t12 = {0};
     byn_writer t13 = {0};
-#line 296 "emitter/cprint/func.byn"
+#line 303 "emitter/cprint/func.byn"
     if ((!(*p_cc).ownershipChecks)) {
-#line 296 "emitter/cprint/func.byn"
+#line 303 "emitter/cprint/func.byn"
         return ((bynt_opt_str){0});
     }
-#line 297 "emitter/cprint/func.byn"
+#line 304 "emitter/cprint/func.byn"
     l0_r = byn_emitter_cprint__root((*p_c), p_target);
-#line 298 "emitter/cprint/func.byn"
+#line 305 "emitter/cprint/func.byn"
     l1_local = INT64_C(-1);
-#line 299 "emitter/cprint/func.byn"
+#line 306 "emitter/cprint/func.byn"
     if (((!byn_emitter_ltree__isLowered(p_target)) && (byn_semantics__boundKind(p_target) == ((byn_semantics_BoundKind)4)))) {
-#line 300 "emitter/cprint/func.byn"
-        t2 = (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)((int64_t)(p_target & INT64_C(4294967295))), false, byn_file_87, 300)).local;
-#line 300 "emitter/cprint/func.byn"
+#line 307 "emitter/cprint/func.byn"
+        t2 = (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)((int64_t)(p_target & INT64_C(4294967295))), false, byn_file_87, 307)).local;
+#line 307 "emitter/cprint/func.byn"
         l1_local = t2;
     }
-#line 302 "emitter/cprint/func.byn"
+#line 309 "emitter/cprint/func.byn"
     l3_hasLocalSlot = ((!(l1_local == INT64_C(-1))) && byn_emitter_cprint__hasSlot(&(*p_cc), &(*p_f), &(*p_c), l1_local));
-#line 303 "emitter/cprint/func.byn"
+#line 310 "emitter/cprint/func.byn"
     l4_type = byn_emitter_ltree__typeOf((*p_c), p_t, p_target);
-#line 304 "emitter/cprint/func.byn"
-    if ((((!(l0_r == INT64_C(-1))) && ((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l0_r, false, byn_file_87, 304)).kind == ((byn_semantics_LocalKind)6))) || ((!l3_hasLocalSlot) && (!byn_emitter_cprint__ownsStorage(&(*p_c), l4_type))))) {
-#line 304 "emitter/cprint/func.byn"
+#line 311 "emitter/cprint/func.byn"
+    if ((((!(l0_r == INT64_C(-1))) && ((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l0_r, false, byn_file_87, 311)).kind == ((byn_semantics_LocalKind)6))) || ((!l3_hasLocalSlot) && (!byn_emitter_cprint__ownsStorage(&(*p_c), l4_type))))) {
+#line 311 "emitter/cprint/func.byn"
         return ((bynt_opt_str){0});
     }
-#line 305 "emitter/cprint/func.byn"
+#line 312 "emitter/cprint/func.byn"
     l5_claims = (((p_claim && (!(l0_r == INT64_C(-1)))) && byn_emitter_cprint__isOwner((*p_c), l0_r)) ? BYN_STR("true", 4) : BYN_STR("false", 5));
-#line 306 "emitter/cprint/func.byn"
+#line 313 "emitter/cprint/func.byn"
     l6_set = byn_emitter_cprint__ownSet(&(*p_cc), &(*p_c), l4_type);
-#line 307 "emitter/cprint/func.byn"
+#line 314 "emitter/cprint/func.byn"
     l7_p = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, p_target);
-#line 308 "emitter/cprint/func.byn"
+#line 315 "emitter/cprint/func.byn"
     l8_v = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, p_value);
-#line 310 "emitter/cprint/func.byn"
+#line 317 "emitter/cprint/func.byn"
     if (byn_emitter_cprint__t246InShared((*p_c), p_t, p_target)) {
-#line 311 "emitter/cprint/func.byn"
+#line 318 "emitter/cprint/func.byn"
         t9 = byn_emitter_cprint__t246Shared(&(*p_cc), &(*p_c), l4_type, l8_v);
-#line 311 "emitter/cprint/func.byn"
+#line 318 "emitter/cprint/func.byn"
         l8_v = t9;
     }
-#line 313 "emitter/cprint/func.byn"
+#line 320 "emitter/cprint/func.byn"
     if (l3_hasLocalSlot) {
-#line 313 "emitter/cprint/func.byn"
+#line 320 "emitter/cprint/func.byn"
         t11 = byn_strbuf_temp(byn_context);
-#line 313 "emitter/cprint/func.byn"
+#line 320 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t11;
             w->file = byn_file_87;
-            w->line = 313;
+            w->line = 320;
             byn_w_str(w, BYN_STR("&", 1));
             byn_w_str(w, byn_emitter_cprint__slot(&(*p_cc), &(*p_f), &(*p_c), l1_local));
         }
-#line 313 "emitter/cprint/func.byn"
+#line 320 "emitter/cprint/func.byn"
         t12 = byn_strbuf_str(t11);
     } else {
-#line 313 "emitter/cprint/func.byn"
+#line 320 "emitter/cprint/func.byn"
         t12 = BYN_STR("NULL", 4);
     }
-#line 313 "emitter/cprint/func.byn"
+#line 320 "emitter/cprint/func.byn"
     l10_s = t12;
-#line 314 "emitter/cprint/func.byn"
+#line 321 "emitter/cprint/func.byn"
     t13 = byn_strbuf_temp(byn_context);
-#line 314 "emitter/cprint/func.byn"
+#line 321 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t13;
         w->file = byn_file_87;
-        w->line = 314;
+        w->line = 321;
         byn_w_str(w, l6_set);
         byn_w_str(w, BYN_STR("(&", 2));
         byn_w_str(w, l7_p);
@@ -266345,31 +266379,31 @@ bynt_opt_str byn_emitter_cprint__checkedStore(bynt_emitter_cprint__CCtx* p_cc, b
         byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), byn_emitter_ltree__spanOf((*p_c), p_t, p_target)));
         byn_w_str(w, BYN_STR(")", 1));
     }
-#line 314 "emitter/cprint/func.byn"
+#line 321 "emitter/cprint/func.byn"
     return ((bynt_opt_str){true, byn_strbuf_str(t13)});
 }
-#line 266352 "main.c"
+#line 266386 "main.c"
 
 byn_str byn_emitter_cprint__claimed(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, byn_str p_call, int64_t p_receiver, bynt_lexer__TextSpan p_span) {
     byn_str l0_claim = {0};
     byn_str l1_p = {0};
     byn_writer t2 = {0};
-#line 327 "emitter/cprint/func.byn"
+#line 334 "emitter/cprint/func.byn"
     if (((!(*p_cc).ownershipChecks) || (byn_emitter_cprint__ownerRoot((*p_c), p_receiver) == INT64_C(-1)))) {
-#line 327 "emitter/cprint/func.byn"
+#line 334 "emitter/cprint/func.byn"
         return p_call;
     }
-#line 328 "emitter/cprint/func.byn"
+#line 335 "emitter/cprint/func.byn"
     l0_claim = byn_emitter_cprint__ownClaim(&(*p_cc), &(*p_c), byn_emitter_ltree__typeOf((*p_c), p_t, p_receiver));
-#line 329 "emitter/cprint/func.byn"
+#line 336 "emitter/cprint/func.byn"
     l1_p = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, p_receiver);
-#line 330 "emitter/cprint/func.byn"
+#line 337 "emitter/cprint/func.byn"
     t2 = byn_strbuf_temp(byn_context);
-#line 330 "emitter/cprint/func.byn"
+#line 337 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t2;
         w->file = byn_file_87;
-        w->line = 330;
+        w->line = 337;
         byn_w_str(w, BYN_STR("(", 1));
         byn_w_str(w, p_call);
         byn_w_str(w, BYN_STR(", ", 2));
@@ -266380,10 +266414,10 @@ byn_str byn_emitter_cprint__claimed(bynt_emitter_cprint__CCtx* p_cc, bynt_emitte
         byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), p_span));
         byn_w_str(w, BYN_STR("))", 2));
     }
-#line 330 "emitter/cprint/func.byn"
+#line 337 "emitter/cprint/func.byn"
     return byn_strbuf_str(t2);
 }
-#line 266387 "main.c"
+#line 266421 "main.c"
 
 void byn_emitter_cprint__claimAfterCall(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_place, bynt_lexer__TextSpan p_span) {
     int64_t l0_r = {0};
@@ -266391,36 +266425,36 @@ void byn_emitter_cprint__claimAfterCall(bynt_emitter_cprint__CCtx* p_cc, bynt_em
     byn_str l2_claim = {0};
     byn_str l3_p = {0};
     byn_writer t4 = {0};
-#line 342 "emitter/cprint/func.byn"
-    if ((!(*p_cc).ownershipChecks)) {
-#line 343 "emitter/cprint/func.byn"
-        return;
-    }
-#line 345 "emitter/cprint/func.byn"
-    l0_r = byn_emitter_cprint__ownerRoot((*p_c), p_place);
-#line 346 "emitter/cprint/func.byn"
-    if (((l0_r == INT64_C(-1)) || bynh_has_map_i64_bool((*p_f).moved, l0_r))) {
-#line 346 "emitter/cprint/func.byn"
-        return;
-    }
-#line 347 "emitter/cprint/func.byn"
-    l1_type = byn_emitter_ltree__typeOf((*p_c), p_t, p_place);
-#line 348 "emitter/cprint/func.byn"
-    if ((!byn_emitter_cprint__ownsStorage(&(*p_c), l1_type))) {
 #line 349 "emitter/cprint/func.byn"
+    if ((!(*p_cc).ownershipChecks)) {
+#line 350 "emitter/cprint/func.byn"
         return;
     }
-#line 351 "emitter/cprint/func.byn"
-    l2_claim = byn_emitter_cprint__ownClaim(&(*p_cc), &(*p_c), l1_type);
 #line 352 "emitter/cprint/func.byn"
+    l0_r = byn_emitter_cprint__ownerRoot((*p_c), p_place);
+#line 353 "emitter/cprint/func.byn"
+    if (((l0_r == INT64_C(-1)) || bynh_has_map_i64_bool((*p_f).moved, l0_r))) {
+#line 353 "emitter/cprint/func.byn"
+        return;
+    }
+#line 354 "emitter/cprint/func.byn"
+    l1_type = byn_emitter_ltree__typeOf((*p_c), p_t, p_place);
+#line 355 "emitter/cprint/func.byn"
+    if ((!byn_emitter_cprint__ownsStorage(&(*p_c), l1_type))) {
+#line 356 "emitter/cprint/func.byn"
+        return;
+    }
+#line 358 "emitter/cprint/func.byn"
+    l2_claim = byn_emitter_cprint__ownClaim(&(*p_cc), &(*p_c), l1_type);
+#line 359 "emitter/cprint/func.byn"
     l3_p = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, p_place);
-#line 353 "emitter/cprint/func.byn"
+#line 360 "emitter/cprint/func.byn"
     t4 = byn_strbuf_temp(byn_context);
-#line 353 "emitter/cprint/func.byn"
+#line 360 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t4;
         w->file = byn_file_87;
-        w->line = 353;
+        w->line = 360;
         byn_w_str(w, l2_claim);
         byn_w_str(w, BYN_STR("(&", 2));
         byn_w_str(w, l3_p);
@@ -266428,10 +266462,10 @@ void byn_emitter_cprint__claimAfterCall(bynt_emitter_cprint__CCtx* p_cc, bynt_em
         byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), p_span));
         byn_w_str(w, BYN_STR(");", 2));
     }
-#line 353 "emitter/cprint/func.byn"
+#line 360 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&(*p_f).afterCalls, byn_strbuf_str(t4));
 }
-#line 266435 "main.c"
+#line 266469 "main.c"
 
 void byn_emitter_cprint__claimMapEntry(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, byn_writer* p_sb, int64_t p_a) {
     int64_t l0_target = {0};
@@ -266441,37 +266475,37 @@ void byn_emitter_cprint__claimMapEntry(bynt_emitter_cprint__CCtx* p_cc, bynt_emi
     byn_str l4_claim = {0};
     byn_str l5_p = {0};
     byn_writer t6 = {0};
-#line 359 "emitter/cprint/func.byn"
-    if ((!(*p_cc).ownershipChecks)) {
-#line 360 "emitter/cprint/func.byn"
-        return;
-    }
-#line 362 "emitter/cprint/func.byn"
-    l0_target = (*bynh_at_list_semantics__BAssign((*p_c).bAssigns, (int64_t)((int64_t)(p_a & INT64_C(4294967295))), false, byn_file_87, 362)).target;
-#line 363 "emitter/cprint/func.byn"
-    if ((byn_emitter_ltree__isLowered(l0_target) || (!(byn_semantics__boundKind(l0_target) == ((byn_semantics_BoundKind)9))))) {
-#line 363 "emitter/cprint/func.byn"
-        return;
-    }
-#line 364 "emitter/cprint/func.byn"
-    l1_i = ((int64_t)(l0_target & INT64_C(4294967295)));
-#line 365 "emitter/cprint/func.byn"
-    l2_member = (*bynh_at_list_semantics__BBuiltinCall((*p_c).bBuiltinCalls, (int64_t)l1_i, false, byn_file_87, 365)).member;
 #line 366 "emitter/cprint/func.byn"
-    l3_map = (*bynh_at_list_semantics__BBuiltinCall((*p_c).bBuiltinCalls, (int64_t)l1_i, false, byn_file_87, 366)).receiver;
-#line 368 "emitter/cprint/func.byn"
-    if (((((l2_member == ((byn_semantics_BuiltinMember)61)) || (l2_member == ((byn_semantics_BuiltinMember)62))) && (!(l3_map == INT64_C(-1)))) && (!(byn_emitter_cprint__ownerRoot((*p_c), l3_map) == INT64_C(-1))))) {
+    if ((!(*p_cc).ownershipChecks)) {
+#line 367 "emitter/cprint/func.byn"
+        return;
+    }
 #line 369 "emitter/cprint/func.byn"
-        l4_claim = byn_emitter_cprint__ownClaim(&(*p_cc), &(*p_c), byn_emitter_ltree__typeOf((*p_c), p_t, l3_map));
+    l0_target = (*bynh_at_list_semantics__BAssign((*p_c).bAssigns, (int64_t)((int64_t)(p_a & INT64_C(4294967295))), false, byn_file_87, 369)).target;
 #line 370 "emitter/cprint/func.byn"
+    if ((byn_emitter_ltree__isLowered(l0_target) || (!(byn_semantics__boundKind(l0_target) == ((byn_semantics_BoundKind)9))))) {
+#line 370 "emitter/cprint/func.byn"
+        return;
+    }
+#line 371 "emitter/cprint/func.byn"
+    l1_i = ((int64_t)(l0_target & INT64_C(4294967295)));
+#line 372 "emitter/cprint/func.byn"
+    l2_member = (*bynh_at_list_semantics__BBuiltinCall((*p_c).bBuiltinCalls, (int64_t)l1_i, false, byn_file_87, 372)).member;
+#line 373 "emitter/cprint/func.byn"
+    l3_map = (*bynh_at_list_semantics__BBuiltinCall((*p_c).bBuiltinCalls, (int64_t)l1_i, false, byn_file_87, 373)).receiver;
+#line 375 "emitter/cprint/func.byn"
+    if (((((l2_member == ((byn_semantics_BuiltinMember)61)) || (l2_member == ((byn_semantics_BuiltinMember)62))) && (!(l3_map == INT64_C(-1)))) && (!(byn_emitter_cprint__ownerRoot((*p_c), l3_map) == INT64_C(-1))))) {
+#line 376 "emitter/cprint/func.byn"
+        l4_claim = byn_emitter_cprint__ownClaim(&(*p_cc), &(*p_c), byn_emitter_ltree__typeOf((*p_c), p_t, l3_map));
+#line 377 "emitter/cprint/func.byn"
         l5_p = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, l3_map);
-#line 371 "emitter/cprint/func.byn"
+#line 378 "emitter/cprint/func.byn"
         t6 = byn_strbuf_temp(byn_context);
-#line 371 "emitter/cprint/func.byn"
+#line 378 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t6;
             w->file = byn_file_87;
-            w->line = 371;
+            w->line = 378;
             byn_w_str(w, l4_claim);
             byn_w_str(w, BYN_STR("(&", 2));
             byn_w_str(w, l5_p);
@@ -266479,11 +266513,11 @@ void byn_emitter_cprint__claimMapEntry(bynt_emitter_cprint__CCtx* p_cc, bynt_emi
             byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), byn_semantics__nodeSpan((*p_c), p_a)));
             byn_w_str(w, BYN_STR(");", 2));
         }
-#line 371 "emitter/cprint/func.byn"
+#line 378 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t6));
     }
 }
-#line 266487 "main.c"
+#line 266521 "main.c"
 
 void byn_emitter_cprint__findUnsequenced(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, byn_writer* p_sb, int64_t p_s) {
     bynt_map_i64_bool t0 = {0};
@@ -266502,150 +266536,150 @@ void byn_emitter_cprint__findUnsequenced(bynt_emitter_cprint__CCtx* p_cc, bynt_e
     bynt_map_i64_bool t13 = {0};
     bynt_map_i64_bool t14 = {0};
     bynt_map_i64_bool t15 = {0};
-#line 378 "emitter/cprint/func.byn"
-    t0 = ((bynt_map_i64_bool){{.alloc = byn_context}, NULL, NULL});
-#line 378 "emitter/cprint/func.byn"
-    bynh_rel_map_i64_bool(&((*p_f).unsequenced));
-#line 378 "emitter/cprint/func.byn"
-    (*p_f).unsequenced = t0;
-#line 379 "emitter/cprint/func.byn"
-    t1 = ((bynt_map_i64_bool){{.alloc = byn_context}, NULL, NULL});
-#line 379 "emitter/cprint/func.byn"
-    bynh_rel_map_i64_bool(&((*p_f).reads));
-#line 379 "emitter/cprint/func.byn"
-    (*p_f).reads = t1;
-#line 380 "emitter/cprint/func.byn"
-    t2 = ((bynt_map_i64_bool){{.alloc = byn_context}, NULL, NULL});
-#line 380 "emitter/cprint/func.byn"
-    bynh_rel_map_i64_bool(&((*p_f).moves));
-#line 380 "emitter/cprint/func.byn"
-    (*p_f).moves = t2;
-#line 381 "emitter/cprint/func.byn"
-    (*p_f).hasDryRun = true;
-#line 382 "emitter/cprint/func.byn"
-    l3_mark = (*p_sb).len;
-#line 383 "emitter/cprint/func.byn"
-    l4_lastLine = (*p_f).lastLine;
-#line 384 "emitter/cprint/func.byn"
-    l5_lastLineEnd = (*p_f).lastLineEnd;
 #line 385 "emitter/cprint/func.byn"
-    if (((!byn_emitter_ltree__isLowered(p_s)) && (byn_semantics__boundKind(p_s) == ((byn_semantics_BoundKind)52)))) {
+    t0 = ((bynt_map_i64_bool){{.alloc = byn_context}, NULL, NULL});
+#line 385 "emitter/cprint/func.byn"
+    bynh_rel_map_i64_bool(&((*p_f).unsequenced));
+#line 385 "emitter/cprint/func.byn"
+    (*p_f).unsequenced = t0;
 #line 386 "emitter/cprint/func.byn"
-        l6__ = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)((int64_t)(p_s & INT64_C(4294967295))), false, byn_file_87, 386)).condition);
-    } else {
+    t1 = ((bynt_map_i64_bool){{.alloc = byn_context}, NULL, NULL});
+#line 386 "emitter/cprint/func.byn"
+    bynh_rel_map_i64_bool(&((*p_f).reads));
+#line 386 "emitter/cprint/func.byn"
+    (*p_f).reads = t1;
+#line 387 "emitter/cprint/func.byn"
+    t2 = ((bynt_map_i64_bool){{.alloc = byn_context}, NULL, NULL});
+#line 387 "emitter/cprint/func.byn"
+    bynh_rel_map_i64_bool(&((*p_f).moves));
+#line 387 "emitter/cprint/func.byn"
+    (*p_f).moves = t2;
 #line 388 "emitter/cprint/func.byn"
+    (*p_f).hasDryRun = true;
+#line 389 "emitter/cprint/func.byn"
+    l3_mark = (*p_sb).len;
+#line 390 "emitter/cprint/func.byn"
+    l4_lastLine = (*p_f).lastLine;
+#line 391 "emitter/cprint/func.byn"
+    l5_lastLineEnd = (*p_f).lastLineEnd;
+#line 392 "emitter/cprint/func.byn"
+    if (((!byn_emitter_ltree__isLowered(p_s)) && (byn_semantics__boundKind(p_s) == ((byn_semantics_BoundKind)52)))) {
+#line 393 "emitter/cprint/func.byn"
+        l6__ = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)((int64_t)(p_s & INT64_C(4294967295))), false, byn_file_87, 393)).condition);
+    } else {
+#line 395 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__statement(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), p_s);
     }
-#line 390 "emitter/cprint/func.byn"
+#line 397 "emitter/cprint/func.byn"
     (void)byn_emitter_cprint__t9Truncate(&(*p_sb), l3_mark);
-#line 391 "emitter/cprint/func.byn"
+#line 398 "emitter/cprint/func.byn"
     (*p_f).lastLine = l4_lastLine;
-#line 392 "emitter/cprint/func.byn"
+#line 399 "emitter/cprint/func.byn"
     (*p_f).lastLineEnd = l5_lastLineEnd;
-#line 393 "emitter/cprint/func.byn"
+#line 400 "emitter/cprint/func.byn"
     l7_both = ((bynt_map_i64_bool){{.alloc = byn_context}, NULL, NULL});
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
     t9 = (*p_f).reads;
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
     t10 = INT64_C(0);
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
     for (;;) {
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
         if ((!(t10 < t9.h.len))) {
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
             goto break_1;
         }
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
         if ((!(!t9.h.dead[t10]))) {
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
             goto continue_2;
         }
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
         l8__ = ((bynt_tup2_i64_bool){t9.keys[t10], t9.vals[t10]});
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
         l11_l = l8__.item1;
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
         l12__ = l8__.item2;
-#line 395 "emitter/cprint/func.byn"
+#line 402 "emitter/cprint/func.byn"
         if (bynh_has_map_i64_bool((*p_f).moves, l11_l)) {
-#line 396 "emitter/cprint/func.byn"
+#line 403 "emitter/cprint/func.byn"
             (*bynh_slot_map_i64_bool(&l7_both, l11_l, ((bool){0}))) = true;
         }
     continue_2:;
-#line 394 "emitter/cprint/func.byn"
+#line 401 "emitter/cprint/func.byn"
         t10 = byn_addw_i64(t10, INT64_C(1));
     }
 break_1:;
-#line 399 "emitter/cprint/func.byn"
+#line 406 "emitter/cprint/func.byn"
     t13 = (*p_f).moves;
-#line 399 "emitter/cprint/func.byn"
+#line 406 "emitter/cprint/func.byn"
     (*p_f).moves = ((bynt_map_i64_bool){0});
-#line 399 "emitter/cprint/func.byn"
+#line 406 "emitter/cprint/func.byn"
     bynh_rel_map_i64_bool(&((*p_f).moved));
-#line 399 "emitter/cprint/func.byn"
+#line 406 "emitter/cprint/func.byn"
     (*p_f).moved = t13;
-#line 400 "emitter/cprint/func.byn"
+#line 407 "emitter/cprint/func.byn"
     t14 = l7_both;
-#line 400 "emitter/cprint/func.byn"
+#line 407 "emitter/cprint/func.byn"
     l7_both = (bynt_map_i64_bool){0};
-#line 400 "emitter/cprint/func.byn"
+#line 407 "emitter/cprint/func.byn"
     bynh_rel_map_i64_bool(&((*p_f).unsequenced));
-#line 400 "emitter/cprint/func.byn"
+#line 407 "emitter/cprint/func.byn"
     (*p_f).unsequenced = t14;
-#line 401 "emitter/cprint/func.byn"
+#line 408 "emitter/cprint/func.byn"
     t15 = ((bynt_map_i64_bool){{.alloc = byn_context}, NULL, NULL});
-#line 401 "emitter/cprint/func.byn"
+#line 408 "emitter/cprint/func.byn"
     bynh_rel_map_i64_bool(&((*p_f).reads));
-#line 401 "emitter/cprint/func.byn"
+#line 408 "emitter/cprint/func.byn"
     (*p_f).reads = t15;
-#line 402 "emitter/cprint/func.byn"
+#line 409 "emitter/cprint/func.byn"
     (*p_f).hasDryRun = false;
-#line 393 "emitter/cprint/func.byn"
+#line 400 "emitter/cprint/func.byn"
     bynh_rel_map_i64_bool(&l7_both);
 }
-#line 266607 "main.c"
+#line 266641 "main.c"
 
 void byn_emitter_cprint__block(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, byn_writer* p_sb, int64_t p_s) {
     bynt_list_i64 l0_inner = {0};
     int64_t l1_x = {0};
     bynt_list_i64 t2 = {0};
     int64_t t3 = {0};
-#line 410 "emitter/cprint/func.byn"
-    (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 410);
-#line 411 "emitter/cprint/func.byn"
+#line 417 "emitter/cprint/func.byn"
+    (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 417);
+#line 418 "emitter/cprint/func.byn"
     if (((!byn_emitter_ltree__isLowered(p_s)) && (byn_semantics__boundKind(p_s) == ((byn_semantics_BoundKind)43)))) {
-#line 412 "emitter/cprint/func.byn"
-        l0_inner = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__BBlock((*p_c).bBlocks, (int64_t)((int64_t)(p_s & INT64_C(4294967295))), false, byn_file_87, 412)).statements);
-#line 413 "emitter/cprint/func.byn"
+#line 419 "emitter/cprint/func.byn"
+        l0_inner = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__BBlock((*p_c).bBlocks, (int64_t)((int64_t)(p_s & INT64_C(4294967295))), false, byn_file_87, 419)).statements);
+#line 420 "emitter/cprint/func.byn"
         t2 = l0_inner;
-#line 413 "emitter/cprint/func.byn"
+#line 420 "emitter/cprint/func.byn"
         t3 = INT64_C(0);
-#line 413 "emitter/cprint/func.byn"
+#line 420 "emitter/cprint/func.byn"
         for (;;) {
-#line 413 "emitter/cprint/func.byn"
+#line 420 "emitter/cprint/func.byn"
             if ((!(t3 < t2.len))) {
-#line 413 "emitter/cprint/func.byn"
+#line 420 "emitter/cprint/func.byn"
                 goto break_1;
             }
-#line 413 "emitter/cprint/func.byn"
+#line 420 "emitter/cprint/func.byn"
             l1_x = t2.ptr[t3];
-#line 414 "emitter/cprint/func.byn"
+#line 421 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__statement(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), l1_x);
         continue_2:;
-#line 413 "emitter/cprint/func.byn"
+#line 420 "emitter/cprint/func.byn"
             t3 = byn_addw_i64(t3, INT64_C(1));
         }
     break_1:;
-#line 412 "emitter/cprint/func.byn"
+#line 419 "emitter/cprint/func.byn"
         bynh_rel_list_i64(&l0_inner);
     } else {
-#line 417 "emitter/cprint/func.byn"
+#line 424 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__statement(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), p_s);
     }
-#line 419 "emitter/cprint/func.byn"
-    (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 419);
+#line 426 "emitter/cprint/func.byn"
+    (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 426);
 }
-#line 266649 "main.c"
+#line 266683 "main.c"
 
 void byn_emitter_cprint__statement(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, byn_writer* p_sb, int64_t p_s) {
     bool l0_lowered = {0};
@@ -266750,175 +266784,175 @@ void byn_emitter_cprint__statement(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter
     bynt_list_str t99 = {0};
     int64_t t100 = {0};
     bynt_list_str t101 = {0};
-#line 425 "emitter/cprint/func.byn"
-    l0_lowered = byn_emitter_ltree__isLowered(p_s);
-#line 426 "emitter/cprint/func.byn"
-    l1_isBlock = ((!l0_lowered) && (byn_semantics__boundKind(p_s) == ((byn_semantics_BoundKind)43)));
-#line 427 "emitter/cprint/func.byn"
-    l2_lk = byn_emitter_ltree__lKindOf(p_s);
-#line 428 "emitter/cprint/func.byn"
-    l3_isLabel = (l0_lowered && (l2_lk == ((byn_emitter_ltree_LKind)0)));
-#line 429 "emitter/cprint/func.byn"
-    if ((((*p_cc).ownershipChecks && (!(*p_f).hasDryRun)) && (!(l1_isBlock || (l0_lowered && ((((l2_lk == ((byn_emitter_ltree_LKind)2)) || (l2_lk == ((byn_emitter_ltree_LKind)0))) || (l2_lk == ((byn_emitter_ltree_LKind)1))) || (l2_lk == ((byn_emitter_ltree_LKind)10)))))))) {
 #line 432 "emitter/cprint/func.byn"
+    l0_lowered = byn_emitter_ltree__isLowered(p_s);
+#line 433 "emitter/cprint/func.byn"
+    l1_isBlock = ((!l0_lowered) && (byn_semantics__boundKind(p_s) == ((byn_semantics_BoundKind)43)));
+#line 434 "emitter/cprint/func.byn"
+    l2_lk = byn_emitter_ltree__lKindOf(p_s);
+#line 435 "emitter/cprint/func.byn"
+    l3_isLabel = (l0_lowered && (l2_lk == ((byn_emitter_ltree_LKind)0)));
+#line 436 "emitter/cprint/func.byn"
+    if ((((*p_cc).ownershipChecks && (!(*p_f).hasDryRun)) && (!(l1_isBlock || (l0_lowered && ((((l2_lk == ((byn_emitter_ltree_LKind)2)) || (l2_lk == ((byn_emitter_ltree_LKind)0))) || (l2_lk == ((byn_emitter_ltree_LKind)1))) || (l2_lk == ((byn_emitter_ltree_LKind)10)))))))) {
+#line 439 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__findUnsequenced(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), p_s);
     }
-#line 434 "emitter/cprint/func.byn"
+#line 441 "emitter/cprint/func.byn"
     t4 = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 434 "emitter/cprint/func.byn"
+#line 441 "emitter/cprint/func.byn"
     bynh_rel_list_str(&((*p_f).afterCalls));
-#line 434 "emitter/cprint/func.byn"
+#line 441 "emitter/cprint/func.byn"
     (*p_f).afterCalls = t4;
-#line 435 "emitter/cprint/func.byn"
+#line 442 "emitter/cprint/func.byn"
     l5_mark = (*p_sb).len;
-#line 436 "emitter/cprint/func.byn"
+#line 443 "emitter/cprint/func.byn"
     l6_lastLine = (*p_f).lastLine;
-#line 437 "emitter/cprint/func.byn"
+#line 444 "emitter/cprint/func.byn"
     l7_lastLineEnd = (*p_f).lastLineEnd;
-#line 438 "emitter/cprint/func.byn"
+#line 445 "emitter/cprint/func.byn"
     if ((!(l1_isBlock || l3_isLabel))) {
-#line 439 "emitter/cprint/func.byn"
+#line 446 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__mapLine(&(*p_sb), (*p_c), &(*p_f), byn_emitter_ltree__spanOf((*p_c), p_t, p_s));
     }
-#line 441 "emitter/cprint/func.byn"
-    l8_start = (*p_sb).len;
-#line 442 "emitter/cprint/func.byn"
-    l9_i = ((int64_t)(p_s & INT64_C(4294967295)));
-#line 443 "emitter/cprint/func.byn"
-    if (l0_lowered) {
-#line 445 "emitter/cprint/func.byn"
-        if ((l2_lk == ((byn_emitter_ltree_LKind)2))) {
-#line 446 "emitter/cprint/func.byn"
-            (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("for (;;) {", 10));
-#line 447 "emitter/cprint/func.byn"
-            (void)byn_emitter_cprint__block(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), (*bynh_at_list_emitter_ltree__LLoop(p_t.loops, (int64_t)l9_i, false, byn_file_87, 447)).body);
 #line 448 "emitter/cprint/func.byn"
-            (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("}", 1));
-#line 445 "emitter/cprint/func.byn"
-            goto switch_end_1;
-        }
+    l8_start = (*p_sb).len;
 #line 449 "emitter/cprint/func.byn"
-        if ((l2_lk == ((byn_emitter_ltree_LKind)0))) {
+    l9_i = ((int64_t)(p_s & INT64_C(4294967295)));
 #line 450 "emitter/cprint/func.byn"
-            l10_indent = ((byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 450) > INT64_C(0)) ? byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 450) : INT64_C(0));
-#line 451 "emitter/cprint/func.byn"
-            (void)bynh_strbuf_repeat(&(*p_sb), UINT32_C(32), byn_mul_i64(l10_indent, INT64_C(4), byn_file_87, 451), byn_file_87, 451);
+    if (l0_lowered) {
 #line 452 "emitter/cprint/func.byn"
-            (void)byn_w_str(&(*p_sb), (*bynh_at_list_emitter_ltree__LLabel(p_t.labels, (int64_t)l9_i, false, byn_file_87, 452)).name);
+        if ((l2_lk == ((byn_emitter_ltree_LKind)2))) {
 #line 453 "emitter/cprint/func.byn"
-            (void)byn_w_str(&(*p_sb), BYN_STR(":;\012", 3));
-#line 449 "emitter/cprint/func.byn"
+            (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("for (;;) {", 10));
+#line 454 "emitter/cprint/func.byn"
+            (void)byn_emitter_cprint__block(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), (*bynh_at_list_emitter_ltree__LLoop(p_t.loops, (int64_t)l9_i, false, byn_file_87, 454)).body);
+#line 455 "emitter/cprint/func.byn"
+            (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("}", 1));
+#line 452 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 454 "emitter/cprint/func.byn"
+#line 456 "emitter/cprint/func.byn"
+        if ((l2_lk == ((byn_emitter_ltree_LKind)0))) {
+#line 457 "emitter/cprint/func.byn"
+            l10_indent = ((byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 457) > INT64_C(0)) ? byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 457) : INT64_C(0));
+#line 458 "emitter/cprint/func.byn"
+            (void)bynh_strbuf_repeat(&(*p_sb), UINT32_C(32), byn_mul_i64(l10_indent, INT64_C(4), byn_file_87, 458), byn_file_87, 458);
+#line 459 "emitter/cprint/func.byn"
+            (void)byn_w_str(&(*p_sb), (*bynh_at_list_emitter_ltree__LLabel(p_t.labels, (int64_t)l9_i, false, byn_file_87, 459)).name);
+#line 460 "emitter/cprint/func.byn"
+            (void)byn_w_str(&(*p_sb), BYN_STR(":;\012", 3));
+#line 456 "emitter/cprint/func.byn"
+            goto switch_end_1;
+        }
+#line 461 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)1))) {
-#line 455 "emitter/cprint/func.byn"
+#line 462 "emitter/cprint/func.byn"
             t11 = byn_strbuf_temp(byn_context);
-#line 455 "emitter/cprint/func.byn"
+#line 462 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t11;
                 w->file = byn_file_87;
-                w->line = 455;
+                w->line = 462;
                 byn_w_str(w, BYN_STR("goto ", 5));
-                byn_w_str(w, (*bynh_at_list_emitter_ltree__LGoto(p_t.gotoStmts, (int64_t)l9_i, false, byn_file_87, 455)).label);
+                byn_w_str(w, (*bynh_at_list_emitter_ltree__LGoto(p_t.gotoStmts, (int64_t)l9_i, false, byn_file_87, 462)).label);
                 byn_w_str(w, BYN_STR(";", 1));
             }
-#line 455 "emitter/cprint/func.byn"
+#line 462 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t11));
-#line 454 "emitter/cprint/func.byn"
+#line 461 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 456 "emitter/cprint/func.byn"
+#line 463 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)3))) {
-#line 457 "emitter/cprint/func.byn"
+#line 464 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__returnStmt(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), p_s);
-#line 458 "emitter/cprint/func.byn"
+#line 465 "emitter/cprint/func.byn"
             t12 = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 458 "emitter/cprint/func.byn"
+#line 465 "emitter/cprint/func.byn"
             bynh_rel_list_str(&((*p_f).afterCalls));
-#line 458 "emitter/cprint/func.byn"
+#line 465 "emitter/cprint/func.byn"
             (*p_f).afterCalls = t12;
-#line 456 "emitter/cprint/func.byn"
+#line 463 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 459 "emitter/cprint/func.byn"
+#line 466 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)4))) {
-#line 460 "emitter/cprint/func.byn"
-            l13_code = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LReturnError(p_t.returnErrors, (int64_t)l9_i, false, byn_file_87, 460)).code);
-#line 461 "emitter/cprint/func.byn"
+#line 467 "emitter/cprint/func.byn"
+            l13_code = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LReturnError(p_t.returnErrors, (int64_t)l9_i, false, byn_file_87, 467)).code);
+#line 468 "emitter/cprint/func.byn"
             t14 = byn_strbuf_temp(byn_context);
-#line 461 "emitter/cprint/func.byn"
+#line 468 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t14;
                 w->file = byn_file_87;
-                w->line = 461;
+                w->line = 468;
                 byn_w_str(w, BYN_STR("return ", 7));
                 byn_w_str(w, l13_code);
                 byn_w_str(w, BYN_STR(";", 1));
             }
-#line 461 "emitter/cprint/func.byn"
+#line 468 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t14));
-#line 459 "emitter/cprint/func.byn"
+#line 466 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 462 "emitter/cprint/func.byn"
+#line 469 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)5))) {
-#line 463 "emitter/cprint/func.byn"
-            if (((*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 463)).result == INT64_C(-1))) {
-#line 463 "emitter/cprint/func.byn"
+#line 470 "emitter/cprint/func.byn"
+            if (((*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 470)).result == INT64_C(-1))) {
+#line 470 "emitter/cprint/func.byn"
                 t17 = ((bynt_opt_str){0});
             } else {
-#line 463 "emitter/cprint/func.byn"
+#line 470 "emitter/cprint/func.byn"
                 t16 = byn_strbuf_temp(byn_context);
-#line 463 "emitter/cprint/func.byn"
+#line 470 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t16;
                     w->file = byn_file_87;
-                    w->line = 463;
+                    w->line = 470;
                     byn_w_str(w, BYN_STR("&", 1));
-                    byn_w_str(w, bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 463)).result, byn_file_87, 463));
+                    byn_w_str(w, bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 470)).result, byn_file_87, 470));
                 }
-#line 463 "emitter/cprint/func.byn"
+#line 470 "emitter/cprint/func.byn"
                 t17 = ((bynt_opt_str){true, byn_strbuf_str(t16)});
             }
-#line 463 "emitter/cprint/func.byn"
+#line 470 "emitter/cprint/func.byn"
             l15_result = t17;
-#line 464 "emitter/cprint/func.byn"
-            l18_callee = (*bynh_at_list_semantics__BCall((*p_c).bCalls, (int64_t)((int64_t)((*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 464)).call & INT64_C(4294967295))), false, byn_file_87, 464)).function;
-#line 465 "emitter/cprint/func.byn"
-            l19_builtin = (*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l18_callee, false, byn_file_87, 465)).builtin;
-#line 466 "emitter/cprint/func.byn"
-            l20_error = bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 466)).error, byn_file_87, 466);
-#line 467 "emitter/cprint/func.byn"
+#line 471 "emitter/cprint/func.byn"
+            l18_callee = (*bynh_at_list_semantics__BCall((*p_c).bCalls, (int64_t)((int64_t)((*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 471)).call & INT64_C(4294967295))), false, byn_file_87, 471)).function;
+#line 472 "emitter/cprint/func.byn"
+            l19_builtin = (*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l18_callee, false, byn_file_87, 472)).builtin;
+#line 473 "emitter/cprint/func.byn"
+            l20_error = bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 473)).error, byn_file_87, 473);
+#line 474 "emitter/cprint/func.byn"
             if (((l19_builtin == ((byn_semantics_BuiltinFunction)0)) || (l19_builtin == ((byn_semantics_BuiltinFunction)76)))) {
-#line 468 "emitter/cprint/func.byn"
-                l21_failing = byn_emitter_cprint__call(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 473)).call, l15_result, BYN_STR("NULL", 4));
-#line 476 "emitter/cprint/func.byn"
+#line 475 "emitter/cprint/func.byn"
+                l21_failing = byn_emitter_cprint__call(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 480)).call, l15_result, BYN_STR("NULL", 4));
+#line 483 "emitter/cprint/func.byn"
                 t22 = byn_strbuf_temp(byn_context);
-#line 476 "emitter/cprint/func.byn"
+#line 483 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t22;
                     w->file = byn_file_87;
-                    w->line = 476;
+                    w->line = 483;
                     byn_w_str(w, l20_error);
                     byn_w_str(w, BYN_STR(" = ", 3));
                     byn_w_str(w, l21_failing);
                     byn_w_str(w, BYN_STR(";", 1));
                 }
-#line 476 "emitter/cprint/func.byn"
+#line 483 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t22));
             } else {
-#line 477 "emitter/cprint/func.byn"
+#line 484 "emitter/cprint/func.byn"
                 if ((((((((!(l19_builtin == ((byn_semantics_BuiltinFunction)21))) && (!(l19_builtin == ((byn_semantics_BuiltinFunction)30)))) && (!(l19_builtin == ((byn_semantics_BuiltinFunction)34)))) && (!(l19_builtin == ((byn_semantics_BuiltinFunction)37)))) && (!(l19_builtin == ((byn_semantics_BuiltinFunction)67)))) && (!(l19_builtin == ((byn_semantics_BuiltinFunction)86)))) && (!(l19_builtin == ((byn_semantics_BuiltinFunction)85))))) {
-#line 480 "emitter/cprint/func.byn"
-                    l23_failing = byn_emitter_cprint__call(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 485)).call, l15_result, BYN_STR("NULL", 4));
-#line 491 "emitter/cprint/func.byn"
+#line 487 "emitter/cprint/func.byn"
+                    l23_failing = byn_emitter_cprint__call(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 492)).call, l15_result, BYN_STR("NULL", 4));
+#line 498 "emitter/cprint/func.byn"
                     t24 = byn_strbuf_temp(byn_context);
-#line 491 "emitter/cprint/func.byn"
+#line 498 "emitter/cprint/func.byn"
                     {
                         byn_writer* w = &t24;
                         w->file = byn_file_87;
-                        w->line = 491;
+                        w->line = 498;
                         byn_w_str(w, l20_error);
                         byn_w_str(w, BYN_STR(" = (", 4));
                         byn_w_str(w, byn_emitter_cprint__errorCType(&(*p_cc), &(*p_c)));
@@ -266926,31 +266960,31 @@ void byn_emitter_cprint__statement(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter
                         byn_w_str(w, l23_failing);
                         byn_w_str(w, BYN_STR(" };", 3));
                     }
-#line 488 "emitter/cprint/func.byn"
+#line 495 "emitter/cprint/func.byn"
                     (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t24));
                 } else {
-#line 497 "emitter/cprint/func.byn"
+#line 504 "emitter/cprint/func.byn"
                     l25_run = (l19_builtin == ((byn_semantics_BuiltinFunction)21));
-#line 498 "emitter/cprint/func.byn"
+#line 505 "emitter/cprint/func.byn"
                     (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("{", 1));
-#line 499 "emitter/cprint/func.byn"
-                    (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 499);
-#line 500 "emitter/cprint/func.byn"
+#line 506 "emitter/cprint/func.byn"
+                    (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 506);
+#line 507 "emitter/cprint/func.byn"
                     (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("int64_t detail = 0;", 19));
-#line 501 "emitter/cprint/func.byn"
+#line 508 "emitter/cprint/func.byn"
                     if (l25_run) {
-#line 502 "emitter/cprint/func.byn"
+#line 509 "emitter/cprint/func.byn"
                         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("byn_process proc = {0};", 23));
                     }
-#line 504 "emitter/cprint/func.byn"
-                    l26_callText = byn_emitter_cprint__call(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 509)).call, (l25_run ? ((bynt_opt_str){true, BYN_STR("&proc", 5)}) : l15_result), BYN_STR("&detail", 7));
-#line 516 "emitter/cprint/func.byn"
+#line 511 "emitter/cprint/func.byn"
+                    l26_callText = byn_emitter_cprint__call(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 516)).call, (l25_run ? ((bynt_opt_str){true, BYN_STR("&proc", 5)}) : l15_result), BYN_STR("&detail", 7));
+#line 523 "emitter/cprint/func.byn"
                     t27 = byn_strbuf_temp(byn_context);
-#line 516 "emitter/cprint/func.byn"
+#line 523 "emitter/cprint/func.byn"
                     {
                         byn_writer* w = &t27;
                         w->file = byn_file_87;
-                        w->line = 516;
+                        w->line = 523;
                         byn_w_str(w, l20_error);
                         byn_w_str(w, BYN_STR(" = (", 4));
                         byn_w_str(w, byn_emitter_cprint__errorCType(&(*p_cc), &(*p_c)));
@@ -266958,99 +266992,99 @@ void byn_emitter_cprint__statement(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter
                         byn_w_str(w, l26_callText);
                         byn_w_str(w, BYN_STR(" };", 3));
                     }
-#line 513 "emitter/cprint/func.byn"
+#line 520 "emitter/cprint/func.byn"
                     (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t27));
-#line 518 "emitter/cprint/func.byn"
-                    if ((l25_run && (!((*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 518)).result == INT64_C(-1))))) {
-#line 522 "emitter/cprint/func.byn"
+#line 525 "emitter/cprint/func.byn"
+                    if ((l25_run && (!((*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 525)).result == INT64_C(-1))))) {
+#line 529 "emitter/cprint/func.byn"
                         t28 = byn_strbuf_temp(byn_context);
-#line 522 "emitter/cprint/func.byn"
+#line 529 "emitter/cprint/func.byn"
                         {
                             byn_writer* w = &t28;
                             w->file = byn_file_87;
-                            w->line = 522;
+                            w->line = 529;
                             byn_w_str(w, BYN_STR("if (", 4));
                             byn_w_str(w, l20_error);
                             byn_w_str(w, BYN_STR(".code == 0) ", 12));
-                            byn_w_str(w, bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 522)).result, byn_file_87, 522));
+                            byn_w_str(w, bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_emitter_ltree__LFailingCall(p_t.failingCalls, (int64_t)l9_i, false, byn_file_87, 529)).result, byn_file_87, 529));
                             byn_w_str(w, BYN_STR(" = proc;", 8));
                         }
-#line 519 "emitter/cprint/func.byn"
+#line 526 "emitter/cprint/func.byn"
                         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t28));
                     }
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                     t30 = byn_semantics__detailVariants(&(*p_c));
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                     t31 = t30;
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                     t32 = INT64_C(0);
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                     for (;;) {
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                         if ((!(t32 < t31.len))) {
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                             goto break_2;
                         }
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                         l29_v = t31.ptr[t32];
-#line 526 "emitter/cprint/func.byn"
+#line 533 "emitter/cprint/func.byn"
                         l33_held = false;
-#line 527 "emitter/cprint/func.byn"
-                        t35 = (*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l18_callee, false, byn_file_87, 527)).errorSets;
-#line 527 "emitter/cprint/func.byn"
+#line 534 "emitter/cprint/func.byn"
+                        t35 = (*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l18_callee, false, byn_file_87, 534)).errorSets;
+#line 534 "emitter/cprint/func.byn"
                         t36 = INT64_C(0);
-#line 527 "emitter/cprint/func.byn"
+#line 534 "emitter/cprint/func.byn"
                         for (;;) {
-#line 527 "emitter/cprint/func.byn"
+#line 534 "emitter/cprint/func.byn"
                             if ((!(t36 < t35.len))) {
-#line 527 "emitter/cprint/func.byn"
+#line 534 "emitter/cprint/func.byn"
                                 goto break_4;
                             }
-#line 527 "emitter/cprint/func.byn"
+#line 534 "emitter/cprint/func.byn"
                             l34_set = t35.ptr[t36];
-#line 528 "emitter/cprint/func.byn"
-                            t38 = (*bynh_at_list_semantics__ErrorSetSymbol((*p_c).errorSets, (int64_t)l34_set, false, byn_file_87, 528)).variants;
-#line 528 "emitter/cprint/func.byn"
+#line 535 "emitter/cprint/func.byn"
+                            t38 = (*bynh_at_list_semantics__ErrorSetSymbol((*p_c).errorSets, (int64_t)l34_set, false, byn_file_87, 535)).variants;
+#line 535 "emitter/cprint/func.byn"
                             t39 = INT64_C(0);
-#line 528 "emitter/cprint/func.byn"
+#line 535 "emitter/cprint/func.byn"
                             for (;;) {
-#line 528 "emitter/cprint/func.byn"
+#line 535 "emitter/cprint/func.byn"
                                 if ((!(t39 < t38.len))) {
-#line 528 "emitter/cprint/func.byn"
+#line 535 "emitter/cprint/func.byn"
                                     goto break_6;
                                 }
-#line 528 "emitter/cprint/func.byn"
+#line 535 "emitter/cprint/func.byn"
                                 l37_w = t38.ptr[t39];
-#line 529 "emitter/cprint/func.byn"
+#line 536 "emitter/cprint/func.byn"
                                 if ((l37_w == l29_v)) {
-#line 530 "emitter/cprint/func.byn"
+#line 537 "emitter/cprint/func.byn"
                                     l33_held = true;
                                 }
                             continue_7:;
-#line 528 "emitter/cprint/func.byn"
+#line 535 "emitter/cprint/func.byn"
                                 t39 = byn_addw_i64(t39, INT64_C(1));
                             }
                         break_6:;
                         continue_5:;
-#line 527 "emitter/cprint/func.byn"
+#line 534 "emitter/cprint/func.byn"
                             t36 = byn_addw_i64(t36, INT64_C(1));
                         }
                     break_4:;
-#line 534 "emitter/cprint/func.byn"
+#line 541 "emitter/cprint/func.byn"
                         if (l33_held) {
-#line 535 "emitter/cprint/func.byn"
-                            l40_code = (*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 535)).code;
-#line 536 "emitter/cprint/func.byn"
-                            l41_field = (*bynh_at_list_i64((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 536)).fields, (int64_t)INT64_C(0), false, byn_file_87, 536));
-#line 540 "emitter/cprint/func.byn"
+#line 542 "emitter/cprint/func.byn"
+                            l40_code = (*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 542)).code;
+#line 543 "emitter/cprint/func.byn"
+                            l41_field = (*bynh_at_list_i64((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 543)).fields, (int64_t)INT64_C(0), false, byn_file_87, 543));
+#line 547 "emitter/cprint/func.byn"
                             t42 = byn_strbuf_temp(byn_context);
-#line 540 "emitter/cprint/func.byn"
-                            t43 = byn_emitter_cprint__fieldName((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l41_field, false, byn_file_87, 540)).name);
-#line 540 "emitter/cprint/func.byn"
+#line 547 "emitter/cprint/func.byn"
+                            t43 = byn_emitter_cprint__fieldName((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l41_field, false, byn_file_87, 547)).name);
+#line 547 "emitter/cprint/func.byn"
                             {
                                 byn_writer* w = &t42;
                                 w->file = byn_file_87;
-                                w->line = 540;
+                                w->line = 547;
                                 byn_w_str(w, BYN_STR("if (", 4));
                                 byn_w_str(w, l20_error);
                                 byn_w_str(w, BYN_STR(".code == UINT32_C(", 18));
@@ -267062,24 +267096,24 @@ void byn_emitter_cprint__statement(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter
                                 byn_w_str(w, BYN_STR(".", 1));
                                 byn_w_str(w, t43);
                                 byn_w_str(w, BYN_STR(" = (", 4));
-                                byn_w_str(w, byn_emitter_cprint__cType(&(*p_cc), &(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l41_field, false, byn_file_87, 540)).type));
+                                byn_w_str(w, byn_emitter_cprint__cType(&(*p_cc), &(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l41_field, false, byn_file_87, 547)).type));
                                 byn_w_str(w, BYN_STR(")detail;", 8));
                             }
-#line 537 "emitter/cprint/func.byn"
-                            (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t42));
-#line 542 "emitter/cprint/func.byn"
-                            if ((l25_run && ((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 542)).fields.len == INT64_C(3)))) {
-#line 543 "emitter/cprint/func.byn"
-                                l44_outField = byn_emitter_cprint__fieldName((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)(*bynh_at_list_i64((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 543)).fields, (int64_t)INT64_C(1), false, byn_file_87, 543)), false, byn_file_87, 543)).name);
 #line 544 "emitter/cprint/func.byn"
-                                l45_errField = byn_emitter_cprint__fieldName((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)(*bynh_at_list_i64((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 544)).fields, (int64_t)INT64_C(2), false, byn_file_87, 544)), false, byn_file_87, 544)).name);
-#line 548 "emitter/cprint/func.byn"
+                            (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t42));
+#line 549 "emitter/cprint/func.byn"
+                            if ((l25_run && ((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 549)).fields.len == INT64_C(3)))) {
+#line 550 "emitter/cprint/func.byn"
+                                l44_outField = byn_emitter_cprint__fieldName((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)(*bynh_at_list_i64((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 550)).fields, (int64_t)INT64_C(1), false, byn_file_87, 550)), false, byn_file_87, 550)).name);
+#line 551 "emitter/cprint/func.byn"
+                                l45_errField = byn_emitter_cprint__fieldName((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)(*bynh_at_list_i64((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l29_v, false, byn_file_87, 551)).fields, (int64_t)INT64_C(2), false, byn_file_87, 551)), false, byn_file_87, 551)).name);
+#line 555 "emitter/cprint/func.byn"
                                 t46 = byn_strbuf_temp(byn_context);
-#line 548 "emitter/cprint/func.byn"
+#line 555 "emitter/cprint/func.byn"
                                 {
                                     byn_writer* w = &t46;
                                     w->file = byn_file_87;
-                                    w->line = 548;
+                                    w->line = 555;
                                     byn_w_str(w, BYN_STR("if (", 4));
                                     byn_w_str(w, l20_error);
                                     byn_w_str(w, BYN_STR(".code == UINT32_C(", 18));
@@ -267098,45 +267132,45 @@ void byn_emitter_cprint__statement(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter
                                     byn_w_str(w, l45_errField);
                                     byn_w_str(w, BYN_STR(" = proc.err; }", 14));
                                 }
-#line 545 "emitter/cprint/func.byn"
+#line 552 "emitter/cprint/func.byn"
                                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t46));
                             }
                         }
                     continue_3:;
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                         t32 = byn_addw_i64(t32, INT64_C(1));
                     }
                 break_2:;
-#line 525 "emitter/cprint/func.byn"
+#line 532 "emitter/cprint/func.byn"
                     bynh_rel_list_i64(&t30);
-#line 555 "emitter/cprint/func.byn"
+#line 562 "emitter/cprint/func.byn"
                     if (((l19_builtin == ((byn_semantics_BuiltinFunction)67)) || (l19_builtin == ((byn_semantics_BuiltinFunction)86)))) {
-#line 556 "emitter/cprint/func.byn"
-                        t48 = (*bynh_at_list_semantics__ErrorSetSymbol((*p_c).errorSets, (int64_t)(*bynh_at_list_i64((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l18_callee, false, byn_file_87, 556)).errorSets, (int64_t)INT64_C(0), false, byn_file_87, 556)), false, byn_file_87, 556)).variants;
-#line 556 "emitter/cprint/func.byn"
+#line 563 "emitter/cprint/func.byn"
+                        t48 = (*bynh_at_list_semantics__ErrorSetSymbol((*p_c).errorSets, (int64_t)(*bynh_at_list_i64((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l18_callee, false, byn_file_87, 563)).errorSets, (int64_t)INT64_C(0), false, byn_file_87, 563)), false, byn_file_87, 563)).variants;
+#line 563 "emitter/cprint/func.byn"
                         t49 = INT64_C(0);
-#line 556 "emitter/cprint/func.byn"
+#line 563 "emitter/cprint/func.byn"
                         for (;;) {
-#line 556 "emitter/cprint/func.byn"
+#line 563 "emitter/cprint/func.byn"
                             if ((!(t49 < t48.len))) {
-#line 556 "emitter/cprint/func.byn"
+#line 563 "emitter/cprint/func.byn"
                                 goto break_8;
                             }
-#line 556 "emitter/cprint/func.byn"
+#line 563 "emitter/cprint/func.byn"
                             l47_v = t48.ptr[t49];
-#line 557 "emitter/cprint/func.byn"
-                            if (byn_str_eq((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l47_v, false, byn_file_87, 557)).name, BYN_STR("lineTooLong", 11))) {
-#line 558 "emitter/cprint/func.byn"
-                                l50_code = (*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l47_v, false, byn_file_87, 558)).code;
-#line 559 "emitter/cprint/func.byn"
-                                l51_field = (*bynh_at_list_i64((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l47_v, false, byn_file_87, 559)).fields, (int64_t)INT64_C(0), false, byn_file_87, 559));
-#line 563 "emitter/cprint/func.byn"
+#line 564 "emitter/cprint/func.byn"
+                            if (byn_str_eq((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l47_v, false, byn_file_87, 564)).name, BYN_STR("lineTooLong", 11))) {
+#line 565 "emitter/cprint/func.byn"
+                                l50_code = (*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l47_v, false, byn_file_87, 565)).code;
+#line 566 "emitter/cprint/func.byn"
+                                l51_field = (*bynh_at_list_i64((*bynh_at_list_semantics__ErrorVariantSymbol((*p_c).errorVariants, (int64_t)l47_v, false, byn_file_87, 566)).fields, (int64_t)INT64_C(0), false, byn_file_87, 566));
+#line 570 "emitter/cprint/func.byn"
                                 t52 = byn_strbuf_temp(byn_context);
-#line 563 "emitter/cprint/func.byn"
+#line 570 "emitter/cprint/func.byn"
                                 {
                                     byn_writer* w = &t52;
                                     w->file = byn_file_87;
-                                    w->line = 563;
+                                    w->line = 570;
                                     byn_w_str(w, BYN_STR("if (", 4));
                                     byn_w_str(w, l20_error);
                                     byn_w_str(w, BYN_STR(".code == UINT32_C(", 18));
@@ -267146,550 +267180,550 @@ void byn_emitter_cprint__statement(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter
                                     byn_w_str(w, BYN_STR(".p.e", 4));
                                     byn_w_i64(w, (int64_t)(l50_code));
                                     byn_w_str(w, BYN_STR(".", 1));
-                                    byn_w_str(w, byn_emitter_cprint__fieldName((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l51_field, false, byn_file_87, 563)).name));
+                                    byn_w_str(w, byn_emitter_cprint__fieldName((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l51_field, false, byn_file_87, 570)).name));
                                     byn_w_str(w, BYN_STR(" = detail;", 10));
                                 }
-#line 560 "emitter/cprint/func.byn"
+#line 567 "emitter/cprint/func.byn"
                                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t52));
                             }
                         continue_9:;
-#line 556 "emitter/cprint/func.byn"
+#line 563 "emitter/cprint/func.byn"
                             t49 = byn_addw_i64(t49, INT64_C(1));
                         }
                     break_8:;
                     }
-#line 568 "emitter/cprint/func.byn"
-                    (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 568);
-#line 569 "emitter/cprint/func.byn"
+#line 575 "emitter/cprint/func.byn"
+                    (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 575);
+#line 576 "emitter/cprint/func.byn"
                     (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("}", 1));
                 }
             }
-#line 462 "emitter/cprint/func.byn"
+#line 469 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 571 "emitter/cprint/func.byn"
+#line 578 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)6))) {
-#line 572 "emitter/cprint/func.byn"
+#line 579 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__write(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), p_s);
-#line 571 "emitter/cprint/func.byn"
+#line 578 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 573 "emitter/cprint/func.byn"
+#line 580 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)7))) {
-#line 574 "emitter/cprint/func.byn"
-            l53_message = byn_emitter_cprint__cString((*bynh_at_list_emitter_ltree__LPanic(p_t.panics, (int64_t)l9_i, false, byn_file_87, 574)).message);
-#line 575 "emitter/cprint/func.byn"
+#line 581 "emitter/cprint/func.byn"
+            l53_message = byn_emitter_cprint__cString((*bynh_at_list_emitter_ltree__LPanic(p_t.panics, (int64_t)l9_i, false, byn_file_87, 581)).message);
+#line 582 "emitter/cprint/func.byn"
             t54 = byn_strbuf_temp(byn_context);
-#line 575 "emitter/cprint/func.byn"
+#line 582 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t54;
                 w->file = byn_file_87;
-                w->line = 575;
+                w->line = 582;
                 byn_w_str(w, BYN_STR("byn_panic(", 10));
                 byn_w_str(w, l53_message);
                 byn_w_str(w, BYN_STR(", ", 2));
-                byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), (*bynh_at_list_emitter_ltree__LPanic(p_t.panics, (int64_t)l9_i, false, byn_file_87, 575)).span));
+                byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), (*bynh_at_list_emitter_ltree__LPanic(p_t.panics, (int64_t)l9_i, false, byn_file_87, 582)).span));
                 byn_w_str(w, BYN_STR(");", 2));
             }
-#line 575 "emitter/cprint/func.byn"
+#line 582 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t54));
-#line 573 "emitter/cprint/func.byn"
+#line 580 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 576 "emitter/cprint/func.byn"
+#line 583 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)8))) {
-#line 577 "emitter/cprint/func.byn"
-            if ((!((*bynh_at_list_emitter_ltree__LSetContext(p_t.setContexts, (int64_t)l9_i, false, byn_file_87, 577)).arena == INT64_C(-1)))) {
-#line 578 "emitter/cprint/func.byn"
+#line 584 "emitter/cprint/func.byn"
+            if ((!((*bynh_at_list_emitter_ltree__LSetContext(p_t.setContexts, (int64_t)l9_i, false, byn_file_87, 584)).arena == INT64_C(-1)))) {
+#line 585 "emitter/cprint/func.byn"
                 t55 = byn_strbuf_temp(byn_context);
-#line 578 "emitter/cprint/func.byn"
+#line 585 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t55;
                     w->file = byn_file_87;
-                    w->line = 578;
+                    w->line = 585;
                     byn_w_str(w, BYN_STR("ctx", 3));
-                    byn_w_i64(w, (int64_t)((*bynh_at_list_emitter_ltree__LSetContext(p_t.setContexts, (int64_t)l9_i, false, byn_file_87, 578)).slot));
+                    byn_w_i64(w, (int64_t)((*bynh_at_list_emitter_ltree__LSetContext(p_t.setContexts, (int64_t)l9_i, false, byn_file_87, 585)).slot));
                     byn_w_str(w, BYN_STR(" = byn_context;", 15));
                 }
-#line 578 "emitter/cprint/func.byn"
+#line 585 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t55));
-#line 579 "emitter/cprint/func.byn"
-                l56_arena = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LSetContext(p_t.setContexts, (int64_t)l9_i, false, byn_file_87, 579)).arena);
-#line 580 "emitter/cprint/func.byn"
+#line 586 "emitter/cprint/func.byn"
+                l56_arena = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LSetContext(p_t.setContexts, (int64_t)l9_i, false, byn_file_87, 586)).arena);
+#line 587 "emitter/cprint/func.byn"
                 t57 = byn_strbuf_temp(byn_context);
-#line 580 "emitter/cprint/func.byn"
+#line 587 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t57;
                     w->file = byn_file_87;
-                    w->line = 580;
+                    w->line = 587;
                     byn_w_str(w, BYN_STR("byn_context = byn_arena_alloc(", 30));
                     byn_w_str(w, l56_arena);
                     byn_w_str(w, BYN_STR(");", 2));
                 }
-#line 580 "emitter/cprint/func.byn"
+#line 587 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t57));
             } else {
-#line 582 "emitter/cprint/func.byn"
+#line 589 "emitter/cprint/func.byn"
                 t58 = byn_strbuf_temp(byn_context);
-#line 582 "emitter/cprint/func.byn"
+#line 589 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t58;
                     w->file = byn_file_87;
-                    w->line = 582;
+                    w->line = 589;
                     byn_w_str(w, BYN_STR("byn_context = ctx", 17));
-                    byn_w_i64(w, (int64_t)((*bynh_at_list_emitter_ltree__LSetContext(p_t.setContexts, (int64_t)l9_i, false, byn_file_87, 582)).slot));
+                    byn_w_i64(w, (int64_t)((*bynh_at_list_emitter_ltree__LSetContext(p_t.setContexts, (int64_t)l9_i, false, byn_file_87, 589)).slot));
                     byn_w_str(w, BYN_STR(";", 1));
                 }
-#line 582 "emitter/cprint/func.byn"
+#line 589 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t58));
             }
-#line 576 "emitter/cprint/func.byn"
+#line 583 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 584 "emitter/cprint/func.byn"
+#line 591 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)9))) {
-#line 585 "emitter/cprint/func.byn"
-            l59_arena = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LFreeArena(p_t.freeArenas, (int64_t)l9_i, false, byn_file_87, 585)).arena);
-#line 586 "emitter/cprint/func.byn"
+#line 592 "emitter/cprint/func.byn"
+            l59_arena = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_emitter_ltree__LFreeArena(p_t.freeArenas, (int64_t)l9_i, false, byn_file_87, 592)).arena);
+#line 593 "emitter/cprint/func.byn"
             t60 = byn_strbuf_temp(byn_context);
-#line 586 "emitter/cprint/func.byn"
+#line 593 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t60;
                 w->file = byn_file_87;
-                w->line = 586;
+                w->line = 593;
                 byn_w_str(w, BYN_STR("byn_arena_free(", 15));
                 byn_w_str(w, l59_arena);
                 byn_w_str(w, BYN_STR(");", 2));
             }
-#line 586 "emitter/cprint/func.byn"
+#line 593 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t60));
-#line 584 "emitter/cprint/func.byn"
+#line 591 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 587 "emitter/cprint/func.byn"
+#line 594 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)10))) {
-#line 590 "emitter/cprint/func.byn"
-            l61_slotIndex = (*bynh_at_list_emitter_ltree__LPushPanicHandler(p_t.pushPanicHandlers, (int64_t)l9_i, false, byn_file_87, 590)).slot;
-#line 591 "emitter/cprint/func.byn"
+#line 597 "emitter/cprint/func.byn"
+            l61_slotIndex = (*bynh_at_list_emitter_ltree__LPushPanicHandler(p_t.pushPanicHandlers, (int64_t)l9_i, false, byn_file_87, 597)).slot;
+#line 598 "emitter/cprint/func.byn"
             t62 = byn_strbuf_temp(byn_context);
-#line 591 "emitter/cprint/func.byn"
+#line 598 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t62;
                 w->file = byn_file_87;
-                w->line = 591;
+                w->line = 598;
                 byn_w_str(w, BYN_STR("if (BYN_PANIC_CATCH(&ph", 23));
                 byn_w_i64(w, (int64_t)(l61_slotIndex));
                 byn_w_str(w, BYN_STR(")) {", 4));
             }
-#line 591 "emitter/cprint/func.byn"
+#line 598 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t62));
-#line 592 "emitter/cprint/func.byn"
-            (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 592);
-#line 593 "emitter/cprint/func.byn"
-            if ((!((*bynh_at_list_emitter_ltree__LPushPanicHandler(p_t.pushPanicHandlers, (int64_t)l9_i, false, byn_file_87, 593)).panic == INT64_C(-1)))) {
-#line 594 "emitter/cprint/func.byn"
+#line 599 "emitter/cprint/func.byn"
+            (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 599);
+#line 600 "emitter/cprint/func.byn"
+            if ((!((*bynh_at_list_emitter_ltree__LPushPanicHandler(p_t.pushPanicHandlers, (int64_t)l9_i, false, byn_file_87, 600)).panic == INT64_C(-1)))) {
+#line 601 "emitter/cprint/func.byn"
                 t63 = byn_strbuf_temp(byn_context);
-#line 594 "emitter/cprint/func.byn"
+#line 601 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t63;
                     w->file = byn_file_87;
-                    w->line = 594;
-                    byn_w_str(w, bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_emitter_ltree__LPushPanicHandler(p_t.pushPanicHandlers, (int64_t)l9_i, false, byn_file_87, 594)).panic, byn_file_87, 594));
+                    w->line = 601;
+                    byn_w_str(w, bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_emitter_ltree__LPushPanicHandler(p_t.pushPanicHandlers, (int64_t)l9_i, false, byn_file_87, 601)).panic, byn_file_87, 601));
                     byn_w_str(w, BYN_STR(" = byn_panic_current();", 23));
                 }
-#line 594 "emitter/cprint/func.byn"
+#line 601 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t63));
             }
-#line 596 "emitter/cprint/func.byn"
-            (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 596);
-#line 597 "emitter/cprint/func.byn"
-            (void)byn_emitter_cprint__block(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), (*bynh_at_list_emitter_ltree__LPushPanicHandler(p_t.pushPanicHandlers, (int64_t)l9_i, false, byn_file_87, 597)).body);
-#line 598 "emitter/cprint/func.byn"
-            (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 598);
-#line 599 "emitter/cprint/func.byn"
+#line 603 "emitter/cprint/func.byn"
+            (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 603);
+#line 604 "emitter/cprint/func.byn"
+            (void)byn_emitter_cprint__block(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), (*bynh_at_list_emitter_ltree__LPushPanicHandler(p_t.pushPanicHandlers, (int64_t)l9_i, false, byn_file_87, 604)).body);
+#line 605 "emitter/cprint/func.byn"
+            (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 605);
+#line 606 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("byn_panic_resume();", 19));
-#line 600 "emitter/cprint/func.byn"
-            (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 600);
-#line 601 "emitter/cprint/func.byn"
+#line 607 "emitter/cprint/func.byn"
+            (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 607);
+#line 608 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("}", 1));
-#line 602 "emitter/cprint/func.byn"
+#line 609 "emitter/cprint/func.byn"
             t64 = byn_strbuf_temp(byn_context);
-#line 602 "emitter/cprint/func.byn"
+#line 609 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t64;
                 w->file = byn_file_87;
-                w->line = 602;
+                w->line = 609;
                 byn_w_str(w, BYN_STR("byn_panic_push(&ph", 18));
                 byn_w_i64(w, (int64_t)(l61_slotIndex));
                 byn_w_str(w, BYN_STR(");", 2));
             }
-#line 602 "emitter/cprint/func.byn"
+#line 609 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t64));
-#line 587 "emitter/cprint/func.byn"
+#line 594 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 603 "emitter/cprint/func.byn"
+#line 610 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)11))) {
-#line 604 "emitter/cprint/func.byn"
+#line 611 "emitter/cprint/func.byn"
             t65 = byn_strbuf_temp(byn_context);
-#line 604 "emitter/cprint/func.byn"
+#line 611 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t65;
                 w->file = byn_file_87;
-                w->line = 604;
+                w->line = 611;
                 byn_w_str(w, BYN_STR("byn_panic_pop(&ph", 17));
-                byn_w_i64(w, (int64_t)((*bynh_at_list_emitter_ltree__LPopPanicHandler(p_t.popPanicHandlers, (int64_t)l9_i, false, byn_file_87, 604)).slot));
+                byn_w_i64(w, (int64_t)((*bynh_at_list_emitter_ltree__LPopPanicHandler(p_t.popPanicHandlers, (int64_t)l9_i, false, byn_file_87, 611)).slot));
                 byn_w_str(w, BYN_STR(");", 2));
             }
-#line 604 "emitter/cprint/func.byn"
+#line 611 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t65));
-#line 603 "emitter/cprint/func.byn"
+#line 610 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 605 "emitter/cprint/func.byn"
+#line 612 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)12))) {
-#line 606 "emitter/cprint/func.byn"
-            l66_l = (*bynh_at_list_emitter_ltree__LClaim(p_t.claims, (int64_t)l9_i, false, byn_file_87, 606)).local;
-#line 607 "emitter/cprint/func.byn"
-            if ((((*p_cc).ownershipChecks && byn_emitter_cprint__isOwner((*p_c), l66_l)) && byn_emitter_cprint__ownsStorage(&(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l66_l, false, byn_file_87, 607)).type))) {
-#line 608 "emitter/cprint/func.byn"
-                l67_claim = byn_emitter_cprint__ownClaim(&(*p_cc), &(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l66_l, false, byn_file_87, 608)).type);
-#line 609 "emitter/cprint/func.byn"
+#line 613 "emitter/cprint/func.byn"
+            l66_l = (*bynh_at_list_emitter_ltree__LClaim(p_t.claims, (int64_t)l9_i, false, byn_file_87, 613)).local;
+#line 614 "emitter/cprint/func.byn"
+            if ((((*p_cc).ownershipChecks && byn_emitter_cprint__isOwner((*p_c), l66_l)) && byn_emitter_cprint__ownsStorage(&(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l66_l, false, byn_file_87, 614)).type))) {
+#line 615 "emitter/cprint/func.byn"
+                l67_claim = byn_emitter_cprint__ownClaim(&(*p_cc), &(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l66_l, false, byn_file_87, 615)).type);
+#line 616 "emitter/cprint/func.byn"
                 t68 = byn_strbuf_temp(byn_context);
-#line 609 "emitter/cprint/func.byn"
-                t69 = bynh_index_map_i64_str((*p_f).names, l66_l, byn_file_87, 609);
-#line 609 "emitter/cprint/func.byn"
+#line 616 "emitter/cprint/func.byn"
+                t69 = bynh_index_map_i64_str((*p_f).names, l66_l, byn_file_87, 616);
+#line 616 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t68;
                     w->file = byn_file_87;
-                    w->line = 609;
+                    w->line = 616;
                     byn_w_str(w, l67_claim);
                     byn_w_str(w, BYN_STR("(&", 2));
                     byn_w_str(w, t69);
                     byn_w_str(w, BYN_STR(", ", 2));
-                    byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), (*bynh_at_list_emitter_ltree__LClaim(p_t.claims, (int64_t)l9_i, false, byn_file_87, 609)).span));
+                    byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), (*bynh_at_list_emitter_ltree__LClaim(p_t.claims, (int64_t)l9_i, false, byn_file_87, 616)).span));
                     byn_w_str(w, BYN_STR(");", 2));
                 }
-#line 609 "emitter/cprint/func.byn"
+#line 616 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t68));
             }
-#line 605 "emitter/cprint/func.byn"
+#line 612 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 611 "emitter/cprint/func.byn"
+#line 618 "emitter/cprint/func.byn"
         if ((l2_lk == ((byn_emitter_ltree_LKind)28))) {
-#line 612 "emitter/cprint/func.byn"
-            if (((*bynh_at_list_emitter_ltree__LFiber(p_t.fibers, (int64_t)l9_i, false, byn_file_87, 612)).op == ((byn_emitter_ltree_LFiberOp)16))) {
-#line 613 "emitter/cprint/func.byn"
+#line 619 "emitter/cprint/func.byn"
+            if (((*bynh_at_list_emitter_ltree__LFiber(p_t.fibers, (int64_t)l9_i, false, byn_file_87, 619)).op == ((byn_emitter_ltree_LFiberOp)16))) {
+#line 620 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__ldReleaseStatement(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), l9_i);
             } else {
-#line 615 "emitter/cprint/func.byn"
+#line 622 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__t56FiberStatement(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), l9_i);
             }
-#line 611 "emitter/cprint/func.byn"
+#line 618 "emitter/cprint/func.byn"
             goto switch_end_1;
         }
-#line 618 "emitter/cprint/func.byn"
+#line 625 "emitter/cprint/func.byn"
         t70 = byn_emitter_cprint__t9StmtNames();
-#line 618 "emitter/cprint/func.byn"
+#line 625 "emitter/cprint/func.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_87, 618};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_87, 625};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("cannot emit ", 12));
-            byn_w_str(w, (*bynh_at_list_str(t70, (int64_t)byn_add_i64(INT64_C(21), ((int64_t)((int32_t)l2_lk)), byn_file_87, 618), false, byn_file_87, 618)));
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_87, 618);
+            byn_w_str(w, (*bynh_at_list_str(t70, (int64_t)byn_add_i64(INT64_C(21), ((int64_t)((int32_t)l2_lk)), byn_file_87, 625), false, byn_file_87, 625)));
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_87, 625);
         }
     switch_end_1:;
     } else {
-#line 621 "emitter/cprint/func.byn"
+#line 628 "emitter/cprint/func.byn"
         t71 = byn_semantics__boundKind(p_s);
-#line 622 "emitter/cprint/func.byn"
+#line 629 "emitter/cprint/func.byn"
         if ((t71 == ((byn_semantics_BoundKind)43))) {
-#line 623 "emitter/cprint/func.byn"
+#line 630 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("{", 1));
-#line 624 "emitter/cprint/func.byn"
+#line 631 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__block(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), p_s);
-#line 625 "emitter/cprint/func.byn"
+#line 632 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("}", 1));
-#line 622 "emitter/cprint/func.byn"
+#line 629 "emitter/cprint/func.byn"
             goto switch_end_10;
         }
-#line 626 "emitter/cprint/func.byn"
+#line 633 "emitter/cprint/func.byn"
         if ((t71 == ((byn_semantics_BoundKind)45))) {
-#line 627 "emitter/cprint/func.byn"
-            l72_expr = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BExprStmt((*p_c).bExprStmts, (int64_t)l9_i, false, byn_file_87, 627)).expr);
-#line 628 "emitter/cprint/func.byn"
+#line 634 "emitter/cprint/func.byn"
+            l72_expr = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BExprStmt((*p_c).bExprStmts, (int64_t)l9_i, false, byn_file_87, 634)).expr);
+#line 635 "emitter/cprint/func.byn"
             t73 = byn_strbuf_temp(byn_context);
-#line 628 "emitter/cprint/func.byn"
+#line 635 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t73;
                 w->file = byn_file_87;
-                w->line = 628;
+                w->line = 635;
                 byn_w_str(w, BYN_STR("(void)", 6));
                 byn_w_str(w, l72_expr);
                 byn_w_str(w, BYN_STR(";", 1));
             }
-#line 628 "emitter/cprint/func.byn"
+#line 635 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t73));
-#line 626 "emitter/cprint/func.byn"
+#line 633 "emitter/cprint/func.byn"
             goto switch_end_10;
         }
-#line 629 "emitter/cprint/func.byn"
+#line 636 "emitter/cprint/func.byn"
         if ((t71 == ((byn_semantics_BoundKind)46))) {
-#line 630 "emitter/cprint/func.byn"
-            l74_target = (*bynh_at_list_semantics__BAssign((*p_c).bAssigns, (int64_t)l9_i, false, byn_file_87, 630)).target;
-#line 631 "emitter/cprint/func.byn"
-            l75_value = (*bynh_at_list_semantics__BAssign((*p_c).bAssigns, (int64_t)l9_i, false, byn_file_87, 631)).value;
-#line 632 "emitter/cprint/func.byn"
+#line 637 "emitter/cprint/func.byn"
+            l74_target = (*bynh_at_list_semantics__BAssign((*p_c).bAssigns, (int64_t)l9_i, false, byn_file_87, 637)).target;
+#line 638 "emitter/cprint/func.byn"
+            l75_value = (*bynh_at_list_semantics__BAssign((*p_c).bAssigns, (int64_t)l9_i, false, byn_file_87, 638)).value;
+#line 639 "emitter/cprint/func.byn"
             l76_store = ((bynt_opt_str){0});
-#line 633 "emitter/cprint/func.byn"
-            t77 = (*bynh_at_list_semantics__BAssign((*p_c).bAssigns, (int64_t)l9_i, false, byn_file_87, 633)).op;
-#line 633 "emitter/cprint/func.byn"
+#line 640 "emitter/cprint/func.byn"
+            t77 = (*bynh_at_list_semantics__BAssign((*p_c).bAssigns, (int64_t)l9_i, false, byn_file_87, 640)).op;
+#line 640 "emitter/cprint/func.byn"
             if ((!t77.has)) {
-#line 634 "emitter/cprint/func.byn"
+#line 641 "emitter/cprint/func.byn"
                 t78 = byn_emitter_cprint__checkedStore(&(*p_cc), &(*p_f), &(*p_c), p_t, l74_target, l75_value, true);
-#line 634 "emitter/cprint/func.byn"
+#line 641 "emitter/cprint/func.byn"
                 l76_store = t78;
             }
-#line 636 "emitter/cprint/func.byn"
+#line 643 "emitter/cprint/func.byn"
             if ((l76_store.has && ((l79_stored = l76_store.value), true))) {
-#line 637 "emitter/cprint/func.byn"
+#line 644 "emitter/cprint/func.byn"
                 t80 = byn_strbuf_temp(byn_context);
-#line 637 "emitter/cprint/func.byn"
+#line 644 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t80;
                     w->file = byn_file_87;
-                    w->line = 637;
+                    w->line = 644;
                     byn_w_str(w, BYN_STR("(void)", 6));
                     byn_w_str(w, l79_stored);
                     byn_w_str(w, BYN_STR(";", 1));
                 }
-#line 637 "emitter/cprint/func.byn"
+#line 644 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t80));
             } else {
-#line 638 "emitter/cprint/func.byn"
-                if ((((!byn_emitter_ltree__isLowered(l74_target)) && (byn_semantics__boundKind(l74_target) == ((byn_semantics_BoundKind)4))) && byn_emitter_cprint__isPointerTemp((*p_c), (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)((int64_t)(l74_target & INT64_C(4294967295))), false, byn_file_87, 640)).local))) {
-#line 641 "emitter/cprint/func.byn"
+#line 645 "emitter/cprint/func.byn"
+                if ((((!byn_emitter_ltree__isLowered(l74_target)) && (byn_semantics__boundKind(l74_target) == ((byn_semantics_BoundKind)4))) && byn_emitter_cprint__isPointerTemp((*p_c), (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)((int64_t)(l74_target & INT64_C(4294967295))), false, byn_file_87, 647)).local))) {
+#line 648 "emitter/cprint/func.byn"
                     l81_vx = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l75_value);
-#line 642 "emitter/cprint/func.byn"
+#line 649 "emitter/cprint/func.byn"
                     t82 = byn_strbuf_temp(byn_context);
-#line 642 "emitter/cprint/func.byn"
+#line 649 "emitter/cprint/func.byn"
                     {
                         byn_writer* w = &t82;
                         w->file = byn_file_87;
-                        w->line = 642;
-                        byn_w_str(w, bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)((int64_t)(l74_target & INT64_C(4294967295))), false, byn_file_87, 642)).local, byn_file_87, 642));
+                        w->line = 649;
+                        byn_w_str(w, bynh_index_map_i64_str((*p_f).names, (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)((int64_t)(l74_target & INT64_C(4294967295))), false, byn_file_87, 649)).local, byn_file_87, 649));
                         byn_w_str(w, BYN_STR(" = &", 4));
                         byn_w_str(w, l81_vx);
                         byn_w_str(w, BYN_STR(";", 1));
                     }
-#line 642 "emitter/cprint/func.byn"
+#line 649 "emitter/cprint/func.byn"
                     (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t82));
                 } else {
-#line 643 "emitter/cprint/func.byn"
-                    if ((((!byn_emitter_ltree__isLowered(l74_target)) && (byn_semantics__boundKind(l74_target) == ((byn_semantics_BoundKind)6))) && (!(byn_emitter_cprint__cLayoutPointerField((*p_c), (*bynh_at_list_semantics__BField((*p_c).bFields, (int64_t)((int64_t)(l74_target & INT64_C(4294967295))), false, byn_file_87, 645)).field) == INT64_C(0))))) {
-#line 647 "emitter/cprint/func.byn"
+#line 650 "emitter/cprint/func.byn"
+                    if ((((!byn_emitter_ltree__isLowered(l74_target)) && (byn_semantics__boundKind(l74_target) == ((byn_semantics_BoundKind)6))) && (!(byn_emitter_cprint__cLayoutPointerField((*p_c), (*bynh_at_list_semantics__BField((*p_c).bFields, (int64_t)((int64_t)(l74_target & INT64_C(4294967295))), false, byn_file_87, 652)).field) == INT64_C(0))))) {
+#line 654 "emitter/cprint/func.byn"
                         l83_tx = byn_emitter_cprint__placeOf(&(*p_cc), &(*p_f), &(*p_c), p_t, l74_target);
-#line 648 "emitter/cprint/func.byn"
+#line 655 "emitter/cprint/func.byn"
                         l84_vx = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l75_value);
-#line 652 "emitter/cprint/func.byn"
+#line 659 "emitter/cprint/func.byn"
                         t85 = byn_strbuf_temp(byn_context);
-#line 652 "emitter/cprint/func.byn"
+#line 659 "emitter/cprint/func.byn"
                         {
                             byn_writer* w = &t85;
                             w->file = byn_file_87;
-                            w->line = 652;
+                            w->line = 659;
                             byn_w_str(w, l83_tx);
                             byn_w_str(w, BYN_STR(" = ", 3));
-                            byn_w_str(w, byn_emitter_cprint__cLayoutFieldWrite(&(*p_cc), &(*p_c), (*bynh_at_list_semantics__BField((*p_c).bFields, (int64_t)((int64_t)(l74_target & INT64_C(4294967295))), false, byn_file_87, 652)).field, l84_vx));
+                            byn_w_str(w, byn_emitter_cprint__cLayoutFieldWrite(&(*p_cc), &(*p_c), (*bynh_at_list_semantics__BField((*p_c).bFields, (int64_t)((int64_t)(l74_target & INT64_C(4294967295))), false, byn_file_87, 659)).field, l84_vx));
                             byn_w_str(w, BYN_STR(";", 1));
                         }
-#line 649 "emitter/cprint/func.byn"
+#line 656 "emitter/cprint/func.byn"
                         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t85));
                     } else {
-#line 655 "emitter/cprint/func.byn"
+#line 662 "emitter/cprint/func.byn"
                         l86_tx = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l74_target);
-#line 656 "emitter/cprint/func.byn"
+#line 663 "emitter/cprint/func.byn"
                         l87_vx = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l75_value);
-#line 658 "emitter/cprint/func.byn"
+#line 665 "emitter/cprint/func.byn"
                         if (byn_emitter_cprint__t246InShared((*p_c), p_t, l74_target)) {
-#line 659 "emitter/cprint/func.byn"
+#line 666 "emitter/cprint/func.byn"
                             t88 = byn_emitter_cprint__t246Shared(&(*p_cc), &(*p_c), byn_emitter_ltree__typeOf((*p_c), p_t, l74_target), l87_vx);
-#line 659 "emitter/cprint/func.byn"
+#line 666 "emitter/cprint/func.byn"
                             l87_vx = t88;
                         }
-#line 666 "emitter/cprint/func.byn"
+#line 673 "emitter/cprint/func.byn"
                         t89 = byn_strbuf_temp(byn_context);
-#line 666 "emitter/cprint/func.byn"
+#line 673 "emitter/cprint/func.byn"
                         {
                             byn_writer* w = &t89;
                             w->file = byn_file_87;
-                            w->line = 666;
+                            w->line = 673;
                             byn_w_str(w, l86_tx);
                             byn_w_str(w, BYN_STR(" = ", 3));
                             byn_w_str(w, l87_vx);
                             byn_w_str(w, BYN_STR(";", 1));
                         }
-#line 666 "emitter/cprint/func.byn"
+#line 673 "emitter/cprint/func.byn"
                         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t89));
                     }
                 }
             }
-#line 668 "emitter/cprint/func.byn"
+#line 675 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__claimMapEntry(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), p_s);
-#line 629 "emitter/cprint/func.byn"
+#line 636 "emitter/cprint/func.byn"
             goto switch_end_10;
         }
-#line 669 "emitter/cprint/func.byn"
+#line 676 "emitter/cprint/func.byn"
         if ((t71 == ((byn_semantics_BoundKind)52))) {
-#line 670 "emitter/cprint/func.byn"
-            l90_condition = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l9_i, false, byn_file_87, 670)).condition);
-#line 671 "emitter/cprint/func.byn"
+#line 677 "emitter/cprint/func.byn"
+            l90_condition = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l9_i, false, byn_file_87, 677)).condition);
+#line 678 "emitter/cprint/func.byn"
             t91 = byn_strbuf_temp(byn_context);
-#line 671 "emitter/cprint/func.byn"
+#line 678 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t91;
                 w->file = byn_file_87;
-                w->line = 671;
+                w->line = 678;
                 byn_w_str(w, BYN_STR("if (", 4));
                 byn_w_str(w, l90_condition);
                 byn_w_str(w, BYN_STR(") {", 3));
             }
-#line 671 "emitter/cprint/func.byn"
-            (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t91));
-#line 672 "emitter/cprint/func.byn"
-            t93 = (*p_f).afterCalls;
-#line 672 "emitter/cprint/func.byn"
-            (*p_f).afterCalls = ((bynt_list_str){0});
-#line 672 "emitter/cprint/func.byn"
-            l92_after = t93;
-#line 673 "emitter/cprint/func.byn"
-            (void)byn_emitter_cprint__afterCalls(&(*p_sb), &(*p_f), l92_after);
-#line 674 "emitter/cprint/func.byn"
-            (void)byn_emitter_cprint__block(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l9_i, false, byn_file_87, 674)).then);
-#line 675 "emitter/cprint/func.byn"
-            l94_elseBranch = (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l9_i, false, byn_file_87, 675)).elseBranch;
-#line 676 "emitter/cprint/func.byn"
-            if (((!(l94_elseBranch == INT64_C(-1))) || (l92_after.len > INT64_C(0)))) {
-#line 677 "emitter/cprint/func.byn"
-                (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("} else {", 8));
 #line 678 "emitter/cprint/func.byn"
-                (void)byn_emitter_cprint__afterCalls(&(*p_sb), &(*p_f), l92_after);
+            (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t91));
 #line 679 "emitter/cprint/func.byn"
-                if ((!(l94_elseBranch == INT64_C(-1)))) {
+            t93 = (*p_f).afterCalls;
+#line 679 "emitter/cprint/func.byn"
+            (*p_f).afterCalls = ((bynt_list_str){0});
+#line 679 "emitter/cprint/func.byn"
+            l92_after = t93;
 #line 680 "emitter/cprint/func.byn"
+            (void)byn_emitter_cprint__afterCalls(&(*p_sb), &(*p_f), l92_after);
+#line 681 "emitter/cprint/func.byn"
+            (void)byn_emitter_cprint__block(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l9_i, false, byn_file_87, 681)).then);
+#line 682 "emitter/cprint/func.byn"
+            l94_elseBranch = (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l9_i, false, byn_file_87, 682)).elseBranch;
+#line 683 "emitter/cprint/func.byn"
+            if (((!(l94_elseBranch == INT64_C(-1))) || (l92_after.len > INT64_C(0)))) {
+#line 684 "emitter/cprint/func.byn"
+                (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("} else {", 8));
+#line 685 "emitter/cprint/func.byn"
+                (void)byn_emitter_cprint__afterCalls(&(*p_sb), &(*p_f), l92_after);
+#line 686 "emitter/cprint/func.byn"
+                if ((!(l94_elseBranch == INT64_C(-1)))) {
+#line 687 "emitter/cprint/func.byn"
                     (void)byn_emitter_cprint__block(&(*p_cc), &(*p_f), &(*p_c), p_t, &(*p_sb), l94_elseBranch);
                 }
             }
-#line 683 "emitter/cprint/func.byn"
+#line 690 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("}", 1));
-#line 672 "emitter/cprint/func.byn"
+#line 679 "emitter/cprint/func.byn"
             bynh_rel_list_str(&l92_after);
-#line 669 "emitter/cprint/func.byn"
+#line 676 "emitter/cprint/func.byn"
             goto switch_end_10;
         }
-#line 684 "emitter/cprint/func.byn"
+#line 691 "emitter/cprint/func.byn"
         if ((t71 == ((byn_semantics_BoundKind)61))) {
-#line 688 "emitter/cprint/func.byn"
+#line 695 "emitter/cprint/func.byn"
             t95 = byn_strbuf_temp(byn_context);
-#line 688 "emitter/cprint/func.byn"
+#line 695 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t95;
                 w->file = byn_file_87;
-                w->line = 688;
+                w->line = 695;
                 byn_w_str(w, BYN_STR("byn_on_panic = ", 15));
-                byn_w_str(w, byn_emitter_cprint__functionName(&(*p_cc), &(*p_c), (*bynh_at_list_semantics__BSetOnPanic((*p_c).bSetOnPanics, (int64_t)l9_i, false, byn_file_87, 688)).handler));
+                byn_w_str(w, byn_emitter_cprint__functionName(&(*p_cc), &(*p_c), (*bynh_at_list_semantics__BSetOnPanic((*p_c).bSetOnPanics, (int64_t)l9_i, false, byn_file_87, 695)).handler));
                 byn_w_str(w, BYN_STR(";", 1));
             }
-#line 685 "emitter/cprint/func.byn"
+#line 692 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t95));
-#line 684 "emitter/cprint/func.byn"
+#line 691 "emitter/cprint/func.byn"
             goto switch_end_10;
         }
-#line 692 "emitter/cprint/func.byn"
+#line 699 "emitter/cprint/func.byn"
         t97 = byn_emitter_cprint__t9StmtNames();
-#line 692 "emitter/cprint/func.byn"
+#line 699 "emitter/cprint/func.byn"
         t96 = ((int64_t)((int32_t)byn_semantics__boundKind(p_s)));
-#line 691 "emitter/cprint/func.byn"
+#line 698 "emitter/cprint/func.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_87, 691};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_87, 698};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("cannot emit ", 12));
-            byn_w_str(w, (*bynh_at_list_str(t97, (int64_t)byn_sub_i64(t96, ((int64_t)((int32_t)((byn_semantics_BoundKind)43))), byn_file_87, 692), false, byn_file_87, 692)));
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_87, 691);
+            byn_w_str(w, (*bynh_at_list_str(t97, (int64_t)byn_sub_i64(t96, ((int64_t)((int32_t)((byn_semantics_BoundKind)43))), byn_file_87, 699), false, byn_file_87, 699)));
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_87, 698);
         }
     switch_end_10:;
     }
-#line 696 "emitter/cprint/func.byn"
+#line 703 "emitter/cprint/func.byn"
     t99 = (*p_f).afterCalls;
-#line 696 "emitter/cprint/func.byn"
+#line 703 "emitter/cprint/func.byn"
     t100 = INT64_C(0);
-#line 696 "emitter/cprint/func.byn"
+#line 703 "emitter/cprint/func.byn"
     for (;;) {
-#line 696 "emitter/cprint/func.byn"
+#line 703 "emitter/cprint/func.byn"
         if ((!(t100 < t99.len))) {
-#line 696 "emitter/cprint/func.byn"
+#line 703 "emitter/cprint/func.byn"
             goto break_11;
         }
-#line 696 "emitter/cprint/func.byn"
+#line 703 "emitter/cprint/func.byn"
         l98_x = t99.ptr[t100];
-#line 697 "emitter/cprint/func.byn"
+#line 704 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), l98_x);
     continue_12:;
-#line 696 "emitter/cprint/func.byn"
+#line 703 "emitter/cprint/func.byn"
         t100 = byn_addw_i64(t100, INT64_C(1));
     }
 break_11:;
-#line 699 "emitter/cprint/func.byn"
+#line 706 "emitter/cprint/func.byn"
     t101 = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 699 "emitter/cprint/func.byn"
+#line 706 "emitter/cprint/func.byn"
     bynh_rel_list_str(&((*p_f).afterCalls));
-#line 699 "emitter/cprint/func.byn"
+#line 706 "emitter/cprint/func.byn"
     (*p_f).afterCalls = t101;
-#line 701 "emitter/cprint/func.byn"
+#line 708 "emitter/cprint/func.byn"
     if (((*p_sb).len == l8_start)) {
-#line 702 "emitter/cprint/func.byn"
+#line 709 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__t9Truncate(&(*p_sb), l5_mark);
-#line 703 "emitter/cprint/func.byn"
+#line 710 "emitter/cprint/func.byn"
         (*p_f).lastLine = l6_lastLine;
-#line 704 "emitter/cprint/func.byn"
+#line 711 "emitter/cprint/func.byn"
         (*p_f).lastLineEnd = l7_lastLineEnd;
     }
 }
-#line 267662 "main.c"
+#line 267696 "main.c"
 
 void byn_emitter_cprint__afterCalls(byn_writer* p_sb, bynt_emitter_cprint__CFunc* p_f, bynt_list_str p_claims) {
     byn_str l0_x = {0};
     bynt_list_str t1 = {0};
     int64_t t2 = {0};
-#line 710 "emitter/cprint/func.byn"
-    (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 710);
-#line 711 "emitter/cprint/func.byn"
+#line 717 "emitter/cprint/func.byn"
+    (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 717);
+#line 718 "emitter/cprint/func.byn"
     t1 = p_claims;
-#line 711 "emitter/cprint/func.byn"
+#line 718 "emitter/cprint/func.byn"
     t2 = INT64_C(0);
-#line 711 "emitter/cprint/func.byn"
+#line 718 "emitter/cprint/func.byn"
     for (;;) {
-#line 711 "emitter/cprint/func.byn"
+#line 718 "emitter/cprint/func.byn"
         if ((!(t2 < t1.len))) {
-#line 711 "emitter/cprint/func.byn"
+#line 718 "emitter/cprint/func.byn"
             goto break_1;
         }
-#line 711 "emitter/cprint/func.byn"
+#line 718 "emitter/cprint/func.byn"
         l0_x = t1.ptr[t2];
-#line 712 "emitter/cprint/func.byn"
+#line 719 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), l0_x);
     continue_2:;
-#line 711 "emitter/cprint/func.byn"
+#line 718 "emitter/cprint/func.byn"
         t2 = byn_addw_i64(t2, INT64_C(1));
     }
 break_1:;
-#line 714 "emitter/cprint/func.byn"
-    (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 714);
+#line 721 "emitter/cprint/func.byn"
+    (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 721);
 }
-#line 267693 "main.c"
+#line 267727 "main.c"
 
 void byn_emitter_cprint__returnStmt(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, byn_writer* p_sb, int64_t p_r) {
     int64_t l0_fn = {0};
@@ -267699,106 +267733,106 @@ void byn_emitter_cprint__returnStmt(bynt_emitter_cprint__CCtx* p_cc, bynt_emitte
     byn_writer t4 = {0};
     byn_str l5_result = {0};
     byn_writer t6 = {0};
-#line 720 "emitter/cprint/func.byn"
+#line 727 "emitter/cprint/func.byn"
     l0_fn = (*p_f).fn;
-#line 721 "emitter/cprint/func.byn"
-    if (((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l0_fn, false, byn_file_87, 721)).kind == ((byn_semantics_FunctionKind)2))) {
-#line 722 "emitter/cprint/func.byn"
+#line 728 "emitter/cprint/func.byn"
+    if (((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l0_fn, false, byn_file_87, 728)).kind == ((byn_semantics_FunctionKind)2))) {
+#line 729 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), ((*p_f).ctorBody ? BYN_STR("return;", 7) : BYN_STR("return self_v;", 14)));
-#line 723 "emitter/cprint/func.byn"
+#line 730 "emitter/cprint/func.byn"
         return;
     }
-#line 725 "emitter/cprint/func.byn"
-    l1_value = (*bynh_at_list_emitter_ltree__LReturn(p_t.returnStmts, (int64_t)((int64_t)(p_r & INT64_C(4294967295))), false, byn_file_87, 725)).value;
-#line 726 "emitter/cprint/func.byn"
-    if ((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l0_fn, false, byn_file_87, 726)).hasFails) {
-#line 727 "emitter/cprint/func.byn"
+#line 732 "emitter/cprint/func.byn"
+    l1_value = (*bynh_at_list_emitter_ltree__LReturn(p_t.returnStmts, (int64_t)((int64_t)(p_r & INT64_C(4294967295))), false, byn_file_87, 732)).value;
+#line 733 "emitter/cprint/func.byn"
+    if ((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l0_fn, false, byn_file_87, 733)).hasFails) {
+#line 734 "emitter/cprint/func.byn"
         if ((!(l1_value == INT64_C(-1)))) {
-#line 728 "emitter/cprint/func.byn"
+#line 735 "emitter/cprint/func.byn"
             l2_stored = byn_emitter_cprint__returned(&(*p_cc), &(*p_f), &(*p_c), p_t, l1_value);
-#line 729 "emitter/cprint/func.byn"
+#line 736 "emitter/cprint/func.byn"
             t3 = byn_strbuf_temp(byn_context);
-#line 729 "emitter/cprint/func.byn"
+#line 736 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t3;
                 w->file = byn_file_87;
-                w->line = 729;
+                w->line = 736;
                 byn_w_str(w, BYN_STR("*byn_out = ", 11));
                 byn_w_str(w, l2_stored);
                 byn_w_str(w, BYN_STR(";", 1));
             }
-#line 729 "emitter/cprint/func.byn"
+#line 736 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t3));
         }
-#line 731 "emitter/cprint/func.byn"
+#line 738 "emitter/cprint/func.byn"
         t4 = byn_strbuf_temp(byn_context);
-#line 731 "emitter/cprint/func.byn"
+#line 738 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t4;
             w->file = byn_file_87;
-            w->line = 731;
+            w->line = 738;
             byn_w_str(w, BYN_STR("return (", 8));
             byn_w_str(w, byn_emitter_cprint__errorCType(&(*p_cc), &(*p_c)));
             byn_w_str(w, BYN_STR("){0};", 5));
         }
-#line 731 "emitter/cprint/func.byn"
+#line 738 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t4));
-#line 732 "emitter/cprint/func.byn"
+#line 739 "emitter/cprint/func.byn"
         return;
     }
-#line 734 "emitter/cprint/func.byn"
+#line 741 "emitter/cprint/func.byn"
     if ((l1_value == INT64_C(-1))) {
-#line 735 "emitter/cprint/func.byn"
+#line 742 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("return;", 7));
     } else {
-#line 737 "emitter/cprint/func.byn"
+#line 744 "emitter/cprint/func.byn"
         l5_result = byn_emitter_cprint__returned(&(*p_cc), &(*p_f), &(*p_c), p_t, l1_value);
-#line 738 "emitter/cprint/func.byn"
+#line 745 "emitter/cprint/func.byn"
         t6 = byn_strbuf_temp(byn_context);
-#line 738 "emitter/cprint/func.byn"
+#line 745 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t6;
             w->file = byn_file_87;
-            w->line = 738;
+            w->line = 745;
             byn_w_str(w, BYN_STR("return ", 7));
             byn_w_str(w, l5_result);
             byn_w_str(w, BYN_STR(";", 1));
         }
-#line 738 "emitter/cprint/func.byn"
+#line 745 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t6));
     }
 }
-#line 267772 "main.c"
+#line 267806 "main.c"
 
 byn_str byn_emitter_cprint__returned(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_value) {
     int64_t l0_type = {0};
     byn_str l1_r = {0};
     byn_writer t2 = {0};
-#line 744 "emitter/cprint/func.byn"
+#line 751 "emitter/cprint/func.byn"
     l0_type = byn_emitter_ltree__typeOf((*p_c), p_t, p_value);
-#line 745 "emitter/cprint/func.byn"
+#line 752 "emitter/cprint/func.byn"
     if (((*p_cc).ownershipChecks && byn_emitter_cprint__ownsStorage(&(*p_c), l0_type))) {
-#line 746 "emitter/cprint/func.byn"
+#line 753 "emitter/cprint/func.byn"
         l1_r = byn_emitter_cprint__ownReturn(&(*p_cc), &(*p_c), l0_type);
-#line 747 "emitter/cprint/func.byn"
+#line 754 "emitter/cprint/func.byn"
         t2 = byn_strbuf_temp(byn_context);
-#line 747 "emitter/cprint/func.byn"
+#line 754 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t2;
             w->file = byn_file_87;
-            w->line = 747;
+            w->line = 754;
             byn_w_str(w, l1_r);
             byn_w_str(w, BYN_STR("(", 1));
             byn_w_str(w, byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, p_value));
             byn_w_str(w, BYN_STR(")", 1));
         }
-#line 747 "emitter/cprint/func.byn"
+#line 754 "emitter/cprint/func.byn"
         return byn_strbuf_str(t2);
     }
-#line 749 "emitter/cprint/func.byn"
+#line 756 "emitter/cprint/func.byn"
     return byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, p_value);
 }
-#line 267802 "main.c"
+#line 267836 "main.c"
 
 void byn_emitter_cprint__write(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, byn_writer* p_sb, int64_t p_s) {
     int64_t l0_i = {0};
@@ -267845,104 +267879,104 @@ void byn_emitter_cprint__write(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cpr
     byn_writer t41 = {0};
     byn_str l42_log = {0};
     byn_writer t43 = {0};
-#line 755 "emitter/cprint/func.byn"
-    l0_i = ((int64_t)(p_s & INT64_C(4294967295)));
-#line 756 "emitter/cprint/func.byn"
-    l1_sink = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 756)).sink;
-#line 757 "emitter/cprint/func.byn"
-    l2_target = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 757)).target;
-#line 758 "emitter/cprint/func.byn"
-    l3_span = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 758)).span;
-#line 759 "emitter/cprint/func.byn"
-    (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("{", 1));
-#line 760 "emitter/cprint/func.byn"
-    (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 760);
-#line 761 "emitter/cprint/func.byn"
-    if ((l1_sink == ((byn_emitter_ltree_WriteSink)2))) {
 #line 762 "emitter/cprint/func.byn"
+    l0_i = ((int64_t)(p_s & INT64_C(4294967295)));
+#line 763 "emitter/cprint/func.byn"
+    l1_sink = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 763)).sink;
+#line 764 "emitter/cprint/func.byn"
+    l2_target = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 764)).target;
+#line 765 "emitter/cprint/func.byn"
+    l3_span = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 765)).span;
+#line 766 "emitter/cprint/func.byn"
+    (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("{", 1));
+#line 767 "emitter/cprint/func.byn"
+    (*p_f).indent = byn_add_i64((*p_f).indent, INT64_C(1), byn_file_87, 767);
+#line 768 "emitter/cprint/func.byn"
+    if ((l1_sink == ((byn_emitter_ltree_WriteSink)2))) {
+#line 769 "emitter/cprint/func.byn"
         l4_writer = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l2_target);
-#line 763 "emitter/cprint/func.byn"
+#line 770 "emitter/cprint/func.byn"
         t5 = byn_strbuf_temp(byn_context);
-#line 763 "emitter/cprint/func.byn"
+#line 770 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t5;
             w->file = byn_file_87;
-            w->line = 763;
+            w->line = 770;
             byn_w_str(w, BYN_STR("byn_writer* w = &", 17));
             byn_w_str(w, l4_writer);
             byn_w_str(w, BYN_STR(";", 1));
         }
-#line 763 "emitter/cprint/func.byn"
+#line 770 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t5));
-#line 764 "emitter/cprint/func.byn"
+#line 771 "emitter/cprint/func.byn"
         t6 = byn_strbuf_temp(byn_context);
-#line 764 "emitter/cprint/func.byn"
+#line 771 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t6;
             w->file = byn_file_87;
-            w->line = 764;
+            w->line = 771;
             byn_w_str(w, BYN_STR("w->file = ", 10));
             byn_w_str(w, (*p_f).file);
             byn_w_str(w, BYN_STR(";", 1));
         }
-#line 764 "emitter/cprint/func.byn"
+#line 771 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t6));
-#line 765 "emitter/cprint/func.byn"
+#line 772 "emitter/cprint/func.byn"
         t7 = byn_strbuf_temp(byn_context);
-#line 765 "emitter/cprint/func.byn"
+#line 772 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t7;
             w->file = byn_file_87;
-            w->line = 765;
+            w->line = 772;
             byn_w_str(w, BYN_STR("w->line = ", 10));
             byn_w_i64(w, (int64_t)(byn_emitter_cprint__lineOf((*p_c), (*p_f), l3_span)));
             byn_w_str(w, BYN_STR(";", 1));
         }
-#line 765 "emitter/cprint/func.byn"
+#line 772 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t7));
     } else {
-#line 767 "emitter/cprint/func.byn"
+#line 774 "emitter/cprint/func.byn"
         if ((l1_sink == ((byn_emitter_ltree_WriteSink)0))) {
-#line 767 "emitter/cprint/func.byn"
+#line 774 "emitter/cprint/func.byn"
             t9 = byn_strbuf_temp(byn_context);
-#line 767 "emitter/cprint/func.byn"
+#line 774 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t9;
                 w->file = byn_file_87;
-                w->line = 767;
+                w->line = 774;
                 byn_w_str(w, byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l2_target));
                 byn_w_str(w, BYN_STR(" == 1 \077 BYN_WRITE_STDERR : BYN_WRITE_STDOUT", 43));
             }
-#line 767 "emitter/cprint/func.byn"
+#line 774 "emitter/cprint/func.byn"
             t10 = byn_strbuf_str(t9);
         } else {
-#line 767 "emitter/cprint/func.byn"
+#line 774 "emitter/cprint/func.byn"
             t10 = BYN_STR("BYN_WRITE_TRUNCATE", 18);
         }
-#line 767 "emitter/cprint/func.byn"
+#line 774 "emitter/cprint/func.byn"
         l8_mode = t10;
-#line 769 "emitter/cprint/func.byn"
+#line 776 "emitter/cprint/func.byn"
         l11_size = ((l1_sink == ((byn_emitter_ltree_WriteSink)1)) ? INT64_C(1024) : ((l1_sink == ((byn_emitter_ltree_WriteSink)3)) ? INT64_C(512) : INT64_C(256)));
-#line 770 "emitter/cprint/func.byn"
+#line 777 "emitter/cprint/func.byn"
         t12 = byn_strbuf_temp(byn_context);
-#line 770 "emitter/cprint/func.byn"
+#line 777 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t12;
             w->file = byn_file_87;
-            w->line = 770;
+            w->line = 777;
             byn_w_str(w, BYN_STR("uint8_t wb[", 11));
             byn_w_i64(w, (int64_t)(l11_size));
             byn_w_str(w, BYN_STR("];", 2));
         }
-#line 770 "emitter/cprint/func.byn"
+#line 777 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t12));
-#line 771 "emitter/cprint/func.byn"
+#line 778 "emitter/cprint/func.byn"
         t13 = byn_strbuf_temp(byn_context);
-#line 771 "emitter/cprint/func.byn"
+#line 778 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t13;
             w->file = byn_file_87;
-            w->line = 771;
+            w->line = 778;
             byn_w_str(w, BYN_STR("byn_writer wv = {wb, ", 21));
             byn_w_i64(w, (int64_t)(l11_size));
             byn_w_str(w, BYN_STR(", 0, ", 5));
@@ -267951,211 +267985,211 @@ void byn_emitter_cprint__write(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cpr
             byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), l3_span));
             byn_w_str(w, BYN_STR("};", 2));
         }
-#line 771 "emitter/cprint/func.byn"
+#line 778 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t13));
-#line 772 "emitter/cprint/func.byn"
+#line 779 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("byn_writer* w = &wv;", 20));
     }
-#line 774 "emitter/cprint/func.byn"
+#line 781 "emitter/cprint/func.byn"
     t15 = INT64_C(0);
-#line 774 "emitter/cprint/func.byn"
-    t16 = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 774)).parts.len;
-#line 774 "emitter/cprint/func.byn"
+#line 781 "emitter/cprint/func.byn"
+    t16 = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 781)).parts.len;
+#line 781 "emitter/cprint/func.byn"
     for (;;) {
-#line 774 "emitter/cprint/func.byn"
+#line 781 "emitter/cprint/func.byn"
         if ((!(t15 < t16))) {
-#line 774 "emitter/cprint/func.byn"
+#line 781 "emitter/cprint/func.byn"
             goto break_1;
         }
-#line 774 "emitter/cprint/func.byn"
+#line 781 "emitter/cprint/func.byn"
         l14_k = t15;
-#line 775 "emitter/cprint/func.byn"
-        l17_part = (*bynh_at_list_semantics__BInterpolationPart((*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 775)).parts, (int64_t)l14_k, false, byn_file_87, 775));
-#line 776 "emitter/cprint/func.byn"
+#line 782 "emitter/cprint/func.byn"
+        l17_part = (*bynh_at_list_semantics__BInterpolationPart((*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 782)).parts, (int64_t)l14_k, false, byn_file_87, 782));
+#line 783 "emitter/cprint/func.byn"
         l18_write = ((bynt_opt_str){0});
-#line 777 "emitter/cprint/func.byn"
+#line 784 "emitter/cprint/func.byn"
         l19_text = (l17_part.text.has ? l17_part.text.value : BYN_STR("", 0));
-#line 778 "emitter/cprint/func.byn"
+#line 785 "emitter/cprint/func.byn"
         if ((l19_text.len > INT64_C(0))) {
-#line 779 "emitter/cprint/func.byn"
+#line 786 "emitter/cprint/func.byn"
             t20 = byn_strbuf_temp(byn_context);
-#line 779 "emitter/cprint/func.byn"
+#line 786 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t20;
                 w->file = byn_file_87;
-                w->line = 779;
+                w->line = 786;
                 byn_w_str(w, BYN_STR("byn_w_str(w, ", 13));
                 byn_w_str(w, byn_emitter_cprint__stringLiteral(l19_text));
                 byn_w_str(w, BYN_STR(");", 2));
             }
-#line 779 "emitter/cprint/func.byn"
+#line 786 "emitter/cprint/func.byn"
             t21 = ((bynt_opt_str){true, byn_strbuf_str(t20)});
-#line 779 "emitter/cprint/func.byn"
+#line 786 "emitter/cprint/func.byn"
             l18_write = t21;
         } else {
-#line 780 "emitter/cprint/func.byn"
+#line 787 "emitter/cprint/func.byn"
             if ((!(l17_part.value == INT64_C(-1)))) {
-#line 781 "emitter/cprint/func.byn"
+#line 788 "emitter/cprint/func.byn"
                 if ((l17_part.spec.has && ((l22_spec = l17_part.spec.value), true))) {
-#line 782 "emitter/cprint/func.byn"
+#line 789 "emitter/cprint/func.byn"
                     t23 = ((bynt_opt_str){true, byn_emitter_cprint__formatWithSpec(&(*p_cc), &(*p_f), &(*p_c), p_t, l17_part.value, l22_spec)});
-#line 782 "emitter/cprint/func.byn"
+#line 789 "emitter/cprint/func.byn"
                     l18_write = t23;
                 } else {
-#line 784 "emitter/cprint/func.byn"
+#line 791 "emitter/cprint/func.byn"
                     l24_vt = byn_emitter_ltree__typeOf((*p_c), p_t, l17_part.value);
-#line 785 "emitter/cprint/func.byn"
+#line 792 "emitter/cprint/func.byn"
                     l25_vx = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l17_part.value);
-#line 786 "emitter/cprint/func.byn"
+#line 793 "emitter/cprint/func.byn"
                     t26 = ((bynt_opt_str){true, byn_emitter_cprint__format(&(*p_cc), &(*p_c), l24_vt, l25_vx, BYN_STR("w", 1))});
-#line 786 "emitter/cprint/func.byn"
+#line 793 "emitter/cprint/func.byn"
                     l18_write = t26;
                 }
             }
         }
-#line 789 "emitter/cprint/func.byn"
+#line 796 "emitter/cprint/func.byn"
         if (l18_write.has) {
-#line 789 "emitter/cprint/func.byn"
+#line 796 "emitter/cprint/func.byn"
             t28 = l18_write.value;
         } else {
-#line 789 "emitter/cprint/func.byn"
+#line 796 "emitter/cprint/func.byn"
             goto continue_2;
         }
-#line 789 "emitter/cprint/func.byn"
+#line 796 "emitter/cprint/func.byn"
         l27_w = t28;
-#line 790 "emitter/cprint/func.byn"
+#line 797 "emitter/cprint/func.byn"
         l29_guard = INT64_C(-1);
-#line 791 "emitter/cprint/func.byn"
-        t30 = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 791)).guards;
-#line 791 "emitter/cprint/func.byn"
+#line 798 "emitter/cprint/func.byn"
+        t30 = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 798)).guards;
+#line 798 "emitter/cprint/func.byn"
         if ((t30.has && ((l31_guards = t30.value), true))) {
-#line 792 "emitter/cprint/func.byn"
-            t32 = (*bynh_at_list_i64(l31_guards, (int64_t)l14_k, false, byn_file_87, 792));
-#line 792 "emitter/cprint/func.byn"
+#line 799 "emitter/cprint/func.byn"
+            t32 = (*bynh_at_list_i64(l31_guards, (int64_t)l14_k, false, byn_file_87, 799));
+#line 799 "emitter/cprint/func.byn"
             l29_guard = t32;
         }
-#line 794 "emitter/cprint/func.byn"
+#line 801 "emitter/cprint/func.byn"
         if ((!(l29_guard == INT64_C(-1)))) {
-#line 795 "emitter/cprint/func.byn"
+#line 802 "emitter/cprint/func.byn"
             l33_condition = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l29_guard);
-#line 796 "emitter/cprint/func.byn"
+#line 803 "emitter/cprint/func.byn"
             t34 = byn_strbuf_temp(byn_context);
-#line 796 "emitter/cprint/func.byn"
+#line 803 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t34;
                 w->file = byn_file_87;
-                w->line = 796;
+                w->line = 803;
                 byn_w_str(w, BYN_STR("if (", 4));
                 byn_w_str(w, l33_condition);
                 byn_w_str(w, BYN_STR(") { ", 4));
                 byn_w_str(w, l27_w);
                 byn_w_str(w, BYN_STR(" }", 2));
             }
-#line 796 "emitter/cprint/func.byn"
+#line 803 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t34));
         } else {
-#line 798 "emitter/cprint/func.byn"
+#line 805 "emitter/cprint/func.byn"
             (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), l27_w);
         }
     continue_2:;
-#line 774 "emitter/cprint/func.byn"
+#line 781 "emitter/cprint/func.byn"
         t15 = byn_addw_i64(t15, INT64_C(1));
     }
 break_1:;
-#line 801 "emitter/cprint/func.byn"
+#line 808 "emitter/cprint/func.byn"
     if ((((*p_cc).ownershipChecks && (l1_sink == ((byn_emitter_ltree_WriteSink)2))) && (!(byn_emitter_cprint__ownerRoot((*p_c), l2_target) == INT64_C(-1))))) {
-#line 802 "emitter/cprint/func.byn"
+#line 809 "emitter/cprint/func.byn"
         l35_claim = byn_emitter_cprint__ownClaim(&(*p_cc), &(*p_c), byn_emitter_ltree__typeOf((*p_c), p_t, l2_target));
-#line 803 "emitter/cprint/func.byn"
+#line 810 "emitter/cprint/func.byn"
         t36 = byn_strbuf_temp(byn_context);
-#line 803 "emitter/cprint/func.byn"
+#line 810 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t36;
             w->file = byn_file_87;
-            w->line = 803;
+            w->line = 810;
             byn_w_str(w, l35_claim);
             byn_w_str(w, BYN_STR("(w, ", 4));
             byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), l3_span));
             byn_w_str(w, BYN_STR(");", 2));
         }
-#line 803 "emitter/cprint/func.byn"
+#line 810 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t36));
     }
-#line 805 "emitter/cprint/func.byn"
+#line 812 "emitter/cprint/func.byn"
     if ((l1_sink == ((byn_emitter_ltree_WriteSink)0))) {
-#line 806 "emitter/cprint/func.byn"
+#line 813 "emitter/cprint/func.byn"
         (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("byn_w_println(w);", 17));
     } else {
-#line 807 "emitter/cprint/func.byn"
+#line 814 "emitter/cprint/func.byn"
         if ((l1_sink == ((byn_emitter_ltree_WriteSink)1))) {
-#line 808 "emitter/cprint/func.byn"
-            if ((!((*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 808)).diffLeft == INT64_C(-1)))) {
-#line 809 "emitter/cprint/func.byn"
+#line 815 "emitter/cprint/func.byn"
+            if ((!((*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 815)).diffLeft == INT64_C(-1)))) {
+#line 816 "emitter/cprint/func.byn"
                 t38 = byn_emitter_cprint__diffPanic(&(*p_cc), &(*p_f), &(*p_c), p_t, p_s);
-#line 809 "emitter/cprint/func.byn"
+#line 816 "emitter/cprint/func.byn"
                 t39 = t38;
-#line 809 "emitter/cprint/func.byn"
+#line 816 "emitter/cprint/func.byn"
                 t40 = INT64_C(0);
-#line 809 "emitter/cprint/func.byn"
+#line 816 "emitter/cprint/func.byn"
                 for (;;) {
-#line 809 "emitter/cprint/func.byn"
+#line 816 "emitter/cprint/func.byn"
                     if ((!(t40 < t39.len))) {
-#line 809 "emitter/cprint/func.byn"
+#line 816 "emitter/cprint/func.byn"
                         goto break_3;
                     }
-#line 809 "emitter/cprint/func.byn"
+#line 816 "emitter/cprint/func.byn"
                     l37_x = t39.ptr[t40];
-#line 810 "emitter/cprint/func.byn"
+#line 817 "emitter/cprint/func.byn"
                     (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), l37_x);
                 continue_4:;
-#line 809 "emitter/cprint/func.byn"
+#line 816 "emitter/cprint/func.byn"
                     t40 = byn_addw_i64(t40, INT64_C(1));
                 }
             break_3:;
-#line 809 "emitter/cprint/func.byn"
+#line 816 "emitter/cprint/func.byn"
                 bynh_rel_list_str(&t38);
             } else {
-#line 813 "emitter/cprint/func.byn"
+#line 820 "emitter/cprint/func.byn"
                 t41 = byn_strbuf_temp(byn_context);
-#line 813 "emitter/cprint/func.byn"
+#line 820 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t41;
                     w->file = byn_file_87;
-                    w->line = 813;
+                    w->line = 820;
                     byn_w_str(w, BYN_STR("byn_panic_str((byn_str){wb, wv.len}, ", 37));
                     byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), l3_span));
                     byn_w_str(w, BYN_STR(");", 2));
                 }
-#line 813 "emitter/cprint/func.byn"
+#line 820 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t41));
             }
         } else {
-#line 815 "emitter/cprint/func.byn"
+#line 822 "emitter/cprint/func.byn"
             if ((l1_sink == ((byn_emitter_ltree_WriteSink)3))) {
-#line 816 "emitter/cprint/func.byn"
+#line 823 "emitter/cprint/func.byn"
                 l42_log = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l2_target);
-#line 817 "emitter/cprint/func.byn"
+#line 824 "emitter/cprint/func.byn"
                 t43 = byn_strbuf_temp(byn_context);
-#line 817 "emitter/cprint/func.byn"
+#line 824 "emitter/cprint/func.byn"
                 {
                     byn_writer* w = &t43;
                     w->file = byn_file_87;
-                    w->line = 817;
+                    w->line = 824;
                     byn_w_str(w, BYN_STR("byn_log(", 8));
                     byn_w_str(w, l42_log);
                     byn_w_str(w, BYN_STR(", (byn_str){wb, wv.len});", 25));
                 }
-#line 817 "emitter/cprint/func.byn"
+#line 824 "emitter/cprint/func.byn"
                 (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), byn_strbuf_str(t43));
             }
         }
     }
-#line 819 "emitter/cprint/func.byn"
-    (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 819);
-#line 820 "emitter/cprint/func.byn"
+#line 826 "emitter/cprint/func.byn"
+    (*p_f).indent = byn_sub_i64((*p_f).indent, INT64_C(1), byn_file_87, 826);
+#line 827 "emitter/cprint/func.byn"
     (void)byn_emitter_cprint__line(&(*p_sb), (*p_f), BYN_STR("}", 1));
 }
-#line 268159 "main.c"
+#line 268193 "main.c"
 
 bynt_list_str byn_emitter_cprint__diffPanic(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_s) {
     int64_t l0_i = {0};
@@ -268180,164 +268214,164 @@ bynt_list_str byn_emitter_cprint__diffPanic(bynt_emitter_cprint__CCtx* p_cc, byn
     byn_writer t19 = {0};
     bynt_list_str t20 = {0};
     bynt_list_str t21 = {0};
-#line 828 "emitter/cprint/func.byn"
+#line 835 "emitter/cprint/func.byn"
     l0_i = ((int64_t)(p_s & INT64_C(4294967295)));
-#line 829 "emitter/cprint/func.byn"
-    l1_span = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 829)).span;
-#line 830 "emitter/cprint/func.byn"
-    l2_left = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 830)).diffLeft;
-#line 831 "emitter/cprint/func.byn"
-    l3_right = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 831)).diffRight;
-#line 832 "emitter/cprint/func.byn"
+#line 836 "emitter/cprint/func.byn"
+    l1_span = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 836)).span;
+#line 837 "emitter/cprint/func.byn"
+    l2_left = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 837)).diffLeft;
+#line 838 "emitter/cprint/func.byn"
+    l3_right = (*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 838)).diffRight;
+#line 839 "emitter/cprint/func.byn"
     l4_type = byn_emitter_ltree__typeOf((*p_c), p_t, l2_left);
-#line 833 "emitter/cprint/func.byn"
+#line 840 "emitter/cprint/func.byn"
     l5_ct = byn_emitter_cprint__cType(&(*p_cc), &(*p_c), l4_type);
-#line 834 "emitter/cprint/func.byn"
+#line 841 "emitter/cprint/func.byn"
     t7 = byn_strbuf_temp(byn_context);
-#line 834 "emitter/cprint/func.byn"
-    t8 = byn_emitter_cprint__stringLiteral((*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 834)).diffLeftLabel);
-#line 834 "emitter/cprint/func.byn"
+#line 841 "emitter/cprint/func.byn"
+    t8 = byn_emitter_cprint__stringLiteral((*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 841)).diffLeftLabel);
+#line 841 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t7;
         w->file = byn_file_87;
-        w->line = 834;
+        w->line = 841;
         byn_w_str(w, t8);
         byn_w_str(w, BYN_STR(", ", 2));
-        byn_w_str(w, byn_emitter_cprint__stringLiteral((*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 834)).diffRightLabel));
+        byn_w_str(w, byn_emitter_cprint__stringLiteral((*bynh_at_list_emitter_ltree__LWrite(p_t.writes, (int64_t)l0_i, false, byn_file_87, 841)).diffRightLabel));
     }
-#line 834 "emitter/cprint/func.byn"
+#line 841 "emitter/cprint/func.byn"
     l6_labels = byn_strbuf_str(t7);
-#line 834 "emitter/cprint/func.byn"
+#line 841 "emitter/cprint/func.byn"
     t9 = (byn_writer){0};
-#line 834 "emitter/cprint/func.byn"
+#line 841 "emitter/cprint/func.byn"
     t9 = (t7).alloc == &byn_general ? t7 : (byn_writer){0};
-#line 835 "emitter/cprint/func.byn"
+#line 842 "emitter/cprint/func.byn"
     l10_r = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 836 "emitter/cprint/func.byn"
+#line 843 "emitter/cprint/func.byn"
     t11 = byn_strbuf_temp(byn_context);
-#line 836 "emitter/cprint/func.byn"
+#line 843 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t11;
         w->file = byn_file_87;
-        w->line = 836;
+        w->line = 843;
         byn_w_str(w, l5_ct);
         byn_w_str(w, BYN_STR(" dlv = ", 7));
         byn_w_str(w, byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l2_left));
         byn_w_str(w, BYN_STR(";", 1));
     }
-#line 836 "emitter/cprint/func.byn"
+#line 843 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, byn_strbuf_str(t11));
-#line 837 "emitter/cprint/func.byn"
+#line 844 "emitter/cprint/func.byn"
     t12 = byn_strbuf_temp(byn_context);
-#line 837 "emitter/cprint/func.byn"
+#line 844 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t12;
         w->file = byn_file_87;
-        w->line = 837;
+        w->line = 844;
         byn_w_str(w, l5_ct);
         byn_w_str(w, BYN_STR(" drv = ", 7));
         byn_w_str(w, byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, l3_right));
         byn_w_str(w, BYN_STR(";", 1));
     }
-#line 837 "emitter/cprint/func.byn"
+#line 844 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, byn_strbuf_str(t12));
-#line 838 "emitter/cprint/func.byn"
+#line 845 "emitter/cprint/func.byn"
     if (byn_semantics__isString(l4_type)) {
-#line 840 "emitter/cprint/func.byn"
+#line 847 "emitter/cprint/func.byn"
         t13 = byn_strbuf_temp(byn_context);
-#line 840 "emitter/cprint/func.byn"
+#line 847 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t13;
             w->file = byn_file_87;
-            w->line = 840;
+            w->line = 847;
             byn_w_str(w, BYN_STR("byn_panic_with_diff((byn_str){wb, wv.len}, dlv, drv, dlv, drv, ", 63));
             byn_w_str(w, l6_labels);
             byn_w_str(w, BYN_STR(", ", 2));
             byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), l1_span));
             byn_w_str(w, BYN_STR(");", 2));
         }
-#line 839 "emitter/cprint/func.byn"
+#line 846 "emitter/cprint/func.byn"
         (void)bynh_add_list_str(&l10_r, byn_strbuf_str(t13));
-#line 842 "emitter/cprint/func.byn"
+#line 849 "emitter/cprint/func.byn"
         t14 = l10_r;
-#line 842 "emitter/cprint/func.byn"
+#line 849 "emitter/cprint/func.byn"
         l10_r = (bynt_list_str){0};
-#line 842 "emitter/cprint/func.byn"
+#line 849 "emitter/cprint/func.byn"
         t15 = t14;
-#line 835 "emitter/cprint/func.byn"
-        bynh_rel_list_str(&l10_r);
-#line 834 "emitter/cprint/func.byn"
-        byn_strbuf_release(&t9);
 #line 842 "emitter/cprint/func.byn"
+        bynh_rel_list_str(&l10_r);
+#line 841 "emitter/cprint/func.byn"
+        byn_strbuf_release(&t9);
+#line 849 "emitter/cprint/func.byn"
         return t15;
     }
-#line 844 "emitter/cprint/func.byn"
+#line 851 "emitter/cprint/func.byn"
     l16_fields = byn_emitter_cprint__diffFields(&(*p_cc), &(*p_c), l4_type);
-#line 845 "emitter/cprint/func.byn"
+#line 852 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, BYN_STR("byn_writer dl = byn_strbuf_grow(&byn_general), dr = byn_strbuf_grow(&byn_general);", 82));
-#line 846 "emitter/cprint/func.byn"
+#line 853 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, BYN_STR("byn_writer fl = byn_strbuf_grow(&byn_general), fr = byn_strbuf_grow(&byn_general);", 82));
-#line 847 "emitter/cprint/func.byn"
+#line 854 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, byn_emitter_cprint__debug(&(*p_cc), &(*p_c), l4_type, BYN_STR("dlv", 3), BYN_STR("&dl", 3)));
-#line 848 "emitter/cprint/func.byn"
+#line 855 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, byn_emitter_cprint__debug(&(*p_cc), &(*p_c), l4_type, BYN_STR("drv", 3), BYN_STR("&dr", 3)));
-#line 849 "emitter/cprint/func.byn"
+#line 856 "emitter/cprint/func.byn"
     t17 = byn_strbuf_temp(byn_context);
-#line 849 "emitter/cprint/func.byn"
+#line 856 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t17;
         w->file = byn_file_87;
-        w->line = 849;
+        w->line = 856;
         byn_w_str(w, l16_fields);
         byn_w_str(w, BYN_STR("(&fl, dlv);", 11));
     }
-#line 849 "emitter/cprint/func.byn"
+#line 856 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, byn_strbuf_str(t17));
-#line 850 "emitter/cprint/func.byn"
+#line 857 "emitter/cprint/func.byn"
     t18 = byn_strbuf_temp(byn_context);
-#line 850 "emitter/cprint/func.byn"
+#line 857 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t18;
         w->file = byn_file_87;
-        w->line = 850;
+        w->line = 857;
         byn_w_str(w, l16_fields);
         byn_w_str(w, BYN_STR("(&fr, drv);", 11));
     }
-#line 850 "emitter/cprint/func.byn"
+#line 857 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, byn_strbuf_str(t18));
-#line 852 "emitter/cprint/func.byn"
+#line 859 "emitter/cprint/func.byn"
     t19 = byn_strbuf_temp(byn_context);
-#line 852 "emitter/cprint/func.byn"
+#line 859 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t19;
         w->file = byn_file_87;
-        w->line = 852;
+        w->line = 859;
         byn_w_str(w, BYN_STR("byn_panic_with_diff((byn_str){wb, wv.len}, byn_strbuf_str(dl), byn_strbuf_str(dr), byn_strbuf_str(fl), byn_strbuf_str(fr), ", 123));
         byn_w_str(w, l6_labels);
         byn_w_str(w, BYN_STR(", ", 2));
         byn_w_str(w, byn_emitter_cprint__loc((*p_c), (*p_f), l1_span));
         byn_w_str(w, BYN_STR(");", 2));
     }
-#line 851 "emitter/cprint/func.byn"
+#line 858 "emitter/cprint/func.byn"
     (void)bynh_add_list_str(&l10_r, byn_strbuf_str(t19));
-#line 854 "emitter/cprint/func.byn"
+#line 861 "emitter/cprint/func.byn"
     t20 = l10_r;
-#line 854 "emitter/cprint/func.byn"
+#line 861 "emitter/cprint/func.byn"
     l10_r = (bynt_list_str){0};
-#line 854 "emitter/cprint/func.byn"
+#line 861 "emitter/cprint/func.byn"
     t21 = t20;
-#line 835 "emitter/cprint/func.byn"
+#line 842 "emitter/cprint/func.byn"
     bynh_rel_list_str(&l10_r);
-#line 834 "emitter/cprint/func.byn"
+#line 841 "emitter/cprint/func.byn"
     byn_strbuf_release(&t9);
-#line 854 "emitter/cprint/func.byn"
+#line 861 "emitter/cprint/func.byn"
     return t21;
-#line 835 "emitter/cprint/func.byn"
+#line 842 "emitter/cprint/func.byn"
     bynh_rel_list_str(&l10_r);
-#line 834 "emitter/cprint/func.byn"
+#line 841 "emitter/cprint/func.byn"
     byn_strbuf_release(&t9);
 }
-#line 268341 "main.c"
+#line 268375 "main.c"
 
 byn_str byn_emitter_cprint__diffFields(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_type) {
     int64_t l0_s = {0};
@@ -268356,221 +268390,221 @@ byn_str byn_emitter_cprint__diffFields(bynt_emitter_cprint__CCtx* p_cc, bynt_sem
     int64_t t13 = {0};
     byn_str l14__ = {0};
     byn_writer t15 = {0};
-#line 859 "emitter/cprint/func.byn"
+#line 866 "emitter/cprint/func.byn"
     l0_s = ((int64_t)(p_type & INT64_C(4294967295)));
-#line 860 "emitter/cprint/func.byn"
+#line 867 "emitter/cprint/func.byn"
     t2 = byn_strbuf_temp(byn_context);
-#line 860 "emitter/cprint/func.byn"
+#line 867 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t2;
         w->file = byn_file_87;
-        w->line = 860;
+        w->line = 867;
         byn_w_str(w, BYN_STR("bynh_diff_", 10));
         byn_w_str(w, byn_emitter_cprint__key(&(*p_c), p_type));
     }
-#line 860 "emitter/cprint/func.byn"
+#line 867 "emitter/cprint/func.byn"
     l1_name = byn_strbuf_str(t2);
-#line 861 "emitter/cprint/func.byn"
+#line 868 "emitter/cprint/func.byn"
     t4 = byn_strbuf_temp(byn_context);
-#line 861 "emitter/cprint/func.byn"
+#line 868 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t4;
         w->file = byn_file_87;
-        w->line = 861;
+        w->line = 868;
         byn_w_str(w, BYN_STR("static void ", 12));
         byn_w_str(w, l1_name);
         byn_w_str(w, BYN_STR("(byn_writer* w, ", 16));
         byn_w_str(w, byn_emitter_cprint__cType(&(*p_cc), &(*p_c), p_type));
         byn_w_str(w, BYN_STR(" v)", 3));
     }
-#line 861 "emitter/cprint/func.byn"
+#line 868 "emitter/cprint/func.byn"
     l3_proto = byn_strbuf_str(t4);
-#line 862 "emitter/cprint/func.byn"
+#line 869 "emitter/cprint/func.byn"
     if (byn_emitter_cprint__helperReserve(&(*p_cc), l1_name, l3_proto)) {
-#line 863 "emitter/cprint/func.byn"
+#line 870 "emitter/cprint/func.byn"
         l5_sb = byn_strbuf_grow(byn_context);
-#line 864 "emitter/cprint/func.byn"
+#line 871 "emitter/cprint/func.byn"
         (void)byn_w_str(&l5_sb, BYN_STR("{\012", 2));
-#line 865 "emitter/cprint/func.byn"
-        t7 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l0_s, false, byn_file_87, 865)).fields);
-#line 865 "emitter/cprint/func.byn"
+#line 872 "emitter/cprint/func.byn"
+        t7 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l0_s, false, byn_file_87, 872)).fields);
+#line 872 "emitter/cprint/func.byn"
         t8 = t7;
-#line 865 "emitter/cprint/func.byn"
+#line 872 "emitter/cprint/func.byn"
         t9 = INT64_C(0);
-#line 865 "emitter/cprint/func.byn"
+#line 872 "emitter/cprint/func.byn"
         for (;;) {
-#line 865 "emitter/cprint/func.byn"
+#line 872 "emitter/cprint/func.byn"
             if ((!(t9 < t8.len))) {
-#line 865 "emitter/cprint/func.byn"
+#line 872 "emitter/cprint/func.byn"
                 goto break_1;
             }
-#line 865 "emitter/cprint/func.byn"
+#line 872 "emitter/cprint/func.byn"
             l6_fd = t8.ptr[t9];
-#line 866 "emitter/cprint/func.byn"
-            l10_fname = (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l6_fd, false, byn_file_87, 866)).name;
-#line 867 "emitter/cprint/func.byn"
+#line 873 "emitter/cprint/func.byn"
+            l10_fname = (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l6_fd, false, byn_file_87, 873)).name;
+#line 874 "emitter/cprint/func.byn"
             t11 = byn_strbuf_temp(byn_context);
-#line 867 "emitter/cprint/func.byn"
+#line 874 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t11;
                 w->file = byn_file_87;
-                w->line = 867;
+                w->line = 874;
                 byn_w_str(w, l10_fname);
                 byn_w_str(w, BYN_STR(": ", 2));
             }
-#line 867 "emitter/cprint/func.byn"
+#line 874 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &l5_sb;
                 w->file = byn_file_87;
-                w->line = 867;
+                w->line = 874;
                 byn_w_str(w, BYN_STR("    byn_w_str(w, ", 17));
                 byn_w_str(w, byn_emitter_cprint__stringLiteral(byn_strbuf_str(t11)));
                 byn_w_str(w, BYN_STR(");\012    ", 7));
             }
-#line 868 "emitter/cprint/func.byn"
-            t13 = (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l6_fd, false, byn_file_87, 868)).type;
-#line 868 "emitter/cprint/func.byn"
+#line 875 "emitter/cprint/func.byn"
+            t13 = (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l6_fd, false, byn_file_87, 875)).type;
+#line 875 "emitter/cprint/func.byn"
             t12 = byn_strbuf_temp(byn_context);
-#line 868 "emitter/cprint/func.byn"
+#line 875 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t12;
                 w->file = byn_file_87;
-                w->line = 868;
+                w->line = 875;
                 byn_w_str(w, BYN_STR("v.", 2));
                 byn_w_str(w, byn_emitter_cprint__fieldName(l10_fname));
             }
-#line 868 "emitter/cprint/func.byn"
+#line 875 "emitter/cprint/func.byn"
             (void)byn_w_str(&l5_sb, byn_emitter_cprint__debug(&(*p_cc), &(*p_c), t13, byn_strbuf_str(t12), BYN_STR("w", 1)));
-#line 869 "emitter/cprint/func.byn"
+#line 876 "emitter/cprint/func.byn"
             (void)byn_w_str(&l5_sb, BYN_STR("\012    byn_w_char(w, '\134n');\012", 26));
         continue_2:;
-#line 865 "emitter/cprint/func.byn"
+#line 872 "emitter/cprint/func.byn"
             t9 = byn_addw_i64(t9, INT64_C(1));
         }
     break_1:;
-#line 865 "emitter/cprint/func.byn"
+#line 872 "emitter/cprint/func.byn"
         bynh_rel_list_i64(&t7);
-#line 871 "emitter/cprint/func.byn"
+#line 878 "emitter/cprint/func.byn"
         (void)byn_w_str(&l5_sb, BYN_STR("}\012", 2));
-#line 872 "emitter/cprint/func.byn"
+#line 879 "emitter/cprint/func.byn"
         t15 = byn_strbuf_temp(byn_context);
-#line 872 "emitter/cprint/func.byn"
+#line 879 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t15;
             w->file = byn_file_87;
-            w->line = 872;
+            w->line = 879;
             byn_w_str(w, byn_strbuf_str(l5_sb));
         }
-#line 872 "emitter/cprint/func.byn"
+#line 879 "emitter/cprint/func.byn"
         l14__ = byn_emitter_cprint__helperFill(&(*p_cc), l1_name, l3_proto, byn_strbuf_str(t15));
     }
-#line 874 "emitter/cprint/func.byn"
+#line 881 "emitter/cprint/func.byn"
     return l1_name;
 }
-#line 268471 "main.c"
+#line 268505 "main.c"
 
 bool byn_emitter_cprint__diffable(bynt_semantics__Ctx* p_c, int64_t p_type) {
     int64_t l0_fd = {0};
     bynt_list_i64 t1 = {0};
     bynt_list_i64 t2 = {0};
     int64_t t3 = {0};
-#line 880 "emitter/cprint/func.byn"
+#line 887 "emitter/cprint/func.byn"
     if (byn_semantics__isString(p_type)) {
-#line 880 "emitter/cprint/func.byn"
+#line 887 "emitter/cprint/func.byn"
         return true;
     }
-#line 881 "emitter/cprint/func.byn"
+#line 888 "emitter/cprint/func.byn"
     if ((!(byn_semantics__kindOf(p_type) == ((byn_semantics_TypeKind)20)))) {
-#line 881 "emitter/cprint/func.byn"
+#line 888 "emitter/cprint/func.byn"
         return false;
     }
-#line 882 "emitter/cprint/func.byn"
-    t1 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)((int64_t)(p_type & INT64_C(4294967295))), false, byn_file_87, 882)).fields);
-#line 882 "emitter/cprint/func.byn"
+#line 889 "emitter/cprint/func.byn"
+    t1 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)((int64_t)(p_type & INT64_C(4294967295))), false, byn_file_87, 889)).fields);
+#line 889 "emitter/cprint/func.byn"
     t2 = t1;
-#line 882 "emitter/cprint/func.byn"
+#line 889 "emitter/cprint/func.byn"
     t3 = INT64_C(0);
-#line 882 "emitter/cprint/func.byn"
+#line 889 "emitter/cprint/func.byn"
     for (;;) {
-#line 882 "emitter/cprint/func.byn"
+#line 889 "emitter/cprint/func.byn"
         if ((!(t3 < t2.len))) {
-#line 882 "emitter/cprint/func.byn"
+#line 889 "emitter/cprint/func.byn"
             goto break_1;
         }
-#line 882 "emitter/cprint/func.byn"
+#line 889 "emitter/cprint/func.byn"
         l0_fd = t2.ptr[t3];
-#line 883 "emitter/cprint/func.byn"
-        if ((!byn_emitter_cprint__debugPrints(&(*p_c), (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l0_fd, false, byn_file_87, 883)).type, INT64_C(0)))) {
-#line 882 "emitter/cprint/func.byn"
+#line 890 "emitter/cprint/func.byn"
+        if ((!byn_emitter_cprint__debugPrints(&(*p_c), (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l0_fd, false, byn_file_87, 890)).type, INT64_C(0)))) {
+#line 889 "emitter/cprint/func.byn"
             bynh_rel_list_i64(&t1);
-#line 883 "emitter/cprint/func.byn"
+#line 890 "emitter/cprint/func.byn"
             return false;
         }
     continue_2:;
-#line 882 "emitter/cprint/func.byn"
+#line 889 "emitter/cprint/func.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
-#line 882 "emitter/cprint/func.byn"
+#line 889 "emitter/cprint/func.byn"
     bynh_rel_list_i64(&t1);
-#line 885 "emitter/cprint/func.byn"
+#line 892 "emitter/cprint/func.byn"
     return true;
 }
-#line 268520 "main.c"
+#line 268554 "main.c"
 
 bool byn_emitter_cprint__debugPrints(bynt_semantics__Ctx* p_c, int64_t p_type, int64_t p_depth) {
     int64_t l0_fd = {0};
     bynt_list_i64 t1 = {0};
     bynt_list_i64 t2 = {0};
     int64_t t3 = {0};
-#line 890 "emitter/cprint/func.byn"
+#line 897 "emitter/cprint/func.byn"
     if ((p_depth > INT64_C(16))) {
-#line 890 "emitter/cprint/func.byn"
+#line 897 "emitter/cprint/func.byn"
         return false;
     }
-#line 891 "emitter/cprint/func.byn"
+#line 898 "emitter/cprint/func.byn"
     if ((((byn_semantics__isString(p_type) || (p_type == byn_semantics__builtinType(((byn_semantics_BuiltinKind)10)))) || (p_type == byn_semantics__prim(((byn_semantics_PrimitiveKind)13)))) || (p_type == byn_semantics__builtinType(((byn_semantics_BuiltinKind)16))))) {
-#line 891 "emitter/cprint/func.byn"
+#line 898 "emitter/cprint/func.byn"
         return true;
     }
-#line 895 "emitter/cprint/func.byn"
+#line 902 "emitter/cprint/func.byn"
     if (((byn_semantics__kindOf(p_type) == ((byn_semantics_TypeKind)20)) && (byn_emitter_cprint__formatInto(&(*p_c), ((int64_t)(p_type & INT64_C(4294967295)))) == INT64_C(-1)))) {
-#line 896 "emitter/cprint/func.byn"
-        t1 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)((int64_t)(p_type & INT64_C(4294967295))), false, byn_file_87, 896)).fields);
-#line 896 "emitter/cprint/func.byn"
+#line 903 "emitter/cprint/func.byn"
+        t1 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)((int64_t)(p_type & INT64_C(4294967295))), false, byn_file_87, 903)).fields);
+#line 903 "emitter/cprint/func.byn"
         t2 = t1;
-#line 896 "emitter/cprint/func.byn"
+#line 903 "emitter/cprint/func.byn"
         t3 = INT64_C(0);
-#line 896 "emitter/cprint/func.byn"
+#line 903 "emitter/cprint/func.byn"
         for (;;) {
-#line 896 "emitter/cprint/func.byn"
+#line 903 "emitter/cprint/func.byn"
             if ((!(t3 < t2.len))) {
-#line 896 "emitter/cprint/func.byn"
+#line 903 "emitter/cprint/func.byn"
                 goto break_1;
             }
-#line 896 "emitter/cprint/func.byn"
+#line 903 "emitter/cprint/func.byn"
             l0_fd = t2.ptr[t3];
-#line 897 "emitter/cprint/func.byn"
-            if ((!byn_emitter_cprint__debugPrints(&(*p_c), (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l0_fd, false, byn_file_87, 897)).type, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 897)))) {
-#line 896 "emitter/cprint/func.byn"
+#line 904 "emitter/cprint/func.byn"
+            if ((!byn_emitter_cprint__debugPrints(&(*p_c), (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l0_fd, false, byn_file_87, 904)).type, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 904)))) {
+#line 903 "emitter/cprint/func.byn"
                 bynh_rel_list_i64(&t1);
-#line 897 "emitter/cprint/func.byn"
+#line 904 "emitter/cprint/func.byn"
                 return false;
             }
         continue_2:;
-#line 896 "emitter/cprint/func.byn"
+#line 903 "emitter/cprint/func.byn"
             t3 = byn_addw_i64(t3, INT64_C(1));
         }
     break_1:;
-#line 896 "emitter/cprint/func.byn"
+#line 903 "emitter/cprint/func.byn"
         bynh_rel_list_i64(&t1);
-#line 899 "emitter/cprint/func.byn"
+#line 906 "emitter/cprint/func.byn"
         return true;
     }
-#line 901 "emitter/cprint/func.byn"
-    return byn_emitter_cprint__formatPrints(&(*p_c), p_type, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 901));
+#line 908 "emitter/cprint/func.byn"
+    return byn_emitter_cprint__formatPrints(&(*p_c), p_type, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 908));
 }
-#line 268574 "main.c"
+#line 268608 "main.c"
 
 bool byn_emitter_cprint__formatPrints(bynt_semantics__Ctx* p_c, int64_t p_type, int64_t p_depth) {
     int64_t l0_i = {0};
@@ -268586,166 +268620,166 @@ bool byn_emitter_cprint__formatPrints(bynt_semantics__Ctx* p_c, int64_t p_type, 
     int64_t l10_n = {0};
     int64_t t11 = {0};
     int64_t t12 = {0};
-#line 906 "emitter/cprint/func.byn"
+#line 913 "emitter/cprint/func.byn"
     if ((p_depth > INT64_C(16))) {
-#line 906 "emitter/cprint/func.byn"
+#line 913 "emitter/cprint/func.byn"
         return false;
     }
-#line 907 "emitter/cprint/func.byn"
+#line 914 "emitter/cprint/func.byn"
     l0_i = ((int64_t)(p_type & INT64_C(4294967295)));
-#line 908 "emitter/cprint/func.byn"
+#line 915 "emitter/cprint/func.byn"
     t1 = byn_semantics__kindOf(p_type);
-#line 909 "emitter/cprint/func.byn"
-    if (((((t1 == ((byn_semantics_TypeKind)0)) || (t1 == ((byn_semantics_TypeKind)24))) || (t1 == ((byn_semantics_TypeKind)19))) || (t1 == ((byn_semantics_TypeKind)22)))) {
-#line 909 "emitter/cprint/func.byn"
-        return true;
-#line 909 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
-#line 910 "emitter/cprint/func.byn"
-    if ((t1 == ((byn_semantics_TypeKind)26))) {
-#line 910 "emitter/cprint/func.byn"
-        return byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__UnitEntry((*p_c).units, (int64_t)l0_i, false, byn_file_87, 910)).storage, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 910));
-#line 910 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
-#line 911 "emitter/cprint/func.byn"
-    if ((t1 == ((byn_semantics_TypeKind)18))) {
-#line 911 "emitter/cprint/func.byn"
-        return (p_type == byn_semantics__builtinType(((byn_semantics_BuiltinKind)10)));
-#line 911 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
-#line 912 "emitter/cprint/func.byn"
-    if ((t1 == ((byn_semantics_TypeKind)10))) {
-#line 912 "emitter/cprint/func.byn"
-        return byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_i64((*p_c).ownedTypes, (int64_t)l0_i, false, byn_file_87, 912)), byn_add_i64(p_depth, INT64_C(1), byn_file_87, 912));
-#line 912 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
-#line 913 "emitter/cprint/func.byn"
-    if ((t1 == ((byn_semantics_TypeKind)4))) {
-#line 913 "emitter/cprint/func.byn"
-        return byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_87, 913)), byn_add_i64(p_depth, INT64_C(1), byn_file_87, 913));
-#line 913 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
-#line 914 "emitter/cprint/func.byn"
-    if ((t1 == ((byn_semantics_TypeKind)16))) {
-#line 914 "emitter/cprint/func.byn"
-        return byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_87, 914)).value, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 914));
-#line 914 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
-#line 915 "emitter/cprint/func.byn"
-    if ((t1 == ((byn_semantics_TypeKind)20))) {
-#line 915 "emitter/cprint/func.byn"
-        return (!(byn_emitter_cprint__formatInto(&(*p_c), l0_i) == INT64_C(-1)));
-#line 915 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
 #line 916 "emitter/cprint/func.byn"
+    if (((((t1 == ((byn_semantics_TypeKind)0)) || (t1 == ((byn_semantics_TypeKind)24))) || (t1 == ((byn_semantics_TypeKind)19))) || (t1 == ((byn_semantics_TypeKind)22)))) {
+#line 916 "emitter/cprint/func.byn"
+        return true;
+#line 916 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 917 "emitter/cprint/func.byn"
+    if ((t1 == ((byn_semantics_TypeKind)26))) {
+#line 917 "emitter/cprint/func.byn"
+        return byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__UnitEntry((*p_c).units, (int64_t)l0_i, false, byn_file_87, 917)).storage, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 917));
+#line 917 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 918 "emitter/cprint/func.byn"
+    if ((t1 == ((byn_semantics_TypeKind)18))) {
+#line 918 "emitter/cprint/func.byn"
+        return (p_type == byn_semantics__builtinType(((byn_semantics_BuiltinKind)10)));
+#line 918 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 919 "emitter/cprint/func.byn"
+    if ((t1 == ((byn_semantics_TypeKind)10))) {
+#line 919 "emitter/cprint/func.byn"
+        return byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_i64((*p_c).ownedTypes, (int64_t)l0_i, false, byn_file_87, 919)), byn_add_i64(p_depth, INT64_C(1), byn_file_87, 919));
+#line 919 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 920 "emitter/cprint/func.byn"
+    if ((t1 == ((byn_semantics_TypeKind)4))) {
+#line 920 "emitter/cprint/func.byn"
+        return byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_i64((*p_c).optionalTypes, (int64_t)l0_i, false, byn_file_87, 920)), byn_add_i64(p_depth, INT64_C(1), byn_file_87, 920));
+#line 920 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 921 "emitter/cprint/func.byn"
+    if ((t1 == ((byn_semantics_TypeKind)16))) {
+#line 921 "emitter/cprint/func.byn"
+        return byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__ResultData((*p_c).resultTypes, (int64_t)l0_i, false, byn_file_87, 921)).value, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 921));
+#line 921 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 922 "emitter/cprint/func.byn"
+    if ((t1 == ((byn_semantics_TypeKind)20))) {
+#line 922 "emitter/cprint/func.byn"
+        return (!(byn_emitter_cprint__formatInto(&(*p_c), l0_i) == INT64_C(-1)));
+#line 922 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 923 "emitter/cprint/func.byn"
     if ((t1 == ((byn_semantics_TypeKind)23))) {
-#line 917 "emitter/cprint/func.byn"
-        t3 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__UnionSymbol((*p_c).unions, (int64_t)l0_i, false, byn_file_87, 917)).variants);
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
+        t3 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__UnionSymbol((*p_c).unions, (int64_t)l0_i, false, byn_file_87, 924)).variants);
+#line 924 "emitter/cprint/func.byn"
         t4 = t3;
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
         t5 = INT64_C(0);
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
         for (;;) {
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
             if ((!(t5 < t4.len))) {
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
                 goto break_2;
             }
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
             l2_variant = t4.ptr[t5];
-#line 918 "emitter/cprint/func.byn"
-            t7 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__UnionVariantSymbol((*p_c).unionVariants, (int64_t)l2_variant, false, byn_file_87, 918)).fields);
-#line 918 "emitter/cprint/func.byn"
+#line 925 "emitter/cprint/func.byn"
+            t7 = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__UnionVariantSymbol((*p_c).unionVariants, (int64_t)l2_variant, false, byn_file_87, 925)).fields);
+#line 925 "emitter/cprint/func.byn"
             t8 = t7;
-#line 918 "emitter/cprint/func.byn"
+#line 925 "emitter/cprint/func.byn"
             t9 = INT64_C(0);
-#line 918 "emitter/cprint/func.byn"
+#line 925 "emitter/cprint/func.byn"
             for (;;) {
-#line 918 "emitter/cprint/func.byn"
+#line 925 "emitter/cprint/func.byn"
                 if ((!(t9 < t8.len))) {
-#line 918 "emitter/cprint/func.byn"
+#line 925 "emitter/cprint/func.byn"
                     goto break_4;
                 }
-#line 918 "emitter/cprint/func.byn"
+#line 925 "emitter/cprint/func.byn"
                 l6_fd = t8.ptr[t9];
-#line 919 "emitter/cprint/func.byn"
-                if ((!byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l6_fd, false, byn_file_87, 919)).type, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 919)))) {
-#line 918 "emitter/cprint/func.byn"
+#line 926 "emitter/cprint/func.byn"
+                if ((!byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l6_fd, false, byn_file_87, 926)).type, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 926)))) {
+#line 925 "emitter/cprint/func.byn"
                     bynh_rel_list_i64(&t7);
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
                     bynh_rel_list_i64(&t3);
-#line 919 "emitter/cprint/func.byn"
+#line 926 "emitter/cprint/func.byn"
                     return false;
                 }
             continue_5:;
-#line 918 "emitter/cprint/func.byn"
+#line 925 "emitter/cprint/func.byn"
                 t9 = byn_addw_i64(t9, INT64_C(1));
             }
         break_4:;
-#line 918 "emitter/cprint/func.byn"
+#line 925 "emitter/cprint/func.byn"
             bynh_rel_list_i64(&t7);
         continue_3:;
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
             t5 = byn_addw_i64(t5, INT64_C(1));
         }
     break_2:;
-#line 917 "emitter/cprint/func.byn"
+#line 924 "emitter/cprint/func.byn"
         bynh_rel_list_i64(&t3);
-#line 922 "emitter/cprint/func.byn"
-        return true;
-#line 916 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
-#line 923 "emitter/cprint/func.byn"
-    if ((t1 == ((byn_semantics_TypeKind)14))) {
-#line 924 "emitter/cprint/func.byn"
-        t11 = INT64_C(0);
-#line 924 "emitter/cprint/func.byn"
-        t12 = (*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_87, 924)).len;
-#line 924 "emitter/cprint/func.byn"
-        for (;;) {
-#line 924 "emitter/cprint/func.byn"
-            if ((!(t11 < t12))) {
-#line 924 "emitter/cprint/func.byn"
-                goto break_6;
-            }
-#line 924 "emitter/cprint/func.byn"
-            l10_n = t11;
-#line 925 "emitter/cprint/func.byn"
-            if ((!byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__TupleField((*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_87, 925)), (int64_t)l10_n, false, byn_file_87, 925)).type, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 925)))) {
-#line 925 "emitter/cprint/func.byn"
-                return false;
-            }
-        continue_7:;
-#line 924 "emitter/cprint/func.byn"
-            t11 = byn_addw_i64(t11, INT64_C(1));
-        }
-    break_6:;
-#line 927 "emitter/cprint/func.byn"
+#line 929 "emitter/cprint/func.byn"
         return true;
 #line 923 "emitter/cprint/func.byn"
-        goto switch_end_1;
-    }
-#line 928 "emitter/cprint/func.byn"
-    if ((t1 == ((byn_semantics_TypeKind)9))) {
-#line 928 "emitter/cprint/func.byn"
-        return (byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l0_i, false, byn_file_87, 928)).key, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 928)) && byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l0_i, false, byn_file_87, 929)).value, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 929)));
-#line 928 "emitter/cprint/func.byn"
         goto switch_end_1;
     }
 #line 930 "emitter/cprint/func.byn"
+    if ((t1 == ((byn_semantics_TypeKind)14))) {
+#line 931 "emitter/cprint/func.byn"
+        t11 = INT64_C(0);
+#line 931 "emitter/cprint/func.byn"
+        t12 = (*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_87, 931)).len;
+#line 931 "emitter/cprint/func.byn"
+        for (;;) {
+#line 931 "emitter/cprint/func.byn"
+            if ((!(t11 < t12))) {
+#line 931 "emitter/cprint/func.byn"
+                goto break_6;
+            }
+#line 931 "emitter/cprint/func.byn"
+            l10_n = t11;
+#line 932 "emitter/cprint/func.byn"
+            if ((!byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__TupleField((*bynh_at_list_list_semantics__TupleField((*p_c).tupleTypes, (int64_t)l0_i, false, byn_file_87, 932)), (int64_t)l10_n, false, byn_file_87, 932)).type, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 932)))) {
+#line 932 "emitter/cprint/func.byn"
+                return false;
+            }
+        continue_7:;
+#line 931 "emitter/cprint/func.byn"
+            t11 = byn_addw_i64(t11, INT64_C(1));
+        }
+    break_6:;
+#line 934 "emitter/cprint/func.byn"
+        return true;
+#line 930 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 935 "emitter/cprint/func.byn"
+    if ((t1 == ((byn_semantics_TypeKind)9))) {
+#line 935 "emitter/cprint/func.byn"
+        return (byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l0_i, false, byn_file_87, 935)).key, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 935)) && byn_emitter_cprint__formatPrints(&(*p_c), (*bynh_at_list_semantics__MapData((*p_c).mapTypes, (int64_t)l0_i, false, byn_file_87, 936)).value, byn_add_i64(p_depth, INT64_C(1), byn_file_87, 936)));
+#line 935 "emitter/cprint/func.byn"
+        goto switch_end_1;
+    }
+#line 937 "emitter/cprint/func.byn"
     return false;
 switch_end_1:;
 }
-#line 268749 "main.c"
+#line 268783 "main.c"
 
 byn_str byn_emitter_cprint__formatWithSpec(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_value, bynt_semantics__BFormatSpec p_spec) {
     int64_t l0_type = {0};
@@ -268763,31 +268797,31 @@ byn_str byn_emitter_cprint__formatWithSpec(bynt_emitter_cprint__CCtx* p_cc, bynt
     byn_str l12_l = {0};
     byn_str l13_inner = {0};
     byn_writer t14 = {0};
-#line 944 "emitter/cprint/func.byn"
-    l0_type = byn_emitter_ltree__typeOf((*p_c), p_t, p_value);
-#line 945 "emitter/cprint/func.byn"
-    l1_v = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, p_value);
-#line 947 "emitter/cprint/func.byn"
-    if ((byn_semantics__kindOf(l0_type) == ((byn_semantics_TypeKind)20))) {
-#line 948 "emitter/cprint/func.byn"
-        l2_method = byn_emitter_cprint__formatIntoWithSpec(&(*p_c), ((int64_t)(l0_type & INT64_C(4294967295))));
-#line 949 "emitter/cprint/func.byn"
-        if ((!(l2_method == INT64_C(-1)))) {
-#line 950 "emitter/cprint/func.byn"
-            l3_radix = ((p_spec.radix == INT64_C(2)) ? INT64_C(0) : ((p_spec.radix == INT64_C(8)) ? INT64_C(1) : ((p_spec.radix == INT64_C(16)) ? INT64_C(3) : INT64_C(2))));
 #line 951 "emitter/cprint/func.byn"
-            l4_align = ((p_spec.align > INT64_C(0)) ? p_spec.align : INT64_C(0));
+    l0_type = byn_emitter_ltree__typeOf((*p_c), p_t, p_value);
 #line 952 "emitter/cprint/func.byn"
+    l1_v = byn_emitter_cprint__emitExpr(&(*p_cc), &(*p_f), &(*p_c), p_t, p_value);
+#line 954 "emitter/cprint/func.byn"
+    if ((byn_semantics__kindOf(l0_type) == ((byn_semantics_TypeKind)20))) {
+#line 955 "emitter/cprint/func.byn"
+        l2_method = byn_emitter_cprint__formatIntoWithSpec(&(*p_c), ((int64_t)(l0_type & INT64_C(4294967295))));
+#line 956 "emitter/cprint/func.byn"
+        if ((!(l2_method == INT64_C(-1)))) {
+#line 957 "emitter/cprint/func.byn"
+            l3_radix = ((p_spec.radix == INT64_C(2)) ? INT64_C(0) : ((p_spec.radix == INT64_C(8)) ? INT64_C(1) : ((p_spec.radix == INT64_C(16)) ? INT64_C(3) : INT64_C(2))));
+#line 958 "emitter/cprint/func.byn"
+            l4_align = ((p_spec.align > INT64_C(0)) ? p_spec.align : INT64_C(0));
+#line 959 "emitter/cprint/func.byn"
             l5_ct = byn_emitter_cprint__cType(&(*p_cc), &(*p_c), l0_type);
-#line 953 "emitter/cprint/func.byn"
+#line 960 "emitter/cprint/func.byn"
             l6_name = byn_emitter_cprint__functionName(&(*p_cc), &(*p_c), l2_method);
-#line 954 "emitter/cprint/func.byn"
+#line 961 "emitter/cprint/func.byn"
             t7 = byn_strbuf_temp(byn_context);
-#line 954 "emitter/cprint/func.byn"
+#line 961 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t7;
                 w->file = byn_file_87;
-                w->line = 954;
+                w->line = 961;
                 byn_w_str(w, BYN_STR("{ ", 2));
                 byn_w_str(w, l5_ct);
                 byn_w_str(w, BYN_STR(" fv = ", 6));
@@ -268808,40 +268842,40 @@ byn_str byn_emitter_cprint__formatWithSpec(bynt_emitter_cprint__CCtx* p_cc, bynt
                 byn_w_i64(w, (int64_t)(p_spec.digits));
                 byn_w_str(w, BYN_STR("}); }", 5));
             }
-#line 954 "emitter/cprint/func.byn"
+#line 961 "emitter/cprint/func.byn"
             return byn_strbuf_str(t7);
         }
     }
-#line 957 "emitter/cprint/func.byn"
+#line 964 "emitter/cprint/func.byn"
     if ((!(p_spec.radix == INT64_C(0)))) {
-#line 958 "emitter/cprint/func.byn"
+#line 965 "emitter/cprint/func.byn"
         l8__ = byn_emitter_cprint__helper(&(*p_cc), BYN_STR("bynh_w_radix", 12), BYN_STR("static void bynh_w_radix(byn_writer* w, uint64_t v, bool negative, int base)", 76), BYN_STR("{\012    uint8_t d[64];\012    int n = 0;\012    if (negative) {\012        byn_w_char(w, '-');\012        v = 0 - v;\012    }\012    do {\012        d[n++] = (uint8_t)\0420123456789abcdef\042[v % (uint64_t)base];\012        v /= (uint64_t)base;\012    } while (v > 0);\012    while (n > 0) byn_w_bytes(w, &d[--n], 1);\012}\012", 282));
     }
-#line 966 "emitter/cprint/func.byn"
+#line 973 "emitter/cprint/func.byn"
     if ((p_spec.digits >= INT64_C(0))) {
-#line 969 "emitter/cprint/func.byn"
+#line 976 "emitter/cprint/func.byn"
         l9__ = byn_emitter_cprint__helper(&(*p_cc), BYN_STR("bynh_w_digits", 13), BYN_STR("static void bynh_w_digits(byn_writer* w, double v, bool single, int64_t digits)", 79), BYN_STR("{\012    uint64_t b;\012    if (single) {\012        float f = (float)v;\012        uint32_t u;\012        memcpy(&u, &f, sizeof u);\012        b = u;\012    } else memcpy(&b, &v, sizeof b);\012    byn_fp_w_digits(w, b, single, digits);\012}\012", 215));
     }
-#line 977 "emitter/cprint/func.byn"
+#line 984 "emitter/cprint/func.byn"
     if ((p_spec.width == INT64_C(0))) {
-#line 977 "emitter/cprint/func.byn"
+#line 984 "emitter/cprint/func.byn"
         return byn_emitter_cprint__formatInner(&(*p_cc), &(*p_c), l0_type, l1_v, p_spec, BYN_STR("w", 1));
     }
-#line 979 "emitter/cprint/func.byn"
+#line 986 "emitter/cprint/func.byn"
     l10_align = ((p_spec.align >= INT64_C(0)) ? p_spec.align : (byn_semantics__isNumeric(l0_type) ? INT64_C(1) : INT64_C(0)));
-#line 981 "emitter/cprint/func.byn"
-    l11_pad = byn_emitter_cprint__helper(&(*p_cc), BYN_STR("bynh_w_padded", 13), BYN_STR("static void bynh_w_padded(byn_writer* w, byn_str s, int64_t width, uint32_t fill, int align)", 92), BYN_STR("{\012    if (s.len > 0) {\012        int64_t k = s.len - 1;\012        while (k > 0 && (s.ptr[k] & 0xC0) == 0x80) k--;\012        uint8_t c = s.ptr[k];\012        int64_t need = c < 0x80 \077 1 : (c & 0xE0) == 0xC0 \077 2 : (c & 0xF0) == 0xE0 \077 3 : 4;\012        if (k + need > s.len) s.len = k;\012    }\012    int64_t runes = 0;\012    for (int64_t i = 0; i < s.len; i++) runes += (s.ptr[i] & 0xC0) != 0x80;\012    int64_t gap = width > runes \077 width - runes : 0, before = align == 1 \077 gap : align == 2 \077 gap / 2 : 0;\012    for (int64_t i = 0; i < before; i++) byn_w_char(w, fill);\012    byn_w_str(w, s);\012    for (int64_t i = before; i < gap; i++) byn_w_char(w, fill);\012}\012", 633));
 #line 988 "emitter/cprint/func.byn"
+    l11_pad = byn_emitter_cprint__helper(&(*p_cc), BYN_STR("bynh_w_padded", 13), BYN_STR("static void bynh_w_padded(byn_writer* w, byn_str s, int64_t width, uint32_t fill, int align)", 92), BYN_STR("{\012    if (s.len > 0) {\012        int64_t k = s.len - 1;\012        while (k > 0 && (s.ptr[k] & 0xC0) == 0x80) k--;\012        uint8_t c = s.ptr[k];\012        int64_t need = c < 0x80 \077 1 : (c & 0xE0) == 0xC0 \077 2 : (c & 0xF0) == 0xE0 \077 3 : 4;\012        if (k + need > s.len) s.len = k;\012    }\012    int64_t runes = 0;\012    for (int64_t i = 0; i < s.len; i++) runes += (s.ptr[i] & 0xC0) != 0x80;\012    int64_t gap = width > runes \077 width - runes : 0, before = align == 1 \077 gap : align == 2 \077 gap / 2 : 0;\012    for (int64_t i = 0; i < before; i++) byn_w_char(w, fill);\012    byn_w_str(w, s);\012    for (int64_t i = before; i < gap; i++) byn_w_char(w, fill);\012}\012", 633));
+#line 995 "emitter/cprint/func.byn"
     l12_l = byn_emitter_cprint__loc((*p_c), (*p_f), byn_emitter_ltree__spanOf((*p_c), p_t, p_value));
-#line 989 "emitter/cprint/func.byn"
+#line 996 "emitter/cprint/func.byn"
     l13_inner = byn_emitter_cprint__formatInner(&(*p_cc), &(*p_c), l0_type, l1_v, p_spec, BYN_STR("sw", 2));
-#line 990 "emitter/cprint/func.byn"
+#line 997 "emitter/cprint/func.byn"
     t14 = byn_strbuf_temp(byn_context);
-#line 990 "emitter/cprint/func.byn"
+#line 997 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t14;
         w->file = byn_file_87;
-        w->line = 990;
+        w->line = 997;
         byn_w_str(w, BYN_STR("{ uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, ", 70));
         byn_w_str(w, l12_l);
         byn_w_str(w, BYN_STR("}; byn_writer* sw = &sv; ", 25));
@@ -268856,27 +268890,27 @@ byn_str byn_emitter_cprint__formatWithSpec(bynt_emitter_cprint__CCtx* p_cc, bynt
         byn_w_i64(w, (int64_t)(l10_align));
         byn_w_str(w, BYN_STR("); }", 4));
     }
-#line 990 "emitter/cprint/func.byn"
+#line 997 "emitter/cprint/func.byn"
     return byn_strbuf_str(t14);
 }
-#line 268863 "main.c"
+#line 268897 "main.c"
 
 byn_str byn_emitter_cprint__formatInner(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_type, byn_str p_v, bynt_semantics__BFormatSpec p_spec, byn_str p_sw) {
     byn_writer t0 = {0};
     byn_writer t1 = {0};
     byn_str l2_single = {0};
     byn_writer t3 = {0};
-#line 996 "emitter/cprint/func.byn"
+#line 1003 "emitter/cprint/func.byn"
     if ((!(p_spec.radix == INT64_C(0)))) {
-#line 998 "emitter/cprint/func.byn"
+#line 1005 "emitter/cprint/func.byn"
         if (byn_semantics__isSignedInteger(p_type)) {
-#line 999 "emitter/cprint/func.byn"
+#line 1006 "emitter/cprint/func.byn"
             t0 = byn_strbuf_temp(byn_context);
-#line 999 "emitter/cprint/func.byn"
+#line 1006 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t0;
                 w->file = byn_file_87;
-                w->line = 999;
+                w->line = 1006;
                 byn_w_str(w, BYN_STR("{ int64_t rv = (int64_t)(", 25));
                 byn_w_str(w, p_v);
                 byn_w_str(w, BYN_STR("); bynh_w_radix(", 16));
@@ -268885,16 +268919,16 @@ byn_str byn_emitter_cprint__formatInner(bynt_emitter_cprint__CCtx* p_cc, bynt_se
                 byn_w_i64(w, (int64_t)(p_spec.radix));
                 byn_w_str(w, BYN_STR("); }", 4));
             }
-#line 999 "emitter/cprint/func.byn"
+#line 1006 "emitter/cprint/func.byn"
             return byn_strbuf_str(t0);
         }
-#line 1001 "emitter/cprint/func.byn"
+#line 1008 "emitter/cprint/func.byn"
         t1 = byn_strbuf_temp(byn_context);
-#line 1001 "emitter/cprint/func.byn"
+#line 1008 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t1;
             w->file = byn_file_87;
-            w->line = 1001;
+            w->line = 1008;
             byn_w_str(w, BYN_STR("bynh_w_radix(", 13));
             byn_w_str(w, p_sw);
             byn_w_str(w, BYN_STR(", (uint64_t)(", 13));
@@ -268903,20 +268937,20 @@ byn_str byn_emitter_cprint__formatInner(bynt_emitter_cprint__CCtx* p_cc, bynt_se
             byn_w_i64(w, (int64_t)(p_spec.radix));
             byn_w_str(w, BYN_STR(");", 2));
         }
-#line 1001 "emitter/cprint/func.byn"
+#line 1008 "emitter/cprint/func.byn"
         return byn_strbuf_str(t1);
     }
-#line 1003 "emitter/cprint/func.byn"
+#line 1010 "emitter/cprint/func.byn"
     if ((p_spec.digits >= INT64_C(0))) {
-#line 1004 "emitter/cprint/func.byn"
+#line 1011 "emitter/cprint/func.byn"
         l2_single = ((p_type == byn_semantics__prim(((byn_semantics_PrimitiveKind)10))) ? BYN_STR("true", 4) : BYN_STR("false", 5));
-#line 1005 "emitter/cprint/func.byn"
+#line 1012 "emitter/cprint/func.byn"
         t3 = byn_strbuf_temp(byn_context);
-#line 1005 "emitter/cprint/func.byn"
+#line 1012 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t3;
             w->file = byn_file_87;
-            w->line = 1005;
+            w->line = 1012;
             byn_w_str(w, BYN_STR("bynh_w_digits(", 14));
             byn_w_str(w, p_sw);
             byn_w_str(w, BYN_STR(", (double)(", 11));
@@ -268927,18 +268961,18 @@ byn_str byn_emitter_cprint__formatInner(bynt_emitter_cprint__CCtx* p_cc, bynt_se
             byn_w_i64(w, (int64_t)(p_spec.digits));
             byn_w_str(w, BYN_STR(");", 2));
         }
-#line 1005 "emitter/cprint/func.byn"
+#line 1012 "emitter/cprint/func.byn"
         return byn_strbuf_str(t3);
     }
-#line 1007 "emitter/cprint/func.byn"
+#line 1014 "emitter/cprint/func.byn"
     if (p_spec.debug) {
-#line 1007 "emitter/cprint/func.byn"
+#line 1014 "emitter/cprint/func.byn"
         return byn_emitter_cprint__debug(&(*p_cc), &(*p_c), p_type, p_v, p_sw);
     }
-#line 1008 "emitter/cprint/func.byn"
+#line 1015 "emitter/cprint/func.byn"
     return byn_emitter_cprint__format(&(*p_cc), &(*p_c), p_type, p_v, p_sw);
 }
-#line 268942 "main.c"
+#line 268976 "main.c"
 
 byn_str byn_emitter_cprint__debug(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_type, byn_str p_v, byn_str p_w) {
     byn_str l0_quoted = {0};
@@ -268974,19 +269008,19 @@ byn_str byn_emitter_cprint__debug(bynt_emitter_cprint__CCtx* p_cc, bynt_semantic
     byn_str l30__ = {0};
     byn_writer t31 = {0};
     byn_writer t32 = {0};
-#line 1014 "emitter/cprint/func.byn"
+#line 1021 "emitter/cprint/func.byn"
     if ((byn_semantics__isString(p_type) || (p_type == byn_semantics__builtinType(((byn_semantics_BuiltinKind)10))))) {
-#line 1015 "emitter/cprint/func.byn"
-        l0_quoted = byn_emitter_cprint__helper(&(*p_cc), BYN_STR("bynh_w_quoted", 13), BYN_STR("static void bynh_w_quoted(byn_writer* w, byn_str s, uint32_t quote)", 67), BYN_STR("{\012    byn_w_char(w, quote);\012    for (int64_t i = 0; i < s.len; i++) {\012        uint8_t c = s.ptr[i];\012        if (c == quote || c == '\134\134') byn_w_char(w, '\134\134');\012        if (c == '\134n') byn_w_str(w, (byn_str){(const uint8_t*)\042\134\134n\042, 2});\012        else byn_w_bytes(w, &c, 1);\012    }\012    byn_w_char(w, quote);\012}\012", 302));
 #line 1022 "emitter/cprint/func.byn"
+        l0_quoted = byn_emitter_cprint__helper(&(*p_cc), BYN_STR("bynh_w_quoted", 13), BYN_STR("static void bynh_w_quoted(byn_writer* w, byn_str s, uint32_t quote)", 67), BYN_STR("{\012    byn_w_char(w, quote);\012    for (int64_t i = 0; i < s.len; i++) {\012        uint8_t c = s.ptr[i];\012        if (c == quote || c == '\134\134') byn_w_char(w, '\134\134');\012        if (c == '\134n') byn_w_str(w, (byn_str){(const uint8_t*)\042\134\134n\042, 2});\012        else byn_w_bytes(w, &c, 1);\012    }\012    byn_w_char(w, quote);\012}\012", 302));
+#line 1029 "emitter/cprint/func.byn"
         l1_text = (byn_semantics__isString(p_type) ? p_v : byn_emitter_cprint__symbolText(&(*p_cc), p_v));
-#line 1023 "emitter/cprint/func.byn"
+#line 1030 "emitter/cprint/func.byn"
         t2 = byn_strbuf_temp(byn_context);
-#line 1023 "emitter/cprint/func.byn"
+#line 1030 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t2;
             w->file = byn_file_87;
-            w->line = 1023;
+            w->line = 1030;
             byn_w_str(w, l0_quoted);
             byn_w_str(w, BYN_STR("(", 1));
             byn_w_str(w, p_w);
@@ -268994,20 +269028,20 @@ byn_str byn_emitter_cprint__debug(bynt_emitter_cprint__CCtx* p_cc, bynt_semantic
             byn_w_str(w, l1_text);
             byn_w_str(w, BYN_STR(", '\042');", 7));
         }
-#line 1023 "emitter/cprint/func.byn"
+#line 1030 "emitter/cprint/func.byn"
         return byn_strbuf_str(t2);
     }
-#line 1025 "emitter/cprint/func.byn"
+#line 1032 "emitter/cprint/func.byn"
     if ((p_type == byn_semantics__prim(((byn_semantics_PrimitiveKind)13)))) {
-#line 1026 "emitter/cprint/func.byn"
+#line 1033 "emitter/cprint/func.byn"
         l3_quoted = byn_emitter_cprint__helper(&(*p_cc), BYN_STR("bynh_w_rune_quoted", 18), BYN_STR("static void bynh_w_rune_quoted(byn_writer* w, uint32_t c)", 57), BYN_STR("{\012    byn_w_char(w, '\134'');\012    if (c == '\134'' || c == '\134\134') byn_w_char(w, '\134\134');\012    if (c == '\134n') byn_w_str(w, (byn_str){(const uint8_t*)\042\134\134n\042, 2});\012    else byn_w_char(w, c);\012    byn_w_char(w, '\134'');\012}\012", 204));
-#line 1033 "emitter/cprint/func.byn"
+#line 1040 "emitter/cprint/func.byn"
         t4 = byn_strbuf_temp(byn_context);
-#line 1033 "emitter/cprint/func.byn"
+#line 1040 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t4;
             w->file = byn_file_87;
-            w->line = 1033;
+            w->line = 1040;
             byn_w_str(w, l3_quoted);
             byn_w_str(w, BYN_STR("(", 1));
             byn_w_str(w, p_w);
@@ -269015,54 +269049,52 @@ byn_str byn_emitter_cprint__debug(bynt_emitter_cprint__CCtx* p_cc, bynt_semantic
             byn_w_str(w, p_v);
             byn_w_str(w, BYN_STR(");", 2));
         }
-#line 1033 "emitter/cprint/func.byn"
+#line 1040 "emitter/cprint/func.byn"
         return byn_strbuf_str(t4);
     }
-#line 1036 "emitter/cprint/func.byn"
+#line 1043 "emitter/cprint/func.byn"
     if (byn_semantics__isDynFunction(&(*p_c), p_type)) {
-#line 1037 "emitter/cprint/func.byn"
+#line 1044 "emitter/cprint/func.byn"
         l5_shown = byn_semantics__typeDisplay(&(*p_c), p_type);
-#line 1038 "emitter/cprint/func.byn"
+#line 1045 "emitter/cprint/func.byn"
         t6 = byn_strbuf_temp(byn_context);
-#line 1038 "emitter/cprint/func.byn"
+#line 1045 "emitter/cprint/func.byn"
         t7 = byn_emitter_cprint__stringLiteral(l5_shown);
-#line 1038 "emitter/cprint/func.byn"
+#line 1045 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t6;
             w->file = byn_file_87;
-            w->line = 1038;
+            w->line = 1045;
             byn_w_str(w, BYN_STR("byn_w_str(", 10));
             byn_w_str(w, p_w);
             byn_w_str(w, BYN_STR(", ", 2));
             byn_w_str(w, t7);
             byn_w_str(w, BYN_STR("); if (", 7));
             byn_w_str(w, p_v);
-            byn_w_str(w, BYN_STR(".vt->site) { byn_w_str(", 23));
+            byn_w_str(w, BYN_STR(".vt->site.len != 0) { byn_w_str(", 32));
             byn_w_str(w, p_w);
             byn_w_str(w, BYN_STR(", ", 2));
             byn_w_str(w, byn_emitter_cprint__stringLiteral(BYN_STR(" at ", 4)));
             byn_w_str(w, BYN_STR("); byn_w_str(", 13));
             byn_w_str(w, p_w);
-            byn_w_str(w, BYN_STR(", (byn_str){(const uint8_t*)", 28));
+            byn_w_str(w, BYN_STR(", ", 2));
             byn_w_str(w, p_v);
-            byn_w_str(w, BYN_STR(".vt->site, (int64_t)strlen(", 27));
-            byn_w_str(w, p_v);
-            byn_w_str(w, BYN_STR(".vt->site)}); }", 15));
+            byn_w_str(w, BYN_STR(".vt->site); }", 13));
         }
-#line 1038 "emitter/cprint/func.byn"
+#line 1045 "emitter/cprint/func.byn"
         return byn_strbuf_str(t6);
     }
-#line 1041 "emitter/cprint/func.byn"
+#line 1048 "emitter/cprint/func.byn"
     if ((p_type == byn_semantics__builtinType(((byn_semantics_BuiltinKind)16)))) {
-#line 1042 "emitter/cprint/func.byn"
+#line 1049 "emitter/cprint/func.byn"
         t8 = byn_strbuf_temp(byn_context);
-#line 1042 "emitter/cprint/func.byn"
+#line 1049 "emitter/cprint/func.byn"
         t9 = byn_emitter_cprint__stringLiteral(BYN_STR("Uptime(", 7));
-#line 1042 "emitter/cprint/func.byn"
+#line 1049 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t8;
             w->file = byn_file_87;
-            w->line = 1042;
+            w->line = 1049;
             byn_w_str(w, BYN_STR("byn_w_str(", 10));
             byn_w_str(w, p_w);
             byn_w_str(w, BYN_STR(", ", 2));
@@ -269077,178 +269109,178 @@ byn_str byn_emitter_cprint__debug(bynt_emitter_cprint__CCtx* p_cc, bynt_semantic
             byn_w_str(w, byn_emitter_cprint__stringLiteral(BYN_STR(" ns)", 4)));
             byn_w_str(w, BYN_STR(");", 2));
         }
-#line 1042 "emitter/cprint/func.byn"
+#line 1049 "emitter/cprint/func.byn"
         return byn_strbuf_str(t8);
     }
-#line 1044 "emitter/cprint/func.byn"
+#line 1051 "emitter/cprint/func.byn"
     if ((!(byn_semantics__kindOf(p_type) == ((byn_semantics_TypeKind)20)))) {
-#line 1044 "emitter/cprint/func.byn"
+#line 1051 "emitter/cprint/func.byn"
         return byn_emitter_cprint__format(&(*p_cc), &(*p_c), p_type, p_v, p_w);
     }
-#line 1045 "emitter/cprint/func.byn"
+#line 1052 "emitter/cprint/func.byn"
     l10_s = ((int64_t)(p_type & INT64_C(4294967295)));
-#line 1046 "emitter/cprint/func.byn"
+#line 1053 "emitter/cprint/func.byn"
     l11_into = byn_emitter_cprint__formatInto(&(*p_c), l10_s);
-#line 1047 "emitter/cprint/func.byn"
-    if (((!(l11_into == INT64_C(-1))) && ((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l11_into, false, byn_file_87, 1048)).parameters.len == INT64_C(2)))) {
-#line 1047 "emitter/cprint/func.byn"
+#line 1054 "emitter/cprint/func.byn"
+    if (((!(l11_into == INT64_C(-1))) && ((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)l11_into, false, byn_file_87, 1055)).parameters.len == INT64_C(2)))) {
+#line 1054 "emitter/cprint/func.byn"
         return byn_emitter_cprint__format(&(*p_cc), &(*p_c), p_type, p_v, p_w);
     }
-#line 1049 "emitter/cprint/func.byn"
+#line 1056 "emitter/cprint/func.byn"
     l12_k = byn_emitter_cprint__key(&(*p_c), p_type);
-#line 1050 "emitter/cprint/func.byn"
+#line 1057 "emitter/cprint/func.byn"
     t14 = byn_strbuf_temp(byn_context);
-#line 1050 "emitter/cprint/func.byn"
+#line 1057 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t14;
         w->file = byn_file_87;
-        w->line = 1050;
+        w->line = 1057;
         byn_w_str(w, BYN_STR("bynh_debug_", 11));
         byn_w_str(w, l12_k);
     }
-#line 1050 "emitter/cprint/func.byn"
+#line 1057 "emitter/cprint/func.byn"
     l13_name = byn_strbuf_str(t14);
-#line 1051 "emitter/cprint/func.byn"
+#line 1058 "emitter/cprint/func.byn"
     t16 = byn_strbuf_temp(byn_context);
-#line 1051 "emitter/cprint/func.byn"
+#line 1058 "emitter/cprint/func.byn"
     t17 = byn_emitter_cprint__key(&(*p_c), p_type);
-#line 1051 "emitter/cprint/func.byn"
+#line 1058 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t16;
         w->file = byn_file_87;
-        w->line = 1051;
+        w->line = 1058;
         byn_w_str(w, BYN_STR("static void bynh_debug_", 23));
         byn_w_str(w, t17);
         byn_w_str(w, BYN_STR("(byn_writer* w, ", 16));
         byn_w_str(w, byn_emitter_cprint__cType(&(*p_cc), &(*p_c), p_type));
         byn_w_str(w, BYN_STR(" v)", 3));
     }
-#line 1051 "emitter/cprint/func.byn"
+#line 1058 "emitter/cprint/func.byn"
     l15_proto = byn_strbuf_str(t16);
-#line 1052 "emitter/cprint/func.byn"
+#line 1059 "emitter/cprint/func.byn"
     if (byn_emitter_cprint__helperReserve(&(*p_cc), l13_name, l15_proto)) {
-#line 1053 "emitter/cprint/func.byn"
+#line 1060 "emitter/cprint/func.byn"
         l18_sb = byn_strbuf_grow(byn_context);
-#line 1054 "emitter/cprint/func.byn"
+#line 1061 "emitter/cprint/func.byn"
         (void)byn_w_str(&l18_sb, BYN_STR("{\012", 2));
-#line 1055 "emitter/cprint/func.byn"
-        l19_fields = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l10_s, false, byn_file_87, 1055)).fields);
-#line 1056 "emitter/cprint/func.byn"
+#line 1062 "emitter/cprint/func.byn"
+        l19_fields = byn_emitter_cprint__t9Copy((*bynh_at_list_semantics__StructSymbol((*p_c).structs, (int64_t)l10_s, false, byn_file_87, 1062)).fields);
+#line 1063 "emitter/cprint/func.byn"
         l20_display = byn_semantics__structDisplayName(&(*p_c), l10_s);
-#line 1057 "emitter/cprint/func.byn"
+#line 1064 "emitter/cprint/func.byn"
         t21 = byn_strbuf_temp(byn_context);
-#line 1057 "emitter/cprint/func.byn"
+#line 1064 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t21;
             w->file = byn_file_87;
-            w->line = 1057;
+            w->line = 1064;
             byn_w_str(w, l20_display);
             byn_w_str(w, ((l19_fields.len == INT64_C(0)) ? BYN_STR(" {}", 3) : BYN_STR(" { ", 3)));
         }
-#line 1057 "emitter/cprint/func.byn"
+#line 1064 "emitter/cprint/func.byn"
         {
             byn_writer* w = &l18_sb;
             w->file = byn_file_87;
-            w->line = 1057;
+            w->line = 1064;
             byn_w_str(w, BYN_STR("    byn_w_str(w, ", 17));
             byn_w_str(w, byn_emitter_cprint__stringLiteral(byn_strbuf_str(t21)));
             byn_w_str(w, BYN_STR(");\012", 3));
         }
-#line 1058 "emitter/cprint/func.byn"
+#line 1065 "emitter/cprint/func.byn"
         t23 = INT64_C(0);
-#line 1058 "emitter/cprint/func.byn"
+#line 1065 "emitter/cprint/func.byn"
         t24 = l19_fields.len;
-#line 1058 "emitter/cprint/func.byn"
+#line 1065 "emitter/cprint/func.byn"
         for (;;) {
-#line 1058 "emitter/cprint/func.byn"
+#line 1065 "emitter/cprint/func.byn"
             if ((!(t23 < t24))) {
-#line 1058 "emitter/cprint/func.byn"
+#line 1065 "emitter/cprint/func.byn"
                 goto break_1;
             }
-#line 1058 "emitter/cprint/func.byn"
+#line 1065 "emitter/cprint/func.byn"
             l22_i = t23;
-#line 1059 "emitter/cprint/func.byn"
-            l25_fd = (*bynh_at_list_i64(l19_fields, (int64_t)l22_i, false, byn_file_87, 1059));
-#line 1060 "emitter/cprint/func.byn"
-            l26_fname = (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l25_fd, false, byn_file_87, 1060)).name;
-#line 1061 "emitter/cprint/func.byn"
+#line 1066 "emitter/cprint/func.byn"
+            l25_fd = (*bynh_at_list_i64(l19_fields, (int64_t)l22_i, false, byn_file_87, 1066));
+#line 1067 "emitter/cprint/func.byn"
+            l26_fname = (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l25_fd, false, byn_file_87, 1067)).name;
+#line 1068 "emitter/cprint/func.byn"
             t27 = byn_strbuf_temp(byn_context);
-#line 1061 "emitter/cprint/func.byn"
+#line 1068 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t27;
                 w->file = byn_file_87;
-                w->line = 1061;
+                w->line = 1068;
                 byn_w_str(w, ((l22_i == INT64_C(0)) ? BYN_STR("", 0) : BYN_STR(", ", 2)));
                 byn_w_str(w, l26_fname);
                 byn_w_str(w, BYN_STR(": ", 2));
             }
-#line 1061 "emitter/cprint/func.byn"
+#line 1068 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &l18_sb;
                 w->file = byn_file_87;
-                w->line = 1061;
+                w->line = 1068;
                 byn_w_str(w, BYN_STR("    byn_w_str(w, ", 17));
                 byn_w_str(w, byn_emitter_cprint__stringLiteral(byn_strbuf_str(t27)));
                 byn_w_str(w, BYN_STR(");\012", 3));
             }
-#line 1062 "emitter/cprint/func.byn"
+#line 1069 "emitter/cprint/func.byn"
             (void)byn_w_str(&l18_sb, BYN_STR("    ", 4));
-#line 1063 "emitter/cprint/func.byn"
-            t29 = (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l25_fd, false, byn_file_87, 1063)).type;
-#line 1063 "emitter/cprint/func.byn"
+#line 1070 "emitter/cprint/func.byn"
+            t29 = (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)l25_fd, false, byn_file_87, 1070)).type;
+#line 1070 "emitter/cprint/func.byn"
             t28 = byn_strbuf_temp(byn_context);
-#line 1063 "emitter/cprint/func.byn"
+#line 1070 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &t28;
                 w->file = byn_file_87;
-                w->line = 1063;
+                w->line = 1070;
                 byn_w_str(w, BYN_STR("v.", 2));
                 byn_w_str(w, byn_emitter_cprint__fieldName(l26_fname));
             }
-#line 1063 "emitter/cprint/func.byn"
+#line 1070 "emitter/cprint/func.byn"
             (void)byn_w_str(&l18_sb, byn_emitter_cprint__debug(&(*p_cc), &(*p_c), t29, byn_strbuf_str(t28), BYN_STR("w", 1)));
-#line 1064 "emitter/cprint/func.byn"
+#line 1071 "emitter/cprint/func.byn"
             (void)byn_w_str(&l18_sb, BYN_STR("\012", 1));
         continue_2:;
-#line 1058 "emitter/cprint/func.byn"
+#line 1065 "emitter/cprint/func.byn"
             t23 = byn_addw_i64(t23, INT64_C(1));
         }
     break_1:;
-#line 1066 "emitter/cprint/func.byn"
+#line 1073 "emitter/cprint/func.byn"
         if ((l19_fields.len > INT64_C(0))) {
-#line 1067 "emitter/cprint/func.byn"
+#line 1074 "emitter/cprint/func.byn"
             {
                 byn_writer* w = &l18_sb;
                 w->file = byn_file_87;
-                w->line = 1067;
+                w->line = 1074;
                 byn_w_str(w, BYN_STR("    byn_w_str(w, ", 17));
                 byn_w_str(w, byn_emitter_cprint__stringLiteral(BYN_STR(" }", 2)));
                 byn_w_str(w, BYN_STR(");\012", 3));
             }
         }
-#line 1069 "emitter/cprint/func.byn"
+#line 1076 "emitter/cprint/func.byn"
         (void)byn_w_str(&l18_sb, BYN_STR("}\012", 2));
-#line 1070 "emitter/cprint/func.byn"
+#line 1077 "emitter/cprint/func.byn"
         t31 = byn_strbuf_temp(byn_context);
-#line 1070 "emitter/cprint/func.byn"
+#line 1077 "emitter/cprint/func.byn"
         {
             byn_writer* w = &t31;
             w->file = byn_file_87;
-            w->line = 1070;
+            w->line = 1077;
             byn_w_str(w, byn_strbuf_str(l18_sb));
         }
-#line 1070 "emitter/cprint/func.byn"
+#line 1077 "emitter/cprint/func.byn"
         l30__ = byn_emitter_cprint__helperFill(&(*p_cc), l13_name, l15_proto, byn_strbuf_str(t31));
-#line 1055 "emitter/cprint/func.byn"
+#line 1062 "emitter/cprint/func.byn"
         bynh_rel_list_i64(&l19_fields);
     }
-#line 1072 "emitter/cprint/func.byn"
+#line 1079 "emitter/cprint/func.byn"
     t32 = byn_strbuf_temp(byn_context);
-#line 1072 "emitter/cprint/func.byn"
+#line 1079 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t32;
         w->file = byn_file_87;
-        w->line = 1072;
+        w->line = 1079;
         byn_w_str(w, l13_name);
         byn_w_str(w, BYN_STR("(", 1));
         byn_w_str(w, p_w);
@@ -269256,10 +269288,10 @@ byn_str byn_emitter_cprint__debug(bynt_emitter_cprint__CCtx* p_cc, bynt_semantic
         byn_w_str(w, p_v);
         byn_w_str(w, BYN_STR(");", 2));
     }
-#line 1072 "emitter/cprint/func.byn"
+#line 1079 "emitter/cprint/func.byn"
     return byn_strbuf_str(t32);
 }
-#line 269263 "main.c"
+#line 269295 "main.c"
 
 bynt_list_str byn_emitter_cprint__t9StmtNames(void) {
     bynt_list_str l0_r = {0};
@@ -269268,42 +269300,42 @@ bynt_list_str byn_emitter_cprint__t9StmtNames(void) {
     int64_t t3 = {0};
     bynt_list_str t4 = {0};
     bynt_list_str t5 = {0};
-#line 1083 "emitter/cprint/func.byn"
+#line 1090 "emitter/cprint/func.byn"
     l0_r = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 1084 "emitter/cprint/func.byn"
+#line 1091 "emitter/cprint/func.byn"
     t2 = ((bynt_arr50_str){{BYN_STR("BoundBlock", 10), BYN_STR("BoundLocalDecl", 14), BYN_STR("BoundExprStmt", 13), BYN_STR("BoundAssign", 11), BYN_STR("BoundReturn", 11), BYN_STR("BoundFail", 9), BYN_STR("BoundBecome", 11), BYN_STR("BoundBreak", 10), BYN_STR("BoundContinue", 13), BYN_STR("BoundIf", 7), BYN_STR("BoundWhile", 10), BYN_STR("BoundDoWhile", 12), BYN_STR("BoundFor", 8), BYN_STR("BoundSwitch", 11), BYN_STR("BoundDefer", 10), BYN_STR("BoundAssert", 11), BYN_STR("BoundErrdefer", 13), BYN_STR("BoundPanicDefer", 15), BYN_STR("BoundSetOnPanic", 15), BYN_STR("BoundContext", 12), BYN_STR("BoundErrorStmt", 14), BYN_STR("LLabel", 6), BYN_STR("LGoto", 5), BYN_STR("LLoop", 5), BYN_STR("LReturn", 7), BYN_STR("LReturnError", 12), BYN_STR("LFailingCall", 12), BYN_STR("LWrite", 6), BYN_STR("LPanic", 6), BYN_STR("LSetContext", 11), BYN_STR("LFreeArena", 10), BYN_STR("LPushPanicHandler", 17), BYN_STR("LPopPanicHandler", 16), BYN_STR("LClaim", 6), BYN_STR("LOptionalHas", 12), BYN_STR("LOptionalValue", 14), BYN_STR("LUnionTag", 9), BYN_STR("LUnionField", 11), BYN_STR("LErrorCode", 10), BYN_STR("LErrorField", 11), BYN_STR("LAssignExpr", 11), BYN_STR("LSequence", 9), BYN_STR("LIndexUnchecked", 15), BYN_STR("LNextChar", 9), BYN_STR("LNever", 6), BYN_STR("LFunctionValue", 14), BYN_STR("LMutantIs", 9), BYN_STR("LCount", 6), BYN_STR("LVoid", 5), BYN_STR("LFiber", 6)}});
-#line 1084 "emitter/cprint/func.byn"
+#line 1091 "emitter/cprint/func.byn"
     t3 = INT64_C(0);
-#line 1084 "emitter/cprint/func.byn"
+#line 1091 "emitter/cprint/func.byn"
     for (;;) {
-#line 1084 "emitter/cprint/func.byn"
+#line 1091 "emitter/cprint/func.byn"
         if ((!(t3 < ((void)t2, INT64_C(50))))) {
-#line 1084 "emitter/cprint/func.byn"
+#line 1091 "emitter/cprint/func.byn"
             goto break_1;
         }
-#line 1084 "emitter/cprint/func.byn"
+#line 1091 "emitter/cprint/func.byn"
         l1_n = t2.v[t3];
-#line 1136 "emitter/cprint/func.byn"
+#line 1143 "emitter/cprint/func.byn"
         (void)bynh_add_list_str(&l0_r, l1_n);
     continue_2:;
-#line 1084 "emitter/cprint/func.byn"
+#line 1091 "emitter/cprint/func.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
-#line 1138 "emitter/cprint/func.byn"
+#line 1145 "emitter/cprint/func.byn"
     t4 = l0_r;
-#line 1138 "emitter/cprint/func.byn"
+#line 1145 "emitter/cprint/func.byn"
     l0_r = (bynt_list_str){0};
-#line 1138 "emitter/cprint/func.byn"
+#line 1145 "emitter/cprint/func.byn"
     t5 = t4;
-#line 1083 "emitter/cprint/func.byn"
+#line 1090 "emitter/cprint/func.byn"
     bynh_rel_list_str(&l0_r);
-#line 1138 "emitter/cprint/func.byn"
+#line 1145 "emitter/cprint/func.byn"
     return t5;
-#line 1083 "emitter/cprint/func.byn"
+#line 1090 "emitter/cprint/func.byn"
     bynh_rel_list_str(&l0_r);
 }
-#line 269307 "main.c"
+#line 269339 "main.c"
 
 bynt_list_i64 byn_emitter_cprint__t9Copy(bynt_list_i64 p_xs) {
     bynt_list_i64 l0_r = {0};
@@ -269312,66 +269344,66 @@ bynt_list_i64 byn_emitter_cprint__t9Copy(bynt_list_i64 p_xs) {
     int64_t t3 = {0};
     bynt_list_i64 t4 = {0};
     bynt_list_i64 t5 = {0};
-#line 1143 "emitter/cprint/func.byn"
+#line 1150 "emitter/cprint/func.byn"
     l0_r = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 1144 "emitter/cprint/func.byn"
+#line 1151 "emitter/cprint/func.byn"
     t2 = p_xs;
-#line 1144 "emitter/cprint/func.byn"
+#line 1151 "emitter/cprint/func.byn"
     t3 = INT64_C(0);
-#line 1144 "emitter/cprint/func.byn"
+#line 1151 "emitter/cprint/func.byn"
     for (;;) {
-#line 1144 "emitter/cprint/func.byn"
+#line 1151 "emitter/cprint/func.byn"
         if ((!(t3 < t2.len))) {
-#line 1144 "emitter/cprint/func.byn"
+#line 1151 "emitter/cprint/func.byn"
             goto break_1;
         }
-#line 1144 "emitter/cprint/func.byn"
+#line 1151 "emitter/cprint/func.byn"
         l1_x = t2.ptr[t3];
-#line 1145 "emitter/cprint/func.byn"
+#line 1152 "emitter/cprint/func.byn"
         (void)bynh_add_list_i64(&l0_r, l1_x);
     continue_2:;
-#line 1144 "emitter/cprint/func.byn"
+#line 1151 "emitter/cprint/func.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
-#line 1147 "emitter/cprint/func.byn"
+#line 1154 "emitter/cprint/func.byn"
     t4 = l0_r;
-#line 1147 "emitter/cprint/func.byn"
+#line 1154 "emitter/cprint/func.byn"
     l0_r = (bynt_list_i64){0};
-#line 1147 "emitter/cprint/func.byn"
+#line 1154 "emitter/cprint/func.byn"
     t5 = t4;
-#line 1143 "emitter/cprint/func.byn"
+#line 1150 "emitter/cprint/func.byn"
     bynh_rel_list_i64(&l0_r);
-#line 1147 "emitter/cprint/func.byn"
+#line 1154 "emitter/cprint/func.byn"
     return t5;
-#line 1143 "emitter/cprint/func.byn"
+#line 1150 "emitter/cprint/func.byn"
     bynh_rel_list_i64(&l0_r);
 }
-#line 269351 "main.c"
+#line 269383 "main.c"
 
 void byn_emitter_cprint__t9Truncate(byn_writer* p_sb, int64_t p_mark) {
     byn_str l0_keep = {0};
     byn_writer t1 = {0};
     byn_str t2 = {0};
-#line 1152 "emitter/cprint/func.byn"
+#line 1159 "emitter/cprint/func.byn"
     t1 = byn_strbuf_temp(byn_context);
-#line 1152 "emitter/cprint/func.byn"
+#line 1159 "emitter/cprint/func.byn"
     t2 = byn_strbuf_str((*p_sb));
-#line 1152 "emitter/cprint/func.byn"
+#line 1159 "emitter/cprint/func.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_87;
-        w->line = 1152;
-        byn_w_str(w, bynh_slice_str(t2, (int64_t)INT64_C(0), 0, (int64_t)p_mark, 0, false, byn_file_87, 1152));
+        w->line = 1159;
+        byn_w_str(w, bynh_slice_str(t2, (int64_t)INT64_C(0), 0, (int64_t)p_mark, 0, false, byn_file_87, 1159));
     }
-#line 1152 "emitter/cprint/func.byn"
+#line 1159 "emitter/cprint/func.byn"
     l0_keep = byn_strbuf_str(t1);
-#line 1153 "emitter/cprint/func.byn"
+#line 1160 "emitter/cprint/func.byn"
     (void)((*p_sb).len = 0);
-#line 1154 "emitter/cprint/func.byn"
+#line 1161 "emitter/cprint/func.byn"
     (void)byn_w_str(&(*p_sb), l0_keep);
 }
-#line 269375 "main.c"
+#line 269407 "main.c"
 
 byn_str byn_emitter_cprint__t8Join(bynt_list_str p_parts, byn_str p_sep) {
     byn_writer l0_sb = {0};
@@ -269418,7 +269450,7 @@ break_1:;
 #line 19 "emitter/cprint/helpers.byn"
     return byn_strbuf_str(t4);
 }
-#line 269422 "main.c"
+#line 269454 "main.c"
 
 byn_str byn_emitter_cprint__equalHelper(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t, byn_str p_a, byn_str p_b) {
     int64_t l0_i = {0};
@@ -269973,7 +270005,7 @@ switch_end_1:;
 #line 104 "emitter/cprint/helpers.byn"
     return byn_strbuf_str(t55);
 }
-#line 269977 "main.c"
+#line 270009 "main.c"
 
 byn_str byn_emitter_cprint__t8EqBody(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t) {
     int64_t l0_i = {0};
@@ -270385,7 +270417,7 @@ switch_end_7:;
 #line 147 "emitter/cprint/helpers.byn"
     bynh_rel_list_str(&l26_tests);
 }
-#line 270389 "main.c"
+#line 270421 "main.c"
 
 byn_str byn_emitter_cprint__t8EqCase(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_v) {
     bynt_list_str l0_fields = {0};
@@ -270495,7 +270527,7 @@ break_1:;
 #line 184 "emitter/cprint/helpers.byn"
     bynh_rel_list_str(&l0_fields);
 }
-#line 270499 "main.c"
+#line 270531 "main.c"
 
 byn_str byn_emitter_cprint__t8KeyHash(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_k) {
     byn_str l0_name = {0};
@@ -270743,7 +270775,7 @@ break_6:;
 #line 201 "emitter/cprint/helpers.byn"
     bynh_rel_list_i64(&l5_types);
 }
-#line 270747 "main.c"
+#line 270779 "main.c"
 
 byn_str byn_emitter_cprint__t8KeyEq(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_k) {
     byn_str l0_ct = {0};
@@ -270828,7 +270860,7 @@ byn_str byn_emitter_cprint__t8KeyEq(bynt_emitter_cprint__CCtx* p_cc, bynt_semant
 #line 255 "emitter/cprint/helpers.byn"
     return byn_emitter_cprint__helperFill(&(*p_cc), l1_name, l3_proto, byn_strbuf_str(t9));
 }
-#line 270832 "main.c"
+#line 270864 "main.c"
 
 byn_str byn_emitter_cprint__mapMethod(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, byn_semantics_BuiltinMember p_member, int64_t p_t, byn_str p_map, bynt_list_str p_args, byn_str p_loc) {
     int64_t l0_i = {0};
@@ -271359,7 +271391,7 @@ switch_end_1:;
 #line 274 "emitter/cprint/helpers.byn"
     byn_strbuf_release(&t8);
 }
-#line 271363 "main.c"
+#line 271395 "main.c"
 
 byn_str byn_emitter_cprint__format(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t, byn_str p_v, byn_str p_w) {
     int64_t l0_i = {0};
@@ -271731,7 +271763,7 @@ switch_end_1:;
 #line 378 "emitter/cprint/helpers.byn"
     return byn_strbuf_str(t26);
 }
-#line 271735 "main.c"
+#line 271767 "main.c"
 
 byn_str byn_emitter_cprint__t8Text(bynt_emitter_cprint__CCtx* p_cc, byn_str p_s) {
     byn_writer t0 = {0};
@@ -271749,7 +271781,7 @@ byn_str byn_emitter_cprint__t8Text(bynt_emitter_cprint__CCtx* p_cc, byn_str p_s)
 #line 383 "emitter/cprint/helpers.byn"
     return byn_strbuf_str(t0);
 }
-#line 271753 "main.c"
+#line 271785 "main.c"
 
 byn_str byn_emitter_cprint__t8FormatBody(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t) {
     int64_t l0_i = {0};
@@ -272112,7 +272144,7 @@ switch_end_1:;
 #line 462 "emitter/cprint/helpers.byn"
     return byn_strbuf_str(t30);
 }
-#line 272116 "main.c"
+#line 272148 "main.c"
 
 int64_t byn_emitter_cprint__formatInto(bynt_semantics__Ctx* p_c, int64_t p_s) {
     int64_t l0_found = {0};
@@ -272156,7 +272188,7 @@ break_1:;
 #line 486 "emitter/cprint/helpers.byn"
     return l0_found;
 }
-#line 272160 "main.c"
+#line 272192 "main.c"
 
 int64_t byn_emitter_cprint__formatIntoWithSpec(bynt_semantics__Ctx* p_c, int64_t p_s) {
     int64_t l0_m = {0};
@@ -272191,7 +272223,7 @@ break_1:;
 #line 504 "emitter/cprint/helpers.byn"
     return INT64_C(-1);
 }
-#line 272195 "main.c"
+#line 272227 "main.c"
 
 byn_str byn_emitter_cprint__t057Call(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_e) {
     int64_t l0_n = {0};
@@ -272803,13 +272835,13 @@ byn_str byn_emitter_cprint__t057Call(bynt_emitter_cprint__CCtx* p_cc, bynt_emitt
     return byn_strbuf_str(t73);
 switch_end_1:;
 }
-#line 272807 "main.c"
+#line 272839 "main.c"
 
 byn_str byn_emitter_cprint__t246Shared(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_type, byn_str p_v) {
 #line 34 "emitter/cprint/lock.byn"
     return byn_emitter_cprint__t68Relocate(&(*p_cc), &(*p_c), p_type, p_v, BYN_STR("&byn_general", 12));
 }
-#line 272813 "main.c"
+#line 272845 "main.c"
 
 bool byn_emitter_cprint__t246InShared(bynt_semantics__Ctx p_c, bynt_emitter_ltree__LTree p_t, int64_t p_e) {
     int64_t l0_i = {0};
@@ -272870,7 +272902,7 @@ bool byn_emitter_cprint__t246InShared(bynt_semantics__Ctx p_c, bynt_emitter_ltre
     return false;
 switch_end_1:;
 }
-#line 272874 "main.c"
+#line 272906 "main.c"
 
 bool byn_emitter_cprint__t246Async(bynt_semantics__Ctx p_c, int64_t p_handle) {
     byn_semantics_HandleKind t0 = {0};
@@ -272887,7 +272919,7 @@ bool byn_emitter_cprint__t246Async(bynt_semantics__Ctx p_c, int64_t p_handle) {
 #line 56 "emitter/cprint/lock.byn"
     return t1;
 }
-#line 272891 "main.c"
+#line 272923 "main.c"
 
 byn_str byn_emitter_cprint__t246DropCall(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_type, byn_str p_v) {
     byn_semantics_HandleKind l0_kind = {0};
@@ -273077,7 +273109,7 @@ byn_str byn_emitter_cprint__t246DropCall(bynt_emitter_cprint__CCtx* p_cc, bynt_s
     return byn_strbuf_str(t18);
 switch_end_1:;
 }
-#line 273081 "main.c"
+#line 273113 "main.c"
 
 bool byn_emitter_cprint__t291PayloadDrops(bynt_semantics__Ctx p_c, int64_t p_type) {
     int64_t l0_i = {0};
@@ -273107,7 +273139,7 @@ bool byn_emitter_cprint__t291PayloadDrops(bynt_semantics__Ctx p_c, int64_t p_typ
     return false;
 switch_end_1:;
 }
-#line 273111 "main.c"
+#line 273143 "main.c"
 
 byn_str byn_emitter_cprint__t246Value(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_guard, int64_t p_item, byn_str p_g) {
     byn_str l0_it = {0};
@@ -273149,7 +273181,7 @@ byn_str byn_emitter_cprint__t246Value(bynt_emitter_cprint__CCtx* p_cc, bynt_sema
 #line 110 "emitter/cprint/lock.byn"
     return byn_strbuf_str(t2);
 }
-#line 273153 "main.c"
+#line 273185 "main.c"
 
 byn_str byn_emitter_cprint__t246Call(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_e) {
     int64_t l0_n = {0};
@@ -273477,7 +273509,7 @@ byn_str byn_emitter_cprint__t246Call(bynt_emitter_cprint__CCtx* p_cc, bynt_emitt
     return byn_strbuf_str(t39);
 switch_end_1:;
 }
-#line 273481 "main.c"
+#line 273513 "main.c"
 
 byn_str byn_emitter_cprint__t276Call(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_e) {
     int64_t l0_n = {0};
@@ -273880,7 +273912,7 @@ break_3:;
 #line 241 "emitter/cprint/lock.byn"
     return byn_strbuf_str(t47);
 }
-#line 273884 "main.c"
+#line 273916 "main.c"
 
 void byn_emitter_cprint__t7StorageParts(bynt_semantics__Ctx* p_c, int64_t p_t, byn_str p_at, bynt_list_emitter_cprint__T7Part* p_parts) {
     int64_t l0_i = {0};
@@ -274204,7 +274236,7 @@ void byn_emitter_cprint__t7StorageParts(bynt_semantics__Ctx* p_c, int64_t p_t, b
     return;
 switch_end_1:;
 }
-#line 274208 "main.c"
+#line 274240 "main.c"
 
 bool byn_emitter_cprint__ownsStorage(bynt_semantics__Ctx* p_c, int64_t p_t) {
     bynt_list_emitter_cprint__T7Part l0_parts = {0};
@@ -274222,7 +274254,7 @@ bool byn_emitter_cprint__ownsStorage(bynt_semantics__Ctx* p_c, int64_t p_t) {
 #line 73 "emitter/cprint/own.byn"
     bynh_rel_list_emitter_cprint__T7Part(&l0_parts);
 }
-#line 274226 "main.c"
+#line 274258 "main.c"
 
 byn_str byn_emitter_cprint__t7OwnStatements(bynt_semantics__Ctx* p_c, int64_t p_t, byn_str p_at, byn_emitter_cprint_T7OwnLine p_line) {
     bynt_list_emitter_cprint__T7Part l0_parts = {0};
@@ -274323,7 +274355,7 @@ break_1:;
 #line 80 "emitter/cprint/own.byn"
     bynh_rel_list_emitter_cprint__T7Part(&l0_parts);
 }
-#line 274327 "main.c"
+#line 274359 "main.c"
 
 byn_str byn_emitter_cprint__ownClaim(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t) {
     byn_str l0_ct = {0};
@@ -274375,7 +274407,7 @@ byn_str byn_emitter_cprint__ownClaim(bynt_emitter_cprint__CCtx* p_cc, bynt_seman
 #line 98 "emitter/cprint/own.byn"
     return byn_emitter_cprint__helper(&(*p_cc), l1_name, l3_proto, byn_strbuf_str(t5));
 }
-#line 274379 "main.c"
+#line 274411 "main.c"
 
 byn_str byn_emitter_cprint__ownSet(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t) {
     byn_str l0_ct = {0};
@@ -274445,7 +274477,7 @@ byn_str byn_emitter_cprint__ownSet(bynt_emitter_cprint__CCtx* p_cc, bynt_semanti
 #line 122 "emitter/cprint/own.byn"
     return l1_name;
 }
-#line 274449 "main.c"
+#line 274481 "main.c"
 
 byn_str byn_emitter_cprint__ownMove(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t) {
     byn_str l0_ct = {0};
@@ -274530,7 +274562,7 @@ byn_str byn_emitter_cprint__ownMove(bynt_emitter_cprint__CCtx* p_cc, bynt_semant
 #line 130 "emitter/cprint/own.byn"
     byn_strbuf_release(&t7);
 }
-#line 274534 "main.c"
+#line 274566 "main.c"
 
 byn_str byn_emitter_cprint__ownReturn(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t) {
     byn_str l0_ct = {0};
@@ -274584,7 +274616,7 @@ byn_str byn_emitter_cprint__ownReturn(bynt_emitter_cprint__CCtx* p_cc, bynt_sema
 #line 145 "emitter/cprint/own.byn"
     return byn_emitter_cprint__helper(&(*p_cc), l1_name, l3_proto, byn_strbuf_str(t5));
 }
-#line 274588 "main.c"
+#line 274620 "main.c"
 
 byn_str byn_emitter_cprint__intSuffix(int64_t p_t) {
     byn_semantics_PrimitiveKind l0_k = {0};
@@ -274620,7 +274652,7 @@ byn_str byn_emitter_cprint__intSuffix(int64_t p_t) {
     return byn_semantics__primitiveName(l0_k);
 switch_end_1:;
 }
-#line 274624 "main.c"
+#line 274656 "main.c"
 
 byn_str byn_emitter_cprint__emit(bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, bynt_emitter_ltree__LoweredProgram p_program, bool p_ownershipChecks) {
     bynt_emitter_cprint__CCtx l0_cc = {0};
@@ -274753,7 +274785,7 @@ break_5:;
 #line 10 "emitter/cprint/program.byn"
     bynh_rel_emitter_cprint__CCtx(&l0_cc);
 }
-#line 274757 "main.c"
+#line 274789 "main.c"
 
 byn_str byn_emitter_cprint__t6Run(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, bynt_emitter_ltree__LoweredProgram p_program) {
     byn_writer l0_bodies = {0};
@@ -275322,7 +275354,7 @@ break_23:;
 #line 73 "emitter/cprint/program.byn"
     bynh_rel_list_i64(&l21_symbolIndex);
 }
-#line 275326 "main.c"
+#line 275358 "main.c"
 
 bool byn_emitter_cprint__t6HasExterns(bynt_semantics__Ctx p_c) {
     bynt_semantics__FunctionSymbol l0_f = {0};
@@ -275380,7 +275412,7 @@ break_3:;
 #line 163 "emitter/cprint/program.byn"
     return false;
 }
-#line 275384 "main.c"
+#line 275416 "main.c"
 
 void byn_emitter_cprint__t6ExternProtos(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, byn_writer* p_protos) {
     int64_t l0_fn = {0};
@@ -275601,19 +275633,19 @@ void byn_emitter_cprint__t6ExternProtos(bynt_emitter_cprint__CCtx* p_cc, bynt_se
     }
 break_1:;
 }
-#line 275605 "main.c"
+#line 275637 "main.c"
 
 bool byn_emitter_cprint__t6PlainPointer(bynt_semantics__Ctx p_c, int64_t p_t) {
 #line 218 "emitter/cprint/program.byn"
     return (((byn_semantics__kindOf(p_t) == ((byn_semantics_TypeKind)28)) || (p_t == byn_semantics__prim(((byn_semantics_PrimitiveKind)17)))) || byn_semantics__isKeyType(p_c, p_t));
 }
-#line 275611 "main.c"
+#line 275643 "main.c"
 
 bynt_opt_i64 byn_emitter_cprint__t6NullablePointee(bynt_semantics__Ctx p_c, int64_t p_t) {
 #line 221 "emitter/cprint/program.byn"
     return byn_semantics__nullablePointee(p_c, p_t);
 }
-#line 275617 "main.c"
+#line 275649 "main.c"
 
 byn_str byn_emitter_cprint__t6Site(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn) {
     int64_t l0_file = {0};
@@ -275668,7 +275700,7 @@ break_1:;
 #line 233 "emitter/cprint/program.byn"
     return byn_strbuf_str(t5);
 }
-#line 275672 "main.c"
+#line 275704 "main.c"
 
 byn_str byn_emitter_cprint__t6ExternWrapper(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn, byn_str p_raw) {
     bynt_list_i64 l0_parameters = {0};
@@ -276005,7 +276037,7 @@ break_1:;
 #line 240 "emitter/cprint/program.byn"
     bynh_rel_list_i64(&l0_parameters);
 }
-#line 276009 "main.c"
+#line 276041 "main.c"
 
 void byn_emitter_cprint__t6ExportWrappers(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, byn_writer* p_protos) {
     int64_t l0_fn = {0};
@@ -276048,7 +276080,7 @@ void byn_emitter_cprint__t6ExportWrappers(bynt_emitter_cprint__CCtx* p_cc, bynt_
     }
 break_1:;
 }
-#line 276052 "main.c"
+#line 276084 "main.c"
 
 byn_str byn_emitter_cprint__t6ExportWrapper(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn, byn_str p_symbol) {
     bynt_list_i64 l0_parameters = {0};
@@ -276348,7 +276380,7 @@ break_3:;
 #line 318 "emitter/cprint/program.byn"
     bynh_rel_list_i64(&l0_parameters);
 }
-#line 276352 "main.c"
+#line 276384 "main.c"
 
 void byn_emitter_cprint__t6EmitFunction(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, bynt_emitter_ltree__LoweredFunction p_f, byn_writer* p_protos, byn_writer* p_bodies) {
 #line 383 "emitter/cprint/program.byn"
@@ -276360,7 +276392,7 @@ void byn_emitter_cprint__t6EmitFunction(bynt_emitter_cprint__CCtx* p_cc, bynt_se
 #line 386 "emitter/cprint/program.byn"
     (void)byn_w_str(&(*p_bodies), BYN_STR("\012", 1));
 }
-#line 276364 "main.c"
+#line 276396 "main.c"
 
 bynt_list_i64 byn_emitter_cprint__t6SymbolTable(bynt_emitter_cprint__CCtx* p_cc, byn_writer* p_sb) {
     bynt_list_i64 l0_indexes = {0};
@@ -276532,7 +276564,7 @@ break_7:;
 #line 392 "emitter/cprint/program.byn"
     bynh_rel_list_i64(&l0_indexes);
 }
-#line 276536 "main.c"
+#line 276568 "main.c"
 
 byn_str byn_emitter_cprint__t6SymbolIndexes(byn_str p_text, bynt_list_i64 p_symbolIndex) {
     byn_writer l0_sb = {0};
@@ -276624,7 +276656,7 @@ break_1:;
 #line 447 "emitter/cprint/program.byn"
     return byn_strbuf_str(t9);
 }
-#line 276628 "main.c"
+#line 276660 "main.c"
 
 byn_str byn_emitter_cprint__t6ResolveResets(byn_str p_text) {
     byn_writer l0_sb = {0};
@@ -276709,7 +276741,7 @@ break_1:;
 #line 472 "emitter/cprint/program.byn"
     return byn_strbuf_str(t8);
 }
-#line 276713 "main.c"
+#line 276745 "main.c"
 
 byn_str byn_emitter_cprint__t6PropertyChecks(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LoweredProgram p_program) {
     byn_writer l0_sb = {0};
@@ -276893,7 +276925,7 @@ break_1:;
 #line 517 "emitter/cprint/program.byn"
     return byn_strbuf_str(t15);
 }
-#line 276897 "main.c"
+#line 276929 "main.c"
 
 byn_str byn_emitter_cprint__t6I64(int64_t p_v) {
     byn_writer t0 = {0};
@@ -276920,7 +276952,7 @@ byn_str byn_emitter_cprint__t6I64(int64_t p_v) {
 #line 522 "emitter/cprint/program.byn"
     return t1;
 }
-#line 276924 "main.c"
+#line 276956 "main.c"
 
 byn_str byn_emitter_cprint__t6EmitMain(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LoweredProgram p_program) {
     byn_writer l0_sb = {0};
@@ -277527,7 +277559,7 @@ break_1:;
 #line 714 "emitter/cprint/program.byn"
     return byn_strbuf_str(t52);
 }
-#line 277531 "main.c"
+#line 277563 "main.c"
 
 byn_str byn_emitter_cprint__t221WorkerStart(bynt_semantics__Ctx* p_c) {
     bynt_opt_i64 l0_io = {0};
@@ -277582,7 +277614,7 @@ byn_str byn_emitter_cprint__t221WorkerStart(bynt_semantics__Ctx* p_c) {
 #line 731 "emitter/cprint/program.byn"
     return byn_strbuf_str(t5);
 }
-#line 277586 "main.c"
+#line 277618 "main.c"
 
 byn_str byn_emitter_cprint__t221Size(bynt_opt_i64 p_n) {
     byn_writer t0 = {0};
@@ -277603,7 +277635,7 @@ byn_str byn_emitter_cprint__t221Size(bynt_opt_i64 p_n) {
 #line 739 "emitter/cprint/program.byn"
     return BYN_STR("byn_rt_cpu_count()", 18);
 }
-#line 277607 "main.c"
+#line 277639 "main.c"
 
 byn_str byn_emitter_cprint__t95Site(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn, byn_str p_name, bynt_lexer__TextSpan p_span) {
     int64_t l0_file = {0};
@@ -277669,7 +277701,7 @@ byn_str byn_emitter_cprint__t95Site(bynt_emitter_cprint__CCtx* p_cc, bynt_semant
 #line 755 "emitter/cprint/program.byn"
     return byn_strbuf_str(t7);
 }
-#line 277673 "main.c"
+#line 277705 "main.c"
 
 byn_str byn_emitter_cprint__t6MainExit(byn_str p_exit) {
     byn_str l0_report = {0};
@@ -277692,7 +277724,7 @@ byn_str byn_emitter_cprint__t6MainExit(byn_str p_exit) {
 #line 761 "emitter/cprint/program.byn"
     return byn_strbuf_str(t1);
 }
-#line 277696 "main.c"
+#line 277728 "main.c"
 
 byn_str byn_emitter_cprint__symbolLiteral(bynt_emitter_cprint__CCtx* p_cc, byn_str p_text) {
     int64_t t0 = {0};
@@ -277727,7 +277759,7 @@ byn_str byn_emitter_cprint__symbolLiteral(bynt_emitter_cprint__CCtx* p_cc, byn_s
 #line 772 "emitter/cprint/program.byn"
     return byn_strbuf_str(t2);
 }
-#line 277731 "main.c"
+#line 277763 "main.c"
 
 byn_str byn_emitter_cprint__symbolText(bynt_emitter_cprint__CCtx* p_cc, byn_str p_s) {
     byn_writer t0 = {0};
@@ -277747,7 +277779,7 @@ byn_str byn_emitter_cprint__symbolText(bynt_emitter_cprint__CCtx* p_cc, byn_str 
 #line 778 "emitter/cprint/program.byn"
     return byn_strbuf_str(t0);
 }
-#line 277751 "main.c"
+#line 277783 "main.c"
 
 byn_str byn_emitter_cprint__symbolIntern(bynt_emitter_cprint__CCtx* p_cc, byn_str p_text) {
     byn_writer t0 = {0};
@@ -277767,7 +277799,7 @@ byn_str byn_emitter_cprint__symbolIntern(bynt_emitter_cprint__CCtx* p_cc, byn_st
 #line 784 "emitter/cprint/program.byn"
     return byn_strbuf_str(t0);
 }
-#line 277771 "main.c"
+#line 277803 "main.c"
 
 byn_str byn_emitter_cprint__functionName(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn) {
     byn_semantics_FunctionKind l0_kind = {0};
@@ -278083,7 +278115,7 @@ byn_str byn_emitter_cprint__functionName(bynt_emitter_cprint__CCtx* p_cc, bynt_s
 #line 820 "emitter/cprint/program.byn"
     bynh_rel_list_i64(&l31_overloads);
 }
-#line 278087 "main.c"
+#line 278119 "main.c"
 
 int64_t byn_emitter_cprint__t6IndexOf(bynt_list_i64 p_fns, int64_t p_f) {
     int64_t l0_i = {0};
@@ -278115,7 +278147,7 @@ break_1:;
 #line 837 "emitter/cprint/program.byn"
     return INT64_C(-1);
 }
-#line 278119 "main.c"
+#line 278151 "main.c"
 
 byn_str byn_emitter_cprint__t6Overload(bynt_list_i64 p_overloads, int64_t p_f) {
     int64_t l0_i = {0};
@@ -278144,7 +278176,7 @@ byn_str byn_emitter_cprint__t6Overload(bynt_list_i64 p_overloads, int64_t p_f) {
 #line 843 "emitter/cprint/program.byn"
     return t2;
 }
-#line 278148 "main.c"
+#line 278180 "main.c"
 
 byn_str byn_emitter_cprint__fieldName(byn_str p_name) {
     byn_str l0_w = {0};
@@ -278197,7 +278229,7 @@ break_1:;
 #line 851 "emitter/cprint/program.byn"
     return p_name;
 }
-#line 278201 "main.c"
+#line 278233 "main.c"
 
 byn_str byn_emitter_cprint__fileName(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn) {
     byn_str l0_relative = {0};
@@ -278225,7 +278257,7 @@ byn_str byn_emitter_cprint__fileName(bynt_emitter_cprint__CCtx* p_cc, bynt_seman
 #line 861 "emitter/cprint/program.byn"
     return bynh_index_map_str_str((*p_cc).files, l0_relative, byn_file_92, 861);
 }
-#line 278229 "main.c"
+#line 278261 "main.c"
 
 byn_str byn_emitter_cprint__filePath(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn) {
     int64_t l0_file = {0};
@@ -278256,7 +278288,7 @@ byn_str byn_emitter_cprint__filePath(bynt_emitter_cprint__CCtx* p_cc, bynt_seman
 #line 876 "emitter/cprint/program.byn"
     return l2_relative;
 }
-#line 278260 "main.c"
+#line 278292 "main.c"
 
 byn_str byn_emitter_cprint__t10CoverageCounters(int64_t p_count) {
     byn_writer t0 = {0};
@@ -278276,7 +278308,7 @@ byn_str byn_emitter_cprint__t10CoverageCounters(int64_t p_count) {
 #line 932 "emitter/cprint/program.byn"
     return byn_strbuf_str(t0);
 }
-#line 278280 "main.c"
+#line 278312 "main.c"
 
 byn_str byn_emitter_cprint__emitTypes(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c) {
     byn_writer l0_defs = {0};
@@ -278364,7 +278396,7 @@ break_3:;
 #line 9 "emitter/cprint/types.byn"
     bynh_rel_map_str_bool(&l1_done);
 }
-#line 278368 "main.c"
+#line 278400 "main.c"
 
 void byn_emitter_cprint__t7Define(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, byn_writer* p_defs, bynt_map_str_bool* p_done, byn_str p_name) {
     int64_t l0_t = {0};
@@ -278908,7 +278940,7 @@ void byn_emitter_cprint__t7Define(bynt_emitter_cprint__CCtx* p_cc, bynt_semantic
 #line 141 "emitter/cprint/types.byn"
             (void)byn_emitter_cprint__t7Define(&(*p_cc), &(*p_c), &(*p_defs), &(*p_done), l49_plain);
 #line 144 "emitter/cprint/types.byn"
-            l50_site = (((*bynh_at_list_semantics__InterfaceSymbol((*p_c).interfaces, (int64_t)l47_iface, false, byn_file_93, 144)).closureFunction >= INT64_C(0)) ? BYN_STR("    const char* site;\012", 22) : BYN_STR("", 0));
+            l50_site = (((*bynh_at_list_semantics__InterfaceSymbol((*p_c).interfaces, (int64_t)l47_iface, false, byn_file_93, 144)).closureFunction >= INT64_C(0)) ? BYN_STR("    byn_str site;\012", 18) : BYN_STR("", 0));
 #line 145 "emitter/cprint/types.byn"
             {
                 byn_writer* w = &(*p_defs);
@@ -279262,7 +279294,7 @@ break_24:;
 #line 33 "emitter/cprint/types.byn"
     bynh_rel_list_i64(&l2_memberTypes);
 }
-#line 279266 "main.c"
+#line 279298 "main.c"
 
 byn_str byn_emitter_cprint__t7VariantUnion(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, bynt_list_i64 p_variants, bool p_errors) {
     byn_writer l0_sb = {0};
@@ -279430,7 +279462,7 @@ break_1:;
 #line 254 "emitter/cprint/types.byn"
     return byn_strbuf_str(t19);
 }
-#line 279434 "main.c"
+#line 279466 "main.c"
 
 void byn_emitter_cprint__t7Payloads(bynt_semantics__Ctx* p_c, bynt_list_i64 p_variants, bynt_list_i64* p_payloads, bool p_errors) {
     int64_t l0_v = {0};
@@ -279505,7 +279537,7 @@ void byn_emitter_cprint__t7Payloads(bynt_semantics__Ctx* p_c, bynt_list_i64 p_va
     }
 break_1:;
 }
-#line 279509 "main.c"
+#line 279541 "main.c"
 
 bynt_list_i64 byn_emitter_cprint__t7Slots(bynt_semantics__Ctx p_c, int64_t p_i) {
     bynt_list_i64 l0_r = {0};
@@ -279572,7 +279604,7 @@ break_3:;
 #line 275 "emitter/cprint/types.byn"
     bynh_rel_list_i64(&l0_r);
 }
-#line 279576 "main.c"
+#line 279608 "main.c"
 
 byn_str byn_emitter_cprint__slotName(bynt_semantics__Ctx* p_c, int64_t p_m) {
     byn_writer t0 = {0};
@@ -279594,7 +279626,7 @@ byn_str byn_emitter_cprint__slotName(bynt_semantics__Ctx* p_c, int64_t p_m) {
 #line 288 "emitter/cprint/types.byn"
     return byn_emitter_cprint__fieldName((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)p_m, false, byn_file_93, 288)).name);
 }
-#line 279598 "main.c"
+#line 279630 "main.c"
 
 byn_str byn_emitter_cprint__t7SlotSignature(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_m, byn_str p_declarator, bynt_list_str* p_args) {
     int64_t l0_ret = {0};
@@ -279742,7 +279774,7 @@ break_3:;
 #line 302 "emitter/cprint/types.byn"
     bynh_rel_list_str(&l2_ps);
 }
-#line 279746 "main.c"
+#line 279778 "main.c"
 
 byn_str byn_emitter_cprint__t7FunctionSignature(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_f, byn_str p_declarator, bynt_list_str* p_args) {
     int64_t l0_i = {0};
@@ -279893,7 +279925,7 @@ break_3:;
 #line 331 "emitter/cprint/types.byn"
     bynh_rel_list_str(&l3_ps);
 }
-#line 279897 "main.c"
+#line 279929 "main.c"
 
 byn_str byn_emitter_cprint__t7Join(bynt_list_str p_xs) {
     byn_writer l0_sb = {0};
@@ -279940,7 +279972,7 @@ break_1:;
 #line 363 "emitter/cprint/types.byn"
     return byn_strbuf_str(t4);
 }
-#line 279944 "main.c"
+#line 279976 "main.c"
 
 byn_str byn_emitter_cprint__functionThunk(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn, int64_t p_type) {
     byn_str l0_name = {0};
@@ -280014,7 +280046,7 @@ byn_str byn_emitter_cprint__functionThunk(bynt_emitter_cprint__CCtx* p_cc, bynt_
 #line 370 "emitter/cprint/types.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 280018 "main.c"
+#line 280050 "main.c"
 
 byn_str byn_emitter_cprint__t7CallbackDeclarator(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_f, byn_str p_name) {
     int64_t l0_i = {0};
@@ -280090,7 +280122,7 @@ break_1:;
 #line 388 "emitter/cprint/types.byn"
     bynh_rel_list_i64(&l1_parameters);
 }
-#line 280094 "main.c"
+#line 280126 "main.c"
 
 byn_str byn_emitter_cprint__t7CallbackThunk(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_target, int64_t p_f, bool p_lambda) {
     int64_t l0_i = {0};
@@ -280367,7 +280399,7 @@ break_1:;
 #line 407 "emitter/cprint/types.byn"
     bynh_rel_list_str(&l5_ps);
 }
-#line 280371 "main.c"
+#line 280403 "main.c"
 
 byn_str byn_emitter_cprint__vtable(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_s, int64_t p_i) {
     int64_t l0_sType = {0};
@@ -280439,7 +280471,7 @@ byn_str byn_emitter_cprint__vtable(bynt_emitter_cprint__CCtx* p_cc, bynt_semanti
 #line 453 "emitter/cprint/types.byn"
     bynh_rel_list_str(&l5_thunks);
 }
-#line 280443 "main.c"
+#line 280475 "main.c"
 
 byn_str byn_emitter_cprint__ownedVtable(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_s, int64_t p_i) {
     int64_t l0_sType = {0};
@@ -280569,7 +280601,7 @@ byn_str byn_emitter_cprint__ownedVtable(bynt_emitter_cprint__CCtx* p_cc, bynt_se
 #line 468 "emitter/cprint/types.byn"
     bynh_rel_list_str(&l5_thunks);
 }
-#line 280573 "main.c"
+#line 280605 "main.c"
 
 bynt_list_str byn_emitter_cprint__t7VtableThunks(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_s, int64_t p_i) {
     int64_t l0_sType = {0};
@@ -280839,7 +280871,7 @@ break_3:;
 #line 503 "emitter/cprint/types.byn"
     bynh_rel_list_str(&l6_thunks);
 }
-#line 280843 "main.c"
+#line 280875 "main.c"
 
 int64_t byn_emitter_cprint__cLayoutPointerField(bynt_semantics__Ctx p_c, int64_t p_f) {
     int64_t l0_s = {0};
@@ -280903,7 +280935,7 @@ break_1:;
 #line 541 "emitter/cprint/types.byn"
     return INT64_C(0);
 }
-#line 280907 "main.c"
+#line 280939 "main.c"
 
 byn_str byn_emitter_cprint__cLayoutFieldRead(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_f, byn_str p_raw, byn_str p_site) {
     int64_t l0_kind = {0};
@@ -280945,7 +280977,7 @@ byn_str byn_emitter_cprint__cLayoutFieldRead(bynt_emitter_cprint__CCtx* p_cc, by
 #line 552 "emitter/cprint/types.byn"
     return byn_emitter_cprint__cPointerRead(&(*p_cc), &(*p_c), l1_t, p_raw, p_site, l2_message);
 }
-#line 280949 "main.c"
+#line 280981 "main.c"
 
 byn_str byn_emitter_cprint__cPointerRead(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_t, byn_str p_raw, byn_str p_site, byn_str p_message) {
     bynt_opt_i64 l0_inner = {0};
@@ -281079,7 +281111,7 @@ byn_str byn_emitter_cprint__cPointerRead(bynt_emitter_cprint__CCtx* p_cc, bynt_s
 #line 583 "emitter/cprint/types.byn"
     return byn_strbuf_str(t15);
 }
-#line 281083 "main.c"
+#line 281115 "main.c"
 
 byn_str byn_emitter_cprint__cLayoutFieldWrite(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_f, byn_str p_value) {
     int64_t l0_t = {0};
@@ -281151,7 +281183,7 @@ byn_str byn_emitter_cprint__cLayoutFieldWrite(bynt_emitter_cprint__CCtx* p_cc, b
 #line 597 "emitter/cprint/types.byn"
     return byn_strbuf_str(t9);
 }
-#line 281155 "main.c"
+#line 281187 "main.c"
 
 byn_str byn_emitter_cprint__closureValue(bynt_emitter_cprint__CCtx* p_cc, bynt_emitter_cprint__CFunc* p_f, bynt_semantics__Ctx* p_c, bynt_emitter_ltree__LTree p_t, int64_t p_i) {
     int64_t l0_closure = {0};
@@ -281392,7 +281424,7 @@ byn_str byn_emitter_cprint__closureValue(bynt_emitter_cprint__CCtx* p_cc, bynt_e
 #line 640 "emitter/cprint/types.byn"
         l36_size = t38;
 #line 641 "emitter/cprint/types.byn"
-        l39_site = byn_emitter_cprint__cString(byn_emitter_cprint__closureSite(&(*p_cc), &(*p_c), l1_fn));
+        l39_site = byn_emitter_cprint__stringLiteral(byn_emitter_cprint__closureSite(&(*p_cc), &(*p_c), l1_fn));
 #line 642 "emitter/cprint/types.byn"
         t40 = byn_strbuf_temp(byn_context);
 #line 642 "emitter/cprint/types.byn"
@@ -281479,7 +281511,7 @@ byn_str byn_emitter_cprint__closureValue(bynt_emitter_cprint__CCtx* p_cc, bynt_e
 #line 646 "emitter/cprint/types.byn"
     byn_strbuf_release(&t43);
 }
-#line 281483 "main.c"
+#line 281515 "main.c"
 
 byn_str byn_emitter_cprint__functionToClosure(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_from, int64_t p_to, byn_str p_v) {
     byn_str l0_ct = {0};
@@ -281733,7 +281765,7 @@ byn_str byn_emitter_cprint__functionToClosure(bynt_emitter_cprint__CCtx* p_cc, b
 #line 692 "emitter/cprint/types.byn"
     return byn_strbuf_str(t34);
 }
-#line 281737 "main.c"
+#line 281769 "main.c"
 
 byn_str byn_emitter_cprint__closureToFunction(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_from, int64_t p_to, byn_str p_v) {
     byn_str l0_ct = {0};
@@ -281873,7 +281905,7 @@ break_1:;
 #line 705 "emitter/cprint/types.byn"
     bynh_rel_list_str(&l8_args);
 }
-#line 281877 "main.c"
+#line 281909 "main.c"
 
 byn_str byn_emitter_cprint__closureSite(bynt_emitter_cprint__CCtx* p_cc, bynt_semantics__Ctx* p_c, int64_t p_fn) {
     int64_t l0_file = {0};
@@ -281941,7 +281973,7 @@ break_1:;
 #line 739 "emitter/cprint/types.byn"
     return byn_strbuf_str(t7);
 }
-#line 281945 "main.c"
+#line 281977 "main.c"
 
 bynt_emitter__CoverageMap byn_emitter__instrument(bynt_semantics__Ctx* p_c, bynt_list_str p_skipFiles) {
     bynt_emitter__CoverageWalker l0_w = {0};
@@ -282051,7 +282083,7 @@ break_1:;
 #line 46 "emitter/coverage.byn"
     bynh_rel_emitter__CoverageWalker(&l0_w);
 }
-#line 282055 "main.c"
+#line 282087 "main.c"
 
 bool byn_emitter__coverageInTest(bynt_semantics__Ctx p_c, int64_t p_fn) {
     int64_t l0_f = {0};
@@ -282080,7 +282112,7 @@ break_1:;
 #line 81 "emitter/coverage.byn"
     return false;
 }
-#line 282084 "main.c"
+#line 282116 "main.c"
 
 bool byn_emitter__t10Contains(bynt_list_str p_xs, byn_str p_x) {
     byn_str l0_y = {0};
@@ -282112,7 +282144,7 @@ break_1:;
 #line 89 "emitter/coverage.byn"
     return false;
 }
-#line 282116 "main.c"
+#line 282148 "main.c"
 
 byn_str byn_emitter__t10SyntaxKey(bynt_semantics__Ctx p_c, int64_t p_n, int64_t p_file) {
     bynt_opt_semantics__ExprSyntax t0 = {0};
@@ -282185,7 +282217,7 @@ byn_str byn_emitter__t10SyntaxKey(bynt_semantics__Ctx p_c, int64_t p_n, int64_t 
 #line 103 "emitter/coverage.byn"
     return byn_strbuf_str(t7);
 }
-#line 282189 "main.c"
+#line 282221 "main.c"
 
 bynt_lexer__TextSpan byn_emitter__t10SyntaxSpan(bynt_semantics__Ctx p_c, int64_t p_n) {
     bynt_opt_semantics__ExprSyntax t0 = {0};
@@ -282209,7 +282241,7 @@ bynt_lexer__TextSpan byn_emitter__t10SyntaxSpan(bynt_semantics__Ctx p_c, int64_t
 #line 115 "emitter/coverage.byn"
     return byn_semantics__nodeSpan(p_c, p_n);
 }
-#line 282213 "main.c"
+#line 282245 "main.c"
 
 bool byn_emitter__t10SyntaxIsStmt(bynt_semantics__Ctx p_c, int64_t p_n) {
     bynt_opt_semantics__NodeSyntax t0 = {0};
@@ -282227,7 +282259,7 @@ bool byn_emitter__t10SyntaxIsStmt(bynt_semantics__Ctx p_c, int64_t p_n) {
 #line 123 "emitter/coverage.byn"
     return false;
 }
-#line 282231 "main.c"
+#line 282263 "main.c"
 
 bool byn_emitter__t10SyntaxIs(bynt_semantics__Ctx p_c, int64_t p_n, byn_semantics_NodeSyntaxKind p_kind) {
     bynt_opt_semantics__NodeSyntax t0 = {0};
@@ -282242,7 +282274,7 @@ bool byn_emitter__t10SyntaxIs(bynt_semantics__Ctx p_c, int64_t p_n, byn_semantic
 #line 131 "emitter/coverage.byn"
     return false;
 }
-#line 282246 "main.c"
+#line 282278 "main.c"
 
 void byn_emitter__coverageFunction(bynt_semantics__Ctx p_c, bynt_emitter__CoverageWalker* p_w, int64_t p_fn, int64_t p_file) {
     bynt_list_u8 l0_bytes = {0};
@@ -282303,7 +282335,7 @@ void byn_emitter__coverageFunction(bynt_semantics__Ctx p_c, bynt_emitter__Covera
 #line 166 "emitter/coverage.byn"
     (void)byn_emitter__coverageVisit(p_c, &(*p_w), (*bynh_at_list_semantics__FunctionSymbol(p_c.functions, (int64_t)p_fn, false, byn_file_94, 166)).body);
 }
-#line 282307 "main.c"
+#line 282339 "main.c"
 
 void byn_emitter__coverageVisit(bynt_semantics__Ctx p_c, bynt_emitter__CoverageWalker* p_w, int64_t p_node) {
     byn_semantics_BoundKind l0_kind = {0};
@@ -282596,7 +282628,7 @@ break_6:;
 #line 267 "emitter/coverage.byn"
     bynh_rel_list_i64(&t28);
 }
-#line 282600 "main.c"
+#line 282632 "main.c"
 
 bool byn_emitter__t10IsLogical(bynt_semantics__Ctx p_c, int64_t p_e) {
     byn_parser_BinaryOp l0_op = {0};
@@ -282610,7 +282642,7 @@ bool byn_emitter__t10IsLogical(bynt_semantics__Ctx p_c, int64_t p_e) {
 #line 280 "emitter/coverage.byn"
     return ((l0_op == ((byn_parser_BinaryOp)22)) || (l0_op == ((byn_parser_BinaryOp)23)));
 }
-#line 282614 "main.c"
+#line 282646 "main.c"
 
 bynt_list_i64 byn_emitter__coverageVariants(bynt_semantics__Ctx p_c, bynt_list_i64 p_sets, bynt_list_i64 p_excluded, int64_t p_extra) {
     bynt_list_i64 l0_result = {0};
@@ -282733,7 +282765,7 @@ break_1:;
 #line 290 "emitter/coverage.byn"
     bynh_rel_list_i64(&l0_result);
 }
-#line 282737 "main.c"
+#line 282769 "main.c"
 
 void byn_emitter__coverageStatement(bynt_semantics__Ctx p_c, bynt_emitter__CoverageWalker* p_w, int64_t p_s) {
     byn_str l0_key = {0};
@@ -282759,7 +282791,7 @@ void byn_emitter__coverageStatement(bynt_semantics__Ctx p_c, bynt_emitter__Cover
 #line 321 "emitter/coverage.byn"
     (*bynh_slot_map_i64_emitter_ltree__BoundProbe(&(*p_w).statements, p_s, ((bynt_emitter_ltree__BoundProbe){0}))) = t4;
 }
-#line 282763 "main.c"
+#line 282795 "main.c"
 
 void byn_emitter__coverageCondition(bynt_semantics__Ctx p_c, bynt_emitter__CoverageWalker* p_w, int64_t p_cond) {
     bynt_opt_semantics__Constant t0 = {0};
@@ -282807,7 +282839,7 @@ void byn_emitter__coverageCondition(bynt_semantics__Ctx p_c, bynt_emitter__Cover
 #line 335 "emitter/coverage.byn"
     (*bynh_slot_map_i64_emitter_ltree__BoundBranchProbe(&(*p_w).branches, p_cond, ((bynt_emitter_ltree__BoundBranchProbe){0}))) = t8;
 }
-#line 282811 "main.c"
+#line 282843 "main.c"
 
 void byn_emitter__coverageErrorOrigin(bynt_semantics__Ctx p_c, bynt_emitter__CoverageWalker* p_w, int64_t p_origin, byn_str p_kind, bynt_list_i64 p_variants) {
     int64_t l0_template = {0};
@@ -282930,7 +282962,7 @@ break_1:;
 #line 355 "emitter/coverage.byn"
     bynh_rel_list_emitter_ltree__ErrorProbeVariant(&l8_ids);
 }
-#line 282934 "main.c"
+#line 282966 "main.c"
 
 int64_t byn_emitter__coverageAdd(bynt_emitter__CoverageWalker* p_w, byn_str p_kind, bynt_lexer__TextSpan p_span, bynt_opt_str p_function, bynt_opt_str p_variant, bynt_opt_str p_origin, bynt_opt_bool p_outcome) {
     bynt_tup2_i64_i64 l0_pos = {0};
@@ -282941,7 +282973,7 @@ int64_t byn_emitter__coverageAdd(bynt_emitter__CoverageWalker* p_w, byn_str p_ki
 #line 391 "emitter/coverage.byn"
     return byn_sub_i64((*p_w).counters.len, INT64_C(1), byn_file_94, 391);
 }
-#line 282945 "main.c"
+#line 282977 "main.c"
 
 bynt_emitter_ltree__LoweredProgram byn_emitter__lower(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l) {
     bynt_semantics__Diag l0_d = {0};
@@ -283154,7 +283186,7 @@ break_3:;
 #line 41 "emitter/lower.byn"
     bynh_rel_list_emitter_ltree__LoweredFunction(&l3_functions);
 }
-#line 283158 "main.c"
+#line 283190 "main.c"
 
 bynt_emitter_ltree__LoweredFunction byn_emitter__lowerFunction(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_fn) {
     int64_t l0_body = {0};
@@ -283324,7 +283356,7 @@ break_5:;
 #line 120 "emitter/lower.byn"
     bynh_rel_list_i64(&l13_statements);
 }
-#line 283328 "main.c"
+#line 283360 "main.c"
 
 void byn_emitter__beginFunction(bynt_emitter__LCtx* p_l, int64_t p_fn) {
     bynt_list_list_i64 t0 = {0};
@@ -283475,7 +283507,7 @@ void byn_emitter__beginFunction(bynt_emitter__LCtx* p_l, int64_t p_fn) {
 #line 176 "emitter/lower.byn"
     (*p_l).filesOn = false;
 }
-#line 283479 "main.c"
+#line 283511 "main.c"
 
 bynt_list_i64 byn_emitter__copyStmts(bynt_list_i64 p_xs) {
     bynt_list_i64 l0_r = {0};
@@ -283519,13 +283551,13 @@ break_1:;
 #line 181 "emitter/lower.byn"
     bynh_rel_list_i64(&l0_r);
 }
-#line 283523 "main.c"
+#line 283555 "main.c"
 
 void byn_emitter__emit(bynt_emitter__LCtx* p_l, int64_t p_s) {
 #line 192 "emitter/lower.byn"
     (void)bynh_add_list_i64(&(*bynh_at_list_list_i64((*p_l).outs, (int64_t)byn_sub_i64((*p_l).outs.len, INT64_C(1), byn_file_95, 192), false, byn_file_95, 192)), p_s);
 }
-#line 283529 "main.c"
+#line 283561 "main.c"
 
 void byn_emitter__note(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_local) {
     int64_t l0_x = {0};
@@ -283567,7 +283599,7 @@ break_1:;
         (void)bynh_add_list_i64(&(*p_l).locals, p_local);
     }
 }
-#line 283571 "main.c"
+#line 283603 "main.c"
 
 int64_t byn_emitter__newTemp(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_type) {
     int64_t l0_t = {0};
@@ -283580,7 +283612,7 @@ int64_t byn_emitter__newTemp(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 214 "emitter/lower.byn"
     return l0_t;
 }
-#line 283584 "main.c"
+#line 283616 "main.c"
 
 byn_str byn_emitter__newLabel(bynt_emitter__LCtx* p_l, byn_str p_kind) {
     byn_writer t0 = {0};
@@ -283600,19 +283632,19 @@ byn_str byn_emitter__newLabel(bynt_emitter__LCtx* p_l, byn_str p_kind) {
 #line 220 "emitter/lower.byn"
     return byn_strbuf_str(t0);
 }
-#line 283604 "main.c"
+#line 283636 "main.c"
 
 void byn_emitter__captureBegin(bynt_emitter__LCtx* p_l) {
 #line 225 "emitter/lower.byn"
     (void)bynh_add_list_list_i64(&(*p_l).outs, ((bynt_list_i64){NULL, 0, 0, byn_context}));
 }
-#line 283610 "main.c"
+#line 283642 "main.c"
 
 bynt_list_i64 byn_emitter__captureEnd(bynt_emitter__LCtx* p_l) {
 #line 230 "emitter/lower.byn"
     return bynh_pop_list_list_i64(&(*p_l).outs, byn_file_95, 230);
 }
-#line 283616 "main.c"
+#line 283648 "main.c"
 
 int64_t byn_emitter__captureExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e, bool p_lvalue, bynt_list_i64* p_pre) {
     int64_t l0_value = {0};
@@ -283630,7 +283662,7 @@ int64_t byn_emitter__captureExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 238 "emitter/lower.byn"
     return l0_value;
 }
-#line 283634 "main.c"
+#line 283666 "main.c"
 
 int64_t byn_emitter__block(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, bynt_list_i64 p_statements) {
     bynt_list_i64 t0 = {0};
@@ -283648,7 +283680,7 @@ int64_t byn_emitter__block(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span
 #line 242 "emitter/lower.byn"
     bynh_rel_list_i64(&p_statements);
 }
-#line 283652 "main.c"
+#line 283684 "main.c"
 
 int64_t byn_emitter__boolLiteral(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, bool p_value) {
     int64_t l0_e = {0};
@@ -283659,7 +283691,7 @@ int64_t byn_emitter__boolLiteral(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan 
 #line 253 "emitter/lower.byn"
     return l0_e;
 }
-#line 283663 "main.c"
+#line 283695 "main.c"
 
 int64_t byn_emitter__i64Literal(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_value) {
     uint64_t l0_lo = {0};
@@ -283676,7 +283708,7 @@ int64_t byn_emitter__i64Literal(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p
 #line 269 "emitter/lower.byn"
     return l2_e;
 }
-#line 283680 "main.c"
+#line 283712 "main.c"
 
 int64_t byn_emitter__notExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     bynt_lexer__TextSpan t0 = {0};
@@ -283685,7 +283717,7 @@ int64_t byn_emitter__notExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, i
 #line 274 "emitter/lower.byn"
     return byn_semantics__addUnary(&(*p_c), ((bynt_semantics__BUnary){t0, ((byn_parser_UnaryOp)2), p_e, byn_semantics__prim(((byn_semantics_PrimitiveKind)12))}));
 }
-#line 283689 "main.c"
+#line 283721 "main.c"
 
 int64_t byn_emitter__andExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, int64_t p_a, int64_t p_b) {
     bynt_lexer__TextSpan t0 = {0};
@@ -283704,7 +283736,7 @@ int64_t byn_emitter__andExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, i
 #line 289 "emitter/lower.byn"
     return byn_semantics__addBinary(&(*p_c), ((bynt_semantics__BBinary){t0, ((byn_parser_BinaryOp)22), p_a, p_b, byn_semantics__prim(((byn_semantics_PrimitiveKind)12))}));
 }
-#line 283708 "main.c"
+#line 283740 "main.c"
 
 bool byn_emitter__isTrueLiteral(bynt_semantics__Ctx p_c, int64_t p_e) {
     bynt_semantics__Constant l0_v = {0};
@@ -283718,7 +283750,7 @@ bool byn_emitter__isTrueLiteral(bynt_semantics__Ctx p_c, int64_t p_e) {
 #line 305 "emitter/lower.byn"
     return ((l0_v.kind == ((byn_semantics_ConstantKind)2)) && l0_v.flag);
 }
-#line 283722 "main.c"
+#line 283754 "main.c"
 
 int64_t byn_emitter__orExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, int64_t p_a, int64_t p_b) {
     bynt_lexer__TextSpan t0 = {0};
@@ -283727,7 +283759,7 @@ int64_t byn_emitter__orExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, in
 #line 310 "emitter/lower.byn"
     return byn_semantics__addBinary(&(*p_c), ((bynt_semantics__BBinary){t0, ((byn_parser_BinaryOp)23), p_a, p_b, byn_semantics__prim(((byn_semantics_PrimitiveKind)12))}));
 }
-#line 283731 "main.c"
+#line 283763 "main.c"
 
 int64_t byn_emitter__localExpr(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_local) {
 #line 326 "emitter/lower.byn"
@@ -283735,31 +283767,31 @@ int64_t byn_emitter__localExpr(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_
 #line 327 "emitter/lower.byn"
     return byn_semantics__makeBound(((byn_semantics_BoundKind)4), byn_sub_i64((*p_c).bLocals.len, INT64_C(1), byn_file_95, 327));
 }
-#line 283739 "main.c"
+#line 283771 "main.c"
 
 bool byn_emitter__isNeverExpr(int64_t p_e) {
 #line 331 "emitter/lower.byn"
     return (byn_emitter_ltree__isLowered(p_e) && (byn_emitter_ltree__lKindOf(p_e) == ((byn_emitter_ltree_LKind)23)));
 }
-#line 283745 "main.c"
+#line 283777 "main.c"
 
 bool byn_emitter__isVoidExpr(int64_t p_e) {
 #line 334 "emitter/lower.byn"
     return (byn_emitter_ltree__isLowered(p_e) && (byn_emitter_ltree__lKindOf(p_e) == ((byn_emitter_ltree_LKind)27)));
 }
-#line 283751 "main.c"
+#line 283783 "main.c"
 
 int64_t byn_emitter__t2Type(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
 #line 337 "emitter/lower.byn"
     return byn_emitter_ltree__typeOf(p_c, p_l.tree, p_e);
 }
-#line 283757 "main.c"
+#line 283789 "main.c"
 
 bynt_lexer__TextSpan byn_emitter__t2Span(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_n) {
 #line 340 "emitter/lower.byn"
     return byn_emitter_ltree__spanOf(p_c, p_l.tree, p_n);
 }
-#line 283763 "main.c"
+#line 283795 "main.c"
 
 bynt_list_i64 byn_emitter__t2Children(bynt_semantics__Ctx p_c, int64_t p_n) {
 #line 344 "emitter/lower.byn"
@@ -283770,7 +283802,7 @@ bynt_list_i64 byn_emitter__t2Children(bynt_semantics__Ctx p_c, int64_t p_n) {
 #line 345 "emitter/lower.byn"
     return byn_semantics__children(p_c, p_n);
 }
-#line 283774 "main.c"
+#line 283806 "main.c"
 
 bool byn_emitter__t2IsExpr(int64_t p_n) {
     int32_t t0 = {0};
@@ -283784,7 +283816,7 @@ bool byn_emitter__t2IsExpr(int64_t p_n) {
 #line 351 "emitter/lower.byn"
     return byn_semantics__isExprKind(byn_semantics__boundKind(p_n));
 }
-#line 283788 "main.c"
+#line 283820 "main.c"
 
 bool byn_emitter__isTrivial(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -283919,7 +283951,7 @@ bool byn_emitter__isTrivial(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int
     return false;
 switch_end_2:;
 }
-#line 283923 "main.c"
+#line 283955 "main.c"
 
 bool byn_emitter__isRepeatable(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -284033,7 +284065,7 @@ bool byn_emitter__isRepeatable(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, 
     return byn_emitter__isTrivial(p_c, p_l, p_e);
 switch_end_2:;
 }
-#line 284037 "main.c"
+#line 284069 "main.c"
 
 bool byn_emitter__isLvalue(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     byn_emitter_ltree_LKind t0 = {0};
@@ -284100,7 +284132,7 @@ bool byn_emitter__isLvalue(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int6
     return false;
 switch_end_2:;
 }
-#line 284104 "main.c"
+#line 284136 "main.c"
 
 bool byn_emitter__hasEffects(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     byn_emitter_ltree_LKind t0 = {0};
@@ -284172,7 +284204,7 @@ bool byn_emitter__hasEffects(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, in
 #line 471 "emitter/lower.byn"
     return ((byn_emitter_ltree__isLowered(p_e) && (byn_emitter_ltree__lKindOf(p_e) == ((byn_emitter_ltree_LKind)14))) && byn_emitter__hasEffects(p_c, p_l, (*bynh_at_list_emitter_ltree__LOptionalValue(p_l.tree.optionalValues, (int64_t)byn_emitter_ltree__lIndexOf(p_e), false, byn_file_95, 473)).optional));
 }
-#line 284176 "main.c"
+#line 284208 "main.c"
 
 int64_t byn_emitter__spill(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_t = {0};
@@ -284191,7 +284223,7 @@ int64_t byn_emitter__spill(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, in
 #line 482 "emitter/lower.byn"
     return byn_emitter__localExpr(&(*p_c), l1_span, l0_t);
 }
-#line 284195 "main.c"
+#line 284227 "main.c"
 
 void byn_emitter__lowerBecome(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_b) {
     int64_t l0_i = {0};
@@ -284322,7 +284354,7 @@ break_5:;
 #line 491 "emitter/lower.byn"
     bynh_rel_list_i64(&l3_payload);
 }
-#line 284326 "main.c"
+#line 284358 "main.c"
 
 void byn_emitter__emitAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_target, int64_t p_value) {
 #line 536 "emitter/lower.byn"
@@ -284340,7 +284372,7 @@ void byn_emitter__emitAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 541 "emitter/lower.byn"
     (void)byn_emitter__emit(&(*p_l), byn_semantics__addAssign(&(*p_c), ((bynt_semantics__BAssign){byn_emitter__t2Span((*p_c), (*p_l), p_value), p_target, p_value, ((bynt_opt_parser__BinaryOp){0})})));
 }
-#line 284344 "main.c"
+#line 284376 "main.c"
 
 void byn_emitter__emitEffect(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_value) {
 #line 552 "emitter/lower.byn"
@@ -284351,7 +284383,7 @@ void byn_emitter__emitEffect(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 553 "emitter/lower.byn"
     (void)byn_emitter__emit(&(*p_l), byn_semantics__addExprStmt(&(*p_c), ((bynt_semantics__BExprStmt){byn_emitter__t2Span((*p_c), (*p_l), p_value), p_value})));
 }
-#line 284355 "main.c"
+#line 284387 "main.c"
 
 bool byn_emitter__plainValue(bynt_semantics__Ctx* p_c, int64_t p_t, int64_t p_depth) {
     int64_t l0_i = {0};
@@ -284526,7 +284558,7 @@ bool byn_emitter__plainValue(bynt_semantics__Ctx* p_c, int64_t p_t, int64_t p_de
     return false;
 switch_end_1:;
 }
-#line 284530 "main.c"
+#line 284562 "main.c"
 
 bool byn_emitter__operands(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_list_i64 p_ops, bynt_list_bool p_lvalues, bynt_list_i64* p_values, bool p_store) {
     int64_t l0_n = {0};
@@ -284923,7 +284955,7 @@ break_19:;
 #line 615 "emitter/lower.byn"
     bynh_rel_list_list_i64(&l1_pres);
 }
-#line 284927 "main.c"
+#line 284959 "main.c"
 
 bool byn_emitter__sourceOperands(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_list_i64 p_ops, bynt_list_bool p_lvalues, bynt_lexer__TextSpan p_span, int64_t p_first, bynt_list_i64* p_values) {
     bynt_list_i64 l0_keys = {0};
@@ -285157,7 +285189,7 @@ break_11:;
 #line 718 "emitter/lower.byn"
     bynh_rel_list_i64(&l0_keys);
 }
-#line 285161 "main.c"
+#line 285193 "main.c"
 
 int64_t byn_emitter__hoistLvalue(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e, bool p_reads, bool p_slots) {
     int64_t l0_i = {0};
@@ -285312,7 +285344,7 @@ int64_t byn_emitter__hoistLvalue(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
     return p_e;
 switch_end_1:;
 }
-#line 285316 "main.c"
+#line 285348 "main.c"
 
 int64_t byn_emitter__hoistOperand(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e, bool p_reads, bool p_slots) {
 #line 851 "emitter/lower.byn"
@@ -285328,7 +285360,7 @@ int64_t byn_emitter__hoistOperand(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* 
 #line 855 "emitter/lower.byn"
     return byn_emitter__spill(&(*p_c), &(*p_l), p_e);
 }
-#line 285332 "main.c"
+#line 285364 "main.c"
 
 int64_t byn_emitter__hoistKey(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e, bool p_reads, bool p_slots) {
     bynt_opt_semantics__Constant t0 = {0};
@@ -285347,7 +285379,7 @@ int64_t byn_emitter__hoistKey(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l,
 #line 862 "emitter/lower.byn"
     return byn_emitter__spill(&(*p_c), &(*p_l), p_e);
 }
-#line 285351 "main.c"
+#line 285383 "main.c"
 
 bool byn_emitter__t2Passes(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_x, byn_emitter_T2AnyTest p_probe) {
     int64_t l0_i = {0};
@@ -285414,7 +285446,7 @@ bool byn_emitter__t2Passes(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int6
     }
 switch_end_1:;
 }
-#line 285418 "main.c"
+#line 285450 "main.c"
 
 bool byn_emitter__writesRoot(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_x, int64_t p_local) {
     int64_t l0_i = {0};
@@ -285505,7 +285537,7 @@ bool byn_emitter__writesRoot(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, in
     return false;
 switch_end_1:;
 }
-#line 285509 "main.c"
+#line 285541 "main.c"
 
 bool byn_emitter__isWrittenRoot(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e, int64_t p_local) {
     int64_t l0_r = {0};
@@ -285564,7 +285596,7 @@ bool byn_emitter__isWrittenRoot(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l,
     return false;
 switch_end_1:;
 }
-#line 285568 "main.c"
+#line 285600 "main.c"
 
 int64_t byn_emitter__rootPlace(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -285638,7 +285670,7 @@ int64_t byn_emitter__rootPlace(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, 
     return p_e;
 switch_end_2:;
 }
-#line 285642 "main.c"
+#line 285674 "main.c"
 
 int64_t byn_emitter__rootLocal(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     int64_t l0_r = {0};
@@ -285647,7 +285679,7 @@ int64_t byn_emitter__rootLocal(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, 
 #line 981 "emitter/lower.byn"
     return (((!byn_emitter_ltree__isLowered(l0_r)) && (byn_semantics__boundKind(l0_r) == ((byn_semantics_BoundKind)4))) ? (*bynh_at_list_semantics__BLocal(p_c.bLocals, (int64_t)((int64_t)(l0_r & INT64_C(4294967295))), false, byn_file_95, 981)).local : INT64_C(-1));
 }
-#line 285651 "main.c"
+#line 285683 "main.c"
 
 bool byn_emitter__isThisRoot(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     int64_t l0_r = {0};
@@ -285656,7 +285688,7 @@ bool byn_emitter__isThisRoot(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, in
 #line 987 "emitter/lower.byn"
     return ((!byn_emitter_ltree__isLowered(l0_r)) && (byn_semantics__boundKind(l0_r) == ((byn_semantics_BoundKind)5)));
 }
-#line 285660 "main.c"
+#line 285692 "main.c"
 
 bool byn_emitter__anyNode(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_node, byn_emitter_T2AnyTest p_probe) {
     int64_t l0_i = {0};
@@ -285806,13 +285838,13 @@ break_4:;
 #line 1018 "emitter/lower.byn"
     return false;
 }
-#line 285810 "main.c"
+#line 285842 "main.c"
 
 bool byn_emitter__moves(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_node, int64_t p_local) {
 #line 1023 "emitter/lower.byn"
     return byn_emitter__anyNode(p_c, p_l, p_node, ((byn_emitter_T2AnyTest){.tag = 0, .u.movesLocal = {p_local}}));
 }
-#line 285816 "main.c"
+#line 285848 "main.c"
 
 int64_t byn_emitter__captureGuard(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_body) {
     int64_t l0_i = {0};
@@ -285837,7 +285869,7 @@ int64_t byn_emitter__captureGuard(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* 
 #line 1035 "emitter/lower.byn"
     return byn_semantics__addIf(&(*p_c), ((bynt_semantics__BIf){(*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l0_i, false, byn_file_95, 1036)).span, l2_condition, (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l0_i, false, byn_file_95, 1038)).then, (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l0_i, false, byn_file_95, 1039)).elseBranch, (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l0_i, false, byn_file_95, 1040)).isNever, (*bynh_at_list_semantics__BIf((*p_c).bIfs, (int64_t)l0_i, false, byn_file_95, 1041)).guarded, false, INT64_C(-1), INT64_C(-1)}));
 }
-#line 285841 "main.c"
+#line 285873 "main.c"
 
 void byn_emitter__emitCleanups(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_depth, int64_t p_error) {
     int64_t l0_i = {0};
@@ -285873,7 +285905,7 @@ void byn_emitter__emitCleanups(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
     }
 break_1:;
 }
-#line 285877 "main.c"
+#line 285909 "main.c"
 
 void byn_emitter__emitCleanup(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_scopeIndex, byn_emitter_LCleanup p_cleanup, int64_t p_error) {
     int64_t l0_body = {0};
@@ -286019,7 +286051,7 @@ void byn_emitter__emitCleanup(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l,
     }
 switch_end_1:;
 }
-#line 286023 "main.c"
+#line 286055 "main.c"
 
 void byn_emitter__t169EarlyScopeExit(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_scopeIndex, bynt_lexer__TextSpan p_span, int64_t p_slot, int64_t p_error) {
     int64_t l0_status = {0};
@@ -286214,7 +286246,7 @@ break_15:;
 #line 1142 "emitter/lower.byn"
     bynh_rel_list_emitter__LFiberScope(&l5_heldScopes);
 }
-#line 286218 "main.c"
+#line 286250 "main.c"
 
 void byn_emitter__t65LowerCleanupBody(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_scopeIndex, int64_t p_body) {
     bool l0_canceling = {0};
@@ -286231,7 +286263,7 @@ void byn_emitter__t65LowerCleanupBody(bynt_semantics__Ctx* p_c, bynt_emitter__LC
 #line 1217 "emitter/lower.byn"
     (*p_l).canceling = l0_canceling;
 }
-#line 286235 "main.c"
+#line 286267 "main.c"
 
 void byn_emitter__lowerOutside(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_scopeIndex, int64_t p_body) {
     bynt_list_emitter__LScope l0_saved = {0};
@@ -286266,19 +286298,19 @@ break_3:;
 #line 1223 "emitter/lower.byn"
     bynh_rel_list_emitter__LScope(&l0_saved);
 }
-#line 286270 "main.c"
+#line 286302 "main.c"
 
 bool byn_emitter__printable(int64_t p_t) {
 #line 22 "emitter/lowerassert.byn"
     return ((((byn_semantics__isInteger(p_t) || byn_semantics__isFloat(p_t)) || byn_semantics__isBool(p_t)) || byn_semantics__isString(p_t)) || (byn_semantics__kindOf(p_t) == ((byn_semantics_TypeKind)22)));
 }
-#line 286276 "main.c"
+#line 286308 "main.c"
 
 bool byn_emitter__t5IsBuiltin(bynt_semantics__Ctx p_c, int64_t p_e, byn_semantics_BuiltinMember p_member) {
 #line 31 "emitter/lowerassert.byn"
     return (((!byn_emitter_ltree__isLowered(p_e)) && (byn_semantics__boundKind(p_e) == ((byn_semantics_BoundKind)9))) && ((*bynh_at_list_semantics__BBuiltinCall(p_c.bBuiltinCalls, (int64_t)((int64_t)(p_e & INT64_C(4294967295))), false, byn_file_96, 31)).member == p_member));
 }
-#line 286282 "main.c"
+#line 286314 "main.c"
 
 int64_t byn_emitter__t5Copied(bynt_semantics__Ctx* p_c, int64_t p_old, int64_t p_copy) {
     bynt_opt_semantics__Constant t0 = {0};
@@ -286302,7 +286334,7 @@ int64_t byn_emitter__t5Copied(bynt_semantics__Ctx* p_c, int64_t p_old, int64_t p
 #line 41 "emitter/lowerassert.byn"
     return p_copy;
 }
-#line 286306 "main.c"
+#line 286338 "main.c"
 
 int64_t byn_emitter__t5Builtin(bynt_semantics__Ctx* p_c, int64_t p_b, byn_semantics_BuiltinMember p_member, int64_t p_receiver, bynt_list_i64 p_arguments) {
     int64_t l0_i = {0};
@@ -286332,7 +286364,7 @@ int64_t byn_emitter__t5Builtin(bynt_semantics__Ctx* p_c, int64_t p_b, byn_semant
 #line 51 "emitter/lowerassert.byn"
     bynh_rel_list_i64(&p_arguments);
 }
-#line 286336 "main.c"
+#line 286368 "main.c"
 
 bynt_list_i64 byn_emitter__t5Arguments(bynt_semantics__Ctx p_c, int64_t p_b) {
     bynt_list_i64 l0_r = {0};
@@ -286376,7 +286408,7 @@ break_1:;
 #line 64 "emitter/lowerassert.byn"
     bynh_rel_list_i64(&l0_r);
 }
-#line 286380 "main.c"
+#line 286412 "main.c"
 
 bool byn_emitter__t5Mutating(byn_semantics_BuiltinMember p_m) {
 #line 74 "emitter/lowerassert.byn"
@@ -286411,13 +286443,13 @@ bool byn_emitter__t5Mutating(byn_semantics_BuiltinMember p_m) {
     return false;
 switch_end_1:;
 }
-#line 286415 "main.c"
+#line 286447 "main.c"
 
 int64_t byn_emitter__t5Literal(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_type, bynt_semantics__Constant p_k) {
 #line 96 "emitter/lowerassert.byn"
     return byn_semantics__addLiteral(&(*p_c), ((bynt_semantics__BLiteral){p_span, p_type, p_k}));
 }
-#line 286421 "main.c"
+#line 286453 "main.c"
 
 int64_t byn_emitter__t5Check(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, bynt_lexer__TextSpan p_span, int64_t p_fits, byn_parser_BinaryOp p_op, int64_t p_value, int64_t p_bound) {
     int64_t l0_check = {0};
@@ -286431,7 +286463,7 @@ int64_t byn_emitter__t5Check(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, b
 #line 114 "emitter/lowerassert.byn"
     return byn_emitter__andExpr(&(*p_c), p_l, p_fits, l0_check);
 }
-#line 286435 "main.c"
+#line 286467 "main.c"
 
 byn_str byn_emitter__t5Source(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_start, int64_t p_end) {
     byn_writer t0 = {0};
@@ -286456,7 +286488,7 @@ byn_str byn_emitter__t5Source(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, i
 #line 119 "emitter/lowerassert.byn"
     return byn_strbuf_str(t0);
 }
-#line 286460 "main.c"
+#line 286492 "main.c"
 
 int64_t byn_emitter__t5After(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, bynt_lexer__TextSpan p_left, int64_t p_end) {
     bynt_span_u8 l0_bytes = {0};
@@ -286494,7 +286526,7 @@ break_1:;
 #line 128 "emitter/lowerassert.byn"
     return l2_at;
 }
-#line 286498 "main.c"
+#line 286530 "main.c"
 
 int64_t byn_emitter__t5Anchor(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, bynt_semantics__ExprSyntax p_node, int64_t p_end) {
 #line 134 "emitter/lowerassert.byn"
@@ -286550,7 +286582,7 @@ int64_t byn_emitter__t5Anchor(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, b
     return p_node.span.start;
 switch_end_1:;
 }
-#line 286554 "main.c"
+#line 286586 "main.c"
 
 void byn_emitter__lowerAssert(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_a = {0};
@@ -287106,7 +287138,7 @@ break_11:;
 #line 161 "emitter/lowerassert.byn"
     bynh_rel_list_i64(&l4_exprs);
 }
-#line 287110 "main.c"
+#line 287142 "main.c"
 
 bynt_list_i64 byn_emitter__t17DiffSides(bynt_semantics__Ctx* p_c, int64_t p_condition) {
     bynt_list_i64 l0_r = {0};
@@ -287188,7 +287220,7 @@ bynt_list_i64 byn_emitter__t17DiffSides(bynt_semantics__Ctx* p_c, int64_t p_cond
 #line 309 "emitter/lowerassert.byn"
     bynh_rel_list_i64(&l0_r);
 }
-#line 287192 "main.c"
+#line 287224 "main.c"
 
 byn_str byn_emitter__t17Label(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     bynt_opt_semantics__ExprSyntax t0 = {0};
@@ -287203,7 +287235,7 @@ byn_str byn_emitter__t17Label(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, i
 #line 327 "emitter/lowerassert.byn"
     return BYN_STR("", 0);
 }
-#line 287207 "main.c"
+#line 287239 "main.c"
 
 int64_t byn_emitter__t5Guard(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, bynt_emitter__PowerAssertPiece p_piece, bynt_lexer__TextSpan p_span, bynt_list_i64 p_flags) {
     int64_t l0_g = {0};
@@ -287307,7 +287339,7 @@ break_3:;
 #line 349 "emitter/lowerassert.byn"
     return l0_g;
 }
-#line 287311 "main.c"
+#line 287343 "main.c"
 
 int64_t byn_emitter__t5IsVariant(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_error, int64_t p_v) {
     int64_t l0_variant = {0};
@@ -287319,7 +287351,7 @@ int64_t byn_emitter__t5IsVariant(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan 
 #line 358 "emitter/lowerassert.byn"
     return byn_semantics__addBinary(&(*p_c), ((bynt_semantics__BBinary){p_span, ((byn_parser_BinaryOp)17), t1, l0_variant, byn_semantics__prim(((byn_semantics_PrimitiveKind)12))}));
 }
-#line 287323 "main.c"
+#line 287355 "main.c"
 
 void byn_emitter__assertFails(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s, int64_t p_set) {
     int64_t l0_a = {0};
@@ -287570,7 +287602,7 @@ break_3:;
 #line 395 "emitter/lowerassert.byn"
     bynh_rel_list_semantics__BInterpolationPart(&l21_parts);
 }
-#line 287574 "main.c"
+#line 287606 "main.c"
 
 void byn_emitter__shown(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e, bool p_mayNotRun, bynt_list_i64* p_exprs, bynt_list_bool* p_mayNotRuns) {
     bool l0_literal = {0};
@@ -287698,7 +287730,7 @@ break_2:;
 #line 479 "emitter/lowerassert.byn"
     bynh_rel_list_i64(&t8);
 }
-#line 287702 "main.c"
+#line 287734 "main.c"
 
 bool byn_emitter__t5LeftOutDefault(bynt_semantics__Ctx p_c, int64_t p_fn, int64_t p_arg) {
     int64_t l0_p = {0};
@@ -287730,7 +287762,7 @@ break_1:;
 #line 493 "emitter/lowerassert.byn"
     return false;
 }
-#line 287734 "main.c"
+#line 287766 "main.c"
 
 bool byn_emitter__isLiteral(bynt_semantics__Ctx p_c, bynt_semantics__ExprSyntax p_syntax) {
 #line 499 "emitter/lowerassert.byn"
@@ -287758,7 +287790,7 @@ bool byn_emitter__isLiteral(bynt_semantics__Ctx p_c, bynt_semantics__ExprSyntax 
     return false;
 switch_end_1:;
 }
-#line 287762 "main.c"
+#line 287794 "main.c"
 
 int64_t byn_emitter__lowerCallParts(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -287994,7 +288026,7 @@ break_3:;
 #line 519 "emitter/lowerassert.byn"
     bynh_rel_list_i64(&l6_ops);
 }
-#line 287998 "main.c"
+#line 288030 "main.c"
 
 int64_t byn_emitter__lowerBuiltinCall(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -288313,7 +288345,7 @@ break_5:;
 #line 655 "emitter/lowerassert.byn"
     bynh_rel_list_i64(&l17_ops);
 }
-#line 288317 "main.c"
+#line 288349 "main.c"
 
 bool byn_emitter__t5StableIndex(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e, int64_t p_rhs) {
     int64_t l0_local = {0};
@@ -288342,7 +288374,7 @@ bool byn_emitter__t5StableIndex(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l,
 #line 728 "emitter/lowerassert.byn"
     return true;
 }
-#line 288346 "main.c"
+#line 288378 "main.c"
 
 int64_t byn_emitter__lowerStable(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_place, int64_t p_rhs) {
     int64_t l0_i = {0};
@@ -288509,13 +288541,13 @@ int64_t byn_emitter__lowerStable(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 816 "emitter/lowerassert.byn"
     return ((byn_emitter__isTrivial((*p_c), (*p_l), p_place) || byn_emitter__isLvalue((*p_c), (*p_l), p_place)) ? p_place : byn_emitter__spill(&(*p_c), &(*p_l), p_place));
 }
-#line 288513 "main.c"
+#line 288545 "main.c"
 
 int64_t byn_emitter__lowerWrite(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_call, byn_emitter_ltree_WriteSink p_sink, int64_t p_target, int64_t p_text) {
 #line 829 "emitter/lowerassert.byn"
     return byn_emitter__lowerWriteParts(&(*p_c), &(*p_l), p_call, p_sink, p_target, p_text, INT64_C(-1));
 }
-#line 288519 "main.c"
+#line 288551 "main.c"
 
 int64_t byn_emitter__lowerWriteParts(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_call, byn_emitter_ltree_WriteSink p_sink, int64_t p_target, int64_t p_text, int64_t p_level) {
     int64_t l0_ti = {0};
@@ -288706,7 +288738,7 @@ break_5:;
 #line 844 "emitter/lowerassert.byn"
     bynh_rel_list_i64(&l2_values);
 }
-#line 288710 "main.c"
+#line 288742 "main.c"
 
 int64_t byn_emitter__lowerSwitchExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_si = {0};
@@ -288851,7 +288883,7 @@ break_1:;
 #line 976 "emitter/lowerassert.byn"
     return byn_emitter__localExpr(&(*p_c), l1_span, l5_result);
 }
-#line 288855 "main.c"
+#line 288887 "main.c"
 
 int64_t byn_emitter__lowerTryFrom(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_ti = {0};
@@ -288981,7 +289013,7 @@ int64_t byn_emitter__lowerTryFrom(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* 
 #line 1081 "emitter/lowerassert.byn"
     return byn_emitter__lowerExpr(&(*p_c), &(*p_l), byn_semantics__addConditional(&(*p_c), ((bynt_semantics__BConditional){l1_span, l7_fits, l23_some, l24_none, l3_type})));
 }
-#line 288985 "main.c"
+#line 289017 "main.c"
 
 bool byn_emitter__t81Droppable(bynt_semantics__Ctx p_c, int64_t p_type) {
     int64_t l0_i = {0};
@@ -289024,13 +289056,13 @@ bool byn_emitter__t81Droppable(bynt_semantics__Ctx p_c, int64_t p_type) {
     return false;
 switch_end_1:;
 }
-#line 289028 "main.c"
+#line 289060 "main.c"
 
 bool byn_emitter__t81KeepsReceiver(byn_semantics_BuiltinFunction p_kind) {
 #line 45 "emitter/lowerchannel.byn"
     return (((((((((((((((((((((((((((((((((((((((p_kind == ((byn_semantics_BuiltinFunction)74)) || (p_kind == ((byn_semantics_BuiltinFunction)73))) || (p_kind == ((byn_semantics_BuiltinFunction)77))) || (p_kind == ((byn_semantics_BuiltinFunction)78))) || (p_kind == ((byn_semantics_BuiltinFunction)79))) || (p_kind == ((byn_semantics_BuiltinFunction)80))) || (p_kind == ((byn_semantics_BuiltinFunction)81))) || (p_kind == ((byn_semantics_BuiltinFunction)82))) || (p_kind == ((byn_semantics_BuiltinFunction)83))) || (p_kind == ((byn_semantics_BuiltinFunction)84))) || (p_kind == ((byn_semantics_BuiltinFunction)85))) || (p_kind == ((byn_semantics_BuiltinFunction)86))) || (p_kind == ((byn_semantics_BuiltinFunction)87))) || (p_kind == ((byn_semantics_BuiltinFunction)88))) || (p_kind == ((byn_semantics_BuiltinFunction)89))) || (p_kind == ((byn_semantics_BuiltinFunction)90))) || (p_kind == ((byn_semantics_BuiltinFunction)120))) || (p_kind == ((byn_semantics_BuiltinFunction)121))) || (p_kind == ((byn_semantics_BuiltinFunction)122))) || (p_kind == ((byn_semantics_BuiltinFunction)123))) || (p_kind == ((byn_semantics_BuiltinFunction)124))) || (p_kind == ((byn_semantics_BuiltinFunction)99))) || (p_kind == ((byn_semantics_BuiltinFunction)100))) || (p_kind == ((byn_semantics_BuiltinFunction)101))) || (p_kind == ((byn_semantics_BuiltinFunction)102))) || (p_kind == ((byn_semantics_BuiltinFunction)103))) || (p_kind == ((byn_semantics_BuiltinFunction)116))) || (p_kind == ((byn_semantics_BuiltinFunction)117))) || (p_kind == ((byn_semantics_BuiltinFunction)126))) || (p_kind == ((byn_semantics_BuiltinFunction)127))) || (p_kind == ((byn_semantics_BuiltinFunction)128))) || (p_kind == ((byn_semantics_BuiltinFunction)129))) || (p_kind == ((byn_semantics_BuiltinFunction)130))) || (p_kind == ((byn_semantics_BuiltinFunction)131))) || (p_kind == ((byn_semantics_BuiltinFunction)104))) || (p_kind == ((byn_semantics_BuiltinFunction)105))) || (p_kind == ((byn_semantics_BuiltinFunction)106))) || (p_kind == ((byn_semantics_BuiltinFunction)107))) || (p_kind == ((byn_semantics_BuiltinFunction)108)));
 }
-#line 289034 "main.c"
+#line 289066 "main.c"
 
 void byn_emitter__t81NoteDrop(bynt_semantics__Ctx p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_local) {
     int64_t l0_type = {0};
@@ -289061,7 +289093,7 @@ void byn_emitter__t81NoteDrop(bynt_semantics__Ctx p_c, bynt_emitter__LCtx* p_l, 
 #line 68 "emitter/lowerchannel.byn"
     (void)bynh_add_list_emitter__LCleanup(&(*bynh_at_list_emitter__LScope((*p_l).scopes, (int64_t)l1_at, false, byn_file_97, 68)).cleanups, ((byn_emitter_LCleanup){.tag = 8, .u.dropHandle = {p_span, p_local}}));
 }
-#line 289065 "main.c"
+#line 289097 "main.c"
 
 void byn_emitter__t81NoteParameterDrops(bynt_semantics__Ctx p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span) {
     int64_t l0_p = {0};
@@ -289093,7 +289125,7 @@ void byn_emitter__t81NoteParameterDrops(bynt_semantics__Ctx p_c, bynt_emitter__L
     }
 break_1:;
 }
-#line 289097 "main.c"
+#line 289129 "main.c"
 
 int64_t byn_emitter__t81LowerMove(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_operand, bynt_lexer__TextSpan p_span) {
     int64_t l0_local = {0};
@@ -289123,7 +289155,7 @@ int64_t byn_emitter__t81LowerMove(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* 
 #line 89 "emitter/lowerchannel.byn"
     return l2_value;
 }
-#line 289127 "main.c"
+#line 289159 "main.c"
 
 int64_t byn_emitter__t81BeforeAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_target, int64_t p_value, bynt_lexer__TextSpan p_span) {
     int64_t l0_local = {0};
@@ -289147,7 +289179,7 @@ int64_t byn_emitter__t81BeforeAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCt
 #line 99 "emitter/lowerchannel.byn"
     return l1_read;
 }
-#line 289151 "main.c"
+#line 289183 "main.c"
 
 void byn_emitter__t81Drop(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_local) {
     int64_t l0_type = {0};
@@ -289156,7 +289188,7 @@ void byn_emitter__t81Drop(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, byn
 #line 105 "emitter/lowerchannel.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLFiber(&(*p_l).tree, ((bynt_emitter_ltree__LFiber){p_span, ((byn_emitter_ltree_LFiberOp)13), INT64_C(-1), INT64_C(-1), INT64_C(-1), false, l0_type, INT64_C(-1), INT64_C(-1), false, false, false, p_local, false, false})));
 }
-#line 289160 "main.c"
+#line 289192 "main.c"
 
 void byn_emitter__t81LowerAttach(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_body, int64_t p_slot, int64_t p_open) {
     int64_t l0_source = {0};
@@ -289202,7 +289234,7 @@ void byn_emitter__t81LowerAttach(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
         (void)byn_emitter__t81Drop(&(*p_c), &(*p_l), p_span, (*bynh_at_list_semantics__BLocal((*p_c).bLocals, (int64_t)((int64_t)(l5_value & INT64_C(4294967295))), false, byn_file_97, 122)).local);
     }
 }
-#line 289206 "main.c"
+#line 289238 "main.c"
 
 void byn_emitter__t81NoteBindingDrops(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_p) {
     int64_t l0_i = {0};
@@ -289347,13 +289379,13 @@ break_6:;
 #line 130 "emitter/lowerchannel.byn"
     bynh_rel_list_i64(&l1_subs);
 }
-#line 289351 "main.c"
+#line 289383 "main.c"
 
 bool byn_emitter__ldOwnsHeap(bynt_semantics__Ctx p_c, int64_t p_type) {
 #line 32 "emitter/lowerdrop.byn"
     return byn_emitter_ltree__ownsHeap(p_c, p_type);
 }
-#line 289357 "main.c"
+#line 289389 "main.c"
 
 bool byn_emitter__ldOwnedLocal(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_local) {
     byn_semantics_LocalKind l0_k = {0};
@@ -289367,13 +289399,13 @@ bool byn_emitter__ldOwnedLocal(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, 
 #line 39 "emitter/lowerdrop.byn"
     return (((((l0_k == ((byn_semantics_LocalKind)0)) || (l0_k == ((byn_semantics_LocalKind)1))) || (l0_k == ((byn_semantics_LocalKind)5))) && (!(*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 39)).borrowsSubject)) || ((*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 40)).isParameter && ((*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 40)).modifier == ((byn_parser_ParamModifier)2))));
 }
-#line 289371 "main.c"
+#line 289403 "main.c"
 
 bool byn_emitter__ldReleases(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_local) {
 #line 46 "emitter/lowerdrop.byn"
     return ((byn_emitter__ldOwnedLocal(p_c, p_l, p_local) && byn_emitter__ldOwnsHeap(p_c, (*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 47)).type)) && (!byn_emitter__t81Droppable(p_c, (*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 48)).type)));
 }
-#line 289377 "main.c"
+#line 289409 "main.c"
 
 void byn_emitter__ldNoteDrop(bynt_semantics__Ctx p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_local) {
     int64_t l0_at = {0};
@@ -289409,13 +289441,13 @@ void byn_emitter__ldNoteDrop(bynt_semantics__Ctx p_c, bynt_emitter__LCtx* p_l, b
 #line 67 "emitter/lowerdrop.byn"
     (*bynh_slot_map_i64_bool(&(*p_l).releases, p_local, ((bool){0}))) = true;
 }
-#line 289413 "main.c"
+#line 289445 "main.c"
 
 bool byn_emitter__ldRegistered(bynt_emitter__LCtx p_l, int64_t p_local) {
 #line 71 "emitter/lowerdrop.byn"
     return bynh_has_map_i64_bool(p_l.releases, p_local);
 }
-#line 289419 "main.c"
+#line 289451 "main.c"
 
 void byn_emitter__ldNoteParameterDrops(bynt_semantics__Ctx p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span) {
     int64_t l0_p = {0};
@@ -289447,7 +289479,7 @@ void byn_emitter__ldNoteParameterDrops(bynt_semantics__Ctx p_c, bynt_emitter__LC
     }
 break_1:;
 }
-#line 289451 "main.c"
+#line 289483 "main.c"
 
 void byn_emitter__ldRelease(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_local) {
     int64_t l0_type = {0};
@@ -289456,7 +289488,7 @@ void byn_emitter__ldRelease(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, b
 #line 84 "emitter/lowerdrop.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLFiber(&(*p_l).tree, ((bynt_emitter_ltree__LFiber){p_span, ((byn_emitter_ltree_LFiberOp)16), INT64_C(-1), INT64_C(-1), INT64_C(-1), false, l0_type, INT64_C(-1), INT64_C(-1), false, false, false, p_local, false, false})));
 }
-#line 289460 "main.c"
+#line 289492 "main.c"
 
 void byn_emitter__ldForget(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_local) {
     int64_t l0_type = {0};
@@ -289465,7 +289497,7 @@ void byn_emitter__ldForget(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, by
 #line 90 "emitter/lowerdrop.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLFiber(&(*p_l).tree, ((bynt_emitter_ltree__LFiber){p_span, ((byn_emitter_ltree_LFiberOp)16), INT64_C(-1), INT64_C(-1), INT64_C(-1), true, l0_type, INT64_C(-1), INT64_C(-1), false, false, false, p_local, false, false})));
 }
-#line 289469 "main.c"
+#line 289501 "main.c"
 
 int64_t byn_emitter__ldStrip(bynt_semantics__Ctx p_c, int64_t p_e) {
     int64_t l0_core = {0};
@@ -289489,7 +289521,7 @@ break_1:;
 #line 105 "emitter/lowerdrop.byn"
     return l0_core;
 }
-#line 289493 "main.c"
+#line 289525 "main.c"
 
 int64_t byn_emitter__ldMovedLocal(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     int64_t l0_core = {0};
@@ -289511,7 +289543,7 @@ int64_t byn_emitter__ldMovedLocal(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_
 #line 114 "emitter/lowerdrop.byn"
     return l1_local;
 }
-#line 289515 "main.c"
+#line 289547 "main.c"
 
 int64_t byn_emitter__ldLowerMove(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_operand, bynt_lexer__TextSpan p_span) {
     int64_t l0_local = {0};
@@ -289538,7 +289570,7 @@ int64_t byn_emitter__ldLowerMove(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 126 "emitter/lowerdrop.byn"
     return l2_value;
 }
-#line 289542 "main.c"
+#line 289574 "main.c"
 
 int64_t byn_emitter__ldHandOver(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_source, int64_t p_value, bynt_lexer__TextSpan p_span) {
     int64_t l0_local = {0};
@@ -289557,7 +289589,7 @@ int64_t byn_emitter__ldHandOver(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_
 #line 136 "emitter/lowerdrop.byn"
     return l1_held;
 }
-#line 289561 "main.c"
+#line 289593 "main.c"
 
 int64_t byn_emitter__ldStablePlace(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -289692,7 +289724,7 @@ int64_t byn_emitter__ldStablePlace(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx*
     return INT64_C(-1);
 switch_end_1:;
 }
-#line 289696 "main.c"
+#line 289728 "main.c"
 
 bool byn_emitter__ldInShared(bynt_semantics__Ctx p_c, int64_t p_e) {
     int64_t l0_core = {0};
@@ -289768,7 +289800,7 @@ break_1:;
 #line 221 "emitter/lowerdrop.byn"
     return false;
 }
-#line 289772 "main.c"
+#line 289804 "main.c"
 
 int64_t byn_emitter__ldBeforeAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_target, int64_t p_source, bynt_lexer__TextSpan p_span) {
     int64_t l0_text = {0};
@@ -289839,7 +289871,7 @@ int64_t byn_emitter__ldBeforeAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx
 #line 253 "emitter/lowerdrop.byn"
     return l3_place;
 }
-#line 289843 "main.c"
+#line 289875 "main.c"
 
 void byn_emitter__ldReleasePlace(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_target) {
     int64_t l0_type = {0};
@@ -289848,7 +289880,7 @@ void byn_emitter__ldReleasePlace(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 259 "emitter/lowerdrop.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLFiber(&(*p_l).tree, ((bynt_emitter_ltree__LFiber){p_span, ((byn_emitter_ltree_LFiberOp)16), INT64_C(-1), INT64_C(-1), INT64_C(-1), false, l0_type, p_target, INT64_C(-1), false, false, false, INT64_C(-1), false, false})));
 }
-#line 289852 "main.c"
+#line 289884 "main.c"
 
 bool byn_emitter__ldHoldsFile(bynt_semantics__Ctx p_c, int64_t p_type, int64_t p_depth) {
     int64_t l0_i = {0};
@@ -290028,7 +290060,7 @@ bool byn_emitter__ldHoldsFile(bynt_semantics__Ctx p_c, int64_t p_type, int64_t p
     return false;
 switch_end_1:;
 }
-#line 290032 "main.c"
+#line 290064 "main.c"
 
 bool byn_emitter__ldFilesAllowed(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_s) {
     byn_semantics_BoundKind t0 = {0};
@@ -290042,7 +290074,7 @@ bool byn_emitter__ldFilesAllowed(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l
 #line 319 "emitter/lowerdrop.byn"
     return true;
 }
-#line 290046 "main.c"
+#line 290078 "main.c"
 
 bool byn_emitter__ldTempsAllowed(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_s) {
     byn_semantics_BoundKind l0_kind = {0};
@@ -290061,7 +290093,7 @@ bool byn_emitter__ldTempsAllowed(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l
 #line 327 "emitter/lowerdrop.byn"
     return (((((((l0_kind == ((byn_semantics_BoundKind)44)) || (l0_kind == ((byn_semantics_BoundKind)45))) || (l0_kind == ((byn_semantics_BoundKind)46))) || (l0_kind == ((byn_semantics_BoundKind)47))) || (l0_kind == ((byn_semantics_BoundKind)48))) || (l0_kind == ((byn_semantics_BoundKind)52))) || (l0_kind == ((byn_semantics_BoundKind)55)));
 }
-#line 290065 "main.c"
+#line 290097 "main.c"
 
 void byn_emitter__ldMarkIterable(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_type = {0};
@@ -290075,7 +290107,7 @@ void byn_emitter__ldMarkIterable(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 336 "emitter/lowerdrop.byn"
     (void)byn_emitter__ldMarkTemporary(&(*p_c), &(*p_l), p_e);
 }
-#line 290079 "main.c"
+#line 290111 "main.c"
 
 bool byn_emitter__ldHeld(bynt_emitter__LCtx p_l, int64_t p_local) {
     int64_t l0_temp = {0};
@@ -290107,7 +290139,7 @@ break_1:;
 #line 344 "emitter/lowerdrop.byn"
     return false;
 }
-#line 290111 "main.c"
+#line 290143 "main.c"
 
 int64_t byn_emitter__ldLvalueRoot(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e, int64_t p_receiver, int64_t p_lowered) {
 #line 351 "emitter/lowerdrop.byn"
@@ -290118,7 +290150,7 @@ int64_t byn_emitter__ldLvalueRoot(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* 
 #line 352 "emitter/lowerdrop.byn"
     return byn_emitter__ldHoldFile(&(*p_c), &(*p_l), p_lowered, byn_semantics__nodeSpan((*p_c), p_e), true);
 }
-#line 290122 "main.c"
+#line 290154 "main.c"
 
 bool byn_emitter__ldNamed(bynt_semantics__Ctx p_c, int64_t p_e) {
     int64_t l0_core = {0};
@@ -290138,19 +290170,19 @@ bool byn_emitter__ldNamed(bynt_semantics__Ctx p_c, int64_t p_e) {
 #line 359 "emitter/lowerdrop.byn"
     return t2;
 }
-#line 290142 "main.c"
+#line 290174 "main.c"
 
 bool byn_emitter__ldKeepsNothing(bynt_semantics__Ctx* p_c, int64_t p_type) {
 #line 366 "emitter/lowerdrop.byn"
     return ((byn_emitter__ldDetached(&(*p_c), p_type) || byn_emitter__ldSelfContained(&(*p_c), p_type, INT64_C(0))) || byn_emitter__ldHoldsFile((*p_c), p_type, INT64_C(0)));
 }
-#line 290148 "main.c"
+#line 290180 "main.c"
 
 bool byn_emitter__ldDetached(bynt_semantics__Ctx* p_c, int64_t p_type) {
 #line 370 "emitter/lowerdrop.byn"
     return ((byn_semantics__isVoid(p_type) || byn_semantics__isNever(p_type)) || byn_emitter__plainValue(&(*p_c), p_type, INT64_C(0)));
 }
-#line 290154 "main.c"
+#line 290186 "main.c"
 
 void byn_emitter__ldMarkTemporary(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_core = {0};
@@ -290315,7 +290347,7 @@ void byn_emitter__ldMarkTemporary(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* 
     }
 break_1:;
 }
-#line 290319 "main.c"
+#line 290351 "main.c"
 
 bool byn_emitter__ldSelfContained(bynt_semantics__Ctx* p_c, int64_t p_type, int64_t p_depth) {
     int64_t l0_i = {0};
@@ -290494,7 +290526,7 @@ bool byn_emitter__ldSelfContained(bynt_semantics__Ctx* p_c, int64_t p_type, int6
     return false;
 switch_end_1:;
 }
-#line 290498 "main.c"
+#line 290530 "main.c"
 
 void byn_emitter__ldMarkCallOperands(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -290574,7 +290606,7 @@ void byn_emitter__ldMarkCallOperands(bynt_semantics__Ctx* p_c, bynt_emitter__LCt
     }
 break_1:;
 }
-#line 290578 "main.c"
+#line 290610 "main.c"
 
 bool byn_emitter__ldBindsNothing(bynt_semantics__Ctx p_c, int64_t p_p) {
     int64_t l0_i = {0};
@@ -290608,7 +290640,7 @@ bool byn_emitter__ldBindsNothing(bynt_semantics__Ctx p_c, int64_t p_p) {
     return false;
 switch_end_1:;
 }
-#line 290612 "main.c"
+#line 290644 "main.c"
 
 int64_t byn_emitter__ldTemporary(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e, int64_t p_value) {
     bynt_lexer__TextSpan l0_span = {0};
@@ -290636,7 +290668,7 @@ int64_t byn_emitter__ldTemporary(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 512 "emitter/lowerdrop.byn"
     return byn_emitter__localExpr(&(*p_c), l0_span, l1_temp);
 }
-#line 290640 "main.c"
+#line 290672 "main.c"
 
 int64_t byn_emitter__ldHoldFile(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_value, bynt_lexer__TextSpan p_span, bool p_holders) {
     int64_t l0_type = {0};
@@ -290696,7 +290728,7 @@ int64_t byn_emitter__ldHoldFile(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_
 #line 538 "emitter/lowerdrop.byn"
     return byn_emitter__localExpr(&(*p_c), p_span, l2_temp);
 }
-#line 290700 "main.c"
+#line 290732 "main.c"
 
 void byn_emitter__ldHoldTemporary(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e, int64_t p_held) {
     int64_t l0_temp = {0};
@@ -290722,7 +290754,7 @@ void byn_emitter__ldHoldTemporary(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* 
 #line 550 "emitter/lowerdrop.byn"
     (void)bynh_add_list_i64(&(*p_l).tempScopes, l1_at);
 }
-#line 290726 "main.c"
+#line 290758 "main.c"
 
 void byn_emitter__ldEndTemporaries(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s, int64_t p_mark) {
     bool l0_falls = {0};
@@ -290739,7 +290771,7 @@ void byn_emitter__ldEndTemporaries(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx*
 #line 558 "emitter/lowerdrop.byn"
     (void)byn_emitter__ldReleaseTemporaries(&(*p_c), &(*p_l), byn_semantics__nodeSpan((*p_c), p_s), p_mark, l0_falls);
 }
-#line 290743 "main.c"
+#line 290775 "main.c"
 
 int64_t byn_emitter__ldLowerReleasing(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_mark = {0};
@@ -290766,7 +290798,7 @@ int64_t byn_emitter__ldLowerReleasing(bynt_semantics__Ctx* p_c, bynt_emitter__LC
 #line 571 "emitter/lowerdrop.byn"
     return l2_held;
 }
-#line 290770 "main.c"
+#line 290802 "main.c"
 
 void byn_emitter__ldReleaseTemporaries(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_mark, bool p_falls) {
     int64_t l0_k = {0};
@@ -290874,19 +290906,19 @@ break_1:;
     }
 break_6:;
 }
-#line 290878 "main.c"
+#line 290910 "main.c"
 
 bool byn_emitter__ldOwningBind(bynt_semantics__Ctx p_c, int64_t p_local) {
 #line 614 "emitter/lowerdrop.byn"
     return (((!(p_local == INT64_C(-1))) && (!(*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 614)).borrowsSubject)) && byn_emitter__ldOwnsHeap(p_c, (*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 614)).type));
 }
-#line 290884 "main.c"
+#line 290916 "main.c"
 
 bool byn_emitter__ldPlaceStep(bynt_semantics__BMemberStep p_step) {
 #line 617 "emitter/lowerdrop.byn"
     return ((!(p_step.field == INT64_C(-1))) || ((p_step.propertyId == INT64_C(-1)) && (!p_step.builtin.has)));
 }
-#line 290890 "main.c"
+#line 290922 "main.c"
 
 bool byn_emitter__ldClearable(bynt_semantics__Ctx p_c, int64_t p_p, bool p_blocked) {
     int64_t l0_i = {0};
@@ -291048,7 +291080,7 @@ bool byn_emitter__ldClearable(bynt_semantics__Ctx p_c, int64_t p_p, bool p_block
     return true;
 switch_end_1:;
 }
-#line 291052 "main.c"
+#line 291084 "main.c"
 
 int64_t byn_emitter__ldSwitchOwner(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_si, int64_t p_value) {
     int64_t l0_subject = {0};
@@ -291116,7 +291148,7 @@ break_1:;
 #line 665 "emitter/lowerdrop.byn"
     return l1_temp;
 }
-#line 291120 "main.c"
+#line 291152 "main.c"
 
 void byn_emitter__ldSwitchArm(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_pattern, int64_t p_value, int64_t p_owner, bynt_lexer__TextSpan p_span) {
 #line 678 "emitter/lowerdrop.byn"
@@ -291132,7 +291164,7 @@ void byn_emitter__ldSwitchArm(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l,
 #line 680 "emitter/lowerdrop.byn"
     (void)bynh_add_list_emitter__LCleanup(&(*bynh_at_list_emitter__LScope((*p_l).scopes, (int64_t)byn_sub_i64((*p_l).scopes.len, INT64_C(1), byn_file_98, 680), false, byn_file_98, 680)).cleanups, ((byn_emitter_LCleanup){.tag = 9, .u.releaseLocal = {p_span, p_owner}}));
 }
-#line 291136 "main.c"
+#line 291168 "main.c"
 
 void byn_emitter__ldClearBound(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_p, int64_t p_value) {
     int64_t l0_i = {0};
@@ -291284,7 +291316,7 @@ void byn_emitter__ldClearBound(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
     goto switch_end_1;
 switch_end_1:;
 }
-#line 291288 "main.c"
+#line 291320 "main.c"
 
 void byn_emitter__ldClearPlace(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_target) {
     int64_t l0_type = {0};
@@ -291293,7 +291325,7 @@ void byn_emitter__ldClearPlace(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
 #line 729 "emitter/lowerdrop.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLFiber(&(*p_l).tree, ((bynt_emitter_ltree__LFiber){p_span, ((byn_emitter_ltree_LFiberOp)16), INT64_C(-1), INT64_C(-1), INT64_C(-1), true, l0_type, p_target, INT64_C(-1), false, false, false, INT64_C(-1), false, false})));
 }
-#line 291297 "main.c"
+#line 291329 "main.c"
 
 bool byn_emitter__ldTextVar(bynt_semantics__Ctx p_c, int64_t p_local) {
     byn_semantics_LocalKind t0 = {0};
@@ -291302,7 +291334,7 @@ bool byn_emitter__ldTextVar(bynt_semantics__Ctx p_c, int64_t p_local) {
 #line 758 "emitter/lowerdrop.byn"
     return ((((t0 == ((byn_semantics_LocalKind)0)) || (t0 == ((byn_semantics_LocalKind)1))) && (!(*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 759)).isParameter)) && ((*bynh_at_list_semantics__LocalSymbol(p_c.locals, (int64_t)p_local, false, byn_file_98, 760)).type == byn_semantics__prim(((byn_semantics_PrimitiveKind)14))));
 }
-#line 291306 "main.c"
+#line 291338 "main.c"
 
 bool byn_emitter__ldTextSource(bynt_semantics__Ctx p_c, int64_t p_value) {
     int64_t l0_core = {0};
@@ -291314,7 +291346,7 @@ bool byn_emitter__ldTextSource(bynt_semantics__Ctx p_c, int64_t p_value) {
 #line 765 "emitter/lowerdrop.byn"
     return ((t1 == ((byn_semantics_BoundKind)26)) || (t1 == ((byn_semantics_BoundKind)0)));
 }
-#line 291318 "main.c"
+#line 291350 "main.c"
 
 bool byn_emitter__ldTextAllowed(bynt_semantics__Ctx p_c, int64_t p_parent, int64_t p_n) {
     int64_t l0_i = {0};
@@ -291361,7 +291393,7 @@ bool byn_emitter__ldTextAllowed(bynt_semantics__Ctx p_c, int64_t p_parent, int64
     return false;
 switch_end_1:;
 }
-#line 291365 "main.c"
+#line 291397 "main.c"
 
 void byn_emitter__ldScanText(bynt_semantics__Ctx p_c, bynt_emitter__LdTextScan* p_s, int64_t p_n, int64_t p_parent, bool p_deferred) {
     int64_t l0_i = {0};
@@ -291488,7 +291520,7 @@ break_2:;
 #line 820 "emitter/lowerdrop.byn"
     bynh_rel_list_i64(&t10);
 }
-#line 291492 "main.c"
+#line 291524 "main.c"
 
 void byn_emitter__ldScanOwnedText(bynt_semantics__Ctx p_c, bynt_emitter__LCtx* p_l, int64_t p_body) {
     bynt_emitter__LdTextScan l0_s = {0};
@@ -291540,7 +291572,7 @@ break_1:;
 #line 828 "emitter/lowerdrop.byn"
     bynh_rel_emitter__LdTextScan(&l0_s);
 }
-#line 291544 "main.c"
+#line 291576 "main.c"
 
 int64_t byn_emitter__ldTextCompanion(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_target) {
     int64_t l0_local = {0};
@@ -291559,7 +291591,7 @@ int64_t byn_emitter__ldTextCompanion(bynt_semantics__Ctx p_c, bynt_emitter__LCtx
 #line 841 "emitter/lowerdrop.byn"
     return bynh_index_map_i64_i64(p_l.ownedText, l0_local, byn_file_98, 841);
 }
-#line 291563 "main.c"
+#line 291595 "main.c"
 
 void byn_emitter__ldKeepText(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_companion, int64_t p_value) {
     int64_t l0_type = {0};
@@ -291576,7 +291608,7 @@ void byn_emitter__ldKeepText(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 850 "emitter/lowerdrop.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLFiber(&(*p_l).tree, ((bynt_emitter_ltree__LFiber){p_span, ((byn_emitter_ltree_LFiberOp)16), INT64_C(-1), INT64_C(-1), INT64_C(-1), true, l0_type, l1_temp, INT64_C(-1), false, false, false, p_companion, false, false})));
 }
-#line 291580 "main.c"
+#line 291612 "main.c"
 
 bool byn_emitter__ldTextSourceInterpolated(bynt_semantics__Ctx p_c, int64_t p_value) {
     int64_t l0_core = {0};
@@ -291585,7 +291617,7 @@ bool byn_emitter__ldTextSourceInterpolated(bynt_semantics__Ctx p_c, int64_t p_va
 #line 861 "emitter/lowerdrop.byn"
     return ((!byn_emitter_ltree__isLowered(l0_core)) && (byn_semantics__boundKind(l0_core) == ((byn_semantics_BoundKind)26)));
 }
-#line 291589 "main.c"
+#line 291621 "main.c"
 
 void byn_emitter__ldNoteTextDecl(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_local, int64_t p_initializer) {
     int64_t l0_companion = {0};
@@ -291611,7 +291643,7 @@ void byn_emitter__ldNoteTextDecl(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
         (void)bynh_add_list_emitter__LCleanup(&(*bynh_at_list_emitter__LScope((*p_l).scopes, (int64_t)byn_sub_i64((*p_l).scopes.len, INT64_C(1), byn_file_98, 874), false, byn_file_98, 874)).cleanups, ((byn_emitter_LCleanup){.tag = 9, .u.releaseLocal = {p_span, l0_companion}}));
     }
 }
-#line 291615 "main.c"
+#line 291647 "main.c"
 
 void byn_emitter__ldAfterTextAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_target, int64_t p_aValue) {
     int64_t l0_companion = {0};
@@ -291632,7 +291664,7 @@ void byn_emitter__ldAfterTextAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx
 #line 886 "emitter/lowerdrop.byn"
     (void)byn_emitter__ldKeepText(&(*p_c), &(*p_l), p_span, l0_companion, p_aValue);
 }
-#line 291636 "main.c"
+#line 291668 "main.c"
 
 bool byn_emitter__ldCatchReadOnly(bynt_semantics__Ctx p_c, int64_t p_parent, int64_t p_n) {
     int64_t l0_i = {0};
@@ -291702,7 +291734,7 @@ bool byn_emitter__ldCatchReadOnly(bynt_semantics__Ctx p_c, int64_t p_parent, int
     return false;
 switch_end_1:;
 }
-#line 291706 "main.c"
+#line 291738 "main.c"
 
 void byn_emitter__ldScanCatch(bynt_semantics__Ctx p_c, bool* p_escapes, int64_t p_n, int64_t p_parent) {
     int64_t l0_i = {0};
@@ -291811,7 +291843,7 @@ break_2:;
 #line 945 "emitter/lowerdrop.byn"
     bynh_rel_list_i64(&t8);
 }
-#line 291815 "main.c"
+#line 291847 "main.c"
 
 bool byn_emitter__ldCatchReleases(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_i, int64_t p_owner) {
     bynt_list_i64 t0 = {0};
@@ -291839,7 +291871,7 @@ bool byn_emitter__ldCatchReleases(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_
 #line 957 "emitter/lowerdrop.byn"
     return (!l1_escapes);
 }
-#line 291843 "main.c"
+#line 291875 "main.c"
 
 int64_t byn_emitter__lowerExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_value = {0};
@@ -291877,7 +291909,7 @@ int64_t byn_emitter__lowerExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
 #line 58 "emitter/lowerexpr.byn"
     return l0_value;
 }
-#line 291881 "main.c"
+#line 291913 "main.c"
 
 int64_t byn_emitter__t4Keep(bynt_semantics__Ctx* p_c, int64_t p_e, int64_t p_copy) {
     bynt_opt_semantics__Constant t0 = {0};
@@ -291892,7 +291924,7 @@ int64_t byn_emitter__t4Keep(bynt_semantics__Ctx* p_c, int64_t p_e, int64_t p_cop
 #line 66 "emitter/lowerexpr.byn"
     return p_copy;
 }
-#line 291896 "main.c"
+#line 291928 "main.c"
 
 bynt_list_i64 byn_emitter__t4Copy(bynt_list_i64 p_xs) {
     bynt_list_i64 l0_r = {0};
@@ -291936,7 +291968,7 @@ break_1:;
 #line 71 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l0_r);
 }
-#line 291940 "main.c"
+#line 291972 "main.c"
 
 int64_t byn_emitter__t4Never(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     bynt_lexer__TextSpan t0 = {0};
@@ -291945,7 +291977,7 @@ int64_t byn_emitter__t4Never(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 80 "emitter/lowerexpr.byn"
     return byn_emitter_ltree__addLNever(&(*p_l).tree, ((bynt_emitter_ltree__LNever){t0, byn_emitter__t2Type((*p_c), (*p_l), p_e)}));
 }
-#line 291949 "main.c"
+#line 291981 "main.c"
 
 int64_t byn_emitter__lowerExprNode(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -293189,7 +293221,7 @@ int64_t byn_emitter__lowerExprNode(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx*
     }
 switch_end_1:;
 }
-#line 293193 "main.c"
+#line 293225 "main.c"
 
 byn_str byn_emitter__t4TypeName(int64_t p_e) {
     byn_emitter_ltree_LKind t0 = {0};
@@ -293382,13 +293414,13 @@ byn_str byn_emitter__t4TypeName(int64_t p_e) {
     return byn_strbuf_str(t3);
 switch_end_2:;
 }
-#line 293386 "main.c"
+#line 293418 "main.c"
 
 bool byn_emitter__mutantSwitch(bynt_emitter__LCtx p_l, int64_t p_node) {
 #line 684 "emitter/lowerexpr.byn"
     return ((p_l.mutating && (!bynh_has_map_i64_bool(p_l.plain, p_node))) && bynh_has_map_i64_emitter__BoundMutantSwitch(p_l.mutants, p_node));
 }
-#line 293392 "main.c"
+#line 293424 "main.c"
 
 int64_t byn_emitter__mutantExpr(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_key) {
     bynt_lexer__TextSpan l0_span = {0};
@@ -293730,7 +293762,7 @@ break_11:;
 #line 692 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l2_ids);
 }
-#line 293734 "main.c"
+#line 293766 "main.c"
 
 void byn_emitter__mutantStatement(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_key) {
     bynt_lexer__TextSpan l0_span = {0};
@@ -293851,7 +293883,7 @@ break_3:;
 #line 780 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l2_ids);
 }
-#line 293855 "main.c"
+#line 293887 "main.c"
 
 int64_t byn_emitter__branchProbe(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_whenTrue = {0};
@@ -293889,7 +293921,7 @@ int64_t byn_emitter__branchProbe(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 834 "emitter/lowerexpr.byn"
     return l5_probe;
 }
-#line 293893 "main.c"
+#line 293925 "main.c"
 
 int64_t byn_emitter__t10Outcome(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_id, bool p_outcome) {
     bynt_list_i64 l0_effects = {0};
@@ -293912,7 +293944,7 @@ int64_t byn_emitter__t10Outcome(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_
 #line 839 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l0_effects);
 }
-#line 293916 "main.c"
+#line 293948 "main.c"
 
 void byn_emitter__countError(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_origin, int64_t p_error) {
     bynt_lexer__TextSpan l0_syntax = {0};
@@ -294008,7 +294040,7 @@ break_3:;
 #line 851 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l1_variants);
 }
-#line 294012 "main.c"
+#line 294044 "main.c"
 
 int64_t byn_emitter__lowerShortCircuit(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -294082,7 +294114,7 @@ int64_t byn_emitter__lowerShortCircuit(bynt_semantics__Ctx* p_c, bynt_emitter__L
 #line 900 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l3_pre);
 }
-#line 294086 "main.c"
+#line 294118 "main.c"
 
 int64_t byn_emitter__lowerConditional(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -294245,7 +294277,7 @@ break_3:;
 #line 946 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l4_preTrue);
 }
-#line 294249 "main.c"
+#line 294281 "main.c"
 
 int64_t byn_emitter__lowerCoalesce(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -294378,7 +294410,7 @@ break_1:;
 #line 1021 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l8_pre);
 }
-#line 294382 "main.c"
+#line 294414 "main.c"
 
 int64_t byn_emitter__lowerCollection(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -294688,7 +294720,7 @@ switch_end_1:;
 #line 1062 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l3_elements0);
 }
-#line 294692 "main.c"
+#line 294724 "main.c"
 
 bool byn_emitter__t4AnySpread(bynt_semantics__Ctx p_c, bynt_list_i64 p_elements) {
     int64_t l0_x = {0};
@@ -294720,7 +294752,7 @@ break_1:;
 #line 1225 "emitter/lowerexpr.byn"
     return false;
 }
-#line 294724 "main.c"
+#line 294756 "main.c"
 
 bool byn_emitter__lowerExpanded(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_list_i64 p_elements, bynt_list_i64* p_values) {
     int64_t l0_element = {0};
@@ -294800,7 +294832,7 @@ break_1:;
 #line 1257 "emitter/lowerexpr.byn"
     return true;
 }
-#line 294804 "main.c"
+#line 294836 "main.c"
 
 void byn_emitter__lowerAddEach(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_spread, int64_t p_source, int64_t p_list, bynt_lexer__TextSpan p_outer) {
     int64_t l0_s = {0};
@@ -294920,7 +294952,7 @@ switch_end_1:;
 #line 1308 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l10_exit);
 }
-#line 294924 "main.c"
+#line 294956 "main.c"
 
 int64_t byn_emitter__lowerSlice(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -295023,7 +295055,7 @@ int64_t byn_emitter__lowerSlice(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_
 #line 1375 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l3_ops);
 }
-#line 295027 "main.c"
+#line 295059 "main.c"
 
 int64_t byn_emitter__lowerCall(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -295124,7 +295156,7 @@ switch_end_1:;
 #line 1478 "emitter/lowerexpr.byn"
     return l5_lowered;
 }
-#line 295128 "main.c"
+#line 295160 "main.c"
 
 bynt_opt_tup2_i64_i64 byn_emitter__lowerFailingCall(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_operand) {
     int64_t l0_i = {0};
@@ -295223,7 +295255,7 @@ bynt_opt_tup2_i64_i64 byn_emitter__lowerFailingCall(bynt_semantics__Ctx* p_c, by
 #line 1520 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l11_sets);
 }
-#line 295227 "main.c"
+#line 295259 "main.c"
 
 int64_t byn_emitter__lowerFailed(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_error) {
     int64_t l0_code = {0};
@@ -295235,7 +295267,7 @@ int64_t byn_emitter__lowerFailed(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 1554 "emitter/lowerexpr.byn"
     return byn_semantics__addBinary(&(*p_c), ((bynt_semantics__BBinary){p_span, ((byn_parser_BinaryOp)18), l0_code, l1_zero, byn_semantics__prim(((byn_semantics_PrimitiveKind)12))}));
 }
-#line 295239 "main.c"
+#line 295271 "main.c"
 
 bynt_list_i64 byn_emitter__lowerPropagate(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_error, int64_t p_origin) {
 #line 1564 "emitter/lowerexpr.byn"
@@ -295249,7 +295281,7 @@ bynt_list_i64 byn_emitter__lowerPropagate(bynt_semantics__Ctx* p_c, bynt_emitter
 #line 1574 "emitter/lowerexpr.byn"
     return byn_emitter__captureEnd(&(*p_l));
 }
-#line 295253 "main.c"
+#line 295285 "main.c"
 
 int64_t byn_emitter__lowerTry(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -295296,7 +295328,7 @@ int64_t byn_emitter__lowerTry(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l,
 #line 1583 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l5_propagate);
 }
-#line 295300 "main.c"
+#line 295332 "main.c"
 
 int64_t byn_emitter__lowerCatch(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -295456,13 +295488,13 @@ int64_t byn_emitter__lowerCatch(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_
 #line 1641 "emitter/lowerexpr.byn"
     bynh_rel_list_i64(&l11_handler);
 }
-#line 295460 "main.c"
+#line 295492 "main.c"
 
 int64_t byn_emitter__t56Key(int64_t p_file, int64_t p_offset) {
 #line 17 "emitter/lowerfiber.byn"
     return ((int64_t)(byn_shl_i64(p_file, (int64_t)(((int32_t)32))) | p_offset));
 }
-#line 295466 "main.c"
+#line 295498 "main.c"
 
 bool byn_emitter__t56IsSpawnCall(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
 #line 21 "emitter/lowerfiber.byn"
@@ -295473,7 +295505,7 @@ bool byn_emitter__t56IsSpawnCall(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l
 #line 22 "emitter/lowerfiber.byn"
     return bynh_has_map_i64_i64(p_c.spawnCalls, byn_emitter__t56Key((*bynh_at_list_semantics__FunctionSymbol(p_c.functions, (int64_t)p_l.fn, false, byn_file_100, 22)).file, byn_semantics__nodeSpan(p_c, p_e).start));
 }
-#line 295477 "main.c"
+#line 295509 "main.c"
 
 bool byn_emitter__t56IsTaskSpawn(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -295493,7 +295525,7 @@ bool byn_emitter__t56IsTaskSpawn(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l
 #line 31 "emitter/lowerfiber.byn"
     return ((byn_semantics__kindOf(l2_type) == ((byn_semantics_TypeKind)27)) && ((*bynh_at_list_semantics__HandleData(p_c.handleTypes, (int64_t)((int64_t)(l2_type & INT64_C(4294967295))), false, byn_file_100, 31)).kind == ((byn_semantics_HandleKind)0)));
 }
-#line 295497 "main.c"
+#line 295529 "main.c"
 
 bool byn_emitter__t56IsScopeBody(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_s) {
 #line 36 "emitter/lowerfiber.byn"
@@ -295504,7 +295536,7 @@ bool byn_emitter__t56IsScopeBody(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l
 #line 37 "emitter/lowerfiber.byn"
     return bynh_has_map_i64_i64(p_c.scopeBodies, byn_emitter__t56Key((*bynh_at_list_semantics__FunctionSymbol(p_c.functions, (int64_t)p_l.fn, false, byn_file_100, 37)).file, byn_semantics__nodeSpan(p_c, p_s).start));
 }
-#line 295508 "main.c"
+#line 295540 "main.c"
 
 bool byn_emitter__t55NeedsCheck(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, int64_t p_call) {
 #line 44 "emitter/lowerfiber.byn"
@@ -295515,13 +295547,13 @@ bool byn_emitter__t55NeedsCheck(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l
 #line 45 "emitter/lowerfiber.byn"
     return byn_semantics__callSuspends(&(*p_c), p_call);
 }
-#line 295519 "main.c"
+#line 295551 "main.c"
 
 int64_t byn_emitter__t55Bool(bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, byn_emitter_ltree_LFiberOp p_op, int64_t p_status) {
 #line 50 "emitter/lowerfiber.byn"
     return byn_emitter_ltree__addLFiber(&(*p_l).tree, ((bynt_emitter_ltree__LFiber){p_span, p_op, INT64_C(-1), p_status, INT64_C(-1), false, byn_semantics__prim(((byn_semantics_PrimitiveKind)12)), INT64_C(-1), INT64_C(-1), false, false, false, INT64_C(-1), false, false}));
 }
-#line 295525 "main.c"
+#line 295557 "main.c"
 
 void byn_emitter__t55CancelPoint(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_condition) {
     int64_t l0_returnType = {0};
@@ -295597,7 +295629,7 @@ void byn_emitter__t55CancelPoint(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 95 "emitter/lowerfiber.byn"
     (void)byn_emitter__t3Label(&(*p_l), p_span, l2_skip);
 }
-#line 295601 "main.c"
+#line 295633 "main.c"
 
 void byn_emitter__t55AfterCall(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_call) {
 #line 100 "emitter/lowerfiber.byn"
@@ -295608,7 +295640,7 @@ void byn_emitter__t55AfterCall(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
 #line 101 "emitter/lowerfiber.byn"
     (void)byn_emitter__t55CancelPoint(&(*p_c), &(*p_l), p_span, byn_emitter__t55Bool(&(*p_l), p_span, ((byn_emitter_ltree_LFiberOp)3), INT64_C(-1)));
 }
-#line 295612 "main.c"
+#line 295644 "main.c"
 
 void byn_emitter__t56LowerScope(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     bynt_lexer__TextSpan l0_span = {0};
@@ -295777,7 +295809,7 @@ break_1:;
 #line 123 "emitter/lowerfiber.byn"
     bynh_rel_list_i64(&l10_deadlines);
 }
-#line 295781 "main.c"
+#line 295813 "main.c"
 
 int64_t byn_emitter__t56LowerSpawn(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_call, int64_t p_keep) {
     int64_t l0_i = {0};
@@ -295841,7 +295873,7 @@ int64_t byn_emitter__t56LowerSpawn(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx*
 #line 232 "emitter/lowerfiber.byn"
     return ((l6_task == INT64_C(-1)) ? INT64_C(-1) : byn_emitter__localExpr(&(*p_c), l1_span, l6_task));
 }
-#line 295845 "main.c"
+#line 295877 "main.c"
 
 bool byn_emitter__t56MakesHandle(bynt_semantics__Ctx p_c, int64_t p_e) {
     int64_t l0_fn = {0};
@@ -295858,7 +295890,7 @@ bool byn_emitter__t56MakesHandle(bynt_semantics__Ctx p_c, int64_t p_e) {
 #line 240 "emitter/lowerfiber.byn"
     return (((t1 == ((byn_semantics_BuiltinFunction)0)) || (t1 == ((byn_semantics_BuiltinFunction)72))) || (t1 == ((byn_semantics_BuiltinFunction)74)));
 }
-#line 295862 "main.c"
+#line 295894 "main.c"
 
 int64_t byn_emitter__t56HoldSpawnHandles(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_call, int64_t p_lowered, int64_t p_depth) {
     int64_t l0_i = {0};
@@ -295970,7 +296002,7 @@ break_1:;
 #line 254 "emitter/lowerfiber.byn"
     bynh_rel_list_i64(&l4_arguments);
 }
-#line 295974 "main.c"
+#line 296006 "main.c"
 
 bynt_list_i64 byn_emitter__t71Deadlines(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_body) {
     bynt_list_i64 l0_arms = {0};
@@ -296035,7 +296067,7 @@ bynt_list_i64 byn_emitter__t71Deadlines(bynt_semantics__Ctx* p_c, bynt_emitter__
 #line 291 "emitter/lowerfiber.byn"
     bynh_rel_list_i64(&l0_arms);
 }
-#line 296039 "main.c"
+#line 296071 "main.c"
 
 void byn_emitter__t71ArmDeadlines(bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_slot, bynt_list_i64 p_deadlines) {
 #line 306 "emitter/lowerfiber.byn"
@@ -296049,7 +296081,7 @@ void byn_emitter__t71ArmDeadlines(bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan 
         (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLFiber(&(*p_l).tree, ((bynt_emitter_ltree__LFiber){p_span, ((byn_emitter_ltree_LFiberOp)8), p_slot, INT64_C(-1), INT64_C(-1), false, INT64_C(-1), (*bynh_at_list_i64(p_deadlines, (int64_t)INT64_C(1), false, byn_file_100, 320)), INT64_C(-1), false, false, false, INT64_C(-1), false, false})));
     }
 }
-#line 296053 "main.c"
+#line 296085 "main.c"
 
 bool byn_emitter__t76IsShieldBody(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_l, int64_t p_s) {
 #line 328 "emitter/lowerfiber.byn"
@@ -296060,7 +296092,7 @@ bool byn_emitter__t76IsShieldBody(bynt_semantics__Ctx p_c, bynt_emitter__LCtx p_
 #line 329 "emitter/lowerfiber.byn"
     return bynh_has_map_i64_semantics__ScopeOptions(p_c.shieldOptions, p_s);
 }
-#line 296064 "main.c"
+#line 296096 "main.c"
 
 void byn_emitter__t76LowerShield(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     bynt_lexer__TextSpan l0_span = {0};
@@ -296191,13 +296223,13 @@ break_1:;
 #line 355 "emitter/lowerfiber.byn"
     bynh_rel_emitter__LScope(&l6_exit);
 }
-#line 296195 "main.c"
+#line 296227 "main.c"
 
 bool byn_emitter__t76InShield(bynt_emitter__LCtx p_l) {
 #line 401 "emitter/lowerfiber.byn"
     return ((p_l.shields.len > INT64_C(0)) && ((*bynh_at_list_emitter__LShield(p_l.shields, (int64_t)byn_sub_i64(p_l.shields.len, INT64_C(1), byn_file_100, 401), false, byn_file_100, 401)).unwinding == p_l.unwinding));
 }
-#line 296201 "main.c"
+#line 296233 "main.c"
 
 void byn_emitter__t76CancelPoint(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_condition) {
     int64_t l0_at = {0};
@@ -296234,7 +296266,7 @@ void byn_emitter__t76CancelPoint(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 419 "emitter/lowerfiber.byn"
     (void)byn_emitter__t3Label(&(*p_l), p_span, l3_skip);
 }
-#line 296238 "main.c"
+#line 296270 "main.c"
 
 void byn_emitter__t76LowerShielded(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_scopeIndex, int64_t p_body) {
     bynt_list_i64 l0_lowered = {0};
@@ -296319,7 +296351,7 @@ break_3:;
 #line 429 "emitter/lowerfiber.byn"
     bynh_rel_list_i64(&l0_lowered);
 }
-#line 296323 "main.c"
+#line 296355 "main.c"
 
 void byn_emitter__t95LowerStatements(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_block) {
     int64_t l0_skip = {0};
@@ -296391,7 +296423,7 @@ break_1:;
 #line 477 "emitter/lowerfiber.byn"
     bynh_rel_list_i64(&l8_statements);
 }
-#line 296395 "main.c"
+#line 296427 "main.c"
 
 void byn_emitter__lowerGenerator(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_fn, bynt_list_emitter_ltree__LoweredFunction* p_functions) {
     int64_t l0_g = {0};
@@ -296404,7 +296436,7 @@ void byn_emitter__lowerGenerator(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 18 "emitter/lowergen.byn"
     (void)bynh_add_list_emitter_ltree__LoweredFunction(&(*p_functions), byn_emitter__lowerGeneratorMake(&(*p_c), &(*p_l), l0_g));
 }
-#line 296408 "main.c"
+#line 296440 "main.c"
 
 int64_t byn_emitter__generatorField(bynt_semantics__Ctx* p_c, int64_t p_g, int64_t p_field, bynt_lexer__TextSpan p_span) {
     int64_t l0_s = {0};
@@ -296416,7 +296448,7 @@ int64_t byn_emitter__generatorField(bynt_semantics__Ctx* p_c, int64_t p_g, int64
 #line 25 "emitter/lowergen.byn"
     return byn_semantics__addField(&(*p_c), ((bynt_semantics__BField){p_span, l1_self, p_field, (*bynh_at_list_semantics__FieldSymbol((*p_c).fields, (int64_t)p_field, false, byn_file_101, 27)).type}));
 }
-#line 296420 "main.c"
+#line 296452 "main.c"
 
 int64_t byn_emitter__generatorStateIs(bynt_semantics__Ctx* p_c, int64_t p_g, bynt_lexer__TextSpan p_span, int64_t p_k) {
     int64_t t0 = {0};
@@ -296428,7 +296460,7 @@ int64_t byn_emitter__generatorStateIs(bynt_semantics__Ctx* p_c, int64_t p_g, byn
 #line 33 "emitter/lowergen.byn"
     return byn_semantics__addBinary(&(*p_c), ((bynt_semantics__BBinary){p_span, ((byn_parser_BinaryOp)17), t0, t1, byn_semantics__prim(((byn_semantics_PrimitiveKind)12))}));
 }
-#line 296432 "main.c"
+#line 296464 "main.c"
 
 byn_str byn_emitter__resumeLabel(int64_t p_k) {
     byn_writer t0 = {0};
@@ -296445,7 +296477,7 @@ byn_str byn_emitter__resumeLabel(int64_t p_k) {
 #line 45 "emitter/lowergen.byn"
     return byn_strbuf_str(t0);
 }
-#line 296449 "main.c"
+#line 296481 "main.c"
 
 void byn_emitter__generatorEnd(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span) {
     int64_t l0_g = {0};
@@ -296459,7 +296491,7 @@ void byn_emitter__generatorEnd(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
 #line 56 "emitter/lowergen.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLReturn(&(*p_l).tree, ((bynt_emitter_ltree__LReturn){p_span, byn_emitter__boolLiteral(&(*p_c), p_span, false)})));
 }
-#line 296463 "main.c"
+#line 296495 "main.c"
 
 void byn_emitter__lowerYield(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_i = {0};
@@ -296506,7 +296538,7 @@ void byn_emitter__lowerYield(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 96 "emitter/lowergen.byn"
     (void)byn_emitter__t3Label(&(*p_l), l1_span, byn_emitter__resumeLabel(l6_k));
 }
-#line 296510 "main.c"
+#line 296542 "main.c"
 
 bynt_emitter_ltree__LoweredFunction byn_emitter__lowerGeneratorStep(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_g) {
     int64_t l0_fn = {0};
@@ -296813,7 +296845,7 @@ break_9:;
 #line 113 "emitter/lowergen.byn"
     bynh_rel_list_i64(&l7_lowered);
 }
-#line 296817 "main.c"
+#line 296849 "main.c"
 
 bynt_emitter_ltree__LoweredFunction byn_emitter__lowerGeneratorItem(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_g) {
     int64_t l0_fn = {0};
@@ -296872,7 +296904,7 @@ bynt_emitter_ltree__LoweredFunction byn_emitter__lowerGeneratorItem(bynt_semanti
 #line 179 "emitter/lowergen.byn"
     bynh_rel_list_i64(&l3_trap);
 }
-#line 296876 "main.c"
+#line 296908 "main.c"
 
 bynt_emitter_ltree__LoweredFunction byn_emitter__lowerGeneratorMake(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_g) {
     int64_t l0_fn = {0};
@@ -296984,7 +297016,7 @@ break_1:;
 #line 217 "emitter/lowergen.byn"
     bynh_rel_list_i64(&l3_parameters);
 }
-#line 296988 "main.c"
+#line 297020 "main.c"
 
 int64_t byn_emitter__lowerMatch(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_pattern, int64_t p_subject) {
     int64_t l0_value = {0};
@@ -297364,7 +297396,7 @@ int64_t byn_emitter__lowerMatch(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_
     }
 switch_end_1:;
 }
-#line 297368 "main.c"
+#line 297400 "main.c"
 
 int64_t byn_emitter__t4Inner(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_value) {
     int64_t l0_inner = {0};
@@ -297373,7 +297405,7 @@ int64_t byn_emitter__t4Inner(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 210 "emitter/lowerpat.byn"
     return byn_emitter_ltree__addLOptionalValue(&(*p_l).tree, ((bynt_emitter_ltree__LOptionalValue){p_span, p_value, l0_inner}));
 }
-#line 297377 "main.c"
+#line 297409 "main.c"
 
 int64_t byn_emitter__t4Bind(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_local, int64_t p_value) {
     bynt_list_i64 l0_effects = {0};
@@ -297399,7 +297431,7 @@ int64_t byn_emitter__t4Bind(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, b
 #line 215 "emitter/lowerpat.byn"
     bynh_rel_list_i64(&l0_effects);
 }
-#line 297403 "main.c"
+#line 297435 "main.c"
 
 int64_t byn_emitter__t4All(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx p_l, bynt_list_i64 p_tests) {
     int64_t l0_all = {0};
@@ -297428,7 +297460,7 @@ break_1:;
 #line 234 "emitter/lowerpat.byn"
     return l0_all;
 }
-#line 297432 "main.c"
+#line 297464 "main.c"
 
 void byn_emitter__lowerClaim(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_p) {
     int64_t l0_i = {0};
@@ -297608,7 +297640,7 @@ void byn_emitter__lowerClaim(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
     goto switch_end_1;
 switch_end_1:;
 }
-#line 297612 "main.c"
+#line 297644 "main.c"
 
 int64_t byn_emitter__lowerStep(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_receiver, bynt_semantics__BMemberStep p_step) {
     int64_t l0_p = {0};
@@ -297633,13 +297665,13 @@ int64_t byn_emitter__lowerStep(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_
 #line 313 "emitter/lowerpat.byn"
     return byn_semantics__addTupleElement(&(*p_c), ((bynt_semantics__BTupleElement){p_span, p_receiver, p_step.tupleIndex, p_step.type}));
 }
-#line 297637 "main.c"
+#line 297669 "main.c"
 
 int64_t byn_emitter__lowerEqual(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_a, int64_t p_b) {
 #line 321 "emitter/lowerpat.byn"
     return byn_semantics__addBinary(&(*p_c), ((bynt_semantics__BBinary){p_span, ((byn_parser_BinaryOp)17), p_a, p_b, byn_semantics__prim(((byn_semantics_PrimitiveKind)12))}));
 }
-#line 297643 "main.c"
+#line 297675 "main.c"
 
 void byn_emitter__lowerStatement(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     bool l0_outer = {0};
@@ -297670,7 +297702,7 @@ void byn_emitter__lowerStatement(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
 #line 39 "emitter/lowerstmt.byn"
     (*p_l).filesOn = l1_outerFiles;
 }
-#line 297674 "main.c"
+#line 297706 "main.c"
 
 void byn_emitter__lowerStatementNode(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_i = {0};
@@ -298044,7 +298076,7 @@ void byn_emitter__lowerStatementNode(bynt_semantics__Ctx* p_c, bynt_emitter__LCt
     }
 switch_end_1:;
 }
-#line 298048 "main.c"
+#line 298080 "main.c"
 
 void byn_emitter__lowerProvide(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_i = {0};
@@ -298079,7 +298111,7 @@ void byn_emitter__lowerProvide(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
 #line 220 "emitter/lowerstmt.byn"
     (void)bynh_remove_through_list_emitter__LScope(&(*p_l).scopes, byn_sub_i64((*p_l).scopes.len, INT64_C(1), byn_file_103, 220), 0, 2, byn_file_103, 220);
 }
-#line 298083 "main.c"
+#line 298115 "main.c"
 
 void byn_emitter__lowerAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_i = {0};
@@ -298280,7 +298312,7 @@ void byn_emitter__lowerAssign(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l,
 #line 312 "emitter/lowerstmt.byn"
     (void)byn_emitter__emitAssign(&(*p_c), &(*p_l), l11_target, l31_combined);
 }
-#line 298284 "main.c"
+#line 298316 "main.c"
 
 bool byn_emitter__isTestSkipCall(bynt_semantics__Ctx p_c, int64_t p_e) {
 #line 317 "emitter/lowerstmt.byn"
@@ -298291,7 +298323,7 @@ bool byn_emitter__isTestSkipCall(bynt_semantics__Ctx p_c, int64_t p_e) {
 #line 318 "emitter/lowerstmt.byn"
     return ((*bynh_at_list_semantics__FunctionSymbol(p_c.functions, (int64_t)(*bynh_at_list_semantics__BCall(p_c.bCalls, (int64_t)((int64_t)(p_e & INT64_C(4294967295))), false, byn_file_103, 318)).function, false, byn_file_103, 318)).builtin == ((byn_semantics_BuiltinFunction)94));
 }
-#line 298295 "main.c"
+#line 298327 "main.c"
 
 void byn_emitter__lowerReturn(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_i = {0};
@@ -298380,7 +298412,7 @@ void byn_emitter__lowerReturn(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l,
 #line 360 "emitter/lowerstmt.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLReturn(&(*p_l).tree, ((bynt_emitter_ltree__LReturn){l1_span, l3_value})));
 }
-#line 298384 "main.c"
+#line 298416 "main.c"
 
 bool byn_emitter__t3IsPlainValue(bynt_semantics__Ctx p_c, int64_t p_value) {
     byn_semantics_BoundKind t0 = {0};
@@ -298409,7 +298441,7 @@ bool byn_emitter__t3IsPlainValue(bynt_semantics__Ctx p_c, int64_t p_value) {
     return false;
 switch_end_1:;
 }
-#line 298413 "main.c"
+#line 298445 "main.c"
 
 bool byn_emitter__t3AnyCleanups(bynt_emitter__LCtx p_l) {
     bynt_emitter__LScope l0_scope = {0};
@@ -298441,7 +298473,7 @@ break_1:;
 #line 378 "emitter/lowerstmt.byn"
     return false;
 }
-#line 298445 "main.c"
+#line 298477 "main.c"
 
 void byn_emitter__lowerIf(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_i = {0};
@@ -298580,7 +298612,7 @@ void byn_emitter__lowerIf(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int
 #line 432 "emitter/lowerstmt.byn"
     bynh_rel_list_i64(&l11_thenBody);
 }
-#line 298584 "main.c"
+#line 298616 "main.c"
 
 bynt_tup2_str_str byn_emitter__enterLoop(bynt_emitter__LCtx* p_l, int64_t p_target) {
     byn_str l0_brk = {0};
@@ -298597,7 +298629,7 @@ bynt_tup2_str_str byn_emitter__enterLoop(bynt_emitter__LCtx* p_l, int64_t p_targ
 #line 459 "emitter/lowerstmt.byn"
     return ((bynt_tup2_str_str){l0_brk, l1_cont});
 }
-#line 298601 "main.c"
+#line 298633 "main.c"
 
 void byn_emitter__t3GotoIf(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_condition, byn_str p_label) {
     bynt_list_i64 l0_jump = {0};
@@ -298618,7 +298650,7 @@ void byn_emitter__t3GotoIf(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, by
 #line 464 "emitter/lowerstmt.byn"
     bynh_rel_list_i64(&l0_jump);
 }
-#line 298622 "main.c"
+#line 298654 "main.c"
 
 void byn_emitter__t3GotoIfNot(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, int64_t p_condition, byn_str p_label) {
     int64_t l0_negated = {0};
@@ -298627,13 +298659,13 @@ void byn_emitter__t3GotoIfNot(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l,
 #line 473 "emitter/lowerstmt.byn"
     (void)byn_emitter__t3GotoIf(&(*p_c), &(*p_l), p_span, l0_negated, p_label);
 }
-#line 298631 "main.c"
+#line 298663 "main.c"
 
 void byn_emitter__t3Label(bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, byn_str p_name) {
 #line 478 "emitter/lowerstmt.byn"
     (void)byn_emitter__emit(&(*p_l), byn_emitter_ltree__addLLabel(&(*p_l).tree, ((bynt_emitter_ltree__LLabel){p_span, p_name})));
 }
-#line 298637 "main.c"
+#line 298669 "main.c"
 
 void byn_emitter__t3Loop(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt_lexer__TextSpan p_span, bynt_list_i64 p_body) {
     int64_t l0_loopBody = {0};
@@ -298649,7 +298681,7 @@ void byn_emitter__t3Loop(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, bynt
 #line 482 "emitter/lowerstmt.byn"
     bynh_rel_list_i64(&p_body);
 }
-#line 298653 "main.c"
+#line 298685 "main.c"
 
 void byn_emitter__exitUnless(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_condition, byn_str p_label) {
     bynt_lexer__TextSpan l0_span = {0};
@@ -298666,7 +298698,7 @@ void byn_emitter__exitUnless(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 492 "emitter/lowerstmt.byn"
     (void)byn_emitter__t3GotoIfNot(&(*p_c), &(*p_l), l0_span, l1_lowered, p_label);
 }
-#line 298670 "main.c"
+#line 298702 "main.c"
 
 void byn_emitter__lowerWhile(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_i = {0};
@@ -298707,7 +298739,7 @@ void byn_emitter__lowerWhile(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 506 "emitter/lowerstmt.byn"
     bynh_rel_list_i64(&l5_body);
 }
-#line 298711 "main.c"
+#line 298743 "main.c"
 
 void byn_emitter__lowerDoWhile(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_i = {0};
@@ -298748,7 +298780,7 @@ void byn_emitter__lowerDoWhile(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
 #line 522 "emitter/lowerstmt.byn"
     bynh_rel_list_i64(&l5_body);
 }
-#line 298752 "main.c"
+#line 298784 "main.c"
 
 void byn_emitter__lowerFor(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_fi = {0};
@@ -299297,7 +299329,7 @@ switch_end_1:;
 #line 816 "emitter/lowerstmt.byn"
     bynh_rel_list_i64(&l102_loopBody);
 }
-#line 299301 "main.c"
+#line 299333 "main.c"
 
 int64_t byn_emitter__t3Witness(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_subject, int64_t p_function, int64_t p_field, bynt_list_i64 p_arguments) {
     int64_t t0 = {0};
@@ -299325,7 +299357,7 @@ int64_t byn_emitter__t3Witness(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_
 #line 829 "emitter/lowerstmt.byn"
     bynh_rel_list_i64(&p_arguments);
 }
-#line 299329 "main.c"
+#line 299361 "main.c"
 
 void byn_emitter__lowerUserFor(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s, int64_t p_variable, bynt_semantics__UserIteration p_user) {
     int64_t l0_fi = {0};
@@ -299526,7 +299558,7 @@ void byn_emitter__lowerUserFor(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l
 #line 931 "emitter/lowerstmt.byn"
     bynh_rel_list_i64(&l35_loopBody);
 }
-#line 299530 "main.c"
+#line 299562 "main.c"
 
 int64_t byn_emitter__forItem(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s, int64_t p_item) {
     int64_t l0_fi = {0};
@@ -299571,7 +299603,7 @@ int64_t byn_emitter__forItem(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, 
 #line 961 "emitter/lowerstmt.byn"
     return byn_emitter__lowerExpr(&(*p_c), &(*p_l), l7_conversion);
 }
-#line 299575 "main.c"
+#line 299607 "main.c"
 
 int64_t byn_emitter__oneLiteral(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_type) {
     int64_t l0_e = {0};
@@ -299582,7 +299614,7 @@ int64_t byn_emitter__oneLiteral(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p
 #line 971 "emitter/lowerstmt.byn"
     return l0_e;
 }
-#line 299586 "main.c"
+#line 299618 "main.c"
 
 void byn_emitter__lowerSwitch(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_s) {
     int64_t l0_si = {0};
@@ -299821,7 +299853,7 @@ break_1:;
         (void)byn_emitter__ldRelease(&(*p_c), &(*p_l), l1_span, l4_owner);
     }
 }
-#line 299825 "main.c"
+#line 299857 "main.c"
 
 int64_t byn_emitter__lowerLvalue(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -299983,7 +300015,7 @@ int64_t byn_emitter__lowerLvalue(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p
     return byn_emitter__spill(&(*p_c), &(*p_l), byn_emitter__lowerExpr(&(*p_c), &(*p_l), p_e));
 switch_end_1:;
 }
-#line 299987 "main.c"
+#line 300019 "main.c"
 
 bool byn_emitter__isLvalueShape(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l, int64_t p_e) {
     int64_t l0_i = {0};
@@ -300039,7 +300071,7 @@ bool byn_emitter__isLvalueShape(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_
     return false;
 switch_end_1:;
 }
-#line 300043 "main.c"
+#line 300075 "main.c"
 
 int32_t byn_emitter__usage(void) {
 #line 34 "emitter/main.byn"
@@ -300047,7 +300079,7 @@ int32_t byn_emitter__usage(void) {
 #line 37 "emitter/main.byn"
     return ((int32_t)2);
 }
-#line 300051 "main.c"
+#line 300083 "main.c"
 
 byn_str byn_emitter__t12Emit(bynt_semantics__Ctx* p_c, byn_str p_mode) {
     bynt_emitter__LCtx l0_l = {0};
@@ -300070,7 +300102,7 @@ byn_str byn_emitter__t12Emit(bynt_semantics__Ctx* p_c, byn_str p_mode) {
 #line 42 "emitter/main.byn"
     bynh_rel_emitter__LCtx(&l0_l);
 }
-#line 300074 "main.c"
+#line 300106 "main.c"
 
 byn_str byn_emitter__t10Emit(bynt_semantics__Ctx* p_c, byn_str p_mode, bool p_covering, bool p_mutating) {
     bynt_emitter__LCtx l0_l = {0};
@@ -300154,7 +300186,7 @@ byn_str byn_emitter__t10Emit(bynt_semantics__Ctx* p_c, byn_str p_mode, bool p_co
 #line 50 "emitter/main.byn"
     bynh_rel_emitter__LCtx(&l0_l);
 }
-#line 300158 "main.c"
+#line 300190 "main.c"
 
 bool byn_emitter__t12HasErrors(bynt_semantics__Ctx p_c) {
     bynt_semantics__Diag l0_d = {0};
@@ -300186,7 +300218,7 @@ break_1:;
 #line 75 "emitter/main.byn"
     return false;
 }
-#line 300190 "main.c"
+#line 300222 "main.c"
 
 bynt_semantics__Ctx byn_emitter__t12Compile(byn_str p_dir, bynt_list_u8 p_bytes, byn_str p_file, bool p_tests) {
     bynt_list_lexer__SourceText l0_sources = {0};
@@ -300228,7 +300260,7 @@ bynt_semantics__Ctx byn_emitter__t12Compile(byn_str p_dir, bynt_list_u8 p_bytes,
 #line 79 "emitter/main.byn"
     bynh_rel_list_u8(&p_bytes);
 }
-#line 300232 "main.c"
+#line 300264 "main.c"
 
 int32_t byn_emitter__t12Finish(bynt_semantics__Ctx* p_c, bynt_semantics__T26Options p_o, bynt_semantics__T26Symbols p_symbols, byn_str p_mode, bool p_tests, bool p_covering, bool p_mutating) {
     bynt_list_semantics__T26Reported l0_reported = {0};
@@ -300270,7 +300302,7 @@ int32_t byn_emitter__t12Finish(bynt_semantics__Ctx* p_c, bynt_semantics__T26Opti
 #line 97 "emitter/main.byn"
     bynh_rel_list_semantics__T26Reported(&l0_reported);
 }
-#line 300274 "main.c"
+#line 300306 "main.c"
 
 int32_t byn_emitter__t12Package(byn_str p_dir, byn_str p_file, bool p_tests, byn_str p_mode, bynt_semantics__T26Symbols p_symbols, bool p_covering, bool p_mutating) {
     bynt_list_u8 l0_bytes = {0};
@@ -300327,7 +300359,7 @@ int32_t byn_emitter__t12Package(byn_str p_dir, byn_str p_file, bool p_tests, byn
 #line 117 "emitter/main.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 300331 "main.c"
+#line 300363 "main.c"
 
 int32_t byn_emitter__t12Many(byn_str p_dir, byn_str p_mode, bynt_semantics__T26Symbols p_symbols) {
     bynt_list_str l0_names = {0};
@@ -300416,7 +300448,7 @@ break_1:;
 #line 128 "emitter/main.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 300420 "main.c"
+#line 300452 "main.c"
 
 int32_t byn_emitter__t12Timed(byn_str p_path, byn_str p_mode, bool p_ascii) {
     bynt_semantics__T26Symbols l0_symbols = {0};
@@ -300537,7 +300569,7 @@ int32_t byn_emitter__t12Timed(byn_str p_path, byn_str p_mode, bool p_ascii) {
 #line 146 "emitter/main.byn"
     bynh_rel_list_str(&l1_args);
 }
-#line 300541 "main.c"
+#line 300573 "main.c"
 
 int32_t byn_emitter__main(bynt_span_str p_args) {
     bool l0_ascii = {0};
@@ -300901,7 +300933,7 @@ break_1:;
 #line 175 "emitter/main.byn"
     bynh_rel_list_str(&l8_rest);
 }
-#line 300905 "main.c"
+#line 300937 "main.c"
 
 bynt_emitter__PowerAssertLine byn_emitter__powerAssertLine(byn_str p_text, int64_t p_start, bool p_first) {
     int64_t l0_end = {0};
@@ -300976,7 +301008,7 @@ bynt_emitter__PowerAssertLine byn_emitter__powerAssertLine(byn_str p_text, int64
 #line 50 "emitter/powerassert.byn"
     return ((bynt_emitter__PowerAssertLine){l5_from, l6_until, l1_next});
 }
-#line 300980 "main.c"
+#line 301012 "main.c"
 
 byn_str byn_emitter__powerAssertFlatten(byn_str p_text) {
     byn_writer l0_sb = {0};
@@ -301030,7 +301062,7 @@ break_1:;
 #line 70 "emitter/powerassert.byn"
     return byn_strbuf_str(t4);
 }
-#line 301034 "main.c"
+#line 301066 "main.c"
 
 int64_t byn_emitter__powerAssertColumn(byn_str p_before) {
     int64_t l0_count = {0};
@@ -301080,7 +301112,7 @@ break_1:;
 #line 90 "emitter/powerassert.byn"
     return l0_count;
 }
-#line 301084 "main.c"
+#line 301116 "main.c"
 
 void byn_emitter__powerAssertAdd(bynt_list_i64 p_columns, bynt_list_bool p_always, bynt_list_emitter__PowerAssertPiece* p_pieces, byn_str p_text, int64_t p_value, bynt_list_i64 p_whens, bynt_list_i64 p_unlesses, int64_t p_anyFrom) {
     int64_t l0_from = {0};
@@ -301194,13 +301226,13 @@ break_5:;
 #line 115 "emitter/powerassert.byn"
     bynh_rel_list_i64(&l4_kept);
 }
-#line 301198 "main.c"
+#line 301230 "main.c"
 
 byn_str byn_emitter__powerAssertGap(bynt_list_i64 p_columns, int64_t p_k) {
 #line 132 "emitter/powerassert.byn"
     return byn_str_repeated(BYN_STR(" ", 1), byn_sub_i64((*bynh_at_list_i64(p_columns, (int64_t)p_k, false, byn_file_105, 132)), ((p_k == INT64_C(0)) ? INT64_C(0) : byn_add_i64((*bynh_at_list_i64(p_columns, (int64_t)byn_sub_i64(p_k, INT64_C(1), byn_file_105, 132), false, byn_file_105, 132)), INT64_C(1), byn_file_105, 132)), byn_file_105, 132), byn_context, byn_file_105, 132);
 }
-#line 301204 "main.c"
+#line 301236 "main.c"
 
 bynt_list_emitter__PowerAssertPiece byn_emitter__powerAssertDiagram(bynt_list_i64 p_columns, bynt_list_bool p_always) {
     bynt_list_emitter__PowerAssertPiece l0_pieces = {0};
@@ -301395,7 +301427,7 @@ break_3:;
 #line 139 "emitter/powerassert.byn"
     bynh_rel_list_emitter__PowerAssertPiece(&l0_pieces);
 }
-#line 301399 "main.c"
+#line 301431 "main.c"
 
 byn_str byn_emitter__powerAssertRender(bynt_list_emitter__PowerAssertPiece p_pieces, bynt_list_i64 p_columns, bynt_list_bool p_shown) {
     byn_writer l0_sb = {0};
@@ -301555,7 +301587,7 @@ break_1:;
 #line 241 "emitter/powerassert.byn"
     return byn_strbuf_str(t21);
 }
-#line 301559 "main.c"
+#line 301591 "main.c"
 
 byn_str byn_emitter__powerAssertAlways(bynt_list_i64 p_columns) {
     bynt_list_bool l0_always = {0};
@@ -301594,7 +301626,7 @@ break_1:;
 #line 246 "emitter/powerassert.byn"
     bynh_rel_list_bool(&l0_always);
 }
-#line 301598 "main.c"
+#line 301630 "main.c"
 
 bynt_list_str byn_emitter__mutatorOperators(void) {
     bynt_list_str l0_ops = {0};
@@ -301637,7 +301669,7 @@ bynt_list_str byn_emitter__mutatorOperators(void) {
 #line 24 "emitter/schemata.byn"
     bynh_rel_list_str(&l0_ops);
 }
-#line 301641 "main.c"
+#line 301673 "main.c"
 
 bynt_emitter__Mutations byn_emitter__find(bynt_semantics__Ctx* p_c, bynt_list_str p_skipFiles) {
     bynt_emitter__MutatorWalker l0_w = {0};
@@ -301779,7 +301811,7 @@ break_3:;
 #line 90 "emitter/schemata.byn"
     bynh_rel_emitter__MutatorWalker(&l0_w);
 }
-#line 301783 "main.c"
+#line 301815 "main.c"
 
 void byn_emitter__mutatorFunction(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_fn, int64_t p_file) {
     bynt_lexer__SourceText t0 = {0};
@@ -301873,7 +301905,7 @@ break_3:;
 #line 157 "emitter/schemata.byn"
     (void)byn_emitter__mutatorVisit(&(*p_c), &(*p_w), l3_body, INT64_C(-1));
 }
-#line 301877 "main.c"
+#line 301909 "main.c"
 
 int64_t byn_emitter__t10IndexLiteral(bynt_semantics__Ctx p_c, int64_t p_index) {
     int64_t l0_operand = {0};
@@ -301895,7 +301927,7 @@ int64_t byn_emitter__t10IndexLiteral(bynt_semantics__Ctx p_c, int64_t p_index) {
 #line 167 "emitter/schemata.byn"
     return INT64_C(-1);
 }
-#line 301899 "main.c"
+#line 301931 "main.c"
 
 void byn_emitter__mutatorVisit(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_node, int64_t p_parent) {
     byn_semantics_BoundKind l0_kind = {0};
@@ -302251,7 +302283,7 @@ break_10:;
 #line 282 "emitter/schemata.byn"
     bynh_rel_list_i64(&t34);
 }
-#line 302255 "main.c"
+#line 302287 "main.c"
 
 bool byn_emitter__t10AssignsUninitialized(bynt_semantics__Ctx p_c, bynt_emitter__MutatorWalker p_w, int64_t p_call) {
     int64_t l0_ci = {0};
@@ -302302,7 +302334,7 @@ break_1:;
 #line 301 "emitter/schemata.byn"
     return false;
 }
-#line 302306 "main.c"
+#line 302338 "main.c"
 
 void byn_emitter__mutatorOnBinary(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_b, bynt_semantics__ExprSyntax p_be) {
     int64_t l0_i = {0};
@@ -302389,7 +302421,7 @@ void byn_emitter__mutatorOnBinary(bynt_semantics__Ctx* p_c, bynt_emitter__Mutato
         }
     }
 }
-#line 302393 "main.c"
+#line 302425 "main.c"
 
 bynt_opt_semantics__Big byn_emitter__t10IntegerConstant(bynt_semantics__Ctx p_c, int64_t p_e) {
     bynt_opt_semantics__Constant t0 = {0};
@@ -302407,7 +302439,7 @@ bynt_opt_semantics__Big byn_emitter__t10IntegerConstant(bynt_semantics__Ctx p_c,
 #line 354 "emitter/schemata.byn"
     return ((bynt_opt_semantics__Big){0});
 }
-#line 302411 "main.c"
+#line 302443 "main.c"
 
 bool byn_emitter__t10HasIs(bynt_semantics__Ctx p_c, int64_t p_n) {
     int64_t l0_d = {0};
@@ -302446,7 +302478,7 @@ break_1:;
 #line 362 "emitter/schemata.byn"
     return false;
 }
-#line 302450 "main.c"
+#line 302482 "main.c"
 
 void byn_emitter__mutatorChangeOp(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, byn_str p_op, int64_t p_b, bynt_semantics__ExprSyntax p_be, byn_parser_BinaryOp p_to) {
     int64_t l0_i = {0};
@@ -302500,7 +302532,7 @@ void byn_emitter__mutatorChangeOp(bynt_semantics__Ctx* p_c, bynt_emitter__Mutato
 #line 385 "emitter/schemata.byn"
     (void)byn_emitter__mutatorAdd(&(*p_w), p_op, p_be.span, l6_mutated, p_b, l12_replacement);
 }
-#line 302504 "main.c"
+#line 302536 "main.c"
 
 void byn_emitter__mutatorOnLiteral(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_l, int64_t p_parent) {
     int64_t l0_i = {0};
@@ -302673,7 +302705,7 @@ break_1:;
 #line 445 "emitter/schemata.byn"
     bynh_rel_list_semantics__Big(&l20_candidates);
 }
-#line 302677 "main.c"
+#line 302709 "main.c"
 
 bool byn_emitter__mutatorFoldsInParent(bynt_semantics__Ctx p_c, int64_t p_l, bynt_semantics__Big p_value, int64_t p_parent, int64_t p_type) {
     bynt_semantics__BBinary l0_b = {0};
@@ -302710,7 +302742,7 @@ bool byn_emitter__mutatorFoldsInParent(bynt_semantics__Ctx p_c, int64_t p_l, byn
 #line 480 "emitter/schemata.byn"
     return ((l0_b.left == p_l) ? byn_emitter__mutatorFolds(l0_b.op, p_value, l2_o, p_type) : byn_emitter__mutatorFolds(l0_b.op, l2_o, p_value, p_type));
 }
-#line 302714 "main.c"
+#line 302746 "main.c"
 
 bool byn_emitter__mutatorInBounds(bynt_emitter__MutatorWalker p_w, int64_t p_l, bynt_semantics__Big p_value) {
     bynt_emitter__ArrayIndex l0_a = {0};
@@ -302740,7 +302772,7 @@ bool byn_emitter__mutatorInBounds(bynt_emitter__MutatorWalker p_w, int64_t p_l, 
 #line 495 "emitter/schemata.byn"
     return (((byn_semantics__bigCmp(l4_effective, l5_zero) >= ((int32_t)0)) && (byn_semantics__bigCmp(l4_effective, l3_length) < ((int32_t)0))) && (!(l0_a.fromEnd && (byn_semantics__bigCmp(p_value, l5_zero) == ((int32_t)0)))));
 }
-#line 302744 "main.c"
+#line 302776 "main.c"
 
 void byn_emitter__mutatorOnAssign(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_a) {
     int64_t l0_i = {0};
@@ -302883,7 +302915,7 @@ void byn_emitter__mutatorOnAssign(bynt_semantics__Ctx* p_c, bynt_emitter__Mutato
 #line 528 "emitter/schemata.byn"
     (void)byn_emitter__mutatorAdd(&(*p_w), BYN_STR("arithmetic", 10), l5_s.span, l19_mutated, p_a, l25_replacement);
 }
-#line 302887 "main.c"
+#line 302919 "main.c"
 
 void byn_emitter__mutatorRemove(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_s) {
     int64_t l0_replacement = {0};
@@ -302892,7 +302924,7 @@ void byn_emitter__mutatorRemove(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorW
 #line 534 "emitter/schemata.byn"
     (void)byn_emitter__mutatorAdd(&(*p_w), BYN_STR("statement", 9), byn_emitter__t10SyntaxSpan((*p_c), p_s), BYN_STR("", 0), p_s, l0_replacement);
 }
-#line 302896 "main.c"
+#line 302928 "main.c"
 
 void byn_emitter__mutatorOnReturn(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_value, bynt_lexer__TextSpan p_syntax) {
     int64_t l0_type = {0};
@@ -302928,7 +302960,7 @@ void byn_emitter__mutatorOnReturn(bynt_semantics__Ctx* p_c, bynt_emitter__Mutato
 #line 551 "emitter/schemata.byn"
     (void)byn_emitter__mutatorAdd(&(*p_w), BYN_STR("emptyReturn", 11), p_syntax, l1_empty, p_value, l5_replacement);
 }
-#line 302932 "main.c"
+#line 302964 "main.c"
 
 bynt_opt_str byn_emitter__mutatorEmptyText(int64_t p_t) {
 #line 556 "emitter/schemata.byn"
@@ -302959,7 +302991,7 @@ bynt_opt_str byn_emitter__mutatorEmptyText(int64_t p_t) {
 #line 561 "emitter/schemata.byn"
     return ((bynt_opt_str){0});
 }
-#line 302963 "main.c"
+#line 302995 "main.c"
 
 void byn_emitter__mutatorOnFail(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_f) {
     int64_t l0_error = {0};
@@ -303085,7 +303117,7 @@ void byn_emitter__mutatorOnFail(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorW
     }
 break_1:;
 }
-#line 303089 "main.c"
+#line 303121 "main.c"
 
 bool byn_emitter__t10SameFields(bynt_semantics__Ctx p_c, int64_t p_a, int64_t p_b) {
     int64_t t0 = {0};
@@ -303125,7 +303157,7 @@ break_1:;
 #line 606 "emitter/schemata.byn"
     return true;
 }
-#line 303129 "main.c"
+#line 303161 "main.c"
 
 bool byn_emitter__t10Has(bynt_list_i64 p_xs, int64_t p_x) {
     int64_t l0_y = {0};
@@ -303157,7 +303189,7 @@ break_1:;
 #line 614 "emitter/schemata.byn"
     return false;
 }
-#line 303161 "main.c"
+#line 303193 "main.c"
 
 void byn_emitter__mutatorOnCondition(bynt_semantics__Ctx* p_c, bynt_emitter__MutatorWalker* p_w, int64_t p_cond, bool p_loop) {
     bool l0_constantTrue = {0};
@@ -303209,7 +303241,7 @@ void byn_emitter__mutatorOnCondition(bynt_semantics__Ctx* p_c, bynt_emitter__Mut
 #line 639 "emitter/schemata.byn"
     (void)byn_emitter__mutatorAdd(&(*p_w), BYN_STR("condition", 9), l5_span, byn_strbuf_str(t8), p_cond, l6_replacement);
 }
-#line 303213 "main.c"
+#line 303245 "main.c"
 
 void byn_emitter__mutatorAdd(bynt_emitter__MutatorWalker* p_w, byn_str p_op, bynt_lexer__TextSpan p_span, byn_str p_mutated, int64_t p_original, int64_t p_replacement) {
     bynt_tup2_i64_i64 l0_pos = {0};
@@ -303218,7 +303250,7 @@ void byn_emitter__mutatorAdd(bynt_emitter__MutatorWalker* p_w, byn_str p_op, byn
 #line 659 "emitter/schemata.byn"
     (void)bynh_add_list_emitter__MutationSite(&(*p_w).sites, ((bynt_emitter__MutationSite){(*p_w).source.path, l0_pos.item1, l0_pos.item2, p_op, byn_lexer__SourceText__getText(&(*p_w).source, p_span), p_mutated, (*p_w).fn, p_original, p_replacement}));
 }
-#line 303222 "main.c"
+#line 303254 "main.c"
 
 int64_t byn_emitter__mutatorConstant(bynt_semantics__Ctx* p_c, bynt_lexer__TextSpan p_span, int64_t p_type, bynt_semantics__Constant p_value) {
     int64_t l0_n = {0};
@@ -303229,7 +303261,7 @@ int64_t byn_emitter__mutatorConstant(bynt_semantics__Ctx* p_c, bynt_lexer__TextS
 #line 671 "emitter/schemata.byn"
     return l0_n;
 }
-#line 303233 "main.c"
+#line 303265 "main.c"
 
 byn_str byn_emitter__mutatorOpText(byn_parser_BinaryOp p_op) {
 #line 677 "emitter/schemata.byn"
@@ -303334,7 +303366,7 @@ byn_str byn_emitter__mutatorOpText(byn_parser_BinaryOp p_op) {
     }
 switch_end_1:;
 }
-#line 303338 "main.c"
+#line 303370 "main.c"
 
 bool byn_emitter__mutatorFits(bynt_semantics__Big p_n, int64_t p_t) {
     int64_t l0_bits = {0};
@@ -303351,7 +303383,7 @@ bool byn_emitter__mutatorFits(bynt_semantics__Big p_n, int64_t p_t) {
 #line 702 "emitter/schemata.byn"
     return ((byn_semantics__bigCmp(p_n, byn_emitter__t10Big(INT64_C(0))) >= ((int32_t)0)) && (byn_semantics__bigCmp(p_n, byn_emitter__t10BigPow2(l0_bits)) < ((int32_t)0)));
 }
-#line 303355 "main.c"
+#line 303387 "main.c"
 
 bool byn_emitter__mutatorFolds(byn_parser_BinaryOp p_op, bynt_semantics__Big p_l, bynt_semantics__Big p_r, int64_t p_t) {
     bynt_semantics__Big l0_zero = {0};
@@ -303419,7 +303451,7 @@ switch_end_1:;
 #line 718 "emitter/schemata.byn"
     return byn_emitter__mutatorFits(l1_result, p_t);
 }
-#line 303423 "main.c"
+#line 303455 "main.c"
 
 bynt_semantics__Big byn_emitter__t10Big(int64_t p_v) {
     uint64_t l0_hi = {0};
@@ -303428,19 +303460,19 @@ bynt_semantics__Big byn_emitter__t10Big(int64_t p_v) {
 #line 726 "emitter/schemata.byn"
     return ((bynt_semantics__Big){((p_v >= INT64_C(0)) ? byn_cast_u64_i((int64_t)p_v, byn_file_106, 726) : ((uint64_t)~byn_cast_u64_i((int64_t)byn_neg_i64(byn_add_i64(p_v, INT64_C(1), byn_file_106, 726), byn_file_106, 726), byn_file_106, 726))), l0_hi});
 }
-#line 303432 "main.c"
+#line 303464 "main.c"
 
 bynt_semantics__Big byn_emitter__t10BigPow2(int64_t p_k) {
 #line 730 "emitter/schemata.byn"
     return ((p_k < INT64_C(64)) ? ((bynt_semantics__Big){byn_shl_u64(UINT64_C(1), (int64_t)(byn_cast_u64_i((int64_t)p_k, byn_file_106, 730))), UINT64_C(0)}) : ((bynt_semantics__Big){UINT64_C(0), UINT64_C(1)}));
 }
-#line 303438 "main.c"
+#line 303470 "main.c"
 
 bool byn_emitter__t10BigIsNeg(bynt_semantics__Big p_a) {
 #line 732 "emitter/schemata.byn"
     return (!(((uint64_t)(p_a.hi & UINT64_C(9223372036854775808))) == UINT64_C(0)));
 }
-#line 303444 "main.c"
+#line 303476 "main.c"
 
 bynt_semantics__Big byn_emitter__t10BigAdd(bynt_semantics__Big p_a, bynt_semantics__Big p_b) {
     uint64_t l0_lo = {0};
@@ -303452,19 +303484,19 @@ bynt_semantics__Big byn_emitter__t10BigAdd(bynt_semantics__Big p_a, bynt_semanti
 #line 737 "emitter/schemata.byn"
     return ((bynt_semantics__Big){l0_lo, byn_addw_u64(byn_addw_u64(p_a.hi, p_b.hi), l1_carry)});
 }
-#line 303456 "main.c"
+#line 303488 "main.c"
 
 bynt_semantics__Big byn_emitter__t10BigNeg(bynt_semantics__Big p_a) {
 #line 740 "emitter/schemata.byn"
     return byn_emitter__t10BigAdd(((bynt_semantics__Big){((uint64_t)~p_a.lo), ((uint64_t)~p_a.hi)}), byn_emitter__t10Big(INT64_C(1)));
 }
-#line 303462 "main.c"
+#line 303494 "main.c"
 
 bynt_semantics__Big byn_emitter__t10BigSub(bynt_semantics__Big p_a, bynt_semantics__Big p_b) {
 #line 742 "emitter/schemata.byn"
     return byn_emitter__t10BigAdd(p_a, byn_emitter__t10BigNeg(p_b));
 }
-#line 303468 "main.c"
+#line 303500 "main.c"
 
 bynt_semantics__Big byn_emitter__t10BigMulU64(uint64_t p_x, uint64_t p_y) {
     uint64_t l0_x0 = {0};
@@ -303497,7 +303529,7 @@ bynt_semantics__Big byn_emitter__t10BigMulU64(uint64_t p_x, uint64_t p_y) {
 #line 755 "emitter/schemata.byn"
     return ((bynt_semantics__Big){((uint64_t)(((uint64_t)(l4_p00 & UINT64_C(4294967295))) | byn_shl_u64(((uint64_t)(l8_mid & UINT64_C(4294967295))), (int64_t)(((int32_t)32))))), byn_addw_u64(byn_addw_u64(byn_addw_u64(l7_p11, byn_shr_u64(l5_p01, (int64_t)(((int32_t)32)))), byn_shr_u64(l6_p10, (int64_t)(((int32_t)32)))), byn_shr_u64(l8_mid, (int64_t)(((int32_t)32))))});
 }
-#line 303501 "main.c"
+#line 303533 "main.c"
 
 bynt_semantics__Big byn_emitter__t10BigMul(bynt_semantics__Big p_a, bynt_semantics__Big p_b) {
     bynt_semantics__Big l0_low = {0};
@@ -303506,7 +303538,7 @@ bynt_semantics__Big byn_emitter__t10BigMul(bynt_semantics__Big p_a, bynt_semanti
 #line 764 "emitter/schemata.byn"
     return ((bynt_semantics__Big){l0_low.lo, byn_addw_u64(byn_addw_u64(l0_low.hi, byn_mulw_u64(p_a.lo, p_b.hi)), byn_mulw_u64(p_a.hi, p_b.lo))});
 }
-#line 303510 "main.c"
+#line 303542 "main.c"
 
 bynt_semantics__Big byn_emitter__t10BigDiv(bynt_semantics__Big p_a, bynt_semantics__Big p_b, bool p_remainder) {
     bool l0_na = {0};
@@ -303580,7 +303612,7 @@ break_1:;
 #line 791 "emitter/schemata.byn"
     return ((!(l0_na == l1_nb)) ? byn_emitter__t10BigNeg(l4_q) : l4_q);
 }
-#line 303584 "main.c"
+#line 303616 "main.c"
 
 int64_t byn_emitter__t10IndexOf(byn_str p_text, byn_str p_needle) {
     bynt_span_u8 l0_t = {0};
@@ -303646,7 +303678,7 @@ break_1:;
 #line 812 "emitter/schemata.byn"
     return INT64_C(-1);
 }
-#line 303650 "main.c"
+#line 303682 "main.c"
 
 int64_t byn_emitter__t10LastIndexOf(byn_str p_text, byn_str p_needle, int64_t p_start) {
     bynt_span_u8 l0_t = {0};
@@ -303715,7 +303747,7 @@ break_1:;
 #line 834 "emitter/schemata.byn"
     return INT64_C(-1);
 }
-#line 303719 "main.c"
+#line 303751 "main.c"
 
 byn_str byn_emitter__sitesPath(byn_str p_binary) {
     byn_writer t0 = {0};
@@ -303732,7 +303764,7 @@ byn_str byn_emitter__sitesPath(byn_str p_binary) {
 #line 840 "emitter/schemata.byn"
     return byn_strbuf_str(t0);
 }
-#line 303736 "main.c"
+#line 303768 "main.c"
 
 byn_str byn_emitter__sitesJson(bynt_emitter__Schema p_s) {
     byn_writer l0_sb = {0};
@@ -303840,7 +303872,7 @@ break_1:;
 #line 868 "emitter/schemata.byn"
     return byn_strbuf_str(t8);
 }
-#line 303844 "main.c"
+#line 303876 "main.c"
 
 byn_str byn_emitter__t10Json(byn_str p_s) {
     byn_writer l0_sb = {0};
@@ -303961,7 +303993,7 @@ break_1:;
 #line 904 "emitter/schemata.byn"
     return byn_strbuf_str(t9);
 }
-#line 303965 "main.c"
+#line 303997 "main.c"
 
 bynt_emitter__Schema byn_emitter__buildSchema(bynt_semantics__Ctx* p_c, bynt_list_str p_skipFiles) {
     bynt_emitter__Mutations l0_found = {0};
@@ -304295,7 +304327,7 @@ break_5:;
 #line 909 "emitter/schemata.byn"
     bynh_rel_emitter__Mutations(&l0_found);
 }
-#line 304299 "main.c"
+#line 304331 "main.c"
 
 bynt_opt_str byn_emitter__schemataMarkOf(bynt_semantics__Ctx p_c, bynt_emitter__MutationSite p_site) {
     int64_t l0_file = {0};
@@ -304368,7 +304400,7 @@ break_1:;
 #line 986 "emitter/schemata.byn"
     byn_arena_free(l1_arena);
 }
-#line 304372 "main.c"
+#line 304404 "main.c"
 
 bool byn_emitter__schemataRebinds(bynt_semantics__Ctx p_c, bynt_emitter__MutationSite p_site) {
     int64_t l0_file = {0};
@@ -304591,7 +304623,7 @@ break_9:;
 #line 1005 "emitter/schemata.byn"
     byn_arena_free(l1_arena);
 }
-#line 304595 "main.c"
+#line 304627 "main.c"
 
 int64_t byn_emitter__schemataOffset(bynt_lexer__SourceText* p_source, int64_t p_line, int64_t p_column) {
     int64_t l0_offset = {0};
@@ -304635,7 +304667,7 @@ break_1:;
 #line 1053 "emitter/schemata.byn"
     return l0_offset;
 }
-#line 304639 "main.c"
+#line 304671 "main.c"
 
 int64_t byn_emitter__schemataTransfer(bynt_semantics__Ctx* p_c, bynt_emitter__MutationSite p_site, int64_t p_node) {
     byn_semantics_BoundKind l0_kind = {0};
@@ -304734,7 +304766,7 @@ int64_t byn_emitter__schemataTransfer(bynt_semantics__Ctx* p_c, bynt_emitter__Mu
 #line 1137 "emitter/schemata.byn"
     return INT64_C(-1);
 }
-#line 304738 "main.c"
+#line 304770 "main.c"
 
 void byn_std_regex__addCases(uint32_t p_r, bynt_list_u32* p_found) {
     uint32_t l0_lower = {0};
@@ -304805,7 +304837,7 @@ void byn_std_regex__addCases(uint32_t p_r, bynt_list_u32* p_found) {
     }
 break_1:;
 }
-#line 304809 "main.c"
+#line 304841 "main.c"
 
 byn_str byn_std_regex__runeText(uint32_t p_r) {
     byn_writer l0_sb = {0};
@@ -304816,7 +304848,7 @@ byn_str byn_std_regex__runeText(uint32_t p_r) {
 #line 822 "<std>/regex/regex.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 304820 "main.c"
+#line 304852 "main.c"
 
 uint32_t byn_std_regex__single(byn_str p_text, uint32_t p_fallback) {
     uint32_t l0_c = {0};
@@ -304846,7 +304878,7 @@ break_1:;
 #line 830 "<std>/regex/regex.byn"
     return p_fallback;
 }
-#line 304850 "main.c"
+#line 304882 "main.c"
 
 bynt_tup2_u32_i64 byn_std_regex__runeAt(byn_str p_text, int64_t p_at) {
     uint32_t l0_b0 = {0};
@@ -304879,7 +304911,7 @@ bynt_tup2_u32_i64 byn_std_regex__runeAt(byn_str p_text, int64_t p_at) {
 #line 842 "<std>/regex/regex.byn"
     return ((bynt_tup2_u32_i64){((uint32_t)(((uint32_t)(((uint32_t)(byn_shl_u32(((uint32_t)(l0_b0 & ((uint32_t)7))), (int64_t)(((int32_t)18))) | byn_shl_u32(l1_b1, (int64_t)(((int32_t)12))))) | byn_shl_u32(l2_b2, (int64_t)(((int32_t)6))))) | l3_b3)), INT64_C(4)});
 }
-#line 304883 "main.c"
+#line 304915 "main.c"
 
 bool byn_std_regex__isBoundary(byn_str p_text, int64_t p_at) {
     int64_t l0_prev = {0};
@@ -304906,13 +304938,13 @@ break_1:;
 #line 853 "<std>/regex/regex.byn"
     return (!(l1_before == l2_after));
 }
-#line 304910 "main.c"
+#line 304942 "main.c"
 
 bool byn_std_regex__isDigit(uint32_t p_r) {
 #line 857 "<std>/regex/regex.byn"
     return ((p_r < ((uint32_t)128)) ? ((p_r >= ((uint32_t)48)) && (p_r <= ((uint32_t)57))) : byn_std_regex__inRanges(((bynt_span_u32){(*(bynt_arr142_u32*)&byn_std_regex__digitRanges).v, 142}), p_r));
 }
-#line 304916 "main.c"
+#line 304948 "main.c"
 
 bool byn_std_regex__inRanges(bynt_span_u32 p_ranges, uint32_t p_cp) {
     int64_t l0_lo = {0};
@@ -304948,13 +304980,13 @@ break_1:;
 #line 871 "<std>/regex/regex.byn"
     return ((l0_lo < byn_div_i64(p_ranges.len, INT64_C(2), byn_file_107, 871)) && ((*bynh_at_span_u32(p_ranges, (int64_t)byn_mul_i64(l0_lo, INT64_C(2), byn_file_107, 871), false, byn_file_107, 871)) <= p_cp));
 }
-#line 304952 "main.c"
+#line 304984 "main.c"
 
 bool byn_std_regex__isSpace(uint32_t p_r) {
 #line 875 "<std>/regex/regex.byn"
     return (((((p_r == ((uint32_t)9)) || (p_r == ((uint32_t)10))) || (p_r == ((uint32_t)12))) || (p_r == ((uint32_t)13))) || (p_r == ((uint32_t)32)));
 }
-#line 304958 "main.c"
+#line 304990 "main.c"
 
 bool byn_std_regex__isWord(uint32_t p_r) {
 #line 879 "<std>/regex/regex.byn"
@@ -304965,13 +304997,13 @@ bool byn_std_regex__isWord(uint32_t p_r) {
 #line 880 "<std>/regex/regex.byn"
     return byn_std_regex__inRanges(((bynt_span_u32){(*(bynt_arr1592_u32*)&byn_std_regex__wordRanges).v, 1592}), p_r);
 }
-#line 304969 "main.c"
+#line 305001 "main.c"
 
 bool byn_std_regex__isMeta(uint8_t p_b) {
 #line 885 "<std>/regex/regex.byn"
     return ((((((((((((((p_b == ((uint8_t)92)) || (p_b == ((uint8_t)46))) || (p_b == ((uint8_t)43))) || (p_b == ((uint8_t)42))) || (p_b == ((uint8_t)63))) || (p_b == ((uint8_t)40))) || (p_b == ((uint8_t)41))) || (p_b == ((uint8_t)124))) || (p_b == ((uint8_t)91))) || (p_b == ((uint8_t)93))) || (p_b == ((uint8_t)123))) || (p_b == ((uint8_t)125))) || (p_b == ((uint8_t)94))) || (p_b == ((uint8_t)36)));
 }
-#line 304975 "main.c"
+#line 305007 "main.c"
 
 byn_err byn_std_regex__Regex__parse(byn_str p_pattern, bynt_std_regex__Regex* byn_out) {
     bynt_std_regex__Parser l0_p = {0};
@@ -305059,7 +305091,7 @@ break_1:;
 #line 71 "<std>/regex/regex.byn"
     bynh_rel_std_regex__Parser(&l0_p);
 }
-#line 305063 "main.c"
+#line 305095 "main.c"
 
 bool byn_std_regex__Regex__matches(bynt_std_regex__Regex* self, byn_str p_text) {
     bynt_std_regex__Vm l0_vm = {0};
@@ -305082,7 +305114,7 @@ bool byn_std_regex__Regex__matches(bynt_std_regex__Regex* self, byn_str p_text) 
 #line 86 "<std>/regex/regex.byn"
     bynh_rel_std_regex__Vm(&l0_vm);
 }
-#line 305086 "main.c"
+#line 305118 "main.c"
 
 bynt_opt_std_regex__Match byn_std_regex__Regex__find(bynt_std_regex__Regex* self, byn_str p_text, int64_t p_from) {
     int64_t l0_start = {0};
@@ -305144,7 +305176,7 @@ break_1:;
 #line 101 "<std>/regex/regex.byn"
     bynh_rel_std_regex__Vm(&l1_vm);
 }
-#line 305148 "main.c"
+#line 305180 "main.c"
 
 bynt_list_std_regex__Match byn_std_regex__Regex__findAll(bynt_std_regex__Regex* self, byn_str p_text) {
     bynt_list_std_regex__Match l0_all = {0};
@@ -305245,7 +305277,7 @@ break_1:;
 #line 109 "<std>/regex/regex.byn"
     bynh_rel_list_std_regex__Match(&l0_all);
 }
-#line 305249 "main.c"
+#line 305281 "main.c"
 
 byn_str byn_std_regex__Regex__replaced(bynt_std_regex__Regex* self, byn_str p_text, byn_str p_replacement) {
     bynt_list_std_regex__Match l0_all = {0};
@@ -305309,7 +305341,7 @@ break_1:;
 #line 134 "<std>/regex/regex.byn"
     bynh_rel_list_std_regex__Match(&l0_all);
 }
-#line 305313 "main.c"
+#line 305345 "main.c"
 
 byn_str byn_std_regex__Regex__escaped(byn_str p_text) {
     byn_writer l0_sb = {0};
@@ -305366,7 +305398,7 @@ break_1:;
 #line 161 "<std>/regex/regex.byn"
     return byn_strbuf_str(t6);
 }
-#line 305370 "main.c"
+#line 305402 "main.c"
 
 bynt_opt_list_i64 byn_std_regex__Regex__search(bynt_std_regex__Regex* self, byn_str p_text, int64_t p_from, bool p_whole, bynt_std_regex__Vm* p_vm) {
     int64_t l0_slotCount = {0};
@@ -305673,7 +305705,7 @@ break_1:;
 #line 170 "<std>/regex/regex.byn"
     bynh_rel_std_regex__Threads(&l1_now);
 }
-#line 305677 "main.c"
+#line 305709 "main.c"
 
 bynt_std_regex__Vm byn_std_regex__Regex__makeScratch(bynt_std_regex__Regex* self) {
     int64_t l0_slotCount = {0};
@@ -305743,7 +305775,7 @@ break_3:;
 #line 240 "<std>/regex/regex.byn"
     bynh_rel_std_regex__Vm(&l1_vm);
 }
-#line 305747 "main.c"
+#line 305779 "main.c"
 
 bool byn_std_regex__Regex__isInClass(bynt_std_regex__Regex* self, uint32_t p_value, bynt_std_regex__Inst p_inst) {
     bool l0_hit = {0};
@@ -305797,13 +305829,13 @@ break_1:;
 #line 265 "<std>/regex/regex.byn"
     return (!(l0_hit == (!(((int64_t)(p_inst.flags & INT64_C(1))) == INT64_C(0)))));
 }
-#line 305801 "main.c"
+#line 305833 "main.c"
 
 bynt_tup2_i64_i64 byn_std_regex__Match__get_span(bynt_std_regex__Match* self) {
 #line 275 "<std>/regex/regex.byn"
     return ((bynt_tup2_i64_i64){(*bynh_at_list_i64((*self).slots, (int64_t)INT64_C(0), false, byn_file_107, 275)), (*bynh_at_list_i64((*self).slots, (int64_t)INT64_C(1), false, byn_file_107, 275))});
 }
-#line 305807 "main.c"
+#line 305839 "main.c"
 
 bynt_opt_str byn_std_regex__Match__group(bynt_std_regex__Match* self, int64_t p_index) {
     int64_t l0_start = {0};
@@ -305822,7 +305854,7 @@ bynt_opt_str byn_std_regex__Match__group(bynt_std_regex__Match* self, int64_t p_
 #line 283 "<std>/regex/regex.byn"
     return ((bynt_opt_str){true, bynh_slice_str((*self).text, (int64_t)l0_start, 0, (int64_t)(*bynh_at_list_i64((*self).slots, (int64_t)byn_add_i64(byn_mul_i64(INT64_C(2), p_index, byn_file_107, 283), INT64_C(1), byn_file_107, 283), false, byn_file_107, 283)), 0, false, byn_file_107, 283)});
 }
-#line 305826 "main.c"
+#line 305858 "main.c"
 
 bynt_opt_tup2_i64_i64 byn_std_regex__Match__groupSpan(bynt_std_regex__Match* self, int64_t p_index) {
     int64_t l0_start = {0};
@@ -305841,7 +305873,7 @@ bynt_opt_tup2_i64_i64 byn_std_regex__Match__groupSpan(bynt_std_regex__Match* sel
 #line 292 "<std>/regex/regex.byn"
     return ((bynt_opt_tup2_i64_i64){true, ((bynt_tup2_i64_i64){l0_start, (*bynh_at_list_i64((*self).slots, (int64_t)byn_add_i64(byn_mul_i64(INT64_C(2), p_index, byn_file_107, 292), INT64_C(1), byn_file_107, 292), false, byn_file_107, 292))})});
 }
-#line 305845 "main.c"
+#line 305877 "main.c"
 
 byn_err byn_std_regex__Parser__parseBranches(bynt_std_regex__Parser* self, bynt_list_std_regex__Inst* byn_out) {
     byn_err t0 = {0};
@@ -306030,7 +306062,7 @@ break_5:;
 #line 314 "<std>/regex/regex.byn"
     bynh_rel_list_list_std_regex__Inst(&l1_branches);
 }
-#line 306034 "main.c"
+#line 306066 "main.c"
 
 byn_err byn_std_regex__Parser__parseConcat(bynt_std_regex__Parser* self, bynt_list_std_regex__Inst* byn_out) {
     bynt_list_std_regex__Inst l0_frag = {0};
@@ -306116,7 +306148,7 @@ break_1:;
 #line 347 "<std>/regex/regex.byn"
     bynh_rel_list_std_regex__Inst(&l0_frag);
 }
-#line 306120 "main.c"
+#line 306152 "main.c"
 
 byn_err byn_std_regex__Parser__parseRepeat(bynt_std_regex__Parser* self, bynt_list_std_regex__Inst* byn_out) {
     bynt_list_std_regex__Inst l0_atom = {0};
@@ -306265,7 +306297,7 @@ byn_err byn_std_regex__Parser__parseRepeat(bynt_std_regex__Parser* self, bynt_li
 #line 360 "<std>/regex/regex.byn"
     bynh_rel_list_std_regex__Inst(&l0_atom);
 }
-#line 306269 "main.c"
+#line 306301 "main.c"
 
 byn_err byn_std_regex__Parser__repeated(bynt_std_regex__Parser* self, bynt_span_std_regex__Inst p_e, int64_t p_min, int64_t p_max, bool p_greedy, int64_t p_at, bynt_list_std_regex__Inst* byn_out) {
     int64_t l0_n = {0};
@@ -306477,7 +306509,7 @@ break_1:;
 #line 408 "<std>/regex/regex.byn"
     bynh_rel_list_std_regex__Inst(&l7_frag);
 }
-#line 306481 "main.c"
+#line 306513 "main.c"
 
 byn_err byn_std_regex__Parser__parseItem(bynt_std_regex__Parser* self, bynt_list_std_regex__Inst* byn_out) {
     int64_t l0_start = {0};
@@ -306882,7 +306914,7 @@ byn_err byn_std_regex__Parser__parseItem(bynt_std_regex__Parser* self, bynt_list
 #line 441 "<std>/regex/regex.byn"
     bynh_rel_list_std_regex__Inst(&l1_frag);
 }
-#line 306886 "main.c"
+#line 306918 "main.c"
 
 byn_err byn_std_regex__Parser__classSet(bynt_std_regex__Parser* self, int64_t p_start, bynt_std_regex__Inst* byn_out) {
     int64_t l0_flags = {0};
@@ -307013,7 +307045,7 @@ byn_err byn_std_regex__Parser__classSet(bynt_std_regex__Parser* self, int64_t p_
     }
 break_1:;
 }
-#line 307017 "main.c"
+#line 307049 "main.c"
 
 bynt_std_regex__Inst byn_std_regex__Parser__literal(bynt_std_regex__Parser* self, uint32_t p_r) {
     bynt_list_u32 l0_cases = {0};
@@ -307076,7 +307108,7 @@ break_1:;
 #line 575 "<std>/regex/regex.byn"
     bynh_rel_list_u32(&l0_cases);
 }
-#line 307080 "main.c"
+#line 307112 "main.c"
 
 void byn_std_regex__Parser__foldRanges(bynt_std_regex__Parser* self, int64_t p_from) {
     bynt_list_u32 l0_extra = {0};
@@ -307186,7 +307218,7 @@ break_7:;
 #line 590 "<std>/regex/regex.byn"
     bynh_rel_list_u32(&l0_extra);
 }
-#line 307190 "main.c"
+#line 307222 "main.c"
 
 byn_err byn_std_regex__Parser__classRune(bynt_std_regex__Parser* self, int64_t* byn_out) {
     int64_t l0_start = {0};
@@ -307229,7 +307261,7 @@ byn_err byn_std_regex__Parser__classRune(bynt_std_regex__Parser* self, int64_t* 
     *byn_out = ((int64_t)l5_r.item1);
     return (byn_err){0};
 }
-#line 307233 "main.c"
+#line 307265 "main.c"
 
 byn_err byn_std_regex__Parser__escape(bynt_std_regex__Parser* self, int64_t p_start, int64_t* byn_out) {
     byn_err t0 = {0};
@@ -307343,7 +307375,7 @@ byn_err byn_std_regex__Parser__escape(bynt_std_regex__Parser* self, int64_t p_st
 #line 657 "<std>/regex/regex.byn"
     return t3;
 }
-#line 307347 "main.c"
+#line 307379 "main.c"
 
 int64_t byn_std_regex__Parser__addClass(bynt_std_regex__Parser* self, int64_t p_code) {
 #line 663 "<std>/regex/regex.byn"
@@ -307383,7 +307415,7 @@ int64_t byn_std_regex__Parser__addClass(bynt_std_regex__Parser* self, int64_t p_
 #line 673 "<std>/regex/regex.byn"
     return INT64_C(0);
 }
-#line 307387 "main.c"
+#line 307419 "main.c"
 
 void byn_std_regex__Parser__addRange(bynt_std_regex__Parser* self, uint32_t p_lo, uint32_t p_hi) {
 #line 677 "<std>/regex/regex.byn"
@@ -307391,19 +307423,19 @@ void byn_std_regex__Parser__addRange(bynt_std_regex__Parser* self, uint32_t p_lo
 #line 678 "<std>/regex/regex.byn"
     (void)bynh_add_list_u32(&(*self).ranges, p_hi);
 }
-#line 307395 "main.c"
+#line 307427 "main.c"
 
 uint8_t byn_std_regex__Parser__peek(bynt_std_regex__Parser* self) {
 #line 682 "<std>/regex/regex.byn"
     return (((*self).pos < (*self).pattern.len) ? (*bynh_at_span_u8(bynh_str_bytes((*self).pattern), (int64_t)(*self).pos, false, byn_file_107, 682)) : ((uint8_t)0));
 }
-#line 307401 "main.c"
+#line 307433 "main.c"
 
 bool byn_std_regex__Parser__hasRangeNext(bynt_std_regex__Parser* self) {
 #line 685 "<std>/regex/regex.byn"
     return (((byn_std_regex__Parser__peek(&(*self)) == ((uint8_t)45)) && (byn_add_i64((*self).pos, INT64_C(1), byn_file_107, 685) < (*self).pattern.len)) && (!((*bynh_at_span_u8(bynh_str_bytes((*self).pattern), (int64_t)byn_add_i64((*self).pos, INT64_C(1), byn_file_107, 685), false, byn_file_107, 685)) == ((uint8_t)93))));
 }
-#line 307407 "main.c"
+#line 307439 "main.c"
 
 bool byn_std_regex__Parser__hasRepeatNext(bynt_std_regex__Parser* self) {
     uint8_t l0_b = {0};
@@ -307412,7 +307444,7 @@ bool byn_std_regex__Parser__hasRepeatNext(bynt_std_regex__Parser* self) {
 #line 690 "<std>/regex/regex.byn"
     return ((((l0_b == ((uint8_t)42)) || (l0_b == ((uint8_t)43))) || (l0_b == ((uint8_t)63))) || ((l0_b == ((uint8_t)123)) && byn_std_regex__Parser__hasCountNext(&(*self))));
 }
-#line 307416 "main.c"
+#line 307448 "main.c"
 
 bool byn_std_regex__Parser__hasCountNext(bynt_std_regex__Parser* self) {
     int64_t l0_i = {0};
@@ -307465,7 +307497,7 @@ break_3:;
 #line 707 "<std>/regex/regex.byn"
     return ((l0_i < (*self).pattern.len) && ((*bynh_at_span_u8(bynh_str_bytes((*self).pattern), (int64_t)l0_i, false, byn_file_107, 707)) == ((uint8_t)125)));
 }
-#line 307469 "main.c"
+#line 307501 "main.c"
 
 int64_t byn_std_regex__Parser__number(bynt_std_regex__Parser* self) {
     int64_t l0_value = {0};
@@ -307499,7 +307531,7 @@ break_1:;
 #line 720 "<std>/regex/regex.byn"
     return l0_value;
 }
-#line 307503 "main.c"
+#line 307535 "main.c"
 
 void byn_std_regex__Vm__add(bynt_std_regex__Vm* self, byn_str p_text, int64_t p_pc, bynt_std_regex__Threads* p_list, bynt_span_std_regex__Inst p_program) {
     bynt_std_regex__Frame l0_f = {0};
@@ -307631,13 +307663,13 @@ void byn_std_regex__Vm__add(bynt_std_regex__Vm* self, byn_str p_text, int64_t p_
     }
 break_1:;
 }
-#line 307635 "main.c"
+#line 307667 "main.c"
 
 byn_str byn_std_encoding__digit(int64_t p_index) {
 #line 73 "<std>/encoding/base64.byn"
     return bynh_slice_str(BYN_STR("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", 64), (int64_t)p_index, 0, (int64_t)byn_add_i64(p_index, INT64_C(1), byn_file_108, 73), 0, false, byn_file_108, 73);
 }
-#line 307641 "main.c"
+#line 307673 "main.c"
 
 byn_err byn_std_encoding__sextet(byn_str p_text, int64_t p_at, int64_t* byn_out) {
     uint8_t l0_b = {0};
@@ -307679,7 +307711,7 @@ byn_err byn_std_encoding__sextet(byn_str p_text, int64_t p_at, int64_t* byn_out)
 #line 83 "<std>/encoding/base64.byn"
     return t1;
 }
-#line 307683 "main.c"
+#line 307715 "main.c"
 
 byn_str byn_std_encoding__Base64__encode(bynt_span_u8 p_bytes) {
     byn_writer l0_sb = {0};
@@ -307754,7 +307786,7 @@ break_1:;
 #line 32 "<std>/encoding/base64.byn"
     return byn_strbuf_str(t6);
 }
-#line 307758 "main.c"
+#line 307790 "main.c"
 
 byn_err byn_std_encoding__Base64__decode(byn_str p_text, bynt_list_u8* byn_out) {
     bynt_list_u8 l0_bytes = {0};
@@ -307981,13 +308013,13 @@ break_1:;
 #line 38 "<std>/encoding/base64.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 307985 "main.c"
+#line 308017 "main.c"
 
 bool byn_std_json__isDigit(uint8_t p_b) {
 #line 366 "<std>/json/reader.byn"
     return ((p_b >= ((uint8_t)48)) && (p_b <= ((uint8_t)57)));
 }
-#line 307991 "main.c"
+#line 308023 "main.c"
 
 byn_err byn_std_json__treeOf(bynt_std_json__JsonReader* p_reader, byn_std_json_JsonToken p_first, byn_std_json_JsonValue* byn_out) {
     bynt_list_std_json__JsonValue l0_items = {0};
@@ -308208,7 +308240,7 @@ byn_err byn_std_json__treeOf(bynt_std_json__JsonReader* p_reader, byn_std_json_J
     (void)byn_panic_str(BYN_STR("std.json: a reader starts a value with a value token", 52), byn_file_110, 69);
 switch_end_1:;
 }
-#line 308212 "main.c"
+#line 308244 "main.c"
 
 byn_err byn_std_json__encodeInto(byn_writer* p_sb, byn_std_json_JsonValue p_v, int64_t p_indent, int64_t p_level) {
     bool l0_value = {0};
@@ -308372,7 +308404,7 @@ byn_err byn_std_json__encodeInto(byn_writer* p_sb, byn_std_json_JsonValue p_v, i
 switch_end_1:;
     return (byn_err){0};
 }
-#line 308376 "main.c"
+#line 308408 "main.c"
 
 byn_err byn_std_json__numberInto(byn_writer* p_sb, double p_value, byn_str p_text) {
     byn_err t0 = {0};
@@ -308399,7 +308431,7 @@ byn_err byn_std_json__numberInto(byn_writer* p_sb, double p_value, byn_str p_tex
     }
     return (byn_err){0};
 }
-#line 308403 "main.c"
+#line 308435 "main.c"
 
 bool byn_std_json__isNumberText(byn_str p_text) {
     bynt_std_json__JsonReader l0_reader = {0};
@@ -308441,7 +308473,7 @@ bool byn_std_json__isNumberText(byn_str p_text) {
 #line 124 "<std>/json/value.byn"
     bynh_rel_std_json__JsonReader(&l0_reader);
 }
-#line 308445 "main.c"
+#line 308477 "main.c"
 
 void byn_std_json__separate(byn_writer* p_sb, int64_t p_indent, int64_t p_level, bool p_first) {
 #line 131 "<std>/json/value.byn"
@@ -308452,7 +308484,7 @@ void byn_std_json__separate(byn_writer* p_sb, int64_t p_indent, int64_t p_level,
 #line 134 "<std>/json/value.byn"
     (void)byn_std_json__newline(&(*p_sb), p_indent, p_level);
 }
-#line 308456 "main.c"
+#line 308488 "main.c"
 
 void byn_std_json__newline(byn_writer* p_sb, int64_t p_indent, int64_t p_level) {
 #line 138 "<std>/json/value.byn"
@@ -308465,7 +308497,7 @@ void byn_std_json__newline(byn_writer* p_sb, int64_t p_indent, int64_t p_level) 
 #line 140 "<std>/json/value.byn"
     (void)bynh_strbuf_repeat(&(*p_sb), UINT32_C(32), byn_mul_i64(p_indent, p_level, byn_file_110, 140), byn_file_110, 140);
 }
-#line 308469 "main.c"
+#line 308501 "main.c"
 
 void byn_std_json__quoteInto(byn_writer* p_sb, byn_str p_s) {
     uint32_t l0_r = {0};
@@ -308561,7 +308593,7 @@ break_1:;
 #line 173 "<std>/json/value.byn"
     (void)byn_w_str(&(*p_sb), BYN_STR("\042", 1));
 }
-#line 308565 "main.c"
+#line 308597 "main.c"
 
 void byn_std_json__unitInto(byn_writer* p_sb, uint32_t p_unit) {
     byn_str l0_digits = {0};
@@ -308574,13 +308606,13 @@ void byn_std_json__unitInto(byn_writer* p_sb, uint32_t p_unit) {
 #line 180 "<std>/json/value.byn"
     (void)byn_w_str(&(*p_sb), l0_digits);
 }
-#line 308578 "main.c"
+#line 308610 "main.c"
 
 bynt_std_json__JsonReader byn_std_json__JsonReader__over(byn_str p_text) {
 #line 59 "<std>/json/reader.byn"
     return ((bynt_std_json__JsonReader){p_text, INT64_C(0), INT64_C(1), INT64_C(0), ((byn_std_json_ReadState){.tag = 0}), ((bynt_list_bool){NULL, 0, 0, byn_context})});
 }
-#line 308584 "main.c"
+#line 308616 "main.c"
 
 byn_err byn_std_json__JsonReader__next(bynt_std_json__JsonReader* self, bynt_opt_std_json__JsonToken* byn_out) {
     byn_err t0 = {0};
@@ -308748,13 +308780,13 @@ byn_err byn_std_json__JsonReader__next(bynt_std_json__JsonReader* self, bynt_opt
     *byn_out = ((bynt_opt_std_json__JsonToken){true, t16});
     return (byn_err){0};
 }
-#line 308752 "main.c"
+#line 308784 "main.c"
 
 uint8_t byn_std_json__JsonReader__peek(bynt_std_json__JsonReader* self) {
 #line 127 "<std>/json/reader.byn"
     return (((*self).pos < (*self).text.len) ? (*bynh_at_span_u8(bynh_str_bytes((*self).text), (int64_t)(*self).pos, false, byn_file_109, 127)) : ((uint8_t)0));
 }
-#line 308758 "main.c"
+#line 308790 "main.c"
 
 void byn_std_json__JsonReader__skipSpace(bynt_std_json__JsonReader* self) {
     uint8_t l0_b = {0};
@@ -308789,13 +308821,13 @@ void byn_std_json__JsonReader__skipSpace(bynt_std_json__JsonReader* self) {
     }
 break_1:;
 }
-#line 308793 "main.c"
+#line 308825 "main.c"
 
 int64_t byn_std_json__JsonReader__columnAt(bynt_std_json__JsonReader* self, int64_t p_at) {
 #line 143 "<std>/json/reader.byn"
     return byn_add_i64(byn_str_rune_count(bynh_slice_str((*self).text, (int64_t)(*self).lineStart, 0, (int64_t)p_at, 0, false, byn_file_109, 143)), INT64_C(1), byn_file_109, 143);
 }
-#line 308799 "main.c"
+#line 308831 "main.c"
 
 void byn_std_json__JsonReader__finishValue(bynt_std_json__JsonReader* self) {
     byn_std_json_ReadState t0 = {0};
@@ -308822,7 +308854,7 @@ void byn_std_json__JsonReader__finishValue(bynt_std_json__JsonReader* self) {
         }
     }
 }
-#line 308826 "main.c"
+#line 308858 "main.c"
 
 byn_std_json_JsonToken byn_std_json__JsonReader__close(bynt_std_json__JsonReader* self, byn_std_json_JsonToken p_token) {
     bool l0__ = {0};
@@ -308835,7 +308867,7 @@ byn_std_json_JsonToken byn_std_json__JsonReader__close(bynt_std_json__JsonReader
 #line 160 "<std>/json/reader.byn"
     return p_token;
 }
-#line 308839 "main.c"
+#line 308871 "main.c"
 
 byn_err byn_std_json__JsonReader__openContainer(bynt_std_json__JsonReader* self, bool p_object, byn_std_json_JsonToken* byn_out) {
     byn_err t0 = {0};
@@ -308859,7 +308891,7 @@ byn_err byn_std_json__JsonReader__openContainer(bynt_std_json__JsonReader* self,
     *byn_out = (p_object ? ((byn_std_json_JsonToken){.tag = 0}) : ((byn_std_json_JsonToken){.tag = 2}));
     return (byn_err){0};
 }
-#line 308863 "main.c"
+#line 308895 "main.c"
 
 byn_err byn_std_json__JsonReader__readValue(bynt_std_json__JsonReader* self, byn_std_json_JsonToken* byn_out) {
     uint8_t l0_b = {0};
@@ -308960,7 +308992,7 @@ byn_err byn_std_json__JsonReader__readValue(bynt_std_json__JsonReader* self, byn
 #line 193 "<std>/json/reader.byn"
     return t10;
 }
-#line 308964 "main.c"
+#line 308996 "main.c"
 
 bool byn_std_json__JsonReader__literal(bynt_std_json__JsonReader* self, byn_str p_word) {
     int64_t t0 = {0};
@@ -308979,7 +309011,7 @@ bool byn_std_json__JsonReader__literal(bynt_std_json__JsonReader* self, byn_str 
 #line 200 "<std>/json/reader.byn"
     return true;
 }
-#line 308983 "main.c"
+#line 309015 "main.c"
 
 byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, byn_std_json_JsonToken* byn_out) {
     int64_t l0_start = {0};
@@ -309107,7 +309139,7 @@ byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, by
     *byn_out = ((byn_std_json_JsonToken){.tag = 6, .u.number = {l6_value, l5_digits}});
     return (byn_err){0};
 }
-#line 309111 "main.c"
+#line 309143 "main.c"
 
 byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, byn_str* byn_out) {
     int64_t l0_start = {0};
@@ -309329,7 +309361,7 @@ byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, by
     }
 break_1:;
 }
-#line 309333 "main.c"
+#line 309365 "main.c"
 
 byn_err byn_std_json__JsonReader__hex4(bynt_std_json__JsonReader* self, int64_t p_escapeAt, uint32_t* byn_out) {
     uint32_t l0_value = {0};
@@ -309405,7 +309437,7 @@ break_1:;
     *byn_out = l0_value;
     return (byn_err){0};
 }
-#line 309409 "main.c"
+#line 309441 "main.c"
 
 byn_err byn_std_json__Json__parse(byn_str p_text, byn_std_json_JsonValue* byn_out) {
     bynt_std_json__JsonReader l0_reader = {0};
@@ -309484,7 +309516,7 @@ byn_err byn_std_json__Json__parse(byn_str p_text, byn_std_json_JsonValue* byn_ou
 #line 24 "<std>/json/value.byn"
     bynh_rel_std_json__JsonReader(&l0_reader);
 }
-#line 309488 "main.c"
+#line 309520 "main.c"
 
 byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent, byn_str* byn_out) {
     byn_writer l0_sb = {0};
@@ -309512,7 +309544,7 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
     *byn_out = byn_strbuf_str(t2);
     return (byn_err){0};
 }
-#line 309516 "main.c"
+#line 309548 "main.c"
 
 byn_str byn_main__t6PaintWarning(bynt_main__DStyle p_style, byn_str p_text) {
     byn_writer t0 = {0};
@@ -309545,7 +309577,7 @@ byn_str byn_main__t6PaintWarning(bynt_main__DStyle p_style, byn_str p_text) {
 #line 28 "driver/audit.byn"
     return byn_strbuf_str(t1);
 }
-#line 309549 "main.c"
+#line 309581 "main.c"
 
 bool byn_main__t6DirectoryExists(byn_str p_path) {
     bynt_list_str l0__ = {0};
@@ -309582,7 +309614,7 @@ bool byn_main__t6DirectoryExists(byn_str p_path) {
 #line 34 "driver/audit.byn"
     bynh_rel_list_str(&l0__);
 }
-#line 309586 "main.c"
+#line 309618 "main.c"
 
 int32_t byn_main__auditCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
     bynt_list_str l0_args = {0};
@@ -309961,7 +309993,7 @@ break_3:;
 #line 42 "driver/audit.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 309965 "main.c"
+#line 309997 "main.c"
 
 int32_t byn_main__t230AuditSendable(bynt_list_str p_args, bynt_main__DCtx p_d) {
     bynt_main__T5Options l0_o = {0};
@@ -310120,7 +310152,7 @@ break_1:;
 #line 98 "driver/audit.byn"
     bynh_rel_main__T5Options(&l0_o);
 }
-#line 310124 "main.c"
+#line 310156 "main.c"
 
 bynt_list_main__T6Bypass byn_main__t6Bypasses(bynt_lexer__LexResult* p_lexed) {
     bynt_list_main__T6Bypass l0_found = {0};
@@ -310218,7 +310250,7 @@ break_1:;
 #line 127 "driver/audit.byn"
     bynh_rel_list_main__T6Bypass(&l0_found);
 }
-#line 310222 "main.c"
+#line 310254 "main.c"
 
 bynt_main__T6Construct byn_main__t6Construct(bynt_lexer__LexResult* p_lexed, bynt_list_lexer__Token p_tokens, int64_t p_end) {
     int64_t l0_name = {0};
@@ -310296,7 +310328,7 @@ bynt_main__T6Construct byn_main__t6Construct(bynt_lexer__LexResult* p_lexed, byn
 #line 193 "driver/audit.byn"
     return ((bynt_main__T6Construct){l6_start, byn_lexer__SourceText__getText(&(*p_lexed).source, byn_lexer__TextSpan__fromBounds(l6_start, byn_lexer__Token__get_end(&(*bynh_at_list_lexer__Token(p_tokens, (int64_t)p_end, false, byn_file_111, 195)))))});
 }
-#line 310300 "main.c"
+#line 310332 "main.c"
 
 bynt_list_str byn_main__boundList(bynt_span_str p_xs) {
     bynt_list_str l0_list = {0};
@@ -310340,7 +310372,7 @@ break_1:;
 #line 21 "driver/bounds.byn"
     bynh_rel_list_str(&l0_list);
 }
-#line 310344 "main.c"
+#line 310376 "main.c"
 
 byn_str byn_main__boundFresh(byn_str p_name) {
     byn_str l0_dir = {0};
@@ -310366,7 +310398,7 @@ byn_str byn_main__boundFresh(byn_str p_name) {
 #line 33 "driver/bounds.byn"
     return l0_dir;
 }
-#line 310370 "main.c"
+#line 310402 "main.c"
 
 bynt_main__BoundRun byn_main__boundStart(bynt_list_str p_cmd, byn_str p_dir, bynt_list_str p_env) {
     byn_str l0_result = {0};
@@ -310553,7 +310585,7 @@ break_5:;
 #line 40 "driver/bounds.byn"
     bynh_rel_list_str(&l2_all);
 }
-#line 310557 "main.c"
+#line 310589 "main.c"
 
 void byn_main__boundSh(byn_str p_script, byn_str p_dir) {
     byn_process l0_r = {0};
@@ -310616,7 +310648,7 @@ void byn_main__boundSh(byn_str p_script, byn_str p_dir) {
         }
     }
 }
-#line 310620 "main.c"
+#line 310652 "main.c"
 
 bool byn_main__boundIsDir(byn_str p_path) {
     bynt_list_str l0__ = {0};
@@ -310638,7 +310670,7 @@ bool byn_main__boundIsDir(byn_str p_path) {
 #line 68 "driver/bounds.byn"
     bynh_rel_list_str(&l0__);
 }
-#line 310642 "main.c"
+#line 310674 "main.c"
 
 bool byn_main__boundOmitted(byn_str p_text) {
     byn_str l0_head = {0};
@@ -310711,7 +310743,7 @@ break_1:;
 #line 82 "driver/bounds.byn"
     return false;
 }
-#line 310715 "main.c"
+#line 310747 "main.c"
 
 void byn_main__boundAged(byn_str p_path, int64_t p_minutes) {
     byn_err t0 = {0};
@@ -310745,7 +310777,7 @@ void byn_main__boundAged(byn_str p_path, int64_t p_minutes) {
         }
     }
 }
-#line 310749 "main.c"
+#line 310781 "main.c"
 
 byn_str byn_main__boundExe(void) {
     byn_str l0_failure = {0};
@@ -310782,7 +310814,7 @@ byn_str byn_main__boundExe(void) {
 #line 100 "driver/bounds.byn"
     return l1_exe;
 }
-#line 310786 "main.c"
+#line 310818 "main.c"
 
 void byn_main__boundArithmetic(byn_str p_root) {
     byn_str l0_text = {0};
@@ -310817,7 +310849,7 @@ void byn_main__boundArithmetic(byn_str p_root) {
         }
     }
 }
-#line 310821 "main.c"
+#line 310853 "main.c"
 
 bynt_main__BoundRun byn_main__boundDropRun(byn_str p_name, byn_str p_source) {
     byn_str l0_exe = {0};
@@ -310889,7 +310921,7 @@ bynt_main__BoundRun byn_main__boundDropRun(byn_str p_name, byn_str p_source) {
 #line 306 "driver/bounds.byn"
     return l6_run;
 }
-#line 310893 "main.c"
+#line 310925 "main.c"
 
 void byn_main__boundNames(byn_str p_dir, byn_str p_prefix, bynt_list_str* p_names) {
     byn_str l0_name = {0};
@@ -310971,7 +311003,7 @@ void byn_main__boundNames(byn_str p_dir, byn_str p_prefix, bynt_list_str* p_name
     }
 break_1:;
 }
-#line 310975 "main.c"
+#line 311007 "main.c"
 
 byn_str byn_main__boundEvictCase(byn_str p_name) {
     byn_str l0_stem = {0};
@@ -311379,7 +311411,7 @@ break_3:;
 #line 585 "driver/bounds.byn"
     bynh_rel_list_str(&l12_lines);
 }
-#line 311383 "main.c"
+#line 311415 "main.c"
 
 bynt_list_str byn_main__boundFiles(byn_str p_dir) {
     bynt_list_str l0_files = {0};
@@ -311435,7 +311467,7 @@ break_1:;
 #line 678 "driver/bounds.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 311439 "main.c"
+#line 311471 "main.c"
 
 void byn_main__keyTools(byn_str p_root, byn_str p_exe) {
     byn_writer t0 = {0};
@@ -311455,7 +311487,7 @@ void byn_main__keyTools(byn_str p_root, byn_str p_exe) {
 #line 779 "driver/bounds.byn"
     (void)byn_main__boundSh(byn_strbuf_str(t0), p_root);
 }
-#line 311459 "main.c"
+#line 311491 "main.c"
 
 bynt_list_str byn_main__keyPath(byn_str p_root, byn_str p_bin) {
     bynt_list_str l0_env = {0};
@@ -311490,7 +311522,7 @@ bynt_list_str byn_main__keyPath(byn_str p_root, byn_str p_bin) {
 #line 784 "driver/bounds.byn"
     bynh_rel_list_str(&l0_env);
 }
-#line 311494 "main.c"
+#line 311526 "main.c"
 
 bool byn_main__keyBuildHit(byn_str p_exe, byn_str p_root, bynt_span_str p_args, bynt_list_str p_env) {
     bynt_list_str l0_cmd = {0};
@@ -311636,7 +311668,7 @@ break_3:;
 #line 793 "driver/bounds.byn"
     bynh_rel_list_str(&l0_cmd);
 }
-#line 311640 "main.c"
+#line 311672 "main.c"
 
 bool byn_main__keyRunHit(byn_str p_exe, byn_str p_root, bynt_span_str p_args, bynt_list_str p_env, byn_str p_want) {
     byn_str l0_scripts = {0};
@@ -311886,7 +311918,7 @@ break_5:;
 #line 814 "driver/bounds.byn"
     bynh_rel_list_str(&l2_before);
 }
-#line 311890 "main.c"
+#line 311922 "main.c"
 
 byn_str byn_main__cpuArgv(byn_str p_exe, byn_str p_root, bynt_list_str p_command, bynt_list_str p_args) {
     byn_str l0_log = {0};
@@ -311974,7 +312006,7 @@ break_3:;
 #line 878 "driver/bounds.byn"
     bynh_rel_list_str(&l2_cmd);
 }
-#line 311978 "main.c"
+#line 312010 "main.c"
 
 byn_str byn_main__keyMainC(byn_str p_root) {
     byn_str l0_c = {0};
@@ -311995,7 +312027,7 @@ byn_str byn_main__keyMainC(byn_str p_root) {
 #line 1080 "driver/bounds.byn"
     return t3;
 }
-#line 311999 "main.c"
+#line 312031 "main.c"
 
 bynt_main__BoundRun byn_main__boundChildStream(byn_str p_mode) {
     byn_str l0_exe = {0};
@@ -312068,7 +312100,7 @@ bynt_main__BoundRun byn_main__boundChildStream(byn_str p_mode) {
 #line 1486 "driver/bounds.byn"
     return l10_run;
 }
-#line 312072 "main.c"
+#line 312104 "main.c"
 
 bool byn_main__t5DirectoryExists(byn_str p_path) {
     bynt_list_str l0__ = {0};
@@ -312090,7 +312122,7 @@ bool byn_main__t5DirectoryExists(byn_str p_path) {
 #line 42 "driver/build.byn"
     bynh_rel_list_str(&l0__);
 }
-#line 312094 "main.c"
+#line 312126 "main.c"
 
 bynt_opt_main__T5Options byn_main__t5ParseBuildOptions(bynt_list_str p_args, bool p_allowOutput, bool p_allowVerbose) {
     bynt_opt_str l0_path = {0};
@@ -312643,7 +312675,7 @@ break_1:;
 #line 64 "driver/build.byn"
     bynh_rel_list_str(&l13_programArgs);
 }
-#line 312647 "main.c"
+#line 312679 "main.c"
 
 byn_str byn_main__t5Join(bynt_list_str p_xs) {
     byn_writer l0_sb = {0};
@@ -312690,13 +312722,13 @@ break_1:;
 #line 204 "driver/build.byn"
     return byn_strbuf_str(t4);
 }
-#line 312694 "main.c"
+#line 312726 "main.c"
 
 bynt_semantics__T26Options byn_main__t5T26(bynt_main__T5Options p_o) {
 #line 208 "driver/build.byn"
     return ((bynt_semantics__T26Options){p_o.path, p_o.json, p_o.all, false, p_o.target});
 }
-#line 312700 "main.c"
+#line 312732 "main.c"
 
 bool byn_main__t5HasErrors(bynt_semantics__Ctx p_c) {
     bynt_semantics__Diag l0_d = {0};
@@ -312728,7 +312760,7 @@ break_1:;
 #line 215 "driver/build.byn"
     return false;
 }
-#line 312732 "main.c"
+#line 312764 "main.c"
 
 bynt_list_str byn_main__t5ModuleFiles(byn_str p_dir, bool p_includeTests) {
     bynt_list_str l0_files = {0};
@@ -312804,7 +312836,7 @@ break_1:;
 #line 221 "driver/build.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 312808 "main.c"
+#line 312840 "main.c"
 
 bynt_opt_semantics__Manifest byn_main__t5PackageManifest(byn_str p_root) {
     byn_str l0_path = {0};
@@ -312842,7 +312874,7 @@ bynt_opt_semantics__Manifest byn_main__t5PackageManifest(byn_str p_root) {
 #line 238 "driver/build.byn"
     bynh_rel_semantics__Manifest(&l1_m);
 }
-#line 312846 "main.c"
+#line 312878 "main.c"
 
 bynt_semantics__Ctx byn_main__t5Compile(bynt_main__T5Options p_o, bynt_semantics__T26Symbols p_symbols, bynt_list_semantics__T26Reported* p_reported, bool* p_ok, bool p_includeTests, bool p_ascii, int64_t p_width, bool p_isTty, bool p_styleLints, bynt_opt_list_u8 p_script, bynt_opt_semantics__DepGraph p_deps, bool p_doctests) {
     bynt_main__DStyle l0_style = {0};
@@ -313128,7 +313160,7 @@ bynt_semantics__Ctx byn_main__t5Compile(bynt_main__T5Options p_o, bynt_semantics
 #line 326 "driver/build.byn"
     bynh_rel_semantics__CompilationOptions(&l31_options);
 }
-#line 313132 "main.c"
+#line 313164 "main.c"
 
 bynt_semantics__Ctx byn_main__t5FromPath(byn_str p_path, bynt_semantics__CompilationOptions p_options, bynt_opt_list_u8 p_script) {
     bynt_list_u8 l0_s = {0};
@@ -313198,13 +313230,13 @@ bynt_semantics__Ctx byn_main__t5FromPath(byn_str p_path, bynt_semantics__Compila
 #line 373 "driver/build.byn"
     return byn_semantics__fromPath(p_path, p_options, (!byn_main__t1IsScript(p_path)));
 }
-#line 313202 "main.c"
+#line 313234 "main.c"
 
 byn_str byn_main__t5EmitC(bynt_semantics__Ctx* p_c, byn_str p_mode) {
 #line 377 "driver/build.byn"
     return byn_emitter__t12Emit(&(*p_c), p_mode);
 }
-#line 313208 "main.c"
+#line 313240 "main.c"
 
 bynt_opt_str byn_main__t5Source(bynt_semantics__Ctx* p_c, bynt_main__T5Options p_o, byn_writer* p_sites) {
     bynt_emitter__LCtx l0_l = {0};
@@ -313389,7 +313421,7 @@ break_3:;
 #line 390 "driver/build.byn"
     bynh_rel_list_str(&l6_keep);
 }
-#line 313393 "main.c"
+#line 313425 "main.c"
 
 bynt_emitter__CoverageMap byn_main__t5Instrument(bynt_semantics__Ctx* p_c, bynt_emitter__LCtx* p_l) {
     bynt_list_str l0_none = {0};
@@ -313448,7 +313480,7 @@ bynt_emitter__CoverageMap byn_main__t5Instrument(bynt_semantics__Ctx* p_c, bynt_
 #line 418 "driver/build.byn"
     bynh_rel_list_str(&l0_none);
 }
-#line 313452 "main.c"
+#line 313484 "main.c"
 
 int32_t byn_main__t5CoverageReport(bynt_semantics__Ctx* p_c, byn_str p_path, byn_str p_prefix) {
     bynt_emitter__LCtx l0_l = {0};
@@ -313564,7 +313596,7 @@ break_1:;
 #line 432 "driver/build.byn"
     bynh_rel_emitter__LCtx(&l0_l);
 }
-#line 313568 "main.c"
+#line 313600 "main.c"
 
 bynt_list_str byn_main__t5SchemataKeep(byn_str p_files) {
     bynt_list_str l0_keep = {0};
@@ -313622,7 +313654,7 @@ break_1:;
 #line 452 "driver/build.byn"
     bynh_rel_list_str(&l0_keep);
 }
-#line 313626 "main.c"
+#line 313658 "main.c"
 
 bynt_opt_str byn_main__t5PrepareOut(bynt_semantics__Ctx p_compiled, byn_str p_mode, byn_str p_target, byn_str p_source) {
     byn_str l0_root = {0};
@@ -313663,7 +313695,7 @@ bynt_opt_str byn_main__t5PrepareOut(bynt_semantics__Ctx p_compiled, byn_str p_mo
 #line 475 "driver/build.byn"
     return ((bynt_opt_str){true, l1_dir});
 }
-#line 313667 "main.c"
+#line 313699 "main.c"
 
 void byn_main__t5WriteIfChanged(byn_str p_path, byn_str p_text) {
     byn_str l0_old = {0};
@@ -313690,7 +313722,7 @@ void byn_main__t5WriteIfChanged(byn_str p_path, byn_str p_text) {
         }
     }
 }
-#line 313694 "main.c"
+#line 313726 "main.c"
 
 bynt_main__T5Key byn_main__t5ProjectKey(bynt_main__T5Options p_o, byn_str p_command, byn_str p_target, bynt_main__DCtx* p_d, byn_str p_deps) {
     bynt_main__T5Key l0_none = {0};
@@ -313808,7 +313840,7 @@ bynt_main__T5Key byn_main__t5ProjectKey(bynt_main__T5Options p_o, byn_str p_comm
 #line 517 "driver/build.byn"
     bynh_rel_list_u8(&l4_bytes);
 }
-#line 313812 "main.c"
+#line 313844 "main.c"
 
 bool byn_main__t5ProjectHolds(bynt_semantics__Ctx p_c, bynt_main__T5Key p_k, bynt_opt_main__T5Deps p_deps) {
     bynt_map_str_str l0_known = {0};
@@ -313923,7 +313955,7 @@ break_1:;
 #line 533 "driver/build.byn"
     bynh_rel_map_str_str(&l0_known);
 }
-#line 313927 "main.c"
+#line 313959 "main.c"
 
 bool byn_main__t5ScriptRows(bynt_semantics__Ctx p_c, byn_str p_script, byn_writer* p_rows, int64_t* p_count) {
     bynt_list_bool l0_entry = {0};
@@ -314174,7 +314206,7 @@ break_5:;
 #line 557 "driver/build.byn"
     bynh_rel_list_bool(&l0_entry);
 }
-#line 314178 "main.c"
+#line 314210 "main.c"
 
 bynt_opt_main__T9Remembered byn_main__t5Recall(byn_str p_key, byn_str p_exeName, bynt_opt_str p_given, bool p_project, bynt_main__DCtx* p_d) {
     bynt_main__T9Remembered l0_r = {0};
@@ -314260,7 +314292,7 @@ bynt_opt_main__T9Remembered byn_main__t5Recall(byn_str p_key, byn_str p_exeName,
 #line 608 "driver/build.byn"
     bynh_rel_main__T9Remembered(&l0_r);
 }
-#line 314264 "main.c"
+#line 314296 "main.c"
 
 byn_str byn_main__t5ProgramName(bynt_opt_str p_target) {
     bynt_opt_str l0_t = {0};
@@ -314269,7 +314301,7 @@ byn_str byn_main__t5ProgramName(bynt_opt_str p_target) {
 #line 625 "driver/build.byn"
     return byn_main__targetExecutableName(BYN_STR("program", 7), (l0_t.has ? l0_t.value : ((((byn_builtin_Os)BYN_HOST_OS) == ((byn_builtin_Os)2)) ? BYN_STR("windows", 7) : BYN_STR("", 0))));
 }
-#line 314273 "main.c"
+#line 314305 "main.c"
 
 byn_str byn_main__t5HostTarget(void) {
     bynt_opt_str t0 = {0};
@@ -314278,7 +314310,7 @@ byn_str byn_main__t5HostTarget(void) {
 #line 629 "driver/build.byn"
     return (t0.has ? t0.value : BYN_STR("host", 4));
 }
-#line 314282 "main.c"
+#line 314314 "main.c"
 
 int32_t byn_main__buildCommand(bynt_list_str p_kept, bynt_main__DCtx* p_d) {
     int64_t l0_clock = {0};
@@ -314874,7 +314906,7 @@ int32_t byn_main__buildCommand(bynt_list_str p_kept, bynt_main__DCtx* p_d) {
 #line 634 "driver/build.byn"
     bynh_rel_list_str(&l1_args);
 }
-#line 314878 "main.c"
+#line 314910 "main.c"
 
 void byn_main__t5ReportToolchain(bynt_main__NativeBuild p_result, bool p_json, bynt_semantics__T26Symbols p_symbols) {
     bynt_semantics__Ctx l0_c = {0};
@@ -314899,7 +314931,7 @@ void byn_main__t5ReportToolchain(bynt_main__NativeBuild p_result, bool p_json, b
 #line 827 "driver/build.byn"
     bynh_rel_semantics__Ctx(&l0_c);
 }
-#line 314903 "main.c"
+#line 314935 "main.c"
 
 byn_str byn_main__t5Phase(byn_str p_name, byn_str p_value) {
     byn_writer l0_sb = {0};
@@ -314947,7 +314979,7 @@ break_1:;
 #line 855 "driver/build.byn"
     return byn_strbuf_str(t4);
 }
-#line 314951 "main.c"
+#line 314983 "main.c"
 
 int32_t byn_main__runProgram(bynt_list_str p_args, bynt_main__DCtx* p_d) {
     bynt_main__T5Options l0_o = {0};
@@ -315329,7 +315361,7 @@ int32_t byn_main__runProgram(bynt_list_str p_args, bynt_main__DCtx* p_d) {
 #line 860 "driver/build.byn"
     bynh_rel_main__T5Options(&l0_o);
 }
-#line 315333 "main.c"
+#line 315365 "main.c"
 
 int32_t byn_main__t5Start(byn_str p_executable, bynt_list_str p_programArgs) {
     byn_process l0_r = {0};
@@ -315395,7 +315427,7 @@ int32_t byn_main__t5Start(byn_str p_executable, bynt_list_str p_programArgs) {
 #line 1005 "driver/build.byn"
     return l0_r.exit_code;
 }
-#line 315399 "main.c"
+#line 315431 "main.c"
 
 byn_str byn_main__t5SchemataFixture(byn_str p_name) {
     byn_str l0_p = {0};
@@ -315410,7 +315442,7 @@ byn_str byn_main__t5SchemataFixture(byn_str p_name) {
 #line 1076 "driver/build.byn"
     return l0_p;
 }
-#line 315414 "main.c"
+#line 315446 "main.c"
 
 bynt_main__GoldenOutcome byn_main__t5CoverageChild(byn_str p_exe, bynt_list_str p_args, byn_str p_dir, bynt_opt_str p_coverage, byn_str* p_failure) {
     bynt_map_str_opt_str l0_env = {0};
@@ -315428,7 +315460,7 @@ bynt_main__GoldenOutcome byn_main__t5CoverageChild(byn_str p_exe, bynt_list_str 
 #line 1144 "driver/build.byn"
     bynh_rel_map_str_opt_str(&l0_env);
 }
-#line 315432 "main.c"
+#line 315464 "main.c"
 
 byn_str byn_main__cacheDirectory(void) {
     byn_str l0_set = {0};
@@ -315475,13 +315507,13 @@ byn_str byn_main__cacheDirectory(void) {
 #line 26 "driver/cache.byn"
     return byn_path_combine(byn_path_combine(l3_home, BYN_STR(".cache", 6), byn_context), BYN_STR("bayan", 5), byn_context);
 }
-#line 315479 "main.c"
+#line 315511 "main.c"
 
 byn_str byn_main__cacheData(void) {
 #line 30 "driver/cache.byn"
     return byn_path_combine(byn_main__cacheDirectory(), BYN_STR("v1", 2), byn_context);
 }
-#line 315485 "main.c"
+#line 315517 "main.c"
 
 bool byn_main__t3DirectoryExists(byn_str p_path) {
     bynt_list_str l0__ = {0};
@@ -315503,7 +315535,7 @@ bool byn_main__t3DirectoryExists(byn_str p_path) {
 #line 34 "driver/cache.byn"
     bynh_rel_list_str(&l0__);
 }
-#line 315507 "main.c"
+#line 315539 "main.c"
 
 bynt_list_str byn_main__t3Entries(byn_str p_dir) {
     bynt_list_str l0_names = {0};
@@ -315533,7 +315565,7 @@ bynt_list_str byn_main__t3Entries(byn_str p_dir) {
 #line 40 "driver/cache.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 315537 "main.c"
+#line 315569 "main.c"
 
 bynt_main__CacheStats byn_main__cacheStats(void) {
     int64_t l0_programs = {0};
@@ -315695,7 +315727,7 @@ break_5:;
 #line 77 "driver/cache.byn"
     return ((bynt_main__CacheStats){byn_main__cacheDirectory(), l0_programs, l2_bytes, l1_scripts});
 }
-#line 315699 "main.c"
+#line 315731 "main.c"
 
 int32_t byn_main__cacheCommand(bynt_list_str p_kept) {
     bynt_main__CacheStats l0_s = {0};
@@ -315769,7 +315801,7 @@ int32_t byn_main__cacheCommand(bynt_list_str p_kept) {
 #line 92 "driver/cache.byn"
     return ((int32_t)0);
 }
-#line 315773 "main.c"
+#line 315805 "main.c"
 
 bool byn_main__t3Unlinked(byn_str p_path) {
     byn_err t0 = {0};
@@ -315783,7 +315815,7 @@ bool byn_main__t3Unlinked(byn_str p_path) {
 #line 98 "driver/cache.byn"
     return true;
 }
-#line 315787 "main.c"
+#line 315819 "main.c"
 
 void byn_main__t3RemoveEntry(byn_str p_path) {
     byn_err t0 = {0};
@@ -315828,7 +315860,7 @@ void byn_main__t3RemoveEntry(byn_str p_path) {
     switch_end_1:;
     }
 }
-#line 315832 "main.c"
+#line 315864 "main.c"
 
 void byn_main__t3RemoveTree(byn_str p_dir) {
     byn_str l0_name = {0};
@@ -315889,7 +315921,7 @@ break_1:;
     switch_end_3:;
     }
 }
-#line 315893 "main.c"
+#line 315925 "main.c"
 
 void byn_main__t3Remove(byn_str p_dir, byn_str p_name) {
     byn_writer t0 = {0};
@@ -315917,7 +315949,7 @@ void byn_main__t3Remove(byn_str p_dir, byn_str p_name) {
 #line 130 "driver/cache.byn"
     (void)byn_io_write(t1, byn_strbuf_str(t0));
 }
-#line 315921 "main.c"
+#line 315953 "main.c"
 
 int32_t byn_main__cleanCommand(bynt_list_str p_kept) {
     bynt_opt_str l0_path = {0};
@@ -316052,13 +316084,13 @@ break_1:;
 #line 171 "driver/cache.byn"
     return ((int32_t)0);
 }
-#line 316056 "main.c"
+#line 316088 "main.c"
 
 byn_str byn_main__t9Programs(void) {
 #line 183 "driver/cache.byn"
     return byn_path_combine(byn_main__cacheData(), BYN_STR("programs", 8), byn_context);
 }
-#line 316062 "main.c"
+#line 316094 "main.c"
 
 byn_str byn_main__t9Unique(bynt_main__DCtx* p_d) {
     byn_writer t0 = {0};
@@ -316088,7 +316120,7 @@ byn_str byn_main__t9Unique(bynt_main__DCtx* p_d) {
 #line 189 "driver/cache.byn"
     return byn_strbuf_str(t0);
 }
-#line 316092 "main.c"
+#line 316124 "main.c"
 
 void byn_main__tagCacheDirectory(bynt_main__DCtx* p_d) {
     byn_str l0_tag = {0};
@@ -316129,7 +316161,7 @@ void byn_main__tagCacheDirectory(bynt_main__DCtx* p_d) {
         }
     }
 }
-#line 316133 "main.c"
+#line 316165 "main.c"
 
 byn_err byn_main__t9WriteTag(byn_str p_tag, byn_str p_temp) {
     byn_err t0 = {0};
@@ -316158,37 +316190,37 @@ byn_err byn_main__t9WriteTag(byn_str p_tag, byn_str p_temp) {
     }
     return (byn_err){0};
 }
-#line 316162 "main.c"
+#line 316194 "main.c"
 
 byn_str byn_main__t9Scripts(void) {
 #line 211 "driver/cache.byn"
     return byn_path_combine(byn_main__cacheData(), BYN_STR("scripts", 7), byn_context);
 }
-#line 316168 "main.c"
+#line 316200 "main.c"
 
 byn_str byn_main__t9Builds(void) {
 #line 214 "driver/cache.byn"
     return byn_path_combine(byn_main__cacheData(), BYN_STR("builds", 6), byn_context);
 }
-#line 316174 "main.c"
+#line 316206 "main.c"
 
 byn_str byn_main__t9Staging(void) {
 #line 217 "driver/cache.byn"
     return byn_path_combine(byn_main__cacheData(), BYN_STR("tmp", 3), byn_context);
 }
-#line 316180 "main.c"
+#line 316212 "main.c"
 
 byn_str byn_main__t9ModeName(byn_str p_mode) {
 #line 220 "driver/cache.byn"
     return (byn_str_eq(p_mode, BYN_STR("debug", 5)) ? BYN_STR("Debug", 5) : (byn_str_eq(p_mode, BYN_STR("fast", 4)) ? BYN_STR("Fast", 4) : BYN_STR("Safe", 4)));
 }
-#line 316186 "main.c"
+#line 316218 "main.c"
 
 byn_str byn_main__t9Runtime(void) {
 #line 223 "driver/cache.byn"
     return byn_path_combine(byn_main__cacheData(), BYN_STR("runtime", 7), byn_context);
 }
-#line 316192 "main.c"
+#line 316224 "main.c"
 
 byn_str byn_main__t9CompilerIdentity(bynt_list_str p_compiler, bynt_main__DCtx* p_d) {
     byn_str l0_command = {0};
@@ -316211,7 +316243,7 @@ byn_str byn_main__t9CompilerIdentity(bynt_list_str p_compiler, bynt_main__DCtx* 
 #line 235 "driver/cache.byn"
     return (*p_d).identity;
 }
-#line 316215 "main.c"
+#line 316247 "main.c"
 
 byn_str byn_main__t9ComputeIdentity(bynt_list_str p_compiler) {
     byn_str l0_stamp = {0};
@@ -316365,7 +316397,7 @@ byn_str byn_main__t9ComputeIdentity(bynt_list_str p_compiler) {
 #line 247 "driver/cache.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 316369 "main.c"
+#line 316401 "main.c"
 
 bynt_map_str_opt_str byn_main__ccVersionEnv(void) {
     bynt_map_str_opt_str l0_env = {0};
@@ -316388,7 +316420,7 @@ bynt_map_str_opt_str byn_main__ccVersionEnv(void) {
 #line 271 "driver/cache.byn"
     bynh_rel_map_str_opt_str(&l0_env);
 }
-#line 316392 "main.c"
+#line 316424 "main.c"
 
 byn_str byn_main__t9CompilerStamp(bynt_list_str p_compiler) {
     bool l0_zig = {0};
@@ -316446,7 +316478,7 @@ break_1:;
 #line 300 "driver/cache.byn"
     return byn_strbuf_str(l1_sb);
 }
-#line 316450 "main.c"
+#line 316482 "main.c"
 
 byn_str byn_main__t9FileStamp(byn_str p_word) {
     bynt_opt_str l0_file = {0};
@@ -316508,7 +316540,7 @@ byn_str byn_main__t9FileStamp(byn_str p_word) {
 #line 322 "driver/cache.byn"
     return BYN_STR("", 0);
 }
-#line 316512 "main.c"
+#line 316544 "main.c"
 
 byn_str byn_main__t9Key(byn_str p_mode, bynt_opt_str p_target, bynt_list_str p_compiler, byn_str p_identity, bynt_list_str p_flags, byn_str p_cSource, byn_str p_cpu) {
     byn_writer l0_sb = {0};
@@ -316555,7 +316587,7 @@ byn_str byn_main__t9Key(byn_str p_mode, bynt_opt_str p_target, bynt_list_str p_c
 #line 356 "driver/cache.byn"
     return byn_main__t9Hash(byn_strbuf_str(l0_sb));
 }
-#line 316559 "main.c"
+#line 316591 "main.c"
 
 bynt_main__T9Built byn_main__t9Build(byn_str p_cSource, byn_str p_mode, bynt_opt_str p_output, bynt_opt_str p_target, bynt_main__DCtx* p_d, byn_str p_cpu) {
     bynt_main__T9Built l0_built = {0};
@@ -316601,7 +316633,7 @@ bynt_main__T9Built byn_main__t9Build(byn_str p_cSource, byn_str p_mode, bynt_opt
 #line 392 "driver/cache.byn"
     return l0_built;
 }
-#line 316605 "main.c"
+#line 316637 "main.c"
 
 byn_err byn_main__t9BuildCached(byn_str p_cSource, byn_str p_mode, bynt_opt_str p_output, bynt_opt_str p_target, bynt_main__DCtx* p_d, byn_str p_cpu, bynt_main__T9Built* byn_out) {
     byn_str l0_frameworkRefusal = {0};
@@ -316835,7 +316867,7 @@ break_1:;
 #line 408 "driver/cache.byn"
     bynh_rel_list_str(&l2_compiler);
 }
-#line 316839 "main.c"
+#line 316871 "main.c"
 
 byn_err byn_main__t9Deliver(byn_str p_given, byn_str p_exe, bynt_main__DCtx* p_d, bool* byn_out) {
     byn_err t0 = {0};
@@ -316871,7 +316903,7 @@ byn_err byn_main__t9Deliver(byn_str p_given, byn_str p_exe, bynt_main__DCtx* p_d
     *byn_out = true;
     return (byn_err){0};
 }
-#line 316875 "main.c"
+#line 316907 "main.c"
 
 byn_err byn_main__replaceFile(byn_str p_path, byn_str p_source, bynt_main__DCtx* p_d) {
     byn_str l0_temp = {0};
@@ -316947,7 +316979,7 @@ break_1:;
     (void)byn_main__t9DeleteFile(l0_temp);
     return (byn_err){0};
 }
-#line 316951 "main.c"
+#line 316983 "main.c"
 
 void byn_main__t9DeleteFile(byn_str p_path) {
     byn_err t0 = {0};
@@ -316962,7 +316994,7 @@ void byn_main__t9DeleteFile(byn_str p_path) {
         }
     }
 }
-#line 316966 "main.c"
+#line 316998 "main.c"
 
 byn_err byn_main__lookup(byn_str p_key, byn_str p_exeName, bynt_main__DCtx* p_d, bynt_opt_str* byn_out) {
     byn_err t0 = {0};
@@ -316978,7 +317010,7 @@ byn_err byn_main__lookup(byn_str p_key, byn_str p_exeName, bynt_main__DCtx* p_d,
     *byn_out = t1;
     return (byn_err){0};
 }
-#line 316982 "main.c"
+#line 317014 "main.c"
 
 byn_err byn_main__t9LookupRuntime(byn_str p_runtimeKey, bynt_main__DCtx* p_d, bynt_opt_str* byn_out) {
     byn_writer t0 = {0};
@@ -317008,7 +317040,7 @@ byn_err byn_main__t9LookupRuntime(byn_str p_runtimeKey, bynt_main__DCtx* p_d, by
     *byn_out = t3;
     return (byn_err){0};
 }
-#line 317012 "main.c"
+#line 317044 "main.c"
 
 byn_err byn_main__t9LookupEntry(byn_str p_dir, byn_str p_file, byn_str p_sumName, bynt_main__DCtx* p_d, bynt_opt_str* byn_out) {
     byn_str l0_exe = {0};
@@ -317058,7 +317090,7 @@ byn_err byn_main__t9LookupEntry(byn_str p_dir, byn_str p_file, byn_str p_sumName
     *byn_out = ((bynt_opt_str){0});
     return (byn_err){0};
 }
-#line 317062 "main.c"
+#line 317094 "main.c"
 
 bool byn_main__t9DirectoryExists(byn_str p_dir) {
     bynt_list_str l0__ = {0};
@@ -317102,7 +317134,7 @@ bool byn_main__t9DirectoryExists(byn_str p_dir) {
 #line 539 "driver/cache.byn"
     bynh_rel_list_str(&l0__);
 }
-#line 317106 "main.c"
+#line 317138 "main.c"
 
 bool byn_main__t9Stats(byn_str p_path) {
     byn_time l0__ = {0};
@@ -317120,7 +317152,7 @@ bool byn_main__t9Stats(byn_str p_path) {
 #line 549 "driver/cache.byn"
     return true;
 }
-#line 317124 "main.c"
+#line 317156 "main.c"
 
 bynt_list_rune byn_main__t9Whitespace(void) {
     bynt_list_rune l0_ws = {0};
@@ -317194,7 +317226,7 @@ bynt_list_rune byn_main__t9Whitespace(void) {
 #line 554 "driver/cache.byn"
     bynh_rel_list_rune(&l0_ws);
 }
-#line 317198 "main.c"
+#line 317230 "main.c"
 
 byn_err byn_main__t9ReadTrimmed(byn_str p_path, byn_str* byn_out) {
     bynt_list_rune l0_ws = {0};
@@ -317265,7 +317297,7 @@ byn_err byn_main__t9ReadTrimmed(byn_str p_path, byn_str* byn_out) {
 #line 565 "driver/cache.byn"
     bynh_rel_list_rune(&l0_ws);
 }
-#line 317269 "main.c"
+#line 317301 "main.c"
 
 void byn_main__t9PutScalar(uint32_t p_cp, byn_writer* p_sb) {
 #line 577 "driver/cache.byn"
@@ -317283,7 +317315,7 @@ void byn_main__t9PutScalar(uint32_t p_cp, byn_writer* p_sb) {
         byn_w_char(w, byn_to_char_u((uint64_t)p_cp, byn_file_114, 581));
     }
 }
-#line 317287 "main.c"
+#line 317319 "main.c"
 
 bynt_opt_str byn_main__t9WideText(bynt_list_u8 p_bytes) {
     int64_t l0_n = {0};
@@ -317417,7 +317449,7 @@ break_1:;
 #line 632 "driver/cache.byn"
     return ((bynt_opt_str){true, byn_strbuf_str(l3_sb)});
 }
-#line 317421 "main.c"
+#line 317453 "main.c"
 
 byn_err byn_main__t9Intact(byn_str p_exe, byn_str p_sum, bool* byn_out) {
     byn_str l0_text = {0};
@@ -317500,7 +317532,7 @@ byn_err byn_main__t9Intact(byn_str p_exe, byn_str p_sum, bool* byn_out) {
     *byn_out = byn_str_eq(l0_text, l7_hash);
     return (byn_err){0};
 }
-#line 317504 "main.c"
+#line 317536 "main.c"
 
 byn_err byn_main__t9RuntimeObject(bynt_list_str p_compiler, bynt_list_str p_flags, byn_str p_identity, bynt_main__DCtx* p_d, bynt_main__T9Runtime* byn_out) {
     byn_writer l0_sb = {0};
@@ -317628,7 +317660,7 @@ byn_err byn_main__t9RuntimeObject(bynt_list_str p_compiler, bynt_list_str p_flag
     *byn_out = l10_result;
     return (byn_err){0};
 }
-#line 317632 "main.c"
+#line 317664 "main.c"
 
 byn_err byn_main__t9RuntimeIn(byn_str p_work, bynt_list_str p_compiler, bynt_list_str p_flags, byn_str p_rkey, bynt_main__DCtx* p_d, bynt_main__T9Runtime* byn_out) {
     byn_str t0 = {0};
@@ -318045,7 +318077,7 @@ break_6:;
 #line 702 "driver/cache.byn"
     bynh_rel_list_str(&l5_args);
 }
-#line 318049 "main.c"
+#line 318081 "main.c"
 
 byn_err byn_main__t9Compile(bynt_list_str p_compiler, bynt_list_str p_flags, byn_str p_cSource, byn_str p_key, byn_str p_exeName, byn_str p_runtime, bool p_windows, bynt_main__DCtx* p_d, bynt_opt_str p_linkTarget, bynt_main__NativeBuild* byn_out) {
     bynt_main__NativeBuild l0_result = {0};
@@ -318100,7 +318132,7 @@ byn_err byn_main__t9Compile(bynt_list_str p_compiler, bynt_list_str p_flags, byn
     *byn_out = t8;
     return (byn_err){0};
 }
-#line 318104 "main.c"
+#line 318136 "main.c"
 
 byn_err byn_main__t9CompileWork(bynt_list_str p_compiler, bynt_list_str p_flags, byn_str p_cSource, byn_str p_key, byn_str p_exeName, byn_str p_runtime, bool p_windows, bynt_main__DCtx* p_d, bynt_opt_str p_linkTarget, bynt_main__NativeBuild* byn_out) {
     byn_str l0_work = {0};
@@ -318181,7 +318213,7 @@ byn_err byn_main__t9CompileWork(bynt_list_str p_compiler, bynt_list_str p_flags,
     *byn_out = l4_result;
     return (byn_err){0};
 }
-#line 318185 "main.c"
+#line 318217 "main.c"
 
 byn_err byn_main__t9DiscardLeft(byn_str p_work, bynt_main__DCtx* p_d) {
     byn_err t0 = {0};
@@ -318197,7 +318229,7 @@ byn_err byn_main__t9DiscardLeft(byn_str p_work, bynt_main__DCtx* p_d) {
     }
     return (byn_err){0};
 }
-#line 318201 "main.c"
+#line 318233 "main.c"
 
 byn_str byn_main__t9FrameworkRefusal(bynt_list_str p_linkArgs, bynt_opt_str p_target) {
     byn_writer t0 = {0};
@@ -318288,7 +318320,7 @@ break_1:;
 #line 853 "driver/cache.byn"
     return BYN_STR("", 0);
 }
-#line 318292 "main.c"
+#line 318324 "main.c"
 
 bynt_list_str byn_main__t9LinkArguments(byn_str p_cSource, bynt_opt_str p_target) {
     bynt_list_str l0_args = {0};
@@ -318506,7 +318538,7 @@ break_1:;
 #line 860 "driver/cache.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 318510 "main.c"
+#line 318542 "main.c"
 
 byn_err byn_main__t9CompileIn(byn_str p_work, bynt_list_str p_compiler, bynt_list_str p_flags, byn_str p_cSource, byn_str p_key, byn_str p_exeName, byn_str p_runtime, bool p_windows, bynt_main__DCtx* p_d, bynt_opt_str p_linkTarget, bynt_main__NativeBuild* byn_out) {
     byn_str t0 = {0};
@@ -319010,7 +319042,7 @@ break_8:;
 #line 912 "driver/cache.byn"
     bynh_rel_list_str(&l5_args);
 }
-#line 319014 "main.c"
+#line 319046 "main.c"
 
 byn_err byn_main__t9MoveDirectory(byn_str p_dir, byn_str p_dest) {
     byn_err t0 = {0};
@@ -319031,7 +319063,7 @@ byn_err byn_main__t9MoveDirectory(byn_str p_dir, byn_str p_dest) {
     }
     return (byn_err){0};
 }
-#line 319035 "main.c"
+#line 319067 "main.c"
 
 void byn_main__touch(byn_str p_dir) {
     byn_err t0 = {0};
@@ -319043,7 +319075,7 @@ void byn_main__touch(byn_str p_dir) {
         return;
     }
 }
-#line 319047 "main.c"
+#line 319079 "main.c"
 
 void byn_main__evict(byn_str p_keep, bynt_main__DCtx* p_d) {
     int64_t l0_mb = {0};
@@ -319063,7 +319095,7 @@ void byn_main__evict(byn_str p_keep, bynt_main__DCtx* p_d) {
 #line 998 "driver/cache.byn"
     (void)byn_main__evictWith(p_keep, byn_mulw_i64(l0_mb, INT64_C(1048576)), INT64_C(4000), INT64_C(600000000000), &(*p_d));
 }
-#line 319067 "main.c"
+#line 319099 "main.c"
 
 bynt_map_str_opt_str byn_main__zigCacheEnv(bynt_list_str p_compiler) {
     bynt_map_str_opt_str l0_env = {0};
@@ -319089,7 +319121,7 @@ bynt_map_str_opt_str byn_main__zigCacheEnv(bynt_list_str p_compiler) {
 #line 1012 "driver/cache.byn"
     bynh_rel_map_str_opt_str(&l0_env);
 }
-#line 319093 "main.c"
+#line 319125 "main.c"
 
 bynt_map_str_opt_str byn_main__zigCacheEnvFor(bynt_list_str p_compiler, bynt_opt_str p_set, byn_str p_cache, int64_t p_limit, int64_t p_minAgeNanos) {
     bynt_map_str_opt_str l0_env = {0};
@@ -319138,7 +319170,7 @@ bynt_map_str_opt_str byn_main__zigCacheEnvFor(bynt_list_str p_compiler, bynt_opt
 #line 1032 "driver/cache.byn"
     bynh_rel_map_str_opt_str(&l0_env);
 }
-#line 319142 "main.c"
+#line 319174 "main.c"
 
 void byn_main__zigTrim(byn_str p_dir, int64_t p_limit, int64_t p_minAgeNanos) {
     byn_err t0 = {0};
@@ -319150,7 +319182,7 @@ void byn_main__zigTrim(byn_str p_dir, int64_t p_limit, int64_t p_minAgeNanos) {
         return;
     }
 }
-#line 319154 "main.c"
+#line 319186 "main.c"
 
 byn_err byn_main__zigTrimEntries(byn_str p_dir, int64_t p_limit, int64_t p_minAgeNanos) {
     bynt_list_str l0_names = {0};
@@ -319424,7 +319456,7 @@ break_9:;
     bynh_rel_list_str(&l0_names);
     return (byn_err){0};
 }
-#line 319428 "main.c"
+#line 319460 "main.c"
 
 byn_err byn_main__zigTrimManifests(byn_str p_h) {
     byn_str l0_name = {0};
@@ -319499,7 +319531,7 @@ byn_err byn_main__zigTrimManifests(byn_str p_h) {
 break_1:;
     return (byn_err){0};
 }
-#line 319503 "main.c"
+#line 319535 "main.c"
 
 bool byn_main__zigNamesBytes(bynt_list_u8 p_bytes, byn_str p_text) {
     bynt_span_u8 l0_want = {0};
@@ -319598,7 +319630,7 @@ break_1:;
 #line 1127 "driver/cache.byn"
     return false;
 }
-#line 319602 "main.c"
+#line 319634 "main.c"
 
 bool byn_main__zigDriverObject(byn_str p_path) {
     bynt_list_str l0_names = {0};
@@ -319655,7 +319687,7 @@ break_1:;
 #line 1136 "driver/cache.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 319659 "main.c"
+#line 319691 "main.c"
 
 bynt_opt_i64 byn_main__t9Digits(byn_str p_text, int64_t p_max) {
     int64_t l0_value = {0};
@@ -319708,7 +319740,7 @@ break_1:;
 #line 1155 "driver/cache.byn"
     return ((bynt_opt_i64){true, l0_value});
 }
-#line 319712 "main.c"
+#line 319744 "main.c"
 
 void byn_main__evictWith(byn_str p_keep, int64_t p_maxBytes, int64_t p_maxEntries, int64_t p_minAgeNanos, bynt_main__DCtx* p_d) {
     byn_err t0 = {0};
@@ -319720,7 +319752,7 @@ void byn_main__evictWith(byn_str p_keep, int64_t p_maxBytes, int64_t p_maxEntrie
         return;
     }
 }
-#line 319724 "main.c"
+#line 319756 "main.c"
 
 byn_err byn_main__t9TreeSize(byn_str p_dir, int64_t p_depth, int64_t* byn_out) {
     int64_t l0_size = {0};
@@ -319837,7 +319869,7 @@ break_1:;
 #line 1170 "driver/cache.byn"
     bynh_rel_list_str(&l4_names);
 }
-#line 319841 "main.c"
+#line 319873 "main.c"
 
 byn_err byn_main__t9Evict(byn_str p_keep, int64_t p_maxBytes, int64_t p_maxEntries, int64_t p_minAgeNanos, byn_str p_data, bynt_main__DCtx* p_d) {
     byn_str l0_programs = {0};
@@ -320008,7 +320040,7 @@ break_1:;
     bynh_rel_main__T9Entries(&l1_entries);
     return (byn_err){0};
 }
-#line 320012 "main.c"
+#line 320044 "main.c"
 
 byn_err byn_main__t9EvictEntries(byn_str p_data, bynt_main__T9Entries* byn_out) {
     byn_str l0_programs = {0};
@@ -320159,7 +320191,7 @@ break_1:;
 #line 1230 "driver/cache.byn"
     bynh_rel_list_str(&l2_parents);
 }
-#line 320163 "main.c"
+#line 320195 "main.c"
 
 byn_err byn_main__t9EvictOldest(byn_str p_keep, bynt_main__T9Entries p_entries, int64_t p_maxBytes, int64_t p_maxEntries, int64_t p_minAgeNanos, byn_str p_data, bynt_main__DCtx* p_d) {
     bynt_list_i64 l0_order = {0};
@@ -320314,7 +320346,7 @@ break_7:;
     bynh_rel_list_i64(&l0_order);
     return (byn_err){0};
 }
-#line 320318 "main.c"
+#line 320350 "main.c"
 
 void byn_main__sweepOnce(bynt_main__DCtx* p_d) {
 #line 1297 "driver/cache.byn"
@@ -320327,7 +320359,7 @@ void byn_main__sweepOnce(bynt_main__DCtx* p_d) {
 #line 1299 "driver/cache.byn"
     (void)byn_main__sweepStale(byn_main__t9TempPath(), INT64_C(3600000000000));
 }
-#line 320331 "main.c"
+#line 320363 "main.c"
 
 byn_str byn_main__t9TempPath(void) {
     byn_str l0_tmp = {0};
@@ -320369,7 +320401,7 @@ byn_str byn_main__t9TempPath(void) {
 #line 1313 "driver/cache.byn"
     return ((l5_set.len > INT64_C(0)) ? l5_set : BYN_STR("/tmp/", 5));
 }
-#line 320373 "main.c"
+#line 320405 "main.c"
 
 int64_t byn_main__t9CompileTimeout(void) {
     int64_t l0_seconds = {0};
@@ -320384,7 +320416,7 @@ int64_t byn_main__t9CompileTimeout(void) {
 #line 1319 "driver/cache.byn"
     return ((l0_seconds > INT64_C(0)) ? byn_mul_i64(l0_seconds, INT64_C(1000000000), byn_file_114, 1319) : INT64_C(600000000000));
 }
-#line 320388 "main.c"
+#line 320420 "main.c"
 
 byn_str byn_main__t9TimedOut(int64_t p_limitMs) {
     byn_writer t0 = {0};
@@ -320402,7 +320434,7 @@ byn_str byn_main__t9TimedOut(int64_t p_limitMs) {
 #line 1324 "driver/cache.byn"
     return byn_strbuf_str(t0);
 }
-#line 320406 "main.c"
+#line 320438 "main.c"
 
 void byn_main__sweepStale(byn_str p_tempRoot, int64_t p_ageNanos) {
     int64_t l0_now = {0};
@@ -320577,7 +320609,7 @@ break_7:;
 #line 1335 "driver/cache.byn"
     bynh_rel_list_str(&l4_stale);
 }
-#line 320581 "main.c"
+#line 320613 "main.c"
 
 byn_err byn_main__t9DeleteTree(byn_str p_dir) {
     bynt_list_str l0_names = {0};
@@ -320659,7 +320691,7 @@ break_1:;
     bynh_rel_list_str(&l0_names);
     return (byn_err){0};
 }
-#line 320663 "main.c"
+#line 320695 "main.c"
 
 byn_err byn_main__discard(byn_str p_dir, byn_str p_staging, bynt_main__DCtx* p_d) {
     byn_err t0 = {0};
@@ -320702,7 +320734,7 @@ byn_err byn_main__discard(byn_str p_dir, byn_str p_staging, bynt_main__DCtx* p_d
     }
     return (byn_err){0};
 }
-#line 320706 "main.c"
+#line 320738 "main.c"
 
 byn_err byn_main__t9MoveAndDelete(byn_str p_dir, byn_str p_staging, bynt_main__DCtx* p_d) {
     byn_str l0_trash = {0};
@@ -320759,7 +320791,7 @@ byn_err byn_main__t9MoveAndDelete(byn_str p_dir, byn_str p_staging, bynt_main__D
     }
     return (byn_err){0};
 }
-#line 320763 "main.c"
+#line 320795 "main.c"
 
 byn_err byn_main__t9PointerLine(byn_str p_path, bool p_stamp, byn_str* byn_out) {
     byn_str l0_text = {0};
@@ -320823,7 +320855,7 @@ break_1:;
 #line 1410 "driver/cache.byn"
     bynh_rel_list_rune(&l4_ws);
 }
-#line 320827 "main.c"
+#line 320859 "main.c"
 
 void byn_main__t9Field(byn_writer* p_sb, byn_str p_text) {
 #line 1437 "driver/cache.byn"
@@ -320839,7 +320871,7 @@ void byn_main__t9Field(byn_writer* p_sb, byn_str p_text) {
 #line 1439 "driver/cache.byn"
     (void)byn_w_str(&(*p_sb), BYN_STR("\012", 1));
 }
-#line 320843 "main.c"
+#line 320875 "main.c"
 
 byn_str byn_main__t9KeyHead(byn_str p_command, byn_str p_mode, byn_str p_target, bool p_all, bynt_main__DCtx* p_d, bool p_cc, byn_str p_cpu) {
     byn_str l0_build = {0};
@@ -320882,7 +320914,7 @@ byn_str byn_main__t9KeyHead(byn_str p_command, byn_str p_mode, byn_str p_target,
 #line 1470 "driver/cache.byn"
     return byn_strbuf_str(l1_sb);
 }
-#line 320886 "main.c"
+#line 320918 "main.c"
 
 byn_str byn_main__projectKey(byn_str p_head, byn_str p_root, byn_str p_manifest, byn_str p_tree) {
     byn_writer l0_sb = {0};
@@ -320901,7 +320933,7 @@ byn_str byn_main__projectKey(byn_str p_head, byn_str p_root, byn_str p_manifest,
 #line 1482 "driver/cache.byn"
     return byn_main__t9Hash(byn_strbuf_str(l0_sb));
 }
-#line 320905 "main.c"
+#line 320937 "main.c"
 
 byn_str byn_main__t9ScriptOuterKey(byn_str p_head, bynt_span_u8 p_script, byn_str p_mode, byn_str p_path, bynt_main__DCtx* p_d) {
     byn_writer l0_sb = {0};
@@ -320916,7 +320948,7 @@ byn_str byn_main__t9ScriptOuterKey(byn_str p_head, bynt_span_u8 p_script, byn_st
 #line 1493 "driver/cache.byn"
     return byn_main__t9Hash(byn_strbuf_str(l0_sb));
 }
-#line 320920 "main.c"
+#line 320952 "main.c"
 
 bynt_opt_str byn_main__t9TreeHash(byn_str p_src, bynt_map_str_str p_known) {
     byn_writer l0_sb = {0};
@@ -320946,7 +320978,7 @@ bynt_opt_str byn_main__t9TreeHash(byn_str p_src, bynt_map_str_str p_known) {
 #line 1520 "driver/cache.byn"
     return ((bynt_opt_str){true, byn_main__t9Hash(byn_strbuf_str(l0_sb))});
 }
-#line 320950 "main.c"
+#line 320982 "main.c"
 
 void byn_main__t9WalkTree(byn_str p_dir, byn_str p_rel, bynt_map_str_str p_known, byn_writer* p_sb, bynt_main__T9Walk* p_w, int64_t p_depth) {
     byn_str l0_real = {0};
@@ -321165,7 +321197,7 @@ break_1:;
 #line 1544 "driver/cache.byn"
     bynh_rel_list_str(&l3_names);
 }
-#line 321169 "main.c"
+#line 321201 "main.c"
 
 void byn_main__t9WalkOver(byn_str p_dir) {
     byn_writer t0 = {0};
@@ -321194,7 +321226,7 @@ void byn_main__t9WalkOver(byn_str p_dir) {
 #line 1595 "driver/cache.byn"
     (void)byn_io_write(t1, byn_strbuf_str(t0));
 }
-#line 321198 "main.c"
+#line 321230 "main.c"
 
 byn_str byn_main__t9Kind(byn_str p_path) {
 #line 1602 "driver/cache.byn"
@@ -321210,7 +321242,7 @@ byn_str byn_main__t9Kind(byn_str p_path) {
 #line 1604 "driver/cache.byn"
     return BYN_STR("other", 5);
 }
-#line 321214 "main.c"
+#line 321246 "main.c"
 
 byn_err byn_main__t9ListingHash(byn_str p_dir, bynt_list_str* p_files, byn_str* byn_out) {
     bynt_list_str l0_names = {0};
@@ -321277,13 +321309,13 @@ break_1:;
 #line 1610 "driver/cache.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 321281 "main.c"
+#line 321313 "main.c"
 
 bool byn_main__t9Absent(byn_str p_path) {
 #line 1626 "driver/cache.byn"
     return ((!byn_fs_file_exists(p_path)) && (!byn_main__t9DirectoryExists(p_path)));
 }
-#line 321287 "main.c"
+#line 321319 "main.c"
 
 void byn_main__t9Row(byn_writer* p_sb, byn_str p_kind, byn_str p_path, byn_str p_hash) {
 #line 1631 "driver/cache.byn"
@@ -321296,7 +321328,7 @@ void byn_main__t9Row(byn_writer* p_sb, byn_str p_kind, byn_str p_path, byn_str p
         (void)byn_main__t9Field(&(*p_sb), p_hash);
     }
 }
-#line 321300 "main.c"
+#line 321332 "main.c"
 
 byn_str byn_main__t9Manifest(byn_str p_program, byn_str p_output, byn_str p_name, byn_str p_rows, int64_t p_count) {
     byn_writer l0_sb = {0};
@@ -321329,7 +321361,7 @@ byn_str byn_main__t9Manifest(byn_str p_program, byn_str p_output, byn_str p_name
 #line 1649 "driver/cache.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 321333 "main.c"
+#line 321365 "main.c"
 
 bynt_opt_list_str byn_main__t9Fields(bynt_list_u8 p_bytes) {
     bynt_list_str l0_fields = {0};
@@ -321483,7 +321515,7 @@ break_1:;
 #line 1667 "driver/cache.byn"
     bynh_rel_list_str(&l0_fields);
 }
-#line 321487 "main.c"
+#line 321519 "main.c"
 
 bool byn_main__t9IsKey(byn_str p_text) {
     uint8_t l0_c = {0};
@@ -321520,7 +321552,7 @@ break_1:;
 #line 1702 "driver/cache.byn"
     return true;
 }
-#line 321524 "main.c"
+#line 321556 "main.c"
 
 bynt_opt_main__T9Remembered byn_main__t9ParseManifest(bynt_list_u8 p_bytes) {
     bynt_list_str l0_f = {0};
@@ -321646,7 +321678,7 @@ break_1:;
 #line 1708 "driver/cache.byn"
     bynh_rel_list_str(&l0_f);
 }
-#line 321650 "main.c"
+#line 321682 "main.c"
 
 bool byn_main__t9RowHolds(bynt_main__T9Remembered p_r, int64_t p_i) {
     byn_str l0_path = {0};
@@ -321716,7 +321748,7 @@ bool byn_main__t9RowHolds(bynt_main__T9Remembered p_r, int64_t p_i) {
 #line 1736 "driver/cache.byn"
     bynh_rel_list_str(&l6_files);
 }
-#line 321720 "main.c"
+#line 321752 "main.c"
 
 bool byn_main__t9RowsHold(bynt_main__T9Remembered p_r) {
     byn_arena* l0_scratch = {0};
@@ -321763,7 +321795,7 @@ break_1:;
 #line 1751 "driver/cache.byn"
     return true;
 }
-#line 321767 "main.c"
+#line 321799 "main.c"
 
 bool byn_main__t9CompilerHolds(bynt_main__T9Remembered p_r) {
     int64_t l0_i = {0};
@@ -321817,7 +321849,7 @@ break_1:;
 #line 1764 "driver/cache.byn"
     return true;
 }
-#line 321821 "main.c"
+#line 321853 "main.c"
 
 bynt_opt_main__T9Remembered byn_main__recall(byn_str p_key, byn_str p_exeName, bynt_main__DCtx* p_d, bool p_project) {
     byn_str l0_path = {0};
@@ -321918,7 +321950,7 @@ bynt_opt_main__T9Remembered byn_main__recall(byn_str p_key, byn_str p_exeName, b
 #line 1774 "driver/cache.byn"
     bynh_rel_list_u8(&l1_bytes);
 }
-#line 321922 "main.c"
+#line 321954 "main.c"
 
 void byn_main__remember(byn_str p_key, byn_str p_manifest, bynt_main__DCtx* p_d, bool p_project) {
     byn_str l0_dir = {0};
@@ -321937,7 +321969,7 @@ void byn_main__remember(byn_str p_key, byn_str p_manifest, bynt_main__DCtx* p_d,
 #line 1791 "driver/cache.byn"
     (void)byn_main__t9TrimScripts(l0_dir, INT64_C(4000), INT64_C(600000000000));
 }
-#line 321941 "main.c"
+#line 321973 "main.c"
 
 byn_err byn_main__t9Store(byn_str p_key, byn_str p_manifest, byn_str p_scripts, bynt_main__DCtx* p_d) {
     byn_err t0 = {0};
@@ -321988,7 +322020,7 @@ byn_err byn_main__t9Store(byn_str p_key, byn_str p_manifest, byn_str p_scripts, 
     (void)byn_main__t9DeleteFile(l1_temp);
     return (byn_err){0};
 }
-#line 321992 "main.c"
+#line 322024 "main.c"
 
 void byn_main__t9TrimScripts(byn_str p_scripts, int64_t p_max, int64_t p_minAgeNanos) {
     byn_arena* l0_scratch = {0};
@@ -322197,7 +322229,7 @@ break_7:;
 #line 1808 "driver/cache.byn"
     byn_arena_free(l0_scratch);
 }
-#line 322201 "main.c"
+#line 322233 "main.c"
 
 byn_str byn_main__scriptKey(bynt_span_u8 p_script, byn_str p_mode, byn_str p_build, byn_str p_path, bynt_opt_str p_package) {
     byn_writer l0_sb = {0};
@@ -322248,7 +322280,7 @@ byn_str byn_main__scriptKey(bynt_span_u8 p_script, byn_str p_mode, byn_str p_bui
 #line 1875 "driver/cache.byn"
     return byn_main__t9Hash(byn_strbuf_str(l0_sb));
 }
-#line 322252 "main.c"
+#line 322284 "main.c"
 
 byn_str byn_main__compilerBuild(bynt_main__DCtx* p_d) {
     byn_str t0 = {0};
@@ -322266,7 +322298,7 @@ byn_str byn_main__compilerBuild(bynt_main__DCtx* p_d) {
 #line 1884 "driver/cache.byn"
     return (*p_d).build;
 }
-#line 322270 "main.c"
+#line 322302 "main.c"
 
 bynt_opt_str byn_main__t9ExecutableHash(void) {
     byn_str l0_path = {0};
@@ -322299,7 +322331,7 @@ bynt_opt_str byn_main__t9ExecutableHash(void) {
 #line 1892 "driver/cache.byn"
     return ((bynt_opt_str){true, l3_hash});
 }
-#line 322303 "main.c"
+#line 322335 "main.c"
 
 byn_str byn_main__t9BuildOf(bynt_opt_str p_hash, bynt_main__DCtx* p_d) {
     byn_writer t0 = {0};
@@ -322334,7 +322366,7 @@ byn_str byn_main__t9BuildOf(bynt_opt_str p_hash, bynt_main__DCtx* p_d) {
 #line 1902 "driver/cache.byn"
     return byn_strbuf_str(t1);
 }
-#line 322338 "main.c"
+#line 322370 "main.c"
 
 byn_str byn_main__t9Hash(byn_str p_text) {
     bynt_list_u8 t0 = {0};
@@ -322343,7 +322375,7 @@ byn_str byn_main__t9Hash(byn_str p_text) {
 #line 1906 "driver/cache.byn"
     return bynh_hex_encode(bynh_span_list_u8(t0));
 }
-#line 322347 "main.c"
+#line 322379 "main.c"
 
 byn_err byn_main__t9HashFile(byn_str p_path, byn_str* byn_out) {
     bynt_list_u8 l0_bytes = {0};
@@ -322372,7 +322404,7 @@ byn_err byn_main__t9HashFile(byn_str p_path, byn_str* byn_out) {
 #line 1910 "driver/cache.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 322376 "main.c"
+#line 322408 "main.c"
 
 byn_str byn_main__t9TestRoot(byn_str p_name) {
     byn_str l0_dir = {0};
@@ -322398,7 +322430,7 @@ byn_str byn_main__t9TestRoot(byn_str p_name) {
 #line 1919 "driver/cache.byn"
     return l0_dir;
 }
-#line 322402 "main.c"
+#line 322434 "main.c"
 
 bynt_main__T9Remembered byn_main__t9TestOneRow(byn_str p_root, byn_str p_kind, byn_str p_path, byn_str p_hash) {
     byn_writer l0_rows = {0};
@@ -322475,7 +322507,7 @@ bynt_main__T9Remembered byn_main__t9TestOneRow(byn_str p_root, byn_str p_kind, b
 #line 1971 "driver/cache.byn"
     bynh_rel_list_u8(&l4_bytes);
 }
-#line 322479 "main.c"
+#line 322511 "main.c"
 
 byn_str byn_main__t9TestTree(byn_str p_src) {
     bynt_map_str_str l0_known = {0};
@@ -322510,7 +322542,7 @@ byn_str byn_main__t9TestTree(byn_str p_src) {
 #line 1977 "driver/cache.byn"
     bynh_rel_map_str_str(&l0_known);
 }
-#line 322514 "main.c"
+#line 322546 "main.c"
 
 bynt_opt_main__T9Remembered byn_main__t9TestParse(byn_str p_text) {
     bynt_list_u8 l0_bytes = {0};
@@ -322549,7 +322581,7 @@ break_1:;
 #line 2087 "driver/cache.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 322553 "main.c"
+#line 322585 "main.c"
 
 byn_str byn_main__zigTestCache(byn_str p_root, int64_t p_count) {
     byn_str l0_o = {0};
@@ -322641,7 +322673,7 @@ break_1:;
 #line 2204 "driver/cache.byn"
     return l0_o;
 }
-#line 322645 "main.c"
+#line 322677 "main.c"
 
 byn_str byn_main__t9KilledCompiler(byn_str p_root) {
     byn_str l0_cc = {0};
@@ -322699,7 +322731,7 @@ byn_str byn_main__t9KilledCompiler(byn_str p_root) {
 #line 2313 "driver/cache.byn"
     return l0_cc;
 }
-#line 322703 "main.c"
+#line 322735 "main.c"
 
 byn_str byn_main__raceEntry(byn_str p_data, byn_str p_name, int64_t p_hours) {
     byn_str l0_dir = {0};
@@ -322738,7 +322770,7 @@ byn_str byn_main__raceEntry(byn_str p_data, byn_str p_name, int64_t p_hours) {
 #line 2374 "driver/cache.byn"
     return l0_dir;
 }
-#line 322742 "main.c"
+#line 322774 "main.c"
 
 bynt_list_str byn_main__targetNames(void) {
     bynt_list_str l0_names = {0};
@@ -322773,7 +322805,7 @@ bynt_list_str byn_main__targetNames(void) {
 #line 22 "driver/cc.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 322777 "main.c"
+#line 322809 "main.c"
 
 bool byn_main__targetIsKnown(byn_str p_name) {
     bynt_opt_str t0 = {0};
@@ -322782,7 +322814,7 @@ bool byn_main__targetIsKnown(byn_str p_name) {
 #line 35 "driver/cc.byn"
     return (!(!t0.has));
 }
-#line 322786 "main.c"
+#line 322818 "main.c"
 
 bynt_opt_str byn_main__targetTriple(byn_str p_name) {
 #line 40 "driver/cc.byn"
@@ -322823,7 +322855,7 @@ bynt_opt_str byn_main__targetTriple(byn_str p_name) {
 #line 47 "driver/cc.byn"
     return ((bynt_opt_str){0});
 }
-#line 322827 "main.c"
+#line 322859 "main.c"
 
 bynt_opt_str byn_main__targetHost(void) {
     byn_writer t0 = {0};
@@ -322852,7 +322884,7 @@ bynt_opt_str byn_main__targetHost(void) {
 #line 52 "driver/cc.byn"
     return byn_main__targetHostFrom(t2, byn_strbuf_str(t1));
 }
-#line 322856 "main.c"
+#line 322888 "main.c"
 
 bynt_opt_str byn_main__targetHostFrom(byn_str p_os, byn_str p_arch) {
     byn_writer t0 = {0};
@@ -322888,7 +322920,7 @@ bynt_opt_str byn_main__targetHostFrom(byn_str p_os, byn_str p_arch) {
 #line 57 "driver/cc.byn"
     return t2;
 }
-#line 322892 "main.c"
+#line 322924 "main.c"
 
 byn_str byn_main__targetExecutableName(byn_str p_name, byn_str p_target) {
     byn_writer t0 = {0};
@@ -322936,7 +322968,7 @@ byn_str byn_main__targetExecutableName(byn_str p_name, byn_str p_target) {
 #line 64 "driver/cc.byn"
     return byn_strbuf_str(t2);
 }
-#line 322940 "main.c"
+#line 322972 "main.c"
 
 bynt_list_str byn_main__ccFindCompiler(void) {
     bynt_list_str l0_found = {0};
@@ -323042,7 +323074,7 @@ break_1:;
 #line 69 "driver/cc.byn"
     bynh_rel_list_str(&l0_found);
 }
-#line 323046 "main.c"
+#line 323078 "main.c"
 
 byn_str byn_main__ccPathCandidate(byn_str p_dir, byn_str p_file, byn_str p_os) {
     byn_str l0_candidate = {0};
@@ -323065,7 +323097,7 @@ byn_str byn_main__ccPathCandidate(byn_str p_dir, byn_str p_file, byn_str p_os) {
 #line 93 "driver/cc.byn"
     return (l1_rooted ? l0_candidate : byn_path_full_path(l0_candidate, byn_context, byn_file_115, 93));
 }
-#line 323069 "main.c"
+#line 323101 "main.c"
 
 bynt_opt_str byn_main__ccFindOnPath(byn_str p_name, byn_str p_os) {
     bynt_list_str l0_exts = {0};
@@ -323165,7 +323197,7 @@ break_1:;
 #line 98 "driver/cc.byn"
     bynh_rel_list_str(&l0_exts);
 }
-#line 323169 "main.c"
+#line 323201 "main.c"
 
 byn_str byn_main__ccJoin(bynt_list_str p_compiler) {
     byn_writer l0_joined = {0};
@@ -323202,7 +323234,7 @@ break_1:;
 #line 126 "driver/cc.byn"
     return byn_strbuf_str(l0_joined);
 }
-#line 323206 "main.c"
+#line 323238 "main.c"
 
 byn_str byn_main__ccRefusal(bynt_list_str p_compiler, bynt_opt_str p_target) {
     bynt_opt_str t0 = {0};
@@ -323316,7 +323348,7 @@ byn_str byn_main__ccRefusal(bynt_list_str p_compiler, bynt_opt_str p_target) {
 #line 157 "driver/cc.byn"
     return BYN_STR("", 0);
 }
-#line 323320 "main.c"
+#line 323352 "main.c"
 
 bool byn_main__ccIsRelative(bynt_list_str p_compiler, bynt_opt_str p_target) {
     byn_str l0_word = {0};
@@ -323353,7 +323385,7 @@ bool byn_main__ccIsRelative(bynt_list_str p_compiler, bynt_opt_str p_target) {
 #line 173 "driver/cc.byn"
     return byn_str_contains(l0_word, BYN_STR("/", 1));
 }
-#line 323357 "main.c"
+#line 323389 "main.c"
 
 byn_str byn_main__ccRelativeMessage(bynt_list_str p_compiler) {
     byn_writer t0 = {0};
@@ -323371,13 +323403,13 @@ byn_str byn_main__ccRelativeMessage(bynt_list_str p_compiler) {
 #line 178 "driver/cc.byn"
     return byn_strbuf_str(t0);
 }
-#line 323375 "main.c"
+#line 323407 "main.c"
 
 bool byn_main__ccIsZig(bynt_list_str p_compiler) {
 #line 183 "driver/cc.byn"
     return (((p_compiler.len > INT64_C(1)) && byn_str_eq((*bynh_at_list_str(p_compiler, (int64_t)INT64_C(1), false, byn_file_115, 183)), BYN_STR("cc", 2))) && byn_str_eq(byn_main__ccWithoutExtension(byn_path_file_name((*bynh_at_list_str(p_compiler, (int64_t)INT64_C(0), false, byn_file_115, 183)), byn_context)), BYN_STR("zig", 3)));
 }
-#line 323381 "main.c"
+#line 323413 "main.c"
 
 byn_str byn_main__ccWithoutExtension(byn_str p_fileName) {
     int64_t l0_dot = {0};
@@ -323389,7 +323421,7 @@ byn_str byn_main__ccWithoutExtension(byn_str p_fileName) {
 #line 189 "driver/cc.byn"
     return ((l0_dot < INT64_C(0)) ? p_fileName : bynh_slice_str(p_fileName, (int64_t)INT64_C(0), 0, (int64_t)l0_dot, 0, false, byn_file_115, 189));
 }
-#line 323393 "main.c"
+#line 323425 "main.c"
 
 bynt_list_str byn_main__ccFlags(byn_str p_mode, bynt_opt_str p_triple, bynt_list_str p_compiler, byn_str p_cpu) {
     bynt_list_str l0_flags = {0};
@@ -323456,7 +323488,7 @@ bynt_list_str byn_main__ccFlags(byn_str p_mode, bynt_opt_str p_triple, bynt_list
 #line 196 "driver/cc.byn"
     bynh_rel_list_str(&l0_flags);
 }
-#line 323460 "main.c"
+#line 323492 "main.c"
 
 bynt_list_str byn_main__ccCommon(bynt_list_str p_compiler, byn_str p_mode, bynt_opt_str p_target) {
     bynt_list_str l0_args = {0};
@@ -323544,7 +323576,7 @@ break_3:;
 #line 220 "driver/cc.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 323548 "main.c"
+#line 323580 "main.c"
 
 bynt_list_str byn_main__ccRuntimeArguments(bynt_list_str p_compiler, byn_str p_dir, byn_str p_mode, bynt_opt_str p_target) {
     bynt_list_str l0_args = {0};
@@ -323591,7 +323623,7 @@ bynt_list_str byn_main__ccRuntimeArguments(bynt_list_str p_compiler, byn_str p_d
 #line 239 "driver/cc.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 323595 "main.c"
+#line 323627 "main.c"
 
 bynt_list_str byn_main__ccArguments(bynt_list_str p_compiler, byn_str p_dir, byn_str p_output, byn_str p_mode, bynt_opt_str p_target) {
     bynt_list_str l0_args = {0};
@@ -323659,7 +323691,7 @@ bynt_list_str byn_main__ccArguments(bynt_list_str p_compiler, byn_str p_dir, byn
 #line 260 "driver/cc.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 323663 "main.c"
+#line 323695 "main.c"
 
 void byn_main__ccReportToolchain(bynt_main__NativeBuild p_result) {
     bynt_semantics__T26Symbols l0_plain = {0};
@@ -323668,7 +323700,7 @@ void byn_main__ccReportToolchain(bynt_main__NativeBuild p_result) {
 #line 368 "driver/cc.byn"
     (void)byn_main__ccReportToolchainBy(p_result, l0_plain);
 }
-#line 323672 "main.c"
+#line 323704 "main.c"
 
 void byn_main__ccReportToolchainBy(bynt_main__NativeBuild p_result, bynt_semantics__T26Symbols p_symbols) {
     byn_writer t0 = {0};
@@ -323699,7 +323731,7 @@ void byn_main__ccReportToolchainBy(bynt_main__NativeBuild p_result, bynt_semanti
 #line 377 "driver/cc.byn"
     (void)byn_io_write(t2, byn_main__ccRejectedText(p_result, p_symbols));
 }
-#line 323703 "main.c"
+#line 323735 "main.c"
 
 byn_str byn_main__ccRejectedText(bynt_main__NativeBuild p_result, bynt_semantics__T26Symbols p_symbols) {
     byn_str l0_head = {0};
@@ -323739,7 +323771,7 @@ byn_str byn_main__ccRejectedText(bynt_main__NativeBuild p_result, bynt_semantics
 #line 389 "driver/cc.byn"
     return byn_strbuf_str(t1);
 }
-#line 323743 "main.c"
+#line 323775 "main.c"
 
 byn_str byn_main__ccIceText(byn_str p_code, byn_str p_message, byn_str p_help, bynt_semantics__T26Symbols p_symbols) {
     bynt_semantics__Ctx l0_c = {0};
@@ -323772,7 +323804,7 @@ byn_str byn_main__ccIceText(byn_str p_code, byn_str p_message, byn_str p_help, b
 #line 394 "driver/cc.byn"
     bynh_rel_semantics__Ctx(&l0_c);
 }
-#line 323776 "main.c"
+#line 323808 "main.c"
 
 bynt_std_regex__Regex byn_main__ciRegex(byn_str p_pattern) {
     byn_err t0 = {0};
@@ -323794,7 +323826,7 @@ bynt_std_regex__Regex byn_main__ciRegex(byn_str p_pattern) {
 #line 18 "driver/cinventory.byn"
     return t1;
 }
-#line 323798 "main.c"
+#line 323830 "main.c"
 
 bool byn_main__ciIs(byn_str p_s, int64_t p_p, byn_str p_c) {
     uint8_t t0 = {0};
@@ -323811,7 +323843,7 @@ bool byn_main__ciIs(byn_str p_s, int64_t p_p, byn_str p_c) {
 #line 23 "driver/cinventory.byn"
     return t1;
 }
-#line 323815 "main.c"
+#line 323847 "main.c"
 
 byn_str byn_main__ciRead(byn_str p_repoPath) {
     byn_err t0 = {0};
@@ -323833,7 +323865,7 @@ byn_str byn_main__ciRead(byn_str p_repoPath) {
 #line 28 "driver/cinventory.byn"
     return t1;
 }
-#line 323837 "main.c"
+#line 323869 "main.c"
 
 bynt_list_str byn_main__ciLines(byn_str p_text) {
     bynt_list_str l0_lines = {0};
@@ -323875,7 +323907,7 @@ break_1:;
 #line 33 "driver/cinventory.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 323879 "main.c"
+#line 323911 "main.c"
 
 bynt_list_str byn_main__ciSplit(byn_str p_match) {
     bynt_list_str l0_tokens = {0};
@@ -323983,7 +324015,7 @@ break_1:;
 #line 42 "driver/cinventory.byn"
     bynh_rel_list_str(&l0_tokens);
 }
-#line 323987 "main.c"
+#line 324019 "main.c"
 
 bool byn_main__ciWord(byn_str p_s, int64_t p_p) {
     uint8_t l0_b = {0};
@@ -323997,7 +324029,7 @@ bool byn_main__ciWord(byn_str p_s, int64_t p_p) {
 #line 68 "driver/cinventory.byn"
     return (((((l0_b >= ((uint8_t)48)) && (l0_b <= ((uint8_t)57))) || ((l0_b >= ((uint8_t)65)) && (l0_b <= ((uint8_t)90)))) || ((l0_b >= ((uint8_t)97)) && (l0_b <= ((uint8_t)122)))) || (l0_b == ((uint8_t)95)));
 }
-#line 324001 "main.c"
+#line 324033 "main.c"
 
 bynt_list_i64 byn_main__ciAnchorLines(byn_str p_text, byn_str p_fragment) {
     bynt_list_i64 l0_found = {0};
@@ -324089,7 +324121,7 @@ break_1:;
 #line 74 "driver/cinventory.byn"
     bynh_rel_list_i64(&l0_found);
 }
-#line 324093 "main.c"
+#line 324125 "main.c"
 
 int64_t byn_main__ciRun(byn_str p_s, int64_t p_p, byn_str p_c) {
     int64_t l0_n = {0};
@@ -324110,7 +324142,7 @@ break_1:;
 #line 99 "driver/cinventory.byn"
     return l0_n;
 }
-#line 324114 "main.c"
+#line 324146 "main.c"
 
 int64_t byn_main__ciHole(byn_str p_s, int64_t p_start, int64_t p_braces) {
     int64_t l0_p = {0};
@@ -324169,7 +324201,7 @@ break_1:;
 #line 119 "driver/cinventory.byn"
     return ((byn_sub_i64(byn_add_i64(l0_p, p_braces, byn_file_116, 119), INT64_C(1), byn_file_116, 119) < p_s.len) ? byn_sub_i64(byn_add_i64(l0_p, p_braces, byn_file_116, 119), INT64_C(1), byn_file_116, 119) : p_s.len);
 }
-#line 324173 "main.c"
+#line 324205 "main.c"
 
 int64_t byn_main__ciQuoted(byn_str p_s, bynt_list_u8* p_o, int64_t p_start, bool p_interpolated, bool p_verbatim) {
     int64_t l0_p = {0};
@@ -324255,7 +324287,7 @@ break_1:;
 #line 157 "driver/cinventory.byn"
     return l0_p;
 }
-#line 324259 "main.c"
+#line 324291 "main.c"
 
 int64_t byn_main__ciRaw(byn_str p_s, bynt_list_u8* p_o, int64_t p_start, int64_t p_quotes, int64_t p_dollars) {
     int64_t l0_p = {0};
@@ -324327,7 +324359,7 @@ break_1:;
 #line 178 "driver/cinventory.byn"
     return l0_p;
 }
-#line 324331 "main.c"
+#line 324363 "main.c"
 
 byn_str byn_main__ciLiterals(byn_str p_s) {
     bynt_list_u8 l0_o = {0};
@@ -324497,7 +324529,7 @@ break_3:;
 #line 185 "driver/cinventory.byn"
     bynh_rel_list_u8(&l0_o);
 }
-#line 324501 "main.c"
+#line 324533 "main.c"
 
 bynt_list_str byn_main__ciHits(void) {
     bynt_list_str l0_files = {0};
@@ -324769,7 +324801,7 @@ break_7:;
 #line 234 "driver/cinventory.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 324773 "main.c"
+#line 324805 "main.c"
 
 bynt_list_str byn_main__ciRows(bynt_list_str* p_bad) {
     bynt_std_regex__Regex l0_row = {0};
@@ -325003,7 +325035,7 @@ break_1:;
 #line 269 "driver/cinventory.byn"
     bynh_rel_std_regex__Regex(&l0_row);
 }
-#line 325007 "main.c"
+#line 325039 "main.c"
 
 byn_str byn_main__ciJoined(bynt_list_str p_xs) {
     byn_str l0_text = {0};
@@ -325057,7 +325089,7 @@ break_1:;
 #line 307 "driver/cinventory.byn"
     return l0_text;
 }
-#line 325061 "main.c"
+#line 325093 "main.c"
 
 bynt_list_str byn_main__ciExcept(bynt_list_str p_xs, bynt_list_str p_ys) {
     bynt_map_str_bool l0_seen = {0};
@@ -325134,7 +325166,7 @@ break_3:;
 #line 312 "driver/cinventory.byn"
     bynh_rel_map_str_bool(&l0_seen);
 }
-#line 325138 "main.c"
+#line 325170 "main.c"
 
 byn_str byn_main__ciInts(bynt_list_i64 p_xs) {
     byn_str l0_text = {0};
@@ -325181,7 +325213,7 @@ break_1:;
 #line 378 "driver/cinventory.byn"
     return l0_text;
 }
-#line 325185 "main.c"
+#line 325217 "main.c"
 
 byn_str byn_main__ciCollapsed(byn_str p_s) {
     bynt_std_regex__Regex t0 = {0};
@@ -325190,7 +325222,7 @@ byn_str byn_main__ciCollapsed(byn_str p_s) {
 #line 420 "driver/cinventory.byn"
     return byn_str_trimmed(byn_std_regex__Regex__replaced(&t0, p_s, BYN_STR(" ", 1)), 2);
 }
-#line 325194 "main.c"
+#line 325226 "main.c"
 
 bynt_list_str byn_main__t2Rest(bynt_list_str p_kept) {
     bynt_list_str l0_rest = {0};
@@ -325234,7 +325266,7 @@ break_1:;
 #line 11 "driver/commands.byn"
     bynh_rel_list_str(&l0_rest);
 }
-#line 325238 "main.c"
+#line 325270 "main.c"
 
 bool byn_main__tryReadSingleFile(bynt_list_str p_args) {
     byn_writer t0 = {0};
@@ -325269,7 +325301,7 @@ bool byn_main__tryReadSingleFile(bynt_list_str p_args) {
 #line 28 "driver/commands.byn"
     return true;
 }
-#line 325273 "main.c"
+#line 325305 "main.c"
 
 int32_t byn_main__lexCommand(bynt_list_str p_kept) {
     bynt_list_str l0_args = {0};
@@ -325405,7 +325437,7 @@ break_1:;
 #line 33 "driver/commands.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 325409 "main.c"
+#line 325441 "main.c"
 
 int32_t byn_main__parseCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
     bool l0_printAst = {0};
@@ -325609,7 +325641,7 @@ break_5:;
 #line 64 "driver/commands.byn"
     bynh_rel_list_str(&l1_rest);
 }
-#line 325613 "main.c"
+#line 325645 "main.c"
 
 int32_t byn_main__dumpContractsCommand(bynt_list_str p_kept) {
     bynt_list_str l0_files = {0};
@@ -325733,7 +325765,7 @@ break_3:;
 #line 106 "driver/commands.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 325737 "main.c"
+#line 325769 "main.c"
 
 bynt_semantics__T26Symbols byn_main__t19Symbols(bynt_main__DStyle p_style) {
     byn_str t0 = {0};
@@ -325753,7 +325785,7 @@ bynt_semantics__T26Symbols byn_main__t19Symbols(bynt_main__DStyle p_style) {
 #line 134 "driver/commands.byn"
     return byn_semantics__t26Symbols(p_style.ascii, true, p_style.width, t0, t1, t2, byn_main__t7Prefix(p_style.palette, INT64_C(4)));
 }
-#line 325757 "main.c"
+#line 325789 "main.c"
 
 int32_t byn_main__typesCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
     bynt_list_str l0_args = {0};
@@ -325825,7 +325857,7 @@ int32_t byn_main__typesCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
 #line 215 "driver/commands.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 325829 "main.c"
+#line 325861 "main.c"
 
 int32_t byn_main__checkCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
     int64_t l0_clock = {0};
@@ -325934,13 +325966,13 @@ int32_t byn_main__checkCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
 #line 239 "driver/commands.byn"
     bynh_rel_list_str(&l1_args);
 }
-#line 325938 "main.c"
+#line 325970 "main.c"
 
 bynt_main__DCtx byn_main__newDCtx(void) {
 #line 61 "driver/dctx.byn"
     return ((bynt_main__DCtx){false, BYN_STR("auto", 4), ((bynt_main__DStyle){false, false, INT64_C(100), INT64_C(0)}), ((bynt_main__DStyle){false, false, INT64_C(100), INT64_C(0)}), false, INT64_C(10), false, INT64_C(0), false, BYN_STR("", 0), BYN_STR("", 0), false, BYN_STR("", 0)});
 }
-#line 325944 "main.c"
+#line 325976 "main.c"
 
 bynt_main__T5Git byn_main__t5Git(byn_str p_git, byn_str p_dir, bynt_list_str p_args) {
     bynt_list_str l0_all = {0};
@@ -326050,13 +326082,13 @@ break_3:;
 #line 35 "driver/deps.byn"
     bynh_rel_list_str(&l0_all);
 }
-#line 326054 "main.c"
+#line 326086 "main.c"
 
 bynt_main__T5Git byn_main__t5GitOf(byn_str p_git, byn_str p_dir, bynt_list_str p_args) {
 #line 60 "driver/deps.byn"
     return byn_main__t5Git(p_git, p_dir, p_args);
 }
-#line 326060 "main.c"
+#line 326092 "main.c"
 
 bynt_main__T5Git byn_main__t5StatusOf(byn_str p_git, byn_str p_dir) {
     bynt_main__T5Git l0_listing = {0};
@@ -326188,7 +326220,7 @@ break_1:;
 #line 71 "driver/deps.byn"
     bynh_rel_list_str(&l2_all);
 }
-#line 326192 "main.c"
+#line 326224 "main.c"
 
 int64_t byn_main__t5DepLastIndex(byn_str p_text, uint8_t p_b) {
     bynt_span_u8 l0_t = {0};
@@ -326226,7 +326258,7 @@ break_1:;
 #line 104 "driver/deps.byn"
     return l1_last;
 }
-#line 326230 "main.c"
+#line 326262 "main.c"
 
 bool byn_main__t5DepHiddenEntry(byn_str p_listing) {
     byn_str l0_line = {0};
@@ -326285,13 +326317,13 @@ break_1:;
 #line 115 "driver/deps.byn"
     return false;
 }
-#line 326289 "main.c"
+#line 326321 "main.c"
 
 bool byn_main__t5DepAbsolute(byn_str p_path) {
 #line 119 "driver/deps.byn"
     return byn_path_is_rooted(p_path);
 }
-#line 326295 "main.c"
+#line 326327 "main.c"
 
 bynt_opt_list_semantics__DepOverride byn_main__t5DepFlags(bynt_list_str p_values) {
     bynt_list_semantics__DepOverride l0_list = {0};
@@ -326392,7 +326424,7 @@ break_1:;
 #line 123 "driver/deps.byn"
     bynh_rel_list_semantics__DepOverride(&l0_list);
 }
-#line 326396 "main.c"
+#line 326428 "main.c"
 
 bynt_opt_list_semantics__DepOverride byn_main__t5DepEnv(bynt_opt_str p_value) {
     bynt_list_semantics__DepOverride l0_list = {0};
@@ -326501,7 +326533,7 @@ break_1:;
 #line 143 "driver/deps.byn"
     bynh_rel_list_semantics__DepOverride(&l0_list);
 }
-#line 326505 "main.c"
+#line 326537 "main.c"
 
 int64_t byn_main__t5DepIndex(byn_str p_text, uint8_t p_b) {
     bynt_span_u8 l0_t = {0};
@@ -326536,7 +326568,7 @@ break_1:;
 #line 164 "driver/deps.byn"
     return INT64_C(-1);
 }
-#line 326540 "main.c"
+#line 326572 "main.c"
 
 bynt_list_str byn_main__t5DepNames(bynt_opt_str p_value) {
     bynt_list_str l0_names = {0};
@@ -326616,7 +326648,7 @@ break_1:;
 #line 169 "driver/deps.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 326620 "main.c"
+#line 326652 "main.c"
 
 bynt_main__T5DepRoot byn_main__t5DepRoot(byn_str p_path, bynt_opt_str p_package) {
     byn_str l0_full = {0};
@@ -326668,7 +326700,7 @@ bynt_main__T5DepRoot byn_main__t5DepRoot(byn_str p_path, bynt_opt_str p_package)
 #line 195 "driver/deps.byn"
     return ((bynt_main__T5DepRoot){((bynt_opt_str){true, (t7.has ? t7.value : l1_dir)}), ((bynt_opt_str){true, l1_dir})});
 }
-#line 326672 "main.c"
+#line 326704 "main.c"
 
 bynt_main__T5Deps byn_main__t5Deps(byn_str p_path, bynt_list_str p_flags, bynt_list_str p_unpinned, byn_str p_command, bynt_semantics__T26Options p_o26, bynt_semantics__T26Symbols p_symbols, bynt_opt_str p_package) {
     bynt_main__T5Deps l0_s = {0};
@@ -327237,7 +327269,7 @@ break_13:;
 #line 210 "driver/deps.byn"
     bynh_rel_main__T5Deps(&l0_s);
 }
-#line 327241 "main.c"
+#line 327273 "main.c"
 
 bynt_opt_semantics__DepGraph byn_main__t5DepsPlain(byn_str p_path) {
     bynt_main__T5DepRoot l0_at = {0};
@@ -327303,7 +327335,7 @@ bynt_opt_semantics__DepGraph byn_main__t5DepsPlain(byn_str p_path) {
 #line 289 "driver/deps.byn"
     bynh_rel_semantics__Manifest(&l5_m);
 }
-#line 327307 "main.c"
+#line 327339 "main.c"
 
 bool byn_main__listHasText(bynt_list_str p_xs, byn_str p_x) {
     byn_str l0_s = {0};
@@ -327335,7 +327367,7 @@ break_1:;
 #line 300 "driver/deps.byn"
     return false;
 }
-#line 327339 "main.c"
+#line 327371 "main.c"
 
 bool byn_main__t5DepPinned(bynt_semantics__DepGraph p_g, byn_str p_name) {
     bynt_semantics__DepEdge l0_e = {0};
@@ -327367,7 +327399,7 @@ break_1:;
 #line 308 "driver/deps.byn"
     return false;
 }
-#line 327371 "main.c"
+#line 327403 "main.c"
 
 byn_str byn_main__t5DepRev(bynt_semantics__DepGraph p_g, byn_str p_name) {
     bynt_semantics__DepEdge l0_e = {0};
@@ -327403,7 +327435,7 @@ break_1:;
 #line 320 "driver/deps.byn"
     return BYN_STR("", 0);
 }
-#line 327407 "main.c"
+#line 327439 "main.c"
 
 void byn_main__t5DepLocalIgnored(bynt_semantics__DepGraph* p_g, byn_str p_root, bynt_opt_str p_git) {
     byn_str l0_local = {0};
@@ -327490,7 +327522,7 @@ break_1:;
 #line 338 "driver/deps.byn"
     (void)byn_semantics__depReport(&(*p_g), ((byn_semantics_SemaCode)249), l1_file, ((bynt_lexer__TextSpan){INT64_C(0), INT64_C(0)}), ((bynt_tup5_str_str_str_str_str){BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0)}));
 }
-#line 327494 "main.c"
+#line 327526 "main.c"
 
 bynt_opt_str byn_main__t5DepResolve(byn_str p_git, byn_str p_dir, byn_str p_rev) {
     byn_str l0_spec = {0};
@@ -327550,7 +327582,7 @@ bynt_opt_str byn_main__t5DepResolve(byn_str p_git, byn_str p_dir, byn_str p_rev)
 #line 353 "driver/deps.byn"
     return ((bynt_opt_str){true, l4_r.stdout_});
 }
-#line 327554 "main.c"
+#line 327586 "main.c"
 
 void byn_main__t5DepRevs(bynt_semantics__DepGraph* p_g, bynt_opt_str p_git, bynt_list_str p_skip, bynt_main__T5Deps* p_s) {
     int64_t l0_q = {0};
@@ -327779,7 +327811,7 @@ void byn_main__t5DepRevs(bynt_semantics__DepGraph* p_g, bynt_opt_str p_git, bynt
     }
 break_1:;
 }
-#line 327783 "main.c"
+#line 327815 "main.c"
 
 bool byn_main__t5DepHasLink(byn_str p_root) {
     byn_str l0_name = {0};
@@ -327829,7 +327861,7 @@ break_1:;
 #line 462 "driver/deps.byn"
     return byn_main__t5DepLinkUnder(byn_path_combine(p_root, BYN_STR("src", 3), byn_context), &l7_w, INT64_C(0));
 }
-#line 327833 "main.c"
+#line 327865 "main.c"
 
 bool byn_main__t5DepLinkUnder(byn_str p_dir, bynt_main__T9Walk* p_w, int64_t p_depth) {
     byn_writer t0 = {0};
@@ -327930,7 +327962,7 @@ break_1:;
 #line 474 "driver/deps.byn"
     bynh_rel_list_str(&l2_names);
 }
-#line 327934 "main.c"
+#line 327966 "main.c"
 
 bynt_opt_str byn_main__t5DepKey(bynt_semantics__DepGraph p_g, bynt_main__T5Deps p_s) {
     bynt_list_str l0_names = {0};
@@ -328136,7 +328168,7 @@ break_7:;
 #line 491 "driver/deps.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 328140 "main.c"
+#line 328172 "main.c"
 
 void byn_main__t5DepPrint(bynt_main__T5Deps p_s, bool p_pins, bool p_warnings) {
     byn_str l0_w = {0};
@@ -328194,7 +328226,7 @@ void byn_main__t5DepPrint(bynt_main__T5Deps p_s, bool p_pins, bool p_warnings) {
     }
 break_3:;
 }
-#line 328198 "main.c"
+#line 328230 "main.c"
 
 int32_t byn_main__depsCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
     bynt_list_str l0_args = {0};
@@ -328490,13 +328522,13 @@ break_3:;
 #line 535 "driver/deps.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 328494 "main.c"
+#line 328526 "main.c"
 
 byn_str byn_main__depsRelative(byn_str p_root, byn_str p_path) {
 #line 590 "driver/deps.byn"
     return byn_str_replaced(byn_path_relative(p_root, p_path, byn_context, byn_file_119, 590), BYN_STR("\134", 1), BYN_STR("/", 1), byn_context, byn_file_119, 590);
 }
-#line 328500 "main.c"
+#line 328532 "main.c"
 
 bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 472 "driver/diagdocs.byn"
@@ -331758,7 +331790,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
     return ((bynt_opt_str){0});
 switch_end_1:;
 }
-#line 331762 "main.c"
+#line 331794 "main.c"
 
 bynt_main__ScaffoldGitResult byn_main__distGit(byn_str p_git, byn_str p_dir, bynt_list_str p_args) {
     bynt_list_str l0_all = {0};
@@ -331832,7 +331864,7 @@ break_1:;
 #line 16 "driver/dist.byn"
     bynh_rel_list_str(&l0_all);
 }
-#line 331836 "main.c"
+#line 331868 "main.c"
 
 int32_t byn_main__distCommand(bynt_list_str p_kept, bynt_main__DCtx* p_d) {
     bynt_opt_str l0_path = {0};
@@ -332520,7 +332552,7 @@ break_5:;
 #line 36 "driver/dist.byn"
     bynh_rel_list_str(&l7_depFlags);
 }
-#line 332524 "main.c"
+#line 332556 "main.c"
 
 byn_err byn_main__distBuild(byn_str p_cSource, bynt_main__DistPlan p_plan, bynt_list_str p_targets, bynt_opt_main__DistSource p_source, bynt_main__DCtx* p_d, bynt_semantics__T26Symbols p_symbols, int32_t* byn_out) {
     byn_str l0_distDir = {0};
@@ -332875,7 +332907,7 @@ break_3:;
 #line 218 "driver/dist.byn"
     bynh_rel_list_str(&l4_exes);
 }
-#line 332879 "main.c"
+#line 332911 "main.c"
 
 bool byn_main__distDepsPinned(bynt_semantics__DepGraph p_g, bynt_main__T5Deps p_s) {
     bynt_semantics__DepEdge l0_e = {0};
@@ -333033,7 +333065,7 @@ break_7:;
 #line 300 "driver/dist.byn"
     return true;
 }
-#line 333037 "main.c"
+#line 333069 "main.c"
 
 byn_str byn_main__distDepsRecord(bynt_main__T5Deps p_s) {
     bynt_semantics__DepGraph l0_g = {0};
@@ -333045,7 +333077,7 @@ byn_str byn_main__distDepsRecord(bynt_main__T5Deps p_s) {
 #line 308 "driver/dist.byn"
     return BYN_STR("", 0);
 }
-#line 333049 "main.c"
+#line 333081 "main.c"
 
 byn_str byn_main__distDepsLines(bynt_semantics__DepGraph p_g) {
     bynt_list_str l0_names = {0};
@@ -333166,7 +333198,7 @@ break_3:;
 #line 313 "driver/dist.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 333170 "main.c"
+#line 333202 "main.c"
 
 bynt_opt_list_str byn_main__distResolveTargets(bynt_opt_str p_arg, bynt_list_str p_manifestTargets) {
     bynt_list_str l0_names = {0};
@@ -333354,7 +333386,7 @@ break_5:;
 #line 336 "driver/dist.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 333358 "main.c"
+#line 333390 "main.c"
 
 bynt_opt_main__DistSource byn_main__distReadSource(byn_str p_root) {
     byn_str l0_git = {0};
@@ -333448,7 +333480,7 @@ bynt_opt_main__DistSource byn_main__distReadSource(byn_str p_root) {
 #line 384 "driver/dist.byn"
     bynh_rel_list_str(&l5_ignored);
 }
-#line 333452 "main.c"
+#line 333484 "main.c"
 
 void byn_main__distStop(byn_str p_what, bynt_main__DistWalk* p_w) {
     byn_writer t0 = {0};
@@ -333471,7 +333503,7 @@ void byn_main__distStop(byn_str p_what, bynt_main__DistWalk* p_w) {
 #line 422 "driver/dist.byn"
     (void)byn_io_write(t1, byn_strbuf_str(t0));
 }
-#line 333475 "main.c"
+#line 333507 "main.c"
 
 bool byn_main__distIsLink(byn_str p_path) {
     byn_str l0_real = {0};
@@ -333489,7 +333521,7 @@ bool byn_main__distIsLink(byn_str p_path) {
 #line 429 "driver/dist.byn"
     return (!byn_str_eq(l0_real, p_path));
 }
-#line 333493 "main.c"
+#line 333525 "main.c"
 
 byn_err byn_main__distCollect(byn_str p_dir, byn_str p_rel, bynt_main__DistWalk* p_w, int64_t p_depth) {
     bynt_list_str l0_entries = {0};
@@ -333607,7 +333639,7 @@ break_1:;
     bynh_rel_list_str(&l0_entries);
     return (byn_err){0};
 }
-#line 333611 "main.c"
+#line 333643 "main.c"
 
 byn_err byn_main__distInputsHash(byn_str p_root, bynt_opt_str* byn_out) {
     bynt_main__DistWalk l0_w = {0};
@@ -333803,7 +333835,7 @@ break_1:;
 #line 471 "driver/dist.byn"
     bynh_rel_main__DistWalk(&l0_w);
 }
-#line 333807 "main.c"
+#line 333839 "main.c"
 
 byn_str byn_main__distBuildInfo(byn_str p_name, byn_str p_release, byn_str p_mode, bynt_list_str p_targets, bynt_opt_main__DistSource p_source, byn_str p_inputs, byn_str p_cpu, byn_str p_deps) {
     byn_writer l0_sb = {0};
@@ -333953,7 +333985,7 @@ break_1:;
 #line 541 "driver/dist.byn"
     return byn_strbuf_str(t5);
 }
-#line 333957 "main.c"
+#line 333989 "main.c"
 
 byn_err byn_main__distRefreshLatest(byn_str p_distDir, bynt_main__DistWalk* p_w, bynt_opt_str* byn_out) {
     byn_str l0_newest = {0};
@@ -334096,7 +334128,7 @@ break_1:;
 #line 549 "driver/dist.byn"
     bynh_rel_list_str(&l2_entries);
 }
-#line 334100 "main.c"
+#line 334132 "main.c"
 
 byn_err byn_main__distCopyDirectory(byn_str p_from, byn_str p_dest, bynt_main__DistWalk* p_w, int64_t p_depth) {
     byn_err t0 = {0};
@@ -334244,7 +334276,7 @@ break_3:;
     bynh_rel_list_str(&l1_entries);
     return (byn_err){0};
 }
-#line 334248 "main.c"
+#line 334280 "main.c"
 
 byn_str byn_main__t5Paint(byn_main_T5Role p_role, bynt_main__DStyle p_style, byn_str p_text) {
     byn_writer t0 = {0};
@@ -334312,7 +334344,7 @@ switch_end_1:;
 #line 48 "driver/doctor.byn"
     return byn_strbuf_str(t3);
 }
-#line 334316 "main.c"
+#line 334348 "main.c"
 
 int32_t byn_main__doctorCommand(bynt_main__DCtx p_d) {
     bynt_list_main__T5Check l0_checks = {0};
@@ -334400,7 +334432,7 @@ break_1:;
 #line 53 "driver/doctor.byn"
     bynh_rel_list_main__T5Check(&l0_checks);
 }
-#line 334404 "main.c"
+#line 334436 "main.c"
 
 byn_str byn_main__t5Render(bynt_list_main__T5Check p_checks, bynt_main__DStyle p_style) {
     bynt_semantics__T26Symbols l0_symbols = {0};
@@ -334567,7 +334599,7 @@ break_3:;
 #line 107 "driver/doctor.byn"
     return byn_strbuf_str(t18);
 }
-#line 334571 "main.c"
+#line 334603 "main.c"
 
 bynt_opt_str byn_main__t5RenderCompare(bynt_list_main__T5Check p_checks, byn_str p_shape) {
     byn_str l0_ending = {0};
@@ -334627,7 +334659,7 @@ break_1:;
 #line 122 "driver/doctor.byn"
     return ((bynt_opt_str){0});
 }
-#line 334631 "main.c"
+#line 334663 "main.c"
 
 bynt_main__T5Check byn_main__t5CCompiler(void) {
     bynt_opt_str t0 = {0};
@@ -334639,7 +334671,7 @@ bynt_main__T5Check byn_main__t5CCompiler(void) {
 #line 172 "driver/doctor.byn"
     return byn_main__t5CCompilerCheck(t1, ((t0.has ? t0.value : BYN_STR("", 0)).len > INT64_C(0)));
 }
-#line 334643 "main.c"
+#line 334675 "main.c"
 
 bynt_main__T5Check byn_main__t5CCompilerCheck(bynt_list_str p_compiler, bool p_fromEnv) {
     byn_writer t0 = {0};
@@ -334766,7 +334798,7 @@ break_1:;
 #line 190 "driver/doctor.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 334770 "main.c"
+#line 334802 "main.c"
 
 bynt_list_str byn_main__t5FindCompiler(void) {
     byn_str l0_cc = {0};
@@ -334864,7 +334896,7 @@ bynt_list_str byn_main__t5FindCompiler(void) {
 #line 236 "driver/doctor.byn"
     return byn_main__ccFindCompiler();
 }
-#line 334868 "main.c"
+#line 334900 "main.c"
 
 bynt_main__T5Check byn_main__t5Zig(void) {
     bynt_opt_str l0_found = {0};
@@ -334968,7 +335000,7 @@ bynt_main__T5Check byn_main__t5Zig(void) {
 #line 251 "driver/doctor.byn"
     bynh_rel_list_str(&l4_args);
 }
-#line 334972 "main.c"
+#line 335004 "main.c"
 
 bynt_main__T5Check byn_main__t5Git__o1(void) {
     bynt_opt_str l0_found = {0};
@@ -335045,7 +335077,7 @@ bynt_main__T5Check byn_main__t5Git__o1(void) {
 #line 271 "driver/doctor.byn"
     bynh_rel_list_str(&l3_args);
 }
-#line 335049 "main.c"
+#line 335081 "main.c"
 
 bynt_main__T5Check byn_main__t5Cache(void) {
     byn_str l0_dir = {0};
@@ -335181,7 +335213,7 @@ bynt_main__T5Check byn_main__t5Cache(void) {
 #line 290 "driver/doctor.byn"
     return ((bynt_main__T5Check){((byn_main_T5Level)0), BYN_STR("cache", 5), byn_strbuf_str(t17), ((bynt_opt_str){0})});
 }
-#line 335185 "main.c"
+#line 335217 "main.c"
 
 bynt_main__T5Check byn_main__t5CacheBroken(byn_str p_dir, byn_str p_message) {
     byn_writer t0 = {0};
@@ -335199,7 +335231,7 @@ bynt_main__T5Check byn_main__t5CacheBroken(byn_str p_dir, byn_str p_message) {
 #line 299 "driver/doctor.byn"
     return ((bynt_main__T5Check){((byn_main_T5Level)2), BYN_STR("cache", 5), byn_strbuf_str(t0), ((bynt_opt_str){true, BYN_STR("set BAYAN_CACHE to a writable directory", 39)})});
 }
-#line 335203 "main.c"
+#line 335235 "main.c"
 
 bynt_opt_str byn_main__t5Version(byn_str p_file, bynt_list_str p_args) {
     byn_process l0_r = {0};
@@ -335265,7 +335297,7 @@ break_1:;
 #line 318 "driver/doctor.byn"
     return ((bynt_opt_str){0});
 }
-#line 335269 "main.c"
+#line 335301 "main.c"
 
 bynt_list_main__T5Check byn_main__t25RenderChecks(void) {
     bynt_list_main__T5Check l0_checks = {0};
@@ -335292,7 +335324,7 @@ bynt_list_main__T5Check byn_main__t25RenderChecks(void) {
 #line 323 "driver/doctor.byn"
     bynh_rel_list_main__T5Check(&l0_checks);
 }
-#line 335296 "main.c"
+#line 335328 "main.c"
 
 int32_t byn_main__explainCommand(bynt_list_str p_kept) {
     bynt_list_str l0_args = {0};
@@ -335344,7 +335376,7 @@ int32_t byn_main__explainCommand(bynt_list_str p_kept) {
 #line 7 "driver/explain.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 335348 "main.c"
+#line 335380 "main.c"
 
 bynt_opt_str byn_main__explainText(byn_str p_code) {
     byn_str l0_name = {0};
@@ -335387,7 +335419,7 @@ break_1:;
 #line 28 "driver/explain.byn"
     return byn_main__diagDoc(l0_name);
 }
-#line 335391 "main.c"
+#line 335423 "main.c"
 
 bool byn_main__t1IsWhiteSpace(int64_t p_cp) {
 #line 33 "driver/explain.byn"
@@ -335403,7 +335435,7 @@ bool byn_main__t1IsWhiteSpace(int64_t p_cp) {
 #line 35 "driver/explain.byn"
     return (((((((((p_cp == INT64_C(32)) || (p_cp == INT64_C(133))) || (p_cp == INT64_C(160))) || (p_cp == INT64_C(5760))) || (p_cp == INT64_C(8232))) || (p_cp == INT64_C(8233))) || (p_cp == INT64_C(8239))) || (p_cp == INT64_C(8287))) || (p_cp == INT64_C(12288)));
 }
-#line 335407 "main.c"
+#line 335439 "main.c"
 
 bynt_tup2_i64_i64 byn_main__t1Decode(byn_str p_text, int64_t p_i) {
     int64_t l0_b = {0};
@@ -335471,7 +335503,7 @@ break_1:;
 #line 55 "driver/explain.byn"
     return ((bynt_tup2_i64_i64){l2_cp, l1_size});
 }
-#line 335475 "main.c"
+#line 335507 "main.c"
 
 byn_str byn_main__t1Trim(byn_str p_text) {
     int64_t l0_start = {0};
@@ -335538,7 +335570,7 @@ break_3:;
 #line 80 "driver/explain.byn"
     return bynh_slice_str(p_text, (int64_t)l0_start, 0, (int64_t)l1_end, 0, false, byn_file_123, 80);
 }
-#line 335542 "main.c"
+#line 335574 "main.c"
 
 void byn_main__t2Add(byn_str p_item, bynt_list_str* p_items) {
     byn_str l0_x = {0};
@@ -335570,7 +335602,7 @@ break_1:;
 #line 18 "driver/features.byn"
     (void)bynh_add_list_str(&(*p_items), p_item);
 }
-#line 335574 "main.c"
+#line 335606 "main.c"
 
 void byn_main__t2Sorted(bynt_list_str* p_items) {
     int64_t l0_i = {0};
@@ -335620,7 +335652,7 @@ void byn_main__t2Sorted(bynt_list_str* p_items) {
     }
 break_1:;
 }
-#line 335624 "main.c"
+#line 335656 "main.c"
 
 byn_str byn_main__t2Pascal(byn_str p_name) {
     byn_writer t0 = {0};
@@ -335640,7 +335672,7 @@ byn_str byn_main__t2Pascal(byn_str p_name) {
 #line 35 "driver/features.byn"
     return byn_strbuf_str(t0);
 }
-#line 335644 "main.c"
+#line 335676 "main.c"
 
 byn_str byn_main__t2ExprName(byn_semantics_ExprSyntaxKind p_kind) {
 #line 40 "driver/features.byn"
@@ -335883,7 +335915,7 @@ byn_str byn_main__t2ExprName(byn_semantics_ExprSyntaxKind p_kind) {
     }
 switch_end_1:;
 }
-#line 335887 "main.c"
+#line 335919 "main.c"
 
 byn_str byn_main__t2NodeName(byn_semantics_NodeSyntaxKind p_kind) {
 #line 85 "driver/features.byn"
@@ -336196,7 +336228,7 @@ byn_str byn_main__t2NodeName(byn_semantics_NodeSyntaxKind p_kind) {
     }
 switch_end_1:;
 }
-#line 336200 "main.c"
+#line 336232 "main.c"
 
 void byn_main__t2Attributes(bynt_list_parser__AttributeSyntax p_attributes, bynt_list_str* p_nodes) {
     bynt_parser__AttributeSyntax l0_a = {0};
@@ -336228,7 +336260,7 @@ void byn_main__t2Attributes(bynt_list_parser__AttributeSyntax p_attributes, bynt
     }
 break_1:;
 }
-#line 336232 "main.c"
+#line 336264 "main.c"
 
 void byn_main__t2Declarations(bynt_list_parser__Decl p_decls, bynt_list_str* p_nodes) {
     byn_parser_Decl l0_decl = {0};
@@ -336467,7 +336499,7 @@ void byn_main__t2Declarations(bynt_list_parser__Decl p_decls, bynt_list_str* p_n
     }
 break_1:;
 }
-#line 336471 "main.c"
+#line 336503 "main.c"
 
 void byn_main__t2Function(bynt_semantics__Ctx p_c, int64_t p_fn, bynt_list_str* p_nodes, bynt_list_str* p_builtins) {
     int64_t l0_body = {0};
@@ -336578,7 +336610,7 @@ break_1:;
 #line 235 "driver/features.byn"
     bynh_rel_list_i64(&t2);
 }
-#line 336582 "main.c"
+#line 336614 "main.c"
 
 void byn_main__t2Array(byn_str p_name, byn_writer* p_sb, bynt_list_str p_items, bool p_last) {
     int64_t l0_i = {0};
@@ -336640,7 +336672,7 @@ void byn_main__t2Array(byn_str p_name, byn_writer* p_sb, bynt_list_str p_items, 
 #line 272 "driver/features.byn"
     (void)byn_w_str(&(*p_sb), (p_last ? BYN_STR("\012", 1) : BYN_STR(",\012", 2)));
 }
-#line 336644 "main.c"
+#line 336676 "main.c"
 
 byn_str byn_main__t2ToJson(bynt_semantics__Ctx p_c) {
     bynt_list_str l0_nodes = {0};
@@ -336842,7 +336874,7 @@ break_11:;
 #line 277 "driver/features.byn"
     bynh_rel_list_str(&l0_nodes);
 }
-#line 336846 "main.c"
+#line 336878 "main.c"
 
 int32_t byn_main__featuresCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
     bool l0_used = {0};
@@ -336955,7 +336987,7 @@ break_1:;
 #line 312 "driver/features.byn"
     bynh_rel_list_str(&l1_args);
 }
-#line 336959 "main.c"
+#line 336991 "main.c"
 
 int32_t byn_main__fixCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
     bynt_list_str l0_args = {0};
@@ -337473,7 +337505,7 @@ break_19:;
 #line 19 "driver/fix.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 337477 "main.c"
+#line 337509 "main.c"
 
 byn_err byn_main__fixModule(byn_str p_dir, bynt_list_str p_files, int64_t p_maxPasses, int32_t* p_exit) {
     bynt_list_i64 l0_counts = {0};
@@ -338010,7 +338042,7 @@ break_13:;
     bynh_rel_list_i64(&l0_counts);
     return (byn_err){0};
 }
-#line 338014 "main.c"
+#line 338046 "main.c"
 
 bynt_list_lexer__Diagnostic byn_main__fixBlocking(bynt_list_lexer__Diagnostic p_diagnostics) {
     bynt_list_lexer__Diagnostic l0_blocking = {0};
@@ -338057,7 +338089,7 @@ break_1:;
 #line 203 "driver/fix.byn"
     bynh_rel_list_lexer__Diagnostic(&l0_blocking);
 }
-#line 338061 "main.c"
+#line 338093 "main.c"
 
 byn_err byn_main__typedFixes(byn_str p_dir, bynt_list_main__T9PathFix* byn_out) {
     bynt_list_str l0_paths = {0};
@@ -338326,7 +338358,7 @@ break_3:;
 #line 217 "driver/fix.byn"
     bynh_rel_list_str(&l0_paths);
 }
-#line 338330 "main.c"
+#line 338362 "main.c"
 
 int64_t byn_main__fixErrorCount(bynt_semantics__Ctx p_c) {
     int64_t l0_n = {0};
@@ -338361,7 +338393,7 @@ break_1:;
 #line 279 "driver/fix.byn"
     return l0_n;
 }
-#line 338365 "main.c"
+#line 338397 "main.c"
 
 bynt_list_str byn_main__fixRoots(byn_str p_dir) {
     bynt_list_str l0_roots = {0};
@@ -338466,7 +338498,7 @@ break_3:;
 #line 284 "driver/fix.byn"
     bynh_rel_list_str(&l0_roots);
 }
-#line 338470 "main.c"
+#line 338502 "main.c"
 
 bool byn_main__inputForms(byn_str p_code) {
     bool t0 = {0};
@@ -338518,7 +338550,7 @@ switch_end_1:;
 #line 22 "driver/format.byn"
     return t0;
 }
-#line 338522 "main.c"
+#line 338554 "main.c"
 
 bynt_map_str_str byn_main__cSharpPrimitives(void) {
     bynt_map_str_str t0 = {0};
@@ -338551,7 +338583,7 @@ bynt_map_str_str byn_main__cSharpPrimitives(void) {
 #line 54 "driver/format.byn"
     return t0;
 }
-#line 338555 "main.c"
+#line 338587 "main.c"
 
 bynt_map_str_str byn_main__sizedPrimitives(void) {
     bynt_map_str_str l0_sized = {0};
@@ -338606,7 +338638,7 @@ break_1:;
 #line 71 "driver/format.byn"
     bynh_rel_map_str_str(&l0_sized);
 }
-#line 338610 "main.c"
+#line 338642 "main.c"
 
 int32_t byn_main__formatCommand(bynt_list_str p_kept, bynt_main__DCtx p_d) {
     bynt_list_str l0_rest = {0};
@@ -339189,7 +339221,7 @@ break_4:;
 #line 80 "driver/format.byn"
     bynh_rel_list_str(&l0_rest);
 }
-#line 339193 "main.c"
+#line 339225 "main.c"
 
 bool byn_main__t8SameBytes(bynt_list_u8 p_a, bynt_list_u8 p_b) {
     int64_t t0 = {0};
@@ -339229,7 +339261,7 @@ break_1:;
 #line 222 "driver/format.byn"
     return true;
 }
-#line 339233 "main.c"
+#line 339265 "main.c"
 
 byn_err byn_main__writeReplacing(byn_str p_file, bynt_list_u8 p_bytes) {
     byn_str l0_temp = {0};
@@ -339286,7 +339318,7 @@ byn_err byn_main__writeReplacing(byn_str p_file, bynt_list_u8 p_bytes) {
     (void)byn_main__t9DeleteFile(l0_temp);
     return (byn_err){0};
 }
-#line 339290 "main.c"
+#line 339322 "main.c"
 
 bynt_list_u8 byn_main__applyFixes(bynt_list_u8 p_bytes, bynt_list_main__T8Fix p_fixes) {
     int64_t l0_applied = {0};
@@ -339295,7 +339327,7 @@ bynt_list_u8 byn_main__applyFixes(bynt_list_u8 p_bytes, bynt_list_main__T8Fix p_
 #line 239 "driver/format.byn"
     return byn_main__applyFixesCounting(p_bytes, p_fixes, &l0_applied);
 }
-#line 339299 "main.c"
+#line 339331 "main.c"
 
 bynt_list_u8 byn_main__applyFixesCounting(bynt_list_u8 p_bytes, bynt_list_main__T8Fix p_fixes, int64_t* p_applied) {
     bynt_list_main__T8Fix l0_ordered = {0};
@@ -339513,7 +339545,7 @@ break_13:;
 #line 245 "driver/format.byn"
     bynh_rel_list_main__T8Fix(&l0_ordered);
 }
-#line 339517 "main.c"
+#line 339549 "main.c"
 
 bynt_parser__Parser byn_main__t8Parser(byn_str p_file, bynt_list_u8 p_bytes) {
     bynt_list_u8 l0_copy = {0};
@@ -339560,13 +339592,13 @@ break_1:;
 #line 289 "driver/format.byn"
     bynh_rel_list_u8(&l0_copy);
 }
-#line 339564 "main.c"
+#line 339596 "main.c"
 
 byn_str byn_main__t8RenderAll(byn_str p_file, bynt_list_u8 p_bytes, bynt_list_lexer__Diagnostic p_diagnostics) {
 #line 299 "driver/format.byn"
     return byn_main__t8RenderAllBy(p_file, p_bytes, p_diagnostics, byn_semantics__t26Symbols(false, false, INT64_C(100), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0)));
 }
-#line 339570 "main.c"
+#line 339602 "main.c"
 
 byn_str byn_main__t8RenderAllBy(byn_str p_file, bynt_list_u8 p_bytes, bynt_list_lexer__Diagnostic p_diagnostics, bynt_semantics__T26Symbols p_symbols) {
     bynt_list_u8 l0_empty = {0};
@@ -339686,7 +339718,7 @@ break_3:;
 #line 309 "driver/format.byn"
     bynh_rel_list_u8(&l0_empty);
 }
-#line 339690 "main.c"
+#line 339722 "main.c"
 
 byn_str byn_main__t8RenderManifest(byn_str p_path, bynt_list_semantics__Diag p_diagnostics) {
     bynt_list_u8 l0_text = {0};
@@ -339792,7 +339824,7 @@ break_1:;
 #line 355 "driver/format.byn"
     bynh_rel_list_u8(&l0_text);
 }
-#line 339796 "main.c"
+#line 339828 "main.c"
 
 bynt_opt_list_u8 byn_main__formatFile(byn_str p_file, bynt_list_u8 p_bytes, byn_semantics_BooleanStyle p_booleans, byn_semantics_PrimitiveStyle p_primitives, bynt_map_str_bool p_declared, int64_t p_maxPasses, bool* p_unfixable, bynt_main__LayoutOptions p_layout, bool p_inputOnly) {
     bool l0_converged = {0};
@@ -340201,7 +340233,7 @@ break_3:;
 #line 415 "driver/format.byn"
     bynh_rel_list_u8(&l1_current);
 }
-#line 340205 "main.c"
+#line 340237 "main.c"
 
 bynt_list_u8 byn_main__restyle(byn_str p_file, bynt_list_u8 p_bytes, bynt_parser__CompilationUnit p_tree, bynt_parser__Parser* p_p, byn_semantics_BooleanStyle p_booleans, byn_semantics_PrimitiveStyle p_primitives, bynt_map_str_bool p_declared) {
     bynt_map_str_str l0_names = {0};
@@ -340606,7 +340638,7 @@ break_9:;
 #line 520 "driver/format.byn"
     bynh_rel_map_str_str(&l0_names);
 }
-#line 340610 "main.c"
+#line 340642 "main.c"
 
 bynt_map_i64_bool byn_main__t8Starts(bynt_list_lexer__TextSpan p_names) {
     bynt_map_i64_bool l0_starts = {0};
@@ -340650,7 +340682,7 @@ break_1:;
 #line 586 "driver/format.byn"
     bynh_rel_map_i64_bool(&l0_starts);
 }
-#line 340654 "main.c"
+#line 340686 "main.c"
 
 bynt_map_str_bool byn_main__otherUses(byn_str p_file, bynt_list_u8 p_bytes, bynt_parser__CompilationUnit p_tree, bynt_parser__Parser* p_p) {
     bynt_list_u8 l0_copy = {0};
@@ -340783,13 +340815,13 @@ break_3:;
 #line 601 "driver/format.byn"
     bynh_rel_list_u8(&l0_copy);
 }
-#line 340787 "main.c"
+#line 340819 "main.c"
 
 bool byn_main__t8IsSpace(uint8_t p_b) {
 #line 620 "driver/format.byn"
     return ((((p_b == ((uint8_t)32)) || (p_b == ((uint8_t)9))) || (p_b == ((uint8_t)10))) || (p_b == ((uint8_t)13)));
 }
-#line 340793 "main.c"
+#line 340825 "main.c"
 
 bynt_opt_main__T8Fix byn_main__operatorFix(bynt_list_u8 p_bytes, bynt_list_lexer__Token p_tokens, int64_t p_i, byn_semantics_BooleanStyle p_booleans) {
     bynt_lexer__Token l0_token = {0};
@@ -340944,7 +340976,7 @@ break_3:;
 #line 655 "driver/format.byn"
     return ((bynt_opt_main__T8Fix){true, ((bynt_main__T8Fix){byn_lexer__TextSpan__fromBounds(l0_token.start, l11_next.start), l9_symbol})});
 }
-#line 340948 "main.c"
+#line 340980 "main.c"
 
 byn_str byn_main__shape(bynt_parser__CompilationUnit p_tree, bynt_parser__Parser* p_p) {
     byn_writer l0_sb = {0};
@@ -341090,7 +341122,7 @@ break_3:;
 #line 663 "driver/format.byn"
     bynh_rel_list_lexer__Diagnostic(&l3_live);
 }
-#line 341094 "main.c"
+#line 341126 "main.c"
 
 byn_str byn_main__goldenStem(byn_str p_name) {
     int64_t l0_dot = {0};
@@ -341125,7 +341157,7 @@ break_1:;
 #line 54 "driver/golden.byn"
     return ((l0_dot > INT64_C(0)) ? bynh_slice_str(p_name, (int64_t)INT64_C(0), 0, (int64_t)l0_dot, 0, false, byn_file_127, 54) : p_name);
 }
-#line 341129 "main.c"
+#line 341161 "main.c"
 
 byn_str byn_main__goldenSlashed(byn_str p_path) {
 #line 59 "driver/golden.byn"
@@ -341136,7 +341168,7 @@ byn_str byn_main__goldenSlashed(byn_str p_path) {
 #line 60 "driver/golden.byn"
     return byn_str_replaced(p_path, BYN_STR("\134", 1), BYN_STR("/", 1), byn_context, byn_file_127, 60);
 }
-#line 341140 "main.c"
+#line 341172 "main.c"
 
 byn_str byn_main__goldenDirMasked(byn_str p_text, byn_str p_dir, byn_str p_tag, bool p_drop) {
     byn_str l0_res = {0};
@@ -341181,7 +341213,7 @@ byn_str byn_main__goldenDirMasked(byn_str p_text, byn_str p_dir, byn_str p_tag, 
 #line 78 "driver/golden.byn"
     return t5;
 }
-#line 341185 "main.c"
+#line 341217 "main.c"
 
 byn_str byn_main__goldenDirSlashed(byn_str p_text, byn_str p_dir, byn_str p_tag, byn_str p_sep, bool p_drop) {
     byn_writer l0_sb = {0};
@@ -341300,7 +341332,7 @@ break_1:;
 #line 114 "driver/golden.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 341304 "main.c"
+#line 341336 "main.c"
 
 byn_str byn_main__goldenHostMasked(byn_str p_text, byn_str p_host) {
     byn_str l0_recorded = {0};
@@ -341314,7 +341346,7 @@ byn_str byn_main__goldenHostMasked(byn_str p_text, byn_str p_host) {
 #line 123 "driver/golden.byn"
     return byn_main__goldenHostToken(byn_main__goldenHostToken(p_text, l0_recorded), p_host);
 }
-#line 341318 "main.c"
+#line 341350 "main.c"
 
 byn_str byn_main__goldenHostToken(byn_str p_text, byn_str p_token) {
     byn_writer l0_sb = {0};
@@ -341370,13 +341402,13 @@ break_1:;
 #line 147 "driver/golden.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 341374 "main.c"
+#line 341406 "main.c"
 
 bool byn_main__goldenHostByte(uint8_t p_c) {
 #line 152 "driver/golden.byn"
     return (((((((p_c >= ((uint8_t)48)) && (p_c <= ((uint8_t)57))) || ((p_c >= ((uint8_t)65)) && (p_c <= ((uint8_t)90)))) || ((p_c >= ((uint8_t)97)) && (p_c <= ((uint8_t)122)))) || (p_c == ((uint8_t)45))) || (p_c == ((uint8_t)95))) || (p_c == ((uint8_t)46)));
 }
-#line 341380 "main.c"
+#line 341412 "main.c"
 
 void byn_main__goldenBynCases(byn_str p_root, byn_str p_kind, bynt_list_main__GoldenCase* p_cases, int32_t* p_exit, bool p_flat) {
     byn_str l0_dir = {0};
@@ -341569,7 +341601,7 @@ break_6:;
 #line 178 "driver/golden.byn"
     bynh_rel_list_main__GoldenCase(&l9_found);
 }
-#line 341573 "main.c"
+#line 341605 "main.c"
 
 void byn_main__goldenFileCases(byn_str p_root, byn_str p_kind, bynt_list_main__GoldenCase* p_cases, int32_t* p_exit, byn_str p_ending) {
     byn_str l0_dir = {0};
@@ -341697,7 +341729,7 @@ break_4:;
 #line 215 "driver/golden.byn"
     bynh_rel_list_str(&l1_listed);
 }
-#line 341701 "main.c"
+#line 341733 "main.c"
 
 void byn_main__goldenDumpCases(byn_str p_root, bynt_list_main__GoldenCase* p_cases, int32_t* p_exit) {
     byn_str l0_kind = {0};
@@ -341769,7 +341801,7 @@ void byn_main__goldenDumpCases(byn_str p_root, bynt_list_main__GoldenCase* p_cas
     }
 break_1:;
 }
-#line 341773 "main.c"
+#line 341805 "main.c"
 
 bynt_list_str byn_main__goldenKinds(void) {
     bynt_list_str l0_kinds = {0};
@@ -341813,7 +341845,7 @@ break_1:;
 #line 249 "driver/golden.byn"
     bynh_rel_list_str(&l0_kinds);
 }
-#line 341817 "main.c"
+#line 341849 "main.c"
 
 void byn_main__goldenDiscoverKind(byn_str p_root, byn_str p_kind, bynt_list_main__GoldenCase* p_cases, int32_t* p_exit) {
 #line 263 "driver/golden.byn"
@@ -341857,7 +341889,7 @@ void byn_main__goldenDiscoverKind(byn_str p_root, byn_str p_kind, bynt_list_main
         }
     }
 }
-#line 341861 "main.c"
+#line 341893 "main.c"
 
 bynt_list_main__GoldenCase byn_main__goldenDiscover(byn_str p_root, int32_t* p_exit) {
     bynt_list_main__GoldenCase l0_cases = {0};
@@ -341906,7 +341938,7 @@ break_1:;
 #line 285 "driver/golden.byn"
     bynh_rel_list_main__GoldenCase(&l0_cases);
 }
-#line 341910 "main.c"
+#line 341942 "main.c"
 
 bool byn_main__goldenListed(byn_str p_root, bynt_list_str p_only, int64_t p_index, int64_t p_count, int64_t p_split, byn_writer* p_kept, int32_t* p_exit) {
     bool l0_matched = {0};
@@ -342361,7 +342393,7 @@ break_1:;
 #line 390 "driver/golden.byn"
     return l0_matched;
 }
-#line 342365 "main.c"
+#line 342397 "main.c"
 
 int32_t byn_main__goldenList(byn_str p_root) {
     byn_writer t0 = {0};
@@ -342436,13 +342468,13 @@ break_1:;
 #line 403 "driver/golden.byn"
     return l2_exit;
 }
-#line 342440 "main.c"
+#line 342472 "main.c"
 
 byn_str byn_main__goldenLf(byn_str p_text) {
 #line 407 "driver/golden.byn"
     return byn_str_replaced(p_text, BYN_STR("\015\012", 2), BYN_STR("\012", 1), byn_context, byn_file_127, 407);
 }
-#line 342446 "main.c"
+#line 342478 "main.c"
 
 byn_str byn_main__goldenExpected(byn_str p_input, byn_str p_ending) {
     byn_str l0_name = {0};
@@ -342469,7 +342501,7 @@ byn_str byn_main__goldenExpected(byn_str p_input, byn_str p_ending) {
 #line 412 "driver/golden.byn"
     return byn_strbuf_str(t1);
 }
-#line 342473 "main.c"
+#line 342505 "main.c"
 
 bynt_list_str byn_main__goldenLines(byn_str p_text) {
     bynt_list_str l0_lines = {0};
@@ -342521,7 +342553,7 @@ break_1:;
 #line 417 "driver/golden.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 342525 "main.c"
+#line 342557 "main.c"
 
 bool byn_main__goldenUpdate(void) {
     byn_str l0_value = {0};
@@ -342533,7 +342565,7 @@ bool byn_main__goldenUpdate(void) {
 #line 427 "driver/golden.byn"
     return (byn_str_eq(l0_value, BYN_STR("1", 1)) || byn_str_eq(l0_value, BYN_STR("true", 4)));
 }
-#line 342537 "main.c"
+#line 342569 "main.c"
 
 bynt_opt_str byn_main__goldenCompare(byn_str p_actual, byn_str p_input, byn_str p_expected, bynt_opt_str p_host) {
     byn_str l0_lf = {0};
@@ -342589,7 +342621,7 @@ bynt_opt_str byn_main__goldenCompare(byn_str p_actual, byn_str p_input, byn_str 
 #line 439 "driver/golden.byn"
     return byn_main__goldenDiffer(p_actual, p_input, p_expected, p_host);
 }
-#line 342593 "main.c"
+#line 342625 "main.c"
 
 byn_str byn_main__goldenWindowsRead(byn_str p_actual, byn_str p_expected, byn_str p_cls, bool p_windows) {
     bool l0_rel = {0};
@@ -342724,7 +342756,7 @@ break_1:;
 #line 476 "driver/golden.byn"
     return byn_strbuf_str(l9_sb);
 }
-#line 342728 "main.c"
+#line 342760 "main.c"
 
 byn_str byn_main__goldenWindowsTool(byn_str p_line) {
     byn_str l0_dropped = {0};
@@ -342752,7 +342784,7 @@ byn_str byn_main__goldenWindowsTool(byn_str p_line) {
 #line 482 "driver/golden.byn"
     return t2;
 }
-#line 342756 "main.c"
+#line 342788 "main.c"
 
 byn_str byn_main__goldenWindowsFull(byn_str p_line) {
     byn_str l0_unrooted = {0};
@@ -342761,7 +342793,7 @@ byn_str byn_main__goldenWindowsFull(byn_str p_line) {
 #line 491 "driver/golden.byn"
     return (byn_str_eq(l0_unrooted, BYN_STR("fullpath // //", 14)) ? BYN_STR("fullpath // /", 13) : l0_unrooted);
 }
-#line 342765 "main.c"
+#line 342797 "main.c"
 
 byn_str byn_main__goldenWindowsUnrooted(byn_str p_line) {
     byn_writer l0_sb = {0};
@@ -342830,7 +342862,7 @@ break_1:;
 #line 505 "driver/golden.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 342834 "main.c"
+#line 342866 "main.c"
 
 byn_str byn_main__goldenWindowsClass(byn_str p_path) {
     byn_str l0_classDir = {0};
@@ -342863,7 +342895,7 @@ byn_str byn_main__goldenWindowsClass(byn_str p_path) {
 #line 512 "driver/golden.byn"
     return byn_strbuf_str(t3);
 }
-#line 342867 "main.c"
+#line 342899 "main.c"
 
 bynt_opt_str byn_main__goldenDiffer(byn_str p_actual, byn_str p_input, byn_str p_expected, bynt_opt_str p_host) {
     byn_str l0_text = {0};
@@ -342976,7 +343008,7 @@ break_1:;
 #line 521 "driver/golden.byn"
     bynh_rel_list_str(&l7_want);
 }
-#line 342980 "main.c"
+#line 343012 "main.c"
 
 byn_str byn_main__goldenStdModules(byn_str p_actual, byn_str p_want) {
     byn_str l0_lead = {0};
@@ -343082,7 +343114,7 @@ break_1:;
 #line 564 "driver/golden.byn"
     return byn_strbuf_str(l1_sb);
 }
-#line 343086 "main.c"
+#line 343118 "main.c"
 
 byn_err byn_main__goldenLoad(byn_str p_input, bynt_lexer__SourceText* byn_out) {
     byn_err t0 = {0};
@@ -343101,7 +343133,7 @@ byn_err byn_main__goldenLoad(byn_str p_input, bynt_lexer__SourceText* byn_out) {
     *byn_out = byn_lexer__SourceText__create(t2, t1);
     return (byn_err){0};
 }
-#line 343105 "main.c"
+#line 343137 "main.c"
 
 byn_str byn_main__goldenLex(byn_str p_input) {
     bynt_list_u8 l0_bytes = {0};
@@ -343145,7 +343177,7 @@ byn_str byn_main__goldenLex(byn_str p_input) {
 #line 574 "driver/golden.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 343149 "main.c"
+#line 343181 "main.c"
 
 byn_str byn_main__goldenParse(byn_str p_input) {
     bynt_list_u8 l0_bytes = {0};
@@ -343200,7 +343232,7 @@ byn_str byn_main__goldenParse(byn_str p_input) {
 #line 582 "driver/golden.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 343204 "main.c"
+#line 343236 "main.c"
 
 bynt_semantics__Ctx byn_main__goldenCompile(byn_str p_input, bynt_semantics__CompilationOptions p_options) {
     bynt_list_lexer__SourceText l0_sources = {0};
@@ -343235,7 +343267,7 @@ bynt_semantics__Ctx byn_main__goldenCompile(byn_str p_input, bynt_semantics__Com
 #line 594 "driver/golden.byn"
     bynh_rel_list_lexer__SourceText(&l0_sources);
 }
-#line 343239 "main.c"
+#line 343271 "main.c"
 
 byn_str byn_main__goldenTyped(byn_str p_input) {
     bynt_semantics__CompilationOptions l0_options = {0};
@@ -343273,7 +343305,7 @@ byn_str byn_main__goldenTyped(byn_str p_input) {
 #line 601 "driver/golden.byn"
     bynh_rel_semantics__CompilationOptions(&l0_options);
 }
-#line 343277 "main.c"
+#line 343309 "main.c"
 
 byn_str byn_main__goldenDumpOf(byn_str p_file, bool p_module) {
     bynt_semantics__CompilationOptions l0_options = {0};
@@ -343296,7 +343328,7 @@ byn_str byn_main__goldenDumpOf(byn_str p_file, bool p_module) {
 #line 613 "driver/golden.byn"
     bynh_rel_semantics__CompilationOptions(&l0_options);
 }
-#line 343300 "main.c"
+#line 343332 "main.c"
 
 bool byn_main__goldenCopyTree(byn_str p_from, byn_str p_dest, int64_t p_depth) {
     byn_err t0 = {0};
@@ -343397,7 +343429,7 @@ break_1:;
 #line 623 "driver/golden.byn"
     bynh_rel_list_str(&l1_names);
 }
-#line 343401 "main.c"
+#line 343433 "main.c"
 
 bynt_opt_str byn_main__goldenDeterministic(bynt_main__GoldenCase p_c) {
     byn_str l0_full = {0};
@@ -343714,7 +343746,7 @@ break_1:;
 #line 674 "driver/golden.byn"
     byn_strbuf_release(&t28);
 }
-#line 343718 "main.c"
+#line 343750 "main.c"
 
 bynt_semantics__Diag byn_main__goldenCopyDiag(bynt_semantics__Diag p_d) {
     bynt_list_semantics__Related l0_related = {0};
@@ -343758,7 +343790,7 @@ break_1:;
 #line 698 "driver/golden.byn"
     bynh_rel_list_semantics__Related(&l0_related);
 }
-#line 343762 "main.c"
+#line 343794 "main.c"
 
 bynt_opt_list_semantics__StdSource byn_main__goldenStd(byn_str p_dir, int32_t* p_exit) {
     byn_str l0_stdlib = {0};
@@ -343839,7 +343871,7 @@ break_1:;
 #line 723 "driver/golden.byn"
     bynh_rel_list_semantics__StdSource(&l4_sources);
 }
-#line 343843 "main.c"
+#line 343875 "main.c"
 
 byn_str byn_main__goldenDiag(byn_str p_input) {
     bynt_opt_str t0 = {0};
@@ -344038,7 +344070,7 @@ break_3:;
 #line 740 "driver/golden.byn"
     bynh_rel_opt_semantics__Manifest(&l6_manifest);
 }
-#line 344042 "main.c"
+#line 344074 "main.c"
 
 bynt_opt_str byn_main__goldenDepDiag(byn_str p_input) {
     byn_writer l0_text = {0};
@@ -344087,7 +344119,7 @@ bynt_opt_str byn_main__goldenDepDiag(byn_str p_input) {
 #line 782 "driver/golden.byn"
     bynh_rel_semantics__Ctx(&l2_c);
 }
-#line 344091 "main.c"
+#line 344123 "main.c"
 
 bynt_opt_semantics__Ctx byn_main__goldenDepCompile(byn_str p_input, byn_str p_kind, byn_writer* p_text, bool* p_stopped) {
     byn_str l0_dir = {0};
@@ -344323,7 +344355,7 @@ break_1:;
 #line 811 "driver/golden.byn"
     bynh_rel_semantics__Manifest(&l18_m);
 }
-#line 344327 "main.c"
+#line 344359 "main.c"
 
 bynt_list_str byn_main__goldenStrings(bynt_list_str p_xs) {
     bynt_list_str l0_list = {0};
@@ -344367,7 +344399,7 @@ break_1:;
 #line 855 "driver/golden.byn"
     bynh_rel_list_str(&l0_list);
 }
-#line 344371 "main.c"
+#line 344403 "main.c"
 
 byn_str byn_main__goldenManifest(byn_str p_input) {
     bynt_semantics__LocalManifest l0_local = {0};
@@ -344591,7 +344623,7 @@ break_3:;
 #line 876 "driver/golden.byn"
     bynh_rel_semantics__Manifest(&l9_m);
 }
-#line 344595 "main.c"
+#line 344627 "main.c"
 
 byn_str byn_main__goldenManifestDiags(byn_str p_input, bynt_list_semantics__Diag p_diags) {
     bynt_semantics__Ctx l0_c = {0};
@@ -344709,7 +344741,7 @@ break_1:;
 #line 896 "driver/golden.byn"
     bynh_rel_semantics__Ctx(&l0_c);
 }
-#line 344713 "main.c"
+#line 344745 "main.c"
 
 byn_str byn_main__goldenDiagJson(byn_str p_input) {
     bynt_semantics__CompilationOptions l0_options = {0};
@@ -344732,7 +344764,7 @@ byn_str byn_main__goldenDiagJson(byn_str p_input) {
 #line 931 "driver/golden.byn"
     bynh_rel_semantics__CompilationOptions(&l0_options);
 }
-#line 344736 "main.c"
+#line 344768 "main.c"
 
 byn_str byn_main__goldenProduce(bynt_main__GoldenCase p_c) {
 #line 939 "driver/golden.byn"
@@ -344781,13 +344813,13 @@ byn_str byn_main__goldenProduce(bynt_main__GoldenCase p_c) {
     return BYN_STR("", 0);
 switch_end_1:;
 }
-#line 344785 "main.c"
+#line 344817 "main.c"
 
 byn_str byn_main__goldenEnding(byn_str p_kind) {
 #line 958 "driver/golden.byn"
     return (byn_str_eq(p_kind, BYN_STR("lex", 3)) ? BYN_STR(".tokens", 7) : (byn_str_eq(p_kind, BYN_STR("parse", 5)) ? BYN_STR(".ast", 4) : (byn_str_eq(p_kind, BYN_STR("typed", 5)) ? BYN_STR(".types", 6) : ((byn_str_eq(p_kind, BYN_STR("diag", 4)) || byn_str_eq(p_kind, BYN_STR("manifest", 8))) ? BYN_STR(".diag", 5) : (byn_str_eq(p_kind, BYN_STR("diag-json", 9)) ? BYN_STR(".jsonl", 6) : BYN_STR("", 0))))));
 }
-#line 344791 "main.c"
+#line 344823 "main.c"
 
 bynt_list_str byn_main__goldenExpectedFiles(byn_str p_kind, byn_str p_input) {
     bynt_list_str l0_files = {0};
@@ -344885,7 +344917,7 @@ bynt_list_str byn_main__goldenExpectedFiles(byn_str p_kind, byn_str p_input) {
 #line 966 "driver/golden.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 344889 "main.c"
+#line 344921 "main.c"
 
 bynt_opt_str byn_main__goldenRun(bynt_main__GoldenCase p_c, int64_t p_deadline) {
     byn_str l0_failure = {0};
@@ -345044,7 +345076,7 @@ bynt_opt_str byn_main__goldenRun(bynt_main__GoldenCase p_c, int64_t p_deadline) 
 #line 1020 "driver/golden.byn"
     return byn_main__goldenCompare(t15, p_c.input, byn_main__goldenExpected(p_c.input, l13_ending), ((bynt_opt_str){0}));
 }
-#line 345048 "main.c"
+#line 345080 "main.c"
 
 bynt_opt_str byn_main__goldenExeVersion(byn_str p_path, int64_t p_limitMs) {
     bynt_list_str l0_args = {0};
@@ -345126,7 +345158,7 @@ break_1:;
 #line 1026 "driver/golden.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 345130 "main.c"
+#line 345162 "main.c"
 
 byn_str byn_main__goldenExeOf(bynt_opt_str p_value, byn_str* p_failure, int64_t p_limitMs) {
     byn_str l0_path = {0};
@@ -345167,13 +345199,13 @@ byn_str byn_main__goldenExeOf(bynt_opt_str p_value, byn_str* p_failure, int64_t 
 #line 1053 "driver/golden.byn"
     return l0_path;
 }
-#line 345171 "main.c"
+#line 345203 "main.c"
 
 byn_str byn_main__goldenExe(byn_str* p_failure) {
 #line 1058 "driver/golden.byn"
     return byn_main__goldenExeOf(bynh_env_get(BYN_STR("BAYAN_EXE", 9)), &(*p_failure), INT64_C(10000));
 }
-#line 345177 "main.c"
+#line 345209 "main.c"
 
 byn_str byn_main__goldenExeReport(byn_str p_path) {
     byn_writer t0 = {0};
@@ -345196,7 +345228,7 @@ byn_str byn_main__goldenExeReport(byn_str p_path) {
 #line 1063 "driver/golden.byn"
     return byn_strbuf_str(t0);
 }
-#line 345200 "main.c"
+#line 345232 "main.c"
 
 int64_t byn_main__goldenLimitMs(int64_t p_deadline) {
     int64_t l0_left = {0};
@@ -345210,7 +345242,7 @@ int64_t byn_main__goldenLimitMs(int64_t p_deadline) {
 #line 1075 "driver/golden.byn"
     return ((l0_left > INT64_C(0)) ? l0_left : INT64_C(1));
 }
-#line 345214 "main.c"
+#line 345246 "main.c"
 
 int64_t byn_main__goldenCaseLimitMs(byn_str p_name, int64_t p_limitMs) {
     bool l0_slow = {0};
@@ -345219,7 +345251,7 @@ int64_t byn_main__goldenCaseLimitMs(byn_str p_name, int64_t p_limitMs) {
 #line 1088 "driver/golden.byn"
     return ((l0_slow && (p_limitMs < INT64_C(600000))) ? INT64_C(600000) : p_limitMs);
 }
-#line 345223 "main.c"
+#line 345255 "main.c"
 
 int64_t byn_main__goldenCaseDeadline(byn_str p_name) {
     int64_t l0_ms = {0};
@@ -345228,7 +345260,7 @@ int64_t byn_main__goldenCaseDeadline(byn_str p_name) {
 #line 1095 "driver/golden.byn"
     return ((l0_ms > INT64_C(0)) ? byn_add_i64(byn_io_monotonic_nanos(), byn_mul_i64(l0_ms, INT64_C(1000000), byn_file_127, 1095), byn_file_127, 1095) : INT64_C(0));
 }
-#line 345232 "main.c"
+#line 345264 "main.c"
 
 byn_str byn_main__goldenLimitText(int64_t p_ms) {
     byn_writer t0 = {0};
@@ -345265,7 +345297,7 @@ byn_str byn_main__goldenLimitText(int64_t p_ms) {
 #line 1099 "driver/golden.byn"
     return t2;
 }
-#line 345269 "main.c"
+#line 345301 "main.c"
 
 int32_t byn_main__goldenCaseChild(byn_str p_kind, byn_str p_name, byn_str p_input) {
     bynt_main__GoldenCase l0_c = {0};
@@ -345285,7 +345317,7 @@ int32_t byn_main__goldenCaseChild(byn_str p_kind, byn_str p_name, byn_str p_inpu
 #line 1118 "driver/golden.byn"
     return ((int32_t)0);
 }
-#line 345289 "main.c"
+#line 345321 "main.c"
 
 bynt_opt_str byn_main__goldenInChild(bynt_main__GoldenCase p_c, byn_str p_exe, int64_t p_deadline, bynt_opt_str p_coverage) {
     bynt_list_str l0_args = {0};
@@ -345502,7 +345534,7 @@ break_1:;
 #line 1128 "driver/golden.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 345506 "main.c"
+#line 345538 "main.c"
 
 byn_str byn_main__goldenCoveragePrefix(byn_str p_prefix, byn_str p_kind, byn_str p_name) {
     byn_str l0_key = {0};
@@ -345573,7 +345605,7 @@ break_1:;
 #line 1158 "driver/golden.byn"
     return byn_strbuf_str(l2_sb);
 }
-#line 345577 "main.c"
+#line 345609 "main.c"
 
 bynt_main__GoldenResult byn_main__goldenResult(bynt_main__GoldenCase p_c, int64_t p_limitMs, bynt_opt_str p_exe, bynt_opt_str p_cases) {
     byn_str l0_name = {0};
@@ -345926,7 +345958,7 @@ break_3:;
 #line 1177 "driver/golden.byn"
     bynh_rel_list_str(&l4_files);
 }
-#line 345930 "main.c"
+#line 345962 "main.c"
 
 bool byn_main__goldenOnlyDiffers(byn_str p_f) {
     bynt_list_str l0_lines = {0};
@@ -345971,7 +346003,7 @@ break_1:;
 #line 1238 "driver/golden.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 345975 "main.c"
+#line 346007 "main.c"
 
 byn_str byn_main__goldenSnapshot(byn_str p_path) {
     byn_writer t0 = {0};
@@ -346002,7 +346034,7 @@ byn_str byn_main__goldenSnapshot(byn_str p_path) {
 #line 1257 "driver/golden.byn"
     return byn_strbuf_str(t0);
 }
-#line 346006 "main.c"
+#line 346038 "main.c"
 
 bool byn_main__goldenIsCasesDir(byn_str p_path) {
     bynt_list_str l0_names = {0};
@@ -346085,7 +346117,7 @@ break_3:;
 #line 1264 "driver/golden.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 346089 "main.c"
+#line 346121 "main.c"
 
 int32_t byn_main__goldenTest(byn_str p_root, bynt_list_str p_only, int64_t p_limitMs, bynt_list_main__GoldenResult* p_results, int64_t p_jobs, bool p_quiet, bynt_opt_str p_driverPath, int64_t p_buildMs, bynt_opt_str p_snapshot) {
     int32_t l0_exit = {0};
@@ -346535,7 +346567,7 @@ break_15:;
 #line 1327 "driver/golden.byn"
     bynh_rel_list_main__GoldenCase(&l16_cases);
 }
-#line 346539 "main.c"
+#line 346571 "main.c"
 
 bynt_opt_str byn_main__goldenShard(byn_str p_value, int64_t* p_index, int64_t* p_count) {
     byn_str l0_refused = {0};
@@ -346593,7 +346625,7 @@ bynt_opt_str byn_main__goldenShard(byn_str p_value, int64_t* p_index, int64_t* p
 #line 1432 "driver/golden.byn"
     return ((bynt_opt_str){0});
 }
-#line 346597 "main.c"
+#line 346629 "main.c"
 
 byn_str byn_main__goldenShardGroup(byn_str p_kind, byn_str p_name) {
     int64_t l0_slash = {0};
@@ -346635,7 +346667,7 @@ byn_str byn_main__goldenShardGroup(byn_str p_kind, byn_str p_name) {
 #line 1442 "driver/golden.byn"
     return t3;
 }
-#line 346639 "main.c"
+#line 346671 "main.c"
 
 bynt_list_main__GoldenCase byn_main__goldenShardCases(bynt_list_main__GoldenCase p_cases, int64_t p_index, int64_t p_count, int64_t p_split) {
     bynt_list_i64 l0_sizes = {0};
@@ -346757,7 +346789,7 @@ break_3:;
 #line 1451 "driver/golden.byn"
     bynh_rel_list_i64(&l0_sizes);
 }
-#line 346761 "main.c"
+#line 346793 "main.c"
 
 int64_t byn_main__goldenSnapshotJobs(int64_t p_jobs, byn_str p_snap) {
     byn_writer t0 = {0};
@@ -346785,7 +346817,7 @@ int64_t byn_main__goldenSnapshotJobs(int64_t p_jobs, byn_str p_snap) {
 #line 1489 "driver/golden.byn"
     return INT64_C(1);
 }
-#line 346789 "main.c"
+#line 346821 "main.c"
 
 void byn_main__goldenPrint(bynt_main__GoldenResult p_r) {
     byn_str l0_line = {0};
@@ -346830,7 +346862,7 @@ void byn_main__goldenPrint(bynt_main__GoldenResult p_r) {
     break_1:;
     }
 }
-#line 346834 "main.c"
+#line 346866 "main.c"
 
 bool byn_main__goldenWriteSlices(byn_str p_dir, byn_str p_lines, int64_t p_n) {
     byn_arena* l0_arena = {0};
@@ -346977,7 +347009,7 @@ break_5:;
 #line 1528 "driver/golden.byn"
     byn_arena_free(l0_arena);
 }
-#line 346981 "main.c"
+#line 347013 "main.c"
 
 bool byn_main__goldenWritePrebuildSlices(byn_str p_dir, byn_str p_lines, int64_t p_n, byn_str p_exe) {
     byn_arena* l0_arena = {0};
@@ -347430,7 +347462,7 @@ break_21:;
 #line 1574 "driver/golden.byn"
     byn_arena_free(l0_arena);
 }
-#line 347434 "main.c"
+#line 347466 "main.c"
 
 void byn_main__goldenJobs(bynt_list_main__GoldenCase p_cases, byn_str p_exe, int64_t p_limitMs, int64_t p_jobs, bynt_list_main__GoldenResult* p_results, int64_t p_buildMs, bynt_opt_str p_listed) {
     byn_str l0_dir = {0};
@@ -347795,7 +347827,7 @@ break_7:;
 #line 1701 "driver/golden.byn"
     bynh_rel_list_str(&l24_stopped);
 }
-#line 347799 "main.c"
+#line 347831 "main.c"
 
 bool byn_main__goldenWrote(byn_str p_path, byn_str p_text) {
     bynt_opt_str t0 = {0};
@@ -347820,14 +347852,14 @@ bool byn_main__goldenWrote(byn_str p_path, byn_str p_text) {
 #line 1737 "driver/golden.byn"
     return true;
 }
-#line 347824 "main.c"
+#line 347856 "main.c"
 
 void byn_main__goldenWorkers(bynt_list_str p_args) {
     bynt_opt_i32 l0__ = {0};
 #line 1743 "driver/golden.byn"
     l0__ = bynh_rt_run_group(BYN_STR("sh", 2), bynh_span_list_str(p_args));
 }
-#line 347831 "main.c"
+#line 347863 "main.c"
 
 void byn_main__goldenWorkerOne(byn_str p_exe, byn_str p_dir, byn_str p_limit, byn_str p_buildMs) {
     bynt_list_str l0_prebuild = {0};
@@ -347891,7 +347923,7 @@ break_3:;
 #line 1749 "driver/golden.byn"
     bynh_rel_list_str(&l0_prebuild);
 }
-#line 347895 "main.c"
+#line 347927 "main.c"
 
 void byn_main__goldenRestarted(byn_str p_exe, bynt_list_str p_args, byn_str p_err) {
     byn_writer l0_text = {0};
@@ -347953,7 +347985,7 @@ break_1:;
 #line 1774 "driver/golden.byn"
     l6__ = byn_main__goldenWrote(p_err, byn_strbuf_str(l0_text));
 }
-#line 347957 "main.c"
+#line 347989 "main.c"
 
 int32_t byn_main__goldenWorker(byn_str p_dir, byn_str p_k, byn_str p_n, byn_str p_limit) {
     int64_t l0_index = {0};
@@ -348210,7 +348242,7 @@ break_3:;
 #line 1787 "driver/golden.byn"
     bynh_rel_list_str(&l13_lines);
 }
-#line 348214 "main.c"
+#line 348246 "main.c"
 
 int32_t byn_main__goldenPrebuildWorker(byn_str p_dir, byn_str p_exe, byn_str p_limit, byn_str p_k, byn_str p_n, byn_str p_phase) {
     int64_t l0_buildMs = {0};
@@ -348441,7 +348473,7 @@ break_1:;
 #line 1859 "driver/golden.byn"
     return ((int32_t)0);
 }
-#line 348445 "main.c"
+#line 348477 "main.c"
 
 bynt_list_str byn_main__goldenStyleEndings(void) {
     bynt_list_str l0_endings = {0};
@@ -348468,7 +348500,7 @@ bynt_list_str byn_main__goldenStyleEndings(void) {
 #line 1869 "driver/golden.byn"
     bynh_rel_list_str(&l0_endings);
 }
-#line 348472 "main.c"
+#line 348504 "main.c"
 
 bynt_main__DStyle byn_main__goldenStyleOf(byn_str p_ending) {
 #line 1879 "driver/golden.byn"
@@ -348479,7 +348511,7 @@ bynt_main__DStyle byn_main__goldenStyleOf(byn_str p_ending) {
 #line 1880 "driver/golden.byn"
     return ((bynt_main__DStyle){true, byn_str_eq(p_ending, BYN_STR(".ascii", 6)), INT64_C(100), INT64_C(2)});
 }
-#line 348483 "main.c"
+#line 348515 "main.c"
 
 byn_str byn_main__goldenStreams(byn_str p_stdout, byn_str p_stderr) {
     byn_writer t0 = {0};
@@ -348498,7 +348530,7 @@ byn_str byn_main__goldenStreams(byn_str p_stdout, byn_str p_stderr) {
 #line 1884 "driver/golden.byn"
     return byn_strbuf_str(t0);
 }
-#line 348502 "main.c"
+#line 348534 "main.c"
 
 bynt_opt_str byn_main__goldenStyleCompare(byn_str p_shape, byn_str p_ending, byn_str p_text) {
     byn_str l0_expected = {0};
@@ -348519,7 +348551,7 @@ bynt_opt_str byn_main__goldenStyleCompare(byn_str p_shape, byn_str p_ending, byn
 #line 1889 "driver/golden.byn"
     return byn_main__goldenDiffer(p_text, l0_expected, l0_expected, ((bynt_opt_str){0}));
 }
-#line 348523 "main.c"
+#line 348555 "main.c"
 
 int64_t byn_main__goldenOffset(byn_str p_text, byn_str p_needle) {
     int64_t l0_i = {0};
@@ -348580,7 +348612,7 @@ break_1:;
 #line 1902 "driver/golden.byn"
     return INT64_C(-1);
 }
-#line 348584 "main.c"
+#line 348616 "main.c"
 
 byn_str byn_main__goldenStyleMask(byn_str p_text, byn_str p_dir, byn_str p_cache) {
     byn_str l0_t = {0};
@@ -348739,7 +348771,7 @@ break_5:;
 #line 1950 "driver/golden.byn"
     return byn_strbuf_str(l15_sb);
 }
-#line 348743 "main.c"
+#line 348775 "main.c"
 
 int64_t byn_main__goldenSecondsAt(byn_str p_text, int64_t p_start) {
     int64_t l0_i = {0};
@@ -348809,7 +348841,7 @@ break_3:;
 #line 1966 "driver/golden.byn"
     return byn_add_i64(l0_i, INT64_C(1), byn_file_127, 1966);
 }
-#line 348813 "main.c"
+#line 348845 "main.c"
 
 bynt_opt_str byn_main__goldenSkip(bynt_main__GoldenCase p_c) {
     byn_str l0_block = {0};
@@ -348924,7 +348956,7 @@ switch_end_1:;
 #line 1972 "driver/golden.byn"
     byn_strbuf_release(&t1);
 }
-#line 348928 "main.c"
+#line 348960 "main.c"
 
 byn_str byn_main__goldenStyleRun(byn_str p_exe, bynt_list_str p_args, bynt_map_str_opt_str p_env, byn_str* p_failure, int64_t p_deadline) {
     byn_writer l0_line = {0};
@@ -349111,7 +349143,7 @@ break_1:;
 #line 2025 "driver/golden.byn"
     return byn_strbuf_str(t22);
 }
-#line 349115 "main.c"
+#line 349147 "main.c"
 
 byn_str byn_main__goldenStyleShape(byn_str p_shape, byn_str p_ending, byn_str p_exe, byn_str* p_failure, int64_t p_deadline) {
     byn_str l0_tmp = {0};
@@ -349545,7 +349577,7 @@ switch_end_3:;
 #line 2045 "driver/golden.byn"
     bynh_rel_map_str_opt_str(&l8_env);
 }
-#line 349549 "main.c"
+#line 349581 "main.c"
 
 bynt_opt_str byn_main__goldenStyle(bynt_main__GoldenCase p_c, byn_str p_exe, int64_t p_deadline) {
     byn_str l0_ending = {0};
@@ -349622,7 +349654,7 @@ break_1:;
 #line 2157 "driver/golden.byn"
     return ((bynt_opt_str){0});
 }
-#line 349626 "main.c"
+#line 349658 "main.c"
 
 bynt_main__GoldenOutcome byn_main__goldenChild(byn_str p_program, bynt_list_str p_args, byn_str p_directory, bynt_list_u8 p_input, byn_str* p_failure, int64_t p_deadline, bynt_opt_map_str_opt_str p_env, bool p_whole) {
     byn_process l0_r = {0};
@@ -349855,7 +349887,7 @@ break_2:;
 #line 2239 "driver/golden.byn"
     return ((bynt_main__GoldenOutcome){t39, l22_r.err, l38_code});
 }
-#line 349859 "main.c"
+#line 349891 "main.c"
 
 bynt_map_str_opt_str byn_main__goldenEnv(void) {
     bynt_map_str_opt_str l0_env = {0};
@@ -349883,7 +349915,7 @@ bynt_map_str_opt_str byn_main__goldenEnv(void) {
 #line 2245 "driver/golden.byn"
     bynh_rel_map_str_opt_str(&l0_env);
 }
-#line 349887 "main.c"
+#line 349919 "main.c"
 
 bynt_map_str_opt_str byn_main__goldenChildEnv(bynt_opt_str p_coverage) {
     bynt_map_str_opt_str l0_env = {0};
@@ -349914,13 +349946,13 @@ bynt_map_str_opt_str byn_main__goldenChildEnv(bynt_opt_str p_coverage) {
 #line 2254 "driver/golden.byn"
     bynh_rel_map_str_opt_str(&l0_env);
 }
-#line 349918 "main.c"
+#line 349950 "main.c"
 
 byn_str byn_main__goldenScratchRoot(void) {
 #line 2273 "driver/golden.byn"
     return byn_main__goldenScratchRootOf(bynh_env_get(BYN_STR("BAYAN_SCRATCH_DIR", 17)));
 }
-#line 349924 "main.c"
+#line 349956 "main.c"
 
 byn_str byn_main__goldenScratchRootOf(bynt_opt_str p_value) {
     byn_str l0_dir = {0};
@@ -349929,7 +349961,7 @@ byn_str byn_main__goldenScratchRootOf(bynt_opt_str p_value) {
 #line 2279 "driver/golden.byn"
     return (byn_str_eq(l0_dir, BYN_STR("", 0)) ? byn_path_full_path(BYN_STR("tmp", 3), byn_context, byn_file_127, 2279) : byn_path_combine(l0_dir, BYN_STR("bayan-scratch", 13), byn_context));
 }
-#line 349933 "main.c"
+#line 349965 "main.c"
 
 bynt_opt_str byn_main__goldenScratchRefusal(bynt_opt_str p_value) {
     byn_str l0_dir = {0};
@@ -349955,7 +349987,7 @@ bynt_opt_str byn_main__goldenScratchRefusal(bynt_opt_str p_value) {
 #line 2286 "driver/golden.byn"
     return ((bynt_opt_str){true, byn_strbuf_str(t1)});
 }
-#line 349959 "main.c"
+#line 349991 "main.c"
 
 bool byn_main__goldenOsSkip(byn_str p_input) {
     byn_str l0_other = {0};
@@ -350008,7 +350040,7 @@ break_1:;
 #line 2324 "driver/golden.byn"
     bynh_rel_list_str(&l1_lines);
 }
-#line 350012 "main.c"
+#line 350044 "main.c"
 
 byn_str byn_main__goldenMode(byn_str p_input) {
     byn_str l0_first = {0};
@@ -350047,7 +350079,7 @@ byn_str byn_main__goldenMode(byn_str p_input) {
 #line 2337 "driver/golden.byn"
     return ((byn_str_eq(l3_mode, BYN_STR("debug", 5)) || byn_str_eq(l3_mode, BYN_STR("fast", 4))) ? l3_mode : BYN_STR("safe", 4));
 }
-#line 350051 "main.c"
+#line 350083 "main.c"
 
 bynt_opt_str byn_main__goldenTarget(byn_str p_input) {
     byn_str l0_first = {0};
@@ -350083,7 +350115,7 @@ bynt_opt_str byn_main__goldenTarget(byn_str p_input) {
 #line 2345 "driver/golden.byn"
     return ((bynt_opt_str){true, byn_strbuf_str(t3)});
 }
-#line 350087 "main.c"
+#line 350119 "main.c"
 
 byn_str byn_main__goldenFlat(bynt_main__GoldenCase p_c) {
     bool l0_sub = {0};
@@ -350105,7 +350137,7 @@ byn_str byn_main__goldenFlat(bynt_main__GoldenCase p_c) {
 #line 2351 "driver/golden.byn"
     return byn_str_replaced(byn_strbuf_str(t1), BYN_STR("/", 1), BYN_STR("_", 1), byn_context, byn_file_127, 2351);
 }
-#line 350109 "main.c"
+#line 350141 "main.c"
 
 bynt_list_str byn_main__goldenArgs(byn_str p_input) {
     byn_str l0_path = {0};
@@ -350188,7 +350220,7 @@ break_1:;
 #line 2357 "driver/golden.byn"
     bynh_rel_list_str(&l1_args);
 }
-#line 350192 "main.c"
+#line 350224 "main.c"
 
 byn_str byn_main__goldenTestSeconds(byn_str p_text) {
     byn_writer l0_sb = {0};
@@ -350321,7 +350353,7 @@ break_1:;
 #line 2390 "driver/golden.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 350325 "main.c"
+#line 350357 "main.c"
 
 byn_str byn_main__goldenTempDirs(byn_str p_text) {
     byn_str l0_start = {0};
@@ -350453,7 +350485,7 @@ break_1:;
 #line 2424 "driver/golden.byn"
     return byn_strbuf_str(l1_sb);
 }
-#line 350457 "main.c"
+#line 350489 "main.c"
 
 byn_str byn_main__goldenScratchTempDirs(byn_str p_text) {
     byn_str l0_start = {0};
@@ -350600,7 +350632,7 @@ break_1:;
 #line 2462 "driver/golden.byn"
     return byn_strbuf_str(l1_sb);
 }
-#line 350604 "main.c"
+#line 350636 "main.c"
 
 bynt_list_str byn_main__goldenBuildArgs(byn_str p_input, byn_str p_program, byn_str p_source) {
     bynt_list_str l0_args = {0};
@@ -350646,7 +350678,7 @@ bynt_list_str byn_main__goldenBuildArgs(byn_str p_input, byn_str p_program, byn_
 #line 2467 "driver/golden.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 350650 "main.c"
+#line 350682 "main.c"
 
 bynt_main__GoldenOutcome byn_main__goldenRunOutcome(bynt_main__GoldenCase p_c, byn_str p_exe, byn_str* p_failure, int64_t p_deadline) {
     byn_str l0_tmp = {0};
@@ -351042,7 +351074,7 @@ bynt_main__GoldenOutcome byn_main__goldenRunOutcome(bynt_main__GoldenCase p_c, b
 #line 2499 "driver/golden.byn"
     bynh_rel_list_u8(&l6_none);
 }
-#line 351046 "main.c"
+#line 351078 "main.c"
 
 bynt_map_str_opt_str byn_main__goldenRunEnv(byn_str p_input) {
     bynt_map_str_opt_str l0_env = {0};
@@ -351145,7 +351177,7 @@ break_1:;
 #line 2581 "driver/golden.byn"
     bynh_rel_map_str_opt_str(&l0_env);
 }
-#line 351149 "main.c"
+#line 351181 "main.c"
 
 bynt_opt_semantics__Manifest byn_main__goldenRunManifest(byn_str p_input) {
     byn_str l0_path = {0};
@@ -351171,7 +351203,7 @@ bynt_opt_semantics__Manifest byn_main__goldenRunManifest(byn_str p_input) {
 #line 2601 "driver/golden.byn"
     return ((bynt_opt_semantics__Manifest){true, t3});
 }
-#line 351175 "main.c"
+#line 351207 "main.c"
 
 void byn_main__goldenCheck(byn_str p_input, byn_str p_ending, byn_str p_actual, bool p_optional, bynt_list_str* p_failures) {
     byn_str l0_expected = {0};
@@ -351192,7 +351224,7 @@ void byn_main__goldenCheck(byn_str p_input, byn_str p_ending, byn_str p_actual, 
         (void)bynh_add_list_str(&(*p_failures), l2_f);
     }
 }
-#line 351196 "main.c"
+#line 351228 "main.c"
 
 bynt_opt_str byn_main__goldenRunCase(bynt_main__GoldenCase p_c, byn_str p_exe, int64_t p_deadline) {
     byn_str l0_failure = {0};
@@ -351316,7 +351348,7 @@ break_1:;
 #line 2622 "driver/golden.byn"
     bynh_rel_list_str(&l3_failures);
 }
-#line 351320 "main.c"
+#line 351352 "main.c"
 
 bynt_list_str byn_main__goldenFiles(byn_str p_root) {
     bynt_list_str l0_files = {0};
@@ -351436,7 +351468,7 @@ break_1:;
 #line 2636 "driver/golden.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 351440 "main.c"
+#line 351472 "main.c"
 
 bynt_main__GoldenOutcome byn_main__goldenCli(byn_str p_exe, bynt_list_str p_args, int32_t p_code, byn_str* p_failure, int64_t p_deadline, bynt_opt_map_str_opt_str p_env) {
     bynt_list_u8 l0_none = {0};
@@ -351531,7 +351563,7 @@ bynt_main__GoldenOutcome byn_main__goldenCli(byn_str p_exe, bynt_list_str p_args
 #line 2668 "driver/golden.byn"
     bynh_rel_list_u8(&l0_none);
 }
-#line 351535 "main.c"
+#line 351567 "main.c"
 
 bool byn_main__goldenFresh(byn_str p_dir) {
     byn_err t0 = {0};
@@ -351547,7 +351579,7 @@ bool byn_main__goldenFresh(byn_str p_dir) {
 #line 2692 "driver/golden.byn"
     return true;
 }
-#line 351551 "main.c"
+#line 351583 "main.c"
 
 bynt_opt_str byn_main__goldenNew(bynt_main__GoldenCase p_c, byn_str p_exe, int64_t p_deadline) {
     byn_str l0_dir = {0};
@@ -351726,7 +351758,7 @@ break_2:;
 #line 2700 "driver/golden.byn"
     bynh_rel_list_str(&l4_args);
 }
-#line 351730 "main.c"
+#line 351762 "main.c"
 
 byn_str byn_main__goldenOutMask(byn_str p_text, bool p_host) {
     byn_str l0_key = {0};
@@ -351932,7 +351964,7 @@ break_5:;
 #line 2760 "driver/golden.byn"
     return byn_strbuf_str(l12_lines);
 }
-#line 351936 "main.c"
+#line 351968 "main.c"
 
 byn_str byn_main__goldenOutTree(byn_str p_dir, bool p_host) {
     byn_str l0_target = {0};
@@ -352068,7 +352100,7 @@ break_3:;
 #line 2767 "driver/golden.byn"
     bynh_rel_list_str(&l1_shown);
 }
-#line 352072 "main.c"
+#line 352104 "main.c"
 
 void byn_main__goldenOutStep(byn_str p_exe, byn_str p_command, byn_str p_project, int32_t p_code, byn_str* p_failure, int64_t p_deadline, bynt_opt_map_str_opt_str p_env) {
     bynt_list_str l0_args = {0};
@@ -352089,7 +352121,7 @@ void byn_main__goldenOutStep(byn_str p_exe, byn_str p_command, byn_str p_project
 #line 2796 "driver/golden.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 352093 "main.c"
+#line 352125 "main.c"
 
 bynt_opt_str byn_main__goldenOut(bynt_main__GoldenCase p_c, byn_str p_exe, int64_t p_deadline) {
     byn_str l0_fact = {0};
@@ -352283,7 +352315,7 @@ switch_end_1:;
 #line 2811 "driver/golden.byn"
     bynh_rel_list_str(&l7_args);
 }
-#line 352287 "main.c"
+#line 352319 "main.c"
 
 byn_str byn_main__goldenEmit(byn_str p_root) {
     int32_t l0_exit = {0};
@@ -352398,7 +352430,7 @@ break_3:;
 #line 2863 "driver/golden.byn"
     bynh_rel_list_main__GoldenCase(&l1_cases);
 }
-#line 352402 "main.c"
+#line 352434 "main.c"
 
 byn_str byn_main__goldenQuality(void) {
     bynt_list_lexer__SourceText l0_files = {0};
@@ -352571,7 +352603,7 @@ break_3:;
 #line 2892 "driver/golden.byn"
     bynh_rel_list_lexer__SourceText(&l0_files);
 }
-#line 352575 "main.c"
+#line 352607 "main.c"
 
 void byn_main__goldenFixture(byn_str p_root, byn_str p_rel) {
     byn_str l0_path = {0};
@@ -352597,7 +352629,7 @@ void byn_main__goldenFixture(byn_str p_root, byn_str p_rel) {
         return;
     }
 }
-#line 352601 "main.c"
+#line 352633 "main.c"
 
 byn_str byn_main__goldenListing(byn_str p_root) {
     int32_t l0_exit = {0};
@@ -352661,7 +352693,7 @@ break_1:;
 #line 2946 "driver/golden.byn"
     return l1_text;
 }
-#line 352665 "main.c"
+#line 352697 "main.c"
 
 bynt_list_str byn_main__goldenFailures(byn_str p_root, byn_str p_kind, int64_t* p_count, bool p_top) {
     int32_t l0_exit = {0};
@@ -352768,13 +352800,13 @@ break_1:;
 #line 3024 "driver/golden.byn"
     bynh_rel_list_str(&l1_failures);
 }
-#line 352772 "main.c"
+#line 352804 "main.c"
 
 bool byn_main__goldenCountSkippedDir(byn_str p_name, bool p_atRoot) {
 #line 3055 "driver/golden.byn"
     return (((byn_str_starts_with(p_name, BYN_STR(".", 1)) || (((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("node_modules", 12)) : byn_str_eq(p_name, BYN_STR("node_modules", 12)))) || (((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("obj", 3)) : byn_str_eq(p_name, BYN_STR("obj", 3)))) || (p_atRoot && (((((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("bin", 3)) : byn_str_eq(p_name, BYN_STR("bin", 3))) || (((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("dist", 4)) : byn_str_eq(p_name, BYN_STR("dist", 4)))) || (((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("tmp", 3)) : byn_str_eq(p_name, BYN_STR("tmp", 3))))));
 }
-#line 352778 "main.c"
+#line 352810 "main.c"
 
 bool byn_main__goldenCountByn(byn_str p_name) {
     int64_t l0_n = {0};
@@ -352796,7 +352828,7 @@ bool byn_main__goldenCountByn(byn_str p_name) {
 #line 3067 "driver/golden.byn"
     return (((((*bynh_at_span_u8(l1_b, (int64_t)byn_sub_i64(l0_n, INT64_C(4), byn_file_127, 3067), false, byn_file_127, 3067)) == ((uint8_t)46)) && (((uint8_t)((*bynh_at_span_u8(l1_b, (int64_t)byn_sub_i64(l0_n, INT64_C(3), byn_file_127, 3067), false, byn_file_127, 3067)) | ((uint8_t)32))) == ((uint8_t)98))) && (((uint8_t)((*bynh_at_span_u8(l1_b, (int64_t)byn_sub_i64(l0_n, INT64_C(2), byn_file_127, 3067), false, byn_file_127, 3067)) | ((uint8_t)32))) == ((uint8_t)121))) && (((uint8_t)((*bynh_at_span_u8(l1_b, (int64_t)byn_sub_i64(l0_n, INT64_C(1), byn_file_127, 3067), false, byn_file_127, 3067)) | ((uint8_t)32))) == ((uint8_t)110)));
 }
-#line 352800 "main.c"
+#line 352832 "main.c"
 
 int64_t byn_main__goldenCountCases(byn_str p_root, byn_str p_kind) {
     byn_str l0_dir = {0};
@@ -353075,7 +353107,7 @@ break_1:;
 #line 3084 "driver/golden.byn"
     bynh_rel_list_main__GoldenCountDir(&l11_pending);
 }
-#line 353079 "main.c"
+#line 353111 "main.c"
 
 void byn_main__goldenWrite(byn_str p_root, byn_str p_rel, byn_str p_text) {
     byn_str l0_path = {0};
@@ -353101,7 +353133,7 @@ void byn_main__goldenWrite(byn_str p_root, byn_str p_rel, byn_str p_text) {
         return;
     }
 }
-#line 353105 "main.c"
+#line 353137 "main.c"
 
 bool byn_main__goldenChmod(byn_str p_mode, byn_str p_path) {
     bynt_list_str l0_args = {0};
@@ -353144,7 +353176,7 @@ bool byn_main__goldenChmod(byn_str p_mode, byn_str p_path) {
 #line 3175 "driver/golden.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 353148 "main.c"
+#line 353180 "main.c"
 
 byn_str byn_main__goldenFakeDriver(byn_str p_root, byn_str p_name, bool p_exec, int64_t p_code, int64_t p_seconds) {
     byn_writer t0 = {0};
@@ -353210,7 +353242,7 @@ byn_str byn_main__goldenFakeDriver(byn_str p_root, byn_str p_name, bool p_exec, 
 #line 3339 "driver/golden.byn"
     return l1_path;
 }
-#line 353214 "main.c"
+#line 353246 "main.c"
 
 bynt_list_str byn_main__goldenStyleFailures(byn_str p_root, bynt_list_str* p_skips) {
     int32_t l0_exit = {0};
@@ -353297,7 +353329,7 @@ break_1:;
 #line 3420 "driver/golden.byn"
     bynh_rel_list_str(&l1_failures);
 }
-#line 353301 "main.c"
+#line 353333 "main.c"
 
 void byn_main__goldenStyleCopy(byn_str p_root, byn_str p_shape) {
     byn_str l0_ending = {0};
@@ -353365,7 +353397,7 @@ break_1:;
 #line 3434 "driver/golden.byn"
     bynh_rel_list_str(&t1);
 }
-#line 353369 "main.c"
+#line 353401 "main.c"
 
 void byn_main__goldenCopy(byn_str p_root, byn_str p_rel) {
     byn_str l0_from = {0};
@@ -353428,7 +353460,7 @@ void byn_main__goldenCopy(byn_str p_root, byn_str p_rel) {
 #line 3518 "driver/golden.byn"
     bynh_rel_list_u8(&l2_bytes);
 }
-#line 353432 "main.c"
+#line 353464 "main.c"
 
 void byn_main__goldenRunCopy(byn_str p_root, byn_str p_stem) {
     byn_str l0_ending = {0};
@@ -353467,7 +353499,7 @@ void byn_main__goldenRunCopy(byn_str p_root, byn_str p_stem) {
     }
 break_1:;
 }
-#line 353471 "main.c"
+#line 353503 "main.c"
 
 byn_str byn_main__goldenChangeLine(byn_str p_text, int64_t p_index) {
     bynt_list_str l0_changed = {0};
@@ -353532,7 +353564,7 @@ break_1:;
 #line 3533 "driver/golden.byn"
     bynh_rel_list_str(&l0_changed);
 }
-#line 353536 "main.c"
+#line 353568 "main.c"
 
 void byn_main__goldenLoopFixture(byn_str p_root) {
     byn_str l0_source = {0};
@@ -353574,7 +353606,7 @@ void byn_main__goldenLoopFixture(byn_str p_root) {
 #line 3556 "driver/golden.byn"
     (void)byn_main__goldenWrite(p_root, BYN_STR("run/c-passes.stdout", 19), l3_stdout);
 }
-#line 353578 "main.c"
+#line 353610 "main.c"
 
 void byn_main__goldenJobsFixture(byn_str p_root) {
     byn_str l0_source = {0};
@@ -353705,7 +353737,7 @@ break_1:;
     }
 break_3:;
 }
-#line 353709 "main.c"
+#line 353741 "main.c"
 
 bynt_main__GoldenOutcome byn_main__goldenJobsRun(byn_str p_root, byn_str p_jobs) {
     byn_str l0_failure = {0};
@@ -353758,7 +353790,7 @@ break_1:;
 #line 3664 "driver/golden.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 353762 "main.c"
+#line 353794 "main.c"
 
 bynt_main__GoldenOutcome byn_main__goldenShardRun(byn_str p_root, byn_str p_jobs, bynt_opt_str p_shard) {
     byn_str l0_failure = {0};
@@ -353849,7 +353881,7 @@ break_1:;
 #line 3703 "driver/golden.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 353853 "main.c"
+#line 353885 "main.c"
 
 bynt_list_str byn_main__goldenCaseLines(byn_str p_report) {
     bynt_list_str l0_lines = {0};
@@ -353922,7 +353954,7 @@ break_1:;
 #line 3718 "driver/golden.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 353926 "main.c"
+#line 353958 "main.c"
 
 int64_t byn_main__goldenShardRunnerBound(int64_t p_cases) {
     int64_t l0_grown = {0};
@@ -353931,7 +353963,7 @@ int64_t byn_main__goldenShardRunnerBound(int64_t p_cases) {
 #line 4281 "driver/golden.byn"
     return ((l0_grown < INT64_C(24576)) ? l0_grown : INT64_C(24576));
 }
-#line 353935 "main.c"
+#line 353967 "main.c"
 
 byn_str byn_main__goldenPeakFake(byn_str p_root, byn_str p_fake) {
     bynt_list_str l0_args = {0};
@@ -353996,7 +354028,7 @@ break_1:;
 #line 4416 "driver/golden.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 354000 "main.c"
+#line 354032 "main.c"
 
 void byn_main__goldenUpdateFixture(byn_str p_root) {
     byn_str l0_source = {0};
@@ -354105,7 +354137,7 @@ break_1:;
 #line 4542 "driver/golden.byn"
     (void)byn_main__goldenWrite(p_root, BYN_STR("run/d-changed.stdout", 20), byn_main__goldenChangeLine(l14_stdout, INT64_C(3)));
 }
-#line 354109 "main.c"
+#line 354141 "main.c"
 
 bynt_main__GoldenOutcome byn_main__goldenUpdateRun(byn_str p_root, byn_str p_jobs, bynt_opt_str p_update) {
     byn_str l0_failure = {0};
@@ -354193,7 +354225,7 @@ break_1:;
 #line 4549 "driver/golden.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 354197 "main.c"
+#line 354229 "main.c"
 
 int64_t byn_main__goldenModified(byn_str p_path) {
     byn_time l0_t = {0};
@@ -354211,7 +354243,7 @@ int64_t byn_main__goldenModified(byn_str p_path) {
 #line 4562 "driver/golden.byn"
     return l0_t.nanos;
 }
-#line 354215 "main.c"
+#line 354247 "main.c"
 
 byn_str byn_main__goldenTree(byn_str p_root) {
     byn_writer l0_sb = {0};
@@ -354273,7 +354305,7 @@ break_1:;
 #line 4572 "driver/golden.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 354277 "main.c"
+#line 354309 "main.c"
 
 void byn_main__goldenPendingFixture(byn_str p_root) {
     byn_err t0 = {0};
@@ -354361,7 +354393,7 @@ void byn_main__goldenPendingFixture(byn_str p_root) {
     }
 break_1:;
 }
-#line 354365 "main.c"
+#line 354397 "main.c"
 
 bynt_main__GoldenOutcome byn_main__goldenExeRun(byn_str p_root, bynt_opt_str p_value, byn_str p_jobs) {
     byn_str l0_failure = {0};
@@ -354437,7 +354469,7 @@ bynt_main__GoldenOutcome byn_main__goldenExeRun(byn_str p_root, bynt_opt_str p_v
 #line 4709 "driver/golden.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 354441 "main.c"
+#line 354473 "main.c"
 
 bynt_main__GoldenOutcome byn_main__goldenRowsRun(byn_str p_dir, bynt_list_str p_extra) {
     byn_str l0_failure = {0};
@@ -354513,7 +354545,7 @@ break_3:;
 #line 4902 "driver/golden.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 354517 "main.c"
+#line 354549 "main.c"
 
 bynt_list_str byn_main__goldenRowLines(byn_str p_stdout) {
     bynt_list_str l0_rows = {0};
@@ -354565,7 +354597,7 @@ break_1:;
 #line 4916 "driver/golden.byn"
     bynh_rel_list_str(&l0_rows);
 }
-#line 354569 "main.c"
+#line 354601 "main.c"
 
 byn_str byn_main__goldenRowsFixture(byn_str p_root) {
     byn_str l0_dir = {0};
@@ -354587,7 +354619,7 @@ byn_str byn_main__goldenRowsFixture(byn_str p_root) {
 #line 4935 "driver/golden.byn"
     return l0_dir;
 }
-#line 354591 "main.c"
+#line 354623 "main.c"
 
 bynt_list_str byn_main__goldenCliWords(void) {
     bynt_list_str l0_words = {0};
@@ -354631,7 +354663,7 @@ break_1:;
 #line 19 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_words);
 }
-#line 354635 "main.c"
+#line 354667 "main.c"
 
 bynt_list_str byn_main__goldenCliDirs(byn_str p_dir) {
     bynt_list_str l0_names = {0};
@@ -354725,7 +354757,7 @@ break_1:;
 #line 48 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 354729 "main.c"
+#line 354761 "main.c"
 
 void byn_main__goldenCliCases(byn_str p_root, bynt_list_main__GoldenCase* p_cases) {
     byn_str l0_dir = {0};
@@ -354812,7 +354844,7 @@ break_1:;
 #line 72 "driver/goldenexport.byn"
     bynh_rel_list_str(&t2);
 }
-#line 354816 "main.c"
+#line 354848 "main.c"
 
 void byn_main__goldenExportClasses(byn_str p_root, byn_str p_kind, bynt_list_main__GoldenCase* p_cases) {
     byn_str l0_dir = {0};
@@ -354893,7 +354925,7 @@ break_1:;
 #line 86 "driver/goldenexport.byn"
     bynh_rel_list_str(&t2);
 }
-#line 354897 "main.c"
+#line 354929 "main.c"
 
 bynt_opt_str byn_main__goldenCliSkip(byn_str p_kind, byn_str p_input) {
     byn_writer t0 = {0};
@@ -355051,7 +355083,7 @@ break_1:;
 #line 117 "driver/goldenexport.byn"
     return ((bynt_opt_str){true, byn_strbuf_str(t21)});
 }
-#line 355055 "main.c"
+#line 355087 "main.c"
 
 bynt_opt_str byn_main__goldenCliRunInputSkip(byn_str p_dir, byn_str p_cases, byn_str p_os) {
     byn_str l0_other = {0};
@@ -355167,7 +355199,7 @@ break_1:;
 #line 135 "driver/goldenexport.byn"
     return ((bynt_opt_str){0});
 }
-#line 355171 "main.c"
+#line 355203 "main.c"
 
 bynt_list_str byn_main__goldenCliExpectedFiles(byn_str p_input) {
     byn_str l0_dir = {0};
@@ -355217,7 +355249,7 @@ break_1:;
 #line 141 "driver/goldenexport.byn"
     bynh_rel_list_str(&l2_files);
 }
-#line 355221 "main.c"
+#line 355253 "main.c"
 
 bynt_list_str byn_main__goldenCliLines(byn_str p_path) {
     bynt_list_str l0_lines = {0};
@@ -355297,7 +355329,7 @@ break_1:;
 #line 150 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 355301 "main.c"
+#line 355333 "main.c"
 
 bynt_list_str byn_main__goldenArgLines(byn_str p_path) {
     bynt_list_str l0_args = {0};
@@ -355346,7 +355378,7 @@ break_1:;
 #line 163 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 355350 "main.c"
+#line 355382 "main.c"
 
 byn_str byn_main__goldenArgUnescape(byn_str p_a) {
     byn_writer l0_sb = {0};
@@ -355406,13 +355438,13 @@ break_1:;
 #line 188 "driver/goldenexport.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 355410 "main.c"
+#line 355442 "main.c"
 
 byn_str byn_main__goldenCliPut(byn_str p_text, byn_str p_scratch) {
 #line 193 "driver/goldenexport.byn"
     return byn_str_replaced(byn_str_replaced(byn_str_replaced(p_text, BYN_STR("<repo>", 6), p_scratch, byn_context, byn_file_128, 193), BYN_STR("<root>", 6), p_scratch, byn_context, byn_file_128, 193), BYN_STR("{D}", 3), p_scratch, byn_context, byn_file_128, 193);
 }
-#line 355416 "main.c"
+#line 355448 "main.c"
 
 byn_str byn_main__goldenCliDirMasked(byn_str p_text, byn_str p_target) {
     bool l0_file = {0};
@@ -355478,7 +355510,7 @@ byn_str byn_main__goldenCliDirMasked(byn_str p_text, byn_str p_target) {
 #line 216 "driver/goldenexport.byn"
     return byn_str_replaced(byn_str_replaced(p_text, l1_masked, BYN_STR("<dir>", 5), byn_context, byn_file_128, 216), l8_spelled, BYN_STR("<dir>", 5), byn_context, byn_file_128, 216);
 }
-#line 355482 "main.c"
+#line 355514 "main.c"
 
 byn_str byn_main__goldenCliRebound(byn_str p_text, int64_t p_keep) {
     byn_str l0_lead = {0};
@@ -355625,7 +355657,7 @@ byn_str byn_main__goldenCliRebound(byn_str p_text, int64_t p_keep) {
     }
 break_1:;
 }
-#line 355629 "main.c"
+#line 355661 "main.c"
 
 byn_str byn_main__goldenCliScratchMasked(byn_str p_text, byn_str p_scratch, byn_str p_tag, bool p_t9) {
     byn_str l0_res = {0};
@@ -355654,7 +355686,7 @@ byn_str byn_main__goldenCliScratchMasked(byn_str p_text, byn_str p_scratch, byn_
 #line 258 "driver/goldenexport.byn"
     return byn_main__goldenDirMasked(l0_res, p_scratch, p_tag, false);
 }
-#line 355658 "main.c"
+#line 355690 "main.c"
 
 byn_str byn_main__goldenCliBelow(byn_str p_path, byn_str p_dir) {
     byn_str l0_p = {0};
@@ -355685,7 +355717,7 @@ byn_str byn_main__goldenCliBelow(byn_str p_path, byn_str p_dir) {
 #line 266 "driver/goldenexport.byn"
     return bynh_slice_str(l0_p, (int64_t)t3, 0, (int64_t)l0_p.len, 0, false, byn_file_128, 266);
 }
-#line 355689 "main.c"
+#line 355721 "main.c"
 
 bynt_list_str byn_main__goldenCliNamed(byn_str p_dir, byn_str p_scratch, bool p_argsOnly) {
     bynt_list_str l0_named = {0};
@@ -355801,7 +355833,7 @@ break_1:;
 #line 272 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_named);
 }
-#line 355805 "main.c"
+#line 355837 "main.c"
 
 byn_str byn_main__goldenCliTarget(byn_str p_path) {
     byn_str l0_full = {0};
@@ -355822,7 +355854,7 @@ byn_str byn_main__goldenCliTarget(byn_str p_path) {
 #line 294 "driver/goldenexport.byn"
     return t2;
 }
-#line 355826 "main.c"
+#line 355858 "main.c"
 
 byn_str byn_main__goldenCliEntryName(byn_str p_line) {
     int64_t l0_tab = {0};
@@ -355831,7 +355863,7 @@ byn_str byn_main__goldenCliEntryName(byn_str p_line) {
 #line 300 "driver/goldenexport.byn"
     return ((l0_tab < INT64_C(0)) ? p_line : bynh_slice_str(p_line, (int64_t)INT64_C(0), 0, (int64_t)l0_tab, 0, false, byn_file_128, 300));
 }
-#line 355835 "main.c"
+#line 355867 "main.c"
 
 void byn_main__goldenCliPlace(byn_str p_line, byn_str p_path, byn_str p_cases, bynt_list_str* p_exec, byn_str* p_failure) {
     int64_t l0_tab = {0};
@@ -356195,7 +356227,7 @@ break_3:;
         (void)bynh_add_list_str(&(*p_exec), p_path);
     }
 }
-#line 356199 "main.c"
+#line 356231 "main.c"
 
 byn_str byn_main__goldenCliStage(byn_str p_dir, byn_str p_cases, byn_str p_scratch, byn_str* p_failure) {
     byn_str l0_cwd = {0};
@@ -357184,7 +357216,7 @@ break_1:;
 #line 402 "driver/goldenexport.byn"
     bynh_rel_list_str(&l1_exec);
 }
-#line 357188 "main.c"
+#line 357220 "main.c"
 
 byn_str byn_main__goldenCliAt(byn_str p_rel, byn_str p_home) {
     int64_t l0_first = {0};
@@ -357193,7 +357225,7 @@ byn_str byn_main__goldenCliAt(byn_str p_rel, byn_str p_home) {
 #line 620 "driver/goldenexport.byn"
     return ((l0_first < INT64_C(0)) ? p_home : byn_path_combine(p_home, bynh_slice_str(p_rel, (int64_t)byn_add_i64(l0_first, INT64_C(1), byn_file_128, 620), 0, (int64_t)p_rel.len, 0, false, byn_file_128, 620), byn_context));
 }
-#line 357197 "main.c"
+#line 357229 "main.c"
 
 byn_str byn_main__goldenCliMode(byn_str p_names) {
     bynt_arr9_str l0_bits = {0};
@@ -357271,7 +357303,7 @@ break_1:;
 #line 638 "driver/goldenexport.byn"
     return byn_strbuf_str(t11);
 }
-#line 357275 "main.c"
+#line 357307 "main.c"
 
 byn_str byn_main__goldenCliRun(bynt_span_str p_argv) {
     bynt_list_str l0_args = {0};
@@ -357368,7 +357400,7 @@ break_1:;
 #line 643 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 357372 "main.c"
+#line 357404 "main.c"
 
 byn_str byn_main__goldenCliBin(byn_str p_dir, byn_str p_bin) {
     byn_err t0 = {0};
@@ -357461,7 +357493,7 @@ byn_str byn_main__goldenCliBin(byn_str p_dir, byn_str p_bin) {
 #line 659 "driver/goldenexport.byn"
     bynh_rel_list_u8(&l5_bytes);
 }
-#line 357465 "main.c"
+#line 357497 "main.c"
 
 bool byn_main__goldenCliExecutable(byn_str p_path) {
     bynt_arr3_str t0 = {0};
@@ -357470,7 +357502,7 @@ bool byn_main__goldenCliExecutable(byn_str p_path) {
 #line 666 "driver/goldenexport.byn"
     return byn_str_eq(byn_main__goldenCliRun(((bynt_span_str){t0.v, 3})), BYN_STR("", 0));
 }
-#line 357474 "main.c"
+#line 357506 "main.c"
 
 bynt_list_str byn_main__goldenCliT9Steps(byn_str p_dir) {
     bynt_list_str l0_steps = {0};
@@ -357620,7 +357652,7 @@ break_3:;
 #line 672 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_steps);
 }
-#line 357624 "main.c"
+#line 357656 "main.c"
 
 byn_str byn_main__goldenCliT9Value(byn_str p_value, byn_str p_repo, byn_str p_host) {
     bool l0_windows = {0};
@@ -357649,13 +357681,13 @@ byn_str byn_main__goldenCliT9Value(byn_str p_value, byn_str p_repo, byn_str p_ho
 #line 702 "driver/goldenexport.byn"
     return byn_str_replaced(t4, BYN_STR("$PATH", 5), (t3.has ? t3.value : BYN_STR("", 0)), byn_context, byn_file_128, 702);
 }
-#line 357653 "main.c"
+#line 357685 "main.c"
 
 byn_str byn_main__goldenCliPathSeparator(byn_str p_host) {
 #line 706 "driver/goldenexport.byn"
     return (byn_str_starts_with(p_host, BYN_STR("windows-", 8)) ? BYN_STR(";", 1) : BYN_STR(":", 1));
 }
-#line 357659 "main.c"
+#line 357691 "main.c"
 
 void byn_main__goldenCliZigCache(bynt_map_str_opt_str* p_env, bynt_opt_str p_set) {
     byn_str l0_value = {0};
@@ -357667,7 +357699,7 @@ void byn_main__goldenCliZigCache(bynt_map_str_opt_str* p_env, bynt_opt_str p_set
 #line 712 "driver/goldenexport.byn"
     (*bynh_slot_map_str_opt_str(&(*p_env), BYN_STR("ZIG_GLOBAL_CACHE_DIR", 20), ((bynt_opt_str){0}))) = t1;
 }
-#line 357671 "main.c"
+#line 357703 "main.c"
 
 bynt_map_str_opt_str byn_main__goldenCliT9Env(byn_str p_dir, byn_str p_scratch, byn_str p_cwd) {
     bynt_map_str_opt_str l0_env = {0};
@@ -357788,7 +357820,7 @@ break_3:;
 #line 717 "driver/goldenexport.byn"
     bynh_rel_map_str_opt_str(&l0_env);
 }
-#line 357792 "main.c"
+#line 357824 "main.c"
 
 byn_str byn_main__goldenCliT9Zig(byn_str p_bin, byn_str p_tag) {
     byn_process l0_found = {0};
@@ -357892,7 +357924,7 @@ byn_str byn_main__goldenCliT9Zig(byn_str p_bin, byn_str p_tag) {
 #line 750 "driver/goldenexport.byn"
     return byn_main__goldenCliRun(((bynt_span_str){t13.v, 3}));
 }
-#line 357896 "main.c"
+#line 357928 "main.c"
 
 byn_str byn_main__goldenCliT9Cc(byn_str p_bin, byn_str p_shape) {
     byn_str l0_parse = {0};
@@ -357977,7 +358009,7 @@ byn_str byn_main__goldenCliT9Cc(byn_str p_bin, byn_str p_shape) {
 #line 768 "driver/goldenexport.byn"
     return byn_main__goldenCliRun(((bynt_span_str){t9.v, 3}));
 }
-#line 357981 "main.c"
+#line 358013 "main.c"
 
 byn_str byn_main__goldenCliT9Bins(byn_str p_dir, byn_str p_repo, byn_str p_host) {
     byn_writer t0 = {0};
@@ -358108,7 +358140,7 @@ break_1:;
 #line 791 "driver/goldenexport.byn"
     return BYN_STR("", 0);
 }
-#line 358112 "main.c"
+#line 358144 "main.c"
 
 byn_str byn_main__goldenCliT9Entry(byn_str p_root, byn_str p_kind) {
     byn_str l0_base = {0};
@@ -358127,7 +358159,7 @@ byn_str byn_main__goldenCliT9Entry(byn_str p_root, byn_str p_kind) {
 #line 797 "driver/goldenexport.byn"
     bynh_rel_list_str(&l1_dirs);
 }
-#line 358131 "main.c"
+#line 358163 "main.c"
 
 byn_str byn_main__goldenCliT9Before(byn_str p_method, byn_str p_name, int64_t p_step, byn_str p_root, byn_str p_repo, byn_str p_host) {
     byn_str l0_v1 = {0};
@@ -358500,7 +358532,7 @@ byn_str byn_main__goldenCliT9Before(byn_str p_method, byn_str p_name, int64_t p_
 #line 809 "driver/goldenexport.byn"
     bynh_rel_list_u8(&l5_three);
 }
-#line 358504 "main.c"
+#line 358536 "main.c"
 
 byn_str byn_main__goldenCliT9Replay(byn_str p_dir, byn_str p_cases, byn_str p_exe, byn_str p_scratch, int64_t p_deadline) {
     byn_str l0_repo = {0};
@@ -358724,13 +358756,13 @@ break_1:;
 #line 865 "driver/goldenexport.byn"
     bynh_rel_list_str(&l5_steps);
 }
-#line 358728 "main.c"
+#line 358760 "main.c"
 
 bool byn_main__goldenCliDigit(uint8_t p_c) {
 #line 907 "driver/goldenexport.byn"
     return ((p_c >= ((uint8_t)48)) && (p_c <= ((uint8_t)57)));
 }
-#line 358734 "main.c"
+#line 358766 "main.c"
 
 byn_str byn_main__goldenCliTimes(byn_str p_text, byn_str p_lead, byn_str p_repl, bool p_two) {
     bynt_span_u8 l0_b = {0};
@@ -358858,7 +358890,7 @@ break_1:;
 #line 961 "driver/goldenexport.byn"
     return byn_strbuf_str(l2_sb);
 }
-#line 358862 "main.c"
+#line 358894 "main.c"
 
 byn_str byn_main__goldenCliVersionLine(byn_str p_line) {
     byn_writer t0 = {0};
@@ -358919,7 +358951,7 @@ break_1:;
 #line 976 "driver/goldenexport.byn"
     return BYN_STR("bayan <version> (masked)", 24);
 }
-#line 358923 "main.c"
+#line 358955 "main.c"
 
 byn_str byn_main__goldenCliVersion(byn_str p_text) {
     byn_writer l0_sb = {0};
@@ -358966,13 +358998,13 @@ break_1:;
 #line 982 "driver/goldenexport.byn"
     bynh_rel_list_str(&l1_lines);
 }
-#line 358970 "main.c"
+#line 359002 "main.c"
 
 byn_str byn_main__goldenCliT2(byn_str p_text) {
 #line 993 "driver/goldenexport.byn"
     return byn_main__goldenCliTimes(p_text, BYN_STR(" in ", 4), BYN_STR(" in masked", 10), true);
 }
-#line 358976 "main.c"
+#line 359008 "main.c"
 
 byn_str byn_main__goldenCliT5(byn_str p_text) {
     byn_str l0_t = {0};
@@ -358981,7 +359013,7 @@ byn_str byn_main__goldenCliT5(byn_str p_text) {
 #line 998 "driver/goldenexport.byn"
     return byn_main__goldenCliVersion(byn_str_replaced(l0_t, BYN_STR(" \302\267 masked", 10), BYN_STR("", 0), byn_context, byn_file_128, 998));
 }
-#line 358985 "main.c"
+#line 359017 "main.c"
 
 byn_str byn_main__goldenCliSlashedAfter(byn_str p_text, byn_str p_tag, bool p_windows) {
     byn_writer l0_sb = {0};
@@ -359064,7 +359096,7 @@ break_1:;
 #line 1019 "driver/goldenexport.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 359068 "main.c"
+#line 359100 "main.c"
 
 byn_str byn_main__goldenCliCommit(byn_str p_text) {
     byn_writer l0_sb = {0};
@@ -359168,7 +359200,7 @@ break_3:;
 #line 1052 "driver/goldenexport.byn"
     return byn_strbuf_str(l6_buf);
 }
-#line 359172 "main.c"
+#line 359204 "main.c"
 
 byn_str byn_main__goldenCliMessage(byn_str p_text, byn_str p_lead, uint8_t p_close) {
     bynt_span_u8 l0_b = {0};
@@ -359246,7 +359278,7 @@ break_1:;
 #line 1082 "driver/goldenexport.byn"
     return byn_strbuf_str(l1_sb);
 }
-#line 359250 "main.c"
+#line 359282 "main.c"
 
 byn_str byn_main__goldenCliT9(byn_str p_text) {
     byn_str l0_t = {0};
@@ -359369,7 +359401,7 @@ break_1:;
 #line 1128 "driver/goldenexport.byn"
     return byn_strbuf_str(l3_sb);
 }
-#line 359373 "main.c"
+#line 359405 "main.c"
 
 bool byn_main__goldenCliHas(byn_str p_text, int64_t p_i, byn_str p_word) {
     int64_t t0 = {0};
@@ -359412,13 +359444,13 @@ break_1:;
 #line 1137 "driver/goldenexport.byn"
     return true;
 }
-#line 359416 "main.c"
+#line 359448 "main.c"
 
 bool byn_main__goldenCliSep(byn_str p_text, int64_t p_i) {
 #line 1141 "driver/goldenexport.byn"
     return ((p_i < p_text.len) && (((*bynh_at_span_u8(bynh_str_bytes(p_text), (int64_t)p_i, false, byn_file_128, 1141)) == ((uint8_t)47)) || ((*bynh_at_span_u8(bynh_str_bytes(p_text), (int64_t)p_i, false, byn_file_128, 1141)) == ((uint8_t)92))));
 }
-#line 359422 "main.c"
+#line 359454 "main.c"
 
 byn_str byn_main__goldenCliT12(byn_str p_text) {
     byn_writer l0_sb = {0};
@@ -359622,7 +359654,7 @@ break_7:;
 #line 1206 "driver/goldenexport.byn"
     return byn_main__goldenCliTimes(byn_strbuf_str(l16_buf), BYN_STR(" in ", 4), BYN_STR(" in <time>", 10), false);
 }
-#line 359626 "main.c"
+#line 359658 "main.c"
 
 int64_t byn_main__goldenCliSgr(byn_str p_line, int64_t p_i) {
     bynt_span_u8 l0_b = {0};
@@ -359651,7 +359683,7 @@ break_1:;
 #line 1217 "driver/goldenexport.byn"
     return (((l1_j < p_line.len) && ((*bynh_at_span_u8(l0_b, (int64_t)l1_j, false, byn_file_128, 1217)) == ((uint8_t)109))) ? byn_add_i64(l1_j, INT64_C(1), byn_file_128, 1217) : p_i);
 }
-#line 359655 "main.c"
+#line 359687 "main.c"
 
 byn_str byn_main__goldenCliDoctorLine(byn_str p_line, bool p_cache) {
     bynt_span_u8 l0_b = {0};
@@ -359770,7 +359802,7 @@ break_3:;
 #line 1249 "driver/goldenexport.byn"
     return p_line;
 }
-#line 359774 "main.c"
+#line 359806 "main.c"
 
 byn_str byn_main__goldenCliDoctor(byn_str p_text, bool p_cache) {
     byn_writer l0_sb = {0};
@@ -359817,7 +359849,7 @@ break_1:;
 #line 1255 "driver/goldenexport.byn"
     bynh_rel_list_str(&l1_lines);
 }
-#line 359821 "main.c"
+#line 359853 "main.c"
 
 byn_str byn_main__goldenCliCc(byn_str p_text) {
     byn_str l0_lead = {0};
@@ -359893,13 +359925,13 @@ break_1:;
 #line 1286 "driver/goldenexport.byn"
     return p_text;
 }
-#line 359897 "main.c"
+#line 359929 "main.c"
 
 bool byn_main__goldenCliTimingByte(uint8_t p_c) {
 #line 1290 "driver/goldenexport.byn"
     return (byn_main__goldenCliDigit(p_c) || ((((p_c == ((uint8_t)46)) || (p_c == ((uint8_t)69))) || (p_c == ((uint8_t)43))) || (p_c == ((uint8_t)45))));
 }
-#line 359903 "main.c"
+#line 359935 "main.c"
 
 byn_str byn_main__goldenCliTimingLine(byn_str p_line) {
     bynt_span_u8 l0_b = {0};
@@ -359969,7 +360001,7 @@ break_1:;
 #line 1317 "driver/goldenexport.byn"
     return byn_strbuf_str(l1_sb);
 }
-#line 359973 "main.c"
+#line 360005 "main.c"
 
 byn_str byn_main__goldenCliMutation(byn_str p_text) {
     byn_writer l0_each = {0};
@@ -360140,7 +360172,7 @@ break_3:;
 #line 1324 "driver/goldenexport.byn"
     bynh_rel_list_str(&l1_lines);
 }
-#line 360144 "main.c"
+#line 360176 "main.c"
 
 byn_str byn_main__goldenCliArgv(byn_str p_argv, byn_str p_scratch, byn_str p_host) {
     byn_str l0_text = {0};
@@ -360249,7 +360281,7 @@ break_3:;
 #line 1377 "driver/goldenexport.byn"
     bynh_rel_list_str(&l2_lines);
 }
-#line 360253 "main.c"
+#line 360285 "main.c"
 
 byn_str byn_main__goldenCliBayanPrefix(byn_str p_err) {
     byn_str l0_line = {0};
@@ -360305,7 +360337,7 @@ break_1:;
 #line 1413 "driver/goldenexport.byn"
     return BYN_STR("", 0);
 }
-#line 360309 "main.c"
+#line 360341 "main.c"
 
 byn_str byn_main__goldenCliPassCount(byn_str p_text) {
     byn_str l0_rest = {0};
@@ -360368,7 +360400,7 @@ break_1:;
 #line 1429 "driver/goldenexport.byn"
     return BYN_STR("", 0);
 }
-#line 360372 "main.c"
+#line 360404 "main.c"
 
 void byn_main__goldenCliCheck(byn_str p_dir, byn_str p_name, byn_str p_actual, bynt_list_str* p_failures) {
     byn_str l0_expected = {0};
@@ -360390,7 +360422,7 @@ void byn_main__goldenCliCheck(byn_str p_dir, byn_str p_name, byn_str p_actual, b
         (void)bynh_add_list_str(&(*p_failures), l4_f);
     }
 }
-#line 360394 "main.c"
+#line 360426 "main.c"
 
 byn_str byn_main__goldenCliHost(byn_str p_dir, byn_str p_running) {
     bynt_list_str l0_args = {0};
@@ -360448,7 +360480,7 @@ break_1:;
 #line 1445 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 360452 "main.c"
+#line 360484 "main.c"
 
 void byn_main__goldenCliPrefix(byn_str p_dir, byn_str p_name, byn_str p_actual, bynt_list_str* p_failures) {
     byn_str l0_expected = {0};
@@ -360502,7 +360534,7 @@ void byn_main__goldenCliPrefix(byn_str p_dir, byn_str p_name, byn_str p_actual, 
 #line 1464 "driver/goldenexport.byn"
     (void)bynh_add_list_str(&(*p_failures), byn_strbuf_str(t5));
 }
-#line 360506 "main.c"
+#line 360538 "main.c"
 
 byn_str byn_main__goldenCliWord(byn_str p_dir) {
     bynt_list_str l0_lines = {0};
@@ -360518,7 +360550,7 @@ byn_str byn_main__goldenCliWord(byn_str p_dir) {
 #line 1469 "driver/goldenexport.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 360522 "main.c"
+#line 360554 "main.c"
 
 byn_str byn_main__goldenCliT5Stub(byn_str p_bin, byn_str p_scratch) {
     byn_str l0_name = {0};
@@ -360625,7 +360657,7 @@ byn_str byn_main__goldenCliT5Stub(byn_str p_bin, byn_str p_scratch) {
 #line 1490 "driver/goldenexport.byn"
     bynh_rel_list_str(&l7_args);
 }
-#line 360629 "main.c"
+#line 360661 "main.c"
 
 byn_str byn_main__goldenCliFakeExe(byn_str* p_failure) {
     byn_str l0_dir = {0};
@@ -360813,7 +360845,7 @@ break_1:;
 #line 1541 "driver/goldenexport.byn"
     bynh_rel_list_str(&l10_compiler);
 }
-#line 360817 "main.c"
+#line 360849 "main.c"
 
 byn_str byn_main__goldenCliT3Mode(byn_str p_text) {
 #line 1567 "driver/goldenexport.byn"
@@ -360834,13 +360866,13 @@ byn_str byn_main__goldenCliT3Mode(byn_str p_text) {
 #line 1570 "driver/goldenexport.byn"
     return BYN_STR("nothing", 7);
 }
-#line 360838 "main.c"
+#line 360870 "main.c"
 
 byn_str byn_main__goldenCliT5Mode(byn_str p_text) {
 #line 1576 "driver/goldenexport.byn"
     return (byn_str_contains(p_text, BYN_STR("\012exit 0\012", 8)) ? BYN_STR("nothing", 7) : BYN_STR("reject", 6));
 }
-#line 360844 "main.c"
+#line 360876 "main.c"
 
 byn_str byn_main__goldenCliT3Fakes(byn_str p_path, byn_str p_exe, byn_str p_cls) {
     bool l0_t5 = {0};
@@ -361115,7 +361147,7 @@ break_1:;
 #line 1607 "driver/goldenexport.byn"
     return BYN_STR("", 0);
 }
-#line 361119 "main.c"
+#line 361151 "main.c"
 
 byn_str byn_main__goldenCliPathJoined(byn_str p_raw, byn_str p_scratch, byn_str p_gitBin, byn_str p_host) {
     byn_writer l0_sb = {0};
@@ -361165,7 +361197,7 @@ break_1:;
 #line 1621 "driver/goldenexport.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 361169 "main.c"
+#line 361201 "main.c"
 
 byn_str byn_main__goldenCliT3Windows(byn_str p_argv, byn_str p_target, byn_str p_host) {
     byn_writer l0_sb = {0};
@@ -361255,7 +361287,7 @@ break_1:;
 #line 1649 "driver/goldenexport.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 361259 "main.c"
+#line 361291 "main.c"
 
 byn_str byn_main__goldenCliScratch(byn_str p_input) {
     byn_str l0_dir = {0};
@@ -361288,7 +361320,7 @@ byn_str byn_main__goldenCliScratch(byn_str p_input) {
 #line 1657 "driver/goldenexport.byn"
     return byn_path_combine(t5, byn_strbuf_str(t4), byn_context);
 }
-#line 361292 "main.c"
+#line 361324 "main.c"
 
 bynt_opt_str byn_main__goldenCli__o1(byn_str p_input, byn_str p_exe, int64_t p_deadline) {
     byn_str l0_dir = {0};
@@ -362993,7 +363025,7 @@ break_26:;
 #line 1678 "driver/goldenexport.byn"
     bynh_rel_list_str(&l21_args);
 }
-#line 362997 "main.c"
+#line 363029 "main.c"
 
 void byn_main__goldenCliFixture(byn_str p_root, byn_str p_name, byn_str p_spec) {
     byn_str l0_dir = {0};
@@ -363122,7 +363154,7 @@ break_1:;
         (void)byn_main__goldenWrite(l0_dir, BYN_STR("input.tsv", 9), l18_tsv);
     }
 }
-#line 363126 "main.c"
+#line 363158 "main.c"
 
 byn_str byn_main__goldenCliFixtureTree(byn_str p_root, byn_str p_prefix, byn_str p_entries) {
     byn_writer l0_sb = {0};
@@ -363285,7 +363317,7 @@ break_1:;
 #line 2596 "driver/goldenexport.byn"
     bynh_rel_list_str(&l1_done);
 }
-#line 363289 "main.c"
+#line 363321 "main.c"
 
 byn_str byn_main__goldenCliFixtureRun(byn_str p_root, byn_str p_name, byn_str p_exe) {
     byn_str l0_failure = {0};
@@ -363316,7 +363348,7 @@ byn_str byn_main__goldenCliFixtureRun(byn_str p_root, byn_str p_name, byn_str p_
 #line 2627 "driver/goldenexport.byn"
     return (t3.has ? t3.value : BYN_STR("", 0));
 }
-#line 363320 "main.c"
+#line 363352 "main.c"
 
 bynt_list_str byn_main__goldenCliPair(byn_str p_name, byn_str p_spec, byn_str p_a, byn_str p_b, byn_str p_exe) {
     byn_str l0_root = {0};
@@ -363446,7 +363478,7 @@ bynt_list_str byn_main__goldenCliPair(byn_str p_name, byn_str p_spec, byn_str p_
 #line 2637 "driver/goldenexport.byn"
     bynh_rel_list_str(&l4_results);
 }
-#line 363450 "main.c"
+#line 363482 "main.c"
 
 byn_str byn_main__goldenCliFake(byn_str p_root, byn_str p_name, byn_str p_body) {
     byn_writer t0 = {0};
@@ -363512,13 +363544,13 @@ byn_str byn_main__goldenCliFake(byn_str p_root, byn_str p_name, byn_str p_body) 
 #line 2658 "driver/goldenexport.byn"
     bynh_rel_list_str(&l2_args);
 }
-#line 363516 "main.c"
+#line 363548 "main.c"
 
 bool byn_main__goldenExported(byn_str p_kind, byn_str p_input) {
 #line 45 "driver/goldenprograms.byn"
     return ((byn_str_eq(p_kind, BYN_STR("emit-c", 6)) || byn_str_eq(p_kind, BYN_STR("sem", 3))) || ((byn_str_eq(p_kind, BYN_STR("lex", 3)) || byn_str_eq(p_kind, BYN_STR("parse", 5))) && (!byn_str_ends_with(p_input, BYN_STR(".byn", 4)))));
 }
-#line 363522 "main.c"
+#line 363554 "main.c"
 
 bynt_list_str byn_main__goldenExportedFiles(byn_str p_dir) {
     bynt_list_str l0_files = {0};
@@ -363591,7 +363623,7 @@ break_1:;
 #line 50 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 363595 "main.c"
+#line 363627 "main.c"
 
 bynt_list_str byn_main__goldenProgramNames(void) {
     bynt_list_str l0_names = {0};
@@ -363635,7 +363667,7 @@ break_1:;
 #line 62 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 363639 "main.c"
+#line 363671 "main.c"
 
 byn_str byn_main__goldenProgramSource(byn_str p_cases, byn_str p_file, byn_str* p_failure) {
     byn_str l0_own = {0};
@@ -363673,7 +363705,7 @@ byn_str byn_main__goldenProgramSource(byn_str p_cases, byn_str p_file, byn_str* 
 #line 96 "driver/goldenprograms.byn"
     return BYN_STR("", 0);
 }
-#line 363677 "main.c"
+#line 363709 "main.c"
 
 bynt_list_str byn_main__goldenProgramPackages(byn_str p_pkg) {
     bynt_list_str l0_names = {0};
@@ -363722,7 +363754,7 @@ break_1:;
 #line 101 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 363726 "main.c"
+#line 363758 "main.c"
 
 void byn_main__goldenProgramFiles(byn_str p_dir, byn_str p_rel, bynt_list_str* p_files) {
     bynt_list_str l0_listed = {0};
@@ -363787,7 +363819,7 @@ break_1:;
 #line 111 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_listed);
 }
-#line 363791 "main.c"
+#line 363823 "main.c"
 
 byn_str byn_main__goldenProgramText(byn_str p_path, byn_str* p_failure) {
     byn_str l0_text = {0};
@@ -363826,7 +363858,7 @@ byn_str byn_main__goldenProgramText(byn_str p_path, byn_str* p_failure) {
 #line 130 "driver/goldenprograms.byn"
     return l0_text;
 }
-#line 363830 "main.c"
+#line 363862 "main.c"
 
 byn_str byn_main__goldenProgramHash(byn_str p_path, byn_str* p_failure) {
     byn_err t0 = {0};
@@ -363857,7 +363889,7 @@ byn_str byn_main__goldenProgramHash(byn_str p_path, byn_str* p_failure) {
 #line 135 "driver/goldenprograms.byn"
     return t1;
 }
-#line 363861 "main.c"
+#line 363893 "main.c"
 
 byn_str byn_main__goldenProgramSplitAppends(byn_str p_text) {
     byn_str l0_prefix = {0};
@@ -364005,7 +364037,7 @@ break_3:;
 #line 145 "driver/goldenprograms.byn"
     byn_strbuf_release(&t1);
 }
-#line 364009 "main.c"
+#line 364041 "main.c"
 
 int64_t byn_main__goldenProgramAppendClose(byn_str p_text, int64_t p_start, int64_t* p_dot) {
     int64_t l0_p = {0};
@@ -364203,7 +364235,7 @@ break_9:;
 #line 229 "driver/goldenprograms.byn"
     return l16_close;
 }
-#line 364207 "main.c"
+#line 364239 "main.c"
 
 bool byn_main__goldenProgramBytesAt(byn_str p_text, int64_t p_at, byn_str p_word) {
     int64_t t0 = {0};
@@ -364246,13 +364278,13 @@ break_1:;
 #line 238 "driver/goldenprograms.byn"
     return true;
 }
-#line 364250 "main.c"
+#line 364282 "main.c"
 
 bool byn_main__goldenProgramNameByte(uint8_t p_c) {
 #line 243 "driver/goldenprograms.byn"
     return (((((p_c >= ((uint8_t)48)) && (p_c <= ((uint8_t)57))) || ((p_c >= ((uint8_t)65)) && (p_c <= ((uint8_t)90)))) || ((p_c >= ((uint8_t)97)) && (p_c <= ((uint8_t)122)))) || (p_c == ((uint8_t)95)));
 }
-#line 364256 "main.c"
+#line 364288 "main.c"
 
 int64_t byn_main__goldenProgramParenClose(byn_str p_text, int64_t p_at) {
     int32_t l0_depth = {0};
@@ -364319,7 +364351,7 @@ break_1:;
 #line 269 "driver/goldenprograms.byn"
     return INT64_C(-1);
 }
-#line 364323 "main.c"
+#line 364355 "main.c"
 
 byn_str byn_main__goldenProgram(byn_str p_pkg, byn_str p_exe, byn_str* p_failure, byn_str p_main, byn_str p_add, byn_str p_addAs, bool p_file, int64_t p_buildMs, bynt_opt_str p_host, bool p_plan) {
     byn_str l0_src = {0};
@@ -365165,7 +365197,7 @@ break_3:;
 #line 323 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l1_files);
 }
-#line 365169 "main.c"
+#line 365201 "main.c"
 
 bynt_list_str byn_main__goldenSnapshotKept(byn_str p_list, bynt_list_str p_files, byn_str* p_failure, byn_str p_main, byn_str p_added) {
     byn_str l0_src = {0};
@@ -365300,13 +365332,13 @@ break_3:;
 #line 480 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l1_listed);
 }
-#line 365304 "main.c"
+#line 365336 "main.c"
 
 byn_str byn_main__goldenSnapshotPath(byn_str p_path) {
 #line 501 "driver/goldenprograms.byn"
     return byn_str_replaced(p_path, BYN_STR("\134", 1), BYN_STR("/", 1), byn_context, byn_file_129, 501);
 }
-#line 365310 "main.c"
+#line 365342 "main.c"
 
 void byn_main__goldenSnapshotBuild(byn_str p_dir, byn_str p_binary, byn_str* p_failure) {
     byn_str l0_path = {0};
@@ -365479,7 +365511,7 @@ break_3:;
 #line 508 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l5_lines);
 }
-#line 365483 "main.c"
+#line 365515 "main.c"
 
 void byn_main__goldenProgramsSweep(byn_str p_root) {
     int64_t l0_day = {0};
@@ -365549,7 +365581,7 @@ break_1:;
 #line 537 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l2_listed);
 }
-#line 365553 "main.c"
+#line 365585 "main.c"
 
 byn_str byn_main__goldenProgramPlain(byn_str p_dir) {
     bynt_list_str l0_listed = {0};
@@ -365604,7 +365636,7 @@ break_1:;
 #line 550 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_listed);
 }
-#line 365608 "main.c"
+#line 365640 "main.c"
 
 byn_str byn_main__goldenProgramInput(byn_str p_dir, byn_str p_plain) {
     byn_str l0_path = {0};
@@ -365665,13 +365697,13 @@ byn_str byn_main__goldenProgramInput(byn_str p_dir, byn_str p_plain) {
 #line 565 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l1_pointer);
 }
-#line 365669 "main.c"
+#line 365701 "main.c"
 
 bool byn_main__goldenProgramHasTree(byn_str p_dir) {
 #line 576 "driver/goldenprograms.byn"
     return (byn_fs_file_exists(byn_path_combine(p_dir, BYN_STR("input.tsv", 9), byn_context)) || byn_main__t6DirectoryExists(byn_path_combine(p_dir, BYN_STR("input", 5), byn_context)));
 }
-#line 365675 "main.c"
+#line 365707 "main.c"
 
 void byn_main__goldenProgramCopy(byn_str p_from, byn_str p_dest, byn_str* p_failure) {
     byn_err t0 = {0};
@@ -365782,7 +365814,7 @@ break_1:;
 #line 585 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l3_listed);
 }
-#line 365786 "main.c"
+#line 365818 "main.c"
 
 void byn_main__goldenProgramTree(byn_str p_dir, byn_str p_cases, byn_str p_target, byn_str* p_failure) {
     byn_str l0_tsv = {0};
@@ -365848,7 +365880,7 @@ void byn_main__goldenProgramTree(byn_str p_dir, byn_str p_cases, byn_str p_targe
         (void)byn_main__goldenProgramCopy(l7_input, p_target, &(*p_failure));
     }
 }
-#line 365852 "main.c"
+#line 365884 "main.c"
 
 void byn_main__goldenProgramPut(byn_str p_dir, byn_str p_plain, byn_str p_path, byn_str* p_failure) {
     bynt_list_u8 l0_bytes = {0};
@@ -365913,13 +365945,13 @@ void byn_main__goldenProgramPut(byn_str p_dir, byn_str p_plain, byn_str p_path, 
 #line 626 "driver/goldenprograms.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 365917 "main.c"
+#line 365949 "main.c"
 
 byn_str byn_main__goldenProgramUnstaged(byn_str p_text, byn_str p_staged, byn_str p_plain) {
 #line 639 "driver/goldenprograms.byn"
     return byn_str_replaced(byn_str_replaced(p_text, byn_str_replaced(p_staged, BYN_STR("\134", 1), BYN_STR("\134\134", 2), byn_context, byn_file_129, 639), p_plain, byn_context, byn_file_129, 639), p_staged, p_plain, byn_context, byn_file_129, 639);
 }
-#line 365923 "main.c"
+#line 365955 "main.c"
 
 byn_str byn_main__goldenProgramNative(byn_str p_a, byn_str p_scratch, byn_str p_name, bool p_windows) {
     byn_str l0_arg = {0};
@@ -365928,7 +365960,7 @@ byn_str byn_main__goldenProgramNative(byn_str p_a, byn_str p_scratch, byn_str p_
 #line 647 "driver/goldenprograms.byn"
     return (((p_windows && byn_str_starts_with(p_name, BYN_STR("WithFileRebinds", 15))) && byn_str_contains(p_a, BYN_STR("<repo>", 6))) ? byn_str_replaced(l0_arg, BYN_STR("/", 1), BYN_STR("\134", 1), byn_context, byn_file_129, 647) : l0_arg);
 }
-#line 365932 "main.c"
+#line 365964 "main.c"
 
 byn_str byn_main__goldenProgramArg(byn_str p_a, byn_str p_scratch) {
     byn_writer t0 = {0};
@@ -365966,7 +365998,7 @@ byn_str byn_main__goldenProgramArg(byn_str p_a, byn_str p_scratch) {
 #line 659 "driver/goldenprograms.byn"
     return ((byn_fs_file_exists(l2_top) || byn_main__t6DirectoryExists(l2_top)) ? byn_path_combine(p_scratch, p_a, byn_context) : p_a);
 }
-#line 365970 "main.c"
+#line 366002 "main.c"
 
 int64_t byn_main__goldenWindowsLineLength(byn_str p_prog, bynt_list_str* p_args) {
     int64_t l0_n = {0};
@@ -366004,7 +366036,7 @@ break_1:;
 #line 670 "driver/goldenprograms.byn"
     return l0_n;
 }
-#line 366008 "main.c"
+#line 366040 "main.c"
 
 int64_t byn_main__goldenWindowsArgLength(byn_str p_s) {
     bool l0_plain = {0};
@@ -366090,7 +366122,7 @@ break_3:;
 #line 692 "driver/goldenprograms.byn"
     return ((int64_t)byn_add_i32(l5_n, byn_mul_i32(l6_slashes, ((int32_t)2), byn_file_129, 692), byn_file_129, 692));
 }
-#line 366094 "main.c"
+#line 366126 "main.c"
 
 byn_str byn_main__goldenProgramPortable(byn_str p_text, byn_str p_scratch, bynt_list_str* p_args) {
     byn_str l0_res = {0};
@@ -366139,7 +366171,7 @@ break_1:;
 #line 704 "driver/goldenprograms.byn"
     return byn_main__goldenDirMasked(l0_res, p_scratch, BYN_STR("", 0), true);
 }
-#line 366143 "main.c"
+#line 366175 "main.c"
 
 bynt_list_str byn_main__goldenProgramSection(byn_str p_stdout, byn_str p_printed, byn_str* p_failure) {
     bynt_list_str l0_lines = {0};
@@ -366299,7 +366331,7 @@ break_1:;
 #line 710 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 366303 "main.c"
+#line 366335 "main.c"
 
 byn_str byn_main__goldenProgramNumber(byn_str p_w) {
     bool l0_neg = {0};
@@ -366397,7 +366429,7 @@ break_3:;
 #line 751 "driver/goldenprograms.byn"
     return t10;
 }
-#line 366401 "main.c"
+#line 366433 "main.c"
 
 bool byn_main__goldenProgramLess(byn_str p_a, byn_str p_b) {
     bool l0_na = {0};
@@ -366469,7 +366501,7 @@ bool byn_main__goldenProgramLess(byn_str p_a, byn_str p_b) {
 #line 770 "driver/goldenprograms.byn"
     return (l0_na ? ((!l4_less) && (!byn_str_eq(l2_x, l3_y))) : l4_less);
 }
-#line 366473 "main.c"
+#line 366505 "main.c"
 
 byn_str byn_main__goldenProgramT41Set(byn_str p_line) {
     bynt_list_str l0_words = {0};
@@ -366642,7 +366674,7 @@ break_9:;
 #line 776 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_words);
 }
-#line 366646 "main.c"
+#line 366678 "main.c"
 
 bynt_list_str byn_main__goldenProgramT41(bynt_list_str* p_lines) {
     bynt_list_str l0_res = {0};
@@ -366724,7 +366756,7 @@ break_3:;
 #line 807 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_res);
 }
-#line 366728 "main.c"
+#line 366760 "main.c"
 
 byn_str byn_main__goldenProgramT25Sort(byn_str p_s) {
     bynt_list_str l0_names = {0};
@@ -366825,7 +366857,7 @@ break_3:;
 #line 825 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 366829 "main.c"
+#line 366861 "main.c"
 
 byn_str byn_main__goldenProgramT25Canon(byn_str p_line) {
     int64_t l0_space = {0};
@@ -366895,7 +366927,7 @@ byn_str byn_main__goldenProgramT25Canon(byn_str p_line) {
 #line 858 "driver/goldenprograms.byn"
     return byn_strbuf_str(t9);
 }
-#line 366899 "main.c"
+#line 366931 "main.c"
 
 byn_str byn_main__goldenProgramCaseWord(byn_str p_dir) {
     byn_str l0_word = {0};
@@ -366925,7 +366957,7 @@ byn_str byn_main__goldenProgramCaseWord(byn_str p_dir) {
 #line 869 "driver/goldenprograms.byn"
     return (byn_str_eq(l2_name, BYN_STR("UnionAndLentMatch", 17)) ? BYN_STR("t25-pure", 8) : BYN_STR("", 0));
 }
-#line 366929 "main.c"
+#line 366961 "main.c"
 
 bynt_list_str byn_main__goldenProgramWord(byn_str p_stdout, byn_str p_word, byn_str p_printed, byn_str* p_failure) {
     bynt_list_str l0_lines = {0};
@@ -367149,7 +367181,7 @@ bynt_list_str byn_main__goldenProgramWord(byn_str p_stdout, byn_str p_word, byn_
 #line 876 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 367153 "main.c"
+#line 367185 "main.c"
 
 void byn_main__goldenProgramSame(byn_str p_path, bynt_list_str* p_got, bool p_header, bynt_list_str* p_failures, byn_str p_host) {
     byn_writer t0 = {0};
@@ -367341,7 +367373,7 @@ break_1:;
 #line 935 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l1_want);
 }
-#line 367345 "main.c"
+#line 367377 "main.c"
 
 void byn_main__goldenProgramSections(byn_str p_dir, byn_str p_name, byn_str p_stdout, bynt_list_str* p_failures, bynt_opt_str p_host, bynt_opt_bool p_windows) {
     byn_str l0_path = {0};
@@ -367478,7 +367510,7 @@ void byn_main__goldenProgramSections(byn_str p_dir, byn_str p_name, byn_str p_st
 #line 983 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l1_want);
 }
-#line 367482 "main.c"
+#line 367514 "main.c"
 
 byn_str byn_main__goldenProgramUntimedLine(byn_str p_line) {
     bool l0_cr = {0};
@@ -367535,7 +367567,7 @@ break_1:;
 #line 1024 "driver/goldenprograms.byn"
     return byn_strbuf_str(t4);
 }
-#line 367539 "main.c"
+#line 367571 "main.c"
 
 byn_str byn_main__goldenProgramUntimed(byn_str p_text) {
     byn_writer l0_sb = {0};
@@ -367582,7 +367614,7 @@ break_1:;
 #line 1030 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l1_lines);
 }
-#line 367586 "main.c"
+#line 367618 "main.c"
 
 byn_str byn_main__goldenProgramTrimEnd(byn_str p_text) {
     int64_t l0_n = {0};
@@ -367624,7 +367656,7 @@ break_1:;
 #line 1046 "driver/goldenprograms.byn"
     return byn_strbuf_str(t3);
 }
-#line 367628 "main.c"
+#line 367660 "main.c"
 
 void byn_main__goldenProgramCheck(byn_str p_dir, byn_str p_name, byn_str p_actual, byn_str p_form, bynt_list_str* p_failures) {
     byn_str l0_path = {0};
@@ -367806,7 +367838,7 @@ break_1:;
 #line 1080 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l15_w);
 }
-#line 367810 "main.c"
+#line 367842 "main.c"
 
 bynt_opt_main__GoldenOutcome byn_main__goldenProgramRun(bynt_main__GoldenExportCase p_k, byn_str p_prog, bynt_list_str* p_args, byn_str p_cwd, bynt_list_u8* p_input, bynt_list_str* p_failures) {
     byn_str l0_failure = {0};
@@ -367938,7 +367970,7 @@ bynt_opt_main__GoldenOutcome byn_main__goldenProgramRun(bynt_main__GoldenExportC
 #line 1146 "driver/goldenprograms.byn"
     return ((bynt_opt_main__GoldenOutcome){true, l1_o});
 }
-#line 367942 "main.c"
+#line 367974 "main.c"
 
 void byn_main__goldenSnapshotRun(byn_str p_dir, byn_str p_prog, bynt_list_str p_args, byn_str p_cwd, bynt_list_u8 p_input, bynt_main__GoldenOutcome p_o, byn_str* p_failure) {
     byn_writer l0_line = {0};
@@ -368079,7 +368111,7 @@ break_1:;
         (*p_failure) = t13;
     }
 }
-#line 368083 "main.c"
+#line 368115 "main.c"
 
 bool byn_main__goldenProgramClean(bynt_main__GoldenExportCase p_k, bynt_main__GoldenOutcome p_o, bynt_list_str* p_failures) {
     byn_writer t0 = {0};
@@ -368106,7 +368138,7 @@ bool byn_main__goldenProgramClean(bynt_main__GoldenExportCase p_k, bynt_main__Go
 #line 1184 "driver/goldenprograms.byn"
     return false;
 }
-#line 368110 "main.c"
+#line 368142 "main.c"
 
 void byn_main__goldenProgramGenSem(bynt_main__GoldenExportCase p_k, bynt_list_str* p_failures, bynt_list_str* p_plan) {
     byn_str l0_failure = {0};
@@ -368251,7 +368283,7 @@ break_1:;
 #line 1218 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l9_given);
 }
-#line 368255 "main.c"
+#line 368287 "main.c"
 
 bynt_list_str byn_main__goldenProgramSelfArgs(bynt_list_str* p_cli) {
     bynt_list_str l0_res = {0};
@@ -368331,7 +368363,7 @@ break_1:;
 #line 1236 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_res);
 }
-#line 368335 "main.c"
+#line 368367 "main.c"
 
 byn_str byn_main__goldenProgramUnder(byn_str p_a, byn_str p_scratch) {
     byn_writer t0 = {0};
@@ -368362,7 +368394,7 @@ byn_str byn_main__goldenProgramUnder(byn_str p_a, byn_str p_scratch) {
 #line 1267 "driver/goldenprograms.byn"
     return t1;
 }
-#line 368366 "main.c"
+#line 368398 "main.c"
 
 byn_str byn_main__goldenProgramPlace(byn_str p_dir, bynt_list_str* p_cli, byn_str p_cases, byn_str p_scratch, byn_str* p_failure) {
     byn_str l0_plain = {0};
@@ -368485,7 +368517,7 @@ byn_str byn_main__goldenProgramPlace(byn_str p_dir, bynt_list_str* p_cli, byn_st
 #line 1306 "driver/goldenprograms.byn"
     return l8_tree;
 }
-#line 368489 "main.c"
+#line 368521 "main.c"
 
 void byn_main__goldenProgramBayanCheck(bynt_main__GoldenExportCase p_k, bynt_list_str* p_failures, bynt_list_str* p_plan) {
     byn_str l0_failure = {0};
@@ -368748,7 +368780,7 @@ break_3:;
 #line 1316 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l2_cli);
 }
-#line 368752 "main.c"
+#line 368784 "main.c"
 
 void byn_main__goldenProgramChmod(byn_str p_mode, bynt_list_str* p_paths) {
     bynt_list_str l0_args = {0};
@@ -368810,7 +368842,7 @@ break_1:;
 #line 1400 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 368814 "main.c"
+#line 368846 "main.c"
 
 void byn_main__goldenProgramRange(bynt_main__GoldenExportCase p_k, bynt_list_str* p_failures, bynt_list_str* p_plan) {
     bynt_list_str l0_file = {0};
@@ -369252,7 +369284,7 @@ break_3:;
 #line 1414 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_file);
 }
-#line 369256 "main.c"
+#line 369288 "main.c"
 
 void byn_main__goldenProgramSem(bynt_main__GoldenExportCase p_k, bynt_list_str* p_failures, bynt_list_str* p_plan) {
     byn_writer t0 = {0};
@@ -369289,7 +369321,7 @@ void byn_main__goldenProgramSem(bynt_main__GoldenExportCase p_k, bynt_list_str* 
         }
     }
 }
-#line 369293 "main.c"
+#line 369325 "main.c"
 
 bynt_list_str byn_main__goldenProgramEmitArgs(bynt_list_str* p_cli) {
     int64_t l0_command = {0};
@@ -369380,7 +369412,7 @@ break_3:;
 #line 1509 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l4_res);
 }
-#line 369384 "main.c"
+#line 369416 "main.c"
 
 bynt_list_str byn_main__goldenProgramEmitExtra(byn_str p_name, byn_str p_scratch) {
     bynt_list_str l0_extra = {0};
@@ -369559,7 +369591,7 @@ break_5:;
 #line 1525 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_extra);
 }
-#line 369563 "main.c"
+#line 369595 "main.c"
 
 bool byn_main__goldenProgramExitOnly(byn_str p_cls, byn_str p_name) {
     byn_str l0_t = {0};
@@ -369620,7 +369652,7 @@ break_1:;
 #line 1562 "driver/goldenprograms.byn"
     return false;
 }
-#line 369624 "main.c"
+#line 369656 "main.c"
 
 int64_t byn_main__goldenProgramLastSpace(byn_str p_text) {
     int64_t l0_i = {0};
@@ -369641,7 +369673,7 @@ break_1:;
 #line 1571 "driver/goldenprograms.byn"
     return l0_i;
 }
-#line 369645 "main.c"
+#line 369677 "main.c"
 
 byn_str byn_main__goldenProgramThunkLocal(byn_str p_fn) {
 #line 1577 "driver/goldenprograms.byn"
@@ -369690,7 +369722,7 @@ byn_str byn_main__goldenProgramThunkLocal(byn_str p_fn) {
     return BYN_STR("", 0);
 switch_end_1:;
 }
-#line 369694 "main.c"
+#line 369726 "main.c"
 
 byn_str byn_main__goldenProgramOriginal(byn_str p_dir, byn_str p_plain) {
     bynt_list_str l0_lines = {0};
@@ -369706,7 +369738,7 @@ byn_str byn_main__goldenProgramOriginal(byn_str p_dir, byn_str p_plain) {
 #line 1597 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 369710 "main.c"
+#line 369742 "main.c"
 
 void byn_main__goldenProgramEmit(bynt_main__GoldenExportCase p_k, bynt_list_str* p_failures, bynt_list_str* p_plan) {
     byn_str l0_failure = {0};
@@ -370376,7 +370408,7 @@ break_3:;
 #line 1628 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l16_cli);
 }
-#line 370380 "main.c"
+#line 370412 "main.c"
 
 void byn_main__goldenProgramParse(bynt_main__GoldenExportCase p_k, bynt_list_str* p_failures, bynt_list_str* p_plan) {
     byn_str l0_failure = {0};
@@ -370909,7 +370941,7 @@ break_5:;
 #line 1784 "driver/goldenprograms.byn"
     bynh_rel_list_u8(&l3_none);
 }
-#line 370913 "main.c"
+#line 370945 "main.c"
 
 void byn_main__goldenProgramCodes(byn_str p_dir, bynt_main__GoldenOutcome p_o, bynt_list_str* p_failures) {
     byn_str l0_path = {0};
@@ -371201,7 +371233,7 @@ break_5:;
 #line 1956 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l3_want);
 }
-#line 371205 "main.c"
+#line 371237 "main.c"
 
 void byn_main__goldenProgramLex(bynt_main__GoldenExportCase p_k, bynt_list_str* p_failures, bynt_list_str* p_plan) {
     byn_str l0_failure = {0};
@@ -371417,7 +371449,7 @@ void byn_main__goldenProgramLex(bynt_main__GoldenExportCase p_k, bynt_list_str* 
 #line 2043 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l11_args);
 }
-#line 371421 "main.c"
+#line 371453 "main.c"
 
 byn_str byn_main__goldenProgramScratch(byn_str p_cls, byn_str p_name) {
     byn_str l0_hash = {0};
@@ -371451,7 +371483,7 @@ byn_str byn_main__goldenProgramScratch(byn_str p_cls, byn_str p_name) {
 #line 2085 "driver/goldenprograms.byn"
     return byn_path_combine(t3, byn_strbuf_str(t2), byn_context);
 }
-#line 371455 "main.c"
+#line 371487 "main.c"
 
 byn_str byn_main__goldenProgramClaim(byn_str p_scratch, byn_str p_key) {
     byn_str l0_claim = {0};
@@ -371515,7 +371547,7 @@ byn_str byn_main__goldenProgramClaim(byn_str p_scratch, byn_str p_key) {
 #line 2097 "driver/goldenprograms.byn"
     return (byn_str_eq(l8_now, p_key) ? BYN_STR("", 0) : l8_now);
 }
-#line 371519 "main.c"
+#line 371551 "main.c"
 
 byn_str byn_main__goldenProgramRelease(byn_str p_scratch, byn_str p_key) {
     byn_str l0_claim = {0};
@@ -371558,7 +371590,7 @@ byn_str byn_main__goldenProgramRelease(byn_str p_scratch, byn_str p_key) {
 #line 2106 "driver/goldenprograms.byn"
     return BYN_STR("", 0);
 }
-#line 371562 "main.c"
+#line 371594 "main.c"
 
 byn_str byn_main__goldenProgramShared(byn_str p_dir, byn_str p_key, byn_str p_scratch, byn_str p_other) {
     byn_writer t0 = {0};
@@ -371581,7 +371613,7 @@ byn_str byn_main__goldenProgramShared(byn_str p_dir, byn_str p_key, byn_str p_sc
 #line 2111 "driver/goldenprograms.byn"
     return byn_strbuf_str(t0);
 }
-#line 371585 "main.c"
+#line 371617 "main.c"
 
 bynt_opt_str byn_main__goldenProgramsCase(byn_str p_kind, byn_str p_dir, byn_str p_exe, bool p_prebuild, int64_t p_buildMs, bool p_plan) {
     byn_str l0_classDir = {0};
@@ -371867,7 +371899,7 @@ break_4:;
 #line 2153 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l14_failures);
 }
-#line 371871 "main.c"
+#line 371903 "main.c"
 
 void byn_main__goldenPrebuild(bynt_list_main__GoldenCase* p_cases, byn_str p_exe, int64_t p_buildMs) {
     bynt_main__GoldenCase l0_c = {0};
@@ -371898,7 +371930,7 @@ void byn_main__goldenPrebuild(bynt_list_main__GoldenCase* p_cases, byn_str p_exe
     }
 break_1:;
 }
-#line 371902 "main.c"
+#line 371934 "main.c"
 
 byn_str byn_main__goldenProgramsFake(byn_str p_tag, byn_str p_kind, byn_str p_cls, byn_str p_body, byn_str p_stdout, bynt_list_str* p_files) {
     byn_str l0_root = {0};
@@ -372013,7 +372045,7 @@ break_1:;
 #line 2236 "driver/goldenprograms.byn"
     return l8_r;
 }
-#line 372017 "main.c"
+#line 372049 "main.c"
 
 byn_str byn_main__goldenProgramsWordCase(byn_str p_tag, byn_str p_word, byn_str p_stdout, byn_str p_expected) {
     bynt_list_str l0_files = {0};
@@ -372063,7 +372095,7 @@ break_1:;
 #line 2242 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 372067 "main.c"
+#line 372099 "main.c"
 
 byn_str byn_main__goldenPrebuildFake(byn_str p_root, byn_str p_body, byn_str p_sleep) {
     byn_str l0_failure = {0};
@@ -372120,7 +372152,7 @@ byn_str byn_main__goldenPrebuildFake(byn_str p_root, byn_str p_body, byn_str p_s
 #line 2993 "driver/goldenprograms.byn"
     return byn_main__goldenCliFake(p_root, BYN_STR("bayan", 5), byn_strbuf_str(t3));
 }
-#line 372124 "main.c"
+#line 372156 "main.c"
 
 void byn_main__goldenPrebuildCase(byn_str p_root, byn_str p_name, byn_str p_tokens) {
     byn_str l0_dir = {0};
@@ -372171,7 +372203,7 @@ void byn_main__goldenPrebuildCase(byn_str p_root, byn_str p_name, byn_str p_toke
 #line 3002 "driver/goldenprograms.byn"
     byn_strbuf_release(&t2);
 }
-#line 372175 "main.c"
+#line 372207 "main.c"
 
 bynt_list_str byn_main__goldenPrebuildBuilds(byn_str p_root) {
     bynt_list_str l0_entries = {0};
@@ -372240,7 +372272,7 @@ break_1:;
 #line 3009 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_entries);
 }
-#line 372244 "main.c"
+#line 372276 "main.c"
 
 void byn_main__goldenPrebuildClean(byn_str p_root) {
     byn_str l0_entry = {0};
@@ -372274,7 +372306,7 @@ break_1:;
 #line 3025 "driver/goldenprograms.byn"
     (void)byn_main__deleteWorkDir(p_root);
 }
-#line 372278 "main.c"
+#line 372310 "main.c"
 
 byn_str byn_main__goldenPrebuildRoot(byn_str p_tag) {
     byn_str l0_root = {0};
@@ -372301,7 +372333,7 @@ byn_str byn_main__goldenPrebuildRoot(byn_str p_tag) {
 #line 3032 "driver/goldenprograms.byn"
     return l0_root;
 }
-#line 372305 "main.c"
+#line 372337 "main.c"
 
 byn_str byn_main__goldenSnapshotField(byn_str p_line, byn_str p_name) {
     int64_t l0_at = {0};
@@ -372365,7 +372397,7 @@ byn_str byn_main__goldenSnapshotField(byn_str p_line, byn_str p_name) {
 #line 3392 "driver/goldenprograms.byn"
     return t7;
 }
-#line 372369 "main.c"
+#line 372401 "main.c"
 
 bynt_main__LayoutResult byn_main__layoutApply(bynt_list_u8 p_source, bynt_main__LayoutOptions p_options) {
     bynt_main__LayoutResult l0_spaced = {0};
@@ -372396,13 +372428,13 @@ bynt_main__LayoutResult byn_main__layoutApply(bynt_list_u8 p_source, bynt_main__
 #line 108 "driver/layout.byn"
     bynh_rel_main__LayoutResult(&l0_spaced);
 }
-#line 372400 "main.c"
+#line 372432 "main.c"
 
 int64_t byn_main__layoutBom(bynt_list_u8 p_bytes) {
 #line 114 "driver/layout.byn"
     return (((((p_bytes.len >= INT64_C(3)) && ((*bynh_at_list_u8(p_bytes, (int64_t)INT64_C(0), false, byn_file_130, 114)) == ((uint8_t)239))) && ((*bynh_at_list_u8(p_bytes, (int64_t)INT64_C(1), false, byn_file_130, 114)) == ((uint8_t)187))) && ((*bynh_at_list_u8(p_bytes, (int64_t)INT64_C(2), false, byn_file_130, 114)) == ((uint8_t)191))) ? INT64_C(3) : INT64_C(0));
 }
-#line 372406 "main.c"
+#line 372438 "main.c"
 
 bynt_lexer__LexResult byn_main__layoutLex(bynt_list_u8 p_bytes, bynt_lexer__Keywords p_keywords) {
     bynt_list_u8 l0_copy = {0};
@@ -372423,7 +372455,7 @@ bynt_lexer__LexResult byn_main__layoutLex(bynt_list_u8 p_bytes, bynt_lexer__Keyw
 #line 118 "driver/layout.byn"
     bynh_rel_list_u8(&l0_copy);
 }
-#line 372427 "main.c"
+#line 372459 "main.c"
 
 bynt_main__LayoutResult byn_main__layoutApplyWith(bynt_list_u8 p_source, bynt_main__LayoutOptions p_options, bool p_spaceProducts) {
     bynt_lexer__Keywords l0_keywords = {0};
@@ -372671,7 +372703,7 @@ break_1:;
 #line 124 "driver/layout.byn"
     bynh_rel_lexer__Keywords(&l0_keywords);
 }
-#line 372675 "main.c"
+#line 372707 "main.c"
 
 bool byn_main__layoutGaps(bynt_list_u8 p_source, bynt_list_lexer__Token p_tokens, int64_t p_bom, bynt_list_main__LayoutGap* p_gaps) {
     int64_t l0_i = {0};
@@ -372833,7 +372865,7 @@ break_1:;
 #line 219 "driver/layout.byn"
     return true;
 }
-#line 372837 "main.c"
+#line 372869 "main.c"
 
 bynt_opt_str byn_main__layoutCheck(bynt_list_u8 p_source, bynt_list_lexer__Token p_tokens, bynt_list_main__LayoutGap p_gaps, bynt_parser__CompilationUnit p_tree, bynt_parser__Parser* p_p, bynt_list_u8 p_output) {
     bynt_lexer__LexResult l0_lexed = {0};
@@ -373337,7 +373369,7 @@ break_11:;
 #line 231 "driver/layout.byn"
     bynh_rel_lexer__LexResult(&l0_lexed);
 }
-#line 373341 "main.c"
+#line 373373 "main.c"
 
 bool byn_main__layoutTrailing(bynt_list_lexer__Token p_tokens, int64_t p_i) {
     byn_lexer_TokenKind l0_next = {0};
@@ -373351,7 +373383,7 @@ bool byn_main__layoutTrailing(bynt_list_lexer__Token p_tokens, int64_t p_i) {
 #line 282 "driver/layout.byn"
     return (((l0_next == ((byn_lexer_TokenKind)16)) || (l0_next == ((byn_lexer_TokenKind)18))) || (l0_next == ((byn_lexer_TokenKind)20)));
 }
-#line 373355 "main.c"
+#line 373387 "main.c"
 
 bynt_list_main__LayoutTokenText byn_main__layoutSignificant(bynt_lexer__SourceText p_text, bynt_list_lexer__Token p_tokens) {
     bynt_list_main__LayoutTokenText l0_result = {0};
@@ -373400,7 +373432,7 @@ break_1:;
 #line 287 "driver/layout.byn"
     bynh_rel_list_main__LayoutTokenText(&l0_result);
 }
-#line 373404 "main.c"
+#line 373436 "main.c"
 
 bynt_list_i8 byn_main__layoutAdjacency(bynt_list_u8 p_bytes, bynt_list_lexer__Token p_tokens) {
     bynt_list_i8 l0_result = {0};
@@ -373455,7 +373487,7 @@ break_1:;
 #line 303 "driver/layout.byn"
     bynh_rel_list_i8(&l0_result);
 }
-#line 373459 "main.c"
+#line 373491 "main.c"
 
 bool byn_main__layoutTriviaMatters(bynt_list_u8 p_bytes, bynt_list_lexer__Token p_tokens, int64_t p_i) {
     byn_lexer_TokenKind l0_before = {0};
@@ -373472,7 +373504,7 @@ bool byn_main__layoutTriviaMatters(bynt_list_u8 p_bytes, bynt_list_lexer__Token 
 #line 321 "driver/layout.byn"
     return ((((((l0_before == ((byn_lexer_TokenKind)60)) && ((l1_kind == ((byn_lexer_TokenKind)60)) || (l1_kind == ((byn_lexer_TokenKind)61)))) || ((l0_before == ((byn_lexer_TokenKind)24)) && (l1_kind == ((byn_lexer_TokenKind)23)))) || byn_main__layoutStarGap(p_tokens, p_i)) || (l1_kind == ((byn_lexer_TokenKind)4))) || ((l0_before == ((byn_lexer_TokenKind)1)) && byn_main__layoutBytesAre(p_bytes, (*bynh_at_list_lexer__Token(p_tokens, (int64_t)byn_sub_i64(p_i, INT64_C(1), byn_file_130, 326), false, byn_file_130, 326)).start, byn_lexer__Token__get_end(&(*bynh_at_list_lexer__Token(p_tokens, (int64_t)byn_sub_i64(p_i, INT64_C(1), byn_file_130, 326), false, byn_file_130, 326))), BYN_STR("unlikely", 8))));
 }
-#line 373476 "main.c"
+#line 373508 "main.c"
 
 bool byn_main__layoutBytesAre(bynt_list_u8 p_bytes, int64_t p_start, int64_t p_end, byn_str p_word) {
     bynt_span_u8 l0_w = {0};
@@ -373512,7 +373544,7 @@ break_1:;
 #line 336 "driver/layout.byn"
     return true;
 }
-#line 373516 "main.c"
+#line 373548 "main.c"
 
 bool byn_main__layoutStarGap(bynt_list_lexer__Token p_tokens, int64_t p_i) {
     byn_lexer_TokenKind l0_before = {0};
@@ -373524,13 +373556,13 @@ bool byn_main__layoutStarGap(bynt_list_lexer__Token p_tokens, int64_t p_i) {
 #line 343 "driver/layout.byn"
     return (((l1_kind == ((byn_lexer_TokenKind)37)) && (byn_main__layoutTypeEnd(l0_before) || (l0_before == ((byn_lexer_TokenKind)37)))) || ((l0_before == ((byn_lexer_TokenKind)37)) && (!byn_lexer__Token__get_hasTriviaBefore(&(*bynh_at_list_lexer__Token(p_tokens, (int64_t)byn_sub_i64(p_i, INT64_C(1), byn_file_130, 344), false, byn_file_130, 344))))));
 }
-#line 373528 "main.c"
+#line 373560 "main.c"
 
 bool byn_main__layoutTypeEnd(byn_lexer_TokenKind p_kind) {
 #line 349 "driver/layout.byn"
     return (((((p_kind == ((byn_lexer_TokenKind)1)) || (p_kind == ((byn_lexer_TokenKind)60))) || (p_kind == ((byn_lexer_TokenKind)27))) || (p_kind == ((byn_lexer_TokenKind)18))) || byn_parser__isContextualKeyword(p_kind));
 }
-#line 373534 "main.c"
+#line 373566 "main.c"
 
 bynt_list_str byn_main__layoutComments(bynt_list_u8 p_bytes, bynt_list_main__LayoutGap p_gaps) {
     bynt_list_str l0_result = {0};
@@ -373598,7 +373630,7 @@ break_1:;
 #line 357 "driver/layout.byn"
     bynh_rel_list_str(&l0_result);
 }
-#line 373602 "main.c"
+#line 373634 "main.c"
 
 byn_str byn_main__layoutString(bynt_list_u8 p_bytes) {
     bynt_list_u8 l0_copy = {0};
@@ -373626,7 +373658,7 @@ byn_str byn_main__layoutString(bynt_list_u8 p_bytes) {
 #line 370 "driver/layout.byn"
     bynh_rel_list_u8(&l0_copy);
 }
-#line 373630 "main.c"
+#line 373662 "main.c"
 
 bynt_list_u8 byn_main__layoutCommentText(bynt_list_u8 p_bytes, bynt_main__LayoutGapItem p_item) {
     int64_t l0_slashes = {0};
@@ -373758,7 +373790,7 @@ break_7:;
 #line 382 "driver/layout.byn"
     bynh_rel_list_u8(&l2_text);
 }
-#line 373762 "main.c"
+#line 373794 "main.c"
 
 bynt_main__LayoutEngine byn_main__layoutEngine(bynt_list_u8 p_source, bynt_list_lexer__Token p_tokens, bynt_list_main__LayoutGap p_gaps, int64_t p_bom, bynt_main__LayoutOptions p_options, bool p_spaceProducts) {
     int64_t l0_n = {0};
@@ -373858,19 +373890,19 @@ break_1:;
 #line 409 "driver/layout.byn"
     bynh_rel_list_u8(&p_source);
 }
-#line 373862 "main.c"
+#line 373894 "main.c"
 
 bool byn_main__layoutIsOpener(byn_lexer_TokenKind p_kind) {
 #line 455 "driver/layout.byn"
     return ((((p_kind == ((byn_lexer_TokenKind)15)) || (p_kind == ((byn_lexer_TokenKind)17))) || (p_kind == ((byn_lexer_TokenKind)19))) || (p_kind == ((byn_lexer_TokenKind)12)));
 }
-#line 373868 "main.c"
+#line 373900 "main.c"
 
 bool byn_main__layoutIsCloser(byn_lexer_TokenKind p_kind) {
 #line 458 "driver/layout.byn"
     return ((((p_kind == ((byn_lexer_TokenKind)16)) || (p_kind == ((byn_lexer_TokenKind)18))) || (p_kind == ((byn_lexer_TokenKind)20))) || (p_kind == ((byn_lexer_TokenKind)13)));
 }
-#line 373874 "main.c"
+#line 373906 "main.c"
 
 bool byn_main__layoutAfterLa(byn_lexer_TokenKind p_kind) {
     bool t0 = {0};
@@ -373957,7 +373989,7 @@ switch_end_1:;
 #line 461 "driver/layout.byn"
     return t0;
 }
-#line 373961 "main.c"
+#line 373993 "main.c"
 
 bool byn_main__layoutExpressionBefore(byn_lexer_TokenKind p_kind) {
     bool t0 = {0};
@@ -374016,7 +374048,7 @@ switch_end_1:;
 #line 476 "driver/layout.byn"
     return t0;
 }
-#line 374020 "main.c"
+#line 374052 "main.c"
 
 bool byn_main__layoutPiece(byn_lexer_TokenKind p_kind) {
     bool t0 = {0};
@@ -374040,7 +374072,7 @@ switch_end_1:;
 #line 487 "driver/layout.byn"
     return t0;
 }
-#line 374044 "main.c"
+#line 374076 "main.c"
 
 bool byn_main__layoutOperandEnd(byn_lexer_TokenKind p_kind) {
     bool t0 = {0};
@@ -374071,7 +374103,7 @@ switch_end_1:;
 #line 497 "driver/layout.byn"
     return t0;
 }
-#line 374075 "main.c"
+#line 374107 "main.c"
 
 bool byn_main__layoutIsBinary(byn_lexer_TokenKind p_kind) {
     bool t0 = {0};
@@ -374137,7 +374169,7 @@ switch_end_1:;
 #line 504 "driver/layout.byn"
     return t0;
 }
-#line 374141 "main.c"
+#line 374173 "main.c"
 
 bynt_lexer__TextSpan byn_main__layoutDeclSpan(byn_parser_Decl p_decl) {
     bynt_lexer__TextSpan t0 = {0};
@@ -374314,7 +374346,7 @@ switch_end_1:;
 #line 516 "driver/layout.byn"
     return t0;
 }
-#line 374318 "main.c"
+#line 374350 "main.c"
 
 byn_str byn_main__layoutDeclType(byn_parser_Decl p_decl) {
     byn_str t0 = {0};
@@ -374471,7 +374503,7 @@ switch_end_1:;
 #line 541 "driver/layout.byn"
     return t0;
 }
-#line 374475 "main.c"
+#line 374507 "main.c"
 
 bynt_list_main__LayoutAttribute byn_main__layoutAttributes(byn_parser_Decl p_decl) {
     bynt_parser__ImportDecl* l0_n = {0};
@@ -374643,7 +374675,7 @@ bynt_list_main__LayoutAttribute byn_main__layoutAttributes(byn_parser_Decl p_dec
     }
 switch_end_1:;
 }
-#line 374647 "main.c"
+#line 374679 "main.c"
 
 bynt_list_main__LayoutAttribute byn_main__layoutAttributeSpans(bynt_list_parser__AttributeSyntax p_attributes) {
     bynt_list_main__LayoutAttribute l0_result = {0};
@@ -374707,7 +374739,7 @@ break_1:;
 #line 593 "driver/layout.byn"
     bynh_rel_list_main__LayoutAttribute(&l0_result);
 }
-#line 374711 "main.c"
+#line 374743 "main.c"
 
 void byn_main__layoutUnformatted(bynt_list_parser__Decl p_decls, bynt_list_u8 p_bytes, bynt_list_main__LayoutRegion* p_regions) {
     byn_parser_Decl l0_decl = {0};
@@ -374799,7 +374831,7 @@ void byn_main__layoutUnformatted(bynt_list_parser__Decl p_decls, bynt_list_u8 p_
     }
 break_1:;
 }
-#line 374803 "main.c"
+#line 374835 "main.c"
 
 bool byn_main__layoutOwnLineAttributes(byn_parser_Decl p_decl) {
     bool t0 = {0};
@@ -374837,7 +374869,7 @@ switch_end_1:;
 #line 633 "driver/layout.byn"
     return t0;
 }
-#line 374841 "main.c"
+#line 374873 "main.c"
 
 byn_str byn_main__layoutGroup(byn_parser_Decl p_decl) {
     bynt_parser__FieldDecl* l0_f = {0};
@@ -374882,7 +374914,7 @@ byn_str byn_main__layoutGroup(byn_parser_Decl p_decl) {
     return byn_main__layoutDeclType(p_decl);
 switch_end_1:;
 }
-#line 374886 "main.c"
+#line 374918 "main.c"
 
 byn_str byn_main__lspFrame(byn_str p_body) {
     byn_writer t0 = {0};
@@ -374901,7 +374933,7 @@ byn_str byn_main__lspFrame(byn_str p_body) {
 #line 36 "driver/lsp.byn"
     return byn_strbuf_str(t0);
 }
-#line 374905 "main.c"
+#line 374937 "main.c"
 
 bynt_main__LspPos byn_main__lspPositionAt(byn_str p_text, int64_t p_offset, bool p_utf8) {
     bynt_span_u8 l0_b = {0};
@@ -374968,7 +375000,7 @@ break_1:;
 #line 60 "driver/lsp.byn"
     return ((bynt_main__LspPos){l2_line, l3_col});
 }
-#line 374972 "main.c"
+#line 375004 "main.c"
 
 bynt_opt_str byn_main__lspIdJson(bynt_list_std_json__JsonMember p_members) {
     int64_t l0_idx = {0};
@@ -375010,7 +375042,7 @@ bynt_opt_str byn_main__lspIdJson(bynt_list_std_json__JsonMember p_members) {
     return ((bynt_opt_str){0});
 switch_end_1:;
 }
-#line 375014 "main.c"
+#line 375046 "main.c"
 
 byn_str byn_main__lspUriToPath(byn_str p_uri) {
     bynt_span_u8 l0_b = {0};
@@ -375083,7 +375115,7 @@ break_1:;
 #line 83 "driver/lsp.byn"
     bynh_rel_list_u8(&l1_dec);
 }
-#line 375087 "main.c"
+#line 375119 "main.c"
 
 int64_t byn_main__lspHexValue(uint8_t p_c) {
 #line 104 "driver/lsp.byn"
@@ -375104,7 +375136,7 @@ int64_t byn_main__lspHexValue(uint8_t p_c) {
 #line 107 "driver/lsp.byn"
     return INT64_C(-1);
 }
-#line 375108 "main.c"
+#line 375140 "main.c"
 
 void byn_main__lspRetain(bynt_main__LspServer* p_server, byn_str p_uri, byn_str p_text) {
     int64_t l0_size = {0};
@@ -375156,7 +375188,7 @@ void byn_main__lspRetain(bynt_main__LspServer* p_server, byn_str p_uri, byn_str 
         (*p_server).docCount = byn_add_i64((*p_server).docCount, INT64_C(1), byn_file_131, 130);
     }
 }
-#line 375160 "main.c"
+#line 375192 "main.c"
 
 byn_str byn_main__lspPublishDiagnostics(byn_str p_uri, byn_str p_text, bool p_utf8) {
     byn_writer l0_sb = {0};
@@ -375343,7 +375375,7 @@ break_3:;
 #line 182 "driver/lsp.byn"
     return byn_strbuf_str(l0_sb);
 }
-#line 375347 "main.c"
+#line 375379 "main.c"
 
 byn_str byn_main__lspClearDiagnostics(byn_str p_uri) {
     byn_writer t0 = {0};
@@ -375361,7 +375393,7 @@ byn_str byn_main__lspClearDiagnostics(byn_str p_uri) {
 #line 187 "driver/lsp.byn"
     return byn_strbuf_str(t0);
 }
-#line 375365 "main.c"
+#line 375397 "main.c"
 
 bynt_list_str byn_main__lspHandleMessage(bynt_main__LspServer* p_server, byn_str p_body) {
     bynt_list_str l0_replies = {0};
@@ -375856,7 +375888,7 @@ switch_end_1:;
 #line 192 "driver/lsp.byn"
     bynh_rel_list_str(&l0_replies);
 }
-#line 375860 "main.c"
+#line 375892 "main.c"
 
 int64_t byn_main__lspFindHeaderEnd(bynt_list_u8 p_buf, int64_t p_start) {
     int64_t l0_i = {0};
@@ -375893,7 +375925,7 @@ break_1:;
 #line 327 "driver/lsp.byn"
     return INT64_C(-1);
 }
-#line 375897 "main.c"
+#line 375929 "main.c"
 
 bynt_opt_str byn_main__lspReadMessage(bynt_list_u8* p_rxBuf) {
     bynt_span_u8 l0_scratch = {0};
@@ -376203,7 +376235,7 @@ break_13:;
 #line 374 "driver/lsp.byn"
     bynh_rel_list_u8(&l40_tail);
 }
-#line 376207 "main.c"
+#line 376239 "main.c"
 
 int32_t byn_main__lspCommand(bynt_list_str p_kept) {
     bynt_list_str l0_args = {0};
@@ -376329,7 +376361,7 @@ break_1:;
 #line 384 "driver/lsp.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 376333 "main.c"
+#line 376365 "main.c"
 
 bynt_opt_str byn_main__commandHelp(byn_str p_command) {
     byn_str l0_body = {0};
@@ -376604,7 +376636,7 @@ switch_end_1:;
 #line 391 "driver/main.byn"
     return ((bynt_opt_str){true, byn_strbuf_str(l8_text)});
 }
-#line 376608 "main.c"
+#line 376640 "main.c"
 
 int32_t byn_main__helpCommand(byn_str p_command) {
     bynt_opt_str l0_text = {0};
@@ -376651,7 +376683,7 @@ int32_t byn_main__helpCommand(byn_str p_command) {
 #line 402 "driver/main.byn"
     return ((int32_t)0);
 }
-#line 376655 "main.c"
+#line 376687 "main.c"
 
 bool byn_main__helpTakesValue(byn_str p_help, byn_str p_option) {
     bynt_span_u8 l0_b = {0};
@@ -376739,7 +376771,7 @@ break_1:;
 #line 432 "driver/main.byn"
     return false;
 }
-#line 376743 "main.c"
+#line 376775 "main.c"
 
 bool byn_main__asksHelp(bynt_list_str p_kept, byn_str p_help) {
     int64_t l0_i = {0};
@@ -376778,7 +376810,7 @@ break_1:;
 #line 445 "driver/main.byn"
     return false;
 }
-#line 376782 "main.c"
+#line 376814 "main.c"
 
 byn_str byn_main__versionLine(void) {
     byn_writer t0 = {0};
@@ -376795,7 +376827,7 @@ byn_str byn_main__versionLine(void) {
 #line 449 "driver/main.byn"
     return byn_strbuf_str(t0);
 }
-#line 376799 "main.c"
+#line 376831 "main.c"
 
 int32_t byn_main__run(bynt_span_str p_args, bynt_main__DCtx* p_d) {
     bynt_list_str l0_kept = {0};
@@ -377402,7 +377434,7 @@ switch_end_1:;
 #line 453 "driver/main.byn"
     bynh_rel_list_str(&l0_kept);
 }
-#line 377406 "main.c"
+#line 377438 "main.c"
 
 bool byn_main__takeGlobalOptions(bynt_span_str p_args, bynt_list_str* p_kept, bynt_main__DCtx* p_d) {
     byn_str l0_color = {0};
@@ -377546,7 +377578,7 @@ break_1:;
 #line 598 "driver/main.byn"
     return true;
 }
-#line 377550 "main.c"
+#line 377582 "main.c"
 
 bynt_main__DStyle byn_main__decideStyle(byn_str p_colorFlag, bool p_ascii, bool p_isTty, int64_t p_width) {
     bool l0_dumb = {0};
@@ -377619,7 +377651,7 @@ switch_end_1:;
 #line 629 "driver/main.byn"
     return ((bynt_main__DStyle){l1_color, ((p_ascii || l0_dumb) || (!byn_main__t7Utf8())), ((p_isTty && (p_width > INT64_C(0))) ? p_width : INT64_C(100)), l4_palette});
 }
-#line 377623 "main.c"
+#line 377655 "main.c"
 
 bool byn_main__t7Light(void) {
     byn_str l0_theme = {0};
@@ -377712,7 +377744,7 @@ break_1:;
 #line 664 "driver/main.byn"
     return ((l4_bg == INT64_C(7)) || ((l4_bg >= INT64_C(9)) && (l4_bg <= INT64_C(15))));
 }
-#line 377716 "main.c"
+#line 377748 "main.c"
 
 byn_str byn_main__t7Prefix(int64_t p_palette, int64_t p_role) {
     bynt_arr5_str l0_rows = {0};
@@ -377737,7 +377769,7 @@ byn_str byn_main__t7Prefix(int64_t p_palette, int64_t p_role) {
 #line 690 "driver/main.byn"
     return (*bynh_at_arr5_str(&l2_rows, (int64_t)p_role, false, byn_file_132, 690));
 }
-#line 377741 "main.c"
+#line 377773 "main.c"
 
 bool byn_main__t7Utf8(void) {
     bynt_arr3_str l0_names = {0};
@@ -377782,7 +377814,7 @@ break_1:;
 #line 707 "driver/main.byn"
     return true;
 }
-#line 377786 "main.c"
+#line 377818 "main.c"
 
 bool byn_main__t1FileExists(byn_str p_path) {
     byn_arena* l0_arena = {0};
@@ -377839,7 +377871,7 @@ bool byn_main__t1FileExists(byn_str p_path) {
 #line 713 "driver/main.byn"
     byn_arena_free(l0_arena);
 }
-#line 377843 "main.c"
+#line 377875 "main.c"
 
 bool byn_main__t1IsScript(byn_str p_path) {
     bynt_list_u8 l0_bytes = {0};
@@ -377869,7 +377901,7 @@ bool byn_main__t1IsScript(byn_str p_path) {
 #line 729 "driver/main.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 377873 "main.c"
+#line 377905 "main.c"
 
 bool byn_main__refuseLibrary(bynt_semantics__Ctx p_compiled, byn_str p_command) {
     byn_writer t0 = {0};
@@ -377899,7 +377931,7 @@ bool byn_main__refuseLibrary(bynt_semantics__Ctx p_compiled, byn_str p_command) 
 #line 741 "driver/main.byn"
     return true;
 }
-#line 377903 "main.c"
+#line 377935 "main.c"
 
 int32_t byn_main__refuse(byn_str p_what) {
     byn_writer t0 = {0};
@@ -377922,7 +377954,7 @@ int32_t byn_main__refuse(byn_str p_what) {
 #line 747 "driver/main.byn"
     return ((int32_t)2);
 }
-#line 377926 "main.c"
+#line 377958 "main.c"
 
 int32_t byn_main__main(bynt_span_str p_args) {
     bynt_main__DCtx l0_d = {0};
@@ -377942,7 +377974,7 @@ not_canceled_1:;
 #line 752 "driver/main.byn"
     return t1;
 }
-#line 377946 "main.c"
+#line 377978 "main.c"
 
 bynt_main__GoldenOutcome byn_main__mmRun(byn_str p_name, byn_str p_source) {
     byn_str l0_failure = {0};
@@ -378192,7 +378224,7 @@ break_1:;
 #line 79 "driver/mapmodel.byn"
     bynh_rel_list_str(&l8_args);
 }
-#line 378196 "main.c"
+#line 378228 "main.c"
 
 byn_str byn_main__mmKey(int64_t p_k, bool p_stringKeys) {
     byn_writer t0 = {0};
@@ -378229,7 +378261,7 @@ byn_str byn_main__mmKey(int64_t p_k, bool p_stringKeys) {
 #line 124 "driver/mapmodel.byn"
     return t2;
 }
-#line 378233 "main.c"
+#line 378265 "main.c"
 
 byn_str byn_main__mmKeyText(int64_t p_k, bool p_stringKeys) {
     byn_writer t0 = {0};
@@ -378265,19 +378297,19 @@ byn_str byn_main__mmKeyText(int64_t p_k, bool p_stringKeys) {
 #line 127 "driver/mapmodel.byn"
     return t2;
 }
-#line 378269 "main.c"
+#line 378301 "main.c"
 
 bynt_main__MmGen byn_main__mmGenEmpty(void) {
 #line 235 "driver/mapmodel.byn"
     return ((bynt_main__MmGen){((bynt_list_main__MmNode){NULL, 0, 0, byn_context}), ((bynt_list_i64){NULL, 0, 0, byn_context}), INT64_C(0), ((bynt_list_i64){NULL, 0, 0, byn_context}), ((bynt_list_i64){NULL, 0, 0, byn_context}), ((bynt_list_i64){NULL, 0, 0, byn_context})});
 }
-#line 378275 "main.c"
+#line 378307 "main.c"
 
 int64_t byn_main__mmRadix(int64_t p_leaf) {
 #line 244 "driver/mapmodel.byn"
     return ((p_leaf == INT64_C(0)) ? INT64_C(2) : (((p_leaf == INT64_C(1)) || (p_leaf == INT64_C(6))) ? INT64_C(3) : INT64_C(8)));
 }
-#line 378281 "main.c"
+#line 378313 "main.c"
 
 int64_t byn_main__mmLeafPart(bynt_main__MmGen* p_g, int64_t p_leaf) {
 #line 247 "driver/mapmodel.byn"
@@ -378285,7 +378317,7 @@ int64_t byn_main__mmLeafPart(bynt_main__MmGen* p_g, int64_t p_leaf) {
 #line 248 "driver/mapmodel.byn"
     return byn_sub_i64((*p_g).nodes.len, INT64_C(1), byn_file_133, 248);
 }
-#line 378289 "main.c"
+#line 378321 "main.c"
 
 int64_t byn_main__mmComposite(bynt_main__MmGen* p_g, bynt_main__MmRng* p_r, bool p_isStruct, int64_t p_depth, int64_t* p_counter) {
     bynt_arr5_i32 l0_small = {0};
@@ -378438,7 +378470,7 @@ break_5:;
 #line 255 "driver/mapmodel.byn"
     bynh_rel_list_i64(&l2_parts);
 }
-#line 378442 "main.c"
+#line 378474 "main.c"
 
 void byn_main__mmCollect(bynt_main__MmGen* p_g, int64_t p_node) {
     bynt_main__MmNode l0_n = {0};
@@ -378485,7 +378517,7 @@ break_1:;
         (void)bynh_add_list_i64(&(*p_g).structs, p_node);
     }
 }
-#line 378489 "main.c"
+#line 378521 "main.c"
 
 bynt_main__MmGen byn_main__mmSymbolKey(void) {
     bynt_main__MmGen l0_g = {0};
@@ -378513,7 +378545,7 @@ bynt_main__MmGen byn_main__mmSymbolKey(void) {
 #line 306 "driver/mapmodel.byn"
     bynh_rel_main__MmGen(&l0_g);
 }
-#line 378517 "main.c"
+#line 378549 "main.c"
 
 bynt_main__MmGen byn_main__mmGenerate(bynt_main__MmRng* p_r) {
     bynt_main__MmGen l0_g = {0};
@@ -378547,7 +378579,7 @@ bynt_main__MmGen byn_main__mmGenerate(bynt_main__MmRng* p_r) {
 #line 314 "driver/mapmodel.byn"
     bynh_rel_main__MmGen(&l0_g);
 }
-#line 378551 "main.c"
+#line 378583 "main.c"
 
 int64_t byn_main__mmCount(bynt_main__MmGen p_g) {
     int64_t l0_last = {0};
@@ -378556,7 +378588,7 @@ int64_t byn_main__mmCount(bynt_main__MmGen p_g) {
 #line 325 "driver/mapmodel.byn"
     return byn_mul_i64((*bynh_at_list_i64(p_g.strides, (int64_t)l0_last, false, byn_file_133, 325)), byn_main__mmRadix((*bynh_at_list_i64(p_g.leaves, (int64_t)l0_last, false, byn_file_133, 325))), byn_file_133, 325);
 }
-#line 378560 "main.c"
+#line 378592 "main.c"
 
 byn_str byn_main__mmTypeOf(bynt_main__MmGen p_g, int64_t p_node) {
     bynt_main__MmNode l0_n = {0};
@@ -378686,7 +378718,7 @@ break_2:;
 #line 342 "driver/mapmodel.byn"
     byn_strbuf_release(&t2);
 }
-#line 378690 "main.c"
+#line 378722 "main.c"
 
 int64_t byn_main__mmRandom(bynt_main__MmGen p_g, bynt_main__MmRng* p_r) {
     int64_t l0_code = {0};
@@ -378724,7 +378756,7 @@ break_1:;
 #line 355 "driver/mapmodel.byn"
     return l0_code;
 }
-#line 378728 "main.c"
+#line 378760 "main.c"
 
 bool byn_main__mmHas(bynt_list_i64 p_xs, int64_t p_x) {
     int64_t l0_y = {0};
@@ -378756,7 +378788,7 @@ break_1:;
 #line 362 "driver/mapmodel.byn"
     return false;
 }
-#line 378760 "main.c"
+#line 378792 "main.c"
 
 bynt_list_i64 byn_main__mmPool(bynt_main__MmGen p_g, int64_t p_n, bynt_main__MmRng* p_r) {
     bynt_list_i64 l0_pool = {0};
@@ -378838,7 +378870,7 @@ break_3:;
 #line 367 "driver/mapmodel.byn"
     bynh_rel_list_i64(&l0_pool);
 }
-#line 378842 "main.c"
+#line 378874 "main.c"
 
 byn_str byn_main__mmBuild(bynt_main__MmGen p_g, int64_t p_node, int64_t p_code, bool p_literal, int64_t* p_leaf) {
     bynt_main__MmNode l0_n = {0};
@@ -379292,7 +379324,7 @@ break_3:;
 #line 420 "driver/mapmodel.byn"
     return t43;
 }
-#line 379296 "main.c"
+#line 379328 "main.c"
 
 byn_str byn_main__mmLiteral(bynt_main__MmGen p_g, int64_t p_code) {
     int64_t l0_leaf = {0};
@@ -379301,7 +379333,7 @@ byn_str byn_main__mmLiteral(bynt_main__MmGen p_g, int64_t p_code) {
 #line 426 "driver/mapmodel.byn"
     return byn_main__mmBuild(p_g, p_g.root, p_code, true, &l0_leaf);
 }
-#line 379305 "main.c"
+#line 379337 "main.c"
 
 byn_str byn_main__mmDeclarations(bynt_main__MmGen p_g) {
     byn_writer l0_sb = {0};
@@ -379450,7 +379482,7 @@ break_5:;
 #line 445 "driver/mapmodel.byn"
     byn_strbuf_release(&t9);
 }
-#line 379454 "main.c"
+#line 379486 "main.c"
 
 byn_str byn_main__mmGenKey(bynt_main__MmGen p_g, int64_t p_i, bynt_list_i64 p_keys, bynt_main__MmRng* p_r) {
     byn_writer t0 = {0};
@@ -379477,7 +379509,7 @@ byn_str byn_main__mmGenKey(bynt_main__MmGen p_g, int64_t p_i, bynt_list_i64 p_ke
 #line 459 "driver/mapmodel.byn"
     return t1;
 }
-#line 379481 "main.c"
+#line 379513 "main.c"
 
 int32_t byn_main__mcpCommand(bynt_list_str p_kept) {
     bynt_list_str l0_args = {0};
@@ -379843,7 +379875,7 @@ not_canceled_9:;
 #line 14 "driver/mcp.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 379847 "main.c"
+#line 379879 "main.c"
 
 void byn_main__mcpFeed(byn_child_pipe* p_input) {
     byn_child_pipe* l0_sink = {0};
@@ -379935,7 +379967,7 @@ break_1:;
     byn_child_pipe_drop(p_input);
     p_input = NULL;
 }
-#line 379939 "main.c"
+#line 379971 "main.c"
 
 int32_t byn_main__mcpEnd(byn_child* p_child, byn_child_pipe* p_output, byn_child_pipe* p_errors, byn_cancel_cell* p_stop) {
     bool l0_outFailed = {0};
@@ -380189,7 +380221,7 @@ not_canceled_6:;
     byn_child_drop(p_child);
     p_child = NULL;
 }
-#line 380193 "main.c"
+#line 380225 "main.c"
 
 bool byn_main__mcpRelay(byn_child_pipe* p_source, bool p_toErr) {
     byn_child_pipe* l0_r = {0};
@@ -380359,7 +380391,7 @@ break_1:;
     byn_child_pipe_drop(p_source);
     p_source = NULL;
 }
-#line 380363 "main.c"
+#line 380395 "main.c"
 
 bynt_opt_str byn_main__mcpUnrelayed(byn_err p_e, bool p_toErr, bool* p_failed) {
     byn_writer t0 = {0};
@@ -380386,7 +380418,7 @@ bynt_opt_str byn_main__mcpUnrelayed(byn_err p_e, bool p_toErr, bool* p_failed) {
 #line 125 "driver/mcp.byn"
     return ((bynt_opt_str){0});
 }
-#line 380390 "main.c"
+#line 380422 "main.c"
 
 bynt_list_str byn_main__t13SkipUnchangedFiles(bynt_semantics__Ctx p_compiled, bynt_main__T11ChangedSet p_changed) {
     bynt_list_str l0_skip = {0};
@@ -380451,7 +380483,7 @@ break_1:;
 #line 66 "driver/mutate.byn"
     bynh_rel_list_str(&l0_skip);
 }
-#line 380455 "main.c"
+#line 380487 "main.c"
 
 int32_t byn_main__mutateTests(bynt_main__T11Options p_o, bynt_semantics__Ctx* p_compiled, bynt_main__DCtx* p_d) {
     bynt_list_str l0_skipFiles = {0};
@@ -380929,7 +380961,7 @@ break_6:;
 #line 81 "driver/mutate.byn"
     bynh_rel_list_str(&l0_skipFiles);
 }
-#line 380933 "main.c"
+#line 380965 "main.c"
 
 bynt_opt_i64 byn_main__t13MinMutation(bynt_semantics__Ctx p_compiled) {
     bynt_semantics__Manifest l0_manifest = {0};
@@ -380941,7 +380973,7 @@ bynt_opt_i64 byn_main__t13MinMutation(bynt_semantics__Ctx p_compiled) {
 #line 203 "driver/mutate.byn"
     return ((bynt_opt_i64){0});
 }
-#line 380945 "main.c"
+#line 380977 "main.c"
 
 int64_t byn_main__t13Index(byn_main_MutantStatus p_s) {
 #line 209 "driver/mutate.byn"
@@ -380988,7 +381020,7 @@ int64_t byn_main__t13Index(byn_main_MutantStatus p_s) {
     }
 switch_end_1:;
 }
-#line 380992 "main.c"
+#line 381024 "main.c"
 
 int32_t byn_main__mutateBinary(bynt_list_str p_args) {
     bynt_opt_str l0_binary = {0};
@@ -381400,7 +381432,7 @@ not_canceled_7:;
 #line 231 "driver/mutate.byn"
     byn_strbuf_release(&t4);
 }
-#line 381404 "main.c"
+#line 381436 "main.c"
 
 int32_t byn_main__t13BadSites(byn_str p_sites) {
     byn_writer t0 = {0};
@@ -381423,7 +381455,7 @@ int32_t byn_main__t13BadSites(byn_str p_sites) {
 #line 322 "driver/mutate.byn"
     return ((int32_t)2);
 }
-#line 381427 "main.c"
+#line 381459 "main.c"
 
 byn_str byn_main__t13ReadAllText(bynt_list_u8 p_b) {
     bynt_arr2_u8 t0 = {0};
@@ -381469,7 +381501,7 @@ byn_str byn_main__t13ReadAllText(bynt_list_u8 p_b) {
 #line 334 "driver/mutate.byn"
     return byn_main__t13DecodeUtf8(p_b, INT64_C(0));
 }
-#line 381473 "main.c"
+#line 381505 "main.c"
 
 byn_str byn_main__t13DecodeUtf8(bynt_list_u8 p_b, int64_t p_start) {
     bynt_list_u8 l0_utf8 = {0};
@@ -381606,7 +381638,7 @@ break_1:;
 #line 340 "driver/mutate.byn"
     bynh_rel_list_u8(&l0_utf8);
 }
-#line 381610 "main.c"
+#line 381642 "main.c"
 
 bool byn_main__t13Starts(bynt_list_u8 p_b, bynt_span_u8 p_prefix) {
     int64_t t0 = {0};
@@ -381646,7 +381678,7 @@ break_1:;
 #line 395 "driver/mutate.byn"
     return true;
 }
-#line 381650 "main.c"
+#line 381682 "main.c"
 
 byn_str byn_main__t13DecodeWide(bynt_list_u8 p_b, int64_t p_start, int64_t p_width, bool p_bigEndian) {
     bynt_list_u8 l0_utf8 = {0};
@@ -381717,7 +381749,7 @@ break_1:;
 #line 401 "driver/mutate.byn"
     bynh_rel_list_u8(&l0_utf8);
 }
-#line 381721 "main.c"
+#line 381753 "main.c"
 
 int64_t byn_main__t13Unit(bynt_list_u8 p_b, int64_t p_i, int64_t p_width, bool p_bigEndian) {
     int64_t l0_u = {0};
@@ -381752,7 +381784,7 @@ break_1:;
 #line 433 "driver/mutate.byn"
     return l0_u;
 }
-#line 381756 "main.c"
+#line 381788 "main.c"
 
 void byn_main__t13AppendUtf8(bynt_list_u8* p_utf8, int64_t p_cp) {
 #line 438 "driver/mutate.byn"
@@ -381788,7 +381820,7 @@ void byn_main__t13AppendUtf8(bynt_list_u8* p_utf8, int64_t p_cp) {
         }
     }
 }
-#line 381792 "main.c"
+#line 381824 "main.c"
 
 bynt_list_str byn_main__shellCommand(byn_str p_command) {
     bynt_list_str t0 = {0};
@@ -381817,7 +381849,7 @@ bynt_list_str byn_main__shellCommand(byn_str p_command) {
 #line 461 "driver/mutate.byn"
     return t1;
 }
-#line 381821 "main.c"
+#line 381853 "main.c"
 
 int32_t byn_main__runExternal(bynt_list_main__ExternalSite p_sites, bynt_list_str p_command, byn_str p_binary, byn_str p_tool, byn_str p_reportDir, int64_t p_buildNanos, bynt_opt_i64 p_minMutation, int64_t p_jobs, byn_str p_driver) {
     int64_t l0_total = {0};
@@ -381913,7 +381945,7 @@ not_canceled_1:;
 #line 478 "driver/mutate.byn"
     bynh_rel_list_main__ExternalResult(&l1_results);
 }
-#line 381917 "main.c"
+#line 381949 "main.c"
 
 int32_t byn_main__t13BaselineFailed(void) {
 #line 499 "driver/mutate.byn"
@@ -381921,7 +381953,7 @@ int32_t byn_main__t13BaselineFailed(void) {
 #line 500 "driver/mutate.byn"
     return ((int32_t)1);
 }
-#line 381925 "main.c"
+#line 381957 "main.c"
 
 bool byn_main__reportGates(bynt_list_main__GateFailure p_failures) {
     bynt_main__GateFailure l0_f = {0};
@@ -382006,13 +382038,13 @@ break_1:;
 #line 511 "driver/mutate.byn"
     return (p_failures.len > INT64_C(0));
 }
-#line 382010 "main.c"
+#line 382042 "main.c"
 
 byn_str byn_main__externalLine(bynt_main__ExternalResult p_r) {
 #line 515 "driver/mutate.byn"
     return byn_main__t13Line(p_r.site, p_r.status);
 }
-#line 382016 "main.c"
+#line 382048 "main.c"
 
 byn_str byn_main__statusName(byn_main_MutantStatus p_s) {
 #line 520 "driver/mutate.byn"
@@ -382059,13 +382091,13 @@ byn_str byn_main__statusName(byn_main_MutantStatus p_s) {
     }
 switch_end_1:;
 }
-#line 382063 "main.c"
+#line 382095 "main.c"
 
 byn_str byn_main__mutantLine(bynt_main__MutantResult p_m) {
 #line 536 "driver/mutate.byn"
     return byn_main__t13Line(p_m.site, p_m.status);
 }
-#line 382069 "main.c"
+#line 382101 "main.c"
 
 byn_str byn_main__t13Line(bynt_main__ExternalSite p_s, byn_main_MutantStatus p_status) {
     byn_writer t0 = {0};
@@ -382094,7 +382126,7 @@ byn_str byn_main__t13Line(bynt_main__ExternalSite p_s, byn_main_MutantStatus p_s
 #line 540 "driver/mutate.byn"
     return byn_strbuf_str(t0);
 }
-#line 382098 "main.c"
+#line 382130 "main.c"
 
 byn_str byn_main__shellQuote(byn_str p_text) {
     byn_str l0_c = {0};
@@ -382150,7 +382182,7 @@ break_1:;
 #line 548 "driver/mutate.byn"
     return byn_strbuf_str(t4);
 }
-#line 382154 "main.c"
+#line 382186 "main.c"
 
 bynt_main__MutationResult byn_main__mutationRun(byn_str p_executable, bynt_emitter__Schema p_schema, bynt_list_i64 p_tests, byn_str p_workDir, int64_t p_baselineMs, bynt_opt_str p_runId, bool p_ownLimit, bynt_opt_str p_cacheDir, byn_str p_sourceHash) {
     int64_t l0_processes = {0};
@@ -382484,7 +382516,7 @@ break_7:;
 #line 566 "driver/mutate.byn"
     bynh_rel_map_i64_i64(&l1_time);
 }
-#line 382488 "main.c"
+#line 382520 "main.c"
 
 bool byn_main__t13CacheEnabled(bool p_noCache) {
     byn_str l0_v = {0};
@@ -382501,7 +382533,7 @@ bool byn_main__t13CacheEnabled(bool p_noCache) {
 #line 650 "driver/mutate.byn"
     return (!byn_str_eq(l0_v, BYN_STR("off", 3)));
 }
-#line 382505 "main.c"
+#line 382537 "main.c"
 
 byn_str byn_main__t13MutantCacheKey(byn_str p_sourceHash, bynt_main__ExternalSite p_site, bynt_list_i64 p_covering) {
     byn_writer l0_sb = {0};
@@ -382567,7 +382599,7 @@ break_1:;
 #line 661 "driver/mutate.byn"
     return bynh_hex_encode(bynh_span_list_u8(t4));
 }
-#line 382571 "main.c"
+#line 382603 "main.c"
 
 byn_str byn_main__t13StatusCode(byn_main_MutantStatus p_s) {
 #line 665 "driver/mutate.byn"
@@ -382598,7 +382630,7 @@ byn_str byn_main__t13StatusCode(byn_main_MutantStatus p_s) {
 #line 670 "driver/mutate.byn"
     return BYN_STR("notEmitted", 10);
 }
-#line 382602 "main.c"
+#line 382634 "main.c"
 
 bynt_opt_main__MutantStatus byn_main__t13ParseStatusCode(byn_str p_code) {
 #line 674 "driver/mutate.byn"
@@ -382634,7 +382666,7 @@ bynt_opt_main__MutantStatus byn_main__t13ParseStatusCode(byn_str p_code) {
 #line 680 "driver/mutate.byn"
     return ((bynt_opt_main__MutantStatus){0});
 }
-#line 382638 "main.c"
+#line 382670 "main.c"
 
 bynt_opt_main__MutantResult byn_main__t13CacheLookup(byn_str p_dir, byn_str p_key, bynt_main__ExternalSite p_site) {
     byn_str l0_path = {0};
@@ -382735,7 +382767,7 @@ break_1:;
 #line 706 "driver/mutate.byn"
     return ((bynt_opt_main__MutantResult){true, ((bynt_main__MutantResult){p_site, l11_status, INT64_C(0), l14_killedBy})});
 }
-#line 382739 "main.c"
+#line 382771 "main.c"
 
 void byn_main__t13CacheStore(byn_str p_dir, byn_str p_key, bynt_main__MutantResult p_result) {
     byn_err t0 = {0};
@@ -382823,7 +382855,7 @@ void byn_main__t13CacheStore(byn_str p_dir, byn_str p_key, bynt_main__MutantResu
         }
     }
 }
-#line 382827 "main.c"
+#line 382859 "main.c"
 
 void byn_main__t13CacheTrim(byn_str p_dir, int64_t p_limit) {
     byn_err t0 = {0};
@@ -382835,7 +382867,7 @@ void byn_main__t13CacheTrim(byn_str p_dir, int64_t p_limit) {
         return;
     }
 }
-#line 382839 "main.c"
+#line 382871 "main.c"
 
 byn_err byn_main__t13CacheTrimEntries(byn_str p_dir, int64_t p_limit) {
     bynt_list_str l0_names = {0};
@@ -383004,7 +383036,7 @@ break_7:;
     bynh_rel_list_str(&l0_names);
     return (byn_err){0};
 }
-#line 383008 "main.c"
+#line 383040 "main.c"
 
 void byn_main__t13SortFastest(bynt_list_i64* p_ran, bynt_map_i64_i64 p_time) {
     int64_t l0_i = {0};
@@ -383065,7 +383097,7 @@ void byn_main__t13SortFastest(bynt_list_i64* p_ran, bynt_map_i64_i64 p_time) {
     }
 break_1:;
 }
-#line 383069 "main.c"
+#line 383101 "main.c"
 
 bynt_main__MutantResult byn_main__t13Mutant(byn_str p_executable, bynt_emitter__SchemaSite p_site, bynt_list_i64 p_tests, bynt_map_i64_map_i64_bool p_reach, bynt_map_i64_i64 p_time, int64_t* p_processes, bynt_opt_str p_runId, bool p_ownLimit) {
     bynt_main__ExternalSite l0_s = {0};
@@ -383133,7 +383165,7 @@ break_1:;
 #line 813 "driver/mutate.byn"
     return ((bynt_main__MutantResult){l0_s, ((l1_runs == INT64_C(0)) ? ((byn_main_MutantStatus)3) : ((byn_main_MutantStatus)1)), l1_runs, ((bynt_opt_i64){0})});
 }
-#line 383137 "main.c"
+#line 383169 "main.c"
 
 int64_t byn_main__t13Limit(int64_t p_elapsedNanos) {
     int64_t l0_ticks = {0};
@@ -383145,13 +383177,13 @@ int64_t byn_main__t13Limit(int64_t p_elapsedNanos) {
 #line 821 "driver/mutate.byn"
     return byn_div_i64(l1_limit, INT64_C(10000), byn_file_135, 821);
 }
-#line 383149 "main.c"
+#line 383181 "main.c"
 
 int64_t byn_main__t13ExternalLimit(int64_t p_elapsedNanos) {
 #line 826 "driver/mutate.byn"
     return byn_add_i64(byn_div_i64(byn_div_i64(byn_mul_i64(p_elapsedNanos, INT64_C(3), byn_file_135, 826), INT64_C(2), byn_file_135, 826), INT64_C(1000000), byn_file_135, 826), INT64_C(5000), byn_file_135, 826);
 }
-#line 383155 "main.c"
+#line 383187 "main.c"
 
 bynt_opt_list_main__ExternalResult byn_main__mutationRunExternal(bynt_list_main__ExternalSite p_sites, bynt_list_str p_command, byn_str p_binary, int64_t p_baselineMs, int64_t p_jobs, byn_str p_driver) {
     bynt_main__T13Outcome l0_baseline = {0};
@@ -383284,7 +383316,7 @@ break_2:;
 #line 848 "driver/mutate.byn"
     bynh_rel_list_main__ExternalResult(&l6_results);
 }
-#line 383288 "main.c"
+#line 383320 "main.c"
 
 void byn_main__t13DrainStdout(byn_child_pipe* p_reader) {
     byn_child_pipe* l0_r = {0};
@@ -383349,7 +383381,7 @@ break_1:;
     byn_child_pipe_drop(p_reader);
     p_reader = NULL;
 }
-#line 383353 "main.c"
+#line 383385 "main.c"
 
 void byn_main__t13CaptureStderr(byn_child_pipe* p_reader, byn_str p_errPath) {
     byn_child_pipe* l0_r = {0};
@@ -383547,7 +383579,7 @@ break_8:;
     byn_child_pipe_drop(p_reader);
     p_reader = NULL;
 }
-#line 383551 "main.c"
+#line 383583 "main.c"
 
 void byn_main__t13RunWorker(byn_str p_driver, byn_str p_dir, int64_t p_k, int64_t p_jobs, int64_t p_limitMs, byn_str p_binary, bynt_list_str p_command) {
     bynt_list_str l0_args = {0};
@@ -383867,7 +383899,7 @@ not_canceled_10:;
 #line 944 "driver/mutate.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 383871 "main.c"
+#line 383903 "main.c"
 
 byn_str byn_main__t13Workers(bynt_list_main__ExternalSite p_sites, bynt_list_str p_command, byn_str p_binary, int64_t p_limitMs, int64_t p_jobs, byn_str p_driver) {
     byn_str l0_dir = {0};
@@ -384093,7 +384125,7 @@ break_10:;
 #line 997 "driver/mutate.byn"
     bynh_rel_list_str(&l14_args);
 }
-#line 384097 "main.c"
+#line 384129 "main.c"
 
 byn_str byn_main__t13WorkersDir(void) {
     byn_writer t0 = {0};
@@ -384123,7 +384155,7 @@ byn_str byn_main__t13WorkersDir(void) {
 #line 1013 "driver/mutate.byn"
     return byn_path_combine(t3, byn_strbuf_str(t0), byn_context);
 }
-#line 384127 "main.c"
+#line 384159 "main.c"
 
 bynt_opt_main__T13Outcome byn_main__t13WorkerOutcome(byn_str p_dir, int64_t p_i) {
     byn_str l0_text = {0};
@@ -384240,7 +384272,7 @@ break_1:;
 #line 1019 "driver/mutate.byn"
     bynh_rel_list_str(&l4_parts);
 }
-#line 384244 "main.c"
+#line 384276 "main.c"
 
 byn_str byn_main__t13WorkerErr(byn_str p_dir, int64_t p_jobs) {
     byn_writer l0_text = {0};
@@ -384309,7 +384341,7 @@ break_1:;
 #line 1037 "driver/mutate.byn"
     return byn_strbuf_str(t7);
 }
-#line 384313 "main.c"
+#line 384345 "main.c"
 
 int32_t byn_main__mutateWorker(bynt_list_str p_args) {
     byn_str l0_dir = {0};
@@ -384599,7 +384631,7 @@ break_3:;
 #line 1054 "driver/mutate.byn"
     bynh_rel_list_str(&l10_command);
 }
-#line 384603 "main.c"
+#line 384635 "main.c"
 
 bynt_opt_main__T13Outcome byn_main__t13RunCommand(bynt_list_str p_command, int64_t p_mutant, byn_str p_binary, int64_t p_limitMs) {
     bynt_list_str l0_args = {0};
@@ -384665,7 +384697,7 @@ break_1:;
 #line 1092 "driver/mutate.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 384669 "main.c"
+#line 384701 "main.c"
 
 bynt_main__T13Outcome byn_main__t13Exec(byn_str p_executable, int64_t p_index, int64_t p_mutant, bynt_opt_str p_reachPath, int64_t p_limitMs, bynt_opt_str p_runId, bool p_ownLimit) {
     bynt_list_str l0_args = {0};
@@ -384759,7 +384791,7 @@ bynt_main__T13Outcome byn_main__t13Exec(byn_str p_executable, int64_t p_index, i
 #line 1115 "driver/mutate.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 384763 "main.c"
+#line 384795 "main.c"
 
 bynt_opt_main__T13Outcome byn_main__t13Run(byn_str p_program, bynt_list_str p_args, bynt_map_str_opt_str p_env, int64_t p_limitMs) {
     int64_t l0_clock = {0};
@@ -384824,13 +384856,13 @@ bynt_opt_main__T13Outcome byn_main__t13Run(byn_str p_program, bynt_list_str p_ar
 #line 1151 "driver/mutate.byn"
     return ((bynt_opt_main__T13Outcome){true, ((bynt_main__T13Outcome){t10, false, byn_sub_i64(byn_io_monotonic_nanos(), l0_clock, byn_file_135, 1151)})});
 }
-#line 384828 "main.c"
+#line 384860 "main.c"
 
 bynt_main__ExternalSite byn_main__externalSiteFrom(bynt_emitter__SchemaSite p_s) {
 #line 1156 "driver/mutate.byn"
     return ((bynt_main__ExternalSite){p_s.id, p_s.site.file, p_s.site.line, p_s.site.column, p_s.site.op, p_s.site.original, p_s.site.mutated, p_s.emitted, p_s.unobservable});
 }
-#line 384834 "main.c"
+#line 384866 "main.c"
 
 bynt_opt_list_main__ExternalSite byn_main__externalSiteReadAll(byn_str p_text) {
     byn_std_json_JsonValue l0_parsed = {0};
@@ -384963,7 +384995,7 @@ switch_end_1:;
 #line 1173 "driver/mutate.byn"
     bynh_rel_std_json__JsonValue(&l3_root);
 }
-#line 384967 "main.c"
+#line 384999 "main.c"
 
 int64_t byn_main__t13Depth(byn_std_json_JsonValue p_v) {
     int64_t l0_deepest = {0};
@@ -385047,7 +385079,7 @@ int64_t byn_main__t13Depth(byn_std_json_JsonValue p_v) {
     return INT64_C(0);
 switch_end_1:;
 }
-#line 385051 "main.c"
+#line 385083 "main.c"
 
 bynt_opt_main__ExternalSite byn_main__t13Site(byn_std_json_JsonValue p_s) {
     int64_t l0_id = {0};
@@ -385223,7 +385255,7 @@ bynt_opt_main__ExternalSite byn_main__t13Site(byn_std_json_JsonValue p_s) {
     return ((bynt_opt_main__ExternalSite){0});
 switch_end_1:;
 }
-#line 385227 "main.c"
+#line 385259 "main.c"
 
 int64_t byn_main__t13Find(bynt_list_std_json__JsonMember p_members, byn_str p_key) {
     int64_t l0_found = {0};
@@ -385258,7 +385290,7 @@ break_1:;
 #line 1278 "driver/mutate.byn"
     return l0_found;
 }
-#line 385262 "main.c"
+#line 385294 "main.c"
 
 bynt_opt_i64 byn_main__t13IntMember(bynt_list_std_json__JsonMember p_members, byn_str p_key) {
     int64_t l0_i = {0};
@@ -385272,7 +385304,7 @@ bynt_opt_i64 byn_main__t13IntMember(bynt_list_std_json__JsonMember p_members, by
 #line 1285 "driver/mutate.byn"
     return byn_main__t13Int((*bynh_at_list_std_json__JsonMember(p_members, (int64_t)l0_i, false, byn_file_135, 1285)).value);
 }
-#line 385276 "main.c"
+#line 385308 "main.c"
 
 bynt_opt_i64 byn_main__t13Int(byn_std_json_JsonValue p_v) {
     bool l0_negative = {0};
@@ -385306,7 +385338,7 @@ bynt_opt_i64 byn_main__t13Int(byn_std_json_JsonValue p_v) {
     return ((bynt_opt_i64){0});
 switch_end_1:;
 }
-#line 385310 "main.c"
+#line 385342 "main.c"
 
 bynt_opt_str byn_main__t13Str(bynt_list_std_json__JsonMember p_members, byn_str p_key) {
     int64_t l0_i = {0};
@@ -385332,7 +385364,7 @@ bynt_opt_str byn_main__t13Str(bynt_list_std_json__JsonMember p_members, byn_str 
     return ((bynt_opt_str){0});
 switch_end_1:;
 }
-#line 385336 "main.c"
+#line 385368 "main.c"
 
 bynt_semantics__Ctx byn_main__t13RunnerCompile(byn_str p_name, byn_str p_source, byn_str* p_dir) {
     byn_str t0 = {0};
@@ -385454,7 +385486,7 @@ break_1:;
 #line 1353 "driver/mutate.byn"
     bynh_rel_list_lexer__SourceText(&l2_files);
 }
-#line 385458 "main.c"
+#line 385490 "main.c"
 
 bynt_main__MutantResult byn_main__t13RunnerMutant(bynt_main__MutationResult p_result, byn_str p_op, byn_str p_original, byn_str p_mutated) {
     bynt_main__MutantResult l0_m = {0};
@@ -385497,7 +385529,7 @@ break_1:;
         byn_panic_str((byn_str){wb, wv.len}, byn_file_135, 1371);
     }
 }
-#line 385501 "main.c"
+#line 385533 "main.c"
 
 int64_t byn_main__t13RunnerProcesses(bynt_list_str p_log, int64_t p_mutant) {
     int64_t l0_n = {0};
@@ -385546,7 +385578,7 @@ break_1:;
 #line 1380 "driver/mutate.byn"
     return l0_n;
 }
-#line 385550 "main.c"
+#line 385582 "main.c"
 
 bool byn_main__t13RunnerHas(bynt_list_str p_log, byn_str p_line) {
     byn_str l0_l = {0};
@@ -385578,7 +385610,7 @@ break_1:;
 #line 1388 "driver/mutate.byn"
     return false;
 }
-#line 385582 "main.c"
+#line 385614 "main.c"
 
 bynt_list_u8 byn_main__perfSource(byn_str p_shape, int64_t p_n) {
     bynt_list_u8 l0_text = {0};
@@ -385698,7 +385730,7 @@ break_7:;
 #line 12 "driver/perf.byn"
     bynh_rel_list_u8(&l0_text);
 }
-#line 385702 "main.c"
+#line 385734 "main.c"
 
 byn_str byn_main__perfLints(bynt_list_u8 p_source) {
     bynt_parser__Parser l0_p = {0};
@@ -385804,7 +385836,7 @@ break_1:;
 #line 31 "driver/perf.byn"
     bynh_rel_list_u8(&p_source);
 }
-#line 385808 "main.c"
+#line 385840 "main.c"
 
 void byn_main__perfLineJoin(byn_str p_shape) {
     byn_str l0_expected = {0};
@@ -385958,7 +385990,7 @@ break_1:;
         }
     }
 }
-#line 385962 "main.c"
+#line 385994 "main.c"
 
 byn_str byn_main__perfRegionSource(void) {
     int64_t l0_count = {0};
@@ -386041,7 +386073,7 @@ break_1:;
 #line 89 "driver/perf.byn"
     return byn_strbuf_str(l1_sb);
 }
-#line 386045 "main.c"
+#line 386077 "main.c"
 
 int64_t byn_main__t7Utf8Length(int64_t p_scalar) {
 #line 25 "driver/progress.byn"
@@ -386062,13 +386094,13 @@ int64_t byn_main__t7Utf8Length(int64_t p_scalar) {
 #line 28 "driver/progress.byn"
     return INT64_C(4);
 }
-#line 386066 "main.c"
+#line 386098 "main.c"
 
 bool byn_main__t7Hidden(int64_t p_c) {
 #line 33 "driver/progress.byn"
     return (((((((p_c < INT64_C(32)) || ((p_c >= INT64_C(127)) && (p_c <= INT64_C(159)))) || (p_c == INT64_C(1564))) || (p_c == INT64_C(8206))) || (p_c == INT64_C(8207))) || ((p_c >= INT64_C(8234)) && (p_c <= INT64_C(8238)))) || ((p_c >= INT64_C(8294)) && (p_c <= INT64_C(8297))));
 }
-#line 386072 "main.c"
+#line 386104 "main.c"
 
 byn_str byn_main__visible(byn_str p_text) {
     bool l0_any = {0};
@@ -386167,7 +386199,7 @@ break_3:;
 #line 63 "driver/progress.byn"
     return byn_strbuf_str(t12);
 }
-#line 386171 "main.c"
+#line 386203 "main.c"
 
 int64_t byn_main__columns(int64_t p_scalar) {
 #line 68 "driver/progress.byn"
@@ -386183,7 +386215,7 @@ int64_t byn_main__columns(int64_t p_scalar) {
 #line 79 "driver/progress.byn"
     return INT64_C(1);
 }
-#line 386187 "main.c"
+#line 386219 "main.c"
 
 byn_str byn_main__fit(byn_str p_phase, int64_t p_room, byn_str p_ellipsis, int64_t p_length) {
     int64_t l0_width = {0};
@@ -386278,7 +386310,7 @@ break_3:;
 #line 97 "driver/progress.byn"
     return byn_strbuf_str(t14);
 }
-#line 386282 "main.c"
+#line 386314 "main.c"
 
 bynt_main__Progress byn_main__start(bynt_main__DStyle p_style, bool p_isTty, bool p_json, byn_str p_phase, int64_t p_after) {
     bool l0_off = {0};
@@ -386318,7 +386350,7 @@ bynt_main__Progress byn_main__start(bynt_main__DStyle p_style, bool p_isTty, boo
 #line 118 "driver/progress.byn"
     return l5_p;
 }
-#line 386322 "main.c"
+#line 386354 "main.c"
 
 void byn_main__tick(bynt_main__Progress* p_p) {
     bynt_list_str l0_frames = {0};
@@ -386385,7 +386417,7 @@ void byn_main__tick(bynt_main__Progress* p_p) {
 #line 125 "driver/progress.byn"
     bynh_rel_list_str(&l0_frames);
 }
-#line 386389 "main.c"
+#line 386421 "main.c"
 
 void byn_main__progressRename(bynt_main__Progress* p_p, bynt_main__DStyle p_style, byn_str p_phase) {
     byn_str l0_ellipsis = {0};
@@ -386417,7 +386449,7 @@ void byn_main__progressRename(bynt_main__Progress* p_p, bynt_main__DStyle p_styl
 #line 146 "driver/progress.byn"
     (void)byn_main__tick(&(*p_p));
 }
-#line 386421 "main.c"
+#line 386453 "main.c"
 
 void byn_main__done(bynt_main__Progress* p_p) {
     int64_t l0_elapsed = {0};
@@ -386473,7 +386505,7 @@ void byn_main__done(bynt_main__Progress* p_p) {
         (void)byn_io_write(INT32_C(2), ((*p_p).ascii ? BYN_STR("\012", 1) : BYN_STR("\015\033[2K", 5)));
     }
 }
-#line 386477 "main.c"
+#line 386509 "main.c"
 
 bynt_main__QualityReport byn_main__qualityCoverage(byn_str p_tool, bynt_emitter__CoverageMap p_map, bynt_map_i64_u64 p_hits, bool p_timedOut, int64_t p_buildNanos, int64_t p_totalNanos) {
     byn_str l0_unhit = {0};
@@ -386897,7 +386929,7 @@ break_17:;
 #line 77 "driver/quality.byn"
     bynh_rel_main__QualityReport(&l1_report);
 }
-#line 386901 "main.c"
+#line 386933 "main.c"
 
 int64_t byn_main__qualityHitBranches(bynt_main__QualityFile p_f) {
     int64_t l0_n = {0};
@@ -386932,7 +386964,7 @@ break_1:;
 #line 162 "driver/quality.byn"
     return l0_n;
 }
-#line 386936 "main.c"
+#line 386968 "main.c"
 
 int64_t byn_main__qualityHitErrorPaths(bynt_main__QualityFile p_f) {
     int64_t l0_n = {0};
@@ -386967,7 +386999,7 @@ break_1:;
 #line 173 "driver/quality.byn"
     return l0_n;
 }
-#line 386971 "main.c"
+#line 387003 "main.c"
 
 byn_str byn_main__qualityJson(bynt_main__QualityReport p_r) {
     bynt_main__T11Json l0_w = {0};
@@ -387055,7 +387087,7 @@ break_1:;
 #line 178 "driver/quality.byn"
     bynh_rel_main__T11Json(&l0_w);
 }
-#line 387059 "main.c"
+#line 387091 "main.c"
 
 void byn_main__t11JsonTally(bynt_main__T11Json* p_w, byn_str p_name, bynt_main__QualityTally p_tally) {
     byn_writer t0 = {0};
@@ -387093,7 +387125,7 @@ void byn_main__t11JsonTally(bynt_main__T11Json* p_w, byn_str p_name, bynt_main__
 #line 209 "driver/quality.byn"
     (void)byn_main__t11JsonClose(&(*p_w), BYN_STR("}", 1));
 }
-#line 387097 "main.c"
+#line 387129 "main.c"
 
 void byn_main__qualityWriteCoverage(bynt_main__T11Json* p_w, bynt_main__QualityFile p_f) {
     byn_writer t0 = {0};
@@ -387399,7 +387431,7 @@ break_9:;
 #line 260 "driver/quality.byn"
     (void)byn_main__t11JsonClose(&(*p_w), BYN_STR("]", 1));
 }
-#line 387403 "main.c"
+#line 387435 "main.c"
 
 byn_str byn_main__qualityListing(bynt_main__QualityFile p_f, bynt_list_str p_sourceLines) {
     byn_writer l0_sb = {0};
@@ -387455,7 +387487,7 @@ break_1:;
 #line 274 "driver/quality.byn"
     return byn_strbuf_str(t6);
 }
-#line 387459 "main.c"
+#line 387491 "main.c"
 
 byn_str byn_main__qualityPercent(bynt_main__QualityTally p_t) {
     byn_writer t0 = {0};
@@ -387481,7 +387513,7 @@ byn_str byn_main__qualityPercent(bynt_main__QualityTally p_t) {
 #line 278 "driver/quality.byn"
     return t1;
 }
-#line 387485 "main.c"
+#line 387517 "main.c"
 
 byn_str byn_main__qualityCoverageSummary(bynt_main__QualityReport p_r) {
     byn_writer l0_sb = {0};
@@ -387676,7 +387708,7 @@ break_1:;
 #line 302 "driver/quality.byn"
     return byn_strbuf_str(t19);
 }
-#line 387680 "main.c"
+#line 387712 "main.c"
 
 bynt_list_main__GateFailure byn_main__gatesCoverage(bynt_main__QualityReport p_report, bynt_opt_i64 p_minLines, bynt_opt_i64 p_minBranches, bynt_opt_i64 p_minErrorPaths) {
     bynt_list_main__GateFailure l0_failures = {0};
@@ -387954,7 +387986,7 @@ break_9:;
 #line 312 "driver/quality.byn"
     bynh_rel_list_main__GateFailure(&l0_failures);
 }
-#line 387958 "main.c"
+#line 387990 "main.c"
 
 void byn_main__gatesAdd(bynt_list_main__GateFailure* p_failures, byn_str p_name, bynt_opt_i64 p_min, int64_t p_covered, bynt_list_str p_missing, bynt_opt_i64 p_missingCount) {
     int64_t l0_total = {0};
@@ -387991,7 +388023,7 @@ void byn_main__gatesAdd(bynt_list_main__GateFailure* p_failures, byn_str p_name,
 #line 355 "driver/quality.byn"
     bynh_rel_list_str(&p_missing);
 }
-#line 387995 "main.c"
+#line 388027 "main.c"
 
 bynt_list_main__GateFailure byn_main__gatesMutation(bynt_main__MutationReport p_report, bynt_opt_i64 p_minMutation) {
     bynt_list_main__GateFailure l0_failures = {0};
@@ -388098,7 +388130,7 @@ break_1:;
 #line 364 "driver/quality.byn"
     bynh_rel_list_main__GateFailure(&l0_failures);
 }
-#line 388102 "main.c"
+#line 388134 "main.c"
 
 byn_str byn_main__gatesFmt(int64_t p_covered, int64_t p_total) {
     int64_t l0_thousandths = {0};
@@ -388208,7 +388240,7 @@ break_1:;
 #line 396 "driver/quality.byn"
     return byn_strbuf_str(t11);
 }
-#line 388212 "main.c"
+#line 388244 "main.c"
 
 bool byn_main__t11Has(bynt_list_i64 p_xs, int64_t p_x) {
     int64_t l0_y = {0};
@@ -388240,7 +388272,7 @@ break_1:;
 #line 404 "driver/quality.byn"
     return false;
 }
-#line 388244 "main.c"
+#line 388276 "main.c"
 
 bynt_list_str byn_main__qualityCounts(void) {
     bynt_list_str t0 = {0};
@@ -388261,7 +388293,7 @@ bynt_list_str byn_main__qualityCounts(void) {
 #line 442 "driver/quality.byn"
     return t0;
 }
-#line 388265 "main.c"
+#line 388297 "main.c"
 
 byn_str byn_main__qualitySuggest(byn_str p_op) {
 #line 447 "driver/quality.byn"
@@ -388345,7 +388377,7 @@ byn_str byn_main__qualitySuggest(byn_str p_op) {
     return BYN_STR("add a case that fails under this change", 39);
 switch_end_1:;
 }
-#line 388349 "main.c"
+#line 388381 "main.c"
 
 bynt_main__MutationReport byn_main__qualityMutationResult(byn_str p_tool, bynt_main__MutationResult p_result, bynt_emitter__Schema p_schema, int64_t p_buildNanos, bynt_list_f64 p_mutantSeconds, int64_t p_totalNanos) {
     bynt_list_main__MutationOperator l0_notEmitted = {0};
@@ -388395,7 +388427,7 @@ break_1:;
 #line 483 "driver/quality.byn"
     bynh_rel_list_main__MutationOperator(&l0_notEmitted);
 }
-#line 388399 "main.c"
+#line 388431 "main.c"
 
 bynt_main__MutationReport byn_main__qualityMutation(byn_str p_tool, bynt_list_main__ExternalResult p_results, int64_t p_buildNanos, int64_t p_totalNanos) {
     bynt_list_main__MutationOperator l0_notEmitted = {0};
@@ -388460,7 +388492,7 @@ break_1:;
 #line 502 "driver/quality.byn"
     bynh_rel_list_main__MutationOperator(&l0_notEmitted);
 }
-#line 388464 "main.c"
+#line 388496 "main.c"
 
 bynt_main__MutationReport byn_main__qualityMutationOf(byn_str p_tool, bynt_list_main__MutantResult p_mutants, bynt_list_main__MutationOperator p_notEmitted, int64_t p_buildNanos, bynt_list_f64 p_mutantSeconds, int64_t p_totalNanos) {
     bynt_main__MutationReport l0_report = {0};
@@ -388738,7 +388770,7 @@ break_11:;
 #line 533 "driver/quality.byn"
     bynh_rel_main__MutationReport(&l0_report);
 }
-#line 388742 "main.c"
+#line 388774 "main.c"
 
 int64_t byn_main__qualityOperator(bynt_list_main__MutationOperator* p_operators, byn_str p_op) {
     int64_t l0_i = {0};
@@ -388787,7 +388819,7 @@ break_1:;
 #line 593 "driver/quality.byn"
     return byn_sub_i64((*p_operators).len, INT64_C(1), byn_file_138, 593);
 }
-#line 388791 "main.c"
+#line 388823 "main.c"
 
 int64_t byn_main__qualitySlot(byn_main_MutantStatus p_s) {
 #line 599 "driver/quality.byn"
@@ -388834,7 +388866,7 @@ int64_t byn_main__qualitySlot(byn_main_MutantStatus p_s) {
     }
 switch_end_1:;
 }
-#line 388838 "main.c"
+#line 388870 "main.c"
 
 byn_str byn_main__qualityMutationJson(bynt_main__MutationReport p_r) {
     bynt_main__T11Json l0_w = {0};
@@ -389064,7 +389096,7 @@ break_5:;
 #line 617 "driver/quality.byn"
     bynh_rel_main__T11Json(&l0_w);
 }
-#line 389068 "main.c"
+#line 389100 "main.c"
 
 void byn_main__qualityWriteCounts(bynt_main__T11Json* p_w, byn_str p_name, bynt_list_i64 p_counts) {
     bynt_list_str l0_names = {0};
@@ -389113,7 +389145,7 @@ break_1:;
 #line 674 "driver/quality.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 389117 "main.c"
+#line 389149 "main.c"
 
 byn_str byn_main__qualitySummary(bynt_main__MutationReport p_r, bynt_list_str p_warnings) {
     byn_writer l0_sb = {0};
@@ -389361,7 +389393,7 @@ break_9:;
 #line 697 "driver/quality.byn"
     bynh_rel_list_str(&l8_names);
 }
-#line 389365 "main.c"
+#line 389397 "main.c"
 
 byn_str byn_main__qualityFmt(double p_v) {
     int64_t l0_thousandths = {0};
@@ -389471,7 +389503,7 @@ break_1:;
 #line 726 "driver/quality.byn"
     return byn_strbuf_str(t11);
 }
-#line 389475 "main.c"
+#line 389507 "main.c"
 
 byn_str byn_main__qualityJsonNumber(double p_v) {
     byn_str l0_text = {0};
@@ -389794,7 +389826,7 @@ break_3:;
 #line 788 "driver/quality.byn"
     return byn_strbuf_str(t39);
 }
-#line 389798 "main.c"
+#line 389830 "main.c"
 
 bynt_list_str byn_main__qualityWarnings(bynt_main__MutationResult p_result, bynt_emitter__Schema p_schema, bynt_semantics__Ctx p_c, bynt_list_lexer__SourceText p_sources) {
     bynt_list_str l0_warnings = {0};
@@ -389998,7 +390030,7 @@ break_3:;
 #line 799 "driver/quality.byn"
     bynh_rel_list_str(&l0_warnings);
 }
-#line 390002 "main.c"
+#line 390034 "main.c"
 
 bool byn_main__qualityInMark(bynt_semantics__UnobservableMark p_mark, bynt_emitter__MutationSite p_site, bynt_lexer__SourceText* p_source) {
     int64_t l0_offset = {0};
@@ -390047,7 +390079,7 @@ break_1:;
 #line 849 "driver/quality.byn"
     return ((p_mark.span.start <= l0_offset) && (byn_add_i64(l0_offset, bynh_str_bytes(p_site.original).len, byn_file_138, 849) <= byn_add_i64(p_mark.span.start, p_mark.span.length, byn_file_138, 849)));
 }
-#line 390051 "main.c"
+#line 390083 "main.c"
 
 byn_str byn_main__qualityWhere(bynt_main__ExternalSite p_s) {
     byn_writer t0 = {0};
@@ -390067,7 +390099,7 @@ byn_str byn_main__qualityWhere(bynt_main__ExternalSite p_s) {
 #line 853 "driver/quality.byn"
     return byn_strbuf_str(t0);
 }
-#line 390071 "main.c"
+#line 390103 "main.c"
 
 bynt_main__QualityReport byn_main__gatesCov(bynt_list_i64 p_covered, bynt_list_i64 p_missed, bynt_list_i64 p_unknown, bynt_list_main__QualityBranch p_branches, bynt_list_main__QualityErrorPath p_paths) {
     bynt_list_main__QualityFile t0 = {0};
@@ -390126,7 +390158,7 @@ bynt_main__QualityReport byn_main__gatesCov(bynt_list_i64 p_covered, bynt_list_i
 #line 863 "driver/quality.byn"
     bynh_rel_list_i64(&p_covered);
 }
-#line 390130 "main.c"
+#line 390162 "main.c"
 
 bynt_main__MutationReport byn_main__gatesMut(int64_t p_killed, int64_t p_timeout, int64_t p_survived, int64_t p_notReached) {
     bynt_list_main__ReportMutant l0_mutants = {0};
@@ -390190,7 +390222,7 @@ break_1:;
 #line 879 "driver/quality.byn"
     bynh_rel_list_main__ReportMutant(&l0_mutants);
 }
-#line 390194 "main.c"
+#line 390226 "main.c"
 
 bynt_semantics__Ctx byn_main__qrBuild(byn_str p_text) {
     bynt_list_lexer__SourceText l0_files = {0};
@@ -390287,7 +390319,7 @@ break_1:;
 #line 1004 "driver/quality.byn"
     bynh_rel_list_lexer__SourceText(&l0_files);
 }
-#line 390291 "main.c"
+#line 390323 "main.c"
 
 bynt_list_lexer__SourceText byn_main__qrSources(byn_str p_text) {
     bynt_list_u8 l0_bytes = {0};
@@ -390345,7 +390377,7 @@ break_1:;
 #line 1018 "driver/quality.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 390349 "main.c"
+#line 390381 "main.c"
 
 bynt_main__MutationResult byn_main__qrResults(bynt_emitter__Schema p_schema, bool p_killMarked) {
     bynt_list_main__MutantResult l0_mutants = {0};
@@ -390422,7 +390454,7 @@ break_1:;
 #line 1029 "driver/quality.byn"
     bynh_rel_list_main__MutantResult(&l0_mutants);
 }
-#line 390426 "main.c"
+#line 390458 "main.c"
 
 bynt_main__MutationReport byn_main__qrReport(bynt_emitter__Schema p_schema, bynt_main__MutationResult p_result) {
     bynt_list_f64 l0_seconds = {0};
@@ -390442,7 +390474,7 @@ bynt_main__MutationReport byn_main__qrReport(bynt_emitter__Schema p_schema, bynt
 #line 1051 "driver/quality.byn"
     bynh_rel_list_f64(&l0_seconds);
 }
-#line 390446 "main.c"
+#line 390478 "main.c"
 
 bynt_semantics__Ctx byn_main__ubCompile(byn_str p_text) {
     byn_str l0_dir = {0};
@@ -390513,13 +390545,13 @@ break_1:;
 #line 1232 "driver/quality.byn"
     bynh_rel_list_u8(&l1_bytes);
 }
-#line 390517 "main.c"
+#line 390549 "main.c"
 
 byn_str byn_main__ubStatement(byn_str p_text, bynt_semantics__UnobservableMark p_mark) {
 #line 1243 "driver/quality.byn"
     return bynh_slice_str(p_text, (int64_t)p_mark.span.start, 0, (int64_t)byn_lexer__TextSpan__get_end(&p_mark.span), 0, false, byn_file_138, 1243);
 }
-#line 390523 "main.c"
+#line 390555 "main.c"
 
 int32_t byn_main__scaffoldNew(bynt_span_str p_args) {
     bynt_main__ScaffoldOptions l0_o = {0};
@@ -390752,7 +390784,7 @@ int32_t byn_main__scaffoldNew(bynt_span_str p_args) {
 #line 189 "driver/scaffold.byn"
     return ((int32_t)0);
 }
-#line 390756 "main.c"
+#line 390788 "main.c"
 
 int32_t byn_main__scaffoldInit(bynt_span_str p_args) {
     bynt_main__ScaffoldOptions l0_o = {0};
@@ -390834,7 +390866,7 @@ int32_t byn_main__scaffoldInit(bynt_span_str p_args) {
 #line 209 "driver/scaffold.byn"
     return ((int32_t)0);
 }
-#line 390838 "main.c"
+#line 390870 "main.c"
 
 byn_str byn_main__scaffoldTrimEnd(byn_str p_path) {
     byn_str l0_separator = {0};
@@ -390858,7 +390890,7 @@ break_1:;
 #line 220 "driver/scaffold.byn"
     return bynh_slice_str(p_path, (int64_t)INT64_C(0), 0, (int64_t)l1_end, 0, false, byn_file_139, 220);
 }
-#line 390862 "main.c"
+#line 390894 "main.c"
 
 int64_t byn_main__scaffoldEntryCount(byn_str p_full) {
     bynt_list_str l0_names = {0};
@@ -390890,7 +390922,7 @@ int64_t byn_main__scaffoldEntryCount(byn_str p_full) {
 #line 226 "driver/scaffold.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 390894 "main.c"
+#line 390926 "main.c"
 
 bynt_opt_main__ScaffoldOptions byn_main__scaffoldParseOptions(bynt_span_str p_args, byn_str p_command) {
     bynt_opt_str l0_target = {0};
@@ -391007,7 +391039,7 @@ break_1:;
 #line 260 "driver/scaffold.byn"
     return ((bynt_opt_main__ScaffoldOptions){true, ((bynt_main__ScaffoldOptions){l0_target, l1_layout, l2_git, l3_ci})});
 }
-#line 391011 "main.c"
+#line 391043 "main.c"
 
 bynt_opt_main__ScaffoldNames byn_main__scaffoldNames(byn_str p_dirName, byn_main_ScaffoldLayout p_layout) {
     bynt_span_u8 l0_t = {0};
@@ -391131,7 +391163,7 @@ break_1:;
 #line 287 "driver/scaffold.byn"
     return ((bynt_opt_main__ScaffoldNames){true, ((bynt_main__ScaffoldNames){l5_kebab, l8_module})});
 }
-#line 391135 "main.c"
+#line 391167 "main.c"
 
 void byn_main__scaffoldWrite(bynt_map_str_str p_files, byn_str p_root, bool p_listing) {
     bynt_list_str l0_paths = {0};
@@ -391322,7 +391354,7 @@ break_3:;
 #line 292 "driver/scaffold.byn"
     bynh_rel_list_str(&l0_paths);
 }
-#line 391326 "main.c"
+#line 391358 "main.c"
 
 void byn_main__scaffoldInitGit(byn_str p_dir, bynt_main__ScaffoldOptions p_o) {
     bynt_opt_str l0_found = {0};
@@ -391375,7 +391407,7 @@ void byn_main__scaffoldInitGit(byn_str p_dir, bynt_main__ScaffoldOptions p_o) {
         (void)byn_io_write(INT32_C(1), BYN_STR("note: `git init` failed, so no repository was created\012", 54));
     }
 }
-#line 391379 "main.c"
+#line 391411 "main.c"
 
 bynt_main__ScaffoldGitResult byn_main__scaffoldGit(byn_str p_git, byn_str p_dir, byn_str p_first, byn_str p_second) {
     bynt_list_str l0_args = {0};
@@ -391460,7 +391492,7 @@ bynt_main__ScaffoldGitResult byn_main__scaffoldGit(byn_str p_git, byn_str p_dir,
 #line 356 "driver/scaffold.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 391464 "main.c"
+#line 391496 "main.c"
 
 bynt_map_str_str byn_main__scaffoldFiles(bynt_main__ScaffoldNames p_n, bynt_main__ScaffoldOptions p_o) {
     bynt_map_str_str l0_files = {0};
@@ -391578,7 +391610,7 @@ bynt_map_str_str byn_main__scaffoldFiles(bynt_main__ScaffoldNames p_n, bynt_main
 #line 375 "driver/scaffold.byn"
     bynh_rel_map_str_str(&l0_files);
 }
-#line 391582 "main.c"
+#line 391614 "main.c"
 
 bynt_list_u64 byn_main__t9RoundConstants(void) {
     bynt_list_u64 l0_k = {0};
@@ -391730,13 +391762,13 @@ bynt_list_u64 byn_main__t9RoundConstants(void) {
 #line 7 "driver/sha256.byn"
     bynh_rel_list_u64(&l0_k);
 }
-#line 391734 "main.c"
+#line 391766 "main.c"
 
 uint64_t byn_main__t9Rotr(uint64_t p_x, uint64_t p_n) {
 #line 21 "driver/sha256.byn"
     return ((uint64_t)(((uint64_t)(byn_shr_u64(p_x, (int64_t)(p_n)) | byn_shl_u64(p_x, (int64_t)(byn_sub_u64(UINT64_C(32), p_n, byn_file_140, 21))))) & UINT64_C(4294967295)));
 }
-#line 391740 "main.c"
+#line 391772 "main.c"
 
 void byn_main__t9Block(bynt_list_u64* p_h, bynt_span_u8 p_data, int64_t p_start, bynt_list_u64 p_k, bynt_list_u64* p_w) {
     int32_t l0_t = {0};
@@ -391944,7 +391976,7 @@ break_5:;
 #line 65 "driver/sha256.byn"
     (*bynh_at_list_u64((*p_h), (int64_t)INT64_C(7), false, byn_file_140, 65)) = t43;
 }
-#line 391948 "main.c"
+#line 391980 "main.c"
 
 bynt_list_u8 byn_main__sha256(bynt_span_u8 p_data) {
     bynt_list_u64 l0_k = {0};
@@ -392163,7 +392195,7 @@ break_13:;
 #line 70 "driver/sha256.byn"
     bynh_rel_list_u64(&l0_k);
 }
-#line 392167 "main.c"
+#line 392199 "main.c"
 
 bynt_opt_main__T11Options byn_main__t11ParseBuildOptions(bynt_list_str p_args) {
     bynt_opt_str l0_path = {0};
@@ -392712,7 +392744,7 @@ break_1:;
 #line 64 "driver/test.byn"
     bynh_rel_list_str(&l16_only);
 }
-#line 392716 "main.c"
+#line 392748 "main.c"
 
 bynt_main__T5Options byn_main__t11T5(bynt_main__T11Options p_o) {
     bynt_list_str t0 = {0};
@@ -392724,7 +392756,7 @@ bynt_main__T5Options byn_main__t11T5(bynt_main__T11Options p_o) {
 #line 194 "driver/test.byn"
     return ((bynt_main__T5Options){p_o.path, p_o.mode, p_o.cpu, p_o.output, p_o.emitC, p_o.json, t0, p_o.target, p_o.verbose, p_o.all, p_o.package, ((bynt_opt_str){0}), false, ((bynt_opt_str){0}), t1, byn_main__t11Copy(p_o.unpinned)});
 }
-#line 392728 "main.c"
+#line 392760 "main.c"
 
 bynt_list_str byn_main__t11Copy(bynt_list_str p_xs) {
     bynt_list_str l0_list = {0};
@@ -392768,7 +392800,7 @@ break_1:;
 #line 211 "driver/test.byn"
     bynh_rel_list_str(&l0_list);
 }
-#line 392772 "main.c"
+#line 392804 "main.c"
 
 void byn_main__deleteWorkDir(byn_str p_dir) {
     byn_arena* l0_arena = {0};
@@ -392789,7 +392821,7 @@ void byn_main__deleteWorkDir(byn_str p_dir) {
 #line 221 "driver/test.byn"
     byn_arena_free(l0_arena);
 }
-#line 392793 "main.c"
+#line 392825 "main.c"
 
 int64_t byn_main__testTimeout(void) {
     int64_t l0_ms = {0};
@@ -392804,7 +392836,7 @@ int64_t byn_main__testTimeout(void) {
 #line 231 "driver/test.byn"
     return ((l0_ms > INT64_C(0)) ? l0_ms : INT64_C(60000));
 }
-#line 392808 "main.c"
+#line 392840 "main.c"
 
 byn_str byn_main__t11Paint(int64_t p_role, bynt_main__DStyle p_style, byn_str p_text, bool p_bold) {
     byn_writer t0 = {0};
@@ -392838,7 +392870,7 @@ byn_str byn_main__t11Paint(int64_t p_role, bynt_main__DStyle p_style, byn_str p_
 #line 240 "driver/test.byn"
     return byn_strbuf_str(t1);
 }
-#line 392842 "main.c"
+#line 392874 "main.c"
 
 byn_str byn_main__t11Seconds(int64_t p_nanos) {
     int64_t l0_hundredths = {0};
@@ -392885,7 +392917,7 @@ byn_str byn_main__t11Seconds(int64_t p_nanos) {
 #line 247 "driver/test.byn"
     return t4;
 }
-#line 392889 "main.c"
+#line 392921 "main.c"
 
 bool byn_main__t11Matches(byn_str p_name, bynt_list_str p_wanted) {
     byn_str l0_s = {0};
@@ -392917,7 +392949,7 @@ break_1:;
 #line 255 "driver/test.byn"
     return false;
 }
-#line 392921 "main.c"
+#line 392953 "main.c"
 
 int64_t byn_main__t11Line(bynt_list_u8 p_text, int64_t p_offset) {
     int64_t l0_line = {0};
@@ -392952,7 +392984,7 @@ break_1:;
 #line 266 "driver/test.byn"
     return l0_line;
 }
-#line 392956 "main.c"
+#line 392988 "main.c"
 
 bynt_opt_str byn_main__t11GoldenUnsupported(bynt_main__T11Options p_o) {
 #line 272 "driver/test.byn"
@@ -393018,7 +393050,7 @@ bynt_opt_str byn_main__t11GoldenUnsupported(bynt_main__T11Options p_o) {
 #line 284 "driver/test.byn"
     return ((bynt_opt_str){0});
 }
-#line 393022 "main.c"
+#line 393054 "main.c"
 
 int32_t byn_main__testCommand(bynt_list_str p_kept, bynt_main__DCtx* p_d) {
     bynt_list_str l0_args = {0};
@@ -395011,7 +395043,7 @@ break_30:;
 #line 289 "driver/test.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 395015 "main.c"
+#line 395047 "main.c"
 
 bynt_main__T11Outcome byn_main__doctestOutcome(bynt_main__T11Outcome p_outcome, byn_str p_file) {
     byn_str l0_marker = {0};
@@ -395236,7 +395268,7 @@ break_1:;
 #line 831 "driver/test.byn"
     return ((bynt_main__T11Outcome){t30, p_outcome.timedOut, t29, p_outcome.stderr_, p_outcome.elapsedNanos});
 }
-#line 395240 "main.c"
+#line 395272 "main.c"
 
 byn_str byn_main__t11Summary(int64_t p_passed, int64_t p_failed, int64_t p_pending, int64_t p_nanos, byn_str p_counts, bynt_main__DStyle p_style, int64_t p_skippedBlocks) {
     bynt_semantics__T26Symbols l0_symbols = {0};
@@ -395401,7 +395433,7 @@ byn_str byn_main__t11Summary(int64_t p_passed, int64_t p_failed, int64_t p_pendi
 #line 862 "driver/test.byn"
     return byn_strbuf_str(t13);
 }
-#line 395405 "main.c"
+#line 395437 "main.c"
 
 int32_t byn_main__t11Golden(bynt_main__T11Options p_o, bynt_main__DCtx* p_d) {
     bynt_list_str l0_wanted = {0};
@@ -395640,7 +395672,7 @@ break_3:;
 #line 870 "driver/test.byn"
     bynh_rel_list_str(&l0_wanted);
 }
-#line 395644 "main.c"
+#line 395676 "main.c"
 
 byn_err byn_main__t11ReplaceText(byn_str p_path, byn_str p_text, bynt_main__DCtx* p_d) {
     byn_str l0_temp = {0};
@@ -395716,7 +395748,7 @@ break_1:;
     (void)byn_main__t9DeleteFile(l0_temp);
     return (byn_err){0};
 }
-#line 395720 "main.c"
+#line 395752 "main.c"
 
 bool byn_main__mergeCounters(byn_str p_counterFile, bynt_map_i64_u64* p_hits) {
     bynt_map_i64_u64 l0_counts = {0};
@@ -395786,7 +395818,7 @@ break_1:;
 #line 976 "driver/test.byn"
     bynh_rel_map_i64_u64(&l0_counts);
 }
-#line 395790 "main.c"
+#line 395822 "main.c"
 
 bool byn_main__writeCoverage(bynt_main__T11Options p_o, bynt_semantics__Ctx p_compiled, bynt_emitter__CoverageMap p_map, bynt_map_i64_u64 p_hits, bool p_unknown, bool p_partial, int64_t p_buildNanos, int64_t p_totalNanos, bool p_quiet) {
     bynt_main__QualityReport l0_report = {0};
@@ -396023,7 +396055,7 @@ break_1:;
 #line 997 "driver/test.byn"
     bynh_rel_main__QualityReport(&l0_report);
 }
-#line 396027 "main.c"
+#line 396059 "main.c"
 
 byn_str byn_main__t11Part(bynt_main__QualityTally p_x) {
     byn_writer t0 = {0};
@@ -396044,7 +396076,7 @@ byn_str byn_main__t11Part(bynt_main__QualityTally p_x) {
 #line 1047 "driver/test.byn"
     return byn_strbuf_str(t0);
 }
-#line 396048 "main.c"
+#line 396080 "main.c"
 
 bynt_list_str byn_main__t11ReadAllLines(byn_str p_text) {
     bynt_list_str l0_lines = {0};
@@ -396092,7 +396124,7 @@ break_1:;
 #line 1051 "driver/test.byn"
     bynh_rel_list_str(&l0_lines);
 }
-#line 396096 "main.c"
+#line 396128 "main.c"
 
 byn_str byn_main__listingName(byn_str p_relative) {
     bool l0_windows = {0};
@@ -396156,7 +396188,7 @@ break_1:;
 #line 1077 "driver/test.byn"
     return byn_strbuf_str(t8);
 }
-#line 396160 "main.c"
+#line 396192 "main.c"
 
 bynt_list_str byn_main__failureDetail(byn_str p_details, bool p_verbose, bynt_semantics__T26Symbols p_symbols, int64_t p_width) {
     byn_str l0_indent = {0};
@@ -396267,7 +396299,7 @@ break_1:;
 #line 1115 "driver/test.byn"
     bynh_rel_list_str(&l1_lines);
 }
-#line 396271 "main.c"
+#line 396303 "main.c"
 
 byn_str byn_main__failureDetailFixture(byn_str p_value) {
     byn_str l0_indent = {0};
@@ -396294,13 +396326,13 @@ byn_str byn_main__failureDetailFixture(byn_str p_value) {
 #line 1150 "driver/test.byn"
     return byn_strbuf_str(t1);
 }
-#line 396298 "main.c"
+#line 396330 "main.c"
 
 byn_str byn_main__failureDetailText(byn_str p_details, bool p_ascii, int64_t p_width) {
 #line 1155 "driver/test.byn"
     return bynh_joined_list_str(byn_main__failureDetail(p_details, false, byn_semantics__t26Symbols(p_ascii, false, INT64_C(100), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0)), p_width), BYN_STR("\012", 1));
 }
-#line 396304 "main.c"
+#line 396336 "main.c"
 
 bynt_opt_main__T11ChangedSet byn_main__changedModules(bynt_semantics__Ctx p_compiled, bynt_main__T11Options p_o, byn_str p_entry) {
     byn_str l0_dir = {0};
@@ -396566,7 +396598,7 @@ break_5:;
 #line 1208 "driver/test.byn"
     bynh_rel_list_str(&l6_top);
 }
-#line 396570 "main.c"
+#line 396602 "main.c"
 
 byn_str byn_main__t11RealOr(byn_str p_path) {
     byn_str l0_real = {0};
@@ -396584,7 +396616,7 @@ byn_str byn_main__t11RealOr(byn_str p_path) {
 #line 1252 "driver/test.byn"
     return l0_real;
 }
-#line 396588 "main.c"
+#line 396620 "main.c"
 
 byn_str byn_main__moduleOf(bynt_semantics__Ctx p_compiled, int64_t p_testIndex, byn_str p_entry) {
     int64_t l0_f = {0};
@@ -396601,7 +396633,7 @@ byn_str byn_main__moduleOf(bynt_semantics__Ctx p_compiled, int64_t p_testIndex, 
 #line 1261 "driver/test.byn"
     return byn_main__moduleDirectory(p_compiled, (byn_path_is_rooted(l1_path) ? l1_path : byn_path_full_path(byn_path_combine(p_compiled.displayRoot, l1_path, byn_context), byn_context, byn_file_141, 1263)), p_entry);
 }
-#line 396605 "main.c"
+#line 396637 "main.c"
 
 byn_str byn_main__moduleDirectory(bynt_semantics__Ctx p_compiled, byn_str p_file, byn_str p_entry) {
     byn_str l0_dir = {0};
@@ -396618,13 +396650,13 @@ byn_str byn_main__moduleDirectory(bynt_semantics__Ctx p_compiled, byn_str p_file
 #line 1273 "driver/test.byn"
     return l0_dir;
 }
-#line 396622 "main.c"
+#line 396654 "main.c"
 
 byn_str byn_main__t11EntryModule(bynt_semantics__Ctx* p_compiled, byn_str p_path) {
 #line 1278 "driver/test.byn"
     return ((*p_compiled).library ? byn_semantics__camelOf(byn_semantics__programName(&(*p_compiled), p_path)) : BYN_STR("app", 3));
 }
-#line 396628 "main.c"
+#line 396660 "main.c"
 
 bynt_main__T11Outcome byn_main__runTest(byn_str p_executable, int64_t p_index, bynt_opt_str p_coveragePrefix, int64_t p_timeoutMs, bynt_opt_str p_runId, bool p_ownLimit) {
     bynt_list_str l0_args = {0};
@@ -396776,7 +396808,7 @@ bynt_main__T11Outcome byn_main__runTest(byn_str p_executable, int64_t p_index, b
 #line 1306 "driver/test.byn"
     bynh_rel_list_str(&l0_args);
 }
-#line 396780 "main.c"
+#line 396812 "main.c"
 
 bool byn_main__testOwnLimit(bynt_opt_semantics__Manifest p_manifest) {
     bynt_semantics__Manifest l0_m = {0};
@@ -396788,7 +396820,7 @@ bool byn_main__testOwnLimit(bynt_opt_semantics__Manifest p_manifest) {
 #line 1353 "driver/test.byn"
     return false;
 }
-#line 396792 "main.c"
+#line 396824 "main.c"
 
 byn_str byn_main__testRunId(void) {
     byn_writer t0 = {0};
@@ -396808,7 +396840,7 @@ byn_str byn_main__testRunId(void) {
 #line 1358 "driver/test.byn"
     return byn_strbuf_str(t0);
 }
-#line 396812 "main.c"
+#line 396844 "main.c"
 
 byn_str byn_main__testTempDirOf(byn_str p_runId, int64_t p_index) {
     byn_writer t0 = {0};
@@ -396830,7 +396862,7 @@ byn_str byn_main__testTempDirOf(byn_str p_runId, int64_t p_index) {
 #line 1362 "driver/test.byn"
     return byn_path_combine(t1, byn_strbuf_str(t0), byn_context);
 }
-#line 396834 "main.c"
+#line 396866 "main.c"
 
 byn_str byn_main__testRunLock(byn_str p_runId) {
     byn_writer t0 = {0};
@@ -396851,7 +396883,7 @@ byn_str byn_main__testRunLock(byn_str p_runId) {
 #line 1365 "driver/test.byn"
     return byn_path_combine(t1, byn_strbuf_str(t0), byn_context);
 }
-#line 396855 "main.c"
+#line 396887 "main.c"
 
 bool byn_main__testAllDigits(byn_str p_s) {
     uint8_t l0_b = {0};
@@ -396888,7 +396920,7 @@ break_1:;
 #line 1373 "driver/test.byn"
     return true;
 }
-#line 396892 "main.c"
+#line 396924 "main.c"
 
 bynt_opt_str byn_main__testRunOfEntry(byn_str p_name) {
     byn_str l0_rest = {0};
@@ -396915,7 +396947,7 @@ bynt_opt_str byn_main__testRunOfEntry(byn_str p_name) {
 #line 1383 "driver/test.byn"
     return ((bynt_opt_str){true, bynh_slice_str(l0_rest, (int64_t)INT64_C(0), 0, (int64_t)l1_dash, 0, false, byn_file_141, 1383)});
 }
-#line 396919 "main.c"
+#line 396951 "main.c"
 
 void byn_main__testRemoveEntry(byn_str p_path) {
 #line 1388 "driver/test.byn"
@@ -396924,7 +396956,7 @@ void byn_main__testRemoveEntry(byn_str p_path) {
         (void)byn_main__deleteWorkDir(p_path);
     }
 }
-#line 396928 "main.c"
+#line 396960 "main.c"
 
 void byn_main__testRunStart(byn_str p_runId) {
     byn_str l0_root = {0};
@@ -397105,7 +397137,7 @@ break_3:;
 #line 1402 "driver/test.byn"
     bynh_rel_list_str(&l3_names);
 }
-#line 397109 "main.c"
+#line 397141 "main.c"
 
 bool byn_main__testRunHasEntries(byn_str p_runId) {
     bynt_list_str l0_names = {0};
@@ -397162,7 +397194,7 @@ break_1:;
 #line 1432 "driver/test.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 397166 "main.c"
+#line 397198 "main.c"
 
 void byn_main__testRunEnd(byn_str p_runId, bool p_kept) {
     byn_err t0 = {0};
@@ -397177,7 +397209,7 @@ void byn_main__testRunEnd(byn_str p_runId, bool p_kept) {
     if ((!(t0.code == ((uint32_t)0)))) {
     }
 }
-#line 397181 "main.c"
+#line 397213 "main.c"
 
 bynt_opt_str byn_main__testJobsWarning(bynt_main__T11Options p_o) {
     int64_t l0_n = {0};
@@ -397225,7 +397257,7 @@ bynt_opt_str byn_main__testJobsWarning(bynt_main__T11Options p_o) {
 #line 1459 "driver/test.byn"
     return ((bynt_opt_str){0});
 }
-#line 397229 "main.c"
+#line 397261 "main.c"
 
 int64_t byn_main__testWorkers(bynt_main__T11Options p_o, int64_t p_blocks, bool p_nested) {
     int64_t l0_n = {0};
@@ -397250,25 +397282,25 @@ int64_t byn_main__testWorkers(bynt_main__T11Options p_o, int64_t p_blocks, bool 
 #line 1472 "driver/test.byn"
     return ((l2_workers <= INT64_C(1)) ? INT64_C(0) : l2_workers);
 }
-#line 397254 "main.c"
+#line 397286 "main.c"
 
 int64_t byn_main__cpuWorkers(int64_t p_cpus) {
 #line 1476 "driver/test.byn"
     return ((p_cpus > INT64_C(8)) ? INT64_C(8) : p_cpus);
 }
-#line 397260 "main.c"
+#line 397292 "main.c"
 
 bool byn_main__testNested(void) {
 #line 1479 "driver/test.byn"
     return byn_main__testNestedOf(bynh_env_get(BYN_STR("BAYAN_TEST_WORKER", 17)));
 }
-#line 397266 "main.c"
+#line 397298 "main.c"
 
 bool byn_main__testNestedOf(bynt_opt_str p_worker) {
 #line 1482 "driver/test.byn"
     return (!(!p_worker.has));
 }
-#line 397272 "main.c"
+#line 397304 "main.c"
 
 byn_str byn_main__testPoolRun(byn_str p_dir, byn_str p_driver, byn_str p_executable, bynt_opt_str p_coveragePrefix, bynt_list_i64 p_selected, bynt_list_str p_titles, bynt_list_bool p_serial, int64_t p_workers, bool p_watched, byn_str p_runId, bool p_ownLimit) {
     byn_writer l0_cases = {0};
@@ -397456,7 +397488,7 @@ break_3:;
 #line 1537 "driver/test.byn"
     bynh_rel_list_str(&l12_args);
 }
-#line 397460 "main.c"
+#line 397492 "main.c"
 
 int32_t byn_main__testWorker(byn_str p_dir, byn_str p_k) {
     byn_str l0_worker = {0};
@@ -397784,7 +397816,7 @@ break_3:;
 #line 1561 "driver/test.byn"
     bynh_rel_list_str(&l9_settings);
 }
-#line 397788 "main.c"
+#line 397820 "main.c"
 
 int32_t byn_main__testWatch(byn_str p_dir, int64_t p_pool, bynt_main__DStyle p_style, bool p_isTty) {
     bynt_map_i64_str l0_names = {0};
@@ -398003,7 +398035,7 @@ break_3:;
 #line 1608 "driver/test.byn"
     bynh_rel_map_i64_str(&l0_names);
 }
-#line 398007 "main.c"
+#line 398039 "main.c"
 
 bool byn_main__testWaited(bynt_list_str p_wait) {
     byn_process l0_r = {0};
@@ -398030,7 +398062,7 @@ bool byn_main__testWaited(bynt_list_str p_wait) {
 #line 1657 "driver/test.byn"
     return (l0_r.exit_code == ((int32_t)0));
 }
-#line 398034 "main.c"
+#line 398066 "main.c"
 
 bynt_list_str byn_main__testRunning(byn_str p_dir, bynt_map_i64_str p_names) {
     bynt_list_i64 l0_indexes = {0};
@@ -398156,7 +398188,7 @@ break_3:;
 #line 1662 "driver/test.byn"
     bynh_rel_list_i64(&l0_indexes);
 }
-#line 398160 "main.c"
+#line 398192 "main.c"
 
 bynt_main__T11Outcome byn_main__testPoolOutcome(byn_str p_dir, int64_t p_index, int64_t p_workers) {
     byn_str l0_text = {0};
@@ -398631,7 +398663,7 @@ break_5:;
 #line 1705 "driver/test.byn"
     bynh_rel_list_str(&l22_stopped);
 }
-#line 398635 "main.c"
+#line 398667 "main.c"
 
 void byn_main__deleteStale(byn_str p_prefix) {
     byn_str l0_dir = {0};
@@ -398725,7 +398757,7 @@ break_1:;
 #line 1749 "driver/test.byn"
     byn_strbuf_release(&t4);
 }
-#line 398729 "main.c"
+#line 398761 "main.c"
 
 bynt_opt_map_i64_u64 byn_main__readCounters(byn_str p_path) {
     byn_str l0_text = {0};
@@ -398877,7 +398909,7 @@ break_1:;
 #line 1765 "driver/test.byn"
     bynh_rel_list_str(&l3_lines);
 }
-#line 398881 "main.c"
+#line 398913 "main.c"
 
 bynt_main__GoldenOutcome byn_main__t11Through(byn_str p_dir, bynt_list_str p_args) {
     byn_str l0_failure = {0};
@@ -398897,7 +398929,7 @@ bynt_main__GoldenOutcome byn_main__t11Through(byn_str p_dir, bynt_list_str p_arg
 #line 1787 "driver/test.byn"
     return l2_o;
 }
-#line 398901 "main.c"
+#line 398933 "main.c"
 
 void byn_main__t11ReportFixture(byn_str p_root) {
     byn_str l0_program = {0};
@@ -398929,7 +398961,7 @@ void byn_main__t11ReportFixture(byn_str p_root) {
 #line 1803 "driver/test.byn"
     (void)byn_main__goldenWrite(p_root, BYN_STR("pkg/src/app/main.byn", 20), byn_strbuf_str(t1));
 }
-#line 398933 "main.c"
+#line 398965 "main.c"
 
 int64_t byn_main__testReportCount(bynt_main__TestReport p_r, byn_main_TestStatus p_status) {
     int64_t l0_n = {0};
@@ -398964,7 +398996,7 @@ break_1:;
 #line 53 "driver/testreport.byn"
     return l0_n;
 }
-#line 398968 "main.c"
+#line 399000 "main.c"
 
 byn_str byn_main__testStatusName(byn_main_TestStatus p_status) {
 #line 59 "driver/testreport.byn"
@@ -399011,7 +399043,7 @@ byn_str byn_main__testStatusName(byn_main_TestStatus p_status) {
     }
 switch_end_1:;
 }
-#line 399015 "main.c"
+#line 399047 "main.c"
 
 byn_str byn_main__testReportJson(bynt_main__TestReport p_r) {
     byn_writer l0_sb = {0};
@@ -399032,7 +399064,7 @@ byn_str byn_main__testReportJson(bynt_main__TestReport p_r) {
 #line 72 "driver/testreport.byn"
     return byn_strbuf_str(t1);
 }
-#line 399036 "main.c"
+#line 399068 "main.c"
 
 void byn_main__testReportJsonTo(bynt_main__TestReport p_r, byn_writer* p_sb) {
     bynt_main__T11Json l0_w = {0};
@@ -399391,7 +399423,7 @@ break_3:;
 #line 78 "driver/testreport.byn"
     bynh_rel_main__T11Json(&l0_w);
 }
-#line 399395 "main.c"
+#line 399427 "main.c"
 
 byn_str byn_main__t11JsonMilliseconds(int64_t p_nanos) {
     int64_t l0_ticks = {0};
@@ -399442,7 +399474,7 @@ byn_str byn_main__t11JsonMilliseconds(int64_t p_nanos) {
 #line 162 "driver/testreport.byn"
     return t5;
 }
-#line 399446 "main.c"
+#line 399478 "main.c"
 
 byn_str byn_main__t11JsonSeconds(int64_t p_nanos) {
     int64_t l0_ticks = {0};
@@ -399538,7 +399570,7 @@ break_3:;
 #line 179 "driver/testreport.byn"
     return byn_strbuf_str(t9);
 }
-#line 399542 "main.c"
+#line 399574 "main.c"
 
 void byn_main__t11JsonItem(bynt_main__T11Json* p_w, bynt_opt_str p_name) {
     int64_t l0__ = {0};
@@ -399591,7 +399623,7 @@ void byn_main__t11JsonItem(bynt_main__T11Json* p_w, bynt_opt_str p_name) {
         (void)bynh_add_list_str(&(*p_w).parts, byn_strbuf_str(t3));
     }
 }
-#line 399595 "main.c"
+#line 399627 "main.c"
 
 void byn_main__t11JsonOpen(bynt_main__T11Json* p_w, bynt_opt_str p_name, byn_str p_bracket) {
 #line 208 "driver/testreport.byn"
@@ -399603,7 +399635,7 @@ void byn_main__t11JsonOpen(bynt_main__T11Json* p_w, bynt_opt_str p_name, byn_str
 #line 211 "driver/testreport.byn"
     (*p_w).first = true;
 }
-#line 399607 "main.c"
+#line 399639 "main.c"
 
 void byn_main__t11JsonClose(bynt_main__T11Json* p_w, byn_str p_bracket) {
     int64_t l0__ = {0};
@@ -399641,7 +399673,7 @@ void byn_main__t11JsonClose(bynt_main__T11Json* p_w, byn_str p_bracket) {
 #line 224 "driver/testreport.byn"
     (*p_w).first = false;
 }
-#line 399645 "main.c"
+#line 399677 "main.c"
 
 void byn_main__t11JsonValue(bynt_main__T11Json* p_w, bynt_opt_str p_name, byn_str p_value) {
 #line 229 "driver/testreport.byn"
@@ -399651,7 +399683,7 @@ void byn_main__t11JsonValue(bynt_main__T11Json* p_w, bynt_opt_str p_name, byn_st
 #line 231 "driver/testreport.byn"
     (*p_w).first = false;
 }
-#line 399655 "main.c"
+#line 399687 "main.c"
 
 byn_str byn_main__t11JsonString(byn_str p_s) {
     byn_writer l0_sb = {0};
@@ -399810,7 +399842,7 @@ break_1:;
 #line 273 "driver/testreport.byn"
     return byn_strbuf_str(t15);
 }
-#line 399814 "main.c"
+#line 399846 "main.c"
 
 byn_str byn_main__t11Hex4(int64_t p_v) {
     byn_str l0_digits = {0};
@@ -399852,7 +399884,7 @@ break_1:;
 #line 286 "driver/testreport.byn"
     return byn_strbuf_str(t4);
 }
-#line 399856 "main.c"
+#line 399888 "main.c"
 
 byn_str byn_main__t11JsonText(bynt_main__T11Json p_w) {
     byn_writer l0_sb = {0};
@@ -399894,13 +399926,13 @@ break_1:;
 #line 295 "driver/testreport.byn"
     return byn_strbuf_str(t4);
 }
-#line 399898 "main.c"
+#line 399930 "main.c"
 
 bool byn_main__t6IsSkippedDirectory(byn_str p_name, bool p_atRoot) {
 #line 16 "driver/walk.byn"
     return (((byn_str_starts_with(p_name, BYN_STR(".", 1)) || (((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("node_modules", 12)) : byn_str_eq(p_name, BYN_STR("node_modules", 12)))) || (((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("obj", 3)) : byn_str_eq(p_name, BYN_STR("obj", 3)))) || (p_atRoot && (((((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("bin", 3)) : byn_str_eq(p_name, BYN_STR("bin", 3))) || (((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("dist", 4)) : byn_str_eq(p_name, BYN_STR("dist", 4)))) || (((byn_builtin_Comparison)1) == 1 ? byn_str_eq_caseless(p_name, BYN_STR("tmp", 3)) : byn_str_eq(p_name, BYN_STR("tmp", 3))))));
 }
-#line 399904 "main.c"
+#line 399936 "main.c"
 
 bool byn_main__t6Inside(byn_str p_real, bynt_opt_str p_within) {
     byn_str l0_bound = {0};
@@ -399938,7 +399970,7 @@ bool byn_main__t6Inside(byn_str p_real, bynt_opt_str p_within) {
 #line 30 "driver/walk.byn"
     return true;
 }
-#line 399942 "main.c"
+#line 399974 "main.c"
 
 bool byn_main__t6IsByn(byn_str p_name) {
     int64_t l0_n = {0};
@@ -399960,7 +399992,7 @@ bool byn_main__t6IsByn(byn_str p_name) {
 #line 41 "driver/walk.byn"
     return (((((*bynh_at_span_u8(l1_b, (int64_t)byn_sub_i64(l0_n, INT64_C(4), byn_file_143, 41), false, byn_file_143, 41)) == ((uint8_t)46)) && (((uint8_t)((*bynh_at_span_u8(l1_b, (int64_t)byn_sub_i64(l0_n, INT64_C(3), byn_file_143, 41), false, byn_file_143, 41)) | ((uint8_t)32))) == ((uint8_t)98))) && (((uint8_t)((*bynh_at_span_u8(l1_b, (int64_t)byn_sub_i64(l0_n, INT64_C(2), byn_file_143, 41), false, byn_file_143, 41)) | ((uint8_t)32))) == ((uint8_t)121))) && (((uint8_t)((*bynh_at_span_u8(l1_b, (int64_t)byn_sub_i64(l0_n, INT64_C(1), byn_file_143, 41), false, byn_file_143, 41)) | ((uint8_t)32))) == ((uint8_t)110)));
 }
-#line 399964 "main.c"
+#line 399996 "main.c"
 
 byn_err byn_main__realPath(byn_str p_path, byn_str* byn_out) {
     byn_err t0 = {0};
@@ -399976,7 +400008,7 @@ byn_err byn_main__realPath(byn_str p_path, byn_str* byn_out) {
     *byn_out = t1;
     return (byn_err){0};
 }
-#line 399980 "main.c"
+#line 400012 "main.c"
 
 bynt_list_str byn_main__bynFiles(byn_str p_dir, int32_t* p_exit, bynt_opt_str p_within, bool p_silent, bool p_flat) {
     bynt_list_str l0_files = {0};
@@ -400363,13 +400395,13 @@ break_2:;
 #line 59 "driver/walk.byn"
     bynh_rel_list_str(&l0_files);
 }
-#line 400367 "main.c"
+#line 400399 "main.c"
 
 bynt_map_str_bool byn_main__t6OtherUses(byn_str p_file, bynt_list_u8 p_bytes, bynt_parser__CompilationUnit p_tree, bynt_parser__Parser* p_p) {
 #line 153 "driver/walk.byn"
     return byn_main__otherUses(p_file, p_bytes, p_tree, &(*p_p));
 }
-#line 400373 "main.c"
+#line 400405 "main.c"
 
 byn_err byn_main__manifestFor(byn_str p_file, bynt_map_str_opt_main__T6Found* p_cache, bynt_opt_main__T6Found* byn_out) {
     bynt_opt_str l0_dir = {0};
@@ -400502,7 +400534,7 @@ break_3:;
 #line 162 "driver/walk.byn"
     bynh_rel_list_str(&l3_seen);
 }
-#line 400506 "main.c"
+#line 400538 "main.c"
 
 bynt_map_str_bool byn_main__packageNames(byn_str p_dir) {
     bynt_map_str_bool l0_names = {0};
@@ -400673,7 +400705,7 @@ break_1:;
 #line 194 "driver/walk.byn"
     bynh_rel_map_str_bool(&l0_names);
 }
-#line 400677 "main.c"
+#line 400709 "main.c"
 
 bynt_main__NativeBuild byn_main__ZigOrCc__compile(bynt_main__ZigOrCc* self, byn_str p_dir, byn_str p_source, byn_str p_output, byn_str p_mode, bynt_opt_str p_target) {
     bynt_list_str l0_linkArgs = {0};
@@ -401190,7 +401222,7 @@ break_3:;
 #line 294 "driver/cc.byn"
     bynh_rel_list_str(&l0_linkArgs);
 }
-#line 401194 "main.c"
+#line 401226 "main.c"
 
 bynt_list_u8 byn_main__LayoutEngine__render(bynt_main__LayoutEngine* self, bynt_parser__CompilationUnit p_tree) {
     int64_t l0_i = {0};
@@ -401324,7 +401356,7 @@ break_5:;
 #line 717 "driver/layout.byn"
     return bynh_copy_list_u8((*self).output, byn_context);
 }
-#line 401328 "main.c"
+#line 401360 "main.c"
 
 byn_lexer_TokenKind byn_main__LayoutEngine__kind(bynt_main__LayoutEngine* self, int64_t p_i) {
 #line 722 "driver/layout.byn"
@@ -401335,13 +401367,13 @@ byn_lexer_TokenKind byn_main__LayoutEngine__kind(bynt_main__LayoutEngine* self, 
 #line 723 "driver/layout.byn"
     return ((byn_lexer_TokenKind)0);
 }
-#line 401339 "main.c"
+#line 401371 "main.c"
 
 bool byn_main__LayoutEngine__textIs(bynt_main__LayoutEngine* self, int64_t p_i, byn_str p_word) {
 #line 727 "driver/layout.byn"
     return byn_main__layoutBytesAre((*self).source, (*bynh_at_list_lexer__Token((*self).tokens, (int64_t)p_i, false, byn_file_130, 727)).start, byn_lexer__Token__get_end(&(*bynh_at_list_lexer__Token((*self).tokens, (int64_t)p_i, false, byn_file_130, 727))), p_word);
 }
-#line 401345 "main.c"
+#line 401377 "main.c"
 
 byn_str byn_main__LayoutEngine__text(bynt_main__LayoutEngine* self, int64_t p_i) {
     bynt_list_u8 l0_bytes = {0};
@@ -401380,13 +401412,13 @@ break_1:;
 #line 731 "driver/layout.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 401384 "main.c"
+#line 401416 "main.c"
 
 bool byn_main__LayoutEngine__trivia(bynt_main__LayoutEngine* self, int64_t p_i) {
 #line 739 "driver/layout.byn"
     return byn_lexer__Token__get_hasTriviaBefore(&(*bynh_at_list_lexer__Token((*self).tokens, (int64_t)p_i, false, byn_file_130, 739)));
 }
-#line 401390 "main.c"
+#line 401422 "main.c"
 
 int64_t byn_main__LayoutEngine__tokenAt(bynt_main__LayoutEngine* self, int64_t p_offset) {
     int64_t l0_lo = {0};
@@ -401422,7 +401454,7 @@ break_1:;
 #line 753 "driver/layout.byn"
     return l0_lo;
 }
-#line 401426 "main.c"
+#line 401458 "main.c"
 
 void byn_main__LayoutEngine__freeze(bynt_main__LayoutEngine* self, bynt_list_parser__Decl p_members) {
     int64_t l0_depth = {0};
@@ -401511,7 +401543,7 @@ break_3:;
 #line 771 "driver/layout.byn"
     bynh_rel_list_main__LayoutRegion(&l4_regions);
 }
-#line 401515 "main.c"
+#line 401547 "main.c"
 
 int64_t byn_main__LayoutEngine__originalIndent(bynt_main__LayoutEngine* self, int64_t p_i) {
     int64_t l0_at = {0};
@@ -401543,7 +401575,7 @@ break_1:;
 #line 792 "driver/layout.byn"
     return l1_n;
 }
-#line 401547 "main.c"
+#line 401579 "main.c"
 
 void byn_main__LayoutEngine__levels(bynt_main__LayoutEngine* self) {
     bynt_list_main__LayoutFrame l0_frames = {0};
@@ -401765,7 +401797,7 @@ break_1:;
 #line 797 "driver/layout.byn"
     bynh_rel_list_main__LayoutFrame(&l0_frames);
 }
-#line 401769 "main.c"
+#line 401801 "main.c"
 
 bool byn_main__LayoutEngine__isWasl(bynt_main__LayoutEngine* self, int64_t p_i) {
     byn_lexer_TokenKind l0_k = {0};
@@ -401774,7 +401806,7 @@ bool byn_main__LayoutEngine__isWasl(bynt_main__LayoutEngine* self, int64_t p_i) 
 #line 885 "driver/layout.byn"
     return (((((((((((((l0_k == ((byn_lexer_TokenKind)23)) || (l0_k == ((byn_lexer_TokenKind)30))) || (l0_k == ((byn_lexer_TokenKind)28))) || (l0_k == ((byn_lexer_TokenKind)49))) || (l0_k == ((byn_lexer_TokenKind)51))) || (l0_k == ((byn_lexer_TokenKind)130))) || (l0_k == ((byn_lexer_TokenKind)131))) || (l0_k == ((byn_lexer_TokenKind)122))) || (l0_k == ((byn_lexer_TokenKind)151))) || (l0_k == ((byn_lexer_TokenKind)148))) || (l0_k == ((byn_lexer_TokenKind)120))) || (l0_k == ((byn_lexer_TokenKind)150))) || byn_main__LayoutEngine__isClause(&(*self), p_i));
 }
-#line 401778 "main.c"
+#line 401810 "main.c"
 
 bool byn_main__LayoutEngine__isClause(bynt_main__LayoutEngine* self, int64_t p_i) {
     byn_lexer_TokenKind l0_k = {0};
@@ -401811,7 +401843,7 @@ bool byn_main__LayoutEngine__isClause(bynt_main__LayoutEngine* self, int64_t p_i
 #line 910 "driver/layout.byn"
     return false;
 }
-#line 401815 "main.c"
+#line 401847 "main.c"
 
 void byn_main__LayoutEngine__match(bynt_main__LayoutEngine* self) {
     bynt_list_i64 l0_open = {0};
@@ -401865,13 +401897,13 @@ break_1:;
 #line 917 "driver/layout.byn"
     bynh_rel_list_i64(&l0_open);
 }
-#line 401869 "main.c"
+#line 401901 "main.c"
 
 bool byn_main__LayoutEngine__isIndex(bynt_main__LayoutEngine* self, int64_t p_o) {
 #line 934 "driver/layout.byn"
     return (((byn_main__LayoutEngine__kind(&(*self), p_o) == ((byn_lexer_TokenKind)17)) && (p_o > INT64_C(0))) && byn_main__layoutOperandEnd(byn_main__LayoutEngine__kind(&(*self), byn_sub_i64(p_o, INT64_C(1), byn_file_130, 934))));
 }
-#line 401875 "main.c"
+#line 401907 "main.c"
 
 int64_t byn_main__LayoutEngine__columns(bynt_main__LayoutEngine* self, int64_t p_i) {
     int64_t l0_n = {0};
@@ -401906,7 +401938,7 @@ break_1:;
 #line 944 "driver/layout.byn"
     return l0_n;
 }
-#line 401910 "main.c"
+#line 401942 "main.c"
 
 bool byn_main__LayoutEngine__multiline(bynt_main__LayoutEngine* self, int64_t p_i) {
     int64_t l0_b = {0};
@@ -401938,7 +401970,7 @@ break_1:;
 #line 952 "driver/layout.byn"
     return false;
 }
-#line 401942 "main.c"
+#line 401974 "main.c"
 
 int64_t byn_main__LayoutEngine__lineStartOf(bynt_main__LayoutEngine* self, int64_t p_i) {
     int64_t l0_k = {0};
@@ -401959,7 +401991,7 @@ break_1:;
 #line 961 "driver/layout.byn"
     return l0_k;
 }
-#line 401963 "main.c"
+#line 401995 "main.c"
 
 int64_t byn_main__LayoutEngine__lineEnd(bynt_main__LayoutEngine* self, int64_t p_i) {
     int64_t l0_k = {0};
@@ -401985,7 +402017,7 @@ break_1:;
 #line 971 "driver/layout.byn"
     return byn_sub_i64((*self).tokens.len, INT64_C(1), byn_file_130, 971);
 }
-#line 401989 "main.c"
+#line 402021 "main.c"
 
 int64_t byn_main__LayoutEngine__width(bynt_main__LayoutEngine* self, int64_t p_s, int64_t p_e) {
     int64_t l0_width = {0};
@@ -402038,7 +402070,7 @@ break_1:;
 #line 985 "driver/layout.byn"
     return l0_width;
 }
-#line 402042 "main.c"
+#line 402074 "main.c"
 
 bool byn_main__LayoutEngine__editable(bynt_main__LayoutEngine* self, int64_t p_start, int64_t p_end) {
     int64_t l0_k = {0};
@@ -402075,7 +402107,7 @@ break_1:;
 #line 995 "driver/layout.byn"
     return true;
 }
-#line 402079 "main.c"
+#line 402111 "main.c"
 
 bynt_list_i64 byn_main__LayoutEngine__items(bynt_main__LayoutEngine* self, int64_t p_o, int64_t p_c) {
     bynt_list_i64 l0_result = {0};
@@ -402121,13 +402153,13 @@ break_1:;
 #line 1000 "driver/layout.byn"
     bynh_rel_list_i64(&l0_result);
 }
-#line 402125 "main.c"
+#line 402157 "main.c"
 
 bool byn_main__LayoutEngine__trailingComma(bynt_main__LayoutEngine* self, int64_t p_c) {
 #line 1013 "driver/layout.byn"
     return ((byn_main__LayoutEngine__kind(&(*self), byn_sub_i64(p_c, INT64_C(1), byn_file_130, 1013)) == ((byn_lexer_TokenKind)22)) && (!(*bynh_at_list_bool((*self).dropComma, (int64_t)byn_sub_i64(p_c, INT64_C(1), byn_file_130, 1013), false, byn_file_130, 1013))));
 }
-#line 402131 "main.c"
+#line 402163 "main.c"
 
 bool byn_main__LayoutEngine__isStructLiteral(bynt_main__LayoutEngine* self, int64_t p_o) {
     byn_lexer_TokenKind l0_prev = {0};
@@ -402141,7 +402173,7 @@ bool byn_main__LayoutEngine__isStructLiteral(bynt_main__LayoutEngine* self, int6
 #line 1019 "driver/layout.byn"
     return (((((l0_prev == ((byn_lexer_TokenKind)1)) || (l0_prev == ((byn_lexer_TokenKind)60))) || (l0_prev == ((byn_lexer_TokenKind)133))) && (byn_main__LayoutEngine__kind(&(*self), byn_add_i64(p_o, INT64_C(1), byn_file_130, 1019)) == ((byn_lexer_TokenKind)1))) && (byn_main__LayoutEngine__kind(&(*self), byn_add_i64(p_o, INT64_C(2), byn_file_130, 1019)) == ((byn_lexer_TokenKind)26)));
 }
-#line 402145 "main.c"
+#line 402177 "main.c"
 
 bool byn_main__LayoutEngine__commaSafe(bynt_main__LayoutEngine* self, int64_t p_o, int64_t p_c) {
     byn_lexer_TokenKind l0_k = {0};
@@ -402186,7 +402218,7 @@ bool byn_main__LayoutEngine__commaSafe(bynt_main__LayoutEngine* self, int64_t p_
 #line 1041 "driver/layout.byn"
     return (((*bynh_at_list_bool((*self).lineStart, (int64_t)l1_name, false, byn_file_130, 1041)) || byn_main__layoutExpressionBefore(byn_main__LayoutEngine__kind(&(*self), byn_sub_i64(l1_name, INT64_C(1), byn_file_130, 1042)))) || ((byn_main__LayoutEngine__kind(&(*self), byn_sub_i64(l1_name, INT64_C(1), byn_file_130, 1043)) == ((byn_lexer_TokenKind)27)) && byn_main__LayoutEngine__trivia(&(*self), byn_sub_i64(l1_name, INT64_C(1), byn_file_130, 1043))));
 }
-#line 402190 "main.c"
+#line 402222 "main.c"
 
 bool byn_main__LayoutEngine__inPattern(bynt_main__LayoutEngine* self, int64_t p_o) {
     int64_t l0_k = {0};
@@ -402268,7 +402300,7 @@ break_3:;
 #line 1070 "driver/layout.byn"
     return false;
 }
-#line 402272 "main.c"
+#line 402304 "main.c"
 
 bool byn_main__LayoutEngine__hasComment(bynt_main__LayoutEngine* self, int64_t p_k) {
     bynt_main__LayoutGapItem l0_x = {0};
@@ -402300,7 +402332,7 @@ break_1:;
 #line 1078 "driver/layout.byn"
     return false;
 }
-#line 402304 "main.c"
+#line 402336 "main.c"
 
 void byn_main__LayoutEngine__joins(bynt_main__LayoutEngine* self) {
     int64_t l0_c = {0};
@@ -402635,7 +402667,7 @@ break_11:;
 #line 1142 "driver/layout.byn"
     bynh_rel_list_main__LayoutChain(&l19_all);
 }
-#line 402639 "main.c"
+#line 402671 "main.c"
 
 int64_t byn_main__LayoutEngine__headerArrowAfter(bynt_main__LayoutEngine* self, int64_t p_c) {
     int64_t l0_k = {0};
@@ -402669,7 +402701,7 @@ break_1:;
 #line 1189 "driver/layout.byn"
     return INT64_C(-1);
 }
-#line 402673 "main.c"
+#line 402705 "main.c"
 
 bool byn_main__LayoutEngine__inUnbrokenTernary(bynt_main__LayoutEngine* self, int64_t p_i) {
     int64_t l0_o = {0};
@@ -402718,7 +402750,7 @@ break_1:;
 #line 1208 "driver/layout.byn"
     return false;
 }
-#line 402722 "main.c"
+#line 402754 "main.c"
 
 bool byn_main__LayoutEngine__joinable(bynt_main__LayoutEngine* self, int64_t p_o, int64_t p_c) {
     bool l0_broken = {0};
@@ -402758,7 +402790,7 @@ break_1:;
 #line 1228 "driver/layout.byn"
     return (l0_broken && (!(*bynh_at_list_bool((*self).frozen, (int64_t)p_o, false, byn_file_130, 1228))));
 }
-#line 402762 "main.c"
+#line 402794 "main.c"
 
 bool byn_main__LayoutEngine__tryJoin(bynt_main__LayoutEngine* self, int64_t p_start, int64_t p_end, bynt_list_i64 p_breaks) {
     bynt_list_i64 l0_cleared = {0};
@@ -402853,13 +402885,13 @@ break_5:;
 #line 1233 "driver/layout.byn"
     bynh_rel_list_i64(&l0_cleared);
 }
-#line 402857 "main.c"
+#line 402889 "main.c"
 
 bool byn_main__LayoutEngine__isLink(bynt_main__LayoutEngine* self, int64_t p_j) {
 #line 1252 "driver/layout.byn"
     return (((byn_main__LayoutEngine__kind(&(*self), p_j) == ((byn_lexer_TokenKind)23)) || (byn_main__LayoutEngine__kind(&(*self), p_j) == ((byn_lexer_TokenKind)30))) && ((byn_main__LayoutEngine__kind(&(*self), byn_add_i64(p_j, INT64_C(1), byn_file_130, 1253)) == ((byn_lexer_TokenKind)1)) || byn_parser__isContextualKeyword(byn_main__LayoutEngine__kind(&(*self), byn_add_i64(p_j, INT64_C(1), byn_file_130, 1253)))));
 }
-#line 402863 "main.c"
+#line 402895 "main.c"
 
 bool byn_main__LayoutEngine__armLine(bynt_main__LayoutEngine* self, int64_t p_j) {
     int64_t l0_depth = {0};
@@ -402900,7 +402932,7 @@ break_1:;
 #line 1269 "driver/layout.byn"
     return false;
 }
-#line 402904 "main.c"
+#line 402936 "main.c"
 
 bynt_list_main__LayoutChain byn_main__LayoutEngine__chains(bynt_main__LayoutEngine* self) {
     bynt_list_main__LayoutChain l0_result = {0};
@@ -403100,7 +403132,7 @@ break_3:;
 #line 1274 "driver/layout.byn"
     bynh_rel_list_main__LayoutChain(&l0_result);
 }
-#line 403104 "main.c"
+#line 403136 "main.c"
 
 bool byn_main__LayoutEngine__hasLambda(bynt_main__LayoutEngine* self, int64_t p_o, int64_t p_c) {
     int64_t l0_k = {0};
@@ -403132,7 +403164,7 @@ break_1:;
 #line 1344 "driver/layout.byn"
     return false;
 }
-#line 403136 "main.c"
+#line 403168 "main.c"
 
 void byn_main__LayoutEngine__breaks(bynt_main__LayoutEngine* self) {
     bynt_list_main__LayoutChain l0_all = {0};
@@ -403361,7 +403393,7 @@ break_11:;
 #line 1351 "driver/layout.byn"
     bynh_rel_list_main__LayoutChain(&l0_all);
 }
-#line 403365 "main.c"
+#line 403397 "main.c"
 
 void byn_main__LayoutEngine__breakList(bynt_main__LayoutEngine* self, int64_t p_o, int64_t p_c) {
     bynt_list_i64 l0_starts = {0};
@@ -403447,7 +403479,7 @@ break_3:;
 #line 1408 "driver/layout.byn"
     bynh_rel_list_i64(&l0_starts);
 }
-#line 403451 "main.c"
+#line 403483 "main.c"
 
 bool byn_main__LayoutEngine__scalars(bynt_main__LayoutEngine* self, int64_t p_o, int64_t p_c, bynt_list_i64 p_starts, bynt_list_i64* p_widths) {
     int64_t l0_k = {0};
@@ -403530,7 +403562,7 @@ break_3:;
 #line 1447 "driver/layout.byn"
     return true;
 }
-#line 403534 "main.c"
+#line 403566 "main.c"
 
 int64_t byn_main__LayoutEngine__rowOf(bynt_main__LayoutEngine* self, int64_t p_o, bynt_list_i64 p_starts, bynt_list_i64 p_widths) {
     int64_t l0_indent = {0};
@@ -403579,7 +403611,7 @@ break_3:;
 #line 1464 "driver/layout.byn"
     return INT64_C(1);
 }
-#line 403583 "main.c"
+#line 403615 "main.c"
 
 bool byn_main__LayoutEngine__rowFits(bynt_main__LayoutEngine* self, int64_t p_n, bynt_list_i64 p_widths, int64_t p_indent) {
     int64_t l0_at = {0};
@@ -403640,7 +403672,7 @@ break_1:;
 #line 1479 "driver/layout.byn"
     return true;
 }
-#line 403644 "main.c"
+#line 403676 "main.c"
 
 bool byn_main__LayoutEngine__breakLine(bynt_main__LayoutEngine* self, int64_t p_s, int64_t p_e, bynt_list_main__LayoutChain p_lineChains) {
     bool l0_changed = {0};
@@ -404197,7 +404229,7 @@ break_17:;
 #line 1547 "driver/layout.byn"
     bynh_rel_list_i64(&l16_ops);
 }
-#line 404201 "main.c"
+#line 404233 "main.c"
 
 bynt_list_i64 byn_main__LayoutEngine__lowestOperators(bynt_main__LayoutEngine* self, int64_t p_s, int64_t p_start, int64_t p_e) {
     bynt_list_i64 l0_found = {0};
@@ -404394,7 +404426,7 @@ break_5:;
 #line 1661 "driver/layout.byn"
     bynh_rel_list_i64(&l0_found);
 }
-#line 404398 "main.c"
+#line 404430 "main.c"
 
 void byn_main__LayoutEngine__topLevelBlanks(bynt_main__LayoutEngine* self, bynt_list_parser__Decl p_members) {
     int64_t l0_d = {0};
@@ -404503,7 +404535,7 @@ void byn_main__LayoutEngine__topLevelBlanks(bynt_main__LayoutEngine* self, bynt_
     }
 break_1:;
 }
-#line 404507 "main.c"
+#line 404539 "main.c"
 
 bool byn_main__LayoutEngine__oneLine(bynt_main__LayoutEngine* self, int64_t p_start, int64_t p_end) {
     int64_t l0_i = {0};
@@ -404535,7 +404567,7 @@ break_1:;
 #line 1756 "driver/layout.byn"
     return true;
 }
-#line 404539 "main.c"
+#line 404571 "main.c"
 
 byn_str byn_main__LayoutEngine__leadingKeywords(bynt_main__LayoutEngine* self, int64_t p_i) {
     byn_writer l0_words = {0};
@@ -404576,7 +404608,7 @@ break_1:;
 #line 1770 "driver/layout.byn"
     return byn_strbuf_str(t2);
 }
-#line 404580 "main.c"
+#line 404612 "main.c"
 
 void byn_main__LayoutEngine__guide(bynt_main__LayoutEngine* self, bynt_list_parser__Decl p_members) {
     int64_t l0_o = {0};
@@ -404613,7 +404645,7 @@ void byn_main__LayoutEngine__guide(bynt_main__LayoutEngine* self, bynt_list_pars
     }
 break_1:;
 }
-#line 404617 "main.c"
+#line 404649 "main.c"
 
 void byn_main__LayoutEngine__guideDecls(bynt_main__LayoutEngine* self, bynt_list_parser__Decl p_decls) {
     byn_parser_Decl l0_decl = {0};
@@ -404767,7 +404799,7 @@ void byn_main__LayoutEngine__guideDecls(bynt_main__LayoutEngine* self, bynt_list
     }
 break_1:;
 }
-#line 404771 "main.c"
+#line 404803 "main.c"
 
 void byn_main__LayoutEngine__guideStmt(bynt_main__LayoutEngine* self, byn_parser_Stmt p_stmt) {
     int64_t l0_o = {0};
@@ -404969,7 +405001,7 @@ void byn_main__LayoutEngine__guideStmt(bynt_main__LayoutEngine* self, byn_parser
     }
 switch_end_1:;
 }
-#line 404973 "main.c"
+#line 405005 "main.c"
 
 int64_t byn_main__LayoutEngine__genericClose(bynt_main__LayoutEngine* self, int64_t p_o) {
     int64_t l0_depth = {0};
@@ -405023,7 +405055,7 @@ break_1:;
 #line 1899 "driver/layout.byn"
     return INT64_C(-1);
 }
-#line 405027 "main.c"
+#line 405059 "main.c"
 
 void byn_main__LayoutEngine__memberBlanks(bynt_main__LayoutEngine* self, bynt_list_parser__Decl p_decls) {
     bynt_list_parser__UnionVariant l0_none = {0};
@@ -405087,7 +405119,7 @@ break_1:;
 #line 1905 "driver/layout.byn"
     bynh_rel_list_parser__UnionVariant(&l0_none);
 }
-#line 405091 "main.c"
+#line 405123 "main.c"
 
 void byn_main__LayoutEngine__memberBlanksOf(bynt_main__LayoutEngine* self, bynt_list_parser__Decl p_members, bynt_list_parser__UnionVariant p_states) {
     bynt_list_main__LayoutMember l0_found = {0};
@@ -405213,7 +405245,7 @@ break_7:;
 #line 1924 "driver/layout.byn"
     bynh_rel_list_main__LayoutMember(&l0_found);
 }
-#line 405217 "main.c"
+#line 405249 "main.c"
 
 int64_t byn_main__LayoutEngine__memberStart(bynt_main__LayoutEngine* self, byn_parser_Decl p_decl) {
     bynt_lexer__TextSpan l0_span = {0};
@@ -405242,7 +405274,7 @@ int64_t byn_main__LayoutEngine__memberStart(bynt_main__LayoutEngine* self, byn_p
 #line 1962 "driver/layout.byn"
     bynh_rel_list_main__LayoutAttribute(&l1_attributes);
 }
-#line 405246 "main.c"
+#line 405278 "main.c"
 
 int64_t byn_main__LayoutEngine__statesStart(bynt_main__LayoutEngine* self, int64_t p_first) {
     int64_t l0_o = {0};
@@ -405251,7 +405283,7 @@ int64_t byn_main__LayoutEngine__statesStart(bynt_main__LayoutEngine* self, int64
 #line 1970 "driver/layout.byn"
     return ((((byn_main__LayoutEngine__kind(&(*self), l0_o) == ((byn_lexer_TokenKind)19)) && (l0_o > INT64_C(0))) && byn_main__LayoutEngine__textIs(&(*self), byn_sub_i64(l0_o, INT64_C(1), byn_file_130, 1970), BYN_STR("states", 6))) ? byn_sub_i64(l0_o, INT64_C(1), byn_file_130, 1970) : INT64_C(-1));
 }
-#line 405255 "main.c"
+#line 405287 "main.c"
 
 void byn_main__LayoutEngine__align(bynt_main__LayoutEngine* self, bynt_list_parser__Decl p_members) {
     bynt_map_i64_main__LayoutShape l0_shapeMap = {0};
@@ -405444,7 +405476,7 @@ break_7:;
 #line 1980 "driver/layout.byn"
     bynh_rel_map_i64_main__LayoutShape(&l0_shapeMap);
 }
-#line 405448 "main.c"
+#line 405480 "main.c"
 
 void byn_main__LayoutEngine__shapes(bynt_main__LayoutEngine* self, bynt_list_parser__Decl p_decls, bool p_topLevel, bynt_map_i64_main__LayoutShape* p_shapeMap) {
     byn_parser_Decl l0_decl = {0};
@@ -405676,7 +405708,7 @@ void byn_main__LayoutEngine__shapes(bynt_main__LayoutEngine* self, bynt_list_par
     }
 break_1:;
 }
-#line 405680 "main.c"
+#line 405712 "main.c"
 
 void byn_main__LayoutEngine__arms(bynt_main__LayoutEngine* self, bynt_map_i64_main__LayoutShape* p_shapeMap) {
     int64_t l0_o = {0};
@@ -405807,7 +405839,7 @@ void byn_main__LayoutEngine__arms(bynt_main__LayoutEngine* self, bynt_map_i64_ma
     }
 break_1:;
 }
-#line 405811 "main.c"
+#line 405843 "main.c"
 
 int64_t byn_main__LayoutEngine__firstAt(bynt_main__LayoutEngine* self, byn_lexer_TokenKind p_wanted, int64_t p_start, int64_t p_e) {
     int64_t l0_k = {0};
@@ -405841,7 +405873,7 @@ break_1:;
 #line 2119 "driver/layout.byn"
     return INT64_C(-1);
 }
-#line 405845 "main.c"
+#line 405877 "main.c"
 
 bool byn_main__LayoutEngine__plain(bynt_main__LayoutEngine* self, int64_t p_s) {
     int64_t l0_e = {0};
@@ -405881,13 +405913,13 @@ break_1:;
 #line 2129 "driver/layout.byn"
     return true;
 }
-#line 405885 "main.c"
+#line 405917 "main.c"
 
 bool byn_main__LayoutEngine__padded(bynt_main__LayoutEngine* self, int64_t p_s, int64_t p_k) {
 #line 2134 "driver/layout.byn"
     return ((((p_k > p_s) && (p_k < byn_main__LayoutEngine__lineEnd(&(*self), p_s))) && byn_main__LayoutEngine__space(&(*self), p_k, byn_lexer__Token__get_end(&(*bynh_at_list_lexer__Token((*self).tokens, (int64_t)byn_sub_i64(p_k, INT64_C(1), byn_file_130, 2136), false, byn_file_130, 2136))))) && (!byn_main__layoutTriviaMatters((*self).source, (*self).tokens, p_k)));
 }
-#line 405891 "main.c"
+#line 405923 "main.c"
 
 bool byn_main__LayoutEngine__separated(bynt_main__LayoutEngine* self, int64_t p_s) {
     int64_t l0_k = {0};
@@ -405924,7 +405956,7 @@ break_1:;
 #line 2145 "driver/layout.byn"
     return false;
 }
-#line 405928 "main.c"
+#line 405960 "main.c"
 
 bool byn_main__LayoutEngine__doc(bynt_main__LayoutEngine* self, bynt_main__LayoutGapItem p_item) {
     int64_t l0_n = {0};
@@ -405938,7 +405970,7 @@ bool byn_main__LayoutEngine__doc(bynt_main__LayoutEngine* self, bynt_main__Layou
 #line 2155 "driver/layout.byn"
     return ((l0_n == INT64_C(3)) || (!((*bynh_at_list_u8((*self).source, (int64_t)byn_add_i64(p_item.start, INT64_C(3), byn_file_130, 2155), false, byn_file_130, 2155)) == ((uint8_t)47))));
 }
-#line 405942 "main.c"
+#line 405974 "main.c"
 
 int64_t byn_main__LayoutEngine__pads(bynt_main__LayoutEngine* self, int64_t p_s, int64_t p_e) {
     int64_t l0_n = {0};
@@ -405976,7 +406008,7 @@ break_1:;
 #line 2164 "driver/layout.byn"
     return l0_n;
 }
-#line 405980 "main.c"
+#line 406012 "main.c"
 
 int64_t byn_main__LayoutEngine__lineWidth(bynt_main__LayoutEngine* self, int64_t p_s) {
     int64_t t0 = {0};
@@ -405985,7 +406017,7 @@ int64_t byn_main__LayoutEngine__lineWidth(bynt_main__LayoutEngine* self, int64_t
 #line 2168 "driver/layout.byn"
     return byn_add_i64(t0, byn_main__LayoutEngine__pads(&(*self), p_s, byn_main__LayoutEngine__lineEnd(&(*self), p_s)), byn_file_130, 2168);
 }
-#line 405989 "main.c"
+#line 406021 "main.c"
 
 void byn_main__LayoutEngine__alignRun(bynt_main__LayoutEngine* self, bynt_list_i64 p_lines, bynt_map_i64_main__LayoutShape p_shapeMap) {
     bynt_list_i64 l0_run = {0};
@@ -406342,7 +406374,7 @@ break_1:;
 #line 2173 "driver/layout.byn"
     bynh_rel_list_i64(&l0_run);
 }
-#line 406346 "main.c"
+#line 406378 "main.c"
 
 void byn_main__LayoutEngine__alignComments(bynt_main__LayoutEngine* self, bynt_list_i64 p_run) {
     bynt_list_i64 l0_at = {0};
@@ -406501,7 +406533,7 @@ break_9:;
 #line 2245 "driver/layout.byn"
     bynh_rel_list_i64(&l0_at);
 }
-#line 406505 "main.c"
+#line 406537 "main.c"
 
 void byn_main__LayoutEngine__emitGap(bynt_main__LayoutEngine* self, int64_t p_i) {
     int64_t l0_start = {0};
@@ -406771,7 +406803,7 @@ break_13:;
 #line 2311 "driver/layout.byn"
     bynh_rel_list_i64(&l8_lines);
 }
-#line 406775 "main.c"
+#line 406807 "main.c"
 
 void byn_main__LayoutEngine__add(bynt_main__LayoutEngine* self, bynt_main__LayoutGapItem p_item) {
     uint8_t l0_b = {0};
@@ -406803,13 +406835,13 @@ break_1:;
 #line 2368 "driver/layout.byn"
     bynh_rel_list_u8(&t1);
 }
-#line 406807 "main.c"
+#line 406839 "main.c"
 
 void byn_main__LayoutEngine__indent(bynt_main__LayoutEngine* self, int64_t p_level) {
 #line 2374 "driver/layout.byn"
     (void)byn_main__LayoutEngine__spaces(&(*self), byn_mul_i64(p_level, (*self).options.indent, byn_file_130, 2374));
 }
-#line 406813 "main.c"
+#line 406845 "main.c"
 
 void byn_main__LayoutEngine__spaces(bynt_main__LayoutEngine* self, int64_t p_n) {
     int64_t l0_k = {0};
@@ -406836,7 +406868,7 @@ void byn_main__LayoutEngine__spaces(bynt_main__LayoutEngine* self, int64_t p_n) 
     }
 break_1:;
 }
-#line 406840 "main.c"
+#line 406872 "main.c"
 
 void byn_main__LayoutEngine__hygiene(bynt_main__LayoutEngine* self, int64_t p_start, int64_t p_end) {
     int64_t l0_blanks = {0};
@@ -406928,7 +406960,7 @@ break_1:;
     }
 break_5:;
 }
-#line 406932 "main.c"
+#line 406964 "main.c"
 
 bool byn_main__LayoutEngine__space(bynt_main__LayoutEngine* self, int64_t p_i, int64_t p_start) {
     bool l0_written = {0};
@@ -406981,7 +407013,7 @@ bool byn_main__LayoutEngine__space(bynt_main__LayoutEngine* self, int64_t p_i, i
 #line 2425 "driver/layout.byn"
     return (l3_spaced || (l0_written && byn_main__LayoutEngine__merges(&(*self), p_i)));
 }
-#line 406985 "main.c"
+#line 407017 "main.c"
 
 bool byn_main__LayoutEngine__merges(bynt_main__LayoutEngine* self, int64_t p_i) {
     bynt_list_u8 l0_joined = {0};
@@ -407060,7 +407092,7 @@ break_3:;
 #line 2432 "driver/layout.byn"
     bynh_rel_list_u8(&l0_joined);
 }
-#line 407064 "main.c"
+#line 407096 "main.c"
 
 bool byn_main__LayoutEngine__tightProduct(bynt_main__LayoutEngine* self, int64_t p_i) {
     byn_lexer_TokenKind l0_next = {0};
@@ -407074,13 +407106,13 @@ bool byn_main__LayoutEngine__tightProduct(bynt_main__LayoutEngine* self, int64_t
 #line 2454 "driver/layout.byn"
     return (((((((((l0_next == ((byn_lexer_TokenKind)1)) || (l0_next == ((byn_lexer_TokenKind)2))) || (l0_next == ((byn_lexer_TokenKind)3))) || (l0_next == ((byn_lexer_TokenKind)5))) || (l0_next == ((byn_lexer_TokenKind)15))) || (l0_next == ((byn_lexer_TokenKind)137))) || (l0_next == ((byn_lexer_TokenKind)10))) || byn_lexer__isStringLiteral(l0_next)) || byn_parser__isContextualKeyword(l0_next));
 }
-#line 407078 "main.c"
+#line 407110 "main.c"
 
 bool byn_main__LayoutEngine__isUnary(bynt_main__LayoutEngine* self, int64_t p_i) {
 #line 2466 "driver/layout.byn"
     return ((*bynh_at_list_bool((*self).lineStart, (int64_t)p_i, false, byn_file_130, 2466)) || (!byn_main__layoutOperandEnd(byn_main__LayoutEngine__kind(&(*self), byn_sub_i64(p_i, INT64_C(1), byn_file_130, 2466)))));
 }
-#line 407084 "main.c"
+#line 407116 "main.c"
 
 byn_main_LayoutSide byn_main__LayoutEngine__star(bynt_main__LayoutEngine* self, int64_t p_i, byn_main_LayoutSide p_prefix) {
 #line 2470 "driver/layout.byn"
@@ -407101,7 +407133,7 @@ byn_main_LayoutSide byn_main__LayoutEngine__star(bynt_main__LayoutEngine* self, 
 #line 2473 "driver/layout.byn"
     return (byn_main__LayoutEngine__trivia(&(*self), p_i) ? ((byn_main_LayoutSide)1) : ((byn_main_LayoutSide)3));
 }
-#line 407105 "main.c"
+#line 407137 "main.c"
 
 byn_main_LayoutSide byn_main__LayoutEngine__after(bynt_main__LayoutEngine* self, int64_t p_i) {
     byn_lexer_TokenKind l0_k = {0};
@@ -407165,7 +407197,7 @@ byn_main_LayoutSide byn_main__LayoutEngine__after(bynt_main__LayoutEngine* self,
 #line 2500 "driver/layout.byn"
     return ((byn_main_LayoutSide)0);
 }
-#line 407169 "main.c"
+#line 407201 "main.c"
 
 byn_main_LayoutSide byn_main__LayoutEngine__before(bynt_main__LayoutEngine* self, int64_t p_i) {
     byn_lexer_TokenKind l0_k = {0};
@@ -407257,7 +407289,7 @@ byn_main_LayoutSide byn_main__LayoutEngine__before(bynt_main__LayoutEngine* self
 #line 2533 "driver/layout.byn"
     return ((byn_main_LayoutSide)0);
 }
-#line 407261 "main.c"
+#line 407293 "main.c"
 
 bool byn_main__LayoutEngine__particleTuple(bynt_main__LayoutEngine* self, int64_t p_i) {
     byn_lexer_TokenKind t0 = {0};
@@ -407284,7 +407316,7 @@ bool byn_main__LayoutEngine__particleTuple(bynt_main__LayoutEngine* self, int64_
 #line 2548 "driver/layout.byn"
     return (((l1_close > p_i) && (byn_add_i64(l1_close, INT64_C(1), byn_file_130, 2548) < (*self).matchOf.len)) && (byn_main__LayoutEngine__kind(&(*self), byn_add_i64(l1_close, INT64_C(1), byn_file_130, 2548)) == ((byn_lexer_TokenKind)1)));
 }
-#line 407288 "main.c"
+#line 407320 "main.c"
 
 bool byn_main__LayoutEngine__callLike(bynt_main__LayoutEngine* self, int64_t p_i) {
     byn_lexer_TokenKind l0_k = {0};
@@ -407298,7 +407330,7 @@ bool byn_main__LayoutEngine__callLike(bynt_main__LayoutEngine* self, int64_t p_i
 #line 2555 "driver/layout.byn"
     return ((l0_k == ((byn_lexer_TokenKind)1)) && (!((byn_main__LayoutEngine__textIs(&(*self), p_i, BYN_STR("where", 5)) || byn_main__LayoutEngine__textIs(&(*self), p_i, BYN_STR("expects", 7))) || byn_main__LayoutEngine__textIs(&(*self), p_i, BYN_STR("becomes", 7)))));
 }
-#line 407302 "main.c"
+#line 407334 "main.c"
 
 bool byn_main__LayoutEngine__spacedColon(bynt_main__LayoutEngine* self, int64_t p_i) {
     int64_t l0_depth = {0};
@@ -407360,7 +407392,7 @@ break_1:;
 #line 2583 "driver/layout.byn"
     return false;
 }
-#line 407364 "main.c"
+#line 407396 "main.c"
 
 bynt_main__MmModel byn_main__MmModel__create(int64_t p_keys) {
     bynt_list_bool l0_live = {0};
@@ -407421,13 +407453,13 @@ break_1:;
 #line 13 "driver/mapmodel.byn"
     bynh_rel_list_bool(&l0_live);
 }
-#line 407425 "main.c"
+#line 407457 "main.c"
 
 int64_t byn_main__MmModel__get(bynt_main__MmModel* self, int64_t p_k, int64_t p_fallback) {
 #line 23 "driver/mapmodel.byn"
     return ((*bynh_at_list_bool((*self).live, (int64_t)p_k, false, byn_file_133, 23)) ? (*bynh_at_list_i64((*self).values, (int64_t)p_k, false, byn_file_133, 23)) : p_fallback);
 }
-#line 407431 "main.c"
+#line 407463 "main.c"
 
 void byn_main__MmModel__set(bynt_main__MmModel* self, int64_t p_k, int64_t p_v) {
 #line 26 "driver/mapmodel.byn"
@@ -407440,7 +407472,7 @@ void byn_main__MmModel__set(bynt_main__MmModel* self, int64_t p_k, int64_t p_v) 
 #line 30 "driver/mapmodel.byn"
     (*bynh_at_list_i64((*self).values, (int64_t)p_k, false, byn_file_133, 30)) = p_v;
 }
-#line 407444 "main.c"
+#line 407476 "main.c"
 
 void byn_main__MmModel__remove(bynt_main__MmModel* self, int64_t p_k) {
     bynt_list_i64 l0_kept = {0};
@@ -407491,7 +407523,7 @@ break_1:;
 #line 36 "driver/mapmodel.byn"
     bynh_rel_list_i64(&l0_kept);
 }
-#line 407495 "main.c"
+#line 407527 "main.c"
 
 void byn_main__MmModel__clear(bynt_main__MmModel* self) {
     int64_t l0_k = {0};
@@ -407520,7 +407552,7 @@ break_1:;
 #line 47 "driver/mapmodel.byn"
     (void)((*self).order.len = 0);
 }
-#line 407524 "main.c"
+#line 407556 "main.c"
 
 uint64_t byn_main__MmRng__step(bynt_main__MmRng* self) {
     uint64_t t0 = {0};
@@ -407550,13 +407582,13 @@ uint64_t byn_main__MmRng__step(bynt_main__MmRng* self) {
 #line 59 "driver/mapmodel.byn"
     return (*self).state;
 }
-#line 407554 "main.c"
+#line 407586 "main.c"
 
 int64_t byn_main__MmRng__next(bynt_main__MmRng* self, int64_t p_bound) {
 #line 64 "driver/mapmodel.byn"
     return byn_cast_i64_u((uint64_t)byn_rem_u64(byn_shr_u64(byn_main__MmRng__step(&(*self)), (int64_t)(((int32_t)11))), byn_cast_u64_i((int64_t)p_bound, byn_file_133, 64), byn_file_133, 64), byn_file_133, 64);
 }
-#line 407560 "main.c"
+#line 407592 "main.c"
 
 static int bynh_main_argc;
 static byn_str* bynh_main_argv;
