@@ -24,12 +24,11 @@ public type LoweredProgram     = ltree.LoweredProgram
 
 // ── Cleanups (Lowerer.cs:61-76) ──────────────────────────────────────────────
 
-/// `Cleanup`: `DeferCleanup`, `ErrdeferCleanup`, `RestoreContext`, `FreeArena`, `PopPanicHandler`.
+/// `Cleanup`: `DeferCleanup`, `ErrdeferCleanup`, `RestoreContext`, `PopPanicHandler`.
 public union LCleanup {
     deferCleanup(BStmt body)
     errdeferCleanup(LocalId error, BStmt body)
     restoreContext(TextSpan span, i64 slot)
-    freeArena(TextSpan span, LocalId arena)
     popPanicHandler(TextSpan span, i64 slot)
     /// Spec 027 T61: leaving `scope` `slot` early (`return`, `break`, `continue`, a failure) cancels its children and
     /// waits for them.

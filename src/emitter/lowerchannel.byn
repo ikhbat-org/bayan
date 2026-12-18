@@ -17,10 +17,12 @@ type T81BDefault = semantics.BDefault
 /// (T112, T116) a `Child`, `ChildReader` or `ChildStdin`. A `Child`'s drop is a suspend point (plan Decision 4): it
 /// kills the child and parks for at most 1 s inside the runtime's own shield (`byn_child_drop`), so a cancel pending
 /// meanwhile waits for the next cancel point; the function that drops one infers `suspend` (semantics/effects.byn).
+/// Spec 036 R2: an `Arena` (unique, Q1317) frees its slabs, whether it was declared `using` or not.
 public bool t81Droppable(Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
-        case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin or .file
+        case .builtin:
+            return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin or .file or .arena
         // Spec 027 T246, T291: a lock frees its block, a guard unlocks, an `Arc` handle counts one fewer.
         case .handle:
             return c.handleTypes[i].kind is .sender

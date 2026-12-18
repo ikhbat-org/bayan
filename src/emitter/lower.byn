@@ -8,7 +8,6 @@ import semantics
 import emitter.ltree
 
 type LFiber           = ltree.LFiber
-type LFreeArena       = ltree.LFreeArena
 type LPopPanicHandler = ltree.LPopPanicHandler
 type LReturn          = ltree.LReturn
 type LSetContext      = ltree.LSetContext
@@ -1084,9 +1083,6 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             t65LowerCleanupBody(ref c, through: ref l, at: scopeIndex, for: body)
         case .restoreContext(let span, let slot):
             emit(ref l, for: ltree.addLSetContext(ref l.tree, from: LSetContext { span: span, arena: -1, slot: slot }))
-        case .freeArena(let span, let arena):
-            let value = localExpr(ref c, at: span, for: arena)
-            emit(ref l, for: ltree.addLFreeArena(ref l.tree, from: LFreeArena { span: span, arena: value }))
         case .popPanicHandler(let span, let slot):
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
         case .dropHandle(let span, let local):
