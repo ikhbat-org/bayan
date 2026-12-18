@@ -141,7 +141,7 @@ void t7Define(ref CCtx cc, from ref Ctx c, through ref StrBuf defs, to ref Map<s
                 t7Define(ref cc, from: ref c, through: ref defs, to: ref done, for: plain)
                 // Closures task 8: a closure's table also names the lambda's place, for its debug view (NULL for a
                 // named function); `Owned<dyn I>`'s table is unchanged.
-                let site = c.interfaces[iface].closureFunction >= 0 ? "    const char* site;\n" : ""
+                let site = c.interfaces[iface].closureFunction >= 0 ? "    byn_str site;\n" : ""
                 defs.append(
                     $"struct byn_ovt_{k} {{\n    struct byn_vt_{k} m;\n    void (*drop)(void* self);\n    int64_t size;\n{site}}};\n\n",
                 )
@@ -638,7 +638,7 @@ public string closureValue(ref CCtx cc, for ref CFunc f, from ref Ctx c, through
         }
         let drop = helper(ref cc, for: $"bynh_cdrop_{lambda}", from: $"static void bynh_cdrop_{lambda}(void* self)", as: body)
         let size = env != -1 ? $"(int64_t)sizeof({envType})" : "(int64_t)1"
-        let site = cString(closureSite(ref cc, from: ref c, for: fn))
+        let site = stringLiteral(closureSite(ref cc, from: ref c, for: fn))
         cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {slot} }}, {drop}, {size}, {site} }};\n"
         cc.vtableOrder.append(name)
     }
