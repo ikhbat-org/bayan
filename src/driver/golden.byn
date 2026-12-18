@@ -1692,6 +1692,9 @@ void goldenJobs(
         goldenWorkerOne(exe, at: dir, for: $"{limitMs}", by: $"{buildMs}")
     } else if wrote {
         var args = List<string>()
+        if goldenProgress() && Target.os is not .linux {
+            Io.stderr.write("golden: live progress is unavailable on this OS (it needs /proc, Linux only)\n")
+        }
         let script = goldenProgress() ? $"{goldenMonitorScript}{goldenWorkersScript}; : > \"$3/mon-stop\"" : goldenWorkersScript
         for a in ["-c", script, "sh", exe, $"{n}", dir, $"{limitMs}", $"{buildMs}"] {
             args.append(a)
@@ -1737,6 +1740,9 @@ bool goldenWrote(string path, as string text) uses alloc, fs {
     Io.writeFile(path, text.bytes) catch return false
     return true
 }
+
+// Live progress (`BAYAN_TEST_PROGRESS=1`, `goldenMonitorScript`) works on Linux only: it writes to the runner's stderr through /proc/<pid>/fd/2,
+// since `Rt.Internal.runGroup` drops the shell's own streams. On macOS and Windows a `--jobs N` run says so in one line and runs as before.
 
 /// Whether `$BAYAN_TEST_PROGRESS` is `1`: a `--jobs N` run then reports on stderr while it runs (`goldenMonitorScript`). Off by default, so the
 /// stderr of `bayan test` in cli/ cases stays as their expected files have it; scripts/test.sh and scripts/hosts/in-clone.sh set it.
