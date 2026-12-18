@@ -9,7 +9,7 @@ Build from the repository root with a C11 compiler, no .NET or Zig (flags: the `
 <!-- prose-check: on -->
 
 ```
-cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c -lm
+cc -std=c11 -O1 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c -lm
 ```
 
 On Windows use `-lshell32` instead of `-lm`.

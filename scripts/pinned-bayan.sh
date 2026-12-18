@@ -24,7 +24,7 @@ for f in bayan.c bayan-rt.c bayan-rt.h; do
   b="$(git rev-parse -q --verify "$sha:bootstrap/$f")" || { echo "pinned-bayan: $sha ($ref) has no bootstrap/$f" >&2; exit 1; }
   seed="$seed$b "
 done
-key="$(printf %s "$seed" | git hash-object --stdin)"
+key="$(printf %s "${seed}O1" | git hash-object --stdin)"  # the stage-0 -O1 is in the key: an older -O2 build misses
 cache="$main/.cache/bayan/$key"
 exe=bayan; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=bayan.exe ;; esac
 # CACHEDIR.TAG marks .cache/bayan as a disposable cache (worktree removal, backups skip it): written under a temporary
@@ -43,7 +43,7 @@ if [ ! -x "$cache/bin/$exe" ]; then
   mkdir -p "$build/src" "$build/bin"
   trap 'rm -rf "$build"; exit 1' INT TERM
   log="$build/build.log"
-  if ! { git archive "$sha" bootstrap | tar -x -C "$build/src" && "${CC:-cc}" -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off "$build/src/bootstrap/bayan.c" "$build/src/bootstrap/bayan-rt.c" -lm -o "$build/bin/$exe"; } > "$log" 2>&1; then
+  if ! { git archive "$sha" bootstrap | tar -x -C "$build/src" && "${CC:-cc}" -std=c11 -O1 -DBYN_NDEBUG -fwrapv -ffp-contract=off "$build/src/bootstrap/bayan.c" "$build/src/bootstrap/bayan-rt.c" -lm -o "$build/bin/$exe"; } > "$log" 2>&1; then
     echo "pinned-bayan: building bayan at $sha ($ref) failed; log: $log" >&2; exit 1
   fi
   rm -rf "$build/src"  # only bin/ is used (the version is stamped at build time); nothing reads the seed copy afterwards
