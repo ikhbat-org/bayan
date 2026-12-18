@@ -11,7 +11,7 @@ public string emit(
     from in ltree.LTree t,
     through in ltree.LoweredProgram program,
     by bool ownershipChecks,
-    bool split = false,
+    bool split = false
 ) uses alloc {
     var cc = CCtx {
         ownershipChecks: ownershipChecks,
@@ -1048,7 +1048,7 @@ string t6UnitOf(in Ctx c, for semantics.FuncId fn) uses alloc {
 }
 
 /// The first line of each unit in the text `emit` returns under `--split-c`; the driver splits on it.
-public const string splitUnitMark = "/*@bayan-unit:"
+const string splitUnitMark = "/*@bayan-unit:"
 
 /// `text` without a leading `static ` (not `static inline`, which stays in the header: Neon's finding 5).
 string t6External(string text) uses alloc {
@@ -1177,10 +1177,10 @@ string t6SplitUnits(ref CCtx cc, from ref Ctx c, by in List<i64> symbolIndex, as
         }
     }
     let include = "#include \"bayan-prog.h\"\n\n"
-    var out = StrBuf()
-    out.append(t6Unit("bayan-prog.h", from: $"{h.finish()}", by: in symbolIndex, as: cc.symbols))
-    out.append(t6Unit("prog-data.c", from: $"{include}{data.finish()}", by: in symbolIndex, as: cc.symbols))
-    out.append(t6Unit("prog-helpers.c", from: $"{include}{helpers.finish()}", by: in symbolIndex, as: cc.symbols))
+    var joined = StrBuf()
+    joined.append(t6Unit("bayan-prog.h", from: $"{h.finish()}", by: in symbolIndex, as: cc.symbols))
+    joined.append(t6Unit("prog-data.c", from: $"{include}{data.finish()}", by: in symbolIndex, as: cc.symbols))
+    joined.append(t6Unit("prog-helpers.c", from: $"{include}{helpers.finish()}", by: in symbolIndex, as: cc.symbols))
     // One unit per module with bodies, in the order of their first body.
     var seen = Map<string, bool>()
     var units = List<string>()
@@ -1200,7 +1200,7 @@ string t6SplitUnits(ref CCtx cc, from ref Ctx c, by in List<i64> symbolIndex, as
             }
         }
         if any {
-            out.append(t6Unit($"{unit}.c", from: $"{include}{body.finish()}", by: in symbolIndex, as: cc.symbols))
+            joined.append(t6Unit($"{unit}.c", from: $"{include}{body.finish()}", by: in symbolIndex, as: cc.symbols))
         }
     }
     var main = StrBuf()
@@ -1211,6 +1211,6 @@ string t6SplitUnits(ref CCtx cc, from ref Ctx c, by in List<i64> symbolIndex, as
     }
     main.append(parts.exports)
     main.append(parts.main)
-    out.append(t6Unit("prog-main.c", from: $"{include}{main.finish()}", by: in symbolIndex, as: cc.symbols))
-    return $"{out.finish()}"
+    joined.append(t6Unit("prog-main.c", from: $"{include}{main.finish()}", by: in symbolIndex, as: cc.symbols))
+    return $"{joined.finish()}"
 }

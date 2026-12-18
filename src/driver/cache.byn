@@ -2702,7 +2702,7 @@ T9SplitResult t9CompileSplit(
     let units = t9SplitUnits(cSource)
     let header = units.texts[0]
     let identity = t9CompilerIdentity(in compiler, through: ref d)
-    var out = T9SplitResult {}
+    var done = T9SplitResult {}
     var rt = runtime
     for attempt in 0..2 {
         var objects = List<string>()
@@ -2725,8 +2725,8 @@ T9SplitResult t9CompileSplit(
             return T9SplitResult { result: u.object.result, compiled: compiled } if !u.object.result.succeeded
             objects.append(u.object.path)
         }
-        out.compiled = compiled
-        out.reused = units.names.length - 1 - compiled
+        done.compiled = compiled
+        done.reused = units.names.length - 1 - compiled
         tagCacheDirectory(ref d)
         let work = Path.combine(t9Staging(), $"{key[0..16]}-{t9Unique(ref d)}")
         try Io.createDirectory(work)
@@ -2748,20 +2748,20 @@ T9SplitResult t9CompileSplit(
             }
         }
         try t9DiscardLeft(work, through: ref d)
-        out.result = result
-        return out if result.succeeded || attempt > 0
+        done.result = result
+        return done if result.succeeded || attempt > 0
         var gone = !Fs.fileExists(rt)
         for o in objects {
             gone = gone || !Fs.fileExists(o)
         }
-        return out if !gone
+        return done if !gone
         if !Fs.fileExists(rt) {
             let rebuilt = try t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d)
             return T9SplitResult { result: rebuilt.result } if !rebuilt.result.succeeded
             rt = rebuilt.path
         }
     }
-    return out
+    return done
 }
 
 /// The link of `t9CompileSplit` in `work`: the objects and `runtime` into `exeName`, then the entry renamed into `programs/<key>`
