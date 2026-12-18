@@ -2348,7 +2348,7 @@ struct Parser {
     /// `(?m)`: `^` and `$` also match after and before a `\n`.
     bool      multiline = false
     /// The end of the leading `(?im)` flag groups, where the next one may start.
-    i64       flagsEnd  = 0
+    bool      leading   = true
 
     /// `concat ('|' concat)*`.
     List<Inst> parseBranches(ref this) uses alloc fails RegexError {
@@ -2483,6 +2483,10 @@ struct Parser {
         let start = pos
         var frag = List<Inst>()
         let b = pattern.bytes[pos]
+        // `(?i)`/`(?m)` directives are allowed only before every other atom; any atom (a scoped `(?i:…)`, `(?:)`
+        // and an empty group included) ends that run.
+        let wasLeading = leading
+        leading = false
         if b == '(' {
             pos += 1
             var index = -1
@@ -2508,10 +2512,10 @@ struct Parser {
                     pos += 1
                     if end == ')' {
                         let message = "flags after the start of the pattern (use `(?i:…)`)"
-                        fail .unsupported(message: message, offset: start) if start != flagsEnd
+                        fail .unsupported(message: message, offset: start) if !wasLeading
                         fold = fold || setFold
                         multiline = multiline || setMultiline
-                        flagsEnd = pos
+                        leading = true
                         fail .syntax(message: "missing argument to repetition operator", offset: pos) if hasRepeatNext()
                         return frag
                     }
@@ -2833,17 +2837,38 @@ struct Vm {
 
 /// The blocks holding every cased letter of Unicode 16, as inclusive `lo, hi` pairs: `(?i)` walks a class range
 /// only inside them.
-const u32[42] casedBlocks = [
+const u32[46] casedBlocks = [
     0x0041, 0x024F, 0x0250, 0x02AF, 0x0345, 0x0345, 0x0370, 0x03FF, 0x0400, 0x052F, 0x0531, 0x0586,
     0x10A0, 0x10FF, 0x13A0, 0x13FD, 0x1C80, 0x1CBF, 0x1E00, 0x1FFF, 0x2126, 0x2184, 0x24B6, 0x24E9,
     0x2C00, 0x2D2D, 0xA640, 0xA7FF, 0xAB70, 0xABBF, 0xFF21, 0xFF5A, 0x10400, 0x104FF, 0x10570, 0x105BF,
-    0x10C80, 0x10CFF, 0x118A0, 0x118DF, 0x1E900, 0x1E943,
+    0x10C80, 0x10CFF, 0x118A0, 0x118DF, 0x10D50, 0x10D8F, 0x16E40, 0x16E7F, 0x1E900, 0x1E94B,
 ]
 
 /// Appends to `found` the simple case mappings of `r` not already there and other than `r` itself: its lowercase, its
 /// uppercase and their round trips (`ς` gives `Σ` and `σ`), from the runtime's Unicode tables behind
 /// `string.lowercased`/`uppercased`.
 void addCases(u32 r, to ref List<u32> found) uses alloc {
+    if r < 0x80 {
+        let flipped = r ^ 0x20
+        let isLetter = (r >= 0x61 && r <= 0x7A) || (r >= 0x41 && r <= 0x5A) // a-z, A-Z
+        if isLetter && flipped != r {
+            var seen = false
+            for f in found {
+                seen = seen || f == flipped
+            }
+            found.append(flipped) if !seen
+        }
+        // `k` and `s` also fold to the Kelvin sign and `ſ` in Unicode, which RE2 and this module leave out.
+        return
+    }
+    if r == 0xDF || r == 0x1E9E {
+        let other = r == 0xDF ? u32(0x1E9E) : u32(0xDF)
+        var seen = false
+        for f in found {
+            seen = seen || f == other
+        }
+        found.append(other) if !seen
+    }
     let lower = single(runeText(r).lowercased(), for: r)
     let upper = single(runeText(r).uppercased(), for: r)
     let lowerUpper = single(runeText(lower).uppercased(), for: lower)
@@ -3181,7 +3206,8 @@ test "Match.groupSpan gives the byte offsets of a group, or null" {
     assert one.start == 6 && one.end == 12
     let two = m.groupSpan(2) ?? panic("no group 2")
     assert two.start == 13 && two.end == 17
-    assert m.groupSpan(0) is not null
+    let whole = m.groupSpan(0) ?? panic("no group 0")
+    assert whole.start == 6 && whole.end == 17
     assert m.groupSpan(3) is null
     assert m.groupSpan(4) is null
     assert m.groupSpan(-1) is null
@@ -3221,6 +3247,39 @@ test "find from an offset keeps `^` at the start of the text and `\\b` on the ru
 )
 test "the flags (?i) and (?m), leading or scoped" (string pattern, string text, string expected) {
     assert allOf(pattern, for: text) == expected
+}
+
+test "(?i)/(?m) directives are allowed only before every other atom, a scoped group or `(?:)` included" {
+    let message = "unsupported flags after the start of the pattern (use `(?i:…)`)"
+    assert errorOf("(?i)(?m)a") == "ok"
+    assert errorOf("(?i:a)(?m)^b") == $"{message} @6"
+    assert errorOf("(?:)(?i)a") == $"{message} @4"
+    assert errorOf("(?i:)(?m)a") == $"{message} @5"
+    assert errorOf("()(?i)a") == $"{message} @2"
+}
+
+@cases(
+    ("(?i)[\u{16E40}-\u{16E5F}]", "\u{16E60}\u{16E7F}", "0:4|-|-|- 4:8|-|-|-"),
+    ("(?i)[\u{10D50}-\u{10D65}]", "\u{10D70}", "0:4|-|-|-"),
+    ("(?i)[\u{1E900}-\u{1E921}]", "\u{1E943}\u{1E922}", "0:4|-|-|- 4:8|-|-|-"),
+    ("(?i)ß", "ẞ ß", "0:3|-|-|- 4:6|-|-|-"),
+    ("(?i)ẞ", "ß", "0:2|-|-|-"),
+    ("(?i)q+", "qQ", "0:2|-|-|-"),
+    ("\\Bé", "aé é", "1:3|-|-|-"),
+    ("\\W+", "é1 ٤x", "3:4|-|-|-"),
+    ("[^\\w]+", "é1 ٤x", "3:4|-|-|-"),
+    ("[^\\d]+", "é1 ٤x", "0:2|-|-|- 3:4|-|-|- 6:7|-|-|-"),
+    ("(?i)[^é]", "ÉaÉ", "2:3|-|-|-"),
+    ("(?m)a$", "a\r\na", "3:4|-|-|-"),
+    ("(?m)^b", "a\r\nb", "3:4|-|-|-"),
+)
+test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (string pattern, string text, string expected) {
+    assert allOf(pattern, for: text) == expected
+}
+
+test "find from a byte inside a rune starts at the next rune" {
+    let m = compiled("\\w").find("éa", from: 1) ?? panic("no match")
+    assert m.span.start == 2 && m.span.end == 3
 }
 """
 
