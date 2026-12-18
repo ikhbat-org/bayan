@@ -160,6 +160,30 @@ static BOOL WINAPI byn_console_ctrl(DWORD type) {
 static void byn_forward_install(void);
 #endif
 
+#if defined(_WIN32)
+/* §13.11 on Windows: not built yet (Q1406); `stopNow` does nothing there by design. */
+uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line) {
+    (void)cases;
+    (void)capacity;
+    *out = NULL;
+    byn_panic("`Signals.open` is not built on Windows yet", file, line);
+    return 0;
+}
+int64_t byn_sigrecv_take(byn_sigrecv* r) {
+    (void)r;
+    return -1;
+}
+int64_t byn_sigrecv_receive(byn_sigrecv* r) {
+    (void)r;
+    return -1;
+}
+void byn_sigrecv_close(byn_sigrecv* r) {
+    (void)r;
+}
+void byn_signals_stop_now(void) {
+}
+#endif
+
 void byn_process_cleanup_set(void (*f)(void)) {
     byn_process_cleanup = f;
 #if defined(_WIN32)
@@ -7293,7 +7317,7 @@ static int byn_signal_case(int sig);
 
 static void byn_forward_handler(int sig) {
     int saved = errno;
-    /* §13.10 rule 7, Q1405: a signal an open `SignalReceiver` claims goes to its pipe only. */
+    /* §13.11 rule 7, Q1405: a signal an open `SignalReceiver` claims goes to its pipe only. */
     int sig_case = byn_signal_case(sig);
     if (byn_signal_claimed(sig) || (sig_case >= 0 && sig_case < 3)) { /* resize, stop, resume are never fatal */
         errno = saved;
@@ -7349,7 +7373,7 @@ static void byn_forward_install(void) {
     }
 }
 
-/* ── Signals (§13.10) ──────────────────────────────────────────────────────
+/* ── Signals (§13.11) ──────────────────────────────────────────────────────
  * A `SignalReceiver` claims some of the seven cases (`Signal` order: resize, stop, resume, interrupt, terminate, hangup,
  * quit). Each claimed signal's disposition is byn_forward_handler, the one dispatcher: it sets the case's bit in the
  * owner's pending mask and writes one byte to the owner's non-blocking O_CLOEXEC self-pipe (EAGAIN: a wake is already
@@ -7389,20 +7413,17 @@ static void byn_signal_set(sigset_t* set) {
     for (int k = 0; k < 7; k++) sigaddset(set, byn_signal_numbers[k]);
 }
 
-byn_sigrecv* byn_signals_open(const int64_t* cases, int64_t n, int64_t capacity, int32_t* already) {
-    if (capacity < 1) byn_panic("a signal receiver's capacity must be at least 1", NULL, 0);
-    *already = 0;
-    uint32_t want = 0;
-    for (int64_t i = 0; i < n; i++)
-        if (cases[i] >= 0 && cases[i] < 7) want |= 1u << cases[i];
+uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line) {
+    if (capacity < 1) byn_panic("a signal receiver's capacity must be at least 1", file, line);
+    *out = NULL;
+    uint32_t want = cases & 0x7Fu;
     sigset_t all, prev;
     byn_signal_set(&all);
     sigprocmask(SIG_BLOCK, &all, &prev);
     for (int k = 0; k < 7; k++)
         if ((want & (1u << k)) && byn_signal_owner[k]) {
             sigprocmask(SIG_SETMASK, &prev, NULL);
-            *already = 1;
-            return NULL;
+            return BYN_IO_ALREADY_EXISTS;
         }
     byn_sigrecv* r = (byn_sigrecv*)calloc(1, sizeof *r);
     if (!r) byn_panic("out of memory", NULL, 0);
@@ -7428,7 +7449,8 @@ byn_sigrecv* byn_signals_open(const int64_t* cases, int64_t n, int64_t capacity,
         sigaction(byn_signal_numbers[k], &sa, NULL);
     }
     sigprocmask(SIG_SETMASK, &prev, NULL);
-    return r;
+    *out = r;
+    return 0;
 }
 
 /* The lowest pending case, cleared, or -1 when none is pending. Drains the pipe first, so a wake after this read is
@@ -7446,14 +7468,8 @@ int64_t byn_sigrecv_take(byn_sigrecv* r) {
     return -1;
 }
 
-/* `receive()`: the next case, parking on the pipe while none is pending; -2 when the wait was canceled. */
-int64_t byn_sigrecv_receive(byn_sigrecv* r) {
-    for (;;) {
-        int64_t k = byn_sigrecv_take(r);
-        if (k >= 0) return k;
-        int ready = 0;
-        if (byn_sched_wait_fd(r->pipe[0], BYN_WAIT_READ, &ready) != 0) return -2;
-    }
+static int byn_sigrecv_fd(const byn_sigrecv* r) {
+    return r->pipe[0];
 }
 
 void byn_sigrecv_close(byn_sigrecv* r) {
@@ -9717,6 +9733,22 @@ static uint32_t byn_loop_wait_fds(const int* fds, int n, int events, int* ready)
 
 uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
     return byn_loop_wait_fds(&fd, 1, events, ready);
+}
+
+/* `SignalReceiver.receive()` (§13.11): the next case, parking on the receiver's pipe while none is pending; -2 when the
+ * wait was canceled. Under Io.Blocking nothing else can raise one, so a wait panics at once (§13.1). */
+int64_t byn_sigrecv_receive(byn_sigrecv* r) {
+    for (;;) {
+        int64_t k = byn_sigrecv_take(r);
+        if (k >= 0) return k;
+        if (byn_sched_state_now()->kind == BYN_IO_BLOCKING) {
+            byn_fiber* f = byn_fiber_self();
+            f->waits_on = "SignalReceiver.receive";
+            byn_sched_deadlock(f);
+        }
+        int ready = 0;
+        if (byn_sched_wait_fd(byn_sigrecv_fd(r), BYN_WAIT_READ, &ready) != 0) return -2;
+    }
 }
 
 /* The wake pipe and the SIGCHLD handler, before the first streamed child starts (so a child that exits at once is not

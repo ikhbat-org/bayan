@@ -79,6 +79,9 @@ const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,
 /// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): what a folder entry is, and the entry.
 const string entryKindSource = "public enum EntryKind {\n    file,\n    directory,\n    symlink,\n    other,\n}"
 
+/// §13.11: the signals a `SignalReceiver` can claim (POSIX: SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT).
+const string signalSource = "public enum Signal {\n    resize,\n    stop,\n    resume,\n    interrupt,\n    terminate,\n    hangup,\n    quit,\n}"
+
 const string dirEntrySource = "public struct DirEntry {\n    /// The entry's name, not its path.\n    string name\n    /// What the entry is; a link is `.symlink`, whatever it points to.\n    EntryKind kind\n    /// The byte count of a file; 0 for any other kind.\n    i64 size\n    /// The last write.\n    Time modified\n    /// A leading `.` on POSIX, the hidden attribute on Windows.\n    bool hidden\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
@@ -813,6 +816,27 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "Io.turn",
     )
+    // §13.11 `Signals`, after `Test.skip` for the same reason.
+    let signal = enumTypeOf(t9Enum(ref c, from: signalSource, by: m))
+    let signalsOpen = t9Make(
+        ref c,
+        by: m,
+        for: "open",
+        as: .signalsOpen,
+        to: builtinType(.signalReceiver),
+        from: t9Two("signals", as: internSpan(ref c, by: signal, readOnly: true), for: "capacity", to: prim(.i64)),
+        at: "Signals.open",
+    )
+    t9Fails(ref c, for: signalsOpen, by: ioError)
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "stopNow",
+        as: .signalsStopNow,
+        to: prim(.void),
+        from: List<BuiltinParameter>(),
+        at: "Signals.stopNow",
+    )
     return m
 }
 
@@ -1291,6 +1315,16 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                     }
                 // docs/design/2026-12-17-std-file-handle.md: reads name their offset, so only `write` changes the
                 // handle (the offset of the next write).
+                // §13.11: `receive()` parks until a signal is pending, null after `close`; `close(move this)` restores
+                // the dispositions.
+                case .signalReceiver:
+                    switch name {
+                        case "receive": return T9Member {
+                            kind: .signalReceiverReceive,
+                            returns: internOptional(ref c, by: t9Type(ref c, for: "Signal")),
+                        }
+                        case "close": return T9Member { kind: .signalReceiverClose, returns: prim(.void), moveThis: true }
+                    }
                 case .file:
                     switch name {
                         case "size": return T9Member { kind: .fileSize, returns: prim(.i64), failing: true }
@@ -1693,6 +1727,13 @@ FuncId findFs(ref Ctx c, for string name) {
             or "realPath"
             or "entries": return t9Function(ref c, for: $"Fs.{name}")
     }
+    return -1
+}
+
+/// A static member of `Signals` (§13.11), or -1.
+FuncId findSignals(ref Ctx c, for string name) {
+    return t9Function(ref c, for: "Signals.open") if name == "open"
+    return t9Function(ref c, for: "Signals.stopNow") if name == "stopNow"
     return -1
 }
 

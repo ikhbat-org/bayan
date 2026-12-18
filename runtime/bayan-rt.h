@@ -108,11 +108,13 @@ extern void (*byn_on_panic)(byn_panic_info);
 void byn_process_cleanup_set(void (*f)(void));
 /* Runs the cleanup hook if one is set and it has not run yet. */
 void byn_process_cleanup_run(void);
-/* `Signals` (§13.10), POSIX: cases in `Signal` order (resize, stop, resume, interrupt, terminate, hangup, quit).
- * byn_signals_open returns NULL with *already 1 when an open receiver claims one of the cases (IoError.alreadyExists);
- * byn_sigrecv_receive parks until a case is pending and returns it, or -2 when canceled. */
+/* `Signals` (§13.11), POSIX: `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
+ * bit mask of them. byn_signals_open traps a capacity below 1 and returns BYN_IO_ALREADY_EXISTS when an open receiver
+ * claims one of the cases; byn_sigrecv_receive parks until a case is pending and returns it, or -2 when canceled, and
+ * panics under Io.Blocking with none pending. Windows: open panics (not built yet). */
+typedef int32_t byn_builtin_Signal;
 typedef struct byn_sigrecv byn_sigrecv;
-byn_sigrecv* byn_signals_open(const int64_t* cases, int64_t n, int64_t capacity, int32_t* already);
+uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line);
 int64_t byn_sigrecv_take(byn_sigrecv* r);
 int64_t byn_sigrecv_receive(byn_sigrecv* r);
 void byn_sigrecv_close(byn_sigrecv* r);

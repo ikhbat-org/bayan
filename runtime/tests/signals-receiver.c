@@ -1,5 +1,8 @@
-/* §13.10 `Signals`, runtime half (runtime 34): a receiver's cases arrive as pending bits, repeats coalesce, a second
+/* §13.11 `Signals`, runtime half (runtime 34): a receiver's cases arrive as pending bits, repeats coalesce, a second
  * claim is refused, and closing restores the previous disposition. POSIX only. */
+#if !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L /* struct sigaction under -std=c11 */
+#endif
 #include "bayan-rt.h"
 #include <signal.h>
 #include <stdio.h>
@@ -10,10 +13,9 @@
 #endif
 
 int main(void) {
-    int32_t already = 0;
-    const int64_t cases[2] = {0, 4}; /* resize, terminate */
-    byn_sigrecv* r = byn_signals_open(cases, 2, 16, &already);
-    printf("open %d %d\n", r != NULL, already);
+    byn_sigrecv* r = NULL;
+    uint32_t st = byn_signals_open((1u << 0) | (1u << 4), 16, &r, NULL, 0); /* resize, terminate */
+    printf("open %d %d\n", r != NULL, st == BYN_IO_ALREADY_EXISTS);
     raise(SIGWINCH);
     raise(SIGWINCH);
     int64_t a = byn_sigrecv_take(r);
@@ -21,9 +23,9 @@ int main(void) {
     printf("resize %lld then %lld\n", (long long)a, (long long)b);
     raise(SIGTERM); /* claimed: no exit */
     printf("terminate %lld\n", (long long)byn_sigrecv_take(r));
-    const int64_t again[1] = {4};
-    byn_sigrecv* r2 = byn_signals_open(again, 1, 16, &already);
-    printf("second %d %d\n", r2 != NULL, already);
+    byn_sigrecv* r2 = NULL;
+    st = byn_signals_open(1u << 4, 16, &r2, NULL, 0);
+    printf("second %d %d\n", r2 != NULL, st == BYN_IO_ALREADY_EXISTS);
     byn_sigrecv_close(r);
     struct sigaction now;
     sigaction(SIGTERM, NULL, &now);
