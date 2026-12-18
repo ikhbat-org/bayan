@@ -143,7 +143,7 @@ case "$cmd" in
     step="bootstrap-check"
     bash scripts/ci/bootstrap-check.sh
     step="preflight"
-    bash scripts/release/preflight.sh --host wp1
+    bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01,wp1}"
     step="commit"
     git add -A
     git commit -m "chore(release): $v"
