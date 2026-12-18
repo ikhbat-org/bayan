@@ -37,6 +37,9 @@
 - `assert` with a call that leaves out a default argument no longer panics the compiler (`slice out of range` in `lowerassert`, reported by Midad): a left-out default is not shown in the assert's diagram. `Utf8.decode(b, invalid: .replace)` inside an `assert` no longer fails with BYN4001: the runtime header declares the builtin `Utf8Invalid` (`BYN_RUNTIME_VERSION` 18).
 - Callbacks with state (spec §18.1): the registry is thread-safe, so workers that reserve at once no longer share a slot and a call from a foreign thread panics `callback on a foreign thread` without racing the owner; a `Callbacks.call` body that aliases the handler or captures it in a lambda counts as `ref this` and panics `callback re-entered` on re-entry; when `main` returns the registry closes and a debug build reports each live registration that is not permanent as `callback leak: reserved at F:L` (rule 20), and a `test` block that leaves one fails; `bitcast` converts a key to and from a pointer-sized type; BYN2894 also covers union payloads and written type arguments, where a key type argument made the compiler panic.
 - A lambda that moved or read a captured unique value no longer emitted an undeclared `own_(…)` slot in debug and safe C, and a closure's debug view takes its place from a `byn_str` in the table instead of calling `strlen`; the libc inventory check passes on `closure-debug` and `closure-moves-unique` again.
+- The release Fil-C gate (`scripts/hardening/filc.sh`) no longer fails on output Fil-C changes without a memory-safety finding: its programs link a native `abort()` (`scripts/hardening/filc-abort.c`, exit 134 without Fil-C's "abort() called" trailer), it also runs `// mode: debug` cases and finds the fiber stub on a `.test.byn` case's stdout, and fiber-stub (unchecked) cases leave the golden counts; Fil-C safety errors are still findings.
+- `ship.sh cut` commits the release as three commits (release, expected output, bootstrap), like `next-dev`; the single commit was refused by the pre-commit hook (spec 019 R14) after a passing preflight.
+- The `std-010-regex-notice-boards` eval task refuses `(?s)` instead of `(?i)`, which `Regex.parse` accepts since the inline flags landed; the task keeps its `unsupported` case.
 
 ### Revisions
 - none
@@ -50,6 +53,24 @@
 - `dyn (A -> B)` closures (Other features): new, built
 - `std.regex` (Other features): new, built
 - `std.time` (Other features): new, partial
+
+### Known limits
+
+Memory that 0.5.7 does not free yet (measured with LeakSanitizer on Linux; 0.5.8 fixes the first two, the plan is
+`docs/plans/2026-12-18-058-leak-free-plan.md`):
+
+- **`let a = Arena()` is never freed** (Q1317). Write `using let a = Arena()`: it is freed at the end of the scope.
+  Lawh's probe, 2,000 arenas: 3.7 GB peak memory with `let`, about 5 MB with `using let`. In 0.5.8 an `Arena` is a unique handle,
+  freed at scope end and refused when copied.
+- **Some call results that are never bound are not freed** when they are a `List`, a `Map`, an `Owned<dyn I>` or an
+  interpolated `string`, in these places: a `while` condition, a `for` iterable, a `switch` subject, the call a `catch`
+  handles, an argument to a call that `fails` or to a closure or builtin member, a builtin member's receiver, a
+  comparison. Bind the result with `let` first (`let xs = make(n)`), and it is freed at the end of its scope. The
+  common shape is fixed: `twice(make(1000))`, an owned result passed straight into a call that returns an owned value,
+  is freed (Lawh's probe: 1.4 MB over 20,000 calls, 166 MB in 0.5.6).
+- **Still open after 0.5.8:** a bound result that borrows a temporary (`let s = bag(n).head()`, Q1399), a temporary
+  handed to a `move this` method or a `switch` that binds part of it (Q1401), and the text a call returns or a dropped
+  `List<string>` holds (Q1400, Q31; spec 033 `Text`, 0.6).
 
 ## [0.5.6] - 2026-12-16
 
