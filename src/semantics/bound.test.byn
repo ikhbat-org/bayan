@@ -100,7 +100,7 @@ test "bound t4: every record has a struct" {
     want.append("BErrorExpr: span\n")
     want.append("BTypeRef: span referenced\n")
     want.append("BModuleRef: span module\n")
-    want.append("BLambda: span lambda captures functionType\n")
+    want.append("BLambda: span lambda captures functionType closure moves\n")
     want.append("BFunctionRef: span function functionType\n")
     want.append("BBlock: span statements\n")
     want.append("BLocalDecl: span local initializer\n")

@@ -8,7 +8,7 @@
 # naming the case; an .exitcode of 0 passes; a CRLF expected file passes and a lone CR fails; a second run is refused while one
 # holds the lock; a hanging program and a hanging driver (its child too) are killed at their limits, failing the case as timed out; libc with no --limit runs the corpus check, which the three cases alone fail; bound runs the golden runner
 # bound block through a stand-in driver over the full tree with a 5 hour timeout and fails on a failed or pending block; an
-# unknown mode is a usage error; bound alone needs no tests/cases/run.
+# unknown mode is a usage error; start, finish and live failure lines are printed (progress lines every 25 cases or 60 s); bound alone needs no tests/cases/run.
 # BAYAN_EXE: the self-hosted driver; unset, bootstrap/bayan.c is built with cc into tmp/. bash 3.2, no dotnet.
 set -euo pipefail
 
@@ -40,6 +40,10 @@ echo changed >> "$tmp/cases/run/arithmetic.stdout"
 grep -qx 'nightly-modes: FAIL mutate run/arithmetic.byn: BAYAN_MUTANT=unset: stdout differs from run/arithmetic.stdout' "$tmp/out" \
   || fail "the altered case was not named" "$(cat "$tmp/out")"
 grep -q '^nightly-modes: mutate 2 ok, 1 failed' "$tmp/out" || fail "the counts did not show the failure" "$(cat "$tmp/out")"
+# live progress: a start line, the failure once (as it happens), a finish line with the time
+grep -qx 'nightly-modes: mutate start, 3 cases' "$tmp/out" || fail "no start line" "$(cat "$tmp/out")"
+[ "$(grep -c '^nightly-modes: FAIL mutate run/arithmetic.byn' "$tmp/out")" = 1 ] || fail "the failure was not printed exactly once" "$(cat "$tmp/out")"
+grep -qE '^nightly-modes: mutate finished, 3/3 done, 1 failed, in [0-9]+s$' "$tmp/out" || fail "no finish line" "$(cat "$tmp/out")"
 [ "$(run "$bayan" --mode coverage)" = fail ] || fail "an altered .stdout passed coverage" "$(cat "$tmp/out")"
 grep -qx 'nightly-modes: FAIL coverage run/arithmetic.byn: BAYAN_COVERAGE unset: stdout differs from run/arithmetic.stdout' "$tmp/out" \
   || fail "the altered case was not named under coverage" "$(cat "$tmp/out")"

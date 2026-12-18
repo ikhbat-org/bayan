@@ -36,8 +36,9 @@ enum Op {
 }
 
 /// One instruction. `rune`: `x` is the code point. `set`: the range pairs `ranges[x..y]` and `flags` (1 negated, 2 any
-/// non-digit, 4 any non-space, 8 any non-word). `split`: try `pc + x` first, then `pc + y`. `jump`: go to `pc + x`.
-/// `save`: slot `x` takes the position. Targets are relative, so a fragment can be copied anywhere.
+/// non-digit, 4 any non-space, 8 any non-word, 16 any digit, 32 any word). `split`: try `pc + x` first, then `pc + y`. `jump`: go to `pc + x`.
+/// `save`: slot `x` takes the position. `lineStart`, `lineEnd`: `x` is 1 under `(?m)`, where a `\n` also bounds a
+/// line. Targets are relative, so a fragment can be copied anywhere.
 struct Inst {
     Op  op
     i64 x     = 0
@@ -45,18 +46,27 @@ struct Inst {
     i64 flags = 0
 }
 
-/// A compiled RE2-style pattern: literals, `.`, classes `[...]` and `[^...]`, `\d \s \w` and `\D \S \W` (ASCII, as in
-/// RE2), anchors `^ $ \b \B`, groups `(...)` and `(?:...)`, `? * + {m} {m,} {m,n}` with lazy forms (`??`, `*?`, ...),
+/// A compiled RE2-style pattern: literals, `.`, classes `[...]` and `[^...]`, `\d \s \w` and `\D \S \W`, anchors `^ $ \b \B`, groups `(...)` and `(?:...)`, `? * + {m} {m,} {m,n}` with lazy forms (`??`, `*?`, ...),
 /// and alternation `|`. `^` and `$` match at the start and end of the whole text; `.` matches any rune but `\n`. A
-/// match is leftmost-first (Perl order); matching is linear in the length of the text.
+/// match is leftmost-first (Perl order); matching is linear in the length of the text. `\w` is Unicode (UTS #18
+/// simple word characters: letters, marks, decimal digits, connector punctuation, U+200C U+200D), `\d` any decimal
+/// digit (Nd), and `\b` a change between `\w` and not `\w` runes; `\s` is RE2's ASCII set. For ASCII only, write the
+/// class: `[0-9]`, `[A-Za-z0-9_]`.
+///
+/// Flags: a leading `(?i)`, `(?m)` or `(?im)` sets them for the whole pattern, and `(?i:…)`, `(?m:…)` for a group.
+/// `(?i)` matches literals and class ranges in either case by Unicode simple case mapping (the runtime's tables
+/// behind `string.lowercased`/`uppercased`: a rune matches its lowercase, its uppercase and their round trips), so
+/// `(?i)é` matches `É` and `(?i)[α-ω]` matches `Λ`; mappings that only an inverse lookup finds are left out (`(?i)σ`
+/// does not match `ς`, nor `(?i)k` the Kelvin sign), and `\w \d \s` are unchanged. `(?m)` lets `^` and `$` also
+/// match just after and just before each `\n`.
 public struct Regex {
     List<Inst> program
     List<u32>  ranges
     i64        groups
 
     /// The pattern compiled, failing `unsupported` for a backreference (`\1`, `\k<…>`), lookaround (`(?=`, `(?!`,
-    /// `(?<=`, `(?<!`), flags or named groups, `syntax` at the first byte that breaks the syntax, and `tooLarge` when
-    /// the program would exceed `maxProgram` instructions.
+    /// `(?<=`, `(?<!`), named groups, flags other than `i` and `m` or a flag group `(?i)` after the start, `syntax` at
+    /// the first byte that breaks the syntax, and `tooLarge` when the program would exceed `maxProgram` instructions.
     public static Regex parse(string pattern) uses alloc fails RegexError {
         var p = Parser { pattern: pattern, ranges: List<u32>() }
         let body = try p.parseBranches()
@@ -79,10 +89,17 @@ public struct Regex {
         return found is not null
     }
 
-    /// The leftmost-first match in `text`, or `null` when there is none.
-    public Match? find(string text) uses alloc {
+    /// The leftmost-first match in `text` starting at or after byte `from`, or `null` when there is none. The text is
+    /// not sliced, so `^` still means the start of `text` and `\b` sees the rune before `from`. A `from` below 0 counts
+    /// as 0, one past the end finds nothing, and one inside a rune moves on to the next rune.
+    public Match? find(string text, from i64 from = 0) uses alloc {
+        return null if from > text.length
+        var start = from < 0 ? 0 : from
+        while start < text.length && (text.bytes[start] & 0xC0) == 0x80 {
+            start += 1
+        }
         var vm = makeScratch()
-        let slots = search(text, from: 0, whole: false, through: ref vm) ?? return null
+        let slots = search(text, from: start, whole: false, through: ref vm) ?? return null
         return Match { text: text, slots: move slots }
     }
 
@@ -243,6 +260,8 @@ public struct Regex {
         hit = hit || ((inst.flags & 2) != 0 && !isDigit(value))
         hit = hit || ((inst.flags & 4) != 0 && !isSpace(value))
         hit = hit || ((inst.flags & 8) != 0 && !isWord(value))
+        hit = hit || ((inst.flags & 16) != 0 && isDigit(value))
+        hit = hit || ((inst.flags & 32) != 0 && isWord(value))
         return hit != ((inst.flags & 1) != 0)
     }
 }
@@ -263,6 +282,15 @@ public struct Match {
         return null if start < 0
         return text[start..slots[2 * index + 1]]
     }
+
+    /// The byte offsets of the text group `index` matched in the text searched (0 is the whole match), or `null` when
+    /// the group took no part in the match or there is no group `index`.
+    public (i64 start, i64 end)? groupSpan(i64 index) {
+        return null if index < 0 || 2 * index + 1 >= slots.length
+        let start = slots[2 * index]
+        return null if start < 0
+        return (start: start, end: slots[2 * index + 1])
+    }
 }
 
 /// A recursive-descent parser that emits program fragments.
@@ -272,6 +300,12 @@ struct Parser {
     i64       groups = 0
     i64       depth  = 0
     List<u32> ranges
+    /// `(?i)`: literals and classes match either case.
+    bool      fold      = false
+    /// `(?m)`: `^` and `$` also match after and before a `\n`.
+    bool      multiline = false
+    /// The end of the leading `(?im)` flag groups, where the next one may start.
+    bool      leading   = true
 
     /// `concat ('|' concat)*`.
     List<Inst> parseBranches(ref this) uses alloc fails RegexError {
@@ -406,6 +440,10 @@ struct Parser {
         let start = pos
         var frag = List<Inst>()
         let b = pattern.bytes[pos]
+        // `(?i)`/`(?m)` directives are allowed only before every other atom; any atom (a scoped `(?i:…)`, `(?:)`
+        // and an empty group included) ends that run.
+        let wasLeading = leading
+        leading = false
         if b == '(' {
             pos += 1
             var index = -1
@@ -414,8 +452,41 @@ struct Parser {
                 let lookaround = rest.startsWith("?=") || rest.startsWith("?!") || rest.startsWith("?<=")
                     || rest.startsWith("?<!")
                 fail .unsupported(message: "lookaround", offset: start) if lookaround
-                fail .unsupported(message: "group flags and named groups", offset: start) if !rest.startsWith("?:")
-                pos += 2
+                if rest.startsWith("?:") {
+                    pos += 2
+                } else {
+                    pos += 1
+                    var setFold = false
+                    var setMultiline = false
+                    while peek() == 'i' || peek() == 'm' {
+                        setFold = setFold || peek() == 'i'
+                        setMultiline = setMultiline || peek() == 'm'
+                        pos += 1
+                    }
+                    let end = peek()
+                    let known = pos > start + 2 && (end == ')' || end == ':')
+                    fail .unsupported(message: "named groups and flags other than `i` and `m`", offset: start) if !known
+                    pos += 1
+                    if end == ')' {
+                        let message = "flags after the start of the pattern (use `(?i:…)`)"
+                        fail .unsupported(message: message, offset: start) if !wasLeading
+                        fold = fold || setFold
+                        multiline = multiline || setMultiline
+                        leading = true
+                        fail .syntax(message: "missing argument to repetition operator", offset: pos) if hasRepeatNext()
+                        return frag
+                    }
+                    let outerFold = fold
+                    let outerMultiline = multiline
+                    fold = fold || setFold
+                    multiline = multiline || setMultiline
+                    let body = try parseBranches()
+                    fold = outerFold
+                    multiline = outerMultiline
+                    fail .syntax(message: "missing `)`", offset: start) if peek() != ')'
+                    pos += 1
+                    return body
+                }
             } else {
                 groups += 1
                 index = groups
@@ -439,13 +510,13 @@ struct Parser {
         } else if b == '.' {
             frag.append(Inst { op: .any })
         } else if b == '^' {
-            frag.append(Inst { op: .lineStart })
+            frag.append(Inst { op: .lineStart, x: multiline ? 1 : 0 })
         } else if b == '$' {
-            frag.append(Inst { op: .lineEnd })
+            frag.append(Inst { op: .lineEnd, x: multiline ? 1 : 0 })
         } else if b == '\\' {
             let code = try escape(start)
             if code >= 0 {
-                frag.append(Inst { op: .rune, x: code })
+                frag.append(literal(u32(code)))
             } else if code == -7 {
                 frag.append(Inst { op: .wordBoundary })
             } else if code == -8 {
@@ -459,7 +530,7 @@ struct Parser {
             pos = start
             let r = runeAt(pattern, at: pos)
             pos += r.width
-            frag.append(Inst { op: .rune, x: i64(r.value) })
+            frag.append(literal(r.value))
         }
         return frag
     }
@@ -478,6 +549,7 @@ struct Parser {
             let b = pattern.bytes[pos]
             if b == ']' && !first {
                 pos += 1
+                foldRanges(from: from) if fold
                 return Inst { op: .set, x: from, y: ranges.length, flags: flags }
             }
             first = false
@@ -498,6 +570,56 @@ struct Parser {
             }
             ranges.append(u32(lo))
             ranges.append(u32(hi))
+        }
+    }
+
+    /// Literal rune `r`: a `rune` instruction, or under `(?i)` a `set` of its cases when it has others.
+    Inst literal(ref this, u32 r) uses alloc {
+        return Inst { op: .rune, x: i64(r) } if !fold
+        var cases = List<u32>()
+        cases.append(r)
+        addCases(r, to: ref cases)
+        return Inst { op: .rune, x: i64(r) } if cases.length == 1
+        cases.sort()
+        let from = ranges.length
+        for c in cases {
+            addRange(c, through: c)
+        }
+        return Inst { op: .set, x: from, y: ranges.length }
+    }
+
+    /// Under `(?i)`, adds to the class ranges from `from` on the other cases of their cased letters, merged into
+    /// ranges. Only the blocks of `casedBlocks` are walked, so a wide range stays cheap.
+    void foldRanges(ref this, from i64 from) uses alloc {
+        var extra = List<u32>()
+        let end = ranges.length
+        var i = from
+        while i < end {
+            let lo = i64(ranges[i])
+            let hi = i64(ranges[i + 1])
+            var k = 0
+            while k < casedBlocks.length {
+                var c = lo > i64(casedBlocks[k]) ? lo : i64(casedBlocks[k])
+                let last = hi < i64(casedBlocks[k + 1]) ? hi : i64(casedBlocks[k + 1])
+                while c <= last {
+                    addCases(u32(c), to: ref extra)
+                    c += 1
+                }
+                k += 2
+            }
+            i += 2
+        }
+        extra.sort()
+        var j = 0
+        while j < extra.length {
+            let start = extra[j]
+            var stop = start
+            while j + 1 < extra.length && extra[j + 1] <= stop + 1 {
+                j += 1
+                stop = extra[j]
+            }
+            addRange(start, through: stop)
+            j += 1
         }
     }
 
@@ -539,21 +661,16 @@ struct Parser {
         fail .syntax(message: "unknown escape", offset: start)
     }
 
-    /// Appends the ranges of builtin `code` (-1..-6) and gives the `set` flags it needs: a negated builtin adds no
-    /// ranges and sets its flag.
+    /// Appends the ranges of builtin `code` (-1..-6) and gives the `set` flags it needs: `\s` adds its ranges, the
+    /// Unicode `\d` and `\w` and each negated builtin add none and set a flag.
     i64 addClass(ref this, i64 code) uses alloc {
-        if code == -1 {
-            addRange(0x30, through: 0x39)
-        } else if code == -3 {
+        if code == -3 {
             addRange(0x09, through: 0x0A)
             addRange(0x0C, through: 0x0D)
             addRange(0x20, through: 0x20)
-        } else if code == -5 {
-            addRange(0x30, through: 0x39)
-            addRange(0x41, through: 0x5A)
-            addRange(0x5F, through: 0x5F)
-            addRange(0x61, through: 0x7A)
         }
+        return 16 if code == -1
+        return 32 if code == -5
         return 2 if code == -2
         return 4 if code == -4
         return 8 if code == -6
@@ -657,9 +774,10 @@ struct Vm {
                     current[inst.x] = pos
                     stack.append(Frame { pc: f.pc + 1 })
                 case .lineStart:
-                    stack.append(Frame { pc: f.pc + 1 }) if pos == 0
+                    stack.append(Frame { pc: f.pc + 1 }) if pos == 0 || (inst.x == 1 && text.bytes[pos - 1] == '\n')
                 case .lineEnd:
-                    stack.append(Frame { pc: f.pc + 1 }) if pos == text.length
+                    let atEnd = pos == text.length || (inst.x == 1 && text.bytes[pos] == '\n')
+                    stack.append(Frame { pc: f.pc + 1 }) if atEnd
                 case .wordBoundary:
                     stack.append(Frame { pc: f.pc + 1 }) if isBoundary(text, at: pos)
                 case .notWordBoundary:
@@ -674,6 +792,69 @@ struct Vm {
     }
 }
 
+/// The blocks holding every cased letter of Unicode 16, as inclusive `lo, hi` pairs: `(?i)` walks a class range
+/// only inside them.
+const u32[46] casedBlocks = [
+    0x0041, 0x024F, 0x0250, 0x02AF, 0x0345, 0x0345, 0x0370, 0x03FF, 0x0400, 0x052F, 0x0531, 0x0586,
+    0x10A0, 0x10FF, 0x13A0, 0x13FD, 0x1C80, 0x1CBF, 0x1E00, 0x1FFF, 0x2126, 0x2184, 0x24B6, 0x24E9,
+    0x2C00, 0x2D2D, 0xA640, 0xA7FF, 0xAB70, 0xABBF, 0xFF21, 0xFF5A, 0x10400, 0x104FF, 0x10570, 0x105BF,
+    0x10C80, 0x10CFF, 0x118A0, 0x118DF, 0x10D50, 0x10D8F, 0x16E40, 0x16E7F, 0x1E900, 0x1E94B,
+]
+
+/// Appends to `found` the simple case mappings of `r` not already there and other than `r` itself: its lowercase, its
+/// uppercase and their round trips (`ς` gives `Σ` and `σ`), from the runtime's Unicode tables behind
+/// `string.lowercased`/`uppercased`.
+void addCases(u32 r, to ref List<u32> found) uses alloc {
+    if r < 0x80 {
+        let flipped = r ^ 0x20
+        let isLetter = (r >= 0x61 && r <= 0x7A) || (r >= 0x41 && r <= 0x5A) // a-z, A-Z
+        if isLetter && flipped != r {
+            var seen = false
+            for f in found {
+                seen = seen || f == flipped
+            }
+            found.append(flipped) if !seen
+        }
+        // `k` and `s` also fold to the Kelvin sign and `ſ` in Unicode, which RE2 and this module leave out.
+        return
+    }
+    if r == 0xDF || r == 0x1E9E {
+        let other = r == 0xDF ? u32(0x1E9E) : u32(0xDF)
+        var seen = false
+        for f in found {
+            seen = seen || f == other
+        }
+        found.append(other) if !seen
+    }
+    let lower = single(runeText(r).lowercased(), for: r)
+    let upper = single(runeText(r).uppercased(), for: r)
+    let lowerUpper = single(runeText(lower).uppercased(), for: lower)
+    let upperLower = single(runeText(upper).lowercased(), for: upper)
+    let cases = [lower, upper, lowerUpper, upperLower]
+    for c in cases {
+        var seen = c == r
+        for f in found {
+            seen = seen || f == c
+        }
+        found.append(c) if !seen
+    }
+}
+
+/// Rune `r` as a string.
+string runeText(u32 r) uses alloc {
+    var sb = StrBuf()
+    sb.appendRepeated(rune(r), by: 1)
+    return sb.finish()
+}
+
+/// The rune of `text` when it holds exactly one, else `fallback`.
+u32 single(string text, for u32 fallback) {
+    for c in text.runes {
+        return u32(c) if text.runeCount == 1
+    }
+    return fallback
+}
+
 /// The rune at byte `at` of `text` and its width in bytes.
 (u32 value, i64 width) runeAt(string text, at i64 at) {
     let b0 = u32(text.bytes[at])
@@ -686,20 +867,43 @@ struct Vm {
     return (value: ((b0 & 0x07) << 18) | (b1 << 12) | (b2 << 6) | b3, width: 4)
 }
 
-/// Whether `\b` holds at byte `at`: a word byte on exactly one side.
+/// Whether `\b` holds at byte `at` (a rune start): a `\w` rune on exactly one side.
 bool isBoundary(string text, at i64 at) {
-    let before = at > 0 && isWord(u32(text.bytes[at - 1]))
-    let after = at < text.length && isWord(u32(text.bytes[at]))
+    var prev = at - 1
+    while prev > 0 && (text.bytes[prev] & 0xC0) == 0x80 {
+        prev -= 1
+    }
+    let before = at > 0 && isWord(runeAt(text, at: prev).value)
+    let after = at < text.length && isWord(runeAt(text, at: at).value)
     return before != after
 }
 
-bool isDigit(u32 r) => r >= 0x30 && r <= 0x39
+/// `\d`: a decimal digit (Nd) of any script.
+bool isDigit(u32 r) => r < 0x80 ? r >= 0x30 && r <= 0x39 : inRanges(digitRanges, for: r)
+
+/// Whether `cp` lies in one of the inclusive `lo, hi` pairs of `ranges`.
+bool inRanges(ReadOnlySpan<u32> ranges, for u32 cp) {
+    var i64 lo = 0
+    var hi = ranges.length / 2
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if ranges[mid * 2 + 1] < cp {
+            lo = mid + 1
+        } else {
+            hi = mid
+        }
+    }
+    return lo < ranges.length / 2 && ranges[lo * 2] <= cp
+}
 
 /// `\s`: tab, newline, form feed, carriage return, space (RE2's set).
 bool isSpace(u32 r) => r == 0x09 || r == 0x0A || r == 0x0C || r == 0x0D || r == 0x20
 
-/// `\w`: ASCII letters, digits and `_`.
-bool isWord(u32 r) => isDigit(r) || (r >= 0x41 && r <= 0x5A) || (r >= 0x61 && r <= 0x7A) || r == 0x5F
+/// `\w`: a UTS #18 word character (letters, marks, decimal digits, connector punctuation, join controls).
+bool isWord(u32 r) {
+    return (r >= 0x30 && r <= 0x39) || (r >= 0x41 && r <= 0x5A) || (r >= 0x61 && r <= 0x7A) || r == 0x5F if r < 0x80
+    return inRanges(wordRanges, for: r)
+}
 
 /// Whether `Regex.escaped` puts a `\` before byte `b`.
 bool isMeta(u8 b) {

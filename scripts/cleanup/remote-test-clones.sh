@@ -18,9 +18,11 @@
 #         - no path in it has a modify or a status-change time (mtime or ctime) in the last --idle-hours (default 2,
 #           0 to 9999 whole hours); an error in this test keeps the clone.
 # usage: bash scripts/cleanup/remote-test-clones.sh --match 'byn3004-*' [--match ...] [--keep NAME ...]
-#        [--idle-hours N] [--host wp1|vm|local] [--root DIR] [--execute]
+#        [--idle-hours N] [--host wp1|wlt1|bayan-test01|local] [--root DIR] [--all-idle] [--execute]
+#        --all-idle replaces --match: every clone under --root passes the name test except `warm` and the --keep names; it
+#        needs an explicit --idle-hours of 24 or more, every other check applies unchanged.
 #        Dry run by default; --execute deletes. --host local runs on this machine (tests use it with --root).
-#        --host vm runs as user bt inside the bayan-test01 VM through `ssh ghosthive incus exec` (default --root
+#        --host bayan-test01 (alias vm) runs as user bt inside that VM via scripts/hosts/lib.sh host_sh (ssh ghosthive incus exec) (default --root
 #        /home/bt/code); the VM must be running, the caller starts and stops it.
 #        Exit 2 on a refused argument or root, 1 when a delete failed. --root is resolved (cd, pwd -P) before use.
 #        Deleting is rename to <name>.rtc-deleting, the process check again, then rm -rf; if busy it is renamed back.
@@ -32,10 +34,11 @@
 #        Needs bash 3.2 or newer; local mode runs the body with "$BASH".
 set -euo pipefail
 usage() { echo "usage: $0 --match GLOB [--match GLOB] [--keep NAME] [--idle-hours N] [--host H|local] [--root DIR] [--execute]" >&2; exit 2; }
-execute=0; idle=2; host=wp1; root=; matches=(); keeps=()
+execute=0; allidle=0; idle=2; host=wp1; root=; matches=(); keeps=()
 while [ $# -gt 0 ]; do
   case "$1" in
     (--execute|-e) execute=1; shift; continue ;;
+    (--all-idle) allidle=1; shift; continue ;;
     (--match|--keep|--idle-hours|--host|--root) [ $# -ge 2 ] || usage ;;
     (*) usage ;;
   esac
@@ -48,15 +51,21 @@ while [ $# -gt 0 ]; do
   esac
   shift 2
 done
+if [ $allidle = 1 ]; then
+  [ ${#matches[@]} -eq 0 ] || { echo "refuse: --all-idle takes no --match" >&2; exit 2; }
+  [ "$idle" != 2 ] && [ "$idle" -ge 24 ] 2>/dev/null || { echo "refuse: --all-idle needs an explicit --idle-hours of at least 24" >&2; exit 2; }
+  matches=('*'); keeps+=(warm)
+fi
 [ ${#matches[@]} -gt 0 ] || { echo "refuse: give at least one --match glob" >&2; exit 2; }
 if [ -z "$root" ]; then
-  case "$host" in (vm) root=/home/bt/code ;; (*) root=/home/sy/code ;; esac
+  case "$host" in (vm|bayan-test01) root=/home/bt/code ;; (*) root=/home/sy/code ;; esac
 fi
 case "$idle" in (0|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;; (*) echo "refuse: --idle-hours takes a whole number from 0 to 9999" >&2; exit 2 ;; esac
 for g in "${matches[@]}" "${keeps[@]+"${keeps[@]}"}"; do
   case "$g" in (''|*[[:space:]/\'\"]*) echo "refuse: '$g' must not be empty or contain whitespace, / or a quote" >&2; exit 2 ;; esac
 done
 for g in "${matches[@]}"; do
+  [ $allidle = 1 ] && continue
   case "$g" in ([A-Za-z0-9._-][A-Za-z0-9._-]*) ;; (*) echo "refuse: --match '$g' must start with 2 literal characters (A-Za-z0-9._-)" >&2; exit 2 ;; esac
 done
 
@@ -94,6 +103,8 @@ busy() {
         # systemd's PAM session holder, started by every ssh login (WSL boots one per login), runs from / with an
         # unreadable cwd; it never works in a clone, so it does not keep one
         [ "$(cat "$p/comm" 2>/dev/null)" = "(sd-pam)" ] && continue
+        # the user's systemd manager (`systemd --user`, started by `su -` on the incus VM) is unreadable the same way
+        [ "$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)" = "/usr/lib/systemd/systemd --user " ] && continue
         why="cannot read process ${p##*/}"; return 0
       fi
     fi
@@ -192,6 +203,8 @@ exit $rc
 EOF
 
 # test-only environment: refused with any host but local, validated under local
+rh=$host; [ "$rh" != vm ] || rh=bayan-test01
+case "$rh" in (local|wp1|wlt1|bayan-test01) ;; (*) echo "refuse: --host takes wp1, wlt1, bayan-test01 (or vm) or local" >&2; exit 2 ;; esac
 if [ "$host" != local ]; then
   for v in "${RTC_IGNORE_CTIME:-}" "${RTC_PROC_ROOT:-}" "${RTC_NO_READABLE:-}" "${RTC_MOUNTINFO:-}"; do
     [ -z "$v" ] || { echo "refuse: RTC_IGNORE_CTIME, RTC_PROC_ROOT, RTC_NO_READABLE and RTC_MOUNTINFO work only with --host local" >&2; exit 2; }
@@ -214,11 +227,9 @@ if [ "$host" = local ]; then
   "$BASH" -c "$script"
 else
   rc=0
-  if [ "$host" = vm ]; then
-    out=$(printf '%s\n' "$script" | ssh -- ghosthive "incus exec bayan-test01 -- runuser -u bt -- bash -s" 2>&1) || rc=$?
-  else
-    out=$(printf '%s\n' "$script" | ssh -- "$host" "wsl -d Debian -- bash -s" 2>&1) || rc=$?
-  fi
+  # same transport as scripts/hosts/run.sh (wp1, wlt1, bayan-test01); the script rides on stdin
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../hosts/lib.sh"
+  out=$(printf '%s\n' "$script" | host_sh "$rh" "bash -s" 2>&1) || rc=$?
   printf '%s\n' "$out" | grep -v -E 'post-quantum|store now|pq.html' || true
   exit $rc
 fi

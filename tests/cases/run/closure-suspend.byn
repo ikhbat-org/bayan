@@ -1,0 +1,24 @@
+// Closures task 8 (design 2026-12-10): a closure type may say `uses suspend`; its call is a suspend point, so a
+// closure that sleeps lets the other fiber run, here from a fiber that borrows the parent's closure through `ref`.
+import std.time
+
+struct Waiter {
+    dyn (string -> void uses (suspend, console)) wait
+}
+
+void run(ref Waiter w, for string name) {
+    w.wait(name)
+}
+
+void main() uses clock {
+    let Duration pause = 20ms
+    var w = Waiter { wait: move name => {
+        Fiber.sleep(for: pause)
+        print($"{name} woke")
+    } }
+    scope {
+        spawn run(ref w, for: "first")
+        print("main: waiting")
+    }
+    w.wait("second")
+}

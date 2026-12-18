@@ -51,6 +51,8 @@ merge good || fail "a clean branch was refused: $(cat "$t/err")"
 in_progress && fail "a clean merge left MERGE_HEAD"
 grep -qx '' "$t/freeze.args" || fail "freeze-check did not run in worktree mode: $(cat "$t/freeze.args")"
 [ -s "$t/docs.args" ] || fail "the docs check did not run"
+grep -qx "freeze-check $(git rev-parse 'HEAD^{tree}') ok" .git/bayan-checks-passed || fail "the passed freeze-check was not recorded for the merged tree"
+[ "$(grep -vc '^freeze-check [0-9a-f]* ok$' .git/bayan-checks-passed)" = 0 ] || fail "more than the freeze-check was recorded: $(cat .git/bayan-checks-passed)"
 
 branch mixed "feat: source and golden|src/m.byn tests/cases/lex/m.tokens" "chore: bootstrap|bootstrap/m.c"
 merge mixed && fail "a source+golden commit merged"
@@ -69,10 +71,12 @@ rc=0; git merge -q --no-ff -m "merge: octopus" mixed stale > /dev/null 2> "$t/er
 grep -q 'golden-commit-check' "$t/err" && grep -q 'bootstrap-fresh' "$t/err" || fail "the octopus refusal does not name both heads' checks: $(cat "$t/err")"
 git merge --abort
 
+nrec="$(grep -c . .git/bayan-checks-passed)"
 branch freeze "chore: marker|bad-freeze"
 merge freeze && fail "a failing freeze-check merged"
 grep -q 'freeze-check failed' "$t/err" || fail "the refusal does not name freeze-check: $(cat "$t/err")"
 git merge --abort
+[ "$(grep -c . .git/bayan-checks-passed)" = "$nrec" ] || fail "a failed freeze-check recorded a pass: $(cat .git/bayan-checks-passed)"
 
 git checkout -q -b weaken "$base"; : > lib/c.byn; git commit -qam "feat: drop a contract"; git checkout -q dev
 merge weaken && fail "a branch removing a contract merged"
@@ -107,6 +111,21 @@ git checkout -q dev
 git checkout -q -b other "$base"
 merge mixed || fail "a merge into a task branch was checked: $(cat "$t/err")"
 git checkout -q dev
+
+# the silent-revert guard: dev moves on, the branch (made off the old base) is `reset --soft` onto dev, its tree still holding
+# the old file, so it reverts dev's change; a normal branch off the old base passes; BAYAN_ALLOW_REVERT=1 overrides
+echo v1 > doc-r.txt; git add -A; git commit -qm "chore: r v1"; rbase="$(git rev-parse HEAD)"
+git checkout -q -b o00y; echo mine > doc-own.txt; git add -A; git commit -qm "feat: own"; git checkout -q dev
+echo v2 > doc-r.txt; git commit -qam "chore: r v2"
+git checkout -q o00y; git reset -q --soft dev; git commit -qm "feat: own, rebuilt"; git checkout -q dev
+merge o00y && fail "a branch reverting dev's change merged"
+grep -q 'silent-revert-guard' "$t/err" && grep -q 'doc-r.txt' "$t/err" && grep -q 'git checkout' "$t/err" || fail "the revert refusal lacks files or fix: $(cat "$t/err")"
+git merge --abort
+rc=0; BAYAN_ALLOW_REVERT=1 git merge -q --no-ff -m "merge: o00y" o00y > /dev/null 2> "$t/err" || rc=$?
+[ $rc = 0 ] || fail "BAYAN_ALLOW_REVERT=1 did not allow it: $(cat "$t/err")"
+git reset -q --hard HEAD^
+git checkout -q -b normal "$rbase"; echo n > doc-n.txt; git add -A; git commit -qm "feat: n"; git checkout -q dev
+merge normal || fail "a normal branch off an older base was refused: $(cat "$t/err")"
 
 rc=0; bash scripts/ci/pre-merge.sh > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "no argument exited $rc"
 rc=0; bash scripts/ci/pre-merge.sh dev > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "dev with no merge in progress exited $rc"

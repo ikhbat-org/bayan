@@ -125,4 +125,12 @@ grep -qx scripts/evals/llm-eval.test.sh "$t/l.all" || fail "the full list lost l
 ! grep -qx scripts/sabk/sabk.test.sh "$t/l.quick" || fail "the quick group (pre-push) runs sabk.test.sh"
 grep -qx scripts/sabk/sabk.test.sh "$t/l.all" || fail "the full list lost sabk.test.sh"
 [ "$(grep -o "script-tests.sh quick\"" "$root/scripts/ci/pre-push.sh" | wc -l | tr -d " ")" = 2 ] || fail "pre-push.sh does not run the quick group"
+# parallel worker pool: deterministic order and failure reporting with SCRIPT_TESTS_JOBS=2 and 1
+for j in 1 2; do
+  rc=0; out="$(SCRIPT_TESTS_JOBS=$j "$BASH" "$t/scripts/ci/script-tests.sh" fast 2>&1)" || rc=$?
+  [ $rc = 1 ] || fail "SCRIPT_TESTS_JOBS=$j exited $rc, not 1: $out"
+  ord="$(sed -n 's/^== //p' <<<"$out" | tr '\n' ' ')"
+  [ "$ord" = "bad.sh good.sh envx.sh " ] || fail "SCRIPT_TESTS_JOBS=$j broke output order: $ord"
+  grep -q 'FAILED bad.sh' <<<"$out" || fail "SCRIPT_TESTS_JOBS=$j lost failure name: $out"
+done
 echo "script-tests.test: all passed"

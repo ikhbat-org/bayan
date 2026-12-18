@@ -1,0 +1,74 @@
+// A `File` no name holds closes at the end of its statement wherever the statement stands, and once a loop condition or
+// switch subject that made it has its value: a `while` and a `do … while` condition, a `switch` subject, a `defer`
+// body, a statement of a `scope` body, and a struct, list or tuple around a `File` that a failing call returned, read
+// through a field, an index, a tuple item or a member. Each way runs 3000 times, past the 1024 open files most Linux
+// processes get, so a file left open makes a later open fail there; the LSan cell (scripts/hardening/sanitize.sh
+// --lsan) reports any `File` left open as a leaked `byn_file`.
+struct Source {
+    File file
+    i64 size
+}
+
+Source openSource(string path) uses fs, alloc fails IoError => Source { file: try Io.open(path), size: 3 }
+
+List<File> openAll(string path) uses fs, alloc fails IoError {
+    var files = List<File>()
+    files.append(try Io.open(path))
+    files.append(try Io.open(path))
+    return files
+}
+
+(File file, i64 size) openPair(string path) uses fs, alloc fails IoError => (file: try Io.open(path), size: 3)
+
+File openOrPanic(string path) uses fs, alloc => Io.open(path) catch panic("cannot open")
+
+i64 sizeOf(File file) uses fs => file.size() catch -1
+
+void main() uses fs, console, alloc fails IoError {
+    let path = "file-temporaries-close.tmp"
+    try Io.writeFile(path, "abc".bytes)
+    var n = 0
+    while n < 3000 && (try (try Io.open(path)).size()) == 3 {
+        n += 1
+    }
+    print($"while: {n}")
+    n = 0
+    do {
+        n += 1
+    } while n < 3000 && (try (try Io.open(path)).size()) == 3
+    print($"do while: {n}")
+    n = 0
+    for _ in 0..3000 {
+        switch try (try Io.open(path)).size() {
+            case 3: n += 1
+            default: break
+        }
+    }
+    print($"switch: {n}")
+    n = 0
+    for _ in 0..3000 {
+        defer {
+            n += sizeOf(openOrPanic(path))
+        }
+    }
+    print($"defer: {n}")
+    n = 0
+    scope {
+        for _ in 0..3000 {
+            n += try (try Io.open(path)).size()
+        }
+        n += sizeOf(try Io.open(path))
+    }
+    print($"scope body: {n}")
+    n = 0
+    for _ in 0..3000 {
+        n += (try openSource(path)).size
+        n += try (try openSource(path)).file.size()
+        n += (try openAll(path)).length
+        n += try (try openAll(path))[1].size()
+        n += (try openPair(path)).size
+        n += try (try openPair(path)).file.size()
+    }
+    print($"held parts: {n}")
+    try Io.remove(path)
+}

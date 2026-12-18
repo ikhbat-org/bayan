@@ -1,0 +1,26 @@
+warning BYN2311: `step` is never reassigned; declare it with `let`
+
+  15 │     var dyn (i64 -> i64) step = move n => n + 1
+     │                          ^^^^
+     │
+  help: declare it with `let` to tell the reader the value never changes
+     │ 15 │     let dyn (i64 -> i64) step = move n => n + 1
+     │    │     +++
+
+error BYN2022: passing a `dyn` closure as a plain function to `keep`, which could keep it is not
+supported in v0.1
+
+  16 │     var h = keep(step)
+     │                  ^^^^
+     │
+  help: let `keep` take the `dyn` closure type (pass the closure to a parameter typed `dyn F`), call
+        through a helper that keeps nothing, or pass a named function
+
+error BYN2022: passing a `dyn` closure as a plain function to `store`, which could keep it is not
+supported in v0.1
+
+  17 │     store(ref h, by: step)
+     │                      ^^^^
+     │
+  help: let `store` take the `dyn` closure type (pass the closure to a parameter typed `dyn F`),
+        call through a helper that keeps nothing, or pass a named function

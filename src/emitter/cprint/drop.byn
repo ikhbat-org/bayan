@@ -85,6 +85,14 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             body.append("    byn_release(p->h.alloc, p->h.hashes);\n    byn_release(p->h.alloc, p->h.dead);\n")
             body.append("    byn_release(p->h.alloc, p->h.index);\n")
             body.append($"    *p = ({ct}){{0}};\n")
+        // Spec §18.1: a `Reserved<K>` or `Registration<U>` field (`t023DropCall`; an empty one does nothing).
+        case .handle:
+            body.append($"    {t023DropCall(ref cc, from: ref c, for: type, as: "*p")};\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        // A `File` (ltree.ownsHeap): closed and cleared.
+        case .builtin:
+            body.append("    byn_file_drop(*p);\n")
+            body.append("    *p = NULL;\n")
         case .owned:
             // Q1329 (6b): the conformer's drop, then its box (`t86DropCall`; an empty one does nothing).
             let drop = t86DropCall(ref cc, from: ref c, for: type, as: "*p")

@@ -1,0 +1,10 @@
+drive-relative folder: 1 entries
+  a.txt file size=3
+the drive alone lists the working folder: true
+long: true
+long full path: 1 entries
+  f.txt file size=5
+long relative path: 1 entries
+  f.txt file size=5
+long path with \\?\: 1 entries
+  f.txt file size=5

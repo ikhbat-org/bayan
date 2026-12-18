@@ -338,7 +338,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
                     case .dynType(let d):
                         if !d.value.isRef {
                             ownedDyn = true
-                            element = resolveDyn(ref c, through: in r, for: in d.value, owned: true)
+                            element = resolveDyn(ref c, through: in r, for: in d.value, owned: true, ownedSpan: n.span)
                         }
                     default: {}
                 }
@@ -478,6 +478,11 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return builtinType(.childReader) if text == "ChildReader"
             return builtinType(.childChunk)
         }
+        // `Io.open` and `Io.create`'s handle (docs/design/2026-12-17-std-file-handle.md), a built-in as `Child` is.
+        if text == "File" {
+            noTypeArgs(ref c, through: in r, for: in n, at: name)
+            return builtinType(.file)
+        }
         // T121: the stream a `Child.read(to:)` chunk came from, an enum of the builtin module.
         if text == "ChildStream" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
@@ -490,6 +495,11 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
         }
         // Spec 031 R19: the build target's `Os` and `Arch`, enums of the builtin module.
         if text is "Os" or "Arch" {
+            noTypeArgs(ref c, through: in r, for: in n, at: name)
+            return t9Type(ref c, for: text)
+        }
+        // `Fs.entries`'s element and its kind (docs/design/2026-12-17-std-dir-entries.md), types of the builtin module.
+        if text is "DirEntry" or "EntryKind" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return t9Type(ref c, for: text)
         }
@@ -541,6 +551,48 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
                 return errorType()
             }
             return internHandle(ref c, by: sync, for: item)
+        }
+        // Spec §18.1 (023 callbacks tasks 7 and 8): the key types take the handler's interface, `Reserved<K>` a key type
+        // and `Registration<U>` the value its unregister function takes.
+        if let callback = t023CallbackKind(text) {
+            if n.args.length != 1 {
+                report(
+                    ref c,
+                    for: .wrongTypeArgumentCount,
+                    from: r.file,
+                    at: n.span,
+                    by: (text, "1", string(n.args.length), "", ""),
+                )
+                return errorType()
+            }
+            // A key names its handler's interface, as a `where` bound does.
+            let key = callback is .scopedKey or .unregisterKey or .permanentKey
+            let item = key ? resolveCore(ref c, through: in r, for: in n.args[0]) : resolve(ref c, through: in r, for: in n.args[0])
+            return item if isError(item)
+            if callback is .scopedKey or .unregisterKey or .permanentKey && kindOf(item) != .interfaceType {
+                report(
+                    ref c,
+                    for: .notAnInterface,
+                    from: r.file,
+                    at: t8TypeSpan(in n.args[0]),
+                    by: (typeDisplay(ref c, by: item), "", "", "", ""),
+                    label: $"the handler of `{text}`",
+                    help: $"name the handler's `interface`: `{text}<IHandler>`",
+                )
+                return errorType()
+            }
+            if callback == .reserved && !isKeyType(in c, for: item) {
+                report(
+                    ref c,
+                    for: .typeMismatch,
+                    from: r.file,
+                    at: t8TypeSpan(in n.args[0]),
+                    by: (typeDisplay(ref c, by: item), "ScopedKey<I>", "", "", ""),
+                    help: "write `Reserved<ScopedKey<I>>`, `Reserved<UnregisterKey<I>>` or `Reserved<PermanentKey<I>>`",
+                )
+                return errorType()
+            }
+            return internHandle(ref c, by: callback, for: item)
         }
         // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
         // Without `T` there is no `T.Field`, so the bare name is BYN2023 (revision 0011).
@@ -776,13 +828,55 @@ Type resolveStates(ref Ctx c, through in TypeResolver r, for Type owner, by in L
 }
 
 /// `dyn ref I` and `dyn ref readonly I`; `dyn I` and interfaces that are not dyn-safe are diagnostics.
-Type resolveDyn(ref Ctx c, through in TypeResolver r, for in parser.DynType d, bool owned = false) {
+/// Closures task 3: `dyn F` for a function type `F`, written in place or through an alias, is the closure type
+/// (`internDynFunction`); `ownedSpan` is the `Owned<dyn F>` around it, if any, which is spelled `dyn F` (Q1334 (a)).
+Type resolveDyn(
+    ref Ctx c,
+    through in TypeResolver r,
+    for in parser.DynType d,
+    bool owned = false,
+    TextSpan? ownedSpan = null
+) {
     var inner = errorType()
     switch d.inner {
         case .namedType(let n): inner = resolveNamed(ref c, through: in r, for: in n.value)
+        case .functionTypeSyntax(_): inner = resolve(ref c, through: in r, for: in d.inner)
         default: inner = errorType()
     }
     return inner if isError(inner)
+    if kindOf(inner) == .function && !d.isRef {
+        let shown = typeDisplay(ref c, by: inner)
+        if owned {
+            let span = ownedSpan ?? d.span
+            report(
+                ref c,
+                for: .ownedDynFunction,
+                from: r.file,
+                at: span,
+                by: ($"({shown})", "", "", "", ""),
+                label: "a closure is always owned",
+                help: $"write `dyn ({shown})`",
+                hasFix: true,
+                fixSpan: span,
+                fixReplacement: $"dyn ({shown})",
+            )
+            return errorType()
+        }
+        return internDynFunction(ref c, by: inner)
+    }
+    if kindOf(inner) != .interfaceType && !d.isRef && !owned {
+        let shown = typeDisplay(ref c, by: inner)
+        report(
+            ref c,
+            for: .dynNotFunction,
+            from: r.file,
+            at: t8TypeSpan(in d.inner),
+            by: (shown, "", "", "", ""),
+            label: "after `dyn`",
+            help: $"write `dyn ({shown} -> …)` for a closure, or name an interface",
+        )
+        return errorType()
+    }
     if kindOf(inner) != .interfaceType {
         let shown = typeDisplay(ref c, by: inner)
         report(
@@ -1245,6 +1339,15 @@ Type construct(ref Ctx c, through in TypeResolver r, for in parser.NamedType n, 
         }
     }
     return errorType() if notHere > 0
+    // Spec §18.1 rule 2: a key type is not a type argument (`Box<ScopedKey<I>>`).
+    let shown = t8Text(in c, from: r.file, at: last)
+    for i in 0..args.length {
+        if t023HoldsKey(ref c, for: args[i]) {
+            notHere += 1
+            t023CheckKeyPlace(ref c, for: args[i], from: r.file, at: t8TypeSpan(in n.args[i]), as: $"a type argument of `{shown}`")
+        }
+    }
+    return errorType() if notHere > 0
     var same = true
     for i in 0..args.length {
         if args[i] != typeParamTypeOf(parameters[i]) {
@@ -1308,6 +1411,8 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "FormatSpec",
         "Symbol",
         "Time",
+        "DirEntry",
+        "EntryKind",
     ]
     for name in builtins {
         return name if t8Lower(name) == lower

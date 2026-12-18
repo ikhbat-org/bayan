@@ -22,9 +22,32 @@ string l038Positions(string c) uses alloc {
     for line in goldenLines(goldenLf(c)) {
         // rule 1: a `#line <n> "<file>"` directive is dropped
         continue if line.startsWith("#line ")
+        // rule 4: a closure table's last field, the lambda's place `BYN_STR("<file>:<line>:<column>", <n>)` (closures task 8),
+        // becomes `L`
+        var i64 site = -1
+        if line.startsWith("static const struct byn_ovt_") && line.endsWith(") };") {
+            var i64 k = line.length - 1
+            while k >= 0 && site < 0 {
+                // a continuation byte of a multi-byte character starts no match: a slice there splits a code point
+                if !(line.bytes[k] >= 0x80 && line.bytes[k] < 0xC0) && line[k..line.length].startsWith(", BYN_STR(\"") {
+                    site = k
+                }
+                k -= 1
+            }
+        }
+        if site >= 0 {
+            text.append(line[0..site])
+            text.append(", L };\n")
+            continue
+        }
         var i64 from = 0
         var i64 i = 0
         while i < line.length {
+            // a continuation byte of a multi-byte character starts no rule: a slice there splits a code point
+            if line.bytes[i] >= 0x80 && line.bytes[i] < 0xC0 {
+                i += 1
+                continue
+            }
             let rest = line[i..line.length]
             var i64 end = -1
             if rest.startsWith("w->line = ") {

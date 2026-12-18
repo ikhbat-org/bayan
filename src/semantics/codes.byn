@@ -232,6 +232,8 @@ enum SemaCode {
     propertyWithCases
     /// Bayan only (§20 `fuzz`): no `DiagnosticCodes.cs` descriptor.
     fuzzParameter
+    /// Bayan only (§20 `Test.skip`): no `DiagnosticCodes.cs` descriptor.
+    testSkipOutsideTest
     seqOutsideGenerator
     generatorWithoutYield
     yieldOutsideGenerator
@@ -281,6 +283,14 @@ enum SemaCode {
     exportCEffect // spec §18 (`@exportC` review fixes)
     exportCMethod
     exportCSymbolTaken
+    callbackKeyOutsideFfi // spec §18.1 rules 2, 3 and 8 (023 callbacks task 7)
+    externCallbackUserData
+    callbackArmWrongForm
+    dynNotFunction
+    ownedDynFunction
+    closureNeedsMove
+    moveLambdaNotDyn
+    closureCaptureAssigned
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -394,6 +404,7 @@ enum SemaCode {
     stringRebuiltInLoop        // plan 034
     manifestMemoryLimitInvalid // plan 036
     manifestMemoryLimitInLib   // plan 036
+    spawnFileTemporary         // docs/design/2026-12-17-std-file-handle.md
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -614,6 +625,7 @@ string codeText(SemaCode code) => code switch {
     .propertyParameter           => "BYN2873",
     .propertyWithCases           => "BYN2874",
     .fuzzParameter               => "BYN2875",
+    .testSkipOutsideTest         => "BYN2876",
     .seqOutsideGenerator         => "BYN2850",
     .generatorWithoutYield       => "BYN2838",
     .yieldOutsideGenerator       => "BYN2839",
@@ -662,6 +674,14 @@ string codeText(SemaCode code) => code switch {
     .exportCEffect               => "BYN2891",
     .exportCMethod               => "BYN2892",
     .exportCSymbolTaken          => "BYN2893",
+    .callbackKeyOutsideFfi       => "BYN2894",
+    .externCallbackUserData      => "BYN2895",
+    .callbackArmWrongForm        => "BYN2896",
+    .dynNotFunction              => "BYN2897",
+    .ownedDynFunction            => "BYN2898",
+    .closureNeedsMove            => "BYN2899",
+    .moveLambdaNotDyn            => "BYN2908",
+    .closureCaptureAssigned      => "BYN2909",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -775,6 +795,7 @@ string codeText(SemaCode code) => code switch {
     .stringRebuiltInLoop         => "BYN3224",
     .manifestMemoryLimitInvalid  => "BYN3105",
     .manifestMemoryLimitInLib    => "BYN3106",
+    .spawnFileTemporary          => "BYN3225",
 }
 
 /// The message template, in `string.Format` syntax (`{{`/`}}` unescape; `{0}`-`{4}` substitute).
@@ -995,6 +1016,7 @@ string messageFormat(SemaCode code) => code switch {
     .propertyParameter => "a `property` generates its parameters from their types; {0}",
     .propertyWithCases => "a `{0}` generates its cases; `{1}` does not apply to it",
     .fuzzParameter => "a `fuzz` test takes one `string` parameter; {0}",
+    .testSkipOutsideTest => "`Test.skip` ends a test block; {0}",
     .seqOutsideGenerator => "`Seq<T>` is valid only as the return type of a generator",
     .generatorWithoutYield => "`{0}` returns `Seq<{1}>` but never yields",
     .yieldOutsideGenerator => "`yield` in `{0}`, which does not return `Seq<T>`",
@@ -1043,6 +1065,14 @@ string messageFormat(SemaCode code) => code switch {
     .exportCEffect => "the `@exportC` function `{0}` cannot be `{1}`",
     .exportCMethod => "`@exportC` cannot apply to the method `{0}`",
     .exportCSymbolTaken => "`{0}` cannot be the C symbol of `{1}`: {2}",
+    .callbackKeyOutsideFfi => "`{0}` cannot be {1}: a key type appears only in an `extern` signature and a trampoline's parameters",
+    .externCallbackUserData => "`{0}` takes a callback that names `{1}`, so it needs exactly one `{1}` parameter, not {2}",
+    .callbackArmWrongForm => "`{0}` cannot apply to `{1}`: {2}",
+    .dynNotFunction => "`dyn {0}` needs a function type or an interface",
+    .ownedDynFunction => "`Owned<dyn {0}>` is written `dyn {0}`",
+    .closureNeedsMove => "the lambda captures `{0}`, so it must be written `move` to become `{1}`",
+    .moveLambdaNotDyn => "a `move` lambda needs a `dyn` function type, and `{0}` is a plain function type",
+    .closureCaptureAssigned => "`{0}` is captured from a `let`, so the lambda cannot assign it",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -1156,6 +1186,7 @@ string messageFormat(SemaCode code) => code switch {
     .stringRebuiltInLoop => "`{0}` is rebuilt from its own text in a loop; each pass copies all of it",
     .manifestMemoryLimitInvalid => "`memoryLimit` must be a size such as \"512M\", \"16G\" or \"0\"",
     .manifestMemoryLimitInLib => "`memoryLimit` must be left out of a library: a library never chooses the memory ceiling",
+    .spawnFileTemporary => "the task `{0}` borrows a `File` that no local holds",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.
@@ -1181,7 +1212,7 @@ bool isWarning(SemaCode code) => code switch {
 bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .cTypeOperator
     or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .externCallbackType
     or .externCallbackCaptures or .cLayoutFunctionField or .exportCEffect or .exportCMethod or .exportCSymbolTaken
-    or .unsafeOperation
+    or .callbackKeyOutsideFfi or .externCallbackUserData or .callbackArmWrongForm or .unsafeOperation
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {

@@ -1,0 +1,23 @@
+// Closures task 8 (design 2026-12-10): a closure type may name `fails`; `invoke` fails the same way, so a call needs
+// `try` or `catch` (BYN2602).
+union error ParseError {
+    empty
+}
+
+struct Parser {
+    dyn (string -> i64 fails ParseError) parse
+}
+
+i64 run(ref Parser p, for string text) fails ParseError => try p.parse(text)
+
+void main() {
+    let i64 base = 10
+    var p = Parser { parse: move s => {
+        if s.length == 0 {
+            fail .empty
+        }
+        return base + s.length
+    } }
+    print($"{run(ref p, for: "abc") catch -1}")
+    print($"{run(ref p, for: "") catch -1}")
+}

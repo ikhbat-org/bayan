@@ -1,0 +1,18 @@
+// Closures task 4 (design 2026-12-10, rule *Mutable captures*, Q1334): a `var` a `move` closure captures moves into
+// it, even a plain value, and so does a unique value (a `List`); reading either afterwards is BYN2781. A `let` of a
+// plain value is copied and stays readable. The closures are not supported until tasks 5 and 6 lower them.
+struct Row {
+    dyn (i64 -> void uses console) clicked
+}
+
+Row counter() {
+    var i64 count = 0
+    let i64 step = 2
+    let items = List<i64>()
+    let row = Row { clicked: move n => {
+        count += n * step
+        print($"{items.length} {count}")
+    } }
+    print($"{count} {step} {items.length}")
+    return move row
+}

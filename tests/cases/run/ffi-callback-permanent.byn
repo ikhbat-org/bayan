@@ -1,0 +1,36 @@
+// Spec §18.1 rules 8 and 20: `permanent()` consumes a `Reserved<PermanentKey<I>>`, so the key stays live for the
+// program and is never reported as a leak. libc's `bsearch` over one element calls the comparison once per search with
+// the key it was given, and the handler counts the calls. The driver links no C helper, so libc stands in for the C
+// caller.
+interface ICount {
+    i64 next(ref this)
+}
+
+struct Counter : ICount {
+    i64 n
+
+    i64 next(ref this) {
+        n += 1
+        return n
+    }
+}
+
+extern c {
+    @cName("bsearch") c_void*? search(PermanentKey<ICount> key, cstr base, u64 n, u64 size, (PermanentKey<ICount>, c_void*?) -> c_int compare)
+}
+
+@exportC("bayan_count_compare")
+c_int compare(PermanentKey<ICount> key, c_void*? element) {
+    return c_int(Callbacks.call(key, else: i64(0), h => h.next()))
+}
+
+void main() {
+    let Reserved<PermanentKey<ICount>> reserved = Callbacks.reserve(Owned(Counter { n: 0 }))
+    let key = reserved.key
+    reserved.permanent()
+    unsafe because "bsearch calls compare with the key it was given" {
+        let _ = search(key, c"x", u64(1), u64(1), compare)
+        let _ = search(key, c"x", u64(1), u64(1), compare)
+        print(search(key, c"x", u64(1), u64(1), compare) is null ? "third: not found" : "third: found")
+    }
+}

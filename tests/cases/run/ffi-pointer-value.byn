@@ -1,0 +1,60 @@
+// Spec §18 (owner 2026-12-13, decision 2b (a)): inside `unsafe`, `p.value` reads and writes the pointee of a `T*` to a
+// `@cLayout` struct or a C scalar: the whole struct, one of its fields, through `readonly T*` for reads; a `T*?` is
+// narrowed first, and a NULL one writes nothing. C sees every write (`memcpy` copies it back out).
+@cLayout
+struct Range {
+    c_size location
+    c_size length
+}
+
+extern c {
+    c_void* malloc(c_size n)
+    void free(c_void* p)
+    @cName("memcpy")
+    c_void* copyRange(Range* to, Range* from, c_size n)
+    @cName("memchr")
+    c_char*? findChar(c_char* s, c_int c, c_size n)
+}
+
+// The AppKit `actualRange` shape: one `Range` or NULL.
+@exportC("pv_fill")
+void fill(Range*? actual, Range range) {
+    unsafe because "actual is one Range or NULL" {
+        if actual is not null {
+            actual.value = range
+        }
+    }
+}
+
+unsafe because "malloc, free, memcpy and memchr are libc calls on blocks that outlive them" {
+    let block = malloc(c_size(16))
+    let r = bitcast<Range*>(block)
+    r.value = Range { location: c_size(3), length: c_size(4) }
+    print($"whole: {u64(r.value.location)} {u64(r.value.length)}")
+    r.value.length = c_size(9)
+    let copy = r.value
+    r.value.location = c_size(1)
+    print($"copy: {u64(copy.location)} {u64(copy.length)}, now: {u64(r.value.location)}")
+    fill(r, Range { location: c_size(5), length: c_size(6) })
+    fill(null, Range { location: c_size(7), length: c_size(8) })
+    var outs = [Range { location: c_size(0), length: c_size(0) }]
+    let _ = copyRange(outs.mutableSpan().pointer, r, c_size(16))
+    print($"C sees: {u64(outs[0].location)} {u64(outs[0].length)}")
+    free(block)
+
+    let ranges = [Range { location: c_size(11), length: c_size(12) }]
+    print($"readonly: {u64(ranges.span.pointer.value.location)}")
+
+    let n = bitcast<c_int*>(malloc(c_size(4)))
+    n.value = c_int(41)
+    print($"scalar: {i64(n.value)}")
+    free(bitcast<c_void*>(n))
+
+    var text = [c_char(104), c_char(105), c_char(33)]
+    let hit = findChar(text.mutableSpan().pointer, c_int(105), c_size(3))
+    if hit is not null {
+        hit.value = c_char(73)
+    }
+    let miss = findChar(text.mutableSpan().pointer, c_int(122), c_size(3))
+    print($"narrowed: {i64(text[1])}, miss: {miss is null}")
+}

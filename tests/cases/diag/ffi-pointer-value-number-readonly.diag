@@ -1,0 +1,6 @@
+error BYN2106: cannot modify this value
+
+  6 │         p.value = 3
+    │         ^^^^^^^ a `readonly T*` is read-only
+    │
+  help: take a `T*` where C lets the pointee be written

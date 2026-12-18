@@ -613,6 +613,12 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 by: t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r),
             )
         // Spec 027 T291 (P16): an `Arc`'s `value` is the `T` in its block, read only.
+        // Spec §18.1 rule 7: a `Reserved<K>` is its key.
+        case .reservedKey:
+            return t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+        // Spec §18 (decision 2b (a)): `p.value` is C's pointee, a place; a `T*` is never NULL (Q1341).
+        case .pointerValue:
+            return $"(*{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .arcValue:
             let it = cType(ref cc, from: ref c, for: bType)
             return $"(*({it}*)byn_arc_value({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}))"
@@ -867,6 +873,12 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
             let target = c.dynRefTypes[i64(c.ownedTypes[i64(to & 0xFFFFFFFF)] & 0xFFFFFFFF)]
             let vt = ownedVtable(ref cc, from: ref c, for: i64(element & 0xFFFFFFFF), as: target.iface)
             return $"(({ct}){{(void*)({v}), &{vt}}})"
+        // Closures task 6: a named function's value boxed as a closure; `invoke` calls it with its own environment.
+        case .functionToClosure:
+            return functionToClosure(ref cc, from: ref c, for: from, to: to, at: v)
+        // Closures task 6: a closure place borrowed as its plain function type: a trampoline over the place.
+        case .closureToFunction:
+            return closureToFunction(ref cc, from: ref c, for: from, to: to, at: v)
         // coverage-exempt: Q812
         default: panic($"cannot emit conversion {csName($"{kind}")}")
     }

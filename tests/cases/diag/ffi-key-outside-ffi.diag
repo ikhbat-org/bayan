@@ -1,0 +1,44 @@
+error BYN2894: `UnregisterKey<IView>` cannot be the type of the field `key`: a key type appears only
+in an `extern` signature and a trampoline's parameters
+
+  9 │     UnregisterKey<IView> key
+    │     ^^^^^^^^^^^^^^^^^^^^
+    │
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter
+
+error BYN2894: `UnregisterKey<IView>` cannot be a parameter of `keep`: a key type appears only in an
+`extern` signature and a trampoline's parameters
+
+  11 │     void keep(UnregisterKey<IView> key) {
+     │               ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter
+
+error BYN2894: `UnregisterKey<IView>` cannot be the return type of `keyOf`: a key type appears only
+in an `extern` signature and a trampoline's parameters
+
+  19 │ UnregisterKey<IView> keyOf(Reserved<UnregisterKey<IView>> reserved) => reserved.key
+     │ ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter
+
+error BYN2894: `List<ScopedKey<IView>>` cannot be a parameter of `keys`: a key type appears only in
+an `extern` signature and a trampoline's parameters
+
+  21 │ void keys(List<ScopedKey<IView>> all) {
+     │           ^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter
+
+error BYN2894: `UnregisterKey<IView>?` cannot be the type of the local `written`: a key type appears
+only in an `extern` signature and a trampoline's parameters
+
+  29 │         let UnregisterKey<IView>? written = loadKey(c_ulong(1))
+     │             ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter

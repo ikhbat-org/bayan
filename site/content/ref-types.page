@@ -389,7 +389,7 @@ let (i32 -&gt; bool) f = isBig</code></pre>
   help: pass a function of type `i32 -&gt; bool`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: function-typed returns, generic aliases (<code>type Predicate&lt;T&gt; = T -&gt; bool</code>), typed lambda parameters, <code>move () =&gt; …</code> and <code>dyn (A -&gt; B)</code> are not in the compiler, nor collection methods that take a lambda (<code>where</code>, <code>select</code>, <code>sumBy</code>).</note>
+<note>Built since 0.5.7: <code>dyn (A -&gt; B)</code>, an owned closure a field or variable can hold, filled with a <code>move</code> lambda, a named function or a lambda that captures nothing; and <code>List</code>'s <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code>. Planned: plain function-typed returns, generic aliases (<code>type Predicate&lt;T&gt; = T -&gt; bool</code>), typed lambda parameters, and the other collection methods that take a lambda (<code>select</code>, <code>sumBy</code>).</note>
 
 <h2 id="c-types">C types</h2>
 <p>These types exist for <code>extern c</code> declarations (<a href="ref-declarations.html#extern">extern c</a>). Their sizes are the C compiler's for the target.</p>
@@ -411,9 +411,10 @@ let (i32 -&gt; bool) f = isBig</code></pre>
   <li>A signature may also use <code>bool</code>, the sized integers, <code>f32</code>, <code>f64</code>, <code>@cLayout</code> structs and opaque extern structs; another type is BYN2881.</li>
   <li>C NULL crosses as <code>null</code> into and out of <code>T*?</code> and <code>cstr?</code>. A NULL arriving in a plain <code>T*</code> or <code>cstr</code> (a return, an <code>out</code> argument, a <code>@cLayout</code> field read) stops the program in every build mode: <code>panic: `getenv` returned C NULL into `cstr`; declare it `cstr?`</code>.</li>
   <li>Pointer types are written only in <code>extern</code> declarations (BYN1067).</li>
-  <li>A parameter of an <code>extern c</code> function may have a function type whose parameters and return are C types, with no <code>fails</code> and no <code>suspend</code> (BYN2888). The argument is a named function or a lambda that captures nothing (BYN2889); C receives a plain function pointer.</li>
+  <li>A parameter of an <code>extern c</code> function may have a function type whose parameters and return are C types or key types, with no <code>fails</code> and no <code>suspend</code> (BYN2888). The argument is a named function or a lambda that captures nothing (BYN2889); C receives a plain function pointer.</li>
+  <li>A key type, <code>ScopedKey&lt;I&gt;</code>, <code>UnregisterKey&lt;I&gt;</code> or <code>PermanentKey&lt;I&gt;</code>, is C <code>void*</code>, never null, and names a handler in the callback registry (<a href="book-19-c.html#callback-state">a callback with state</a>). It is written only in an <code>extern</code> signature and as a parameter of a free function (BYN2894). <code>K?</code> is allowed as an <code>extern</code> result or <code>out</code> parameter, where C NULL arrives as <code>null</code>. A callback that takes a key needs exactly one parameter of that key type on its <code>extern</code> function, the user data (BYN2895).</li>
 </ul>
-<note>Planned: not in the compiler yet. Callbacks that carry state through C's user-data pointer (key types and the callback registry, spec §18.1), and a validating <code>cstr</code> to <code>string</code> conversion.</note>
+<note>Planned: not in the compiler yet. <code>NotifyKey</code>, <code>OnceKey</code> and <code>PostKey</code> (spec §18.1), and a validating <code>cstr</code> to <code>string</code> conversion.</note>
 
 <h2 id="states">Typestate</h2>
 <p>A struct can declare the states it passes through; the state is part of its type, so wrong-state use is a compile error at no run-time cost, and its layout is the plain struct's: a tag plus a payload. States do not exist at run time.</p>

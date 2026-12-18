@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 15
+#define BYN_RUNTIME_VERSION 32
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -304,6 +304,8 @@ static inline void byn_slice_range(int64_t len, int64_t start, int start_mode, i
 
 /* `xs.sort()`: a stable sort of n elements of size bytes in place, without allocating; less(a, b) orders them. */
 void byn_sort(void* p, int64_t n, int64_t size, bool (*less)(const void* a, const void* b));
+/* byn_sort with a context passed to each comparison (List.sort(by:)); stable, in place, allocates nothing. */
+void byn_sort_ctx(void* p, int64_t n, int64_t size, bool (*less)(void* ctx, const void* a, const void* b), void* ctx);
 
 /* ── Allocators ──────────────────────────────────────────────────────────── */
 
@@ -340,9 +342,10 @@ void byn_owned_release(void* p);
 #endif
 /* A slot whose generation reaches this value is retired: the value is never issued, so the slot is never reused. */
 #define BYN_CB_GEN_MAX (((uint64_t)1 << BYN_CB_KEY_BITS) - 1)
-/* Slots in the one registry. They are static, so they never move and never come from context.allocator. */
+/* The hard limit on slots in the one registry: the most a key's index can name. The table grows from 4096 slots in
+ * doubling chunks that never move; they come from calloc, never from context.allocator. */
 #ifndef BYN_CB_CAP
-#define BYN_CB_CAP 4096
+#define BYN_CB_CAP (1ull << BYN_CB_KEY_BITS)
 #endif
 
 typedef enum byn_cb_state {
@@ -379,8 +382,13 @@ bool byn_cb_enter(void* key, bool ref_this, void** handler, const char* file, in
 void byn_cb_exit(void* key);
 /* Rule 20: at exit and on abort. Closes the registry (every later enter returns its else value) and runs no unregister and
  * no handler. Debug builds report each live or closing slot that is not permanent as `callback leak: reserved at F:L`,
- * and each tombstone as `callback tombstone: reserved at F:L`, both on stderr. */
+ * and each tombstone as `callback tombstone: reserved at F:L`, both on stderr. `main`'s return calls it, and so does a C
+ * `exit` once anything was reserved. Only the first close does anything. The registry is thread-safe: workers reserve
+ * and release concurrently. */
 void byn_cb_close_at_exit(void);
+/* Rule 20 after a test block: closes the registry and reports as above in every build mode; returns the leaks reported,
+ * so a test that leaves one fails (§9.2). */
+int byn_cb_close_test(void);
 
 byn_cb_state byn_cb_state_of(void* key);
 int64_t byn_cb_depth_of(void* key);
@@ -413,6 +421,8 @@ typedef struct byn_format_spec {
 } byn_format_spec;
 /* The builtin `enum Comparison` of `s.equals(t, as:)`: 0 ordinal, 1 caseless. */
 typedef int32_t byn_builtin_Comparison;
+/* The builtin `enum Utf8Invalid` of `Utf8.decode(b, invalid:)`: 0 replace. */
+typedef int32_t byn_builtin_Utf8Invalid;
 /* v in radix, lowercase, no prefix or leading zeros. Decimal prints a signed v with its sign;
    the others print v's two's-complement bits at the type's width. */
 byn_str byn_int_string(int64_t v, int32_t bits, bool is_signed, byn_builtin_Radix radix, byn_alloc* to);
@@ -774,7 +784,7 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest);
 /* `Fs.copy`: a file's bytes and permission bits, not its times; an existing `dest` is replaced, a directory source fails `isDirectory`, and `dest` that is the source (by file identity) fails `invalidInput`. */
 uint32_t byn_fs_copy(byn_str path, byn_str dest);
 
-/* `Fs.modified`: the last write time. `out` may be NULL. */
+/* `Fs.modified`: the last write time, saturated at the int64 nanosecond range. `out` may be NULL. */
 uint32_t byn_fs_modified(byn_str path, byn_time* out);
 
 /* `Fs.fileSize`: the size in bytes, without reading the file (`stat`, `GetFileAttributesExW`). `out` may be NULL. */
@@ -785,6 +795,60 @@ uint32_t byn_fs_set_modified(byn_str path, byn_time t);
 
 /* `Fs.realPath`: the absolute path with every link resolved, copied into `*out` from `alloc`; a missing path is `notFound`. `out` may be NULL. */
 uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
+
+/* `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): one folder entry. `kind` is the `EntryKind` ordinal (`byn_builtin_EntryKind`). The
+ * entry itself is read, not a link's target (`lstat`; Windows `FindFirstFileW`, where a symbolic link or a junction is a
+ * link). `size` is the byte count of a file and 0 for any other kind; `modified` is the last write in nanoseconds since
+ * the Unix epoch; `hidden` is a leading `.` on POSIX and FILE_ATTRIBUTE_HIDDEN on Windows. */
+typedef int32_t byn_builtin_EntryKind;
+enum { BYN_FS_ENTRY_FILE = 0, BYN_FS_ENTRY_DIRECTORY = 1, BYN_FS_ENTRY_SYMLINK = 2, BYN_FS_ENTRY_OTHER = 3 };
+typedef struct byn_fs_entry {
+    byn_str name;
+    byn_builtin_EntryKind kind;
+    int64_t size;
+    int64_t modified;
+    bool hidden;
+} byn_fs_entry;
+
+/* `Fs.entries`: the entries of a directory without `.` and `..`, sorted by name in byte order, the array and each name
+ * allocated from `alloc`. Fails as `Io.listDir` does; an entry removed between the listing and its `lstat` is left out. */
+uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc);
+
+/* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
+ * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
+ * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a
+ * cursor the OS shares. */
+typedef struct byn_file byn_file;
+/* `File.identity()`: size in bytes, last write time in nanoseconds since the Unix epoch (saturated at the int64 range,
+ * past the years 1677 and 2262), and the file's identity on its device (POSIX st_dev and st_ino; Windows the volume
+ * serial number and the 64-bit file index). */
+typedef struct byn_file_identity {
+    int64_t size;
+    int64_t modified;
+    uint64_t device;
+    uint64_t file;
+} byn_file_identity;
+/* `Io.open(path)` (create false: read only, the file must exist) and `Io.create(path)` (create true: read and write,
+ * made or emptied). Other processes may still read, write, rename and delete the file (Windows: FILE_SHARE_READ,
+ * WRITE and DELETE); the descriptor is close-on-exec (POSIX O_CLOEXEC; Windows handles are not inherited). A path
+ * holding NUL fails BYN_IO_INVALID_INPUT, a directory BYN_IO_IS_DIRECTORY. 0 with *out set, or an IoError code. */
+uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
+/* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
+uint32_t byn_file_size(byn_file* f, int64_t* out);
+/* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of
+ * the file; *got the count (0 at or past the end). offset must be at least 0 (the emitter traps otherwise; a negative
+ * one fails BYN_IO_INVALID_INPUT and reads nothing). A read whose end would pass INT64_MAX stops there. */
+uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len, int64_t* got);
+/* `File.write(bytes)`: all len bytes at the kept offset, which then moves past them; looping over short writes. A file
+ * from byn_file_open with create false fails BYN_IO_INVALID_INPUT and writes nothing, as does a write whose end would
+ * pass INT64_MAX. */
+uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len);
+/* `File.sync()`: fsync, FlushFileBuffers. A file opened read only fails BYN_IO_INVALID_INPUT. */
+uint32_t byn_file_sync(byn_file* f);
+/* `File.identity()`: fstat, GetFileInformationByHandle. `out` may be NULL. */
+uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out);
+/* A `File`'s drop: closes the file and frees f; NULL does nothing. A close error is dropped (`sync()` reports one). */
+void byn_file_drop(byn_file* f);
 
 /* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
    builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
@@ -1361,6 +1425,13 @@ extern int64_t byn_test_index;
    `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
+
+/* `Test.skip(reason)` (spec §20): records `reason` (copied) and returns; the lowered block then runs its cleanups and returns, and
+   `main` calls `byn_test_skip_report` once the block has ended. */
+void byn_test_skip(byn_str reason);
+
+/* If the block called `Test.skip`: flushes stdout, writes `skipped: <reason>` to stderr and returns true (the process exits 5). */
+bool byn_test_skip_report(void);
 
 /* ── Property tests (spec §20) ───────────────────────────────────────────── */
 

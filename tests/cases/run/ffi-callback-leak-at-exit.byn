@@ -1,0 +1,34 @@
+// mode: debug
+// Spec §18.1 rule 20: when `main` returns, the registry closes before anything else is torn down, and in a debug build
+// each live slot that is not permanent is reported as a leak with its `reserve` location. The permanent handler owns the
+// `Reserved` of a second key, so that key is never released: it is the one leak. The permanent key itself is not
+// reported. No handler `dispose` runs at exit, so `inner dropped` is never printed.
+interface ITick {
+    i64 tick(ref this)
+}
+
+struct Inner : ITick {
+    i64 n
+
+    i64 tick(ref this) {
+        n += 1
+        return n
+    }
+
+    void dispose(ref this) uses console {
+        print("inner dropped")
+    }
+}
+
+struct Outer : ITick {
+    Reserved<ScopedKey<ITick>> held
+
+    i64 tick(ref this) => 0
+}
+
+void main() {
+    let Reserved<ScopedKey<ITick>> inner = Callbacks.reserve(Owned(Inner { n: 0 }))
+    let Reserved<PermanentKey<ITick>> outer = Callbacks.reserve(Owned(Outer { held: move inner }))
+    outer.permanent()
+    print("main returns")
+}

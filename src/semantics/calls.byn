@@ -242,6 +242,11 @@ BExpr bindCall(
                 return bindTrust(ref b, through: ref c, for: in call)
             case .mutexNew or .asyncMutexNew or .arcNew or .atomicNew:
                 return t241BindSyncNew(ref b, through: ref c, for: in call, by: c.functions[fn].builtin, as: expected)
+            // Spec §18.1 rules 7 and 13 (semantics/callbacks.byn).
+            case .callbacksReserve:
+                return t023BindReserve(ref b, through: ref c, for: in call, as: expected, at: syntax)
+            case .callbacksCall:
+                return t023BindCall(ref b, through: ref c, for: in call, as: expected, at: syntax)
             default:
                 break
         }
@@ -362,6 +367,27 @@ BExpr bindCall(
             && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
         // The spec 027 members (`task.join()`, `sender.send(v)`, `child.wait()`, …) keep their receiver.
         let receiverType = exprType(in c, for: c.bBuiltinGroups[i].receiver)
+        // Spec §18.1 rule 8: arming a `Reserved<K>` (semantics/callbacks.byn).
+        return t023BindReservedMember(
+            ref b,
+            through: ref c,
+            for: in call,
+            from: c.bBuiltinGroups[i].receiver,
+            by: name,
+            at: syntax,
+        ) if t023IsReservedMember(in c, for: receiverType, by: name)
+        // The `List<T>` queries that take a function (semantics/listquery.byn).
+        if t057IsListQuery(in c, for: receiverType, by: name) {
+            let query = t057BindListQuery(
+                ref b,
+                through: ref c,
+                for: in call,
+                from: c.bBuiltinGroups[i].receiver,
+                by: name,
+                at: syntax,
+            )
+            return query if query != -1
+        }
         var spawned = t9Member(ref c, for: receiverType, by: name)
         if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
             spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
@@ -430,6 +456,18 @@ BExpr bindCall(
         from: callee,
         at: syntax,
     ) if kindOf(type) == .function
+    // Closures task 6: `f(x)` on a closure `dyn F` calls its hidden interface's `invoke` on the box.
+    if isDynFunction(ref c, for: type) {
+        let iface = c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(type)])].iface
+        return bindFunctionCall(
+            ref b,
+            through: ref c,
+            for: in call,
+            by: c.interfaces[iface].methods[0],
+            from: callee,
+            at: syntax,
+        )
+    }
     report(
         ref b,
         through: ref c,
@@ -453,9 +491,10 @@ bool t20HasArgument(Ctx c, from FileId f, for parser.CallExpr call, by string na
     return false
 }
 
-/// The byte size `bitcast` compares: a number, a C type or a pointer (64-bit targets); -1 for anything else.
-i64 bitcastSize(Type t) {
-    return 8 if kindOf(t) == .pointer
+/// The byte size `bitcast` compares: a number, a C type, a pointer or a key type (§18.1 rule 2: C `void*`), 64-bit
+/// targets; -1 for anything else.
+i64 bitcastSize(in Ctx c, for Type t) {
+    return 8 if kindOf(t) == .pointer || isKeyType(in c, for: t)
     return primitiveBits(primKindOf(typeIndex(t))) / 8 if isNumeric(t)
     return -1
 }
@@ -491,7 +530,7 @@ BExpr bindBitcast(
         )
         ok = false
     }
-    if ok && bitcastSize(source) != bitcastSize(dest) {
+    if ok && bitcastSize(in c, for: source) != bitcastSize(in c, for: dest) {
         report(
             ref b,
             through: ref c,
@@ -499,9 +538,9 @@ BExpr bindBitcast(
             at: call.span,
             by: (
                 typeDisplay(ref c, by: source),
-                $"{bitcastSize(source)}",
+                $"{bitcastSize(in c, for: source)}",
                 typeDisplay(ref c, by: dest),
-                $"{bitcastSize(dest)}",
+                $"{bitcastSize(in c, for: dest)}",
                 ""
             ),
             help: "pick a target type of the same size, or convert the value instead",
@@ -518,14 +557,14 @@ BExpr bindBitcast(
 
 /// Whether `t` may be a side of a `bitcast`; BYN2881 when it may not.
 bool bitcastOperand(ref Binder b, through ref Ctx c, for Type t, at TextSpan span) {
-    return true if bitcastSize(t) >= 0
+    return true if bitcastSize(in c, for: t) >= 0
     report(
         ref b,
         through: ref c,
         for: .notCType,
         at: span,
         by: (typeDisplay(ref c, by: t), "a `bitcast`", "", "", ""),
-        help: "give `bitcast` a number, a C type or a pointer",
+        help: "give `bitcast` a number, a C type, a pointer or a key type",
     )
     return false
 }
@@ -1113,6 +1152,19 @@ BExpr bindFunctionCall(
     let outer = b.printArgument
     let outerSink = b.sinkArgument
     let builtin = c.functions[target].builtin
+    // §20 `Test.skip(reason)`: a statement of its own, directly in a `test` block's body (not a lambda, a `defer` or another function)
+    let string why = c.testBodies.contains(b.fn) ? "it is a statement of its own, not part of an expression or a `defer`" : "it stands directly in a `test` block, not in another function or a closure"
+    if builtin == .testSkip
+            && !(b.statementAt == call.span.start && c.testBodies.contains(b.fn) && b.deferDepth == 0) {
+        report(
+            ref b,
+            through: ref c,
+            for: .testSkipOutsideTest,
+            at: call.span,
+            by: (why, "", "", "", ""),
+            help: "call `Test.skip(reason)` as a statement in the body of a `test` block",
+        )
+    }
     b.printArgument = builtin is .print or .log
     // `Io.start` keeps `Io.run`'s rules: its program and arguments are a sink (spec 027 R10).
     b.sinkArgument = builtin == .ioRun ? "Io.run" : builtin == .ioRunBatch ? "Io.runBatch" : null
@@ -1138,6 +1190,7 @@ BExpr bindFunctionCall(
     )
     b.printArgument = outer
     b.sinkArgument = outerSink
+    closureBorrowArguments(ref b, through: ref c, for: target, by: in args)
     checkExternCallbackArguments(
         ref b,
         through: ref c,
@@ -1355,6 +1408,21 @@ FuncId t20Instantiate(
         for a in explicitArgs {
             return -1 if isError(a)
         }
+        // Spec §18.1 rule 2: a key type is not a written type argument (`same<ScopedKey<I>>(key)`).
+        var keys = 0
+        for k in 0..explicitArgs.length {
+            if t023HoldsKey(ref c, for: explicitArgs[k]) {
+                keys += 1
+                t023CheckKeyPlace(
+                    ref c,
+                    for: explicitArgs[k],
+                    from: b.file,
+                    at: typeSyntaxSpan(in typeArgs[k]),
+                    as: $"a type argument of `{name}`",
+                )
+            }
+        }
+        return -1 if keys > 0
         return instantiateFunction(ref c, for: fn, by: in explicitArgs, from: b.file, at: call.span)
     }
     let fps = copyIds(in c.functions[fn].parameters)
@@ -1883,7 +1951,11 @@ List<BExpr> t21BindArgumentList(
                 continue
             }
         } else {
-            if sawNamed {
+            // Spec §18.1 rule 13: `Callbacks.call(key, else: v, h => …)` ends with its body after the named `else:`.
+            if sawNamed && fn != -1 && (c.functions[fn].builtin is .callbacksCall or .callbacksCallShared)
+                    && positional < ps.length {
+                positional = ps.length - 1
+            } else if sawNamed {
                 report(ref b, through: ref c, for: .positionalAfterNamed, at: argSpan, by: ("", "", "", "", ""))
                 let _ = t20BindArgumentValue(ref b, through: ref c, for: args[ai], as: -1)
                 mismatched = true
@@ -2401,7 +2473,40 @@ BExpr t20BindArgumentValue(
             && !t20IsLambda(arg.value) {
         mentioned = t20MentionedIt(c, from: b.file, for: arg.value)
     }
-    if early is not null {
+    // Closures task 4: `move` before a lambda argument makes a closure of a `dyn F` parameter, as it does elsewhere.
+    var movedLambda = false
+    if early is null && arg.modifier == .moveKeyword && type != -1 {
+        switch arg.value {
+            case .lambdaExpr(let l):
+                let closure = expectedClosure(ref c, for: type)
+                if closure >= 0 {
+                    movedLambda = true
+                    value = bindLambdaExpr(
+                        ref b,
+                        through: ref c,
+                        for: in l.value,
+                        to: closureFunction(ref c, for: closure),
+                        closureType: closure,
+                        moved: true,
+                    )
+                } else if kindOf(type) == .function {
+                    let shown = typeDisplay(ref c, by: type)
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .moveLambdaNotDyn,
+                        at: arg.span,
+                        by: (shown, "", "", "", ""),
+                        help: $"declare `dyn ({shown})`, or drop `move` if the lambda captures nothing",
+                    )
+                    return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: arg.span }), from: in arg.value)
+                }
+            default: {}
+        }
+    }
+    if movedLambda {
+        return value
+    } else if early is not null {
         let _ = b.prebound.remove(arg.span.start)
         value = early
     } else if let it = mentioned {

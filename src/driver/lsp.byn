@@ -1,0 +1,400 @@
+// Self-hosted Language Server Protocol skeleton (`bayan lsp`, T5): JSON-RPC 2.0 over stdio
+// supporting `initialize`, `initialized`, `shutdown`, `exit`, `textDocument/didOpen`,
+// `textDocument/didChange`, `textDocument/didClose`, and `textDocument/publishDiagnostics` backed
+// by `semantics.create`.
+//
+// Bounds (docs/memory-leaks.md rules 4 and 6): each analysis runs in its own `Arena`, so nothing from one `didOpen` or
+// `didChange` outlives its reply. The server keeps at most `lspMaxDocuments` open documents and `lspMaxDocumentBytes` of text
+// in all; a document past either cap is still analyzed and answered but not retained. A header section over
+// `lspMaxHeaderBytes` ends the session. TODO(Q31): the retained text is the only per-document state; an incremental index
+// would need its own budget.
+
+import lexer
+import semantics
+import std.json
+
+const i64 lspMaxDocuments = 256
+const i64 lspMaxDocumentBytes = 64 * 1024 * 1024
+const i64 lspMaxHeaderBytes = 64 * 1024
+
+struct LspServer {
+    bool                shutdown   = false
+    bool                exited     = false
+    bool                utf8       = false
+    i64                 docBytes   = 0
+    i64                 docCount   = 0
+    Map<string, string> documents  = []
+}
+
+struct LspPos {
+    i64 line
+    i64 character
+}
+
+/// Frames a JSON-RPC body with the LSP `Content-Length` header.
+string lspFrame(string body) uses alloc {
+    return $"Content-Length: {body.bytes.length}\r\n\r\n{body}"
+}
+
+/// Converts a byte offset in `text` to a 0-based LSP `(line, character)` position: UTF-8 bytes when `utf8` (negotiated
+/// `positionEncoding`), else UTF-16 code units (a 4-byte sequence counts 2, a continuation byte 0).
+LspPos lspPositionAt(string text, at i64 offset, by bool utf8 = false) {
+    let b = text.bytes
+    let limit = offset < 0 ? 0 : (offset > b.length ? b.length : offset)
+    var i64 line = 0
+    var i64 col = 0
+    for i in 0..limit {
+        if b[i] == 10 {
+            line += 1
+            col = 0
+        } else if b[i] != 13 {
+            if utf8 {
+                col += 1
+            } else if b[i] >= 240 {
+                col += 2
+            } else if b[i] < 128 || b[i] >= 192 {
+                col += 1
+            }
+        }
+    }
+    return LspPos { line: line, character: col }
+}
+
+/// Renders a JSON-RPC `id` member (`number`, `string`, or `null`) as JSON text, or null if absent.
+string? lspIdJson(in List<json.JsonMember> members) uses alloc {
+    let idx = t13Find(in members, for: "id")
+    return null if idx < 0
+    switch members[idx].value {
+        case .number(let _, let text):
+            return text
+        case .text(let s):
+            return t11JsonString(s)
+        case .nothing:
+            return "null"
+        default:
+            return null
+    }
+}
+
+/// Strips a `file://` prefix from `uri` so `semantics.create` gets a clean display path.
+string lspUriToPath(string uri) uses alloc {
+    return uri if !uri.startsWith("file://")
+    let b = uri.bytes
+    var dec = List<u8>()
+    var i64 i = 7
+    while i < b.length {
+        let c = b[i]
+        if c == 37 && i + 2 < b.length && lspHexValue(b[i + 1]) >= 0 && lspHexValue(b[i + 2]) >= 0 {
+            dec.append(u8(lspHexValue(b[i + 1]) * 16 + lspHexValue(b[i + 2])))
+            i += 3
+        } else {
+            dec.append(c)
+            i += 1
+        }
+    }
+    // `/C:/dir` -> `C:/dir`
+    if dec.length >= 3 && dec[0] == 47 && dec[2] == 58 && ((dec[1] >= 65 && dec[1] <= 90) || (dec[1] >= 97 && dec[1] <= 122)) {
+        dec.remove(at: 0)
+    }
+    return Utf8.decode(dec.span) catch uri[7..uri.length]
+}
+
+/// The value of one hex digit byte, or -1.
+i64 lspHexValue(u8 c) {
+    return i64(c) - 48 if c >= 48 && c <= 57
+    return i64(c) - 55 if c >= 65 && c <= 70
+    return i64(c) - 87 if c >= 97 && c <= 102
+    return -1
+}
+
+/// Keeps `text` for `uri` while the document and byte caps hold; past a cap the document is analyzed but not retained.
+void lspRetain(ref LspServer server, at string uri, for string text) uses alloc {
+    let size = text.bytes.length
+    var i64 previous = -1
+    if let old = server.documents.tryGet(at: uri) {
+        previous = old.bytes.length
+    }
+    let projected = server.docBytes - (previous < 0 ? 0 : previous) + size
+    let fresh = previous < 0
+    if (fresh && server.docCount >= lspMaxDocuments) || projected > lspMaxDocumentBytes {
+        if !fresh {
+            let _ = server.documents.remove(uri)
+            server.docBytes -= previous
+            server.docCount -= 1
+        }
+        return
+    }
+    server.documents[uri] = text
+    server.docBytes = projected
+    if fresh {
+        server.docCount += 1
+    }
+}
+
+/// Compiles `text` in memory with `semantics.create` and builds a `textDocument/publishDiagnostics` notification.
+string lspPublishDiagnostics(string uri, for string text, by bool utf8 = false) uses alloc, clock, fs {
+    var sb = StrBuf()
+    sb.append("{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":")
+    sb.append(t11JsonString(uri))
+    sb.append(",\"diagnostics\":[")
+    {
+        // The compilation lives in an arena that ends with this block; only the reply text (in `sb`) leaves it.
+        using let analysis = Arena()
+        provide allocator: analysis {
+            let path = lspUriToPath(uri)
+            var bytes = List<u8>()
+            for b in text.bytes {
+                bytes.append(b)
+            }
+            var files = List<lexer.SourceText>()
+            files.append(lexer.SourceText.create(path, from: move bytes))
+            let dir = Path.directoryName(path) ?? "."
+            let options = GoldenOptions { includeTests: true, library: true }
+            let compiled = semantics.create(from: move files, at: dir, by: options)
+            var i64 emitted = 0
+            for diag in compiled.diagnostics {
+                if emitted > 0 {
+                    sb.append(",")
+                }
+                let startPos = lspPositionAt(text, at: diag.span.start, by: utf8)
+                let endPos = lspPositionAt(text, at: diag.span.end, by: utf8)
+                let severity = diag.isWarning ? 2 : 1
+                sb.append("{\"range\":{\"start\":{\"line\":")
+                sb.append($"{startPos.line}")
+                sb.append(",\"character\":")
+                sb.append($"{startPos.character}")
+                sb.append("},\"end\":{\"line\":")
+                sb.append($"{endPos.line}")
+                sb.append(",\"character\":")
+                sb.append($"{endPos.character}")
+                sb.append("}},\"severity\":")
+                sb.append($"{severity}")
+                sb.append(",\"code\":")
+                sb.append(t11JsonString(diag.code))
+                sb.append(",\"source\":\"bayan\",\"message\":")
+                sb.append(t11JsonString(diag.message))
+                sb.append("}")
+                emitted += 1
+            }
+        }
+    }
+    sb.append("]}}")
+    return sb.finish()
+}
+
+/// Empty `textDocument/publishDiagnostics` notification (used on `textDocument/didClose`).
+string lspClearDiagnostics(string uri) uses alloc {
+    return $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{{\"uri\":{t11JsonString(uri)},\"diagnostics\":[]}}}}"
+}
+
+/// Handles one JSON-RPC message body and returns zero or more JSON-RPC response/notification bodies.
+List<string> lspHandleMessage(ref LspServer server, for string body) uses alloc, clock, fs {
+    var replies = List<string>()
+    let parsed = json.Json.parse(body) catch return replies
+    let json.JsonValue root = (move parsed).trustUnchecked() because "LSP JSON-RPC object dispatched by known method names"
+    switch root {
+        case .object(let members):
+            let method = t13Str(in members, for: "method") ?? ""
+            let idJson = lspIdJson(in members)
+            if method == "initialize" {
+                let id = idJson ?? "null"
+                // Positions are UTF-16 code units unless the client offers `utf-8` in `general.positionEncodings`.
+                server.utf8 = body.contains("\"positionEncodings\"") && body.contains("\"utf-8\"")
+                let encoding = server.utf8 ? "\"positionEncoding\":\"utf-8\"," : ""
+                replies.append(
+                    $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"capabilities\":{{{encoding}\"textDocumentSync\":1}},\"serverInfo\":{{\"name\":\"bayan-lsp\",\"version\":\"0.5.5\"}}}}}}",
+                )
+            } else if method == "initialized" {
+                return replies
+            } else if method == "shutdown" {
+                server.shutdown = true
+                let id = idJson ?? "null"
+                replies.append($"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":null}}")
+            } else if method == "exit" {
+                server.exited = true
+            } else if method == "textDocument/didOpen" {
+                let pIdx = t13Find(in members, for: "params")
+                if pIdx >= 0 {
+                    switch members[pIdx].value {
+                        case .object(let pMembers):
+                            let tdIdx = t13Find(in pMembers, for: "textDocument")
+                            if tdIdx >= 0 {
+                                switch pMembers[tdIdx].value {
+                                    case .object(let tdMembers):
+                                        let uri = t13Str(in tdMembers, for: "uri")
+                                        let text = t13Str(in tdMembers, for: "text")
+                                        if let u = uri {
+                                            if let t = text {
+                                                lspRetain(ref server, at: u, for: t)
+                                                replies.append(lspPublishDiagnostics(u, for: t, by: server.utf8))
+                                            }
+                                        }
+                                    default:
+                                        return replies
+                                }
+                            }
+                        default:
+                            return replies
+                    }
+                }
+            } else if method == "textDocument/didChange" {
+                let pIdx = t13Find(in members, for: "params")
+                if pIdx >= 0 {
+                    switch members[pIdx].value {
+                        case .object(let pMembers):
+                            let tdIdx = t13Find(in pMembers, for: "textDocument")
+                            let ccIdx = t13Find(in pMembers, for: "contentChanges")
+                            var string? uri = null
+                            if tdIdx >= 0 {
+                                switch pMembers[tdIdx].value {
+                                    case .object(let tdMembers):
+                                        uri = t13Str(in tdMembers, for: "uri")
+                                    default:
+                                        uri = null
+                                }
+                            }
+                            var string? latest = null
+                            if ccIdx >= 0 {
+                                switch pMembers[ccIdx].value {
+                                    case .list(let changes):
+                                        for ch in changes {
+                                            switch ch {
+                                                case .object(let chMembers):
+                                                    latest = t13Str(in chMembers, for: "text") ?? latest
+                                                default:
+                                                    latest = latest
+                                            }
+                                        }
+                                    default:
+                                        latest = null
+                                }
+                            }
+                            if let u = uri {
+                                if let t = latest {
+                                    lspRetain(ref server, at: u, for: t)
+                                    replies.append(lspPublishDiagnostics(u, for: t, by: server.utf8))
+                                }
+                            }
+                        default:
+                            return replies
+                    }
+                }
+            } else if method == "textDocument/didClose" {
+                let pIdx = t13Find(in members, for: "params")
+                if pIdx >= 0 {
+                    switch members[pIdx].value {
+                        case .object(let pMembers):
+                            let tdIdx = t13Find(in pMembers, for: "textDocument")
+                            if tdIdx >= 0 {
+                                switch pMembers[tdIdx].value {
+                                    case .object(let tdMembers):
+                                        let uri = t13Str(in tdMembers, for: "uri")
+                                        if let u = uri {
+                                            if let old = server.documents.tryGet(at: u) {
+                                                server.docBytes -= old.bytes.length
+                                                server.docCount -= 1
+                                                let _ = server.documents.remove(u)
+                                            }
+                                            replies.append(lspClearDiagnostics(u))
+                                        }
+                                    default:
+                                        return replies
+                                }
+                            }
+                        default:
+                            return replies
+                    }
+                }
+            } else if let id = idJson {
+                replies.append(
+                    $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":-32601,\"message\":{t11JsonString($"method not found: {method}")}}}}}",
+                )
+            }
+        default:
+            return replies
+    }
+    return replies
+}
+
+/// Finds the byte index of `\r\n\r\n` in `buf`, or -1 when not yet present.
+i64 lspFindHeaderEnd(in List<u8> buf, from i64 start = 0) {
+    return -1 if buf.length < 4
+    for i in (start < 0 ? 0 : start)..(buf.length - 3) {
+        if buf[i] == 13 && buf[i + 1] == 10 && buf[i + 2] == 13 && buf[i + 3] == 10 {
+            return i
+        }
+    }
+    return -1
+}
+
+/// Reads one LSP-framed message from `Io.stdin` using `rxBuf` for buffered bytes, or null on EOF.
+string? lspReadMessage(ref List<u8> rxBuf) uses alloc, console, suspend {
+    let scratch = Untrusted(stackalloc u8[65536])
+    var i64 headerEnd = lspFindHeaderEnd(in rxBuf)
+    while headerEnd < 0 {
+        if rxBuf.length > lspMaxHeaderBytes {
+            Io.stderr.write("bayan: lsp: header section over 64 KiB; closing the session\n")
+            return null
+        }
+        let scanned = rxBuf.length
+        let got = Io.stdin.read(to: scratch) catch return null
+        let chunk = got ?? return null
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "LSP header stream parsed below"
+        return null if bytes.length == 0
+        for i in 0..bytes.length {
+            rxBuf.append(bytes[i])
+        }
+        headerEnd = lspFindHeaderEnd(in rxBuf, from: scanned - 3)
+    }
+    if headerEnd > lspMaxHeaderBytes {
+        Io.stderr.write("bayan: lsp: header section over 64 KiB; closing the session\n")
+        return null
+    }
+    let headerText = Utf8.decode(rxBuf.span[0..headerEnd]) catch return null
+    var i64 contentLength = -1
+    for rawLine in headerText.parts(by: "\r\n") {
+        if rawLine.length >= 15 && rawLine[0..15].lowercased() == "content-length:" {
+            let value = rawLine[15..rawLine.length].trimmed()
+            contentLength = t9Digits(value, until: 64 * 1024 * 1024) ?? -1
+        }
+    }
+    return null if contentLength < 0
+    let bodyStart = headerEnd + 4
+    let needed = bodyStart + contentLength
+    while rxBuf.length < needed {
+        let got = Io.stdin.read(to: scratch) catch return null
+        let chunk = got ?? return null
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "LSP body stream parsed by std.json"
+        return null if bytes.length == 0
+        for i in 0..bytes.length {
+            rxBuf.append(bytes[i])
+        }
+    }
+    let body = Utf8.decode(rxBuf.span[bodyStart..needed]) catch return null
+    var tail = List<u8>()
+    for i in needed..rxBuf.length {
+        tail.append(rxBuf[i])
+    }
+    rxBuf = move tail
+    return body
+}
+
+/// `bayan lsp`: runs the minimal self-hosted LSP server over stdio.
+i32 lspCommand(in List<string> kept) uses alloc, clock, console, fs, suspend {
+    let args = t2Rest(kept)
+    if args.length > 0 {
+        Io.stderr.write($"bayan: unexpected argument `{args[0]}`\n")
+        Io.stderr.write("usage: bayan lsp\n")
+        return exitUsage
+    }
+    var server = LspServer {}
+    var rxBuf = List<u8>()
+    while !server.exited {
+        let msg = lspReadMessage(ref rxBuf) ?? break
+        let replies = lspHandleMessage(ref server, for: msg)
+        for reply in replies {
+            Io.stdout.write(lspFrame(reply))
+        }
+    }
+    return server.shutdown ? exitOk : exitFailure
+}

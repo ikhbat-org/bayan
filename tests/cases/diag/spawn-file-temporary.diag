@@ -1,0 +1,16 @@
+error BYN3225: the task `count` borrows a `File` that no local holds
+
+  21 │         spawn count(try Io.open("data.txt"))
+     │                     ^^^^^^^^^^^^^^^^^^^^^^^ no local holds this file
+     │
+  help: declare the parameter `move` so the task closes the file, or hold the file in a local of the
+        `scope` body
+
+error BYN3225: the task `measure` borrows a `File` that no local holds
+
+  22 │         spawn measure(Source { file: try Io.open("data.txt"), size: 3 })
+     │                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no local holds this
+     │                                                                         file
+     │
+  help: declare the parameter `move` so the task closes the file, or hold the file in a local of the
+        `scope` body

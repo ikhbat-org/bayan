@@ -1,6 +1,6 @@
 # Bayān feature history
 
-Version: 0.5.6 (matches `bayan --version`)
+Version: 0.5.7 (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.

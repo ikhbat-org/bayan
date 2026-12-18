@@ -1,0 +1,8 @@
+// Q1397: `.value` on a `readonly i32*` is read-only (BYN2106), as for a `readonly` struct pointer.
+void main() {
+    let xs = [1, 2]
+    unsafe because "the pointer reaches a live block" {
+        let p = xs.span.pointer
+        p.value = 3
+    }
+}

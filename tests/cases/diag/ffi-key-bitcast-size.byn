@@ -1,0 +1,16 @@
+// Spec §18.1 rule 2: a key converts only through `bitcast` in `unsafe`. A key is pointer-sized, so it converts to and from
+// a `u64` or a pointer, and a `bitcast` to a type of another size is BYN2882, as for any C type.
+interface IView {
+    i64 frames()
+}
+
+void trampoline(ScopedKey<IView> key) {
+    unsafe because "the key's bits are read, not used as a key" {
+        let raw = bitcast<u64>(key)
+        let back = bitcast<ScopedKey<IView>>(raw)
+        let narrow = bitcast<u32>(key)
+    }
+}
+
+void main() {
+}

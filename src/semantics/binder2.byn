@@ -308,6 +308,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .localDecl(let d):
             return bindLocalDecl(ref b, through: ref c, for: in d.value)
         case .exprStmt(let e):
+            b.statementAt = parser.exprSpan(in e.value.expr).start
             let expr = bindStatementOrSpawn(ref b, through: ref c, for: in e.value.expr)
             learnBecomes(ref b, through: ref c, for: expr)
             return recordNodeSyntax(
@@ -2141,6 +2142,14 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
             }
         default:
             declared = resolveType(ref b, through: ref c, for: in d.type)
+            // Spec §18.1 rule 2: a key type is not written on a local (Q1389); `let k = f()` may hold one.
+            t023CheckKeyPlace(
+                ref c,
+                for: declared,
+                from: b.file,
+                at: t8TypeSpan(in d.type),
+                as: $"the type of the local `{t15Text(in c, from: b.file, at: d.name)}`",
+            )
     }
     var BExpr init = -1
     switch d.init {
@@ -2407,7 +2416,7 @@ bool isBorrowedPlace(ref Ctx c, for BExpr e) {
             return true
         case .builtinCall:
             let member = c.bBuiltinCalls[boundIndex(e)].member
-            return true if member is .ownedValue or .guardValue or .arcValue
+            return true if member is .ownedValue or .guardValue or .arcValue or .pointerValue
             return isBorrowedPlace(ref c, for: c.bBuiltinCalls[boundIndex(e)].receiver) if member is .mapIndex
                 or .resultValue
                 or .mapTryGet

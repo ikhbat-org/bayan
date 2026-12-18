@@ -1,0 +1,25 @@
+// Closures task 4 (design 2026-12-10): a `move` lambda cannot capture a borrow (a `dyn ref I` local), a `ref`
+// parameter or `this` (BYN2821, as for every lambda).
+interface IShape {
+    i64 area()
+}
+
+struct Box {
+    dyn (i64 -> i64) f
+}
+
+struct Square : IShape {
+    i64 side
+
+    i64 area() => side * side
+
+    Box scaled() => Box { f: move n => n * side }
+}
+
+Box fromShape(dyn ref IShape shape) {
+    return Box { f: move n => n * shape.area() }
+}
+
+Box fromRef(ref i64 total) {
+    return Box { f: move n => n + total }
+}

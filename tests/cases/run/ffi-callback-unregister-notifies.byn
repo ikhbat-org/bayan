@@ -1,0 +1,73 @@
+// os: unix
+// Spec §18.1 rules 9 and 10: C notifies synchronously while a `Registration<U>` is dropped. The unregister function
+// draws before it empties the slot, as GLib runs a destroy-notify inside `g_source_remove`: the slot is `closing`, still
+// dispatches, and the call reaches the handler. Then the release drops the handler once, and a later draw finds the
+// slot emptied. (A lambda cannot capture an owned `Window`, so a drop inside a handler's own body is covered in
+// `runtime/tests/callbacks-registry.c`.)
+interface IView {
+    void draw(ref this) uses console
+}
+
+struct Canvas : IView {
+    string name
+
+    void draw(ref this) {
+        print($"{name} drawn")
+    }
+}
+
+struct ViewRef {
+    c_ulong slot
+}
+
+struct Window {
+    string title
+    Registration<ViewRef> view
+}
+
+extern c {
+    @cName("pthread_key_create") c_int keyCreate(out c_ulong key, c_void*? destructor)
+    @cName("pthread_setspecific") c_int storeKey(c_ulong slot, UnregisterKey<IView> key)
+    @cName("pthread_setspecific") c_int clearSlot(c_ulong slot, c_void*? none)
+    @cName("pthread_getspecific") UnregisterKey<IView>? loadKey(c_ulong slot)
+}
+
+void detach(ViewRef view) {
+    print("notifying")
+    draw(view.slot)
+    unsafe because "the view's slot is ours to empty" {
+        let _ = clearSlot(view.slot, null)
+    }
+    print("detached")
+}
+
+void draw(c_ulong slot) {
+    unsafe because "the slot holds a live key or NULL" {
+        if let key = loadKey(slot) {
+            Callbacks.call(key, h => h.draw())
+        } else {
+            print("nothing to draw")
+        }
+    }
+}
+
+Window open(c_ulong slot, as string title) {
+    let Reserved<UnregisterKey<IView>> reserved = Callbacks.reserve(Owned(Canvas { name: title }))
+    unsafe because "the view's slot holds the key" {
+        let _ = storeKey(slot, reserved.key)
+    }
+    return Window { title: title, view: reserved.arm(ViewRef { slot: slot }, unregister: detach) }
+}
+
+void main() {
+    var c_ulong slot = c_ulong(0)
+    unsafe because "a pthread key stands in for the view's ivar" {
+        let _ = keyCreate(out slot, null)
+    }
+    {
+        let window = open(slot, as: "main")
+        draw(slot)
+        print($"closing {window.title}")
+    }
+    draw(slot)
+}

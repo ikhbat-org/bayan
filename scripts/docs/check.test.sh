@@ -4,7 +4,8 @@
 # spec index, (d) a mirror that disagrees with VERSION, (e) a status tag for another release, (f) a cited code with no
 # entry, (g) a cited spec section with no heading, (h) a record header that is missing or names an unknown release, a
 # law with no release key, a -dev release, a doc of no kind, a snapshot with no Snapshot line, (i) a revision the feature history does not cite and a spec
-# section with no row, (k) a name-first local in a table's canonical cell.
+# section with no row, (k) a name-first local in a table's canonical cell, (n) a std module or built-in namespace the
+# README std table does not name.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 t="$root/tmp/docs-check-test"
@@ -101,6 +102,30 @@ sed -i.bak 's/^Revisions applied: .*/Revisions applied: 0001–0003/' "$t/repo"/
 expect "(i) uncited revision" "docs/revisions/0003-third.md is not cited in docs/bayan-feature-history.md"
 printf '\n## 7. Statements\n' >> "$t/repo/docs/bayan-spec.md"
 expect "(i) section with no row" "SPEC section 7 has no row in docs/bayan-feature-history.md"
+
+# (n) README's std table: passes when it names every module and namespace, fails on a new module or namespace
+mkdir -p "$t/repo/lib/std/demo/deep"
+printf 'void f() {}\n' > "$t/repo/lib/std/demo/a.byn"
+printf 'void g() {}\n' > "$t/repo/lib/std/demo/deep/b.byn"
+printf 'test "t" {}\n' > "$t/repo/lib/std/demo/a.test.byn"
+printf '        at: "Zed.go",\n        at: "Rt.Internal.x",\n' >> "$t/repo/src/semantics/builtins.byn"
+table='| Piece | What it gives you |\n|---|---|\n| `std.demo`, `std.demo.deep` | Demo |\n| `Zed` | Z |\n'
+table="$table"'| `List`, `Map`, `StrBuf`, `Arena`, `File`, `DirEntry`, `Callbacks`, `Utf8` | Built in |\n'
+printf "\n$table\nAfter.\n" >> "$t/repo/README.md"
+bash "$s" >/dev/null || fail "(n) a README table naming every module fails the check"
+cp -R "$t/repo" "$t/clean-n"; reset() { rm -rf "$t/repo" && cp -R "$t/clean-n" "$t/repo"; }
+mkdir -p "$t/repo/lib/std/extra" && printf 'void h() {}\n' > "$t/repo/lib/std/extra/x.byn"
+expect "(n) new std module" "README.md: the std table ('| Piece | What it gives you |') does not name \`std.extra\`"
+printf '        at: "Newer.go",\n' >> "$t/repo/src/semantics/builtins.byn"
+expect "(n) new built-in namespace" "does not name \`Newer\`"
+sed -i.bak 's/| `Zed` | Z |/| Zed | Z |/' "$t/repo/README.md"
+expect "(n) a name without backticks" "does not name \`Zed\`"
+sed -i.bak 's/^| Piece | What it gives you |$/| Part | Use |/' "$t/repo/README.md"
+expect "(n) no std table" "README.md: no std table"
+rm -rf "$t/repo/lib/std"; sed -i.bak 's/^| Piece | What it gives you |$/| Part | Use |/' "$t/repo/README.md"
+bash "$s" >/dev/null || fail "(n) a fixture with no lib/std fails the check"
+reset() { rm -rf "$t/repo" && cp -R "$t/clean" "$t/repo"; }
+reset
 
 # (h) record and snapshot headers; a release doc under a record directory (docs/revisions/README.md) is not a record
 mkdir -p "$t/repo/docs/plans" "$t/repo/docs/laws" "$t/repo/docs/export"

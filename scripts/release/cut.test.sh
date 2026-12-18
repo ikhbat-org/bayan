@@ -141,6 +141,15 @@ out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a site/content without ref
 grep -qF "site/content/ref-cli.page is missing" <<<"$out" || fail "no missing-ref-cli-page message: $out"
 mv "$t/ref-cli.page" "$r/site/content/ref-cli.page"
 
+# --check runs only the refusals and edits nothing.
+printf "title: What's new in 1.2.2\n" > "$r/site/content/whats-new.page"
+out="$(bash "$cut" --check 1.2.3 2>&1)" && fail "--check accepted a stale whats-new.page"
+grep -qF "site/content/whats-new.page is not titled 'What's new in 1.2.3'" <<<"$out" || fail "--check stale message: $out"
+printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
+out="$(bash "$cut" --check 1.2.3 2>&1)" || fail "--check failed on valid prereqs: $out"
+cmp -s "$t/VERSION" "$r/VERSION" || fail "--check changed VERSION"
+cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "--check changed CHANGELOG.md"
+
 out="$(bash "$cut" 1.2.3)"
 rm -r "$r/site"
 for f in VERSION docs/bayan-spec.md CHANGELOG.md docs/specs/README.md; do

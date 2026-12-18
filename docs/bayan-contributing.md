@@ -1,13 +1,13 @@
 # Working on Bayān: rules, stack, layout and conventions
 
-Version: 0.5.6 (matches `bayan --version`)
+Version: 0.5.7 (matches `bayan --version`)
 
 How compiler work is done. The language: `docs/bayan-spec.md`; agent rules: `AGENTS.md`; this file holds only what neither says. Milestones: `docs/bayan-milestones.md`. How a change travels from decision to release, and which machine does what: `docs/bayan-dev-process.md`.
 
 ## Ground rules
 
 - The spec (`docs/bayan-spec.md`) is the source of truth; Appendix A holds settled decisions (`AGENTS.md`). Gaps go to `docs/bayan-questions.md`; implement the most conservative option until answered.
-- Update `docs/bayan-progress-log.md` at the end of every working session.
+- At the end of every working session write a progress-log fragment `docs/progress-log.d/<date>-<slug>.md`, and for a user-visible change a changelog fragment `changelog.d/<date>-<slug>.md` (first line `section: Added|Changed|Fixed|Removed`, then the bullet). Never edit `CHANGELOG.md` or `docs/bayan-progress-log.md` directly: `scripts/release/cut.sh` folds the fragments in with `scripts/docs/assemble-fragments.sh --write`, and `docs/check.sh` validates their syntax.
 - Small, test-backed steps; a milestone must pass its CI acceptance criteria.
 
 ## Stack and constraints
@@ -106,6 +106,10 @@ error BYN2104: `total` is immutable
 - Mutation: `bayan test --mutate` (spec 013); runs go to wp1/wlt1.
 - Reproducibility: CI compiles `examples/` twice and diffs the C bytes.
 
+## Long-running scripts
+
+A script that can run longer than a minute prints a start line, a progress line at least every 60 s (or every N units), each failure as it happens, and a summary with the time. The output is flushed as it is produced and written to a log that can be tailed (`tail -f`). A silent multi-hour step is not acceptable (`scripts/ci/nightly-modes.sh` and `scripts/release/preflight.sh` are the models).
+
 ## Before a push
 
 The ci job's script tests are one list, `scripts/ci/script-tests.sh`; `.github/workflows/ci.yml` reaches it through `scripts/test.sh` (its `scripts` part) and runs no script test of its own. Run it under macOS's system bash, as the macOS job does. With no group it runs both `unix` (ci splits it into `fast`, the other-parts job, and `slow`, its own job) and `docs` (Linux only):
@@ -123,6 +127,8 @@ The same checks run earlier, through the owner's global hooks:
 
 **Contract-diff gate (decision 022).** `scripts/ci/contract-diff-check.sh` compares each changed `.byn` outside `tests/` (through `bayan dump-contracts`, the base's pinned driver) and each changed `docs/laws/NNN-*.md` between the merge base and the branch. A new `expects` or `requires`, or added top-level `&&` terms, pass. It refuses a removed clause (a rename counts as removed), a dropped `&&` term, a new top-level `||` term, any other edit to a contract's expression (moving a bound either way included), a file that no longer parses, a deleted law or `## Statement`, and any non-whitespace edit inside a law's `## Statement`. The owner approves a refused change by committing, on `dev` before the merge, a row `<path>\t<symbol or law NNN>\t<branch>\t<date>\t<note>` to `docs/decisions/contract-approvals.tsv`, with the path and symbol as the refusal line prints them (`<file>` for a file that does not parse). The gate reads that file from `dev`, never from the branch, so a branch cannot approve itself; a merge whose diff changes `contract-approvals.tsv` is refused (never approvable), except `dev` into `main`, so the owner adds a row by a direct commit on `dev` (not a merge, which pre-merge does not check). For `dev` into `main` the rows of `dev`'s own file count too, whatever branch they name. Branch names are the local branches at the merged commit plus remote-tracking ones with the remote stripped. A new `||` clause beside every kept term counts as narrowed; a `||` that replaces a term is loosened. Pre-merge runs the gate and `scripts/pinned-bayan.sh` as `dev` (or `main`) has them, from `tmp/`, so a branch cannot swap either; the dumper is the pinned bayan of the newest commit at or before the base that touches `bootstrap/` (cached across dev tips). A base without `scripts/ci/contract-diff-check.sh`, or whose bayan has no `dump-contracts`, skips the gate (the latter skips `.byn` files only; laws are still checked) with a `contract-diff-check: skipped, …` line.
 
+Since 2026-12-17 (owner) the coordinator pushes `dev` itself, after each landing and its bootstrap regen (`scripts/agents/land-queue.sh` does it); `main`, tags and force pushes stay the owner's, and releases go by pull request `dev` → `main`. The batch flow below is the fallback when a push to `dev` is refused.
+
 `dev` reaches origin by pull request (owner, 2026-11-30):
 
 1. `bash scripts/ci/open-dev-pr.sh` from the `dev` checkout runs `pre-push.sh` on the tip, pushes it to `chore/dev-batch-<date>`, and opens the pull request into `dev` (`--dry-run` shows what it would do).
@@ -133,6 +139,25 @@ The same checks run earlier, through the owner's global hooks:
 Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh`, the full laws tier and the nightly modes of `laws-nightly.yml`, here by default (`--host local`) or on wp1 with `--host wp1` (the current branch's commit, through `scripts/selfhost/wp1-test.sh`; wp1 runs Windows, where memory-gate's bound blocks are pending); `--dry-run` lists them.
 
 macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only when its line runs, so a bare `pat)` case arm closes the substitution; `bash -n` passes and the script dies later. Inside one, write `(pat)`. `scripts/ci/bash32-parse.test.sh` enforces this on every tracked `.sh` on every OS.
+
+### Allocating IDs across branches
+
+`scripts/agents/alloc-id.sh q|rt|diag [--range 2000-3999] --for <note>` prints the next free question number (`q`), runtime version (`rt`) or BYN code in a range (`diag`). It reads dev and every unmerged `worker/`, `feat/` and `fix/` branch with `git show` (no checkout) and records each answer in `.git/bayan-id-reservations` (git-ignored, locked), so parallel branches never take the same ID. Use it instead of "last + 1".
+
+### Landing worker branches
+
+Worker branches land into `dev` through one queue, never through ad-hoc `tmp/land-*.sh` scripts or waiters:
+
+```
+bash scripts/agents/land-queue.sh add <worker-id> <host> <clone> <cause-sha> "merge: … (worker/<id>)"
+nohup bash scripts/agents/land-queue.sh run > /dev/null 2>&1 &   # the single runner; exits when the queue is empty
+bash scripts/agents/land-queue.sh status                         # exit 1 and a STALLED line when something is stuck
+bash scripts/agents/land-queue.sh retry <id> | drop <id>         # <id>: entry number or worker id
+```
+
+The runner lands entries in order with `scripts/agents/land-branch.sh` and pushes `dev` after each: it merges `dev` into the branch (runtime-version clashes are renumbered by `scripts/agents/resolve-rtver.sh` through `alloc-id.sh rt`; generated files take `dev`'s side and are regenerated; CHANGELOG, progress log and questions keep both sides; any other conflict fails the entry), runs golden with `--update` on the host and commits the expected files naming the cause, regenerates the bootstrap (only landings regenerate; workers never do), merges `dev` again if it moved, and merges the branch into `dev` with `--no-ff`. A failed entry is recorded with its reason (`CONFLICT <file>`, `GOLDEN FAILED`, `REGEN FAILED`, `DISK FLOOR on <host>`, …) (a stopped merge is backed out of its worktree) and the next entry runs. State, per-entry logs and `results.tsv` are under `.git/bayan-land-queue/`. A second `run` refuses while the first is alive (a lock directory holding its pid; nothing matches process command lines). `status` flags a heartbeat older than 5 minutes, an entry running over 90 minutes, and pending entries with no runner.
+
+The merge guard (`scripts/ci/pre-merge.sh`) also refuses a merge whose branch silently reverts dev: a file the branch changed that now equals an older version from dev's history (typical after `git reset --soft dev` on a stale tree). It lists the files; fix with `git checkout <merge-base> -- <file>` or rebuild the branch on dev. A deliberate revert: `BAYAN_ALLOW_REVERT=1 git merge ...`.
 
 ## Writing docs
 

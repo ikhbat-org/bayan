@@ -1,0 +1,34 @@
+// os: unix
+// Spec §18.1 rules 6, 7 and 10: the program's one registry is shared by every worker. Four compute workers each reserve,
+// call and release a handler 2000 times at once; no two of them claim the same slot, so every call reaches its own
+// handler and never panics `callback on a released registration`.
+interface ICount {
+    i64 n()
+}
+
+struct Count : ICount {
+    i64 v
+
+    i64 n() => v
+}
+
+i64 work(i64 id) {
+    var total = i64(0)
+    for i in 0..2000 {
+        let Reserved<ScopedKey<ICount>> reserved = Callbacks.reserve(Owned(Count { v: id }))
+        unsafe because "the key is live while `reserved` is" {
+            total += Callbacks.call(reserved.key, else: i64(-1), h => h.n())
+        }
+    }
+    return total
+}
+
+void main() {
+    scope(workers: .compute) {
+        let a = spawn work(1)
+        let b = spawn work(2)
+        let c = spawn work(3)
+        let d = spawn work(4)
+        print($"{a.join()} {b.join()} {c.join()} {d.join()}")
+    }
+}

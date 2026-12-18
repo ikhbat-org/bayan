@@ -1,0 +1,33 @@
+// Spec §18 (owner 2026-12-13, decision 2b (a)): `p.value` outside `unsafe` is BYN8007; a `T*?` must be narrowed
+// first; a `readonly T*` is read-only (BYN2106); the value written must be the pointee's type; `c_void*` and a
+// `bool*` have no `.value` (BYN2003; `u8*`, `i32*`, `f64*` do, Q1397).
+@cLayout
+struct Range {
+    c_size location
+    c_size length
+}
+
+extern c {
+    c_void* malloc(c_size n)
+    @cName("memchr")
+    c_char*? findChar(c_char* s, c_int c, c_size n)
+}
+
+void main() {
+    let ranges = [Range { location: c_size(1), length: c_size(2) }]
+    var bytes = [u8(1)]
+    var flags = [true]
+    unsafe because "the pointers reach live blocks" {
+        let r = bitcast<Range*>(malloc(c_size(16)))
+        let hit = findChar(bitcast<c_char*>(malloc(c_size(1))), c_int(0), c_size(1))
+        hit.value = c_char(1)
+        ranges.span.pointer.value.length = c_size(3)
+        r.value = c_int(1)
+        let v = malloc(c_size(1)).value
+        let b = flags.mutableSpan().pointer.value
+        let ok = bytes.mutableSpan().pointer.value
+    }
+}
+
+@exportC("pv_length")
+c_size lengthOf(Range* p) => p.value.length

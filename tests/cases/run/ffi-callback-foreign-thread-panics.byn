@@ -1,0 +1,35 @@
+// os: unix
+// Spec §18.1 rules 13 and 17: a handler never runs on a thread other than the one that reserved it. C calling the
+// trampoline from a thread of its own (`pthread_create`, whose start argument is the key) panics `callback on a foreign
+// thread`, naming the `Callbacks.call`, and the handler does not run.
+interface IView {
+    void draw(ref this) uses console
+}
+
+struct Canvas : IView {
+    void draw(ref this) {
+        print("drawn")
+    }
+}
+
+extern c {
+    @cName("pthread_create") c_int spawnThread(out c_ulong thread, c_void*? attributes, (ScopedKey<IView>) -> c_void*? uses console start, ScopedKey<IView> key)
+    @cName("pthread_join") c_int joinThread(c_ulong thread, c_void*? result)
+}
+
+@exportC("bayan_foreign_on_thread")
+c_void*? onThread(ScopedKey<IView> key) {
+    Callbacks.call(key, h => h.draw())
+    return null
+}
+
+void main() {
+    let Reserved<ScopedKey<IView>> reserved = Callbacks.reserve(Owned(Canvas {}))
+    print("reserved")
+    unsafe because "the thread calls back with the key it was given, and is joined before the key is released" {
+        var thread = c_ulong(0)
+        let _ = spawnThread(out thread, null, onThread, reserved.key)
+        let _ = joinThread(thread, null)
+    }
+    print("joined")
+}

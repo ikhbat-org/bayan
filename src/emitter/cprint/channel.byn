@@ -42,6 +42,11 @@ void t81FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
         line(ref sb, by: f, for: $"{name}.data = NULL;")
         return
     }
+    // Spec §18.1: a `Registration<U>` is a struct; its key says whether it holds one.
+    if semantics.isCallbackToken(in c, for: n.type) && c.handleTypes[i64(n.type & 0xFFFFFFFF)].kind == .registration {
+        line(ref sb, by: f, for: $"{name}.key = NULL;")
+        return
+    }
     line(ref sb, by: f, for: $"{name} = NULL;")
 }
 
@@ -62,7 +67,12 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
     if semantics.kindOf(type) == .builtin {
         return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
+        return $"byn_file_drop({v})" if semantics.builtinKindOf(i) == .file
         return $"byn_child_pipe_drop({v})"
+    }
+    // Spec §18.1: a `Reserved<K>` releases its slot, a `Registration<U>` unregisters (cprint/callbacks.byn).
+    if c.handleTypes[i].kind is .reserved or .registration {
+        return t023DropCall(ref cc, from: ref c, for: type, as: v)
     }
     // Spec 027 T246, T291: a lock, a guard or an `Arc` handle (cprint/lock.byn).
     if c.handleTypes[i].kind is .mutex or .mutexGuard or .asyncMutex or .asyncMutexGuard or .arc {

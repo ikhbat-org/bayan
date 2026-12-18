@@ -43,6 +43,10 @@ public struct CCtx {
     public bool                        symbols         = false
     /// Whether the program calls `Test.tempDir`, so `main` records the running test's index (spec 029 R7).
     public bool                        testTempDir     = false
+    /// `Test.skip` is called: a test run reports a skipped block (exit 5).
+    public bool                        testSkip        = false
+    /// Whether the program calls `Callbacks.reserve`, so `main` closes the registry when it returns (§18.1 rule 20).
+    public bool                        callbacks       = false
     /// `_testIndex`: a test function's position in the program's tests.
     public Map<semantics.FuncId, i64>  testIndex       = []
     // ── T7 state

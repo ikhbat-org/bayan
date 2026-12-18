@@ -8,9 +8,9 @@
 # --update (golden only): BAYAN_UPDATE=1 on the host, so the selectors' expected files are rewritten.
 # H: a hosts.conf name (wp1, wlt1, bayan-test01); --mem, --jobs, --disk-gb default to its hosts.conf values.
 # REF (default HEAD): the commit; it is bundled with the local dev (scripts/pinned-bayan.sh builds stage 0 from dev) unless
-#   --bundle names a bundle already made (fan-suite.sh makes one for all hosts) holding refs/hosts/run at REF's commit.
+#   --bundle names a bundle already made (fan-suite.sh makes one for all hosts) holding a refs/hosts/run-<pid> ref at REF's commit.
 # NAME (default warm): the clone, ~/code/<NAME> on the host; one run per clone at a time.
-# Steps (in-clone.sh): check, setup, suite [test.sh args], golden <selector>..., regen [base], prepush.
+# Steps (in-clone.sh): check, setup, suite [test.sh args], golden <selector>..., regen [base], prepush, script <path> [args].
 # --worktree WT: after golden or regen, the files the step changed are copied into WT, whose HEAD must be the run's commit and
 #   whose tree must be clean; --commit MESSAGE then commits them there (regen with no change: an empty commit with the
 #   `Bootstrap-unchanged: <sha>` trailer scripts/ci/bootstrap-fresh.sh reads, as land.sh writes).
@@ -36,7 +36,7 @@ while [ $# -gt 0 ]; do
 done
 [ $# -ge 1 ] || { echo "run.sh: no step (check, setup, suite, golden, regen, prepush)" >&2; exit 2; }
 step=$1; shift
-case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "run.sh: unknown step '$step'" >&2; exit 2 ;; esac
+case "$step" in (check|setup|suite|golden|regen|prepush|script) ;; (*) echo "run.sh: unknown step '$step'" >&2; exit 2 ;; esac
 [ -z "$upd" ] || [ "$step" = golden ] || { echo "run.sh: --update is for golden" >&2; exit 2; }
 # every value reaches `bash -lc` on the host: letters, digits and . _ / : = @ + , - only
 for a in "$host" "$clone" "$bundle" "$mem" "$jobs" "$disk" "$@"; do
@@ -60,13 +60,14 @@ if [ -n "$wt" ]; then
 fi
 
 host_up "$host" || exit 2
-# the kit: this checkout's scripts/hosts, scripts/ci/install-zig.sh and .zig-version, the same on every host
+# the kit: this checkout's scripts/hosts, scripts/cleanup/remote-test-clones.sh (disk auto-prune), scripts/ci/install-zig.sh and .zig-version, the same on every host
 # one kit file per run here (fan-suite.sh runs several at once) and one kit dir per clone on the host
 kit="$root/tmp/hosts/kit-$host-$$.tar"
-trap 'rm -f "$kit"' EXIT
+runref=""; mybundle=""
+trap 'rm -f "$kit" $mybundle; [ -z "$runref" ] || git update-ref -d "$runref" 2>/dev/null' EXIT
 rk="~/code/.hosts/kit-$clone"
 # COPYFILE_DISABLE, --no-xattrs: macOS tar adds its metadata, which GNU tar on the host warns about
-COPYFILE_DISABLE=1 tar --no-xattrs -cf "$kit" -C "$root" scripts/hosts scripts/ci/install-zig.sh .zig-version || exit 2
+COPYFILE_DISABLE=1 tar --no-xattrs -cf "$kit" -C "$root" scripts/hosts scripts/cleanup/remote-test-clones.sh scripts/ci/install-zig.sh .zig-version || exit 2
 host_put "$host" "$kit" "$rk.tar" || { echo "run.sh: sending the kit to $host failed" >&2; exit 2; }
 host_sh "$host" "rm -rf $rk && mkdir -p $rk && tar -xf $rk.tar -C $rk && rm -f $rk.tar" || exit 2
 
@@ -74,9 +75,12 @@ args=(--clone "$clone" --mem "$mem" --jobs "$jobs" --disk-gb "$disk" $keep $upd)
 rb=""
 case "$step" in (check|setup) ;; (*)
   if [ -z "$bundle" ]; then
-    git update-ref refs/hosts/run "$sha" || exit 2
-    bundle="$root/tmp/hosts/$s10.bundle"
-    git bundle create -q "$bundle" refs/hosts/run dev 2>/dev/null || { echo "run.sh: git bundle failed" >&2; exit 2; }
+    # a ref and a bundle file per run: worktrees of one repo share refs, and runs start at once
+    runref="refs/hosts/run-$$"
+    git update-ref "$runref" "$sha" || exit 2
+    bundle="$root/tmp/hosts/$s10-$$.bundle"; mybundle=$bundle
+    git bundle create -q "$bundle" "$runref" dev 2>/dev/null || { echo "run.sh: git bundle failed" >&2; exit 2; }
+    git update-ref -d "$runref"; runref=""
   fi
   rb="~/code/.hosts/$(basename "$bundle")"
   host_put "$host" "$bundle" "$rb" || { echo "run.sh: sending the bundle to $host failed" >&2; exit 2; }

@@ -11,7 +11,10 @@
 # Statement needs the owner's row in docs/decisions/contract-approvals.tsv on HEAD (not a push check). It runs, with the
 # scripts/pinned-bayan.sh it calls, as HEAD has them (copied to tmp/), so a branch cannot replace its own gate; a HEAD
 # without contract-diff-check.sh skips it.
-# The script tests stay at push time (minutes). Skip once: git merge --no-verify.
+# Plus the silent-revert guard: a file the merged head holds at an older version of HEAD's own history (tip:F != merge-base:F,
+# tip:F != HEAD:F, tip:F == F at an earlier commit of HEAD) was reverted by the branch, as a `git reset --soft dev` after dev
+# moved does (builder-o00y). Refused with the files and `git checkout <merge-base> -- F`; BAYAN_ALLOW_REVERT=1 skips it.
+# A passed freeze-check is recorded per tree for pre-push.sh (see below). The script tests stay at push time (minutes). Skip once: git merge --no-verify.
 # Exit 0 pass, 1 refused (the failing check's lines on stderr), 2 usage or git error.
 set -uo pipefail
 [ $# = 1 ] || { echo "usage: scripts/ci/pre-merge.sh <branch>" >&2; exit 2; }
@@ -49,12 +52,44 @@ if git cat-file -e "$head:scripts/ci/contract-diff-check.sh" 2> /dev/null; then
 else
   echo "contract-diff-check: skipped, $1 has no scripts/ci/contract-diff-check.sh" >&2
 fi
+# revert_check <merge_head>: prints "<file>" lines for files the branch tip silently reverted to an older version of HEAD's
+revert_check() {
+  local tip="$1" base f tb c
+  base="$(git merge-base "$head" "$tip" 2> /dev/null)" || return 0
+  git diff --name-only --diff-filter=AM "$head" "$tip" | while IFS= read -r f; do
+    tb="$(git rev-parse -q --verify "$tip:$f")" || continue
+    [ "$tb" != "$(git rev-parse -q --verify "$base:$f" 2> /dev/null)" ] || continue  # the branch did not change it
+    for c in $(git rev-list "$head" -- "$f"); do
+      [ "$(git rev-parse -q --verify "$c:$f" 2> /dev/null)" = "$tb" ] && { echo "$f"; break; }
+    done
+  done
+}
 for merge_head in $merge_heads; do
+  if [ "${BAYAN_ALLOW_REVERT:-}" != 1 ]; then
+    reverted="$(revert_check "$merge_head")"
+    if [ -n "$reverted" ]; then
+      mb="$(git merge-base "$head" "$merge_head")"
+      echo "silent-revert-guard: ${merge_head:0:10} puts these files back to an older version from $1's history:" >&2
+      printf '  %s\n' $reverted >&2
+      echo "  Fix: rebuild the branch on $1 (not git reset --soft), or per file: git checkout ${mb:0:10} -- <file>. Intended: BAYAN_ALLOW_REVERT=1." >&2
+      failed+=("silent-revert-guard (${merge_head:0:10})")
+    fi
+  fi
   run "golden-commit-check (${merge_head:0:10})" bash scripts/ci/golden-commit-check.sh "$head..$merge_head" ${published[@]+"${published[@]}"}
   run "bootstrap-fresh (${merge_head:0:10})" bash scripts/ci/bootstrap-fresh.sh "$head" "$merge_head"
   [ -z "$gate" ] || run "contract-diff-check (${merge_head:0:10})" bash "$gate/scripts/ci/contract-diff-check.sh" "$head" "$merge_head"
 done
-[ -f tests/cases/FREEZE.tsv ] && run freeze-check bash scripts/ci/freeze-check.sh
+# freeze-check reads the tree alone, so a pass on a clean work tree is recorded as `freeze-check <tree-sha> ok` in
+# $(git rev-parse --git-common-dir)/bayan-checks-passed, and scripts/ci/pre-push.sh skips it for the same tree. The range
+# checks (golden-commit-check, bootstrap-fresh) are not recorded: pre-push runs them over a wider range.
+if [ -f tests/cases/FREEZE.tsv ]; then
+  nfail=${#failed[@]}
+  run freeze-check bash scripts/ci/freeze-check.sh
+  if [ ${#failed[@]} = "$nfail" ] && git diff --quiet 2> /dev/null && [ -z "$(git ls-files --others --exclude-standard -- tests/cases 2> /dev/null)" ] \
+    && mtree="$(git write-tree 2> /dev/null)"; then
+    cd_="$(git rev-parse --git-common-dir 2> /dev/null)" && printf 'freeze-check %s ok\n' "$mtree" >> "$cd_/bayan-checks-passed"
+  fi
+fi
 [ -f scripts/docs/check.sh ] && run docs-check bash scripts/docs/check.sh
 [ ${#failed[@]} = 0 ] && exit 0
 echo "pre-merge: refused the merge of $(for h in $merge_heads; do printf '%s ' "${h:0:10}"; done)into $1: ${failed[*]} failed (the push of $1 would refuse it)." >&2

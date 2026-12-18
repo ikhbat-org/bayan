@@ -1,9 +1,37 @@
-title: What's new in 0.5.6
+title: What's new in 0.5.7
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.6 is the current release, a prerelease. This page covers 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.6/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.7 is the current release, a prerelease. This page covers 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.7/CHANGELOG.md">CHANGELOG</a>.</p>
+
+<h2 id="closures">Closures (0.5.7)</h2>
+<p>A field or variable of type <code>dyn (A -&gt; B)</code> holds a closure: a lambda that captures its variables with <code>move</code>, a named function, or a lambda that captures nothing. A closure is owned and <code>unique</code>, and is freed with its owner.</p>
+<pre><code>struct Row {
+    dyn (i64 -&gt; void uses console) clicked
+}
+var rows = List&lt;Row&gt;()
+var i64 count = 0
+rows.append(Row { clicked: move n =&gt; {
+    count += n
+    print($"Salam, Bilal! {count}")
+} })
+rows[0].clicked(1)
+rows[0].clicked(2)   // Salam, Bilal! 3</code></pre>
+<p>A closure can be passed where a plain function type is expected while the callee only calls it. If the callee could keep the function (in its result or a <code>ref</code>, <code>out</code> or writable <code>dyn ref</code> parameter), it is refused with BYN2022; type that parameter <code>dyn F</code> instead.</p>
+
+<h2 id="ffi">C interop (0.5.7)</h2>
+<p>Callbacks with state: <code>Callbacks.reserve(move handler)</code> keeps an <code>Owned&lt;dyn I&gt;</code> for C and returns a key to pass as user data; the function C calls reaches the handler with <code>Callbacks.call(key, else: value, h =&gt; …)</code>. The registry is thread-safe and a call from another thread panics.</p>
+<p>Inside <code>unsafe because</code>, <code>p.value</code> reads and writes through a C pointer: a <code>T*</code> to a <code>@cLayout</code> struct, a C scalar, or a Bayan number with the same C layout (<code>u8</code> … <code>i64</code>, <code>f32</code>, <code>f64</code>). A <code>readonly T*</code> is read-only (BYN2106), and <code>bool*</code> stays refused.</p>
+
+<h2 id="std">Files, folders, regex, lists and tests (0.5.7)</h2>
+<ul>
+<li><code>Io.open(path)</code> and <code>Io.create(path)</code> return a <code>File</code> that closes when its owner ends: <code>size()</code>, positional <code>read(at:, to:)</code>, <code>write(bytes)</code>, <code>sync()</code>.</li>
+<li><code>Fs.entries(path)</code> lists a folder in one call: each <code>DirEntry</code> has <code>name</code>, <code>kind</code>, <code>size</code>, <code>modified</code> and <code>hidden</code>, sorted by name, on POSIX and Windows.</li>
+<li><code>std.regex</code>: <code>\w</code>, <code>\d</code> and <code>\b</code> are now Unicode, so <code>\w+</code> matches Arabic words (<strong>behavior change</strong>: write <code>[A-Za-z0-9_]</code> for ASCII only). New flags <code>(?i)</code> and <code>(?m)</code>, <code>groupSpan(i)</code>, and <code>find(text, from: i)</code>.</li>
+<li><code>List</code> queries: <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code>, and a stable <code>sort(by: (a, b) =&gt; a.key &lt; b.key)</code>.</li>
+<li><code>Test.skip(reason)</code> ends a <code>test</code> block as skipped; <code>bayan test</code> counts it and still exits 0.</li>
+</ul>
 
 <h2 id="is-empty-bind">Binding an optional (0.5.6)</h2>
 <p><strong>Breaking:</strong> <code>X is { } k</code> is now an error, BYN1093. Bind an optional with <code>if let</code>, <code>while let</code> or <code>?? return</code>:</p>

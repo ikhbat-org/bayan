@@ -1,0 +1,5 @@
+import pick
+
+// A left-out default is bound in the callee's file: the assert shows only what the call wrote.
+assert pick.pick(1, until: 2).length == 1
+assert pick.pick(1, until: 2).length == 2

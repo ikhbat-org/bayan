@@ -1,0 +1,29 @@
+// Spec §18.1 rule 2: a key type appears only in an `extern` signature and as a trampoline's parameter, so a union
+// payload and a written type argument, of a generic struct or of a generic function, are BYN2894 too. A key that reaches
+// a type argument by inference (`same(key)`) is not written, and is allowed.
+interface IView {
+    i64 frames()
+}
+
+union Slot {
+    empty
+    held(UnregisterKey<IView> key)
+}
+
+struct Box<T> {
+    T value
+}
+
+T same<T>(move T value) => move value
+
+void boxes(Box<ScopedKey<IView>> box) {
+}
+
+void trampoline(ScopedKey<IView> key) {
+    let inferred = same(key)
+    let written = same<ScopedKey<IView>>(key)
+    let box = Box<List<ScopedKey<IView>>> { value: [] }
+}
+
+void main() {
+}

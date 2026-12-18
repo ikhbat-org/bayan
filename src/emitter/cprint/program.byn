@@ -213,7 +213,9 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
 }
 
 /// `t` is `T*` or `cstr`, a pointer C must not pass as NULL (spec §18, Q1341).
-bool t6PlainPointer(in Ctx c, for semantics.Type t) => semantics.kindOf(t) == .pointer || t == semantics.prim(.cstr)
+/// Spec §18.1 rule 2: so is a key type, which is never null.
+bool t6PlainPointer(in Ctx c, for semantics.Type t) =>
+    semantics.kindOf(t) == .pointer || t == semantics.prim(.cstr) || semantics.isKeyType(in c, for: t)
 
 /// `T*` or `cstr` when `t` is `T*?` or `cstr?` (`semantics.nullablePointee`).
 semantics.Type? t6NullablePointee(in Ctx c, for semantics.Type t) => semantics.nullablePointee(in c, for: t)
@@ -618,7 +620,15 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
         } else {
             sb.append($"        switch (atoi(argv[2])) {{\n{cases.finish()}        default: return 2;\n        }}\n")
         }
+        if cc.callbacks {
+            // §18.1 rule 20: a test that leaves a live registration fails (§9.2), whether or not it also failed.
+            sb.append("        if (byn_cb_close_test() != 0 && err.code == 0) return 1;\n")
+        }
         sb.append("        if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return 1; }\n")
+        if cc.testSkip {
+            // `Test.skip` (§20): the block returned after its cleanups ran; exit 5 is a skipped block
+            sb.append("        if (byn_test_skip_report()) return 5;\n")
+        }
         if generates {
             // the rerun of a property's or fuzz test's smallest failing case passed this time: still a failure, never a pass
             sb.append("        if (byn_property_rerun_passed()) return 1;\n")
@@ -680,6 +690,10 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             sb.append(
                 $"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n",
             )
+            if cc.callbacks {
+                // §18.1 rule 20: the registry closes before anything else is torn down, the workers included.
+                sb.append("    byn_cb_close_at_exit();\n")
+            }
             if !blocking {
                 // P1: every worker `main`'s `Io` started is joined when `main` returns, before the final flush.
                 sb.append("    byn_worker_stop();\n")
@@ -690,6 +704,10 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             return $"{testFiber.finish()}{fiber.finish()}{sb.finish()}{t6MainExit(exit)}"
         }
         sb.append($"    {stmt}\n")
+        if cc.callbacks {
+            // §18.1 rule 20: when `main` returns, the registry closes before anything else is torn down.
+            sb.append("    byn_cb_close_at_exit();\n")
+        }
     } else {
         sb.append("    (void)argc;\n")
     }

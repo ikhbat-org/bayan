@@ -1,0 +1,6 @@
+error BYN3003: cannot return a borrow of `xs`, which is freed when `make` returns
+
+  11 │     return Row { pick: move n => view[0] + n }
+     │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

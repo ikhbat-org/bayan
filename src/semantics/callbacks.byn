@@ -1,0 +1,463 @@
+// Spec §18.1, 023 callbacks tasks 7 and 8 (docs/design/2026-12-10-stored-callbacks-options.md, *Tasks for 023*; owner
+// decisions 2a and 2a-1, docs/handoffs/2026-12-11-owner-decisions-pending.md): the key types, `Callbacks.reserve`,
+// `Reserved<K>` and arming, `Registration<U>`, and `Callbacks.call`, over the runtime registry (`byn_cb_*`).
+//
+// Shapes built: `ScopedKey<I>` (C calls only during the extern call; dropping the `Reserved` releases), `UnregisterKey<I>`
+// (armed with a plain value and the C unregister function) and `PermanentKey<I>` (`permanent()`). `NotifyKey`, `OnceKey`
+// and `PostKey<P>` are later tasks. Each builtin function is made per type on first use, so a program without one keeps
+// every function id.
+
+import parser
+
+/// A static member of `Callbacks`, or -1: the generic heads `t023BindReserve` and `t023BindCall` bind.
+FuncId findCallbacks(ref Ctx c, for string name) {
+    return -1 if name != "reserve" && name != "call"
+    let key = $"Callbacks.{name}"
+    let f = t9Function(ref c, for: key)
+    return f if f >= 0
+    let m = t9Module(ref c)
+    let kind = name == "reserve" ? BuiltinFunction.callbacksReserve : BuiltinFunction.callbacksCall
+    return t9Make(ref c, by: m, for: name, as: kind, to: errorType(), from: List<BuiltinParameter>(), at: key)
+}
+
+/// The interface a key type's handler implements.
+InterfaceId t023KeyInterface(in Ctx c, for Type key) => typeIndex(c.handleTypes[typeIndex(key)].item)
+
+/// Rule 7: `Reserved<K> Callbacks.reserve(move Owned<dyn I> handler)` for one key type `K`.
+FuncId t023Reserve(ref Ctx c, for Type key) {
+    let name = $"Callbacks.reserve@{key}"
+    let found = t9Function(ref c, for: name)
+    return found if found >= 0
+    let handler = internOwned(ref c, by: internDynOwned(ref c, by: t023KeyInterface(in c, for: key)))
+    let m = t9Module(ref c)
+    let f = t9Make(
+        ref c,
+        by: m,
+        for: "reserve",
+        as: .callbacksReserve,
+        to: internHandle(ref c, by: .reserved, for: key),
+        from: t9One("handler", as: handler),
+        at: name,
+    )
+    c.locals[c.functions[f].parameters[0]].modifier = .moveKeyword
+    return f
+}
+
+/// Rule 13: `R Callbacks.call(K key, else: R value, (dyn ref I) -> R body)` for one key type and result; a `void` result
+/// takes no `else:` (Q1389).
+FuncId t023Call(ref Ctx c, for Type key, to Type result, bool shared = false) {
+    let name = $"Callbacks.call@{key}@{result}{shared ? "@shared" : ""}"
+    let found = t9Function(ref c, for: name)
+    return found if found >= 0
+    var bodyParams = List<Type>()
+    bodyParams.append(internDynRef(ref c, by: t023KeyInterface(in c, for: key), readOnly: false))
+    let none = List<ErrorSetId>()
+    let effects = List<string>()
+    let body = internFunction(ref c, for: in bodyParams, to: result, by: in none, as: in effects)
+    var ps = List<BuiltinParameter>()
+    ps.append(BuiltinParameter { name: "key", type: key })
+    if !isVoid(result) {
+        ps.append(BuiltinParameter { name: "else", type: result })
+    }
+    ps.append(BuiltinParameter { name: "body", type: body })
+    let m = t9Module(ref c)
+    let kind = shared ? BuiltinFunction.callbacksCallShared : BuiltinFunction.callbacksCall
+    return t9Make(ref c, by: m, for: "call", as: kind, to: result, from: move ps, at: name)
+}
+
+/// Rule 8: the unregister function type `(U) -> void` a `Registration<U>` stores.
+public Type t023Unregister(ref Ctx c, for Type value) uses alloc {
+    var ups = List<Type>()
+    ups.append(value)
+    let none = List<ErrorSetId>()
+    let effects = List<string>()
+    return internFunction(ref c, for: in ups, to: prim(.void), by: in none, as: in effects)
+}
+
+/// Rule 8: `Registration<U> arm(move this, U value, unregister: (U) -> void)` of a `Reserved<UnregisterKey<I>>`.
+FuncId t023Arm(ref Ctx c, for Type reserved, by Type value) {
+    let name = $"Reserved.arm@{reserved}@{value}"
+    let found = t9Function(ref c, for: name)
+    return found if found >= 0
+    let unregister = t023Unregister(ref c, for: value)
+    let m = t9Module(ref c)
+    let f = t9Make(
+        ref c,
+        by: m,
+        for: "arm",
+        as: .reservedArm,
+        to: internHandle(ref c, by: .registration, for: value),
+        from: t9Two("value", as: value, for: "unregister", to: unregister),
+        at: name,
+    )
+    c.functions[f].moveThis = TextSpan { start: 0, length: 0 }
+    return f
+}
+
+/// Rule 8: `void permanent(move this)` of a `Reserved<PermanentKey<I>>`.
+FuncId t023Permanent(ref Ctx c, for Type reserved) {
+    let name = $"Reserved.permanent@{reserved}"
+    let found = t9Function(ref c, for: name)
+    return found if found >= 0
+    let m = t9Module(ref c)
+    let f = t9Make(
+        ref c,
+        by: m,
+        for: "permanent",
+        as: .reservedPermanent,
+        to: prim(.void),
+        from: List<BuiltinParameter>(),
+        at: name,
+    )
+    c.functions[f].moveThis = TextSpan { start: 0, length: 0 }
+    return f
+}
+
+/// Whether `name` is a member `t023BindReservedMember` binds on `type` (so `hasMethod` finds it, and a wrong form is
+/// `CallbackArmWrongForm`, not an unknown member).
+bool t023IsReservedMember(in Ctx c, for Type type, by string name) =>
+    kindOf(type) == .handle && c.handleTypes[typeIndex(type)].kind == .reserved && (name == "arm" || name == "permanent")
+
+/// An error node for `call`, after binding its arguments for recovery.
+BExpr t023Recover(ref Binder b, through ref Ctx c, for in parser.CallExpr call) {
+    bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+    return recordSyntaxNode(
+        ref c,
+        for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+        at: syntaxOfCall(ref c, from: in call),
+    )
+}
+
+/// Rule 7: `Callbacks.reserve(move handler)`. `K` comes from the expected `Reserved<K>` (Q1389: the spec names
+/// no other way); without one it is BYN2740.
+BExpr t023BindReserve(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type expected, at parser.Expr syntax) {
+    return t023Recover(ref b, through: ref c, for: in call) if expected != -1 && isError(expected)
+    if expected == -1 || kindOf(expected) != .handle || c.handleTypes[typeIndex(expected)].kind != .reserved {
+        report(
+            ref b,
+            through: ref c,
+            for: .cannotInferTypeArgument,
+            at: call.span,
+            by: ("K", "Callbacks.reserve", "", "", ""),
+            help: "give the result its type: `let Reserved<UnregisterKey<IHandler>> reserved = Callbacks.reserve(move handler)`",
+        )
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    let fn = t023Reserve(ref c, for: c.handleTypes[typeIndex(expected)].item)
+    return bindFunctionCall(ref b, through: ref c, for: in call, by: fn, from: -1, at: syntax)
+}
+
+/// The argument of `call` named `name`, or -1.
+i64 t023Named(in Ctx c, from FileId file, for in parser.CallExpr call, by string name) {
+    for k in 0..call.args.length {
+        if let n = call.args[k].name {
+            return k if t15Text(in c, from: file, at: n) == name
+        }
+    }
+    return -1
+}
+
+/// Rule 13: `Callbacks.call(key, else: v, h => …)`. The key's type gives `I`; the result is the expected type, else the
+/// `else:` value's, else `void` when there is no `else:`.
+BExpr t023BindCall(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type expected, at parser.Expr syntax) {
+    if call.args.length == 0 || call.args[0].name is not null || call.args[0].modifier != .none {
+        report(
+            ref b,
+            through: ref c,
+            for: .typeMismatch,
+            at: call.span,
+            by: ("no key", "UnregisterKey<I>", "", "", ""),
+            help: "pass the key first: `Callbacks.call(key, else: value, h => …)`",
+        )
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    let keyValue = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+    let keyType = exprType(in c, for: keyValue)
+    if isError(keyType) {
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    if !isKeyType(in c, for: keyType) {
+        report(
+            ref b,
+            through: ref c,
+            for: .typeMismatch,
+            at: parser.exprSpan(in call.args[0].value),
+            by: (typeDisplay(ref c, by: keyType), "UnregisterKey<I>", "", "", ""),
+            help: "`Callbacks.call` takes a key type (`ScopedKey<I>`, `UnregisterKey<I>`, `PermanentKey<I>`); narrow a `K?` first",
+        )
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    b.prebound[call.args[0].span.start] = keyValue
+    var Type result = -1
+    let otherwise = t023Named(in c, from: b.file, for: in call, by: "else")
+    if expected != -1 && !isError(expected) && !isVoid(expected) && otherwise != -1 {
+        result = expected
+    } else if otherwise != -1 && call.args[otherwise].modifier == .none {
+        let value = bindExpr(ref b, through: ref c, for: in call.args[otherwise].value)
+        result = defaultType(ref b, through: ref c, for: value, from: in call.args[otherwise].value)
+        if isError(result) || isNever(result) {
+            let _ = b.prebound.remove(call.args[0].span.start)
+            return t023Recover(ref b, through: ref c, for: in call)
+        }
+        b.prebound[call.args[otherwise].span.start] = value
+    } else if expected != -1 && !isError(expected) && !isVoid(expected) {
+        result = expected
+    } else {
+        result = prim(.void)
+    }
+    let fn = t023Call(ref c, for: keyType, to: result)
+    let bound = bindFunctionCall(ref b, through: ref c, for: in call, by: fn, from: -1, at: syntax)
+    // Rule 13: a body that calls no `ref this` method of the handler may re-enter. A lambda's body is bound by now; a
+    // named function's may not be, so it counts as one that does.
+    if boundKind(bound) == .call {
+        let args = copyIds(in c.bCalls[boundIndex(bound)].arguments)
+        if args.length > 0 && boundKind(args[args.length - 1]) == .lambda {
+            let lambda = c.bLambdas[boundIndex(args[args.length - 1])].lambda
+            if c.functions[lambda].parameters.length == 1
+                    && !t023CallsRefThis(in c, from: c.functions[lambda].body, by: c.functions[lambda].parameters[0]) {
+                c.bCalls[boundIndex(bound)].function = t023Call(ref c, for: keyType, to: result, shared: true)
+            }
+        }
+    }
+    return bound
+}
+
+/// Whether `body` may call a `ref this` method on `handler`: it calls one directly, or uses `handler` other than as the
+/// direct receiver of a read-only method (an alias, an argument, a capture by a nested lambda), which might.
+bool t023CallsRefThis(in Ctx c, from BNode body, by LocalId handler) {
+    var i64 seen = 0
+    var i64 reads = 0
+    for node in descendants(in c, for: body) {
+        if boundKind(node) == .local && c.bLocals[boundIndex(node)].local == handler {
+            seen += 1
+        }
+        continue if boundKind(node) != .call
+        let k = boundIndex(node)
+        let receiver = c.bCalls[k].receiver
+        if receiver != -1 && boundKind(receiver) == .local && c.bLocals[boundIndex(receiver)].local == handler {
+            return true if c.functions[c.bCalls[k].function].isMutating
+            reads += 1
+        }
+    }
+    return seen != reads
+}
+
+/// Rule 8: `reserved.arm(value, unregister: f)` on a `Reserved<UnregisterKey<I>>`, and `reserved.permanent()` on a
+/// `Reserved<PermanentKey<I>>`; any other form is BYN2896. `U` is the value's type; it is a plain value (not `unique`), and
+/// the unregister function is a named function or a lambda that captures nothing, since the registration stores it.
+BExpr t023BindReservedMember(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.CallExpr call,
+    from BExpr receiver,
+    by string name,
+    at parser.Expr syntax
+) {
+    let reserved = exprType(in c, for: receiver)
+    let key = c.handleTypes[typeIndex(reserved)].item
+    let shape = c.handleTypes[typeIndex(key)].kind
+    let shown = typeDisplay(ref c, by: key)
+    if name == "permanent" {
+        if shape != .permanentKey {
+            report(
+                ref b,
+                through: ref c,
+                for: .callbackArmWrongForm,
+                at: call.span,
+                by: ("permanent()", shown, "only a `PermanentKey` is made permanent", "", ""),
+                help: shape == .unregisterKey
+                    ? "call `reserved.arm(value, unregister: f)` with the C unregister function"
+                    : "keep the `Reserved` until the C call returns; a `ScopedKey` is never armed",
+            )
+            return t023Recover(ref b, through: ref c, for: in call)
+        }
+        return bindFunctionCall(ref b, through: ref c, for: in call, by: t023Permanent(ref c, for: reserved), from: receiver, at: syntax)
+    }
+    if shape != .unregisterKey {
+        report(
+            ref b,
+            through: ref c,
+            for: .callbackArmWrongForm,
+            at: call.span,
+            by: ("arm", shown, "only an `UnregisterKey` is armed with an unregister function", "", ""),
+            help: shape == .permanentKey
+                ? "call `reserved.permanent()`; a `PermanentKey` has no unregister"
+                : "keep the `Reserved` until the C call returns; a `ScopedKey` is never armed",
+        )
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    let first = call.args.length > 0 && call.args[0].name is null && call.args[0].modifier == .none
+    if !first {
+        report(
+            ref b,
+            through: ref c,
+            for: .callbackArmWrongForm,
+            at: call.span,
+            by: ("arm", shown, "it takes a plain value first", "", ""),
+            help: "write `reserved.arm(value, unregister: f)`",
+        )
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    let value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+    let u = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
+    if isError(u) || isNever(u) {
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    if isUnique(ref c, for: u) {
+        report(
+            ref b,
+            through: ref c,
+            for: .callbackArmWrongForm,
+            at: parser.exprSpan(in call.args[0].value),
+            by: ("arm", shown, $"`{typeDisplay(ref c, by: u)}` is `unique`, and the unregister value is a plain value", "", ""),
+            help: "pass the C handle or id the unregister function needs, not a value that owns storage",
+        )
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    b.prebound[call.args[0].span.start] = value
+    let fn = t023Arm(ref c, for: reserved, by: u)
+    let bound = bindFunctionCall(ref b, through: ref c, for: in call, by: fn, from: receiver, at: syntax)
+    // The registration stores the unregister function past this frame.
+    if boundKind(bound) == .call && c.bCalls[boundIndex(bound)].arguments.length == 2 {
+        let f = c.bCalls[boundIndex(bound)].arguments[1]
+        let kind = boundKind(f)
+        if kind == .lambda && c.bLambdas[boundIndex(f)].captures.length > 0 {
+            report(
+                ref b,
+                through: ref c,
+                for: .capturingLambdaStored,
+                at: nodeSpan(in c, for: f),
+                by: ("the unregister lambda", "Registration", "", "", ""),
+                help: "pass a named function or a lambda that captures nothing; the value it needs is the `arm` value",
+            )
+        } else if kind != .lambda && kind != .functionRef && kind != .errorExpr {
+            report(
+                ref b,
+                through: ref c,
+                for: .callbackArmWrongForm,
+                at: nodeSpan(in c, for: f),
+                by: ("arm", shown, "the unregister function is not a named function or a lambda", "", ""),
+                help: "pass a named function or a lambda that captures nothing",
+            )
+        }
+    }
+    return bound
+}
+
+// ── Where a key type may be written (rules 2 and 3) ─────────────────────────
+
+/// Whether `t` holds a key type: itself, or through an optional, collection, tuple, array, function type, `Owned` or
+/// `Registration<U>`. A `Reserved<K>` is the registry's token and may be written anywhere.
+bool t023HoldsKey(ref Ctx c, for Type t, at i64 depth = 0) {
+    return false if depth > 16 || t < 0
+    let i = typeIndex(t)
+    switch kindOf(t) {
+        case .handle:
+            return true if isKeyType(in c, for: t)
+            return false if c.handleTypes[i].kind == .reserved
+            return t023HoldsKey(ref c, for: c.handleTypes[i].item, at: depth + 1)
+        case .optional: return t023HoldsKey(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .list: return t023HoldsKey(ref c, for: c.listTypes[i], at: depth + 1)
+        case .span: return t023HoldsKey(ref c, for: c.spanTypes[i].element, at: depth + 1)
+        case .array: return t023HoldsKey(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .pointer: return t023HoldsKey(ref c, for: c.pointerTypes[i].element, at: depth + 1)
+        case .owned: return t023HoldsKey(ref c, for: c.ownedTypes[i], at: depth + 1)
+        case .untrusted: return t023HoldsKey(ref c, for: c.untrustedTypes[i], at: depth + 1)
+        case .map:
+            return t023HoldsKey(ref c, for: c.mapTypes[i].key, at: depth + 1)
+                || t023HoldsKey(ref c, for: c.mapTypes[i].value, at: depth + 1)
+        case .tuple:
+            let fields = copyTupleFields(in c.tupleTypes[i])
+            for f in fields {
+                return true if t023HoldsKey(ref c, for: f.type, at: depth + 1)
+            }
+            return false
+        case .function:
+            let ps = copyIds(in c.functionTypes[i].parameters)
+            for p in ps {
+                return true if t023HoldsKey(ref c, for: p, at: depth + 1)
+            }
+            return t023HoldsKey(ref c, for: c.functionTypes[i].ret, at: depth + 1)
+        default: return false
+    }
+}
+
+/// BYN2894 at `span` when `t` holds a key type, written as `what`. An instance of a generic is not checked: its template
+/// was, and a key reaches its type arguments only by inference (`let k = f()`), never written.
+void t023CheckKeyPlace(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string what) {
+    return if c.instantiating > 0 || !t023HoldsKey(ref c, for: t)
+    report(
+        ref c,
+        for: .callbackKeyOutsideFfi,
+        from: file,
+        at: span,
+        by: (typeDisplay(ref c, by: t), what, "", "", ""),
+        help: "keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature and comes back as a trampoline's parameter",
+    )
+}
+
+/// Rule 2 for a function that is not `extern`: a key type may be the whole type of a parameter of a free function that is
+/// not generic (a trampoline, whether C reaches it through an `extern` callback parameter or as an `@exportC` symbol),
+/// and nowhere else in the signature.
+void t023CheckSignatureKeys(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file) {
+    if !isVoid(c.functions[fn].returnType) {
+        t023CheckKeyPlace(
+            ref c,
+            for: c.functions[fn].returnType,
+            from: file,
+            at: t8TypeSpan(in decl.returnType),
+            as: $"the return type of `{c.functions[fn].name}`",
+        )
+    }
+    let trampoline = c.functions[fn].owner == -1 && decl.typeParams.length == 0
+    let ps = copyIds(in c.functions[fn].parameters)
+    for k in 0..ps.length {
+        continue if k >= decl.params.length
+        let t = c.locals[ps[k]].type
+        continue if trampoline && decl.params[k].modifier == .none && isKeyType(in c, for: t)
+        t023CheckKeyPlace(
+            ref c,
+            for: t,
+            from: file,
+            at: t8TypeSpan(in decl.params[k].type),
+            as: $"a parameter of `{c.functions[fn].name}`",
+        )
+    }
+}
+
+/// Rule 3 for extern function `fn`: a callback parameter whose function type mentions a key type `K` comes with exactly
+/// one by-value parameter of type `K`, the user data C passes back. BYN2895 otherwise.
+void t023CheckUserData(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file) {
+    let ps = copyIds(in c.functions[fn].parameters)
+    for k in 0..ps.length {
+        let t = c.locals[ps[k]].type
+        continue if kindOf(t) != .function || k >= decl.params.length
+        var keys = List<Type>()
+        let ft = typeIndex(t)
+        for p in copyIds(in c.functionTypes[ft].parameters) {
+            if isKeyType(in c, for: p) && !listContains(in keys, by: p) {
+                keys.append(p)
+            }
+        }
+        if isKeyType(in c, for: c.functionTypes[ft].ret) && !listContains(in keys, by: c.functionTypes[ft].ret) {
+            keys.append(c.functionTypes[ft].ret)
+        }
+        for key in keys {
+            var i64 count = 0
+            for q in 0..ps.length {
+                if c.locals[ps[q]].type == key && c.locals[ps[q]].modifier == .none {
+                    count += 1
+                }
+            }
+            continue if count == 1
+            report(
+                ref c,
+                for: .externCallbackUserData,
+                from: file,
+                at: t8TypeSpan(in decl.params[k].type),
+                by: (c.functions[fn].name, typeDisplay(ref c, by: key), string(count), "", ""),
+                help: $"give `{c.functions[fn].name}` one `{typeDisplay(ref c, by: key)}` parameter: the user data C passes back to the callback",
+            )
+        }
+    }
+}

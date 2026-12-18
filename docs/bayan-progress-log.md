@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-17 — Neon review fixes on feat/057-prep.** `bayan lsp`: header, document and byte caps, per-analysis arena, UTF-16 positions (utf-8 when negotiated), case-insensitive `Content-Length`, percent-decoded URIs; `filc.sh` gate counts golden failures; mutate cache atomic and capped, stderr capture head+tail; `hosts` option validation and 64 KiB log tail; `script-tests.sh` signal cleanup. Tests in `lsp.test.byn`, `mutate.test.byn`, `hosts*.byn`, `filc.test.sh`. Checked on a host (see the commit).
+- **2026-12-17 — `p.value` through a C pointer (owner decision 2b (a)).** New builtin member `pointerValue`
+  (`src/semantics/builtins.byn`): `.value` of a `T*` to a `@cLayout` struct or a C scalar other than `c_void`, a place
+  like `MutexGuard.value`; BYN8007 outside `unsafe`, BYN2106 when written through `readonly T*`; emitted as `(*p)`.
+  Pointees that are Bayān numbers (`u8*`, `i32*`) are refused for now (Q1397). No address-of (the owner picked (a)
+  alone). Spec §18 bullet; cases `run/ffi-pointer-value`, `diag/ffi-pointer-value`.
+
 - **2026-12-16 — Leak root-cause audit & first round of fixes on `fix/leaks-and-build` (in `.worktrees/fix-leaks-and-build`).**
   Root-caused all unanalysed LeakSanitizer rows from release dry run 49658244279: all 9 `runtime/*` C test leaks
   (~5.5 MB total) were test drivers allocating on `&byn_general`/`malloc` without freeing; `runtime/stand-in`
@@ -2384,3 +2391,170 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Cleanup: 991 local branches merged into `dev` deleted with `scripts/cleanup/019-merged-branches.sh --execute`
   (1,307 to 320; list in `.git/branch-backup-2026-12-16.txt`); five leftover pre-push throwaway worktrees removed. The
   remaining worktrees hold uncommitted files and need an owner look.
+
+## 2026-12-17 — std `File` handle (Midad)
+
+- `Io.open`, `Io.create` and `File` (`size`, `read(at:, to:)`, `write`, `sync`, `identity`), runtime on POSIX and
+  Windows, design `docs/design/2026-12-17-std-file-handle.md`, spec §15.1 **Open files**, Q1390. A `File` closes with its
+  owner, including inside a struct or list (`ltree.ownsHeap`) and as a call result no name holds (`ldHoldFile`).
+- wp1: `run/file-` 5/5 golden; LSan cell 0 bytes; the five cases built with `--target windows-x64` and run on Windows
+  NTFS (`/mnt/c`) all match the expected stdout.
+
+## 2026-12-17 — 0.5.6 aftermath, release-from-main rule, §18.1 callbacks, leak fixes
+
+- Owner rule (now `docs/RELEASING.md`): a release ships from `main` through a no-ff PR merge; the tag is lightweight on
+  that merge commit (GitHub then shows the signed merge's Verified badge); main merges back into dev; post-release
+  fixes reach main only as a PR of `-x` cherry-picks. v0.5.6 re-tagged lightweight at 48734b3105; `ship.sh` tags
+  lightweight. PR #24 (0.5.6 docs sweep) merged no-ff to main (4ffd401d1d) and back into dev; Pages deployed.
+- Merged to dev: lead-wgl4 (list temporaries, owned-text `let` locals, null-tested call results released), lead-79rr
+  (§18.1 callbacks with state, BYN2894–2896) and lead-aouo (its review fixes: registry lock, close at exit, `ref this`
+  aliasing, key `bitcast`, key places), lead-j96o (std `File`). Each verified on wp1 after merging dev in (run/, diag/,
+  emit/, emit-c/) with a fresh bootstrap regen. Neon reviewed §18.1 and `File`; the `File` findings are with lead-gglq.
+- BYN2895's doc example did not compile (bare `this`, then a pointer in an interface method); fixed with the
+  embedded copy regenerated.
+- wp1: a 22.5 GB uncapped LSan probe from a lead had run for two hours; killed. Disk under the floor again: removed
+  idle clones, the Bayān build cache and scratch in the idle rev4/rev5 clones (45 GB free).
+## 2026-12-17 — `File` review fixes (worker lead-gglq)
+
+- A `File` no name holds closes in every statement (`filesOn`, `ldFilesAllowed`): loop conditions and switch subjects
+  close theirs once they have their value (`ldLowerReleasing`); `scope` and `defer` bodies hold them too; values
+  holding a `File` (struct, list, tuple) from a failing call are held through field, index, tuple and member reads.
+- In a `scope` body: File-holding nested-block locals, assignments over and `switch move` subjects release; a `File`
+  local of the body's own block closes after the join (a borrowing task read a closed fd before). New BYN3225.
+- Runtime: write past INT64_MAX refused, negative read offset refused, saturated `modified`, `fstat` EINTR retry;
+  `BYN_RUNTIME_VERSION` 17; runtime test `file-bounds.c`. LSan on `run/file-` 0 bytes on wp1.
+## 2026-12-17 — two Midad assert ICEs (worker lead-vvn7)
+
+- `lowerassert.byn:119` slice panic: `shown` walked a call's left-out default arguments, which are the callee
+  parameter's shared default expression with spans in the callee's file; their column was sliced from the assert's
+  file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
+- BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
+  `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+
+## 2026-12-17 — `dyn (A -> B)` closures, task 2 (worker dynclo)
+
+- Design `docs/design/2026-12-10-closures-on-owned-dyn.md` task 2: `dyn` before a parenthesized function type parses
+  as a `dynType` with a function inner (`src/parser/types.byn` `isDynFunctionAt`, `scanTypeNested`, `parseTypeParts`);
+  the parentheses bind to `dyn`, so `dyn (A -> B)?` is an optional closure and `dyn (A -> B) -> C` a function taking
+  one. Only one function type inside: `dyn (x)` and `dyn (a, b)` stay calls. `dyn Clicked` already parsed. Dump keeps
+  the parentheses. Unit test in `types-t29.test.byn`, case `parse/dyn-function-types`.
+- Next: task 3, the `dyn F` type (hidden `I_F` interned per function type, `dynNotFunction`, `Owned<dyn F>` rule).
+- Tasks 3–9 (2026-12-17/18): `dyn F` is `Owned<dyn I_F>` with `DynRefData.function` set and a hidden `I_F` (`IFn__<n>`,
+  `invoke(ref this, …)`, `uses`/`fails` of `F`); BYN2897/2898. `move` capture rules in `bindLambda`/`capture`
+  (BYN2899/2908/2909; moved-from `var` and unique captures). Lowering in the emitter, not the checker (Q1396): the
+  lambda's environment tuple is the hidden struct, boxed with `byn_owned_new`, one `invoke` thunk and `drop` per
+  lambda (`closureValue`). Calls through the slot; named function → closure (`functionToClosure`); closure place →
+  plain `F` argument by trampoline (`closureToFunction`), refused when the callee could keep it. Regions: a closure
+  borrows its captures' regions and the `provide` arena. Debug view with the lambda's place (`site` in the closure
+  vtable). Cases `run/closure-*`, `diag/closure-*`; bound `closure-no-leak`; LSan clean on the run cases.
+- 2026-12-17 `Test.skip(reason)` (Lawh): builtin `.testSkip` of type `never`, lowered as record-reason + cleanups + `return` (runtime `byn_test_skip`, `byn_test_skip_report`, test child exit 5, `BYN_RUNTIME_VERSION` 22); `bayan test` status `skipped`, summary `N skipped`. BYN2876 outside a statement of a test block. Q1394.
+## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
+
+- Merged `feat/057-prep` (spec 037 mutate work, spec 035 hosts tools, `bayan lsp` skeleton, parallel script tests) into
+  dev; FREEZE.tsv regenerated.
+- Fil-C gate in ci.yml/release.yml: `--compiler` is a boolean flag (selects the compiler-under-Fil-C mode), so passing
+  the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
+- Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
+
+## 2026-12-17 — `List` `where`/`first`/`any`/`count`/`sort(by:)` (worker lead-t0jl, Lawh ask item 3)
+
+- Builtin functions per list type, made on first use (`semantics/listquery.byn`), bound as calls with a receiver like
+  `Callbacks.call`, so lambdas, `it`, captures, effects (R16) and borrows go through the ordinary call paths. C helpers
+  per list type call the function value on each element (`cprint/listquery.byn`); `sort(by:)` uses the new runtime
+  `byn_sort_ctx` (the same stable in-place merge as `byn_sort`, which now goes through it), `BYN_RUNTIME_VERSION` 19.
+- Conservative choices logged as Q1393: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
+  `sort(by:)` takes a `(T, T) -> bool`.
+
+## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
+
+- `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:
+  POSIX `readdir` + `lstat`, Windows the `FindFirstFileW` data. `DirEntry`/`EntryKind` are builtin-module types,
+  declared last in `t9Create` so earlier ids stay; `bynh_fs_entries` copies the runtime records into the generated
+  struct. `BYN_RUNTIME_VERSION` 19. Design `docs/design/2026-12-17-std-dir-entries.md`, spec §15.1 **Folder entries**, Q1392.
+- wp1: golden `run/` 795 passed (3 pending), `diag/` 1472 passed (1 pending), `emit/` 1 passed; run-c digests of six
+  concurrency cases moved (function ids shift by the new builtin). LSan `run/fs-entries`: 335 bytes, all strings (the
+  four entry names, as `io-list-dir`'s 15, and the case's interpolations); ratchet row added. Windows path not run.
+- Left from the Dalil line: Trash, extended attributes, file watching, volumes, pseudo-terminal (items 2–6).
+## 2026-12-17 — std.regex over Unicode (worker, Midad's ask)
+
+- `\w`, `\d`, `\b` (and `\W`, `\D`, `\B`) are Unicode by default (Q1391): `lib/std/regex/unicode.byn` holds `wordRanges`
+  (the lexer's identifier tables plus Me and the circled/squared Latin letters, merged, 796 pairs) and `digitRanges`
+  (Nd, 71 pairs); std source cannot import the compiler's tables. Class membership is a flag checked by binary search,
+  not ranges copied into each class. `\b` decodes the rune before the position.
+- `Match.groupSpan(i)` and `find(text, from:)` (Midad's items 2 and 3). Left: `(?i)` and `(?m)` (item 4).
+- Case `run/std-regex-unicode.byn`; std tests 109 pass.
+
+## 2026-12-17 — `Fs.entries` and `File` on Windows (worker lead-p92g)
+
+- New `run/fs-entries-windows` (`// os: windows`): `attrib +h` sets the hidden entry, `.dot` is not hidden, a
+  non-ASCII name sorts last in byte order, a trailing `\` on the folder path works; `notADirectory`, `notFound`, empty.
+- On wp1 the clone `winfs` stage 1 built the seven `run/file-*` cases and `run/fs-entries-windows` with `--target
+  windows-x64`; each ran on Windows NTFS (`%TEMP%`) and matched stdout (and `file-read-negative-offset`'s stderr and
+  panic exit, 0xC0000409 as 134): 8/8. No bug found in the Windows `byn_fs_entries`.
+- `zig cc -target x86_64-windows-gnu -Wall -Wextra` warned `byn_ns_from_parts` unused on Windows (and POSIX
+  `byn_ns_from_filetime`): each is now compiled only where used. `BYN_RUNTIME_VERSION` 23.
+## 2026-12-17 — `File` review fixes, round 2 (worker lead-6rse)
+
+- `.exprStmt` and `.isExpr` with a pattern that binds nothing hold an unnamed `File` or File-holding value
+  (`ldHoldFile`), so `(try openOptionalFile(p)) is not null` closes it at the end of the statement. A bare
+  `try Io.open(p)` statement is BYN3201, so the expression-statement path is defensive (compiler-made statements).
+- Runtime: offsets past a 32-bit `off_t` refused, Windows size clamped to `INT64_MAX`, FILETIME epoch subtracted in
+  uint64; `BYN_RUNTIME_VERSION` 24. Case `run/file-discarded-closes`.
+- wp1: run/ 798 passed (3 pending), diag/ 1473, emit/ 1; LSan on `run/file-` (8 cases) 0 bytes.
+## 2026-12-17: bayan-part failures on dev HEAD
+- help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.
+## 2026-12-17 — std.regex flags `(?i)` and `(?m)` (worker, Midad's item 4)
+
+- Leading `(?i)`/`(?m)`/`(?im)` (several groups in a row allowed) and scoped `(?i:…)`/`(?m:…)`; other flags, `(?-i)`
+  and a flag group after the start are `unsupported`. `(?m)` sets `x = 1` on `lineStart`/`lineEnd`.
+- `(?i)` folds at parse time: a literal with other cases becomes a `set`; a class gets the other cases of its letters,
+  walked only inside `casedBlocks` (every cased block of Unicode 16) and merged into ranges. Case mappings come from
+  `string.lowercased`/`uppercased` (the runtime's simple tables), with round trips; orbits needing an inverse lookup
+  (`σ`/`ς`, Kelvin sign) are not complete.
+- Case `run/std-regex-flags.byn`; std regex tests 132 pass locally (concatenated module, installed bayan 0.5.6).
+
+## 2026-12-18 — `Fs.entries` review fixes (worker lead-r1fc, Neon's review)
+
+- POSIX: `fstatat(dirfd(d), name, AT_SYMLINK_NOFOLLOW)` replaces `lstat` on a joined path (`fstatat`, `dirfd` added to
+  `runtime/libc-uses.txt`). Windows: the path is made full with `GetFullPathNameW` first (`C:` is the drive's working
+  folder, as .NET), `\\?\`/`\\?\UNC\` when the folder plus `\*` reaches MAX_PATH, never twice; only the SYMLINK and
+  MOUNT_POINT tags are `.symlink`, AF_UNIX and the WSL fifo/device tags `.other`; sizes saturate at INT64_MAX.
+- Runtime version 29 (26 was reserved, but dev was already at 27; alloc-id gave 29).
+- Tests: `runtime/tests/fs-entries-kind.c` (kind per tag, size saturation), `run/fs-entries-long-name` (unix),
+  `run/fs-entries-windows-paths` (windows; its expected file written from the design, not from a run: no Windows run).
+- **2026-12-17 — §18.1 callbacks review fixes (runtime 25).** `byn_cb_enter` checks a stale key and a foreign thread before the closed-registry short-circuit; `byn_cb_exit` checks the key's generation (current, or one behind for a slot released mid-call); the slot table grows in doubling chunks from `calloc` (4096, 8192, …, stable addresses, chunk table read under the lock) up to the key index limit, `callback registry full` only there. Spec rule 13 order updated. Cases `run/ffi-callback-unregister-notifies`, `-reserve-in-call`, `-call-after-close`; runtime tests `callbacks-grow.c` and two closed-registry panic modes. Stdcall trampolines for callbacks stay x64-only (not done).
+
+- **2026-12-18 — landing queue (0.5.7 build process).** `scripts/agents/land-queue.sh` (add, run, status, retry, drop; state in `.git/bayan-land-queue/`), `land-branch.sh` (the per-branch steps of the old `tmp/land-worker.sh`, now backing out a stopped merge, rerere off, histogram merges, env-check retries with a `DISK FLOOR` reason, golden-commit-check enforced) and `resolve-rtver.sh` (the Python resolver in awk; also handles the case where both sides took the same number and only the rows conflict). One runner by a pid lock directory, no `pgrep`; a heartbeat every minute; `status` reports STALLED for a heartbeat over 5 min, an entry over 90 min or pending entries with no runner. `scripts/agents/land-queue.test.sh`: 41 checks pass (stub run.sh, scratch repo, bare origin).
+
+## 2026-12-18 — coordinator: landings, owner picks, build tooling, 0.5.7 cut
+
+- Landed and pushed: `Fs.entries` review fixes (lead-r1fc), closures on owned `dyn` function types (lead-zmz6,
+  ed29aae724), `p.value` on number pointees (builder-jy1t, Q1397, 886babf883), the BYN2022 help line and the
+  `readonly i32*` write case (builder-bcrd, afbfbb33a5).
+- Owner picks recorded as decision 032: 0.5.7 ships `dev`; `bayan cc` phase A, the per-module C cache, the fiber
+  test runner and Q1379 move to 0.5.8; Q1396 and Q1397 settled by coordinator and Neon agreement; particles in 0.5.8.
+- Build tooling: the landing queue `scripts/agents/land-queue.sh` (single runner, heartbeat, STALLED status;
+  replaces the `tmp/` scripts whose `pgrep -f` waiter matched itself and idled 4 hours overnight), fragment files
+  (`changelog.d/`, `docs/progress-log.d/`), stage 1 built once per OS in CI, pre-push skipping a freeze-check
+  pre-merge passed on the same tree, docs-check (m) for leftover conflict markers, the remote clone cleanup no
+  longer blocked by the user's `systemd --user` on bayan-test01.
+- Agent memory trimmed from 289 to 49 files and the global lessons file from 1112 to 449 lines (archived first).
+
+## 2026-12-18 — docs staleness audit against `dev`
+
+- Owner asked that no document be stale. Audited README, STATUS, library tiers, memory-leaks, the spec's status tags and
+  the site pages against `lib/`, `src/semantics/builtins.byn` and `CHANGELOG.md` [Unreleased].
+- Fixed: README's std table (it said `std.time` was not built; it lacked `File`, `Fs.entries`/`DirEntry`, `Path`,
+  `Env`, `Callbacks`, `Test`, `Memory`, `Fiber`, `Utf8`/`Hex`/`Symbol`, `Time`, the `List` queries; closures added to
+  the language list); library-tiers std statuses; STATUS rows for the 0.5.7 features; memory-leaks rows for spec 027
+  phase 2 pieces that are built, and a stored-callback registry row; spec §3.16, §16 and §18 status tags; site pages
+  that called `where`, `sort(by:)`, `first`, `Path`, `Fs`, `Env`, `Time.now`, directory creation and `dyn (A -> B)`
+  planned.
+- Guard: `scripts/docs/check.sh` (n) fails when README's std table does not name a `lib/std` module, a built-in
+  namespace of `builtins.byn` or a listed built-in type; a case in `check.test.sh`.
+- Not fixed, noted: the built-in `Time` (a wall-clock reading) shares its name with spec §16.5's time-of-day `Time`.
+
+- Fil-C gate: the 286 golden failures of release dry run 50257101726 (0 findings) reproduced on wp1 WSL, same counts. Causes: 162 fiber-stub cases already listed as unchecked but still counted as golden failures; 9 `// mode: debug` and 12 `.test.byn` cases that also reach the stub, missed by the unchecked check (differential skipped debug, the test runner prints a test's panic on stdout); the other 103 Fil-C's `abort()` (a Fil-C panic: trailer on stderr, exit 133 for 134). Fix in the gate only (filc-abort.c shim via cc-wrap.sh `HARDEN_LINK_ONLY`, `DIFF_RUN_DEBUG`, unchecked dropped from golden counts by exact name); no runtime change.
+- Result on wp1 WSL (Fil-C 0.687): `filc: golden 610 passed, 0 failed; findings 0; did not build 0; fibers unchecked 183`, exit 0. A Fil-C out-of-bounds write linked with the shim still prints "filc safety error" and exits 133.
+
+- 2026-12-18: Windows CI failure of `run/ffi-callback-workers` (0.5.7) traced on wp1 to the runtime's `worker threads beyond worker 0 are not supported on Windows yet (spec 027 phase 2)` panic (exit 127), not to the callback registry; the case gets `// os: unix` like the other `scope(workers: .compute)` cases, and its emit/run-c digest moves with the shifted `#line`s.

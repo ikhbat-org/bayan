@@ -1,0 +1,13 @@
+error BYN2804: `Canvas` is not an interface
+
+  7 │     @cName("get") ScopedKey<Canvas> loadKey(c_ulong slot)
+    │                             ^^^^^^ the handler of `ScopedKey`
+    │
+  help: name the handler's `interface`: `ScopedKey<IHandler>`
+
+error BYN2202: expected `ScopedKey<I>`, found `i64`
+
+  10 │ void hold(Reserved<i64> reserved) {
+     │                    ^^^
+     │
+  help: write `Reserved<ScopedKey<I>>`, `Reserved<UnregisterKey<I>>` or `Reserved<PermanentKey<I>>`

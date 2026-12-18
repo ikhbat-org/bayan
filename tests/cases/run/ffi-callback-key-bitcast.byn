@@ -1,0 +1,30 @@
+// os: unix
+// Spec §18.1 rule 2: a key converts only through `bitcast` in `unsafe`. A binding that must keep the key in a C integer
+// (a `pthread_setspecific` slot standing in for an `intptr_t` field) stores its bits as a `u64` and reads them back as the
+// same key, which still reaches its handler through `Callbacks.call`.
+interface ICount {
+    i64 n()
+}
+
+struct Count : ICount {
+    i64 v
+
+    i64 n() => v
+}
+
+extern c {
+    @cName("pthread_key_create") c_int keyCreate(out c_ulong key, c_void*? destructor)
+    @cName("pthread_setspecific") c_int storeBits(c_ulong slot, u64 bits)
+    @cName("pthread_getspecific") u64 loadBits(c_ulong slot)
+}
+
+void main() {
+    let Reserved<ScopedKey<ICount>> reserved = Callbacks.reserve(Owned(Count { v: 42 }))
+    unsafe because "the slot holds the bits of a live key" {
+        var c_ulong slot = c_ulong(0)
+        let _ = keyCreate(out slot, null)
+        let _ = storeBits(slot, bitcast<u64>(reserved.key))
+        let key = bitcast<ScopedKey<ICount>>(loadBits(slot))
+        print($"handler says {Callbacks.call(key, else: i64(-1), h => h.n())}")
+    }
+}

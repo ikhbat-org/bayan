@@ -1,0 +1,22 @@
+// Closures task 5 (design 2026-12-10): a closure moves a captured `List` and another closure in; both are released
+// once, with the closure's box, when the row holding it is dropped.
+struct Row {
+    dyn (i64 -> i64) total
+}
+
+void main() {
+    var items = List<i64>()
+    items.append(10)
+    items.append(20)
+    var dyn (i64 -> i64) scale = move n => n * 3
+    var rows = List<Row>()
+    rows.append(Row { total: move n => {
+        var i64 sum = 0
+        for x in items {
+            sum += x
+        }
+        return scale(sum + n)
+    } })
+    print($"{rows[0].total(1)}")
+    print($"{rows[0].total(2)}")
+}

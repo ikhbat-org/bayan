@@ -208,6 +208,9 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             // Q1: round 4 redoes this (CEmitter.cs:1716-1720).
             case .functionValue:
                 let fnType = t.functionValues[i].functionType
+                if t.functionValues[i].closure >= 0 {
+                    return closureValue(ref cc, for: ref f, from: ref c, through: in t, at: i)
+                }
                 if c.functions[t.functionValues[i].function].kind == .lambda {
                     let ctype = cType(ref cc, from: ref c, for: fnType)
                     let name = functionName(ref cc, from: ref c, for: t.functionValues[i].function)
@@ -449,6 +452,9 @@ public string call(
         case .todo:
             let text = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_todo_str({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .testSkip:
+            cc.testSkip = true
+            return $"byn_test_skip({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .arenaNew:
             return "byn_arena_new()"
         // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.
@@ -476,10 +482,19 @@ public string call(
             or .arcNew or .arcShare or .atomicNew or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange
             or .atomicCompareExchange:
             return t246Call(ref cc, for: ref f, from: ref c, through: t, at: e)
+        // Spec §18.1: the callback registry (cprint/callbacks.byn).
+        case .callbacksReserve or .callbacksCall or .callbacksCallShared or .reservedArm or .reservedPermanent:
+            return t023Call(ref cc, for: ref f, from: ref c, through: t, at: e)
+        // The `List<T>` queries that take a function (cprint/listquery.byn).
+        case .listWhere or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy:
+            return t057Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
             return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
+        // `Io.open`, `Io.create` and the `File` members (cprint/file.byn).
+        case .ioOpen or .ioCreate or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity:
+            return fileCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:
             let task = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].receiver)
@@ -612,6 +627,17 @@ public string call(
                 for: "bynh_io_list_dir",
                 from: $"static uint32_t bynh_io_list_dir(byn_str path, {list}* out)",
                 as: $"{{\n    byn_str* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_io_list_dir(path, &p, &n, byn_context);\n    if (err == 0 && out) *out = ({list}){{p, n, n, byn_context}};\n    return err;\n}}\n",
+            )
+            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
+        // `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): the runtime's records copied into `DirEntry` values, whose
+        // names move into the list; a discarded result releases them.
+        case .fsEntries:
+            let list = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_fs_entries",
+                from: $"static uint32_t bynh_fs_entries(byn_str path, {list}* out)",
+                as: $"{{\n    byn_fs_entry* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_fs_entries(path, &p, &n, byn_context);\n    if (err != 0) return err;\n    {list} l = {{NULL, 0, 0, byn_context}};\n    if (out && n > 0) byn_list_reserve((void**)&l.ptr, &l.cap, n, (int64_t)sizeof *l.ptr, byn_context);\n    for (int64_t i = 0; i < n; i++) {{\n        if (!out) {{\n            byn_release(byn_context, (void*)p[i].name.ptr);\n            continue;\n        }}\n        l.ptr[i].name = p[i].name;\n        l.ptr[i].kind = p[i].kind;\n        l.ptr[i].size = p[i].size;\n        l.ptr[i].modified.nanos = p[i].modified;\n        l.ptr[i].hidden = p[i].hidden;\n    }}\n    byn_release(byn_context, p);\n    if (out) {{\n        l.len = n;\n        *out = l;\n    }}\n    return 0;\n}}\n",
             )
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
         case .ioRun:
@@ -946,6 +972,11 @@ public string call(
     if receiver != -1 && semantics.kindOf(ltree.typeOf(in c, through: in t, for: receiver)) == .dynRef {
         dyn = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
     }
+    // Closures task 6: `f(x)` on a closure `dyn F` (an `Owned<dyn I_F>`) is its `invoke` slot on the box.
+    let closureCall = receiver != -1 && semantics.isDynFunction(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
+    if closureCall {
+        dyn = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
+    }
     // Through a function value: its code with its environment first; lowering leaves the receiver a local, so naming it twice is safe.
     // Q1: round 4 redoes this (CEmitter.cs:1919).
     var string? value = null
@@ -993,7 +1024,7 @@ public string call(
     var callee = ""
     if let d2 = dyn {
         // Callbacks task 2: an owned table holds the interface's table first.
-        let owned = semantics.isDynOwned(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
+        let owned = closureCall || semantics.isDynOwned(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
         callee = owned ? $"{d2}.vt->m.{slotName(ref c, for: fn)}" : $"{d2}.vt->{slotName(ref c, for: fn)}"
     } else if let v2 = value {
         callee = $"{v2}.fn"

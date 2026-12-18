@@ -1,0 +1,86 @@
+// os: unix
+// Spec §18.1 rules 6–10 and 13, owner decisions 2a (a) and 2a-1 (i) of 2026-12-13: an AppKit-style view keeps its
+// registry key in a slot C owns, and the C function that draws it gets only that slot. `Callbacks.reserve` moves the
+// handler into the registry; C is given `reserved.key`; arming makes a `Registration` whose drop calls the unregister
+// function (which empties the slot) and then releases the key. The function C calls reads the slot as
+// `UnregisterKey<IView>?`: an empty slot is `null` (nothing to draw), a live key reaches the handler through
+// `Callbacks.call`, and a body that only reads the handler may re-enter. A pthread key stands in for the ivar
+// (`object_getIvar` / `object_setIvar`), and `@exportC` plus an `extern` of the same symbol stand in for AppKit calling
+// the `drawRect:` IMP. The driver links no C helper, so libc stands in for the C side.
+interface IView {
+    void draw(ref this, i64 frame) uses console
+    i64 frames()
+}
+
+struct Canvas : IView {
+    string name
+    c_ulong slot
+    i64 count
+
+    void draw(ref this, i64 frame) {
+        count += 1
+        print($"{name} draws frame {frame}")
+        unsafe because "C reads the view while it draws" {
+            appKitReads(slot)
+        }
+    }
+
+    i64 frames() => count
+}
+
+struct ViewRef {
+    c_ulong slot
+}
+
+extern c {
+    @cName("pthread_key_create") c_int keyCreate(out c_ulong key, c_void*? destructor)
+    @cName("pthread_setspecific") c_int storeKey(c_ulong slot, UnregisterKey<IView> key)
+    @cName("pthread_setspecific") c_int clearSlot(c_ulong slot, c_void*? none)
+    @cName("pthread_getspecific") UnregisterKey<IView>? loadKey(c_ulong slot)
+    @cName("bayan_draw_rect") void appKitDraws(c_ulong slot, i64 frame)
+    @cName("bayan_frames") void appKitReads(c_ulong slot)
+}
+
+void detach(ViewRef view) {
+    unsafe because "the view's slot is ours to empty" {
+        let _ = clearSlot(view.slot, null)
+    }
+    print("detached")
+}
+
+@exportC("bayan_draw_rect")
+void drawRect(c_ulong slot, i64 frame) {
+    unsafe because "the slot holds a live key or NULL" {
+        let key = loadKey(slot)
+        if key is null {
+            print($"frame {frame}: no state yet")
+            return
+        }
+        Callbacks.call(key, h => h.draw(frame))
+    }
+}
+
+@exportC("bayan_frames")
+void readFrames(c_ulong slot) {
+    unsafe because "the slot holds a live key or NULL" {
+        if let key = loadKey(slot) {
+            print($"  {Callbacks.call(key, else: i64(-1), h => h.frames())} frames so far")
+        }
+    }
+}
+
+void main() {
+    var c_ulong slot = c_ulong(0)
+    unsafe because "a pthread key stands in for the view's ivar" {
+        let _ = keyCreate(out slot, null)
+        appKitDraws(slot, 1)
+        let Reserved<UnregisterKey<IView>> reserved = Callbacks.reserve(Owned(Canvas { name: "Lawh", slot: slot, count: 0 }))
+        let _ = storeKey(slot, reserved.key)
+        let registration = reserved.arm(ViewRef { slot: slot }, unregister: detach)
+        appKitDraws(slot, 2)
+        appKitDraws(slot, 3)
+    }
+    unsafe because "the registration is dropped" {
+        appKitDraws(slot, 4)
+    }
+}

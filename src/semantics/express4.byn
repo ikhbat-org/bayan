@@ -563,7 +563,9 @@ BExpr bindLambda(
     from in parser.Expr? body,
     by in parser.BlockStmt? block,
     to Type expected,
-    as in List<parser.ParamModifier> modifiers
+    as in List<parser.ParamModifier> modifiers,
+    Type closureType = -1,
+    bool moved = false
 ) {
     if expected == -1 {
         report(
@@ -657,6 +659,7 @@ BExpr bindLambda(
         errorSets: move errorSets,
         markedErrors: copyStrings(in c.functionTypes[fi].marked),
         markedErrorSets: copyIds(in c.functionTypes[fi].markedSets),
+        closure: moved ? closureType : -1,
     })
     c.modules[module].allFunctions.append(lambda)
     // `break`, `continue`, `return` and `defer` in the body are the lambda's own.
@@ -743,11 +746,109 @@ BExpr bindLambda(
     b.inPanicHandler = inPanicHandler
     b.firstStatementFile = firstStatementFile
     b.firstStatementSpan = firstStatementSpan
+    // Closures task 4 (rule *Mutable captures*): a `var` or a unique value the closure captures moves into it, so a later
+    // read is BYN2781.
+    var moves = List<BExpr>()
+    if closureType >= 0 && moved {
+        for l in copyIds(in c.functions[lambda].captures) {
+            continue if !closureOwns(ref c, by: lambda, for: l)
+            continue if !localIsMutable(ref c, by: l) && !isUnique(ref c, for: c.locals[l].type)
+            let read = addLocalNode(ref c, at: span, for: l)
+            c.bLocals[boundIndex(read)].type = c.locals[l].type
+            moves.append(bindMove(ref b, through: ref c, at: span, for: read))
+        }
+    }
+    if closureType >= 0 {
+        let caught = copyIds(in c.functions[lambda].captures)
+        if !moved && caught.length > 0 {
+            // Closures task 4: a lambda that captures becomes a `dyn F` only with `move`.
+            report(
+                ref b,
+                through: ref c,
+                for: .closureNeedsMove,
+                at: span,
+                by: (c.locals[caught[0]].name, typeDisplay(ref c, by: closureType), "", "", ""),
+                help: "write `move` before the lambda",
+                hasFix: true,
+                fixSpan: TextSpan { start: span.start, length: 0 },
+                fixReplacement: "move ",
+            )
+        }
+    }
     return addLambda(
         ref c,
-        from: BLambda { span: span, lambda: lambda, captures: move captures, functionType: expected },
+        from: BLambda {
+            span: span,
+            lambda: lambda,
+            captures: move captures,
+            functionType: expected,
+            closure: closureType,
+            moves: move moves,
+        },
     )
 }
+
+/// Closures task 4: lambda `l` bound to function type `f` as closure type `closureType`, `moved` when written `move`.
+BExpr bindLambdaExpr(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.LambdaExpr l,
+    to Type f,
+    Type closureType = -1,
+    bool moved = false
+) {
+    switch l.block {
+        case .blockStmt(let bs):
+            let parser.Expr? noBody = null
+            return recordSyntaxNode(
+                ref c,
+                for: bindLambda(
+                    ref b,
+                    through: ref c,
+                    at: l.span,
+                    for: in l.params,
+                    from: in noBody,
+                    by: in bs.value,
+                    to: f,
+                    as: in l.modifiers,
+                    closureType: closureType,
+                    moved: moved,
+                ),
+                at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.span),
+            )
+        default:
+            let parser.BlockStmt? noBlock = null
+            return recordSyntaxNode(
+                ref c,
+                for: bindLambda(
+                    ref b,
+                    through: ref c,
+                    at: l.span,
+                    for: in l.params,
+                    from: in l.body,
+                    by: in noBlock,
+                    to: f,
+                    as: in l.modifiers,
+                    closureType: closureType,
+                    moved: moved,
+                ),
+                at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.span),
+            )
+    }
+}
+
+/// Closures task 4: the closure type `dyn F` that `expected` (or the type an optional `expected` holds) is, or -1.
+Type expectedClosure(ref Ctx c, for Type expected) {
+    return -1 if expected == -1
+    var t = expected
+    if kindOf(t) == .optional {
+        t = c.optionalTypes[typeIndex(t)]
+    }
+    return isDynFunction(ref c, for: t) ? t : -1
+}
+
+/// Closures task 4: the function type `F` of closure type `t`.
+Type closureFunction(ref Ctx c, for Type t) => c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(t)])].function
 
 /// BinderExpressions.cs:1950 InLambda: a read of `this` inside a lambda, which does not capture it: BYN2821 (spec 007 R8).
 bool inLambda(ref Binder b, through ref Ctx c, at TextSpan span, for string name, by string reason) {
@@ -789,6 +890,12 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
         let article = (m is "out" or "in") ? "an" : "a"
         reason = $"it is {article} `{m}` parameter"
         help = "pass it as a plain parameter"
+    } else if closureOwns(ref c, by: t35LambdaAt(in b, at: b.lambdas.length - 1), for: local) {
+        // Closures task 4: a `move` lambda to a `dyn F` takes a `var` as a mutable field; a borrow cannot move in.
+        if kindOf(c.locals[local].type) == .dynRef && !isDynOwned(ref c, for: c.locals[local].type) {
+            reason = "it is a borrow; copy what you need first"
+            help = "copy what you need into a `let` before the lambda"
+        }
     } else if localIsMutable(ref c, by: local) {
         reason = "it is a `var`"
         help = "copy it into a `let` first"
@@ -830,6 +937,14 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
         i -= 1
     }
     return true
+}
+
+/// Closures task 4: whether `lambda` is a `move` lambda to a `dyn F` and `local` belongs to the function around it, so
+/// the capture moves into the closure.
+bool closureOwns(ref Ctx c, by FuncId lambda, for LocalId local) {
+    return false if c.functions[lambda].closure < 0
+    let outer = c.functions[lambda].enclosing
+    return outer >= 0 && listContains(in c.functions[outer].locals, by: local)
 }
 
 /// BinderExpressions.cs:1985 BindStackalloc.
@@ -1146,6 +1261,8 @@ string? whyNotFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
 string? t35WhyNotDebugFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
     // `Uptime` has no `Display` but formats under `as: .debug` (spec 028 D-U9).
     return null if t == builtinType(.uptime)
+    // Closures task 8: a closure's debug view is its type and place.
+    return null if isDynFunction(ref c, for: t)
     if kindOf(t) == .structType && !t35TakesFormatSpec(ref c, for: t) {
         return null if listContains(in seen, by: t)
         seen.append(t)
@@ -1231,4 +1348,48 @@ FuncId host(Binder b, through Ctx c) {
         fn = c.functions[fn].enclosing
     }
     return fn
+}
+
+/// Closures task 6 (Q1396, conservative): a `dyn F` passed as a plain `F` lends the callee a trampoline over the
+/// closure's place. The borrow does not reach the call's result yet, so a callee whose result or `ref`/`out` parameter
+/// could keep a function value cannot take one (BYN2022).
+void closureBorrowArguments(ref Binder b, through ref Ctx c, for FuncId fn, by in List<BExpr> args) {
+    var lent = false
+    for a in args {
+        if a != -1 && boundKind(a) == .conversion && c.bConversions[boundIndex(a)].kind == .closureToFunction {
+            lent = true
+        }
+    }
+    return if !lent
+    var keeps = false
+    let ret = c.functions[fn].returnType
+    var seen = List<Type>()
+    if ret != -1 && !isError(ret) && t41HoldsFunction(ref c, for: ret, by: ref seen) {
+        keeps = true
+    }
+    for p in copyIds(in c.functions[fn].parameters) {
+        var seenP = List<Type>()
+        if c.locals[p].modifier is .refKeyword or .outKeyword
+                && t41HoldsFunction(ref c, for: c.locals[p].type, by: ref seenP) {
+            keeps = true
+        }
+        // Closures (Neon review): a writable `dyn ref I` may store the function through its conformer's methods.
+        let pt = c.locals[p].type
+        if kindOf(pt) == .dynRef && !c.dynRefTypes[typeIndex(pt)].readOnly && !c.dynRefTypes[typeIndex(pt)].owned {
+            keeps = true
+        }
+    }
+    return if !keeps
+    for a in args {
+        continue if a == -1 || boundKind(a) != .conversion || c.bConversions[boundIndex(a)].kind != .closureToFunction
+        let name = c.functions[fn].name
+        report(
+            ref b,
+            through: ref c,
+            for: .unsupported,
+            at: c.bConversions[boundIndex(a)].span,
+            by: ($"passing a `dyn` closure as a plain function to `{name}`, which could keep it", "", "", "", ""),
+            help: $"let `{name}` take the `dyn` closure type (pass the closure to a parameter typed `dyn F`), call through a helper that keeps nothing, or pass a named function",
+        )
+    }
 }

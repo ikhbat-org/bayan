@@ -140,8 +140,11 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             if ldDetached(ref c, for: semantics.exprType(in c, for: e)) {
                 ldMarkTemporary(ref c, through: ref l, for: c.bFields[i].receiver)
             }
-            let receiver = lowerExpr(ref c, through: ref l, for: c.bFields[i].receiver)
+            var receiver = lowerExpr(ref c, through: ref l, for: c.bFields[i].receiver)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(receiver)
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: c.bFields[i].receiver) {
+                receiver = ldHoldFile(ref c, through: ref l, as: receiver, at: span, holders: true)
+            }
             return t4Keep(
                 ref c,
                 from: e,
@@ -154,8 +157,11 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             if ldDetached(ref c, for: semantics.exprType(in c, for: e)) {
                 ldMarkTemporary(ref c, through: ref l, for: c.bTupleElements[i].receiver)
             }
-            let receiver = lowerExpr(ref c, through: ref l, for: c.bTupleElements[i].receiver)
+            var receiver = lowerExpr(ref c, through: ref l, for: c.bTupleElements[i].receiver)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(receiver)
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: c.bTupleElements[i].receiver) {
+                receiver = ldHoldFile(ref c, through: ref l, as: receiver, at: span, holders: true)
+            }
             let n = semantics.addTupleElement(
                 ref c,
                 from: BTupleElement {
@@ -210,6 +216,11 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             )
         case .binary:
             return lowerShortCircuit(ref c, through: ref l, for: e) if c.bBinaries[i].op is .logicalAnd or .logicalOr
+            // Release 0.5.7: a comparison (`f() == null`, `f().length > 0` aside) only reads its operands.
+            if ldDetached(ref c, for: c.bBinaries[i].type) {
+                ldMarkTemporary(ref c, through: ref l, for: c.bBinaries[i].left)
+                ldMarkTemporary(ref c, through: ref l, for: c.bBinaries[i].right)
+            }
             var ops = List<BExpr>()
             ops.append(c.bBinaries[i].left)
             ops.append(c.bBinaries[i].right)
@@ -398,12 +409,15 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             unless operands(ref c, through: ref l, for: in ops, as: in lvalues, to: ref parts) {
                 return t4Never(ref c, through: ref l, for: e)
             }
-            let target = arrayTarget
+            var target = arrayTarget
                 && !isLvalue(
                     in c,
                     through: in l,
                     for: parts[0],
                 ) ? spill(ref c, through: ref l, for: parts[0]) : parts[0]
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: target0) {
+                target = ldHoldFile(ref c, through: ref l, as: target, at: span, holders: true)
+            }
             let n = semantics.addIndex(
                 ref c,
                 from: BIndex {
@@ -418,8 +432,16 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         case .slice:
             return lowerSlice(ref c, through: ref l, for: e)
         case .isExpr:
+            // Release 0.5.7: `f() is not null` and other patterns that bind nothing only read the value.
+            let bindsNothing = ldBindsNothing(in c, for: c.bIses[i].pattern)
+            ldMarkTemporary(ref c, through: ref l, for: c.bIses[i].value) if bindsNothing
             var value = lowerExpr(ref c, through: ref l, for: c.bIses[i].value)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(value)
+            // A `File` (or value holding one) that nothing names and the pattern keeps nothing of closes at the end of
+            // the statement.
+            if bindsNothing && !ldNamed(in c, for: c.bIses[i].value) {
+                value = ldHoldFile(ref c, through: ref l, as: value, at: span, holders: true)
+            }
             let pattern = c.bIses[i].pattern
             // `x in a..=b` may compute its ends at run time (a pattern's ends are constants): the value is read first.
             if semantics.boundKind(pattern) == .rangePattern {
@@ -516,6 +538,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     function: c.bLambdas[i].lambda,
                     env: -1,
                     functionType: c.bLambdas[i].functionType,
+                    closure: c.bLambdas[i].closure,
                 },
             ) if c.bLambdas[i].captures.length == 0
             // The captures are copied, as the declared types of their locals, into a tuple in this frame: the environment.
@@ -526,9 +549,24 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             }
             let tuple = semantics.internTuple(ref c, for: in fields)
             let env = newTemp(ref c, through: ref l, for: tuple)
+            // Closures task 5: a capture a `move` closure takes is moved into the environment, so its local is not
+            // released again at the end of its scope.
+            let moves = t4Copy(in c.bLambdas[i].moves)
             var ops = List<BExpr>()
             for x in captures {
-                ops.append(localExpr(ref c, at: c.bLocals[x & 0xFFFFFFFF].span, for: c.bLocals[x & 0xFFFFFFFF].local))
+                let local = c.bLocals[x & 0xFFFFFFFF].local
+                var BExpr op = -1
+                for m in moves {
+                    if op == -1 && semantics.boundKind(m) == .moveExpr
+                            && semantics.boundKind(c.bMoves[m & 0xFFFFFFFF].operand) == .local
+                            && c.bLocals[c.bMoves[m & 0xFFFFFFFF].operand & 0xFFFFFFFF].local == local {
+                        op = m
+                    }
+                }
+                if op == -1 {
+                    op = localExpr(ref c, at: c.bLocals[x & 0xFFFFFFFF].span, for: local)
+                }
+                ops.append(op)
             }
             var values = List<BExpr>()
             // coverage-exempt: Q774
@@ -549,6 +587,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     function: c.bLambdas[i].lambda,
                     env: env,
                     functionType: c.bLambdas[i].functionType,
+                    closure: c.bLambdas[i].closure,
                 },
             )
         case .interpolated:

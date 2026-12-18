@@ -1,0 +1,13 @@
+running 2 tests in 1 module
+  ◆ run_assert-utf8-invalid.test: decode replaces
+
+  ✗ run_assert-utf8-invalid.test: decode replaces, failing
+      assert Utf8.decode(b, invalid: .replace) == "abd"
+                  │                  │         │
+                  │                  │         false
+                  │                  replace
+                  abc
+      assert-utf8-invalid.test.byn:9
+
+◆ 1 passed · ✗ 1 failed · 0 pending · Ts
+  rerun the failure: bayan test --only "decode replaces, failing"

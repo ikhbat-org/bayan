@@ -27,16 +27,21 @@ public type BNode              = semantics.BNode
 public type LNode = i64
 
 /// Q1229: whether a value of `type` owns `List` or `Map` storage that a `release` frees: a `List`, a `Map`, an
-/// `Owned<dyn I>` (Q1329 (6b): its box and what the conformer holds), or a struct (or a typestate of one), optional,
+/// `Owned<dyn I>` (Q1329 (6b): its box and what the conformer holds), a `File` (its open file), or a struct (or a typestate of one), optional,
 /// tuple, fixed array or union with such a part (Q1380 leftovers). A value cannot hold itself without a box, so the
 /// walk ends; an `Owned<dyn I>` is not walked into, and other `Owned<T>`, `Result` and error values are not walked.
 public bool ownsHeap(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
         case .list or .map: return true
+        // Spec §18.1: a `Reserved<K>` held in a field releases its slot, a `Registration<U>` unregisters.
+        case .handle: return c.handleTypes[i].kind is .reserved or .registration
         case .owned:
             let element = c.ownedTypes[i]
             return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
+        // A `File` held in a struct, list or other value is closed with it; a `File` local is dropped as the spec 027
+        // handles are (`t81Droppable`), as an `Owned<dyn I>` local is.
+        case .builtin: return semantics.builtinKindOf(i) == .file
         case .structType:
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)
@@ -324,6 +329,9 @@ public struct LFunctionValue {
     // Q1: round 4 redoes this (LoweredNodes.cs:118).
     public LocalId env = -1
     public Type    functionType
+    /// Closures task 5: the closure type `dyn F` of a `move` lambda; its environment is boxed with `F`'s `invoke`
+    /// vtable. -1 for a plain function value.
+    public Type    closure = -1
 }
 
 /// Whether the process-wide selector `byn_mutant` is `id` (a `--mutate` build).
@@ -672,7 +680,9 @@ public Type typeOf(in semantics.Ctx c, through in LTree t, for LNode e) {
         case .indexUnchecked: return t.indexUncheckeds[i].type
         case .nextChar: return semantics.prim(.char)
         case .neverValue: return t.neverValues[i].type
-        case .functionValue: return t.functionValues[i].functionType
+        // Closures task 5: a `move` lambda's value is its closure type.
+        case .functionValue:
+            return t.functionValues[i].closure >= 0 ? t.functionValues[i].closure : t.functionValues[i].functionType
         // coverage-exempt: Q1099 through `case .count: return semantics.prim(.void)`
         case .mutantIs: return semantics.prim(.bool)
         case .count: return semantics.prim(.void)

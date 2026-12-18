@@ -690,6 +690,10 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         c.exportCNames[key] = symbol
     }
     declareParameters(ref c, for: fn, from: in decl.params, by: file, through: in types)
+    // Spec §18.1 rule 2: outside an `extern` signature a key type is only a trampoline's parameter.
+    if !isExternModifier(i64(decl.modifiers)) {
+        t023CheckSignatureKeys(ref c, for: fn, from: in decl, by: file)
+    }
     if isExternModifier(i64(decl.modifiers)) {
         checkExternSignature(ref c, for: fn, from: in decl, by: file)
     } else if c.exportCNames.contains(declKey(file, at: c.functions[fn].declIndex)) {
@@ -838,7 +842,8 @@ bool isExternValueType(in Ctx c, for Type t) {
 public Type? nullablePointee(in Ctx c, for Type t) {
     return null if kindOf(t) != .optional
     let inner = c.optionalTypes[typeIndex(t)]
-    return kindOf(inner) == .pointer || inner == prim(.cstr) ? inner : null
+    // Owner 2026-12-13 (decision 2a-1 (i)): `K?` of a key type `K` is C's `void*` too; NULL arrives as `null`.
+    return kindOf(inner) == .pointer || inner == prim(.cstr) || isKeyType(in c, for: inner) ? inner : null
 }
 
 /// Whether field `f` is a `T*`, `T*?`, `cstr` or `cstr?` field of a `@cLayout` struct: C's bare pointer, which is not
@@ -888,6 +893,7 @@ void checkExternSignature(
             from: file,
             at: t8TypeSpan(in decl.returnType),
             as: $"the return type of `{name}`",
+            nullableKey: !exported,
         )
     }
     let ps = copyIds(in c.functions[fn].parameters)
@@ -949,13 +955,27 @@ void checkExternSignature(
             )
             continue
         }
-        checkExternType(ref c, for: c.locals[ps[i]].type, from: file, at: t8TypeSpan(in p.type), as: site)
+        checkExternType(
+            ref c,
+            for: c.locals[ps[i]].type,
+            from: file,
+            at: t8TypeSpan(in p.type),
+            as: site,
+            nullableKey: p.modifier == .outKeyword && !exported,
+        )
     }
+    // Spec §18.1 rule 3: a callback that names a key type takes it from exactly one user-data parameter of that type.
+    t023CheckUserData(ref c, for: fn, from: in decl, by: file) if !exported
 }
 
 /// A C type for a callback's parameter or return: as `checkExternType`, a pointer's element must be a C pointee too, so
 /// `(string*) -> void` is refused as `string*` is in a direct parameter. `T*?` and `cstr?` are accepted.
 bool isExternCallbackValue(in Ctx c, for Type t) {
+    // Spec §18.1 rule 1: a key type is C `void*` and never null, so a callback may take or return one (not `K?`).
+    return true if isKeyType(in c, for: t)
+    if let k = nullablePointee(in c, for: t) {
+        return false if isKeyType(in c, for: k)
+    }
     // `T*?` and `cstr?` are C's nullable pointer, under the pointee rules of `T*` (spec §18, Q1341).
     let inner = nullablePointee(in c, for: t) ?? t
     return false if !isExternValueType(in c, for: inner)
@@ -1000,9 +1020,26 @@ void checkExternCallback(ref Ctx c, for Type t, from FileId file, at TextSpan sp
     )
 }
 
-void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
+void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site, bool nullableKey = false) {
     if kindOf(t) == .function {
         checkExternCallback(ref c, for: t, from: file, at: span, as: site)
+        return
+    }
+    // Spec §18.1 rule 2: a key type is C `void*`. Owner 2026-12-13 (decision 2a-1 (i)): `K?` only as a result or an `out`
+    // parameter, where C may hand back NULL (an empty Objective-C ivar).
+    return if isKeyType(in c, for: t)
+    let key = nullablePointee(in c, for: t) ?? -1
+    if key != -1 && isKeyType(in c, for: key) {
+        let k = key
+        return if nullableKey
+        report(
+            ref c,
+            for: .notCType,
+            from: file,
+            at: span,
+            by: (typeDisplay(ref c, by: t), site, "", "", ""),
+            help: $"pass `{typeDisplay(ref c, by: k)}`, as a key is never null; `{typeDisplay(ref c, by: t)}` is for a result or an `out` parameter",
+        )
         return
     }
     // Spec §18 (Q1341): `T*?` and `cstr?` are C's nullable pointer; C NULL crosses as `null`.
@@ -1043,6 +1080,8 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 panic("a field is declared by a `StructDecl` or a `type distinct`")
         }
         let type = c.fields[f].type
+        // Spec §18.1 rule 2: a key is not stored; its `Reserved` or `Registration` is.
+        t023CheckKeyPlace(ref c, for: type, from: file, at: span, as: $"the type of the field `{c.fields[f].name}`")
         // Callbacks task 1 (option C): a field may hold a function value that captures nothing (BYN3223 otherwise).
         if isBorrow(ref c, by: type) && kindOf(type) != .function {
             let help = isString(
@@ -1122,6 +1161,14 @@ void checkUnionShape(ref Ctx c, for UnionId u) {
     for v in copyIds(in c.unions[u].variants) {
         for f in copyIds(in c.unionVariants[v].fields) {
             let type = c.locals[f].type
+            // Spec §18.1 rule 2: a key is not stored in a payload, as in a field.
+            t023CheckKeyPlace(
+                ref c,
+                for: type,
+                from: file,
+                at: c.locals[f].span,
+                as: $"the type of the payload `{c.locals[f].name}` of `{c.unions[u].name}.{c.unionVariants[v].name}`",
+            )
             if isBorrow(ref c, by: type) {
                 report(
                     ref c,

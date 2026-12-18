@@ -1,0 +1,16 @@
+error BYN2780: implicit copy of a unique value: `Registration<Ref>` is unique: it owns its storage
+
+  24 │     let copy = registration
+     │                ^^^^^^^^^^^^
+     │
+  help: hand the value over with `move registration`; pass it by `ref` to share it instead
+     │ 24 │     let copy = move registration
+     │    │                +++++
+
+error BYN6017: `Registration<Ref>` can't move to another thread: `Registration<Ref>` is
+`Registration<Ref>`
+
+  26 │         let moved = spawn keep(move registration)
+     │                                ^^^^^^^^^^^^^^^^^ moves to a `.compute` worker
+     │
+  help: pass owned data instead (a `string`, a `List<T>`, a struct of them)

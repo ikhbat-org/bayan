@@ -251,6 +251,8 @@ public struct DynRefData {
     public bool        readOnly
     /// Callbacks task 2: the `dyn I` of an `Owned<dyn I>`, which owns its conformer; only `Owned` holds one.
     public bool        owned = false
+    /// Closures task 3: for the `dyn F` of a closure type, the function type `F`; its `iface` is the hidden `I_F`.
+    public Type        function = -1
 }
 
 /// The key and value of a `Map<K, V>`.
@@ -284,6 +286,13 @@ public enum HandleKind {
     asyncMutexGuard
     arc
     atomic
+    // Spec §18.1 (023 callbacks tasks 7 and 8): the key types (`item` is the handler's interface), `Reserved<K>`
+    // (`item` is the key type) and `Registration<U>` (`item` is `U`).
+    scopedKey
+    unregisterKey
+    permanentKey
+    reserved
+    registration
 }
 
 /// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>`, `Receiver<T>`, `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`,
@@ -483,6 +492,8 @@ public struct Ctx {
     public Map<string, i64>     optionalIntern   = []
     public Map<string, i64>     spanIntern       = []
     public Map<string, i64>     dynRefIntern     = []
+    /// Closures task 3: the `dyn F` closure type of each function type `F`, by `string(F)`.
+    public Map<string, Type>    dynFunctionIntern = []
     public Map<string, i64>     listIntern       = []
     public Map<string, i64>     mapIntern        = []
     public Map<string, i64>     ownedIntern      = []
@@ -943,6 +954,8 @@ public struct Binder {
     /// The enclosing loops and labeled statements.
     public List<JumpTarget>               targets
     public i64                            deferDepth     = 0
+    /// Start of the expression statement being bound: the one place `Test.skip(…)` may stand (BYN2876); -1 for none.
+    public i64                            statementAt    = -1
     /// The `unsafe because` blocks the statement being bound sits inside (spec §18).
     public i64                            unsafeDepth    = 0
     /// The `scope` blocks the statement being bound sits inside.

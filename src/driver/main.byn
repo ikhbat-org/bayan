@@ -12,7 +12,7 @@ const i32 exitTestFailure = 3
 const i32 exitToolchain   = 4
 
 /// Toolchain.CompilerVersion (Toolchain.cs:33).
-const string version = "0.5.6"
+const string version = "0.5.7"
 
 /// `bayan --help`, `-h` and `help` (owner decision 2026-11-16): one line per command; `commandHelp` has each command's options.
 /// `mutate` and `cache` are left out to stay within 28 lines: `bayan help test` and `bayan help clean` name them, and
@@ -176,6 +176,7 @@ Options:
   --json               print the results as JSON instead
   --changed            only modules with files changed since HEAD
   --base <ref>         with --changed: changed since <ref> instead of HEAD
+  --since <ref>        the same as --base <ref>
   --only <text>        only tests whose name contains <text>; repeatable
   --jobs <n>           run up to <n> tests at once; default: the CPU count
                        (at most 8) for test blocks, 4 for a directory of
@@ -185,6 +186,8 @@ Options:
   --run <cmd>          with --mutate: run <cmd> once per mutant instead, with
                        BAYAN_MUTANT set (exit 0 survived, non-zero killed),
                        as `bayan mutate` does for a prebuilt binary
+  --no-cache           with --mutate: run every mutant again instead of
+                       reusing a cached result (also BAYAN_RESULT_CACHE=off)
 """
         case "check":
             compile = true
@@ -316,6 +319,14 @@ Usage: bayan cache stats
 
 Show the shared build cache's location and size (`bayan clean --cache`
 empties it).
+"""
+        case "lsp":
+            body = """
+Usage: bayan lsp
+
+Experimental: run the self-hosted Language Server Protocol server over stdio
+(`initialize`, `shutdown`, `exit`, `textDocument/didOpen`, `didChange`,
+`didClose`, and `textDocument/publishDiagnostics`).
 """
         case "mcp":
             body = """
@@ -505,6 +516,8 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             return scaffoldNew(newArgs.span)
         case "dist":
             return distCommand(in kept, by: ref d)
+        case "lsp":
+            return lspCommand(in kept)
         case "mcp":
             return mcpCommand(kept)
         case "deps":

@@ -1,0 +1,5 @@
+panic: assert pick.pick(1, until: 2).length == 2
+                                     │      │
+                                     │      false
+                                     1
+  at main.byn:5

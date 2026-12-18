@@ -1,0 +1,7 @@
+error BYN2908: a `move` lambda needs a `dyn` function type, and `i64 -> i64` is a plain function
+type
+
+  5 │     let (i64 -> i64) f = move n => n * factor
+    │                          ^^^^^^^^^^^^^^^^^^^^
+    │
+  help: declare `dyn (i64 -> i64)`, or drop `move` if the lambda captures nothing

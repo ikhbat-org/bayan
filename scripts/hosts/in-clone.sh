@@ -7,17 +7,20 @@
 #   3. suite and golden: stage 1 by bootstrap-build.sh --cache --out tmp/hosts-build under the cap (it checks zig again, from
 #      the clone), as BAYAN_EXE
 #   4. the step, under systemd-run --user --scope -p MemoryMax=<mem>
-#   5. always, on exit: the run's zig caches (<clone>/tmp/zig-global, global and local, set by ZIG_GLOBAL_CACHE_DIR and
-#      ZIG_LOCAL_CACHE_DIR so zig writes nowhere else) are removed, unless --keep-zig-cache (owner 2026-12-15: zig cache
-#      cleared after each run). One run per clone at a time (flock on ~/code/<clone>.lock); runs in other clones keep their
-#      own caches.
+#   5. zig's global cache is shared by every clone of the host, ~/code/.hosts/zig-cache (ZIG_GLOBAL_CACHE_DIR; zig's cache is
+#      safe for concurrent use), kept between runs and deleted before a run when it exceeds 4 GB; the local cache is
+#      <clone>/tmp/zig-local. Before the disk test (after the flock, so one run per clone): this clone's tmp/hosts-stale/*
+#      and tmp/test.* older than 24 h are deleted, and when free disk under $HOME is below --disk-gb + 10 GB,
+#      scripts/cleanup/remote-test-clones.sh --all-idle --idle-hours 24 deletes idle test clones (not this one, not warm).
+#      Both are logged as "in-clone: pruned ..." / "in-clone: prune: ..." lines. --keep-zig-cache is accepted and does nothing.
 # usage: in-clone.sh --bundle B --sha S --clone NAME --mem M --jobs J --disk-gb N [--keep-zig-cache] [--update] <step> [args...]
 # steps:
 #   check                     steps 1 only (no clone)
 #   setup                     scripts/hosts/install-zig.sh, ~/.cache/zig (left by runs before these scripts) removed, step 1
 #   suite [test.sh args]      bash scripts/test.sh --jobs J <args>; prints test.sh's part rows and failed lines
-#   golden <selector>...      bayan test tests/cases --only <selector>, each; --update sets BAYAN_UPDATE=1 (rewrite expected)
+#   golden <selector>...      bayan test tests/cases --only <selector> for all selectors in one run with --jobs J; --update sets BAYAN_UPDATE=1 (rewrite expected)
 #   regen [base]              bootstrap/ regenerated as scripts/selfhost/land.sh does, stage 0 from <base> (default dev)
+#   script <path> [args]      bash <path> <args> under the cap, its output streamed line by line (and to tmp/hosts-script.log); no stage 1 built here
 #   prepush                   scripts/ci/pre-push.sh <sha> after fetching origin dev and main (public repo)
 # After golden and regen, the tracked files they changed and the new ones are packed to ~/code/.hosts/<clone>-changes.tar
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
@@ -40,7 +43,7 @@ while [ $# -gt 0 ]; do
 done
 [ $# -ge 1 ] || { echo "in-clone: no step (check, setup, suite, golden, regen, prepush)" >&2; exit 2; }
 step=$1; shift
-case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
+case "$step" in (check|setup|suite|golden|regen|prepush|script) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
 # the clone name becomes ~/code/<clone> and is removed under; one plain path component only
 case "$clone" in (""|.*|*[!A-Za-z0-9._-]*) [ -z "$clone" ] || { echo "in-clone: bad clone name '$clone'" >&2; exit 2; } ;; esac
 export PATH="$HOME/.local/bin:$PATH"
@@ -53,19 +56,36 @@ if [ "$step" = setup ]; then
   rm -rf "$HOME/.cache/zig"
   bash "$here/env-check.sh" --git --cc --zig --cap --disk-gb "$disk"; finish $?
 fi
-bash "$here/env-check.sh" --git --cc --zig --cap --disk-gb "$disk" ${memgb:+--mem-gb "$memgb"} || finish 2
-[ "$step" = check ] && finish 0
+if [ "$step" = check ]; then
+  bash "$here/env-check.sh" --git --cc --zig --cap --disk-gb "$disk" ${memgb:+--mem-gb "$memgb"} || finish 2
+  finish 0
+fi
 for v in bundle sha clone mem jobs; do eval "[ -n \"\$$v\" ]" || { echo "in-clone: --$v is required for $step" >&2; finish 2; }; done
 
 d=$HOME/code/$clone
 mkdir -p "$HOME/code/.hosts"
 exec 9> "$d.lock"
 flock -n 9 || { echo "in-clone: $d is busy ($d.lock)" >&2; finish 1; }
-zcache=$d/tmp/zig-global
-cleanup_zig() { [ $keep = 1 ] || rm -rf "$zcache"; }
-trap cleanup_zig EXIT
+# zig's global cache is shared by all clones of this host (zig's cache is safe for concurrent use) and capped at 4 GB
+zcache=$HOME/code/.hosts/zig-cache
+zmb=$(du -sm "$zcache" 2>/dev/null | cut -f1)
+if [ "${zmb:-0}" -gt 4096 ]; then echo "in-clone: zig cache $zmb MB over 4096 MB, removed"; rm -rf "$zcache"; fi
+mkdir -p "$zcache"
+export ZIG_GLOBAL_CACHE_DIR=$zcache
+# disk auto-prune before the disk test: stale files of this clone, then idle test clones when the disk runs low
+for p in "$d"/tmp/hosts-stale/* "$d"/tmp/test.*; do
+  [ -e "$p" ] || continue
+  [ -n "$(find "$p" -maxdepth 0 -mmin +1440 2>/dev/null)" ] && { echo "in-clone: pruned $p"; rm -rf "$p"; }
+done
+free_gb=$(df -Pk "$HOME" | awk 'NR==2 { print int($4 / 1048576) }')
+if [ "${free_gb:-0}" -lt $(( disk + 10 )) ] && [ -f "$here/../cleanup/remote-test-clones.sh" ]; then
+  echo "in-clone: ${free_gb} GB free under \$HOME, below $(( disk + 10 )) GB: pruning test clones idle 24 h"
+  bash "$here/../cleanup/remote-test-clones.sh" --host local --root "$HOME/code" --all-idle --idle-hours 24 --keep "$clone" --execute 2>&1 | sed 's/^/in-clone: prune: /' || true
+fi
+bash "$here/env-check.sh" --git --cc --zig --cap --disk-gb "$disk" ${memgb:+--mem-gb "$memgb"} || finish 2
 [ -d "$d/.git" ] || git init -q "$d" || finish 1
 cd "$d" || finish 1
+mkdir -p tmp
 git fetch -q -f "$bundle" '+refs/heads/*:refs/heads/*' '+refs/hosts/*:refs/hosts/*' || { echo "in-clone: fetch from $bundle failed" >&2; finish 1; }
 git checkout -q -f --detach "$sha" || { echo "in-clone: checkout $sha failed" >&2; finish 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse "$sha^{commit}")" ] || { echo "in-clone: HEAD is not $sha" >&2; finish 1; }
@@ -79,7 +99,7 @@ done || { echo "in-clone: moving untracked files to $stale failed" >&2; finish 1
 changes=$HOME/code/.hosts/$clone-changes.tar
 rm -f "$changes" "$changes.n"
 mkdir -p tmp
-export ZIG_GLOBAL_CACHE_DIR=$zcache ZIG_LOCAL_CACHE_DIR=$zcache/local
+export ZIG_GLOBAL_CACHE_DIR=$zcache ZIG_LOCAL_CACHE_DIR=$d/tmp/zig-local
 [ $upd = 1 ] && export BAYAN_UPDATE=1
 cap=(systemd-run --user --scope -q -p "MemoryMax=$mem")
 echo "in-clone: $clone $(git rev-parse --short=10 HEAD) step $step mem $mem jobs $jobs load $(cut -d' ' -f1-3 /proc/loadavg)"
@@ -109,13 +129,17 @@ pack() {
 }
 rc=0
 case "$step" in
+  (script)
+    [ $# -ge 1 ] || { echo "in-clone: script needs a path" >&2; finish 2; }
+    "${cap[@]}" bash "$@" 2>&1 | tee "$log"; rc=${PIPESTATUS[0]} ;;
   (suite)
     "${cap[@]}" bash scripts/test.sh --jobs "$jobs" "$@" > "$log" 2>&1 || rc=$?
     grep -aE '^test: |^(failed|timed out) |^FAIL|✗' "$log" | head -60 ;;
   (golden)
     [ $# -ge 1 ] || { echo "in-clone: golden needs at least one selector" >&2; finish 2; }
     : > "$log"
-    for s in "$@"; do "${cap[@]}" "$BAYAN_EXE" test tests/cases --only "$s" >> "$log" 2>&1 || rc=1; done
+    sel=(); for s in "$@"; do sel+=(--only "$s"); done
+    "${cap[@]}" "$BAYAN_EXE" test tests/cases --jobs "$jobs" "${sel[@]}" >> "$log" 2>&1 || rc=1
     grep -aE '^(failed|timed out) |passed.*failed|[0-9]+ passed' "$log" | tail -20
     pack || rc=1 ;;
   (regen)

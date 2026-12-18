@@ -571,7 +571,7 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                 if member == -1 {
                     let near = suggest(
                         name,
-                        by: in ["fileExists", "rename", "copy", "modified", "fileSize", "setModified", "realPath"],
+                        by: in ["fileExists", "rename", "copy", "modified", "fileSize", "setModified", "realPath", "entries"],
                     )
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
@@ -656,7 +656,35 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             if bKind == .testing {
                 let member = findTest(ref c, for: name)
                 if member == -1 {
-                    let near = suggest(name, by: in ["tempDir"])
+                    let near = suggest(name, by: in ["tempDir", "skip"])
+                    let help = near is { } ? $"did you mean `{near}`?" : ""
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .unknownMember,
+                        at: m.member,
+                        by: (name, builtinName(bKind), "", "", ""),
+                        help: help,
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: member, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
+            if bKind == .callbacks {
+                let member = findCallbacks(ref c, for: name)
+                if member == -1 {
+                    let near = suggest(name, by: in ["reserve", "call"])
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,
@@ -1598,6 +1626,9 @@ BExpr t21BindValueMember(
     if let builtin = builtinProperty(ref c, for: targetType, by: name) {
         if builtin.member == .spanPointer {
             unsafeOperation(ref b, through: ref c, at: span, by: "taking a span's `.pointer`")
+        }
+        if builtin.member == .pointerValue {
+            unsafeOperation(ref b, through: ref c, at: span, by: "reaching a pointer's `.value`")
         }
         @unobservable because "Q607: propertyType and bindCollection are stubs; add str.length and static-array length cases when T35 lands"
         var Type callType = -1

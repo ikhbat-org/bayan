@@ -13,9 +13,9 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/ci/golden-commit-check.test.sh scripts/ci/freeze-check.test.sh scripts/ci/bootstrap-fresh.test.sh scripts/ci/inventory-check.test.sh scripts/ci/bootstrap-check.test.sh scripts/ci/ddc.test.sh
   scripts/ci/fixpoint-check.test.sh scripts/ci/env.test.sh scripts/ci/result-cache-bar.test.sh scripts/ci/result-cache-nightly.test.sh scripts/ci/result-cache-nightly-steps.test.sh scripts/ci/api-index-check.test.sh scripts/ci/printer-boundary-check.test.sh scripts/ci/libc-inventory-check.test.sh
   scripts/ci/uptime-guard-check.test.sh scripts/ci/check-authors.test.sh scripts/hosts/hosts.test.sh
-  scripts/dist.test.sh tests/tooling/mcp/replay.test.sh
+  scripts/dist.test.sh tests/tooling/mcp/replay.test.sh scripts/agents/land-queue.test.sh scripts/agents/alloc-id.test.sh
   scripts/release/package.test.sh scripts/release/docs-pdf.test.sh scripts/release/memory-gate.test.sh scripts/release/peak-rss.test.sh scripts/release/preflight.test.sh scripts/release/editor-gate.test.sh
-  scripts/release/refuse-draft.test.sh scripts/release/release-workflow.test.sh scripts/bayan-tool.test.sh
+  scripts/release/refuse-draft.test.sh scripts/release/release-workflow.test.sh scripts/release/ship.test.sh scripts/bayan-tool.test.sh
   scripts/parity/run.test.sh scripts/test.test.sh scripts/bootstrap-build.test.sh scripts/bootstrap-build-cache.test.sh scripts/test-need-driver.test.sh scripts/pinned-bayan.test.sh scripts/selfhost/gen-driver-files.test.sh
   scripts/ci/std-test-files.test.sh scripts/ci/std-source.test.sh scripts/selfhost/land-export.test.sh scripts/selfhost/reexport-check.test.sh scripts/selfhost/pre-push-laws.test.sh
   scripts/selfhost/freeze-csharp.test.sh tests/float/run.test.sh tests/float/literals.test.sh scripts/release/version.test.sh
@@ -81,10 +81,69 @@ if [ "$filter" != no-repo ] && [ -z "${PINNED_BAYAN:-}" ] && ! git rev-parse -q 
   echo "script-tests: no commit for '${PINNED_BAYAN_REF:-dev}', which scripts/pinned-bayan.sh builds; bring a local dev branch along or set PINNED_BAYAN_REF (CI: HEAD)" >&2
   exit 2
 fi
+jobs="${SCRIPT_TESTS_JOBS:-4}"
+case "$jobs" in (''|*[!0-9]*|0) jobs=1 ;; esac
 failed=()
-for t in ${run[@]+"${run[@]}"}; do
-  echo "== $t"
-  "$BASH" "$t" || failed+=("$t")
-done
+if [ "$jobs" -le 1 ] || [ ${#run[@]} -le 1 ]; then
+  for t in ${run[@]+"${run[@]}"}; do
+    echo "== $t"
+    "$BASH" "$t" || failed+=("$t")
+  done
+else
+  tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/script-tests.XXXXXX")"
+  pids=()
+  # An interrupt kills the background tests first, then cleans up (a bare EXIT trap left them running).
+  on_signal() {
+    local p
+    trap - INT TERM
+    for p in ${pids[@]+"${pids[@]}"}; do kill "$p" 2>/dev/null; done
+    wait 2>/dev/null
+    rm -rf "$tmpdir"
+    exit 130
+  }
+  trap 'rm -rf "$tmpdir"' EXIT
+  trap on_signal INT TERM
+  next_print=0
+  flush_done() {
+    local rc
+    while [ "$next_print" -lt ${#run[@]} ] && [ -f "$tmpdir/$next_print.rc" ]; do
+      echo "== ${run[$next_print]}"
+      cat "$tmpdir/$next_print.out"
+      rc="$(cat "$tmpdir/$next_print.rc")"
+      [ "$rc" = 0 ] || failed+=("${run[$next_print]}")
+      next_print=$((next_print + 1))
+    done
+  }
+  reap_pids() {
+    local p alive=()
+    for p in ${pids[@]+"${pids[@]}"}; do
+      if kill -0 "$p" 2>/dev/null; then
+        alive+=("$p")
+      else
+        wait "$p" 2>/dev/null || true
+      fi
+    done
+    pids=(${alive[@]+"${alive[@]}"})
+  }
+  i=0
+  for t in "${run[@]}"; do
+    while [ ${#pids[@]} -ge "$jobs" ]; do
+      reap_pids
+      flush_done
+      [ ${#pids[@]} -lt "$jobs" ] || sleep 0.05
+    done
+    (
+      rc=0
+      "$BASH" "$t" > "$tmpdir/$i.out" 2>&1 || rc=$?
+      printf '%d\n' "$rc" > "$tmpdir/$i.rc"
+    ) &
+    pids+=("$!")
+    i=$((i + 1))
+  done
+  for p in ${pids[@]+"${pids[@]}"}; do
+    wait "$p" 2>/dev/null || true
+  done
+  flush_done
+fi
 [ ${#failed[@]} = 0 ] && { echo "script-tests: ${#run[@]} passed (bash $BASH_VERSION)"; exit 0; }
 printf 'script-tests: FAILED %s\n' "${failed[@]}"; exit 1

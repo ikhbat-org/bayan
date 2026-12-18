@@ -477,10 +477,20 @@ void shown(
         default: return
     }
     for child in semantics.children(c, for: e) { // coverage-exempt: Q780
+        continue if semantics.boundKind(e) == .call && t5LeftOutDefault(c, for: c.bCalls[i].function, by: child)
         if semantics.isExprKind(semantics.boundKind(child)) {
             shown(c, through: l, for: child, by: mayNotRun, to: ref exprs, as: ref mayNotRuns)
         }
     }
+}
+
+/// Whether `arg` of a call to `fn` is a parameter's default the call left out: it is bound in the callee's file, so it
+/// has no column in the assert's text.
+bool t5LeftOutDefault(Ctx c, for FuncId fn, by BExpr arg) {
+    for p in c.functions[fn].parameters {
+        return true if c.locals[p].defaultValue == arg
+    }
+    return false
 }
 
 /// Lowerer.cs:1519 `IsLiteral`: whether `syntax` is a literal, possibly parenthesized or signed.
@@ -553,9 +563,34 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
             receiver = place
         }
     }
+    // A `File` that is a call result only this call reads (`(try Io.open(p)).size()`, `g(try Io.open(p))` into a plain
+    // or `in` parameter) is closed at the end of the statement (docs/design/2026-12-17-std-file-handle.md).
+    // So is a value holding one (`(try open(p)).size()` of a struct), when the result keeps nothing of it.
+    let holders = ldKeepsNothing(ref c, for: type)
+    if hasReceiver && c.functions[function].moveThis is null {
+        receiver = ldHoldFile(
+            ref c,
+            through: ref l,
+            as: receiver,
+            at: span,
+            holders: holders && !ldNamed(in c, for: c.bCalls[i].receiver),
+        )
+    }
     var arguments = List<BExpr>()
     for k in offset..parts.length {
-        arguments.append(parts[k])
+        var part = parts[k]
+        let p = k - offset
+        if c.functions[function].builtin == .none && !invoke && p < c.functions[function].parameters.length
+                && c.locals[c.functions[function].parameters[p]].modifier is .none or .inKeyword {
+            part = ldHoldFile(
+                ref c,
+                through: ref l,
+                as: part,
+                at: span,
+                holders: holders && !ldNamed(in c, for: c.bCalls[i].arguments[p]),
+            )
+        }
+        arguments.append(part)
     }
     let copy = semantics.addCall(
         ref c,
@@ -657,6 +692,10 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         lowered = spill(ref c, through: ref l, for: lowered)
     } else if !mutating && !isTrivial(c, through: l, for: lowered) && (member is .listAsSpan or .strBufAsString) {
         lowered = spill(ref c, through: ref l, for: lowered)
+    }
+    // A value holding a `File` that no place holds (`(try openAll(p)).length`) closes at the end of the statement.
+    if receiver != -1 && ldDetached(ref c, for: type) && !ldNamed(in c, for: receiver) {
+        lowered = ldHoldFile(ref c, through: ref l, as: lowered, at: span, holders: true)
     }
     var arguments = List<BExpr>()
     for k in 1..parts.length {
@@ -764,6 +803,12 @@ public BExpr lowerStable(ref Ctx c, through ref LCtx l, for BExpr place, until s
                         )
                     }
                     return t5Builtin(ref c, from: place, as: member, to: receiver, by: move arguments)
+                }
+                // `p.value` names the pointee; the pointer expression itself is evaluated once.
+                if member == .pointerValue {
+                    let r = c.bBuiltinCalls[i].receiver
+                    let receiver = t5StableIndex(c, through: l, for: r, until: rhs) ? r : spill(ref c, through: ref l, for: r)
+                    return t5Builtin(ref c, from: place, as: .pointerValue, to: receiver, by: List<BExpr>())
                 }
             default: break
         }

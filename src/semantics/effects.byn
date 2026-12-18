@@ -192,7 +192,19 @@ void analyzeEffects(ref Ctx c) {
                     let callee = c.bCalls[i].function
                     let receiver = c.bCalls[i].receiver
                     let calleeKind = c.functions[callee].kind
-                    if calleeKind == .builtin {
+                    if calleeKind == .builtin && c.functions[callee].builtin is .callbacksCall or .callbacksCallShared or .reservedArm {
+                        // Spec §18.1: `Callbacks.call` runs its body here, and a registration's drop calls the unregister
+                        // function it was armed with: both charge the caller as any function passed to a call (R16).
+                        sources = t23PassedEffects(ref c, by: in e, for: i)
+                    } else if calleeKind == .builtin
+                            && c.functions[callee].builtin is .listWhere or .listFirstWhere or .listAny or .listCount or .listSortBy {
+                        // The `List<T>` queries run their function here (R16); `where` allocates its new list.
+                        sources = t23PassedEffects(ref c, by: in e, for: i)
+                        if c.functions[callee].builtin == .listWhere {
+                            sources.append("alloc")
+                            direct = true
+                        }
+                    } else if calleeKind == .builtin {
                         sources = t23Builtin(c.functions[callee].builtin)
                         direct = true
                     } else if calleeKind == .invoke
@@ -577,6 +589,11 @@ List<string> t23Visible(ref Ctx c, by in T23Effects e, for FuncId f) {
         let g = c.generators[member].function
         return [] if f != c.generators[member].advance || !e.declared.contains(g)
         return copyStrings(in e.declared[g])
+    }
+    // Closures task 6: a closure's `invoke` has its function type's `uses`.
+    let iface = c.functions[f].iface
+    if iface >= 0 && c.interfaces[iface].closureFunction >= 0 {
+        return copyStrings(in c.functionTypes[typeIndex(c.interfaces[iface].closureFunction)].effects)
     }
     var callee = f
     if functionIsInstance(ref c, by: callee) {
@@ -1027,6 +1044,7 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["fs", "alloc"] if f is .ioReadFile
         or .ioReadText
         or .ioListDir
+        or .fsEntries
         or .fsRealPath
         or .rtInternalExecutablePath
         or .testTempDir
@@ -1045,6 +1063,9 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .rtInternalLockFile
         or .rtInternalTryLockFile
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
+    // docs/design/2026-12-17-std-file-handle.md: the handle is on the runtime heap, as a `Child` is.
+    return ["fs", "alloc"] if f is .ioOpen or .ioCreate
+    return ["fs"] if f is .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity
     return ["process"] if f == .rtInternalRunGroup
     return ["console", "alloc"] if f == .ioStdinReadAllBytes
     return ["console", "suspend"] if f == .ioStdinRead
