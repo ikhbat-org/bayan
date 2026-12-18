@@ -40,6 +40,9 @@
 - The release Fil-C gate (`scripts/hardening/filc.sh`) no longer fails on output Fil-C changes without a memory-safety finding: its programs link a native `abort()` (`scripts/hardening/filc-abort.c`, exit 134 without Fil-C's "abort() called" trailer), it also runs `// mode: debug` cases and finds the fiber stub on a `.test.byn` case's stdout, and fiber-stub (unchecked) cases leave the golden counts; Fil-C safety errors are still findings.
 - `ship.sh cut` commits the release as three commits (release, expected output, bootstrap), like `next-dev`; the single commit was refused by the pre-commit hook (spec 019 R14) after a passing preflight.
 - The `std-010-regex-notice-boards` eval task refuses `(?s)` instead of `(?i)`, which `Regex.parse` accepts since the inline flags landed; the task keeps its `unsupported` case.
+- The golden case `run/ffi-callback-workers` runs on Unix only (`// os: unix`), like the other compute-worker cases: Windows has no worker threads beyond worker 0 yet (spec 027 phase 2), so it panicked there before reaching the registry.
+- `std.regex` builds again: the ASCII letter test in `addCases` compared a `u32` with rune literals (BYN2208), and the embedded std source (`src/semantics/stdsource.byn`) now carries the regex changes since 36e581f334; the `(?:)(?i)a` refusal offset in its test is 4.
+- The `BYN2876` and `BYN2909` explanation examples report only their own code.
 
 ### Revisions
 - none
