@@ -14,7 +14,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-The input covers: a refused `(?i)` flag (`unsupported`), a rule line with surrounding spaces and `|`, a line with no space, a board with two rules, an unclosed group, a count above 1000, a backreference, a pattern too large, a non-ASCII pattern whose byte offset differs from its rune offset, a board whose every rule failed (not listed), an anchored pattern, a blank line in each part, `\b` around a word, a notice matched by two rules (the first wins), a notice that is `---` after the separator, and three notices no rule matches.
+The input covers: a refused `(?s)` flag (`unsupported`; `(?i)` and `(?m)` parse since 0.5.7), a rule line with surrounding spaces and `|`, a line with no space, a board with two rules, an unclosed group, a count above 1000, a backreference, a pattern too large, a non-ASCII pattern whose byte offset differs from its rune offset, a board whose every rule failed (not listed), an anchored pattern, a blank line in each part, `\b` around a word, a notice matched by two rules (the first wins), a notice that is `---` after the separator, and three notices no rule matches.
 
 ## Check command
 ```sh
