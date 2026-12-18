@@ -1692,9 +1692,6 @@ void goldenJobs(
         goldenWorkerOne(exe, at: dir, for: $"{limitMs}", by: $"{buildMs}")
     } else if wrote {
         var args = List<string>()
-        if goldenProgress() && Target.os is not .linux {
-            Io.stderr.write("golden: live progress is unavailable on this OS (it needs /proc, Linux only)\n")
-        }
         let script = goldenProgress() ? $"{goldenMonitorScript}{goldenWorkersScript}; : > \"$3/mon-stop\"" : goldenWorkersScript
         for a in ["-c", script, "sh", exe, $"{n}", dir, $"{limitMs}", $"{buildMs}"] {
             args.append(a)
