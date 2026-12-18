@@ -152,7 +152,7 @@ while IFS= read -r doc; do
     |docs/design/2026-12-11-ffi-state-and-pointers.md|docs/design/2026-12-11-objc-instance-state.md \
     |docs/design/2026-12-13-safe-c-study.md|docs/design/2026-12-17-std-file-handle.md \
     |docs/design/2026-12-17-std-dir-entries.md|docs/bayan-lambdas-and-closures.md|docs/research/*)
-      head -n 10 "$root/$doc" | grep -q '^Snapshot: ' || fail "$doc: no Snapshot: line in the first ten lines (snapshot doc)" ;;
+      grep -q '^Snapshot: ' <<<"$(head -n 10 "$root/$doc")" || fail "$doc: no Snapshot: line in the first ten lines (snapshot doc)" ;;
     docs/progress-log.d/*) ;;   # fragments folded into the progress log at release (scripts/docs/assemble-fragments.sh)
     docs/assets/*) ;;   # brand kit and images: assets, not docs
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot

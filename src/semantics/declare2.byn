@@ -852,7 +852,35 @@ public bool isCLayoutPointerField(in Ctx c, for FieldId f) {
     let s = c.fields[f].owner
     return false if s == -1 || !listContainsString(in c.structs[s].attributes, by: "cLayout")
     let t = c.fields[f].type
+    // Q1379: a function field, or a fixed array of them, is C's bare function pointer (or an array of them).
     return nullablePointee(in c, for: t) is not null || kindOf(t) == .pointer || t == prim(.cstr)
+        || cFunctionTableElement(in c, for: t) is not null
+}
+
+/// Q1379: the function type of `t` when `t` is a function type or a fixed array of one at any depth, which a `@cLayout`
+/// field holds as C function pointers; null for anything else (an optional among them included).
+public Type? cFunctionTableElement(in Ctx c, for Type t) {
+    return t if kindOf(t) == .function
+    return cFunctionTableElement(in c, for: c.arrayTypes[typeIndex(t)].element) if kindOf(t) == .array
+    return null
+}
+
+/// Q1379: whether field `f` is a `@cLayout` function field or a fixed array of them.
+public bool cFunctionFieldOfField(in Ctx c, for FieldId f) =>
+    isCLayoutField(in c, for: f) && cFunctionTableElement(in c, for: c.fields[f].type) is not null
+
+/// Q1379: the `@cLayout` field a place reaches C function pointers through: `s.f`, or `s.table[i]` at any depth; -1
+/// for any other place.
+public FieldId cFunctionFieldOfPlace(in Ctx c, for BExpr place) {
+    switch boundKind(place) {
+        case .field:
+            let f = c.bFields[boundIndex(place)].field
+            return cFunctionFieldOfField(in c, for: f) ? f : -1
+        case .index:
+            return cFunctionFieldOfPlace(in c, for: c.bIndexes[boundIndex(place)].target)
+        default:
+            return -1
+    }
 }
 
 /// Whether `t` is a function type, or an array or optional of one at any depth.
@@ -1096,16 +1124,21 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 help: help,
             )
         }
-        // Spec §18: a `@cLayout` field has a C layout, and a function value ({fn, env}) does not.
+        // Spec §18 (Q1379): a `@cLayout` function field, or a fixed array of them, is a C function pointer under the rules
+        // of an `extern` callback parameter (§18.1 rule 1). An optional holding one has no C layout.
         if isFunctionOrArrayOfFunction(in c, for: type) && isCLayoutField(in c, for: f) {
-            report(
-                ref c,
-                for: .cLayoutFunctionField,
-                from: file,
-                at: span,
-                by: (c.fields[f].name, "", "", "", ""),
-                help: "keep the function table in a C source file, or pass the function as an `extern` callback parameter",
-            )
+            if let fn = cFunctionTableElement(in c, for: type) {
+                checkExternCallback(ref c, for: fn, from: file, at: span, as: $"the `@cLayout` field `{c.fields[f].name}`")
+            } else {
+                report(
+                    ref c,
+                    for: .cLayoutFunctionField,
+                    from: file,
+                    at: span,
+                    by: (c.fields[f].name, "", "", "", ""),
+                    help: "use a plain function field or a fixed array of them, or a plain struct for the optional",
+                )
+            }
         }
         // Spec §18 (Q1365): a `@cLayout` pointer field points at what an `extern c` signature's pointer may.
         let pointee = nullablePointee(in c, for: type) ?? type

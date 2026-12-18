@@ -682,7 +682,8 @@ bool isFunctionStart(ref Parser p) {
         let close = scanTypeArgs(ref p, at: after + 1)
         return p.kindAt(close) == .openParen if close > 0
     }
-    return p.kindAt(after + 1) == .openParen
+    // A `(` on the next line starts a member of its own (a field of a parenthesized function type, Q1379), not parameters.
+    return p.kindAt(after + 1) == .openParen && !p.lexed.tokens[after + 1].hasNewlineBefore
 }
 
 /// The input form `f(…) -> T`, or `f(…)` with no return type before `{` or `fails` on its line
@@ -1137,7 +1138,7 @@ List<TypeSyntax> parseBases(ref Parser p) {
     return bases
 }
 
-/// `where T : IA, IB`, repeated, or nothing.
+/// `where T : IA, IB` or `where T : struct, IA`, repeated, or nothing.
 List<WhereClause> parseWhere(ref Parser p) {
     var clauses = List<WhereClause>()
     while atContextual(ref p, as: "where") {
@@ -1145,11 +1146,21 @@ List<WhereClause> parseWhere(ref Parser p) {
         let param = expectName(ref p, what: "a type parameter name")
         let _ = p.expect(.colon)
         var bounds = List<TypeSyntax>()
-        bounds.append(parseNamedType(ref p))
-        while p.accept(.comma) {
+        var copyable = false
+        // `struct` is the copyable constraint (spec §11); it combines with interface bounds.
+        if p.accept(.structKeyword) {
+            copyable = true
+        } else {
             bounds.append(parseNamedType(ref p))
         }
-        clauses.append(WhereClause { span: p.spanFrom(start), param: param, bounds: move bounds })
+        while p.accept(.comma) {
+            if p.accept(.structKeyword) {
+                copyable = true
+            } else {
+                bounds.append(parseNamedType(ref p))
+            }
+        }
+        clauses.append(WhereClause { span: p.spanFrom(start), param: param, bounds: move bounds, copyable: copyable })
     }
     return clauses
 }

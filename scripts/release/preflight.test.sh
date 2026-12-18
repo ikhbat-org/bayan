@@ -90,7 +90,7 @@ out="$(cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.
 [ ! -e "$LOG.args" ] || fail "--dry-run called the runner"
 rc=0; out="$(cd "$f" && RC=0 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1)" || rc=$?
 [ $rc = 0 ] && [ "$(cat "$LOG.args")" = "rel script:scripts/release/preflight.sh --host local" ] || fail "--host wp1 did not hand preflight.sh --host local to the runner (exit $rc): $(cat "$LOG.args" 2>/dev/null)"
-sed -n 1p <<<"$out" | grep -qE "^preflight: wp1 .*bound blocks.*pending" || fail "no line on what wp1 does not check first: $out"
+grep -qE "^preflight: wp1 .*bound blocks.*pending" <<<"$(sed -n 1p <<<"$out")" || fail "no line on what wp1 does not check first: $out"
 grep -qxF 'preflight: memory-gate FAIL 4s' <<<"$out" || fail "the remote step lines were not printed: $out"
 grep -E '^preflight: wp1 PASS [0-9]+s$' <<<"$out" >/dev/null || fail "no wp1 PASS line: $out"
 printf '#!/bin/bash\nmkdir -p tmp/wp1; printf "cached: c\\nsha: x\\npreflight: memory-gate PASS 3s\\nexit 0\\n" > "tmp/wp1/%s.script.out"\n' "$sha" > "$tmp/cached"; chmod +x "$tmp/cached"

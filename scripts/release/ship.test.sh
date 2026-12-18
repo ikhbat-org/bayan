@@ -80,6 +80,12 @@ case "$sub" in
     case "$act" in
       list)
         for a in "$@"; do
+          if [ "$a" = "--branch" ]; then
+            emit_json "$(cat "$state/runs-branch.json" 2>/dev/null || echo '[{"url":"https://github.com/example/bayan/actions/runs/7"}]')"
+            exit 0
+          fi
+        done
+        for a in "$@"; do
           if [ "$a" = "pages.yml" ]; then
             echo "pages-run-1"
             exit 0
@@ -163,7 +169,7 @@ if [ "$1" = "--write" ]; then
   exit 0
 fi
 for f in $(git ls-tree -r --name-only "$1" tests/cases | grep expected.stdout); do
-  git show "$1:tests/cases/FREEZE.tsv" | grep -q "^file.*$f" || { echo "freeze-check: $f not in manifest" >&2; exit 1; }
+  grep -q "^file.*$f" <<<"$(git show "$1:tests/cases/FREEZE.tsv")" || { echo "freeze-check: $f not in manifest" >&2; exit 1; }
 done
 EOF
 cat > "$r/scripts/docs/check.sh" <<'EOF'
@@ -230,6 +236,29 @@ g branch -D release/0.5.6 >/dev/null
 out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || fail "valid cut failed: $out"
 grep -qx -- '--host bt01,wp1' "$r/preflight.args" || fail "cut did not invoke preflight --host bt01,wp1: $(cat "$r/preflight.args")"
 [ "$(g rev-parse --abbrev-ref HEAD)" = "release/0.5.6" ] || fail "not on release/0.5.6 after cut"
+
+# B1. preview: runs the local gates, pushes release/0.5.6 without a PR, dispatches ci.yml and release.yml, prints both URLs
+for s in check-authors:ci package:release bootstrap-fresh:ci; do
+  n="${s%%:*}"; d="${s##*:}"
+  printf '#!/usr/bin/env bash\necho "$*" >> "%s/%s.args"\nexit "${STUB_%s_FAIL:-0}"\n' "$t" "$n" "$(echo "$n" | tr a-z- A-Z_)" > "$r/scripts/$d/$n.sh"
+  printf 'scripts/%s/%s.sh\n' "$d" "$n" >> "$r/.git/info/exclude"
+done
+chmod +x "$r/scripts/ci/check-authors.sh" "$r/scripts/ci/bootstrap-fresh.sh" "$r/scripts/release/package.sh"
+: > "$t/gh-state/calls.log"
+rc=0; out="$(cd "$r" && STUB_CHECK_AUTHORS_FAIL=1 bash "$ship" preview 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "preview ignored a failing check-authors"
+grep -q 'ship: FAILED preview at check-authors' <<<"$out" || fail "missing FAILED line on preview gate: $out"
+! grep -q workflow "$t/gh-state/calls.log" || fail "preview dispatched after a failed gate"
+out="$(cd "$r" && bash "$ship" preview 0.5.6 2>&1)" || fail "preview failed: $out"
+grep -qx 'release/0.5.6' "$t/check-authors.args" || fail "check-authors arg: $(cat "$t/check-authors.args")"
+grep -qx 'check-tag v0.5.6' "$t/package.args" || fail "check-tag arg: $(cat "$t/package.args")"
+grep -qx 'origin/main release/0.5.6' "$t/bootstrap-fresh.args" || fail "bootstrap-fresh args: $(cat "$t/bootstrap-fresh.args")"
+grep -qx 'workflow run ci.yml --ref release/0.5.6' "$t/gh-state/calls.log" || fail "ci.yml not dispatched"
+grep -qx 'workflow run release.yml --ref release/0.5.6 -f dry_run=true -f version=0.5.6-rc.1' "$t/gh-state/calls.log" || fail "release.yml not dispatched with dry_run/version"
+! grep -q 'pr create' "$t/gh-state/calls.log" || fail "preview opened a PR"
+[ "$(grep -c 'actions/runs/7' <<<"$out")" = 2 ] || fail "preview did not print both run URLs: $out"
+grep -q 'ship.sh dry-run 0.5.6' <<<"$out" || fail "preview did not name the next step: $out"
+git -C "$t/remote.git" rev-parse -q --verify refs/heads/release/0.5.6 >/dev/null || fail "preview did not push release/0.5.6"
 
 # B2. dry-run pushes release/0.5.6 and opens PR without touching local main
 echo "[]" > "$t/gh-state/pr-list.json"
@@ -331,8 +360,8 @@ start_sha="$(g log -1 --format=%h --grep='^chore: start 0.5.7-dev$')"
 [ "$(subjects HEAD | sed -n 3p)" = "chore: start 0.5.7-dev" ] || fail "start commit: $(subjects HEAD | sed -n 3p)"
 [ "$(g show --format= --name-only HEAD)" = "bootstrap/bayan.c" ] || fail "bootstrap commit files: $(g show --format= --name-only HEAD)"
 [ "$(g show --format= --name-only HEAD~1 | sort | tr '\n' ' ')" = "tests/cases/FREEZE.tsv tests/cases/x/expected.stdout " ] || fail "expected commit files: $(g show --format= --name-only HEAD~1)"
-g show --format= --name-only HEAD~2 | grep -qx VERSION || fail "start commit lacks VERSION"
-! g show --format= --name-only HEAD~2 | grep -Eq '^(bootstrap/|tests/cases/)' || fail "start commit holds expected or bootstrap files"
+grep -qx VERSION <<<"$(g show --format= --name-only HEAD~2)" || fail "start commit lacks VERSION"
+! grep -Eq '^(bootstrap/|tests/cases/)' <<<"$(g show --format= --name-only HEAD~2)" || fail "start commit holds expected or bootstrap files"
 [ "$(g rev-parse origin/dev)" = "$(g rev-parse HEAD)" ] || fail "next-dev did not push dev"
 [ ! -e "$t/hosts.args" ] || fail "a local regen invoked the host runner"
 
@@ -344,7 +373,7 @@ grep -qx -- "--host h1 --worktree $r --commit chore(bootstrap): regenerate for 0
 
 # E4. a regeneration with no change commits an empty commit with the Bootstrap-unchanged trailer
 out="$(cd "$r" && bash "$ship" next-dev 0.5.9 2>&1)" || fail "next-dev (unchanged regen) failed: $out"
-g log -1 --format=%B | grep -Eqx 'Bootstrap-unchanged: [0-9a-f]{7,40}' || fail "missing Bootstrap-unchanged trailer: $(g log -1 --format=%B)"
+grep -Eqx 'Bootstrap-unchanged: [0-9a-f]{7,40}' <<<"$(g log -1 --format=%B)" || fail "missing Bootstrap-unchanged trailer: $(g log -1 --format=%B)"
 [ -z "$(g show --format= --name-only HEAD)" ] || fail "unchanged-regen commit is not empty"
 
 # E5. a merge conflict in `merge main` stops there, before next-dev.sh

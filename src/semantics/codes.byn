@@ -202,6 +202,7 @@ enum SemaCode {
     duplicateConformance
     constraintMember
     constraintNotSatisfied
+    constraintNotCopyable
     notDynSafe
     dynByValue
     staticAbstract
@@ -604,6 +605,7 @@ string codeText(SemaCode code) => code switch {
     .duplicateConformance        => "BYN2805",
     .constraintMember            => "BYN2806",
     .constraintNotSatisfied      => "BYN2807",
+    .constraintNotCopyable       => "BYN3226",
     .notDynSafe                  => "BYN2808",
     .dynByValue                  => "BYN2809",
     .staticAbstract              => "BYN2810",
@@ -997,6 +999,7 @@ string messageFormat(SemaCode code) => code switch {
     .duplicateConformance => "`{0}` lists `{1}` twice",
     .constraintMember => "`{0}` has no member `{1}` in its constraints ({2})",
     .constraintNotSatisfied => "`{0}` does not conform to `{1}`: missing `{2}`",
+    .constraintNotCopyable => "`{0}` is not copyable, so it cannot be `{1}` in a `where {1} : struct` constraint",
     .notDynSafe => "`{0}` cannot be used with `dyn`: `{1}` {2}",
     .dynByValue => "`dyn {0}` is not supported yet",
     .staticAbstract => "`static` interface members are not supported yet",
@@ -1066,7 +1069,7 @@ string messageFormat(SemaCode code) => code switch {
     .cLayoutPointerByRef => "the `@cLayout` pointer field `{0}` cannot be passed as `{1}`",
     .externCallbackType => "`{0}` cannot be a C callback in {1}: {2}",
     .externCallbackCaptures => "a lambda that captures `{0}` cannot be a C callback",
-    .cLayoutFunctionField => "the `@cLayout` field `{0}` cannot have a function type: a function value has no C layout yet",
+    .cLayoutFunctionField => "the `@cLayout` field `{0}` cannot hold a function inside an optional: C has no layout for it",
     .exportCEffect => "the `@exportC` function `{0}` cannot be `{1}`",
     .exportCMethod => "`@exportC` cannot apply to the method `{0}`",
     .exportCSymbolTaken => "`{0}` cannot be the C symbol of `{1}`: {2}",

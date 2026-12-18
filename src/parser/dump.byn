@@ -147,6 +147,9 @@ string whereText(in List<WhereClause> where, from ref Parser p) {
     var sb = StrBuf()
     for w in where {
         var bounds = List<string>()
+        if w.copyable {
+            bounds.append("struct")
+        }
         for b in w.bounds {
             bounds.append(typeText(in b, from: ref p))
         }
