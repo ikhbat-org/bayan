@@ -160,3 +160,36 @@ Real gains come from doing **less work** or **less waiting**:
 
 The research worker (research-api-duou) is writing a cited survey of how other ecosystems do this to
 `~/research/2026-12-19-test-runner-speed/`. I'll turn its top picks into a short proposal.
+
+## 5. What other ecosystems do (research, 2026-12-19)
+
+The cited survey is in `~/research/2026-12-19-test-runner-speed/` (28 sources). The parts closest to Bayān:
+
+| Project | How its own compile-and-run tests are run | Caches results? |
+|---|---|---|
+| Go (`test/` dir) | each case is its own compile + link + run, in parallel, gated at the CPU count for memory | yes for `go test` in general: same binary + same inputs → reuse the result; `-count=1` turns it off |
+| Rust (compiletest, UI tests) | parallel per test; skips reruns when the compiler artifacts are unchanged, `--force-rerun` overrides | partly |
+| Zig | test binaries talk to the build runner over `--listen=-` and run tests by index; the compiler test matrix is batched ~100 per invocation, "a stopgap until unit test concurrency is implemented" | no |
+| LLVM `lit` | process pool; default `--order=smart` runs **last-failed first, then slowest first** from `.lit_test_times.txt` | no |
+| Rust nextest | one process per test, all binaries in parallel: 1.37x–3.38x over `cargo test`, median ≈2.2x (vendor-measured) | no |
+| Buck2 | explicitly does **not** cache test results | no |
+| Bun / Deno | Bun: workers take whole files, `--timings` sorts by duration; Deno: `--changed` runs only affected modules | no |
+
+Nobody batches many compiler test cases into one binary by choice: Zig calls its batching a stopgap.
+
+## 6. Proposal for macOS and Linux (ranked)
+
+1. **Claim instead of deal** (golden): being built now (lead-api-y2mk). Up to ~1.3x on full runs.
+2. **Last-failed first, then slowest first**, the `lit` model. Record each case's time in `tmp/` after a run and
+   order the case list by it next time. It is small and builds on step 1. It also gives failures within seconds
+   when iterating, which matters more day to day than total time.
+3. **A result cache**, the Go model. Skip a case when the compiler binary hash, the case's files, its expected
+   files and the runtime version all match a recorded pass. `--no-cache` and CI always run everything, so a cache
+   bug cannot hide a regression where it counts. This is the large win for local re-runs after a small change.
+   Risk: a wrong key hides a regression locally, hence the compiler-binary hash (any compiler change invalidates
+   everything).
+4. **Measure before batching.** Time the compile, C compile, link and run phases on bt01. Batch only if link time
+   dominates; the isolation cost is real and nobody does it by choice.
+5. Persistent workers: already partly there (each worker runs 100 cases before restarting, for memory).
+
+Steps 2–4 need owner approval: Q1412 below.
