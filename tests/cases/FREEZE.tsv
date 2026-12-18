@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1496
+cases	diag	1497
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	946
-cases	run	828
+cases	run	834
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15459,6 +15459,7 @@ file	47d989f36ae6e1db213dd8c1fe4d88d192065ce5	tests/cases/diag/serial-on-field.d
 file	96faee0166798286c33e8aec0969194a199b9913	tests/cases/diag/serial-on-function.diag
 file	1af4feda8cccce9268c54073154fbb21d9a8bedc	tests/cases/diag/serial-with-argument.diag
 file	e357a47a9fe409e4ced3aef8328707002bda0383	tests/cases/diag/shadowing.diag
+file	96947aad189d2b596e68d77fbde351b826fe9ec3	tests/cases/diag/signals-capacity.diag
 file	67cd6d6ec9bdb307ff55e71718eb31d9c716e870	tests/cases/diag/single-state-inline.diag
 file	c902b8fbcb8443637d4a536af4a64b2b5085c887	tests/cases/diag/single-state-local-alias.diag
 file	5b0110bb0251105d0be20427693298dce408cac6	tests/cases/diag/slice-readonly-span-argument-still-lint.diag
@@ -50275,6 +50276,16 @@ file	ee921d34597f6d1997cee4d3affde5c930313fc6	tests/cases/run/shield-delays.stdo
 file	e8ddfa7457c52e78ac640953b67cc089c19ae34c	tests/cases/run/shield-nested-inner-expires.stdout
 file	5abe939f0ff56bc79c5d8d856e3b720f283a107d	tests/cases/run/shield-nested.stdout
 file	a0afc47a46e65b76f19f9233f2a34e4130f10910	tests/cases/run/shield-timeout.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/signals-blocking-io.exitcode
+file	f1f0e5a65a231483300f33f4f7e745a15420ff54	tests/cases/run/signals-blocking-io.stderr
+file	07186eb298925bead5f073fd0d13166567722886	tests/cases/run/signals-blocking-io.stdout
+file	32bb0d543cfa545b25d590f4cfc5bc9f05b1de82	tests/cases/run/signals-cancel.stdout
+file	21f06e38540e441b436e899ade355f327b7d5db6	tests/cases/run/signals-conflict.stdout
+file	fba7ed526e434d8e4d615d8c9eca14f252c8a0f4	tests/cases/run/signals-drop-restores.exitcode
+file	db1db29158774c3048622ad9042995219534c7b9	tests/cases/run/signals-drop-restores.stderr
+file	4db08921fce23505cc677186e41d795c8e96124d	tests/cases/run/signals-drop-restores.stdout
+file	e2418d89738ed185fbabb31b1ca1245b0d7c0eb1	tests/cases/run/signals-resize.stdout
+file	83406d2799cfb8d14a508fbbb00bd2ebee160ac5	tests/cases/run/signals-stop-resume.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/simulated-all-parked.test.exitcode
 file	d0286d0fa1b79282087cc1d15cabe576dd0590fb	tests/cases/run/simulated-all-parked.test.stdout
 file	645b6ecc3caaf0ad4058b21d8feac1d80249918e	tests/cases/run/simulated-async-mutex-fifo.test.stdout
