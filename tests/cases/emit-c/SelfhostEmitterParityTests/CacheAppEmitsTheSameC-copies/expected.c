@@ -51,12 +51,17 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 void byn_keep__pass(byn_str p_s, byn_str* p_g);
 void byn_main__main(void);
 
+static void bynh_arena_drop(byn_arena* a);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 void byn_keep__pass(byn_str p_s, byn_str* p_g) {
 #line 2 "src/keep/keep.byn"
     (*p_g) = BYN_STR("", 0);
 }
-#line 60 "main.c"
+#line 65 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_kept = {0};
@@ -68,18 +73,43 @@ void byn_main__main(void) {
 #line 6 "src/app/main.byn"
     (void)byn_keep__pass(byn_str_copy(BYN_STR("ann", 3), byn_arena_alloc(l1_arena)), &l0_kept);
 #line 5 "src/app/main.byn"
-    byn_arena_free(l1_arena);
+    bynh_arena_drop(l1_arena);
+    l1_arena = NULL;
 #line 8 "src/app/main.byn"
     (void)byn_print(((byn_builtin_Stream)0), l0_kept);
 }
-#line 76 "main.c"
+#line 82 "main.c"
+
+static int bynh_main_argc;
+static byn_str* bynh_main_argv;
+static byn_err bynh_main_err;
+static int32_t bynh_main_code;
+
+static void bynh_main_fiber(void* p) {
+    (void)p;
+    int argc = bynh_main_argc;
+    byn_str* byn_argv = bynh_main_argv;
+    byn_err err = {0};
+    int32_t code = 0;
+    (void)argc;
+    (void)byn_argv;
+    byn_main__main();
+    bynh_main_err = err;
+    bynh_main_code = code;
+}
 
 int main(int argc, char** argv) {
     byn_err err = {0};
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    byn_main__main();
+    bynh_main_argc = argc;
+    bynh_main_argv = byn_argv;
+    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
+    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_1, 1);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    err = bynh_main_err;
+    byn_worker_stop();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

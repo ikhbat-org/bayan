@@ -1,0 +1,11 @@
+// Spec 036 R2: memory from an arena must not outlive it. Moving the arena ends every borrow into it (BYN3006): the new
+// owner may free it first.
+void keep(move Arena a) {
+}
+
+void main() uses alloc {
+    let a = Arena()
+    let name = "x".copy(to: a)
+    keep(move a)
+    print(name)
+}

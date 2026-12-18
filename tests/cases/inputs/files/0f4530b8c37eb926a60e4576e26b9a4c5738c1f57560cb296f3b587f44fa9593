@@ -51,10 +51,10 @@ Ci mkC() => Ci { r: 2 }
 Ci[2] mkCs() => [Ci { r: 1 }, Ci { r: 2 }]
 i64? opt() => 3
 
-void nevers(i64 n, through ref List<i64> xs, by Arena arena, to ref i64 o, at Digits[2] ds) fails E {
+void nevers(i64 n, through ref List<i64> xs, by move Arena arena, to ref i64 o, at Digits[2] ds) fails E {
     if n == 1 { fail .bad(1 + panic("f")) }
     if n == 2 {
-        provide allocator: (AH { a: arena, n: 1 + panic("a") }.a) {
+        provide allocator: (AH { a: move arena, n: 1 + panic("a") }.a) {
             o = 1
         }
     }

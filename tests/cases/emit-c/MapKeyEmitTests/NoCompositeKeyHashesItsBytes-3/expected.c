@@ -81,6 +81,7 @@ static bool bynh_remove_map_sym_i32(bynt_map_sym_i32* m, byn_sym k);
 static void bynh_fmt_map_sym_i32(byn_writer* w, bynt_map_sym_i32 v);
 static bynt_map_sym_i32 bynh_copy_map_sym_i32(bynt_map_sym_i32 m, byn_alloc* a);
 static void bynh_rel_map_sym_i32(bynt_map_sym_i32* p);
+static void bynh_arena_drop(byn_arena* a);
 
 static uint64_t bynh_hash_sym(byn_sym k) {
     return byn_hash_bytes(&k.id, (int64_t)sizeof k.id);
@@ -147,11 +148,15 @@ static void bynh_rel_map_sym_i32(bynt_map_sym_i32* p) {
     *p = (bynt_map_sym_i32){0};
 }
 
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
+
 void byn_main__bump(int32_t* p_n) {
 #line 3 "input.byn"
     (*p_n) = byn_add_i32((*p_n), ((int32_t)10), byn_file_0, 3);
 }
-#line 155 "main.c"
+#line 160 "main.c"
 
 void byn_main__main(void) {
     bynt_map_sym_i32 l0_m = {0};
@@ -287,11 +292,30 @@ break_1:;
 #line 21 "input.byn"
     bynh_rel_map_sym_i32(&l12_copied);
 #line 20 "input.byn"
-    byn_arena_free(l11_arena);
+    bynh_arena_drop(l11_arena);
+    l11_arena = NULL;
 #line 7 "input.byn"
     bynh_rel_map_sym_i32(&l0_m);
 }
-#line 295 "main.c"
+#line 301 "main.c"
+
+static int bynh_main_argc;
+static byn_str* bynh_main_argv;
+static byn_err bynh_main_err;
+static int32_t bynh_main_code;
+
+static void bynh_main_fiber(void* p) {
+    (void)p;
+    int argc = bynh_main_argc;
+    byn_str* byn_argv = bynh_main_argv;
+    byn_err err = {0};
+    int32_t code = 0;
+    (void)argc;
+    (void)byn_argv;
+    byn_main__main();
+    bynh_main_err = err;
+    bynh_main_code = code;
+}
 
 int main(int argc, char** argv) {
     byn_err err = {0};
@@ -300,7 +324,13 @@ int main(int argc, char** argv) {
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    byn_main__main();
+    bynh_main_argc = argc;
+    bynh_main_argv = byn_argv;
+    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
+    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 6);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    err = bynh_main_err;
+    byn_worker_stop();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

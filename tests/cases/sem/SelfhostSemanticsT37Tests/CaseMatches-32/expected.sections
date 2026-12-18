@@ -5,7 +5,7 @@ type tu true true true
 type pl false false false
 type bg true true true
 type oi false false false
-type ar false false false
+type ar false true false
 type dr true true false
 type sb true true false
 type xs true true true

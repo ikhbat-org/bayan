@@ -235,6 +235,32 @@ test "bound: closure-no-leak: 10,000 rounds of a closure holding an 8 KB list, i
     assert(run.peakKb < 16 * 1024)
 }
 
+test "bound: arena-let-no-leak: 2,000 calls that each fill a plain `let` arena with 160 KB stay under 16 MB" {
+    // Spec 036 R2 (Q1317, Lawh leak #1): an `Arena` is unique, and a plain `let` arena is freed when its block ends, as a
+    // `using let` one is. Without the free every call keeps its slabs, about 320 MB.
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("arena-let-no-leak")
+    var text = StrBuf()
+    text.append("i64 work(i64 n) uses alloc {\n    let arena = Arena()\n    var i64 t = 0\n")
+    text.append("    provide alloc: arena {\n        var xs = List<i64>()\n        for i in 0..n {\n")
+    text.append("            xs.append(i)\n        }\n        t = xs.length\n    }\n    return t\n}\n\n")
+    text.append("void main() {\n    var i64 s = 0\n    for k in 0..2000 {\n        s += work(10000)\n    }\n")
+    text.append("    print($\"{s}\")\n}\n")
+    Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
+    let build = boundStart(boundList([exe, "build", "main.byn", "-o", "prog"]), at: root, as: List<string>())
+    let run = boundStart(boundList(["./prog"]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"build exit {build.exit}; peak {run.peakKb} KB, exit {run.exit}, {run.stdout.trimmed()}")
+    assert(build.exit == 0)
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "20000000")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 16 * 1024)
+}
+
 test "bound: list-drop: 500 lists of 800 KB dropped as a local, moved into a field and assigned over one stay under 64 MB" {
     // Q1229: a `List` frees its buffer when its block ends, when a field it is moved into is assigned again, and when a
     // field is assigned a new list. Without the releases each of the three loops keeps every list, about 400 MB each.

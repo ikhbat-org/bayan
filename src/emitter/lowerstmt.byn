@@ -92,9 +92,6 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             }
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)
-            if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
-                l.scopes[l.scopes.length - 1].cleanups.append(.freeArena(span, local))
-            }
         case .exprStmt:
             if isTestSkipCall(c, for: c.bExprStmts[i].expr) {
                 // §20 `Test.skip(reason)`: record the reason, run the cleanups, and return from the test block

@@ -237,9 +237,10 @@ Type common(ref Ctx c, for Type a, as Type b) {
 /// generic body, and anything holding one of these by value.
 public bool isUnique(ref Ctx c, for Type t) uses alloc => uniquePart(ref c, for: t) != -1
 
-/// A `StrBuf`, `Task<T>`, `Sender<T>`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader` or `CancelSource`: the
-/// built-in types that own a resource. `t9IsUnique` shares this list. A `CancelSource` is `unique` so a second handle
-/// comes only from `share()` (spec 027 R6b, L16).
+/// A `StrBuf`, `Task<T>`, `Sender<T>`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader`, `CancelSource` or `Arena`:
+/// the built-in types that own a resource. `t9IsUnique` shares this list. A `CancelSource` is `unique` so a second handle
+/// comes only from `share()` (spec 027 R6b, L16); an `Arena` so that its owner frees it once (spec §9.2, Q1317, spec 036
+/// R2).
 bool isUniqueHandle(ref Ctx c, for Type t) {
     let i = typeIndex(t)
     return builtinKindOf(i) is .strBuf
@@ -247,7 +248,8 @@ bool isUniqueHandle(ref Ctx c, for Type t) {
         or .childStdin
         or .childReader
         or .file
-        or .cancelSource if kindOf(t) == .builtin
+        or .cancelSource
+        or .arena if kindOf(t) == .builtin
     // Spec §18.1 rule 2: a key is a plain pointer-sized value; C holds copies of it.
     return c.handleTypes[i].kind != .channel && !isKeyType(in c, for: t) if kindOf(t) == .handle
     return false

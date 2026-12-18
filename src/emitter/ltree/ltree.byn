@@ -40,8 +40,8 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
             let element = c.ownedTypes[i]
             return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
         // A `File` held in a struct, list or other value is closed with it; a `File` local is dropped as the spec 027
-        // handles are (`t81Droppable`), as an `Owned<dyn I>` local is.
-        case .builtin: return semantics.builtinKindOf(i) == .file
+        // handles are (`t81Droppable`), as an `Owned<dyn I>` local is. Spec 036 R2: an `Arena` likewise.
+        case .builtin: return semantics.builtinKindOf(i) is .file or .arena
         case .structType:
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)

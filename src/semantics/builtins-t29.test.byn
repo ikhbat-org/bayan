@@ -47,7 +47,7 @@ test "builtins t29: the uniqueness of wrapped types" {
     var c = t29s2bCompile("void main() {}\n")
     let list = internList(ref c, by: prim(.i64))
     assert t9IsUnique(ref c, for: builtinType(.strBuf))
-    assert !t9IsUnique(ref c, for: builtinType(.arena))
+    assert t9IsUnique(ref c, for: builtinType(.arena))
     assert t9IsUnique(ref c, for: internUntrusted(ref c, by: list))
     assert t9IsUnique(ref c, for: internOptional(ref c, by: list))
     assert !t9IsUnique(ref c, for: internOptional(ref c, by: prim(.i64)))
