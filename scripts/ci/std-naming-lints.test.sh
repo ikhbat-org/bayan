@@ -171,7 +171,7 @@ EOF
 section() { awk -v h="== $1" '$0 == h { on = 1; next } /^== / { on = 0 } on' "$t/stdout"; }
 [ "$(grep -c '^== path lint-std$' "$t/stdout")" = 1 ] && [ "$(grep -c '^== path lint-user$' "$t/stdout")" = 1 ] \
   || fail "std-is-not-checked-by-the-naming-lints: sections not printed once: $(grep '^== ' "$t/stdout" | tr '\n' ';')"
-! section "path lint-std" | grep -qF ' BYN510' || fail "std-is-not-checked-by-the-naming-lints: lint-std has [$(section "path lint-std" | grep -F ' BYN510' | tr '\n' ';')]"
+! grep -qF ' BYN510' <<<"$(section "path lint-std")" || fail "std-is-not-checked-by-the-naming-lints: lint-std has [$(section "path lint-std" | grep -F ' BYN510' | tr '\n' ';')]"
 for code in BYN5104 BYN5105 BYN5106; do
   section "path lint-user" | grep -q "^diag $code " || fail "std-is-not-checked-by-the-naming-lints: lint-user has no diag $code line"
 done
