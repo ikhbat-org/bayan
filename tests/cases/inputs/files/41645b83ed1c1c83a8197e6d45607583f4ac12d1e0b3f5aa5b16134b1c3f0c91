@@ -19,10 +19,10 @@ i64 owned(Owned<P> o) {
     return 0
 }
 
-void copies(Arena arena) uses alloc {
+void copies(move Arena arena) uses alloc {
     var m = Map<i64, i64>()
     var w = StrBuf()
-    var a = arena
+    var a = move arena
     var mc = m.copy(to: a)
     var wc = w.copy(to: a)
     a.reset()

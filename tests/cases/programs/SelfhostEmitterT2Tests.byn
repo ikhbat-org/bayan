@@ -482,7 +482,6 @@ string t2PrintSynth(ref Ctx c, through ref LCtx l) uses alloc {
         outer.append(LCleanup.errdeferCleanup(-1, empty))
         outer.append(LCleanup.errdeferCleanup(t2Var(in c, at: g, for: "b"), empty))
         outer.append(LCleanup.restoreContext(at, 3))
-        outer.append(LCleanup.freeArena(at, t2Var(in c, at: g, for: "a")))
         outer.append(LCleanup.popPanicHandler(at, 4))
         l.scopes.append(LScope { cleanups: move outer })
         var inner = List<LCleanup>()
