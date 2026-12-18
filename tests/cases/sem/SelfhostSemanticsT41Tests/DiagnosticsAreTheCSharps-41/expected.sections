@@ -6,3 +6,7 @@ BYN5001 15:10 `trimmed` changes `this`; name it `trim`
 BYN7005 12:23 `Words` has states; a literal must name one: `Words.drafted { … }`
   help name the state the value starts in
 returns joined -1
+returns need
+returns reversed
+returns sorted
+returns trimmed

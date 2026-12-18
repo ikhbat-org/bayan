@@ -1,1 +1,2 @@
 == diags.run/memory-assign-order
+returns grow

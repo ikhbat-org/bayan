@@ -1,1 +1,3 @@
 == diags.run/function-type-key-nested-fails
+returns main$lambda1
+returns main$lambda2

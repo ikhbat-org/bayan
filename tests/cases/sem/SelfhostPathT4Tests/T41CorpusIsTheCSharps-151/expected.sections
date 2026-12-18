@@ -1,2 +1,5 @@
 == diags.run/ref-out-copy-only
+returns keep
+returns put
+returns put
 store keep 2 1 120..133

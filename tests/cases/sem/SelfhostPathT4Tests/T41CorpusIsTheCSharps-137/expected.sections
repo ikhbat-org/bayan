@@ -14,3 +14,6 @@ BYN2807 31:14 `Square` does not conform to `IShape`: missing `area`
 BYN2807 33:14 `i32` does not conform to `IShape`: missing `area`
   label the generic code needs this of its type arguments
   help pass a struct that conforms to `IShape`; primitives do not conform to interfaces
+returns loose
+returns measure
+returns twice

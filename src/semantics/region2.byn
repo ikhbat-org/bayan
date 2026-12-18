@@ -473,6 +473,41 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     return result
 }
 
+/// Release 0.5.8 (emitter/lowerdrop.byn, the release of call temporaries): whether the `BCall` `call` may keep anything
+/// of its operand `operand` (an argument index, or `regionThis` for the receiver) past the call, by the summaries the
+/// region check trusts: its result may borrow the operand (`callBorrow`'s rule: a builtin function unless
+/// `t41BuiltinFresh`, a function value, interface method, `extern` function or function with no body always, any other
+/// by its return summary, none when there is no summary and the result may hold a borrow), or it may store the operand, or a borrow of it, into another operand or its result
+/// (`t41Stores`).
+public bool callMayKeep(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
+    let fn = c.bCalls[boundIndex(call)].function
+    let builtin = c.functions[fn].builtin
+    return !t41BuiltinFresh(builtin) if builtin != .none
+    let template = templateOf(ref c, for: fn) ?? fn
+    return true if t41IsBroad(c, for: fn) || c.functions[template].body == -1
+    // Fail closed: a function whose result may hold a borrow and that has no summary keeps everything.
+    if !c.returnSummaries.contains(template) {
+        return true if t41MayHold(ref c, for: c.functions[template].returnType)
+    } else if t37HasId(c.returnSummaries[template], for: operand) {
+        return true
+    }
+    for pair in t41Stores(ref c, for: fn, by: call) {
+        return true if pair.source == operand
+    }
+    return false
+}
+
+/// Release 0.5.8: whether the `BCall` `call` may store its operand `operand` (as `callMayKeep`), or a borrow of it, into
+/// another operand (`t41Stores`; what it lends its result is `callMayKeep`'s).
+public bool callMayStore(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
+    let fn = c.bCalls[boundIndex(call)].function
+    return true if c.functions[fn].builtin != .none
+    for pair in t41Stores(ref c, for: fn, by: call) {
+        return true if pair.source == operand && pair.target != regionResult
+    }
+    return false
+}
+
 /// The (source, target) pairs a call of `fn` may store, a fixed order, with where its body does so. A function value,
 /// an interface method or an `extern` function has no body to summarise: every argument and the receiver may go into every written one.
 List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {

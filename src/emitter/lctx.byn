@@ -168,6 +168,9 @@ public struct LCtx {
     public LocalId                    interpTemp     = -1
     /// The calls whose result only a borrowing use reads (lowerdrop.byn `ldMarkTemporary`).
     public Map<semantics.BNode, bool> tempCalls      = []
+    /// Release 0.5.8: the calls (of any result type) whose result only a use within its statement reads, so a borrow it
+    /// holds of its operands ends with the statement (`ldMarkTemporary`, `ldMarkCallOperands`).
+    public Map<semantics.BNode, bool> readCalls      = []
     /// Whether the statement being lowered holds such call results in temporaries.
     public bool                       tempsOn        = false
     /// Whether the statement being lowered holds a `File` operand no place holds (`ldHoldFile`) until its end: every

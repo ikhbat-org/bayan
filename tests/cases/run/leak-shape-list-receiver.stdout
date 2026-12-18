@@ -1,0 +1,7 @@
+i64 10000000
+string 30000
+list 10000000
+owned 10000000
+fails 10000000
+borrowed, read in the statement 30000
+builtin 10030000

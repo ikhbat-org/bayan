@@ -5,3 +5,4 @@ BYN2410 8:25 `switch` does not handle every `Suit`
 BYN2410 14:12 `switch` does not handle every `Suit`
   label not covered: .clubs, .diamonds, .spades
   help add the missing cases or a `default:` section
+returns color

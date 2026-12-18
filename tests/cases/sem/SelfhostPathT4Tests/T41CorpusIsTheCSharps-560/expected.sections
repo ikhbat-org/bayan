@@ -38,3 +38,4 @@ BYN2230 30:20 `string.tryFrom` is now `Utf8.tryDecode`
   help write `Utf8.tryDecode`
   fix 30:13-30:27 Utf8.tryDecode
 BYN2202 5:21 expected `i64`, found `FormatSpec`
+returns formatInto

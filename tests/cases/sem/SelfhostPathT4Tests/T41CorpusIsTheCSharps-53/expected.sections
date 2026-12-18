@@ -8,3 +8,4 @@ BYN3004 22:17 `items` is modified while `e` still borrows it
 BYN3004 23:9 `items` is modified while `e` still borrows it
   label `e` is used again on line 24
   help finish using `e` first, or copy what it needs before changing `items`
+returns run

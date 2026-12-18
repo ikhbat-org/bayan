@@ -5,4 +5,5 @@ BYN3002 19:25 `b` does not live as long as `kept`, which borrows it
 BYN3002 22:13 `b` does not live as long as `n`, which borrows it
   label `b` is freed at the end of its block
   help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+returns get
 returns pass 0

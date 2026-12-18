@@ -94,8 +94,12 @@ void byn_main__main(void) {
     }
 #line 5 "target-os-arch.byn"
     l0_same = byn_str_eq(t3, byn_strbuf_str(t2));
+#line 5 "target-os-arch.byn"
+    byn_strbuf_release(&t2);
+#line 5 "target-os-arch.byn"
+    byn_strbuf_release(&t1);
 }
-#line 99 "main.c"
+#line 103 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

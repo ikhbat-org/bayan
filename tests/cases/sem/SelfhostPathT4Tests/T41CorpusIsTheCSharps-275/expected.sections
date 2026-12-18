@@ -7,3 +7,4 @@ BYN2788 16:17 `take()` needs a `List`, `Map`, `StrBuf` or an optional of a uniqu
   help copy it, or move the whole local; only an owned collection or optional has an empty value to leave behind
 BYN2788 17:17 `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `i64?`
   help copy it, or move the whole local; only an owned collection or optional has an empty value to leave behind
+returns drain

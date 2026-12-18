@@ -6,4 +6,6 @@ BYN3004 41:49 `b` is modified while `b.items[0]` still borrows it
   label `b.items[0]` is still passed to `pick`
   help store the argument that changes `b` in a local before the call
 returns first 0
+returns grow
+returns grow
 returns pick 0

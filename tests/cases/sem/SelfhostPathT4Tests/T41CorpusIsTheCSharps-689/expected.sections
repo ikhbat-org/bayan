@@ -7,3 +7,4 @@ BYN5009 10:12 `toString` spells a conversion with `to`; write `string(shelf)`
   help use a view noun, `copy()`, or a `T(x)` conversion
 BYN5009 8:9 `asCount` spells a conversion with `as`; write `count`
   help use a view noun, `copy()`, or a `T(x)` conversion
+returns toString

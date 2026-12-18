@@ -8,5 +8,8 @@ BYN2311 35:9 `m` is never reassigned; declare it with `let`
 BYN2311 42:9 `xs` is never reassigned; declare it with `let`
   help declare it with `let` to tell the reader the value never changes
   fix 42:5-42:8 let
+returns both
+returns get
 returns make 0
 returns make3 1
+returns put

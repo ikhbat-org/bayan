@@ -80,6 +80,8 @@ BYN2780 15:21 implicit copy of a unique value: `Map<i64, i64>` is unique: it own
 BYN2780 19:16 implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   help make an independent copy with `this.data.copy(to: alloc)`; pass it by `ref` to share it instead
   fix 19:25-19:25 .copy(to: alloc)
+returns Holder
+returns fresh
 returns fromElement 0
 returns fromField 0
 returns fromRef 0

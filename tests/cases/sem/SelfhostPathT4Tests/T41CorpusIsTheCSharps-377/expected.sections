@@ -1,3 +1,5 @@
 == diags.run/generics-functions
+returns first
+returns formatInto
 returns pick 0 1
 returns twice 0 1

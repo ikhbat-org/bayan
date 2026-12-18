@@ -1,0 +1,123 @@
+// mode: debug
+// Leak shapes (release 0.5.8): a call result holding a `List` as the receiver of a method returning `i64`, `string`, a
+// `List`, an `Owned<dyn I>`, a span of the receiver read within the statement, of one that `fails`, and of builtin members (`length`, an index, `isEmpty`). Each shape
+// runs 10,000 rounds of an 8 KB list (80 MB if it leaked); `scripts/hardening/sanitize.sh --leak-shapes` fails on any
+// byte LeakSanitizer finds unreachable at exit.
+union error Bad { tooBig }
+
+interface ICount {
+    i64 count()
+}
+
+struct Count : ICount {
+    i64 n
+
+    i64 count() => n
+}
+
+struct Bag {
+    List<i64> items
+
+    i64 size() => items.length
+
+    string label() => items.length > 0 ? "bag" : "empty"
+
+    List<i64> doubled() {
+        var ys = List<i64>()
+        for x in items {
+            ys.append(x * 2)
+        }
+        return ys
+    }
+
+    Owned<dyn ICount> boxed() => Owned(Count { n: items.length })
+
+    ReadOnlySpan<i64> head() => this.items[0..2]
+
+    i64 guarded() fails Bad {
+        fail .tooBig if items.length > 1000000
+        return items.length
+    }
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Bag bag(i64 n) => Bag { items: make(n) }
+
+const i64 n = 1000
+const i64 rounds = 10000
+
+i64 shapeI64() {
+    var t = 0
+    for _ in 0..rounds {
+        t += bag(n).size()
+    }
+    return t
+}
+
+i64 shapeString() {
+    var t = 0
+    for _ in 0..rounds {
+        t += bag(n).label().length
+    }
+    return t
+}
+
+i64 shapeList() {
+    var t = 0
+    for _ in 0..rounds {
+        t += bag(n).doubled().length
+    }
+    return t
+}
+
+i64 shapeOwned() {
+    var t = 0
+    for _ in 0..rounds {
+        t += bag(n).boxed().count()
+    }
+    return t
+}
+
+i64 shapeFails() {
+    var t = 0
+    for _ in 0..rounds {
+        t += bag(n).guarded() catch 0
+    }
+    return t
+}
+
+i64 shapeBorrowedRead() {
+    var t = 0
+    for _ in 0..rounds {
+        t += bag(n).head()[1]
+        t += bag(n).head().length
+    }
+    return t
+}
+
+i64 shapeBuiltin() {
+    var t = 0
+    for _ in 0..rounds {
+        t += make(n).length
+        t += make(n)[3]
+        t += 1 if make(n).isEmpty
+    }
+    return t
+}
+
+void main() {
+    print($"i64 {shapeI64()}")
+    print($"string {shapeString()}")
+    print($"list {shapeList()}")
+    print($"owned {shapeOwned()}")
+    print($"fails {shapeFails()}")
+    print($"borrowed, read in the statement {shapeBorrowedRead()}")
+    print($"builtin {shapeBuiltin()}")
+}

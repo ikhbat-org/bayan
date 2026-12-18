@@ -1,1 +1,2 @@
 == diags.run/structs
+returns formatInto
