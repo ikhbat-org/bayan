@@ -1,0 +1,81 @@
+// Spec 036 R2 (Q1317): an `Arena` is unique. A plain `let` arena is freed when its block ends on every path (the end,
+// `return`, `break`); a moved arena is freed once, by its new owner; a returned arena is freed by the caller; a `var`
+// arena assigned over frees the old one; `using let` still works. LSan sees 0 leaked bytes here.
+
+i64 work(i64 n) uses alloc {
+    let arena = Arena()
+    var i64 t = 0
+    provide alloc: arena {
+        var xs = List<i64>()
+        for i in 0..n {
+            xs.append(i)
+        }
+        t = xs.length
+    }
+    return t
+}
+
+i64 early(i64 n) uses alloc {
+    let arena = Arena()
+    provide alloc: arena {
+        var xs = List<i64>()
+        xs.append(n)
+        if n > 2 {
+            return xs[0] * 10
+        }
+    }
+    return n
+}
+
+i64 take(move Arena a) uses alloc {
+    var i64 t = 0
+    provide alloc: a {
+        var xs = List<i64>()
+        xs.append(7)
+        t = xs[0]
+    }
+    return t
+}
+
+Arena fresh() uses alloc {
+    let a = Arena()
+    let name = "made".copy(to: a)
+    print($"{name} in fresh")
+    return a
+}
+
+void main() uses alloc {
+    var i64 s = 0
+    for k in 0..200 {
+        s += work(1000)
+    }
+    print($"{s}")
+    print($"{early(1)} {early(5)}")
+    for k in 0..3 {
+        let arena = Arena()
+        let label = "loop".copy(to: arena)
+        if k == 1 {
+            print($"{label} break")
+            break
+        }
+        print($"{label} {k}")
+    }
+    let a = Arena()
+    let b = move a
+    let kept = "moved".copy(to: b)
+    print(kept)
+    let c = Arena()
+    print($"{take(move c)}")
+    let d = fresh()
+    let again = "returned".copy(to: d)
+    print(again)
+    var e = Arena()
+    let one = "first".copy(to: e)
+    print(one)
+    e = Arena()
+    let two = "second".copy(to: e)
+    print(two)
+    using let f = Arena()
+    let three = "using".copy(to: f)
+    print(three)
+}

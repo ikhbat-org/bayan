@@ -1,0 +1,8 @@
+// Spec 036 R2 (Q1317): after `move a` the arena belongs to `b`; using `a` again is BYN2781.
+void main() uses alloc {
+    let a = Arena()
+    let b = move a
+    let name = "x".copy(to: a)
+    let other = "y".copy(to: b)
+    print($"{name}{other}")
+}
