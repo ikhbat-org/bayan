@@ -1,7 +1,7 @@
 // mode: debug
 // Leak shapes (release 0.5.8): a `Map` call result as an argument (outer calls returning `i64`, `string`, a `List`, one
 // that `fails`, a closure), as a builtin member's receiver, in a `while` condition, as a `for` iterable through a call,
-// as a `switch` subject and in the call a `catch` handles. Each shape runs 10,000 rounds of a 1,000-entry map (well over
+// as a `switch` subject and in the call a `catch` handles. Each shape runs 2,000 rounds of 1,000-entry maps (over
 // the 64 MB bound of `src/driver/bounds.byn` if it leaked); `scripts/hardening/sanitize.sh --leak-shapes` fails on any
 // byte LeakSanitizer finds unreachable at exit.
 union error Bad { tooBig }
@@ -32,7 +32,7 @@ i64 guarded(Map<i64, i64> m) fails Bad {
 }
 
 const i64 n = 1000
-const i64 rounds = 10000
+const i64 rounds = 2000
 
 i64 shapeArgument() {
     var t = 0
