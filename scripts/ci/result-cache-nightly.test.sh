@@ -10,7 +10,9 @@
 # dev, and a part's environment keeps only result-cache.tsv's env rows, so PINNED_BAYAN_REF never reaches it) and set no PINNED_BAYAN_REF; each verify job frees disk and prints df -h / before and after the traced run.
 # The test timeout (ci.yml's 300000) is in the env of every step that runs scripts/test.sh or result-record.byn; the record step keeps
 # units.tsv (BAYAN_TEST_KEEP_UNITS=1) and shadow fails without one; the alert job needs every other job and files the issue.
-set -euo pipefail
+# No pipefail: a check is `<extract> | grep -q …` or an awk that stops reading early, and the writer it leaves then dies of SIGPIPE
+# (exit 141), which pipefail turned into a random failure on CI (2026-12-18); each check passes on its last command alone.
+set -eu
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
@@ -66,7 +68,7 @@ want=$(for i in $(seq 1 "$count"); do echo "- { slice: golden-$i, args: --only g
 [ "$(job record | sed -n 's/^          \(- { slice: .*\)$/\1/p')" = "$want" ] || fail "the record slices are not golden-1..$count with --only golden --shard i/$count and others with --skip golden"
 step record "Record the suite" | grep -qF 'bash scripts/test.sh ${{ matrix.args }} ' || fail "the record step does not run the slice's arguments"
 for j in verify-golden verify-others record; do
-  step "$j" "Checkout dev" | awk '/^ *git checkout -q --detach FETCH_HEAD$/{c=NR} /^ *git update-ref refs\/heads\/dev HEAD$/{if (c) u=1} END{exit !u}' || fail "$j does not point a local dev at the checkout right after it"
+  step "$j" "Checkout dev" | sed -n '/^ *git checkout -q --detach FETCH_HEAD$/,$p' | grep -qxE ' *git update-ref refs/heads/dev HEAD' || fail "$j does not point a local dev at the checkout right after it"
   t=$(job "$j" | sed -n 's/^    timeout-minutes: //p')
   for m in $(grep -oE '[0-9]+' <<< "$t"); do [ "$m" -lt 360 ] || fail "$j's timeout-minutes '$t' is not under 6 h"; done
   [ -n "$t" ] || fail "$j has no timeout-minutes"

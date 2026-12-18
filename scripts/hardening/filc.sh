@@ -7,6 +7,14 @@
 # the program's stderr under the cell's out/. The marker is the case-insensitive extended regex "filc (panic|safety)" (Fil-C's
 # "filc panic"/"filc safety error" text). A case that did not build (a compile error) is not a finding, nor is Fil-C's abort():
 # exit 133 with "filc user error: abort() called" and no safety error, where the case expects SIGABRT's 134.
+# Normalized (0.5.7, run 50257101726: 286 golden failures with 0 findings): every program here, golden and differential, links
+# filc-abort.c (cc-wrap.sh $HARDEN_LINK_ONLY), an abort() that dies of SIGABRT (134) without the Fil-C trailer, because Fil-C's
+# libc reports a user abort() as a Fil-C panic (the trailer on stderr, exit 133) and every Bayān panic and trap ends in abort():
+# 103 cases expecting a panic differed from their .stderr/.exitcode on that alone. Fil-C's safety errors do not go through
+# abort() and keep their text and exit 133. The differential pass also runs `// mode: debug` cases (differential.sh
+# $DIFF_RUN_DEBUG) and looks for the fiber stub on a .test.byn case's stdout (its runner prints a test's panic there), so a debug or
+# test case that reaches the stub is unchecked too; an unchecked case's golden result is the stub's panic and is dropped from the
+# golden counts by exact name, like a marked case (162 + 9 debug + 12 .test.byn = 183 in that run).
 # Output: audit count, golden counts, finding names (also in log/findings.txt), cases that did not build under Fil-C (also in
 # log/unbuilt.txt), cases that stopped at the runtime's "fibers are not supported" stub (also in log/unchecked.txt); logs in the
 # cell dir. Exits 0 when every case built and none is a finding (unchecked fiber-stub cases are visibly listed and excluded until
@@ -32,6 +40,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Plan 033: these cells run with the process memory ceiling off (a run/ case's own env file still sets one).
 export BAYAN_MAX_MEMORY=0
 wrap="$root/scripts/hardening/cc-wrap.sh"
+shim="$root/scripts/hardening/filc-abort.c"
 # shellcheck source=differential.sh
 source "$root/scripts/hardening/differential.sh"
 excluded='run/extern-c-'
@@ -139,11 +148,10 @@ done
 if [ -s "$dir/log/nofibers.txt" ] && [ "${only#run/}" != "$only" ] && ! list_cases | LC_ALL=C sort | filc_any_checked "$only" "$dir/log/nofibers.txt"; then
     : >"$dir/log/golden.txt"; rc=0
 else
-(cd "$dir" && env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
+(cd "$dir" && env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" HARDEN_LINK_ONLY="$shim" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
     "$BAYAN_EXE" test "$root/tests/cases" --only "$only" --jobs 4) >"$dir/log/golden.txt" 2>&1
 rc=$?
 fi
-read -r gp gf < <(filc_golden_tally "$dir/log/golden.txt" "$dir/log/nofibers.txt" "$excluded" count)
 # "did not run" is the runner printing no result line at all; a log whose every result was a marked or extern-c case (dropped
 # above) is a run, not a failure of the harness.
 raw=$(grep -cE '^(passed|failed|timed out) ' "$dir/log/golden.txt")
@@ -162,8 +170,8 @@ list_cases | LC_ALL=C sort | while read -r n f; do
             head -n 2 "$f" | tr -d '\r' | grep -qx '// os: windows' || echo "$n $f" ;;
     esac
 done >"$selected"
-env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
-    xargs -n 2 -P 4 bash "$root/scripts/hardening/differential.sh" --case "$dir" <"$selected"
+env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" HARDEN_LINK_ONLY="$shim" DIFF_RUN_DEBUG=1 BAYAN_CC_TIMEOUT_S=1800 \
+    BAYAN_CACHE="$dir/cache" xargs -n 2 -P 4 bash "$root/scripts/hardening/differential.sh" --case "$dir" <"$selected"
 cat "$dir"/rec/* 2>/dev/null | LC_ALL=C sort >"$dir/records.tsv"
 : >"$dir/log/findings.txt"; : >"$dir/log/unchecked.txt"
 while IFS=$'\t' read -r c rc _; do
@@ -171,10 +179,11 @@ while IFS=$'\t' read -r c rc _; do
     n=${c#run/}
     f=$(awk -v n="$n" '$1 == n { print $2 }' "$selected")
     want=0; [ -f "${f%.byn}.exitcode" ] && want=$(tr -d ' \r\n' <"${f%.byn}.exitcode")
-    e="$dir/out/run_${n//\//_}.stderr"
+    e="$dir/out/run_${n//\//_}.stderr" o="$dir/out/run_${n//\//_}.stdout"
     # The runtime has no fiber backend under Fil-C yet: a case that reached the stub ran no fiber code, whatever its exit (a
-    # case expecting 134 would otherwise pass through the abort exemption below unchecked).
-    if grep -qF 'fibers are not supported on this target' "$e" 2>/dev/null; then echo "$c" >>"$dir/log/unchecked.txt"; continue; fi
+    # case expecting 134 would otherwise pass through the abort exemption below unchecked). A .test.byn case's test runner
+    # reports a test's panic on its stdout.
+    if grep -qF 'fibers are not supported on this target' "$e" "$o" 2>/dev/null; then echo "$c" >>"$dir/log/unchecked.txt"; continue; fi
     [ "$rc" != "$want" ] || continue
     # Fil-C reports abort() as exit 133 with "filc user error: abort() called" (and "filc panic: user thwarted themselves."),
     # where a native build gets SIGABRT's 134: a panic case doing that is the expected abort, unless a safety error came first.
@@ -184,13 +193,17 @@ while IFS=$'\t' read -r c rc _; do
     grep -qiE 'filc (panic|safety)' "$e" && echo "$c" >>"$dir/log/findings.txt"
 done <"$dir/records.tsv"
 findings=$(wc -l <"$dir/log/findings.txt" | tr -d ' ')
+# Golden results of the marked and the unchecked (fiber-stub) cases are dropped by exact name: an unchecked case's golden result
+# is the stub's panic, not its expected output, and it is listed (and fails --strict-fibers) as unchecked instead.
+LC_ALL=C sort -u "$dir/log/nofibers.txt" "$dir/log/unchecked.txt" >"$dir/log/golden-dropped.txt"
+read -r gp gf < <(filc_golden_tally "$dir/log/golden.txt" "$dir/log/golden-dropped.txt" "$excluded" count)
 awk -F'\t' '$2 == "build" { print $1 }' "$dir/records.tsv" >"$dir/log/unbuilt.txt"
 unbuilt=$(wc -l <"$dir/log/unbuilt.txt" | tr -d ' ')
 unchecked=$(wc -l <"$dir/log/unchecked.txt" | tr -d ' ')
 echo "filc: golden $gp passed, $gf failed; findings $findings; did not build $unbuilt; fibers unchecked $unchecked"
 echo "filc: excluded $(wc -l <"$dir/log/excluded.txt" | tr -d ' ') (extern C asm labels, see the header)"
 echo "filc: excluded $(wc -l <"$dir/log/nofibers.txt" | tr -d ' ') (no Fil-C fiber backend: the pthread fiber backend is a 0.5.7 item, see the header)"
-filc_golden_tally "$dir/log/golden.txt" "$dir/log/nofibers.txt" "$excluded" failures | sed 's/^/  golden /'
+filc_golden_tally "$dir/log/golden.txt" "$dir/log/golden-dropped.txt" "$excluded" failures | sed 's/^/  golden /'
 filc_excluded_lines "$dir/log/excluded.txt" "$dir/log/nofibers.txt"
 sed 's/^/  finding /' "$dir/log/findings.txt"
 sed 's/^/  unbuilt /' "$dir/log/unbuilt.txt"

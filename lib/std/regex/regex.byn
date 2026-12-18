@@ -807,7 +807,7 @@ const u32[46] casedBlocks = [
 void addCases(u32 r, to ref List<u32> found) uses alloc {
     if r < 0x80 {
         let flipped = r ^ 0x20
-        let isLetter = (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+        let isLetter = (r >= 0x61 && r <= 0x7A) || (r >= 0x41 && r <= 0x5A) // a-z, A-Z
         if isLetter && flipped != r {
             var seen = false
             for f in found {
