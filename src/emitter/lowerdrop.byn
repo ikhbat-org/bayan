@@ -12,10 +12,12 @@
 // (`ldMarkCallOperands`), unless the region summaries say the call that reads it may keep it, also in a loop condition
 // or switch subject (released once it has its value, or after the switch), and so are `try`/`catch` values and the text
 // an interpolation builds (`tests/cases/run/leak-shape-*`, gate `scripts/hardening/sanitize.sh --leak-shapes`; the known
-// gaps are in docs/memory-leaks.md). A local of a `scope` body's own
-// block is released after the scope joins its children. What is not released (the old leak stays, nothing is freed
-// twice): a `StrBuf` local whose text is read (`finish()`, `asString`, `take()`: it may outlive the buffer, revision 0018,
-// Q1380) or that is passed, stored or captured (one only grown and measured is freed, `ldNoteBufDecl`), `Owned<T>` boxes other than
+// gaps are in docs/memory-leaks.md). An `Owned<dyn I>` passed by value without `move` is borrowed by the callee: the
+// caller's owner (a local, or the statement's temporary) releases it (`run/leak-shape-owned-param`). A local of a
+// `scope` body's own block is released after the scope joins its children. What is not released (the old leak stays, nothing is freed
+// twice): a `StrBuf` local whose text is read (`finish()`, `asString`, `take()`: it may outlive the buffer, revision
+// 0018, Q1380) or that is passed, stored or captured (one only grown and measured is freed, `ldNoteBufDecl`), `Owned<T>`
+// boxes other than
 // `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), `Result` and error values
 // holding one, parts a `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6
 // releases the rest otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
