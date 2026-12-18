@@ -366,6 +366,9 @@ struct T9Built {
     bool        hit    = false
     /// `Key`, the program's key.
     string      key    = ""
+    /// `--split-c`: the units compiled and the ones `objects/` held; -1 for a whole-TU build or a program hit.
+    i64         compiledUnits = -1
+    i64         reusedUnits   = -1
 }
 
 /// Toolchain.cs:258 `Build`: an IO error of `BuildCached` is the `cannot write the build output or cache` failure. `cpu` is `--cpu`.
@@ -420,9 +423,34 @@ T9Built t9BuildCached(
     let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource, cpu: cpu)
     // 037 fix 0: another build sharing the cache may evict the entry this one found, between the lookup and the copy. What vanished
     // is a miss: the build starts again, at most `t9Attempts` times (a runtime object that vanished before the link: `t9Compile`).
+    var i64 compiledUnits = -1
+    var i64 reusedUnits = -1
     for _ in 1..t9Attempts + 1 {
         let hit = (try lookup(key, by: exeName, through: ref d)) is not null
-        unless hit {
+        if !hit && t9IsSplit(cSource) {
+            let runtime = try t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d)
+            unless runtime.result.succeeded {
+                return T9Built { result: runtime.result }
+            }
+            let split = try t9CompileSplit(
+                in compiler,
+                by: in flags,
+                from: cSource,
+                for: key,
+                as: exeName,
+                until: runtime.path,
+                at: targetOs.startsWith("windows"),
+                through: ref d,
+                mode: mode,
+                linkTarget: target,
+                cpu: cpu,
+            )
+            unless split.result.succeeded {
+                return T9Built { result: split.result }
+            }
+            compiledUnits = split.compiled
+            reusedUnits = split.reused
+        } else if !hit {
             // Toolchain.cs:302-304.
             let runtime = try t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d)
             unless runtime.result.succeeded {
@@ -448,10 +476,24 @@ T9Built t9BuildCached(
         }
         let exe = Path.combine(Path.combine(t9Programs(), key), exeName)
         let ok = NativeBuild { succeeded: true }
-        let given = output ?? return T9Built { result: ok, exe: exe, hit: hit, key: key }
+        let given = output ?? return T9Built {
+            result: ok,
+            exe: exe,
+            hit: hit,
+            key: key,
+            compiledUnits: compiledUnits,
+            reusedUnits: reusedUnits,
+        }
         let delivered = try t9Deliver(given, from: exe, through: ref d)
         continue if !delivered
-        return T9Built { result: ok, exe: given, hit: hit, key: key }
+        return T9Built {
+            result: ok,
+            exe: given,
+            hit: hit,
+            key: key,
+            compiledUnits: compiledUnits,
+            reusedUnits: reusedUnits,
+        }
     }
     // coverage-exempt: 037 fix 0 an entry evicted by another build after each of the `t9Attempts` builds
     fail .notFound
@@ -1100,7 +1142,8 @@ void zigTrimManifests(string h) uses alloc, fs fails IoError {
         let path = Path.combine(h, name)
         continue if name == "timestamp" || t9DirectoryExists(path)
         let bytes = try Io.readFile(path)
-        if zigNamesBytes(bytes, as: "main.c") || zigNamesBytes(bytes, as: "bayan-rt.c") {
+        // `--split-c` units compile as `unit.c` (Neon's finding 1)
+        if zigNamesBytes(bytes, as: "main.c") || zigNamesBytes(bytes, as: "bayan-rt.c") || zigNamesBytes(bytes, as: "unit.c") {
             try Io.remove(path)
         }
     }
@@ -1137,6 +1180,7 @@ bool zigDriverObject(string path) uses alloc, fs {
     return false if names.length == 0
     for name in names {
         return false if name != "main.o" && name != "main.obj" && name != "bayan-rt.o" && name != "bayan-rt.obj"
+            && name != "unit.o" && name != "unit.obj"
     }
     return true
 }
@@ -1199,6 +1243,18 @@ void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNa
     let programs = Path.combine(data, "programs")
     let entries = try t9EvictEntries(data)
     try t9EvictOldest(keep, from: in entries, to: maxBytes, by: maxEntries, until: minAgeNanos, at: data, through: ref d)
+    // `--split-c` objects: their own entry cap, the bytes the programs and runtime objects left under the shared one.
+    let objects = Path.combine(data, "objects")
+    if t9DirectoryExists(objects) {
+        let left = try t9EvictEntries(data)
+        var i64 used = 0
+        for s in left.sizes {
+            used += s
+        }
+        let units = try t9EntriesOf(objects)
+        let room = maxBytes > used ? maxBytes - used : 0
+        try t9EvictOldest(keep, from: in units, to: room, by: t9ObjectEntries, until: minAgeNanos, at: data, through: ref d)
+    }
     // Plan 026: a project build's manifest in `builds/` goes with its program as a script's in `scripts/` does.
     for kind in ["scripts", "builds"] {
         let scripts = Path.combine(data, kind)
@@ -1234,18 +1290,31 @@ T9Entries t9EvictEntries(string data) uses alloc, fs fails IoError {
     }
     var e = T9Entries {}
     for parent in parents {
-        let names = try Io.listDir(parent)
-        for name in names {
-            let dir = Path.combine(parent, name)
-            unless t9DirectoryExists(dir) {
-                continue
-            }
-            e.keys.append(name)
-            e.dirs.append(dir)
-            e.used.append((try Fs.modified(dir)).nanos)
-            let size = try t9TreeSize(dir)
-            e.sizes.append(size)
+        let more = try t9EntriesOf(parent)
+        for i in 0..more.keys.length {
+            e.keys.append(more.keys[i])
+            e.dirs.append(more.dirs[i])
+            e.used.append(more.used[i])
+            e.sizes.append(more.sizes[i])
         }
+    }
+    return e
+}
+
+/// The entries of one cache directory (`programs/`, `runtime/`, `objects/`).
+T9Entries t9EntriesOf(string parent) uses alloc, fs fails IoError {
+    var e = T9Entries {}
+    let names = try Io.listDir(parent)
+    for name in names {
+        let dir = Path.combine(parent, name)
+        unless t9DirectoryExists(dir) {
+            continue
+        }
+        e.keys.append(name)
+        e.dirs.append(dir)
+        e.used.append((try Fs.modified(dir)).nanos)
+        let size = try t9TreeSize(dir)
+        e.sizes.append(size)
     }
     return e
 }
@@ -2452,4 +2521,313 @@ test "cache-race: an entry another build evicts between this build's lookup and 
     assert Fs.fileExists(output) && Fs.fileExists(Path.combine(entry, Path.fileName(first.exe)))
     deleteWorkDir(entry)
     deleteWorkDir(root)
+}
+
+// ── `--split-c` objects (design 2026-12-19-per-module-c-cache) ───────────────
+
+/// The first line of each unit of a `--split-c` source (`cprint.splitUnitMark`).
+const string t9UnitMark = "/*@bayan-unit:"
+
+/// The design's separate entry cap for `objects/`, whose bytes share `$BAYAN_CACHE_MAX_MB` with programs and runtime objects.
+const i64 t9ObjectEntries = 20000
+
+/// `<cache>/objects`: one `<okey>/unit.o` per compiled unit.
+string t9Objects() uses alloc, env => Path.combine(cacheData(), "objects")
+
+/// A `--split-c` source: its units by name, in order, `bayan-prog.h` first.
+struct T9Units {
+    List<string> names = []
+    List<string> texts = []
+}
+
+/// Whether `cSource` is a `--split-c` source.
+bool t9IsSplit(string cSource) => cSource.startsWith(t9UnitMark)
+
+/// The units of a `--split-c` source, each text from its mark line on.
+T9Units t9SplitUnits(string cSource) uses alloc {
+    var u = T9Units {}
+    var at = 0
+    while at < cSource.length {
+        let nameEnd = cSource.position("*/\n", from: at) ?? cSource.length
+        let next = cSource.position($"\n{t9UnitMark}", from: at) ?? cSource.length
+        let end = next < cSource.length ? next + 1 : cSource.length
+        u.names.append($"{cSource[(at + t9UnitMark.length)..nameEnd]}")
+        u.texts.append($"{cSource[at..end]}")
+        at = end
+    }
+    return u
+}
+
+/// The key of one unit's object: compiler version, mode, `--cpu`, target, C compiler and identity, flags, the runtime header (it
+/// holds `BYN_RUNTIME_VERSION`), `bayan-prog.h` and the unit's text, each hashed where long.
+string t9ObjectKey(
+    string mode,
+    for string? target,
+    by in List<string> compiler,
+    as string identity,
+    through in List<string> flags,
+    from string header,
+    at string unit,
+    string cpu = "baseline"
+) uses alloc {
+    var sb = StrBuf()
+    for part in [version, t9ModeName(mode), cpu, target ?? "", ccJoin(in compiler), identity, ccJoin(in flags)] {
+        sb.append(part)
+        sb.append("\0")
+    }
+    sb.append(t9Hash(runtimeHeader))
+    sb.append("\0")
+    sb.append(t9Hash(header))
+    sb.append("\0")
+    sb.append(unit)
+    return t9Hash(sb.finish())
+}
+
+/// What `t9CompileSplit` did: the link's result and how many unit objects it compiled and found in `objects/`.
+struct T9SplitResult {
+    NativeBuild result   = {}
+    i64         compiled = 0
+    i64         reused   = 0
+}
+
+/// The cached object of the unit `text` (key `okey`), compiled with `-c` as `unit.c` in a staging directory and renamed into
+/// `objects/<okey>/` on a miss (Neon's finding 1: zig's cache sees only `unit.c`/`unit.o`). `compiled`: it was a miss.
+struct T9Unit {
+    T9Runtime object   = {}
+    bool      compiled = false
+}
+
+T9Unit t9UnitObject(
+    string okey,
+    by in List<string> compiler,
+    through in List<string> flags,
+    from string header,
+    at string text,
+    to ref DCtx d
+) uses alloc, clock, env, fs, process, random fails IoError {
+    let dir = Path.combine(t9Objects(), okey)
+    let found = try t9LookupEntry(dir, by: "unit.o", from: "unit.o.sha256", through: ref d)
+    if let path = found {
+        return T9Unit { object: T9Runtime { result: NativeBuild { succeeded: true }, path: path } }
+    }
+    tagCacheDirectory(ref d)
+    let work = Path.combine(t9Staging(), $"{okey[0..16]}-{t9Unique(ref d)}")
+    try Io.createDirectory(work)
+    let result = t9UnitObjectIn(work, by: in compiler, through: in flags, from: header, at: text, for: dir, to: ref d) catch switch {
+        IoError e => {
+            try t9DiscardLeft(work, through: ref d)
+            fail e
+        }
+    }
+    try t9DiscardLeft(work, through: ref d)
+    return T9Unit { object: result, compiled: true }
+}
+
+/// The compile of `t9UnitObject` in `work`, renamed to `dir`.
+T9Runtime t9UnitObjectIn(
+    string work,
+    by in List<string> compiler,
+    through in List<string> flags,
+    from string header,
+    at string text,
+    for string dir,
+    to ref DCtx d
+) uses alloc, clock, env, fs, process, random fails IoError {
+    try Io.writeFile(Path.combine(work, "bayan-rt.h"), runtimeHeader.bytes)
+    try Io.writeFile(Path.combine(work, "bayan-prog.h"), header.bytes)
+    try Io.writeFile(Path.combine(work, "unit.c"), text.bytes)
+    let obj = Path.combine(work, "unit.o")
+    var args = List<string>()
+    for i in 1..compiler.length {
+        args.append(compiler[i])
+    }
+    for f in flags {
+        args.append(f)
+    }
+    args.append("-c")
+    args.append($"-ffile-prefix-map={work}=.")
+    args.append("-I")
+    args.append(work)
+    args.append(Path.combine(work, "unit.c"))
+    args.append("-o")
+    args.append(obj)
+    let limit = t9CompileTimeout() / 1000000
+    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
+        .timeout(_, _, _) => return T9Runtime { result: NativeBuild { errors: t9TimedOut(limit), rejected: true } },
+        .signaled(let s, let streamOut, let streamErr) => return T9Runtime {
+            result: NativeBuild { errors: $"C compiler failed (exit {128 + s}):\n{streamOut}{streamErr}", rejected: true },
+        },
+        IoError e => return T9Runtime {
+            result: NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`: {e}" },
+        },
+    }
+    return T9Runtime {
+        result: NativeBuild { errors: $"C compiler failed (exit {r.exitCode}):\n{r.stdout}{r.stderr}", rejected: true },
+    } if r.exitCode != 0
+        || !Fs.fileExists(obj)
+    for name in try Io.listDir(work) {
+        let file = Path.combine(work, name)
+        if name != "unit.o" && Fs.fileExists(file) {
+            try Io.remove(file)
+        }
+    }
+    try Io.writeFile(Path.combine(work, "unit.o.sha256"), $"{try t9HashFile(obj)}\n".bytes)
+    try Io.createDirectory(t9Objects())
+    t9MoveDirectory(work, to: dir) catch switch {
+        IoError e => {
+            // Another build compiled the same unit first; its object is as good as ours.
+            let won = try t9LookupEntry(dir, by: "unit.o", from: "unit.o.sha256", through: ref d)
+            fail e if won is null
+        }
+    }
+    return T9Runtime { result: NativeBuild { succeeded: true }, path: Path.combine(dir, "unit.o") }
+}
+
+/// `t9Compile` for a `--split-c` source: each `.c` unit's object from `objects/` or compiled, then one link of the objects and
+/// `runtime` into `programs/<key>/`. Neon's finding 8: when the link fails and an object or the runtime object it named is
+/// gone (another build evicted it), every object is looked up again and the link runs once more.
+T9SplitResult t9CompileSplit(
+    in List<string> compiler,
+    by in List<string> flags,
+    from string cSource,
+    for string key,
+    as string exeName,
+    until string runtime,
+    at bool windows,
+    through ref DCtx d,
+    string mode,
+    string? linkTarget = null,
+    string cpu = "baseline"
+) uses alloc, clock, env, fs, process, random fails IoError {
+    let units = t9SplitUnits(cSource)
+    let header = units.texts[0]
+    let identity = t9CompilerIdentity(in compiler, through: ref d)
+    var out = T9SplitResult {}
+    var rt = runtime
+    for attempt in 0..2 {
+        var objects = List<string>()
+        var compiled = 0
+        for i in 1..units.names.length {
+            let okey = t9ObjectKey(
+                mode,
+                for: linkTarget,
+                by: in compiler,
+                as: identity,
+                through: in flags,
+                from: header,
+                at: units.texts[i],
+                cpu: cpu,
+            )
+            let u = try t9UnitObject(okey, by: in compiler, through: in flags, from: header, at: units.texts[i], to: ref d)
+            if u.compiled {
+                compiled += 1
+            }
+            return T9SplitResult { result: u.object.result, compiled: compiled } if !u.object.result.succeeded
+            objects.append(u.object.path)
+        }
+        out.compiled = compiled
+        out.reused = units.names.length - 1 - compiled
+        tagCacheDirectory(ref d)
+        let work = Path.combine(t9Staging(), $"{key[0..16]}-{t9Unique(ref d)}")
+        try Io.createDirectory(work)
+        let result = t9LinkIn(
+            work,
+            by: in compiler,
+            through: in flags,
+            from: in objects,
+            for: key,
+            as: exeName,
+            until: rt,
+            at: windows,
+            to: ref d,
+            links: t9LinkArguments(header, for: linkTarget),
+        ) catch switch {
+            IoError e => {
+                try t9DiscardLeft(work, through: ref d)
+                fail e
+            }
+        }
+        try t9DiscardLeft(work, through: ref d)
+        out.result = result
+        return out if result.succeeded || attempt > 0
+        var gone = !Fs.fileExists(rt)
+        for o in objects {
+            gone = gone || !Fs.fileExists(o)
+        }
+        return out if !gone
+        if !Fs.fileExists(rt) {
+            let rebuilt = try t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d)
+            return T9SplitResult { result: rebuilt.result } if !rebuilt.result.succeeded
+            rt = rebuilt.path
+        }
+    }
+    return out
+}
+
+/// The link of `t9CompileSplit` in `work`: the objects and `runtime` into `exeName`, then the entry renamed into `programs/<key>`
+/// as `t9CompileIn` does.
+NativeBuild t9LinkIn(
+    string work,
+    by in List<string> compiler,
+    through in List<string> flags,
+    from in List<string> objects,
+    for string key,
+    as string exeName,
+    until string runtime,
+    at bool windows,
+    to ref DCtx d,
+    List<string> links
+) uses alloc, clock, env, fs, process, random fails IoError {
+    let exe = Path.combine(work, exeName)
+    var args = List<string>()
+    for i in 1..compiler.length {
+        args.append(compiler[i])
+    }
+    for f in flags {
+        args.append(f)
+    }
+    for o in objects {
+        args.append(o)
+    }
+    args.append(runtime)
+    args.append("-o")
+    args.append(exe)
+    args.append(windows ? "-lshell32" : "-lm")
+    for a in links {
+        args.append(a)
+    }
+    let limit = t9CompileTimeout() / 1000000
+    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
+        .timeout(_, _, _) => return NativeBuild { errors: t9TimedOut(limit), rejected: true },
+        .signaled(let s, let streamOut, let streamErr) => return NativeBuild {
+            errors: $"C compiler failed (exit {128 + s}):\n{streamOut}{streamErr}",
+            rejected: true,
+        },
+        IoError e => return NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`: {e}" },
+    }
+    return NativeBuild {
+        errors: $"C compiler failed (exit {r.exitCode}):\n{r.stdout}{r.stderr}",
+        rejected: true,
+    } if r.exitCode != 0
+        || !Fs.fileExists(exe)
+    for name in try Io.listDir(work) {
+        let file = Path.combine(work, name)
+        if name != exeName && Fs.fileExists(file) {
+            try Io.remove(file)
+        }
+    }
+    try Io.writeFile(Path.combine(work, "program.sha256"), $"{try t9HashFile(exe)}\n".bytes)
+    try Io.createDirectory(t9Programs())
+    var moved = true
+    t9MoveDirectory(work, to: Path.combine(t9Programs(), key)) catch switch {
+        IoError e => {
+            let won = try lookup(key, by: exeName, through: ref d)
+            fail e if won is null
+            moved = false
+        }
+    }
+    if moved {
+        evict(key, through: ref d)
+    }
+    return NativeBuild { succeeded: true }
 }
