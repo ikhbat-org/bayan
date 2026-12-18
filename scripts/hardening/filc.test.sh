@@ -48,6 +48,10 @@ grep -q 'findings 0; did not build 1; fibers unchecked 0$' <<<"$out"; check "0 f
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-values 2>&1); rc=$?
 [ $rc = 0 ]; check "a fiber-stub case is visibly excluded and exits 0 by default" $?
 grep -qx '  unchecked run/assert-values' <<<"$out"; check "excluded fiber-stub case is still listed as unchecked" $?
+out=$(FAKE_GOLDEN='failed run/assert-values' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-values 2>&1); rc=$?
+[ $rc = 0 ]; check "an unchecked case's golden failure (the stub's panic) is dropped and exits 0" $?
+grep -q 'golden 0 passed, 0 failed;' <<<"$out"; check "an unchecked case's golden result is in no total" $?
+grep -q 'golden failed run/assert-values' <<<"$out"; [ $? != 0 ]; check "an unchecked case is not listed as a golden failure" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --strict-fibers --only run/assert-values 2>&1); rc=$?
 [ $rc = 3 ]; check "with --strict-fibers, a case expecting 134 that stopped at the fiber stub exits 3" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-pass 2>&1); rc=$?
