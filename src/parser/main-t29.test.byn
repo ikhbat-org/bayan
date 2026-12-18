@@ -15,7 +15,9 @@ string t29Fixture(string name, bool withDir) uses alloc, fs {
     return dir
 }
 
-/// Removes the fixtures `t29Fixture` wrote under the `names`, then `tmp/parser-t29` once it is empty; asserts each is gone.
+/// Removes the fixtures `t29Fixture` wrote under the `names`; asserts each is gone. `tmp/parser-t29` itself stays: the tests
+/// run in parallel, and removing it while another test is between its two `createDirectory` calls failed that test's
+/// `writeFile` (macOS CI, 2026-12-18).
 void t29Clean(ReadOnlySpan<string> names) uses alloc, fs {
     for name in names {
         let dir = $"tmp/parser-t29/{name}"
@@ -26,7 +28,6 @@ void t29Clean(ReadOnlySpan<string> names) uses alloc, fs {
         let left = Io.listDir(dir) catch { continue }
         panic($"{dir} still holds {left.length} entries")
     }
-    Io.removeDirectory("tmp/parser-t29") catch {}
 }
 
 test "parser t29: the driver modes give their exit codes" {
