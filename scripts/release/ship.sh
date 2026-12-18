@@ -208,6 +208,15 @@ case "$cmd" in
     rel_commit="$(git log "dev..release/$v" --format='%s' | grep -Fx -m1 "chore(release): $v" || true)"
     [ -n "$rel_commit" ] || die "release/$v has no commit 'chore(release): $v' beyond dev"
 
+    # The PR's range-checks job runs these two over main..release; dev CI never does, so run them here first
+    # (PR #25 failed on them on 2026-12-19 after dev CI was green).
+    step="range-checks"
+    git fetch -q origin main
+    bash scripts/ci/golden-commit-check.sh "origin/main..release/$v" | grep -v ': allowed by ' \
+      || die "golden-commit-check refuses origin/main..release/$v (the PR's range-checks job would fail)"
+    bash scripts/ci/bootstrap-fresh.sh origin/main "release/$v" \
+      || die "bootstrap-fresh refuses origin/main..release/$v (the PR's range-checks job would fail)"
+
     step="push-release-branch"
     git push -u origin "release/$v"
     step="ensure-pr"
