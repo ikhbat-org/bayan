@@ -1,0 +1,34 @@
+struct Point {
+    i64 x
+    i64 y
+}
+
+interface IShow {
+    string show()
+}
+
+struct Tag : IShow {
+    i64 n
+
+    string show() => $"tag{n}"
+}
+
+T twice<T>(T a) where T : struct {
+    let b = a
+    let c = a
+    let f = () => c
+    let d = f()
+    return b
+}
+
+string shown<T>(T a) where T : struct, IShow {
+    let b = a
+    return $"{a.show()}{b.show()}"
+}
+
+void main() {
+    print($"{twice(7)}")
+    let p = twice(Point { x: 1, y: 2 })
+    print($"{p.x},{p.y}")
+    print(shown(Tag { n: 3 }))
+}

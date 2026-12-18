@@ -336,6 +336,7 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
             } if isUniqueHandle(ref c, for: t)
             return null
         case .typeParam:
+            return null if c.typeParams[typeIndex(t)].copyable
             return T6Unique {
                 part: t,
                 why: $"type parameter `{typeDisplay(ref c, by: t)}` may stand for a unique type",

@@ -513,6 +513,7 @@ public struct UnionVariantSymbol {
 public struct TypeParam {
     public string name
     public List<InterfaceId> constraints = []
+    public bool copyable = false
 }
 
 /// A `type X = T` alias or a `union error S = A, B`; resolved to its target on first use.

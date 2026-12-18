@@ -3574,6 +3574,9 @@ void declareWhere(
             }
         }
         c.typeParams[parameter].constraints = move constraints
+        if w.copyable {
+            c.typeParams[parameter].copyable = true
+        }
     }
 }
 

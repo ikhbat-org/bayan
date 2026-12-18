@@ -663,8 +663,28 @@ bool checkConstraints(
     }
     let types = TypeResolver { file: file, container: owner, typeArgs: move typeArgs }
     for k in 0..parameters.length {
-        continue if c.typeParams[parameters[k]].constraints.length == 0
         let name = c.typeParams[parameters[k]].name
+        if c.typeParams[parameters[k]].copyable && isUnique(ref c, for: args[k]) {
+            // `where T : struct` (spec §11): the argument must be copyable.
+            var failed = false
+            for w in clauses {
+                continue if !w.copyable || t13Text(in c, from: file, at: w.param) != name
+                let why = whyUnique(ref c, for: args[k]) ?? ""
+                report(
+                    ref c,
+                    for: .constraintNotCopyable,
+                    from: file,
+                    at: w.span,
+                    by: (typeDisplay(ref c, by: args[k]), name, "", "", ""),
+                    help: $"{why}; pass a copyable type, or drop `struct` from the `where` clause",
+                )
+                satisfied = false
+                failed = true
+                break
+            }
+            continue if failed
+        }
+        continue if c.typeParams[parameters[k]].constraints.length == 0
         // The bound is resolved again with the arguments, so `IOrder<T>` is `IOrder<Point>` here.
         // C# flattens the clauses' bounds (`SelectMany`), so the first failure ends this parameter.
         var done = false
