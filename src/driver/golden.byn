@@ -1692,7 +1692,8 @@ void goldenJobs(
         goldenWorkerOne(exe, at: dir, for: $"{limitMs}", by: $"{buildMs}")
     } else if wrote {
         var args = List<string>()
-        for a in ["-c", goldenWorkersScript, "sh", exe, $"{n}", dir, $"{limitMs}", $"{buildMs}"] {
+        let script = goldenProgress() ? $"{goldenMonitorScript}{goldenWorkersScript}; : > \"$3/mon-stop\"" : goldenWorkersScript
+        for a in ["-c", script, "sh", exe, $"{n}", dir, $"{limitMs}", $"{buildMs}"] {
             args.append(a)
         }
         goldenWorkers(in args)
@@ -1736,6 +1737,21 @@ bool goldenWrote(string path, as string text) uses alloc, fs {
     Io.writeFile(path, text.bytes) catch return false
     return true
 }
+
+/// Whether `$BAYAN_TEST_PROGRESS` is `1`: a `--jobs N` run then reports on stderr while it runs (`goldenMonitorScript`). Off by default, so the
+/// stderr of `bayan test` in cli/ cases stays as their expected files have it; scripts/test.sh and scripts/hosts/in-clone.sh set it.
+bool goldenProgress() uses env {
+    return (Env.get("BAYAN_TEST_PROGRESS") ?? "") == "1"
+}
+
+/// The progress monitor of a `--jobs N` run: `sh` code put before `goldenWorkersScript` (same arguments: $1 exe, $2 n, $3 dir), a detached
+/// background loop (a double fork, so the bare `wait`s of the workers script do not wait for it) that ends when `$3/mon-stop` appears, `$3` is
+/// removed or the shell is gone. Every 5 s it looks at `$3` and says on stderr `golden: prebuild start, N programs, J jobs` (at once), then
+/// `golden: prebuild i/N, elapsed Ts` every 60 s (i: slice lines passed, the `pbdone-*` files of the prebuild processes), `golden: run
+/// start, N cases` once the first worker exists (its `err-0`), `golden: i/N done, F failed, elapsed Ts` every 60 s or 500 cases (i: the
+/// result files `$3/<index>`) and `golden: FAIL <kind>/<case>` for each `fail-<index>` marker a worker wrote (`goldenWorker`). It holds only
+/// counts, in files of `$3`, so nothing grows.
+const string goldenMonitorScript = "d=$3; me=$$; t0=$(date +%s); pn=$(cat \"$d\"/prebuild-* \"$d\"/cases-* 2>/dev/null | wc -l | tr -d ' '); tn=$(wc -l <\"$d/cases\" | tr -d ' '); echo \"golden: prebuild start, $pn programs, $2 jobs\" >&2; ( ( st=0; last=$t0; lastn=0; : >\"$d/mon-seen\"; while [ -d \"$d\" ] && [ ! -e \"$d/mon-stop\" ] && kill -0 $me 2>/dev/null; do sleep 5; now=$(date +%s); el=$((now - t0)); if [ $st -eq 0 ]; then if [ -e \"$d/err-0\" ]; then st=1; last=$now; echo \"golden: run start, $tn cases\" >&2; elif [ $((now - last)) -ge 60 ]; then last=$now; pi=$(cat \"$d\"/pbdone-* 2>/dev/null | awk '{s+=$1} END{print s+0}'); echo \"golden: prebuild $pi/$pn, elapsed ${el}s\" >&2; fi; continue; fi; ls \"$d\" | grep '^fail-' | sort > \"$d/mon-cur\"; nf=$(wc -l <\"$d/mon-cur\" | tr -d ' '); for f in $(comm -13 \"$d/mon-seen\" \"$d/mon-cur\"); do echo \"golden: FAIL $(sed -n \"$((${f#fail-} + 1))p\" \"$d/cases\" | cut -f1,2 | tr '\\t' /)\" >&2; done; cp \"$d/mon-cur\" \"$d/mon-seen\"; dn=$(ls \"$d\" | grep -c '^[0-9][0-9]*$'); if [ $((now - last)) -ge 60 ] || [ $((dn - lastn)) -ge 500 ]; then last=$now; lastn=$dn; echo \"golden: $dn/$tn done, $nf failed, elapsed ${el}s\" >&2; fi; done ) & ); "
 
 /// `sh` with `args`, waited for; a failure to start leaves every result unwritten, which `goldenJobs` reports per case. It starts through
 /// `Rt.Internal.runGroup` (spec 029 T9, R6), in a process group of its own that the runtime sends SIGTERM when this process is interrupted.
@@ -1807,6 +1823,10 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
             if fields.length == 3 {
                 let r = goldenResult(GoldenCase { kind: fields[0], name: fields[1], input: fields[2] }, for: limitMs)
                 let _ = goldenWrote(Path.combine(dir, $"{i}"), as: $"{r.status}\n{r.detail}")
+                // the progress monitor (`goldenMonitorScript`) names each failure as it happens from these markers
+                if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
+                    let _ = goldenWrote(Path.combine(dir, $"fail-{i}"), as: "")
+                }
             }
         }
     }
@@ -1849,12 +1869,19 @@ i32 goldenPrebuildWorker(
             return goldenWrote(next, as: $"{i - 1}\n") ? goldenWorkerMore : exitFailure
         }
         ran += 1
+        if goldenProgress() {
+            // lines of this slice passed so far, summed over the slices by the monitor (`goldenMonitorScript`)
+            let _ = goldenWrote(Path.combine(dir, $"pbdone-{phase}-{index}"), as: $"{i}\n")
+        }
         // freed per case as in `goldenWorker`: without the arena a prebuild process held every build of its batch, about 4.4 GB at
         // `goldenWorkerBatch` builds, four at once under the default --jobs 4 (release run 48334011764 lost its 16 GB ubuntu runner)
         using let arena = Arena()
         provide allocator: arena {
             let _ = goldenProgramsCase(fields[0], at: fields[2], by: exe, prebuild: true, buildMs: buildMs)
         }
+    }
+    if goldenProgress() {
+        let _ = goldenWrote(Path.combine(dir, $"pbdone-{phase}-{index}"), as: $"{i}\n")
     }
     return exitOk
 }
@@ -3861,6 +3888,26 @@ test "the listing a class at a time keeps the cases goldenShardCases keeps of go
     // cli/Alpha/one's input is its args file, cli/Alpha/two's its directory
     assert(exit == 0 && all.length == 14 && total == 14 + 7)
     assert(all[0].input.endsWith("args") && all[1].input.endsWith("two"))
+}
+
+test "BAYAN_TEST_PROGRESS=1 makes a --jobs 2 run say its prebuild, run and each failure on stderr; unset it says nothing" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-progress")
+    goldenJobsFixture(root)
+    var failure = ""
+    let exe = goldenExe(through: ref failure)
+    var args = List<string>()
+    for a in ["test", root, "--jobs", "2"] {
+        args.append(a)
+    }
+    var env = goldenEnv()
+    env["BAYAN_TEST_PROGRESS"] = "1"
+    let on = Io.run(exe, args.span, directory: Path.fullPath(Test.tempDir()), env: env) catch return
+    env["BAYAN_TEST_PROGRESS"] = null
+    let off = Io.run(exe, args.span, directory: Path.fullPath(Test.tempDir()), env: env) catch return
+    deleteWorkDir(root)
+    assert(on.stderr.contains("golden: prebuild start, ") && on.stderr.contains(" programs, 2 jobs\n"))
+    assert(goldenTestSeconds(goldenLf(off.stdout)) == goldenTestSeconds(goldenLf(on.stdout)))
+    assert(!off.stderr.contains("golden: "))
 }
 
 test "a BAYAN_TEST_SHARD that is not i/n with 1 <= i <= n <= 64 is refused with exit 2, naming the variable" {

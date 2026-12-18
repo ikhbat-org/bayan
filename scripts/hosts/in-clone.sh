@@ -139,7 +139,7 @@ case "$step" in
     [ $# -ge 1 ] || { echo "in-clone: golden needs at least one selector" >&2; finish 2; }
     : > "$log"
     sel=(); for s in "$@"; do sel+=(--only "$s"); done
-    "${cap[@]}" "$BAYAN_EXE" test tests/cases --jobs "$jobs" "${sel[@]}" >> "$log" 2>&1 || rc=1
+    BAYAN_TEST_PROGRESS=1 "${cap[@]}" "$BAYAN_EXE" test tests/cases --jobs "$jobs" "${sel[@]}" >> "$log" 2>&1 || rc=1
     grep -aE '^(failed|timed out) |passed.*failed|[0-9]+ passed' "$log" | tail -20
     pack || rc=1 ;;
   (regen)
