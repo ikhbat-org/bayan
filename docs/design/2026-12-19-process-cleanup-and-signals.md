@@ -1,5 +1,7 @@
 # `Process.cleanup` and `Signals`: design for 0.5.8 (2026-12-19)
 
+Snapshot: 2026-12-19, the design for 0.5.8.
+
 Source: Lawh's Harf asks (`docs/handoffs/2026-12-18-reply-lawh-harf.md` rows #1 and #3), reviewed by Neon on
 2026-12-19 against the spec and the runtime. The owner was away; the defaults below are the conservative picks, and
 the two open points at the end go to `docs/bayan-questions.md`.

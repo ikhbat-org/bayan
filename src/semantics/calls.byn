@@ -2524,7 +2524,7 @@ void checkCFunctionFieldValue(ref Binder b, through ref Ctx c, for FieldId f, fr
         for: value,
         as: type,
         by: $"the `@cLayout` field `{c.fields[f].name}`",
-        captureHelp: "a C function pointer carries no environment; take the state through a pointer parameter instead",
+        captureHelp: "take the state through a pointer parameter instead; a C function pointer carries no environment",
         argument: false,
     )
 }

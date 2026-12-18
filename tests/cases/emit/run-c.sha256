@@ -145,6 +145,7 @@ e623811fdf09f7ce00d3f917e58750cd6b4737ed2dfa4bffa7fb3dc569a0abab  run/defer-shie
 2922f85f6f8d3871ecd50b6814deced2cc58a56f6b902d41fb37905893fc017f  run/dep-bare-types/src/app/main.byn
 63fca96f72d39725e749d1d8582fdf65f34de29d8a4b262869315c24486a22db  run/dep-diamond/src/app/main.byn
 ede68ce00d8f75f3e2cfda5fa637be080e7771d78a39a247bf23d73ae171ed9d  run/dep-entry-module/src/app/main.byn
+7ba4e4d7cbd4d5de8407fbb83bae61094c8070eaccd540a0665ed1e2aca09616  run/dep-generic-private-helper/src/app/main.byn
 e131a406729290b8475d4c89f6e5f71196ab5390ea928410f33de643b4c167a3  run/dep-kebab-prefix/src/app/main.byn
 f8a7416655cd9e898676ecdab87259eec54ddb488c99ba48689c925a89cf9476  run/dep-own-imports/src/app/main.byn
 5b31c353167245c3970b2c1edc31ebfeaaaadb909ab693180452dc059f902541  run/dep-path-import/src/app/main.byn

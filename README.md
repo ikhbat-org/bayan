@@ -197,6 +197,7 @@ The standard library is compiled in, so no package manager is needed:
 | `Fiber` | Fibers started with `spawn` inside `scope`: `Fiber.sleep(for:)`, `Fiber.yieldNow()`, cancellation; channels, `Mutex`, `Arc`, `Atomic` |
 | `Utf8`, `Hex`, `Symbol` | Bytes to text and back (`Utf8.decode`), hex encoding, interned names (`Symbol.intern`) |
 | `Time`, `Duration` | The wall clock (`Time.now()`); time units such as `500ms` and `Duration`, no import needed |
+| `Signals`, `Process` | Terminal and job-control signals as a receiver (`Signals.open`, `Signals.stopNow()`, POSIX only); `Process.cleanup = f` restores process-wide state on every way out, panics and fatal signals included |
 | `Callbacks` | C callbacks that carry state (spec §18.1): `Callbacks.reserve`, `Callbacks.call` |
 | `Test` | Helpers inside `test` blocks: `Test.tempDir`, `Test.skip(reason)` |
 | `std.json` | A JSON reader and a `Json` value type: `import std.json` |

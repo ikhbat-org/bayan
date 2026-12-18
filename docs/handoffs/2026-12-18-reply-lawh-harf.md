@@ -1,5 +1,9 @@
 # Bayān → Lawh, 2026-12-18: reply on Harf, on-device AI and the app API
 
+Status: record, 2026-12-18 (reply sent to Lawh)
+Release: unscheduled
+Sources: `ikhbat.org/handoff/lawh-bayan-2026-12-18-harf/README.md`, `ikhbat.org/coordination.md:13`, `docs/bayan-spec.md`
+
 Answers `ikhbat.org/handoff/lawh-bayan-2026-12-18-harf/README.md` and the coordination-board ask of 2026-12-18 (exclusive
 rename, swap, NFC/NFD, case folding, volume case sensitivity; `ikhbat.org/coordination.md:13`). Evidence is cited at
 this branch's HEAD (after the 0.5.7 cut). API sketches are proposals: nothing here is in the spec until a revision lands.
