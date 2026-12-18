@@ -1520,11 +1520,11 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
 
 /// What the particle rule reads of one parameter's syntax.
 struct ParamFacts {
-    TextSpan?             particle = null
-    TextSpan              name
+    TextSpan?            particle = null
+    TextSpan             name
     /// No particle, no default and not a `rest` tail.
-    bool                  isPlain  = false
-    parser.ParamModifier  modifier = .none
+    bool                 isPlain  = false
+    parser.ParamModifier modifier = .none
 }
 
 /// BYN5108 (`particles.through`, a style lint reported by `bayan check` only): `through` marks the inclusive end of a

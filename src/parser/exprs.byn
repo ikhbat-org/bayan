@@ -655,8 +655,8 @@ List<Argument> parseArgumentList(ref Parser p) {
             var TextSpan? name = null
             // `for`, `as` and `with` are keywords, but labels in argument position (`for: user`); so is `else`
             // (`Callbacks.call(key, else: value, h => …)`, spec §18.1 rule 13).
-            if (isName(p.kind()) || p.kind() is .forKeyword or .asKeyword or .withKeyword or .elseKeyword)
-                    && p.peek(1) == .colon {
+            let labelWord = isName(p.kind()) || p.kind() is .forKeyword or .asKeyword or .withKeyword or .elseKeyword
+            if labelWord && p.peek(1) == .colon {
                 name = spanOf(p.advance())
                 let _ = p.advance()
             }
