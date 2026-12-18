@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	841
+cases	run	842
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49575,6 +49575,7 @@ file	8b6f910d7defbae2822156b38bcf62bbcc39ca73	tests/cases/run/defer-shield-mid-c
 file	ff98c04bd510517039eb7e5c849920a53ba3224d	tests/cases/run/dep-bare-types/src/app/main.stdout
 file	e498d70e7e152fcb8d15112daf85ec62e3e665f2	tests/cases/run/dep-diamond/src/app/main.stdout
 file	468311a5e9c33aed783446451768572171ddab66	tests/cases/run/dep-entry-module/src/app/main.stdout
+file	da5878e2a2d67592af62c22903386130e273a2ec	tests/cases/run/dep-generic-private-helper/src/app/main.stdout
 file	fb2cbbca2023abb019afc44c87ba2b91e397e06b	tests/cases/run/dep-kebab-prefix/src/app/main.stdout
 file	9efd47ad959a6ad76c2e532073b9f4391415e456	tests/cases/run/dep-own-imports/src/app/main.stdout
 file	67bdefd853df1c66babe6910fc82a8a547dc6921	tests/cases/run/dep-path-import/src/app/main.stdout
