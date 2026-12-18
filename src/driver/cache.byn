@@ -2593,7 +2593,7 @@ struct T9SplitResult {
 /// The cached object of the unit `text` (key `okey`), compiled with `-c` as `unit.c` in a staging directory and renamed into
 /// `objects/<okey>/` on a miss (Neon's finding 1: zig's cache sees only `unit.c`/`unit.o`). `compiled`: it was a miss.
 struct T9Unit {
-    T9Runtime object   = {}
+    T9Runtime built    = {}
     bool      compiled = false
 }
 
@@ -2608,7 +2608,7 @@ T9Unit t9UnitObject(
     let dir = Path.combine(t9Objects(), okey)
     let found = try t9LookupEntry(dir, by: "unit.o", from: "unit.o.sha256", through: ref d)
     if let path = found {
-        return T9Unit { object: T9Runtime { result: NativeBuild { succeeded: true }, path: path } }
+        return T9Unit { built: T9Runtime { result: NativeBuild { succeeded: true }, path: path } }
     }
     tagCacheDirectory(ref d)
     let work = Path.combine(t9Staging(), $"{okey[0..16]}-{t9Unique(ref d)}")
@@ -2620,7 +2620,7 @@ T9Unit t9UnitObject(
         }
     }
     try t9DiscardLeft(work, through: ref d)
-    return T9Unit { object: result, compiled: true }
+    return T9Unit { built: result, compiled: true }
 }
 
 /// The compile of `t9UnitObject` in `work`, renamed to `dir`.
@@ -2722,8 +2722,8 @@ T9SplitResult t9CompileSplit(
             if u.compiled {
                 compiled += 1
             }
-            return T9SplitResult { result: u.object.result, compiled: compiled } if !u.object.result.succeeded
-            objects.append(u.object.path)
+            return T9SplitResult { result: u.built.result, compiled: compiled } if !u.built.result.succeeded
+            objects.append(u.built.path)
         }
         done.compiled = compiled
         done.reused = units.names.length - 1 - compiled
@@ -2740,7 +2740,8 @@ T9SplitResult t9CompileSplit(
             until: rt,
             at: windows,
             to: ref d,
-            links: t9LinkArguments(header, for: linkTarget),
+            header: header,
+            linkTarget: linkTarget,
         ) catch switch {
             IoError e => {
                 try t9DiscardLeft(work, through: ref d)
@@ -2765,7 +2766,7 @@ T9SplitResult t9CompileSplit(
 }
 
 /// The link of `t9CompileSplit` in `work`: the objects and `runtime` into `exeName`, then the entry renamed into `programs/<key>`
-/// as `t9CompileIn` does.
+/// as `t9CompileIn` does; `header` (`bayan-prog.h`) holds the `@link` lines.
 NativeBuild t9LinkIn(
     string work,
     by in List<string> compiler,
@@ -2776,7 +2777,8 @@ NativeBuild t9LinkIn(
     until string runtime,
     at bool windows,
     to ref DCtx d,
-    List<string> links = []
+    string header = "",
+    string? linkTarget = null
 ) uses alloc, clock, env, fs, process, random fails IoError {
     let exe = Path.combine(work, exeName)
     var args = List<string>()
@@ -2793,7 +2795,7 @@ NativeBuild t9LinkIn(
     args.append("-o")
     args.append(exe)
     args.append(windows ? "-lshell32" : "-lm")
-    for a in links {
+    for a in t9LinkArguments(header, for: linkTarget) {
         args.append(a)
     }
     let limit = t9CompileTimeout() / 1000000

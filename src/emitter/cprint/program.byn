@@ -1081,7 +1081,7 @@ string t6Unit(string name, from string body, by in List<i64> symbolIndex, as boo
     if symbols {
         text = t6SymbolIndexes(text, by: in symbolIndex)
     }
-    return t6ResolveResets(text, $"{name}")
+    return t6ResolveResets(text, unit: name)
 }
 
 /// `--split-c`: `bayan-prog.h` (declarations), `prog-data.c` (literals, files, statics, error table), `prog-helpers.c`
