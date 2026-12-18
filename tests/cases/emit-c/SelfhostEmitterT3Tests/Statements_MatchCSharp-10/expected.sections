@@ -22,7 +22,8 @@ fn mkCs locals=0 ctx=0 panic=0
 fn opt locals=0 ctx=0 panic=0
   block
     lreturn conv5(lit:i64 0:3):i64?
-fn nevers locals=9 ctx=0 panic=0
+fn nevers locals=10 ctx=0 panic=0
+  local t:Arena
   local t:i64
   local k:i32
   local x:i32
@@ -38,6 +39,8 @@ fn nevers locals=9 ctx=0 panic=0
         expr call panic(-; lit:string "f"):never
     if (17 n lit:i64 0:2):bool
       block
+        assign - t arena
+        assign - arena ?
         expr call panic(-; lit:string "a"):never
     if (17 n lit:i64 0:3):bool
       block
@@ -78,6 +81,7 @@ fn nevers locals=9 ctx=0 panic=0
     assign - t o
     assign - t call g(-; ):i64
     assign - o (0 t t):i64
+    ?
 fn rets locals=3 ctx=0 panic=0
   local p:i64?
   local t:i64
