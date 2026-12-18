@@ -1,5 +1,7 @@
 # Can a callee keep a plain function parameter? (2026-12-19)
 
+Snapshot: 2026-12-19, the question as put to the owner.
+
 Status: **open for the owner.** Option A is in force, and its soundness fix is being built (worker lead-api-tnxb).
 Reviewed by Neon on 2026-12-19.
 
