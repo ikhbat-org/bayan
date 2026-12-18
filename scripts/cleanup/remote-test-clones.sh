@@ -103,6 +103,8 @@ busy() {
         # systemd's PAM session holder, started by every ssh login (WSL boots one per login), runs from / with an
         # unreadable cwd; it never works in a clone, so it does not keep one
         [ "$(cat "$p/comm" 2>/dev/null)" = "(sd-pam)" ] && continue
+        # the user's systemd manager (`systemd --user`, started by `su -` on the incus VM) is unreadable the same way
+        [ "$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)" = "/usr/lib/systemd/systemd --user " ] && continue
         why="cannot read process ${p##*/}"; return 0
       fi
     fi
