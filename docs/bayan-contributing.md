@@ -106,6 +106,10 @@ error BYN2104: `total` is immutable
 - Mutation: `bayan test --mutate` (spec 013); runs go to wp1/wlt1.
 - Reproducibility: CI compiles `examples/` twice and diffs the C bytes.
 
+## Long-running scripts
+
+A script that can run longer than a minute prints a start line, a progress line at least every 60 s (or every N units), each failure as it happens, and a summary with the time. The output is flushed as it is produced and written to a log that can be tailed (`tail -f`). A silent multi-hour step is not acceptable (`scripts/ci/nightly-modes.sh` and `scripts/release/preflight.sh` are the models).
+
 ## Before a push
 
 The ci job's script tests are one list, `scripts/ci/script-tests.sh`; `.github/workflows/ci.yml` reaches it through `scripts/test.sh` (its `scripts` part) and runs no script test of its own. Run it under macOS's system bash, as the macOS job does. With no group it runs both `unix` (ci splits it into `fast`, the other-parts job, and `slow`, its own job) and `docs` (Linux only):

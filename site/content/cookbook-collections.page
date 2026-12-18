@@ -14,7 +14,7 @@ template: docs
 <h2 id="map-filter-fold">Map, filter and fold</h2>
 <p><strong>Runnable today as a loop.</strong> Accumulate into a <code>var</code>, appending to a new list.</p>
 <example name="cookbook-fold"/>
-<p><strong>Planned.</strong> The spec lists lazy <code>where</code>, <code>select</code> and <code>sumBy</code> (lambda with implicit <code>it</code>, §16), marked "Not in v0.1". The compiler reserves <code>select</code> and has no list <code>where</code> yet. The spec's form:</p>
+<p><strong>Filtering works.</strong> <code>events.where(it.isValid)</code> returns a new list of the matching elements (it allocates); <code>count(pred)</code> and <code>any(pred)</code> answer without one. <strong>Planned:</strong> lazy queries, <code>select</code> and <code>sumBy</code> (§16); the compiler reserves <code>select</code>.</p>
 <pre><code class="byn">let valid = events.where(it.isValid)</code></pre>
 <pre><code class="other" data-lang="Python">total = sum(x for x in xs if x % 2 == 0)</code></pre>
 
@@ -27,7 +27,7 @@ template: docs
 <h2 id="sort">Sort a list</h2>
 <p><code>sort()</code> is stable and sorts in place. Numbers, runes and strings sort by value; strings compare by bytes, so <code>"Apple"</code> precedes <code>"fig"</code>.</p>
 <example name="cookbook-sort"/>
-<p><strong>Planned.</strong> The spec's collection conventions (§16) add a custom comparator, <code>sort(by)</code>, copying <code>sorted()</code> and <code>reverse()</code>; the lambda forms and <code>sorted</code> are "Not in v0.1". The compiler has none, so sort by key with your own loop.</p>
+<p>Sort by a key with <code>sort(by:)</code>, also stable and in place: <code>people.sort(by: (a, b) =&gt; a.age &lt; b.age)</code>. <strong>Planned:</strong> the copying <code>sorted()</code> and <code>reverse()</code> (§16).</p>
 
 <h2 id="remove">Remove an item by index or by value</h2>
 <p><code>remove(at: i)</code> removes one element, <code>remove(at: a..b)</code> a range, <code>remove(from: a, through: b)</code> an inclusive range. They mutate in place (plain verbs mutate; §16). No remove-by-value call: loop to find the index, then remove it. The spec also lists <code>indexOf</code> and <code>removeWhere</code>; the compiler lacks both.</p>

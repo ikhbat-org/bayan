@@ -128,7 +128,7 @@ with open(path) as f:
 ys = sorted(xs)
 squares = [x * x for x in xs]</code></pre>
 <example name="guide-py-sort"/>
-<note>Planned: <code>where</code>, <code>select</code> and <code>sumBy</code> on lists, which take an <code>it</code> lambda. Specified, not in the compiler (<code>xs.where(it &gt; 1)</code> gives BYN2003 today).</note>
+<note><code>xs.where(it &gt; 1)</code> returns a new list; <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take an <code>it</code> lambda too. Planned: <code>select</code> and <code>sumBy</code> (BYN2003 today).</note>
 <p>A lambda needs a function type and appears where one is expected: <code>apply(5, by: it * 3)</code> or <code>apply(5, by: x =&gt; x - 1)</code>. A bare <code>let f = x =&gt; x + 1</code> is rejected.</p>
 
 <h2 id="match">match becomes switch</h2>
