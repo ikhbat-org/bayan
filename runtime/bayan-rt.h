@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 32
+#define BYN_RUNTIME_VERSION 33
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -937,6 +937,8 @@ void byn_sched_run(void);
 #define BYN_IO_EVENTED 0
 #define BYN_IO_BLOCKING 1
 #define BYN_IO_SIMULATED 2
+/* Io.Hosted(by: host) (spec §18.1 rules 23, 24): fibers run only inside byn_io_turn(). */
+#define BYN_IO_HOSTED 3
 /* byn_sched_run as `Io` kind:
  * - BYN_IO_EVENTED is byn_sched_run.
  * - BYN_IO_BLOCKING (R12): byn_scope_spawn runs the child inline to its end before the parent continues;
@@ -971,6 +973,16 @@ typedef struct byn_io_frame {
 } byn_io_frame;
 void byn_io_provide_enter(byn_io_frame* fr, int kind);
 void byn_io_provide_exit(byn_io_frame* fr);
+/* `Io.Hosted(by: host)` (spec §18.1 rules 23, 24): the next byn_io_provide_enter of BYN_IO_HOSTED takes host, a box the
+ * runtime owns from here: wake(host) may run on any thread (the runtime's helper thread, which does the OS wait on the
+ * block's descriptors, timers and byn_sched_wake, and calls it when one is ready); drop(host) runs at the block's exit,
+ * after the helper thread stopped. POSIX only: on Windows the enter panics (Q1403). */
+void byn_io_hosted_prepare(void* host, void (*wake)(void*), void (*drop)(void*));
+/* `Io.turn()`: never blocks. Takes the ready descriptors and the due timers, runs the ready fibers of the current
+ * Io.Hosted scheduler up to a budget of BYN_IO_TURN_BUDGET resumes, calls the host's wake when any remain ready, and
+ * re-arms the helper thread's wait. Panics outside an Io.Hosted block and from a fiber the turn runs. */
+#define BYN_IO_TURN_BUDGET 64
+void byn_io_turn(void);
 /* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
  * (until is INT64_MAX when no fiber sleeps, so only a parked descriptor or child can end the wait). NULL restores the
  * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */

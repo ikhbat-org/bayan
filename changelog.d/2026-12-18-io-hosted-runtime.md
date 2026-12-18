@@ -1,0 +1,2 @@
+section: Added
+- Runtime (version 33): the `Io.Hosted` run-loop bridge of §18.1 rules 23–24, POSIX: `BYN_IO_HOSTED`, `byn_io_hosted_prepare` and `byn_io_turn` (a budgeted, never-blocking run of the ready fibers), and a helper thread that polls the block's descriptors, wake pipe and earliest timer and calls the host's `wake`. Windows panics (Q1403). The `Io.Hosted(by:)`/`IHost`/`Io.turn()` language surface is not wired yet.
