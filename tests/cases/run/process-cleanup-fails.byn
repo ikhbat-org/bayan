@@ -1,0 +1,16 @@
+// §7.6: `Process.cleanup` runs when `main` fails, after its `defer failing`s and before the error is reported.
+union error AppError {
+    /// The program was told to fail.
+    broken
+}
+
+void restore() {
+    print("cleanup")
+}
+
+void main() fails AppError {
+    Process.cleanup = restore
+    defer failing print("defer failing")
+    print("body")
+    fail .broken
+}

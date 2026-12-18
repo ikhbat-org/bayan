@@ -1,0 +1,10 @@
+// §7.6: `Process.cleanup` runs when `main` returns, after `main`'s `defer`s and before the final flush.
+void restore() {
+    print("cleanup")
+}
+
+void main() {
+    Process.cleanup = restore
+    defer print("defer")
+    print("body")
+}

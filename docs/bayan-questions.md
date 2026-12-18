@@ -655,3 +655,11 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1403
 
 1403. **`Io.Hosted` on Windows (2026-12-18).** Rule 23's helper thread would own `GetQueuedCompletionStatusEx` and hand packets to the owning worker's queue, which splits the completion port between two threads. Not built: on Windows `provide io: Io.Hosted(…)` and `Io.turn()` panic with "`Io.Hosted` is not built on Windows yet". *Options:* (a) the helper thread dequeues and re-posts to a second port the owner drains in `Io.turn()`; (b) the owner waits with `MsgWaitForMultipleObjectsEx` on the port's event (the host is a message loop anyway). Status: open.
+
+### Q1404
+
+1404. **Where `Process.cleanup` runs on a POSIX fatal signal (2026-12-19, 0.5.8, `docs/design/2026-12-19-process-cleanup-and-signals.md` Q-a).** *Conservative option implemented (runtime 34):* directly in the signal handler (`byn_forward_handler`, after child forwarding, before the re-raise), so the body must be async-signal-safe and may not allocate or suspend. *Alternative:* a `sigwait` thread that runs the cleanup outside signal context (a body could then take locks, but the main thread keeps running meanwhile). *Who decides:* the owner. Status: open.
+
+### Q1405
+
+1405. **A `SignalReceiver` that claims `.interrupt` or `.terminate` while a child runs (2026-12-19, 0.5.8, design Q-b).** *Conservative option implemented (runtime 34):* the receiver takes precedence over child forwarding: the signal goes to the receiver only, no forwarding, no cleanup, no exit; the app owns the shutdown, and dropping a `Child` kills its tree. *Alternative:* forward to the child groups as well and deliver to the receiver. *Who decides:* the owner. Status: open.
