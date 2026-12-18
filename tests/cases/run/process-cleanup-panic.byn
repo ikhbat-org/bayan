@@ -1,0 +1,19 @@
+// §7.6: on a panic, `Process.cleanup` runs after the `defer panicking` handlers and `Panic.handler`, before the trace.
+void onCrash(Panic p) {
+    print($"handler: {p.message}")
+}
+
+void restore() {
+    print("cleanup")
+}
+
+void work() {
+    defer panicking print("defer panicking")
+    panic("boom")
+}
+
+void main() {
+    Panic.handler = onCrash
+    Process.cleanup = restore
+    work()
+}
