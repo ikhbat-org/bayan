@@ -8788,6 +8788,12 @@ typedef struct byn_sched_state {
     struct byn_sched_state* outer;
     /* The block's entering fiber, parked at the block's exit until every other fiber of the block has ended. */
     byn_fiber* exit_waiter;
+    /* Io.Hosted (spec §18.1 rule 23): the host and the helper thread; while `turning`, the loop runs at most
+     * `turn_left` more fibers and then switches back to `turn_caller`, the fiber that called byn_io_turn. */
+    struct byn_hosted* hosted;
+    bool turning;
+    int turn_left;
+    byn_fiber* turn_caller;
 } byn_sched_state;
 
 static _Thread_local byn_sched_state byn_sched_outermost;
@@ -10425,12 +10431,31 @@ static int64_t byn_sched_next_wake(const byn_sched_state* st) {
     return next;
 }
 
+static void byn_io_hosted_turn_end(byn_sched_state* st);
+
 /* The scheduler loop: runs the ready fibers, fires the timers due and waits for the earliest, until no fiber is
- * runnable, sleeping or parked on the event loop. */
+ * runnable, sleeping or parked on the event loop. Inside an Io.Hosted turn it runs at most the turn's budget of ready
+ * fibers and never waits: with none left it switches back to the turn's caller (spec §18.1 rules 23, 24). */
 static void byn_sched_loop(void) {
     for (;;) {
         byn_worker_drain();
         byn_sched_state* st = byn_sched_state_now();
+        if (st->kind == BYN_IO_HOSTED && st->turning) {
+            byn_fiber* f = st->turn_left > 0 ? byn_sched_pop() : NULL;
+            if (!f) {
+                byn_io_hosted_turn_end(st);
+                continue;
+            }
+            st->turn_left--;
+            f->creator = st->home;
+            byn_fiber_switch(f);
+            if (byn_fiber_done(f)) {
+                byn_sched_live_unlink(f);
+                byn_worker_forget(f);
+                byn_fiber_destroy(f);
+            }
+            continue;
+        }
         if (st->head && st->kind != BYN_IO_SIMULATED && byn_loop_busy()) byn_loop_poll(0); /* parked fibers wake while others keep running */
         for (byn_sched_state* a = st; a; a = a->outer)
             if (a == st || byn_sched_shares_clock(a, st)) byn_sched_fire(a);
@@ -10536,8 +10561,11 @@ static void byn_io_provide_home(void* p) {
     byn_panic("the fibers of a `provide io:` block stopped before the block ended", NULL, 0);
 }
 
+static void byn_io_hosted_start(byn_sched_state* st);
+static void byn_io_hosted_stop(byn_sched_state* st);
+
 void byn_io_provide_enter(byn_io_frame* fr, int kind) {
-    if (kind < BYN_IO_EVENTED || kind > BYN_IO_SIMULATED) byn_panic("unknown Io kind", NULL, 0);
+    if (kind < BYN_IO_EVENTED || kind > BYN_IO_HOSTED) byn_panic("unknown Io kind", NULL, 0);
     byn_fiber* f = byn_fiber_self();
     byn_sched_state* outer = byn_sched_state_now();
     fr->outer = outer;
@@ -10565,6 +10593,7 @@ void byn_io_provide_enter(byn_io_frame* fr, int kind) {
     if (f != &byn_fiber_thread) byn_sched_live_unlink(f);
     f->sched = inner;
     byn_sched_live_link(f);
+    if (kind == BYN_IO_HOSTED) byn_io_hosted_start(inner);
 }
 
 void byn_io_provide_exit(byn_io_frame* fr) {
@@ -10580,6 +10609,7 @@ void byn_io_provide_exit(byn_io_frame* fr) {
     }
     byn_sched_live_unlink(f);
     if (inner->live_first || inner->head) byn_panic("a fiber of a `provide io:` block outlived it", NULL, 0);
+    if (inner->hosted) byn_io_hosted_stop(inner);
     byn_fiber_destroy(inner->home);
     free(inner->timers);
     free(inner);
@@ -10597,6 +10627,184 @@ void byn_io_provide_exit(byn_io_frame* fr) {
     }
 #endif
 }
+
+/* ── Io.Hosted (spec §18.1 rules 23, 24) ─────────────────────────────────── */
+
+/* The host of the next Io.Hosted enter (byn_io_hosted_prepare). */
+static _Thread_local void* byn_hosted_next;
+static _Thread_local void (*byn_hosted_next_wake)(void*);
+static _Thread_local void (*byn_hosted_next_drop)(void*);
+
+void byn_io_hosted_prepare(void* host, void (*wake)(void*), void (*drop)(void*)) {
+    if (byn_hosted_next && byn_hosted_next_drop) byn_hosted_next_drop(byn_hosted_next); /* an Io.Hosted never entered */
+    byn_hosted_next = host;
+    byn_hosted_next_wake = wake;
+    byn_hosted_next_drop = drop;
+}
+
+#ifndef _WIN32
+/* The helper thread's wait: a copy of the owning thread's parked descriptors and wake pipe, and the earliest timer
+ * (monotonic nanoseconds, INT64_MAX for none). Armed at the start and at the end of each turn; after it reports
+ * (calls wake) it waits disarmed until the next arm, so a ready descriptor wakes the host once per turn. */
+typedef struct byn_hosted {
+    void* host;
+    void (*wake)(void*);
+    void (*drop)(void*);
+    pthread_t thread;
+    pthread_mutex_t lock;
+    pthread_cond_t cond;
+    bool armed, stop;
+    struct pollfd* fds; /* fds[0] is the control pipe's read end */
+    int64_t nfds, cap;
+    int64_t deadline;
+    int ctl[2];
+} byn_hosted;
+
+static void* byn_hosted_main(void* p) {
+    byn_hosted* h = p;
+    pthread_mutex_lock(&h->lock);
+    for (;;) {
+        while (!h->armed && !h->stop) pthread_cond_wait(&h->cond, &h->lock);
+        if (h->stop) break;
+        int timeout = -1;
+        if (h->deadline != INT64_MAX) {
+            int64_t d = h->deadline - byn_io_monotonic_nanos();
+            int64_t ms = d <= 0 ? 0 : d / 1000000 + (d % 1000000 != 0);
+            timeout = ms > INT_MAX ? INT_MAX : (int)ms;
+        }
+        nfds_t n = (nfds_t)h->nfds;
+        pthread_mutex_unlock(&h->lock); /* the owner changes fds only under the lock, after a control byte */
+        int r = poll(h->fds, n, timeout);
+        pthread_mutex_lock(&h->lock);
+        if (r > 0 && (h->fds[0].revents & POLLIN)) {
+            char buf[64];
+            while (read(h->ctl[0], buf, sizeof buf) > 0) {}
+            if (r == 1) continue; /* re-armed or stopping: read the new wait */
+        }
+        if (r < 0) continue; /* EINTR */
+        if (h->stop) break;
+        h->armed = false;
+        pthread_mutex_unlock(&h->lock);
+        h->wake(h->host); /* a descriptor is ready, or the timer is due */
+        pthread_mutex_lock(&h->lock);
+    }
+    pthread_mutex_unlock(&h->lock);
+    return NULL;
+}
+
+/* Copies the owning thread's wait into the helper and arms it (the owning thread, outside a turn). */
+static void byn_io_hosted_arm(byn_sched_state* st) {
+    byn_hosted* h = st->hosted;
+    int64_t next = byn_sched_next_wake(st);
+    pthread_mutex_lock(&h->lock);
+    int64_t need = byn_loop_nfds + 2;
+    if (need > h->cap) {
+        struct pollfd* q = realloc(h->fds, (size_t)need * sizeof *q);
+        if (!q) byn_panic("out of memory", NULL, 0);
+        h->fds = q;
+        h->cap = need;
+    }
+    h->fds[0] = (struct pollfd){.fd = h->ctl[0], .events = POLLIN};
+    h->fds[1] = (struct pollfd){.fd = byn_loop_wake[0], .events = POLLIN};
+    for (int64_t i = 0; i < byn_loop_nfds; i++) h->fds[i + 2] = byn_loop_pfds[i + 1];
+    h->nfds = need;
+    h->deadline = next == INT64_MAX ? INT64_MAX : byn_io_monotonic_nanos() + (next - byn_sched_now());
+    h->armed = true;
+    char b = 1;
+    ssize_t w = write(h->ctl[1], &b, 1); /* ends a poll on the previous wait */
+    (void)w;
+    pthread_cond_signal(&h->cond);
+    pthread_mutex_unlock(&h->lock);
+}
+
+static void byn_io_hosted_start(byn_sched_state* st) {
+    if (!byn_hosted_next) byn_panic("`provide io: Io.Hosted(…)` without its host", NULL, 0);
+    byn_hosted* h = calloc(1, sizeof *h);
+    if (!h) byn_panic("out of memory", NULL, 0);
+    h->host = byn_hosted_next;
+    h->wake = byn_hosted_next_wake;
+    h->drop = byn_hosted_next_drop;
+    byn_hosted_next = NULL;
+    byn_loop_wake_open(); /* byn_sched_wake and SIGCHLD reach the helper through it */
+    if (pipe(h->ctl) != 0) byn_panic("cannot create the Io.Hosted control pipe", NULL, 0);
+    for (int k = 0; k < 2; k++) {
+        fcntl(h->ctl[k], F_SETFL, fcntl(h->ctl[k], F_GETFL) | O_NONBLOCK);
+        fcntl(h->ctl[k], F_SETFD, FD_CLOEXEC);
+    }
+    pthread_mutex_init(&h->lock, NULL);
+    pthread_cond_init(&h->cond, NULL);
+    st->hosted = h;
+    if (pthread_create(&h->thread, NULL, byn_hosted_main, h) != 0) byn_panic("cannot start the Io.Hosted helper thread", NULL, 0);
+    byn_io_hosted_arm(st);
+}
+
+static void byn_io_hosted_stop(byn_sched_state* st) {
+    byn_hosted* h = st->hosted;
+    st->hosted = NULL;
+    pthread_mutex_lock(&h->lock);
+    h->stop = true;
+    char b = 1;
+    ssize_t w = write(h->ctl[1], &b, 1);
+    (void)w;
+    pthread_cond_signal(&h->cond);
+    pthread_mutex_unlock(&h->lock);
+    pthread_join(h->thread, NULL);
+    close(h->ctl[0]);
+    close(h->ctl[1]);
+    pthread_mutex_destroy(&h->lock);
+    pthread_cond_destroy(&h->cond);
+    free(h->fds);
+    if (h->drop) h->drop(h->host);
+    free(h);
+}
+
+static void byn_io_hosted_turn_end(byn_sched_state* st) {
+    st->turning = false;
+    if (st->head) st->hosted->wake(st->hosted->host); /* fibers still ready: another turn (rule 23) */
+    byn_io_hosted_arm(st);
+    byn_fiber_switch(st->turn_caller);
+}
+
+void byn_io_turn(void) {
+    byn_sched_state* st = byn_sched_state_now();
+    if (st->kind != BYN_IO_HOSTED || !st->hosted) byn_panic("`Io.turn()` outside a `provide io: Io.Hosted(…)` block", NULL, 0);
+    byn_fiber* self = byn_fiber_self();
+    if (st->turning || self == st->home || self->sched != st)
+        byn_panic("`Io.turn()` from a fiber that a turn runs", NULL, 0);
+    byn_loop_poll(0); /* the ready descriptors' fibers, the wake pipe, the exited children */
+    if (!byn_loop_pfds && byn_loop_wake[0] >= 0) {
+        char buf[64];
+        while (read(byn_loop_wake[0], buf, sizeof buf) > 0) {}
+    }
+    for (byn_sched_state* a = st; a; a = a->outer)
+        if (a == st || byn_sched_shares_clock(a, st)) byn_sched_fire(a);
+    st->turn_caller = self;
+    st->turn_left = BYN_IO_TURN_BUDGET;
+    st->turning = true;
+    byn_fiber_switch(st->home);
+}
+#else
+typedef struct byn_hosted {
+    int unused;
+} byn_hosted;
+
+static void byn_io_hosted_start(byn_sched_state* st) {
+    (void)st;
+    byn_panic("`Io.Hosted` is not built on Windows yet", NULL, 0);
+}
+
+static void byn_io_hosted_stop(byn_sched_state* st) {
+    (void)st;
+}
+
+static void byn_io_hosted_turn_end(byn_sched_state* st) {
+    (void)st;
+}
+
+void byn_io_turn(void) {
+    byn_panic("`Io.Hosted` is not built on Windows yet", NULL, 0);
+}
+#endif
 
 /* ── Streamed children (spec 027 T110, T111, R10, D4) ────────────────────── */
 
