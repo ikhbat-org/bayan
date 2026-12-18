@@ -19,3 +19,4 @@ BYN3006 69:14 `xs` is moved while `sp` still borrows it
   label `sp` is used again on line 71
   help finish using `sp` first, or copy what it needs before moving `xs`
 returns items 1
+returns make

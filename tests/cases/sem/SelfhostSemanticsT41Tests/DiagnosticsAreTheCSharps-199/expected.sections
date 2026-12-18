@@ -2,3 +2,4 @@
 BYN3005 21:10 `xs` is passed by `ref` and again in the same call
   label `xs` is also passed by `ref`
   help copy the value into a local first, or make two calls
+returns show

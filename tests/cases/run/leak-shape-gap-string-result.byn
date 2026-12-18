@@ -1,0 +1,29 @@
+// mode: debug
+// Known gap (Q1400, Q31, spec 033 `Text`): the text a call returns is not released when the caller only reads it
+// (`describe(xs).length`, a `switch` on it): a `string` does not say whether it owns its block (an interpolation's), is
+// a literal or a slice of another string, so only `Text` can free it. Strings held in a dropped `List<string>` are the
+// same gap. The `List` argument itself is released (`leak-shape-list-argument`). 1,000 rounds of a 16-byte block;
+// `scripts/hardening/sanitize.sh --leak-shapes` checks the bytes against `leak-shape-gaps.tsv`.
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+string describe(List<i64> xs) => $"{xs.length}"
+
+const i64 rounds = 1000
+
+void main() {
+    var t = 0
+    for _ in 0..rounds {
+        t += describe(make(100)).length
+        switch describe(make(10)) {
+            case "10": t += 1
+            default: t += 2
+        }
+    }
+    print($"string result {t}")
+}

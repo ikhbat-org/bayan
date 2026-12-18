@@ -71,6 +71,6 @@ fn arenas locals=2 ctx=1 panic=0
     setcontext - 0
     assign - local call Arena(-; ):Arena
     assign - i lit:i64 0:1
-    freearena local
+    ?
 fn main locals=0 ctx=0 panic=0
   block

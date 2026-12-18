@@ -18,3 +18,4 @@ BYN2791 17:32 `x` is mutated in the guard of `switch move …`; a guard that fai
 BYN2311 32:9 `v` is never reassigned; declare it with `let`
   help declare it with `let` to tell the reader the value never changes
   fix 32:5-32:8 let
+returns grow

@@ -6,11 +6,11 @@ mkH:
 mkC:
 mkCs:
 opt:
-nevers: 6:t 4:k@1198 4:x@1314 4:x@1368 4:x@1441 4:x@1498 1:enumerator_9@1503 6:t 6:t
-rets: 0:p@1655 6:t 6:t
+nevers: 6:t 6:t 4:k@1208 4:x@1324 4:x@1378 4:x@1451 4:x@1508 1:enumerator_9@1513 6:t 6:t
+rets: 0:p@1665 6:t 6:t
 coalesce: 6:t 6:t
-pats: 1:r@1842 5:k@1883 5:k@1957 5:k@1998 5:k@2048 6:t 6:t
-places: 0:d1@2187 6:t 0:d2@2228 6:t 0:d3@2271 6:t 0:d4@2310 6:t 0:d5@2353 6:t
+pats: 1:r@1852 5:k@1893 5:k@1967 5:k@2008 5:k@2058 6:t 6:t
+places: 0:d1@2197 6:t 0:d2@2238 6:t 0:d3@2281 6:t 0:d4@2320 6:t 0:d5@2363 6:t
 main:
 area:
 get:

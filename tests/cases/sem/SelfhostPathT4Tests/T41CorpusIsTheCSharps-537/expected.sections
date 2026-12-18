@@ -1,4 +1,5 @@
 == diags.run/lambda-generic
 returns apply 0 1
+returns main$lambda2
 returns twice 0 1
 returns twice$lambda1 0

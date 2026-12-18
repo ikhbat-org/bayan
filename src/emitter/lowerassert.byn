@@ -652,6 +652,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
     if ldDetached(ref c, for: type) {
         ldMarkTemporary(ref c, through: ref l, for: receiver)
     }
+    ldMarkMemberArguments(ref c, through: ref l, for: e, as: member)
     var ops = List<BExpr>()
     ops.append(receiver)
     for a in c.bBuiltinCalls[i].arguments {

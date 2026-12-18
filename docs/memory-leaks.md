@@ -1,6 +1,6 @@
 # Memory and disk leaks
 
-Version: 0.5.7-dev (matches `bayan --version`)
+Version: 0.5.8-dev (matches `bayan --version`)
 
 Every Bayan memory or disk leak found so far, what caused it, and the rule that keeps it
 from coming back. Read this before writing anything that walks directories, watches files,
@@ -146,6 +146,42 @@ blocks of `src/driver/bounds.byn` (release gate, second line).
 | — | Verifier run scratch (spec 020 T13, `tools/selfhost/result-record.byn`): `<root>/tmp/result-record/<part>.<nanos>/`, the full `strace -f` trace of a part (up to 3 h) and a fresh `BAYAN_CACHE` with its zig cache | bounded: the run removes its scratch when it ends (pass, fail, timeout, refusal), `--keep-trace <dir>` first moving the trace out; each run first removes scratch there older than 24 h; `tmp/result-record` holds a CACHEDIR.TAG; test blocks "the run's scratch is removed when it ends and tagged …" and "a trace with no exit of its root process …" |
 | — | MCP server (`tools/mcp/`, plan 021 T4): one process for a whole client session, its children and their output | bounded: each request is read and handled in its own arena (the reader keeps only its 64 KiB chunk; a line over 1 MiB is drained, not kept; blank lines reuse one line buffer); children run through `Io.run` with `timeout:` (120 s, `test` 600 s), so each stream keeps its first and last 64 KiB; `tests/tooling/mcp/bound.sh`: 2,000 requests (`server/discover`, `tools/list`, `explain`) peak at 1,776 KB, within 1 MiB of 200 requests, and 100 blank lines of 1 MB peak at 3,760 KB (bound 8 MiB; macOS arm64, 2026-12-02); in the *Release gate* (`scripts/release/memory-gate.sh`). The `bayan mcp` shim (`src/driver/mcp.byn`) relays stdin in reads of 64 KiB into one stack buffer and each server line in its own arena, capped at 16 MiB (stdout) and 1 MiB (stderr); measured by hand, not in the gate: 3,060 KB for 200 requests, 2,996 KB for 2,000 (linux x64, 2026-12-10) |
 
+## Leak shapes (release 0.5.8)
+
+Before 0.5.8 a temporary was released only where a case had been added for it (an operand of a call returning a plain or
+self-contained value, a `for` over a call's list), and every other shape leaked until someone found it: Lawh lost 1.4 GB to
+`twice(make(1000))` on 0.5.6 (handoff lawh-leaks-056). Since 0.5.8 the release is the default and the exceptions are
+explicit (`src/emitter/lowerdrop.byn`, `ldMarkCallOperands`): a call result or interpolation that a call, a builtin member
+or a comparison only reads is released at the end of its statement, unless the region summaries the borrow check trusts say
+the reader may keep it (`semantics.callMayKeep`: its result may borrow it, or it stores it, or a borrow of it, in another
+operand; a function with no summary keeps everything), in which case it is still released when that result is only
+read within the statement. Builtin functions and members release their arguments only from an allowlist of those that
+read or copy them, and never one passed to a `move` parameter. Loop conditions release
+theirs once they have their value, switch subjects after the switch, and `try`/`catch` values and interpolations are held
+like call results.
+
+`tests/cases/run/leak-shape-*.byn` is the corpus: an owning temporary (`List`, `Map`, `Owned<dyn I>`, interpolated text) in
+each operand position (argument, receiver, `while` condition, `for` iterable, `switch` subject, a call `catch` handles,
+comparison) under each kind of outer call (returning `i64`, `string`, a `List`, an `Owned<dyn I>`, a type parameter; one
+that `fails`; a closure; a builtin), Q31's `let s = $"{i}"` in a loop, and Lawh's three probes. Each shape loops 10,000
+rounds of 8 KB or more (80 MB if it leaked, over the 64 MB bounds of `src/driver/bounds.byn`).
+`bash scripts/hardening/sanitize.sh --leak-shapes` (Linux; elsewhere, or with no ASan in the C compiler, it prints
+`leak-shapes: skipped …` and passes) runs the group under LeakSanitizer and fails on any byte, except a known gap leaking
+exactly its row of `scripts/hardening/leak-shape-gaps.tsv` (a gap that leaks less fails too, so the row and this table
+follow a fix). It prints a progress line every 60 s. `scripts/agents/land-branch.sh` runs it on the landing host after the
+golden run (`scripts/hosts/run.sh … leakshapes`), and it is in the *Release gate* below. A new temporary shape adds a case
+to the group in the same branch.
+
+### Known gaps
+
+| Q | Shape | Case | Why not released |
+|---|---|---|---|
+| Q1399 | A temporary whose reader's result may borrow it, when that result is bound, stored or returned: `let s = bag(n).head()`, `let r = same($"{i}")` | `leak-shape-gap-borrowed-result` | The borrow check gives a call result no region, so it accepts a borrow of it that outlives the statement and does not record how far it goes; a release at the end of the statement or of the binding's block could leave it dangling |
+| Q1399 | A temporary passed to a `dyn F` closure call (or an `extern` function): `g(make(n))` | `leak-shape-gap-closure` | A closure keeps its own state and an `extern` function anything, and the region summaries cannot say what they keep |
+| Q1401 | A call result handed to a `move this` method (`bag(n).drain()`), and a `switch` on a call result with an arm that binds a part of it | `leak-shape-gap-moved-receiver` | The method does not release a `move this` receiver as it does a `move` parameter; a binding borrows the subject and no arm-scoped release exists |
+| Q1400 | The text a call returns, read and dropped: `describe(xs).length`, `switch describe(xs)` | `leak-shape-gap-string-result` | A `string` does not say whether it owns its block, is a literal or a slice (Q31); spec 033 (`Text`, 0.6) |
+| spec 033 | Strings held in a `List<string>` (or map, struct) that is released | (none: documented only) | The release frees the list's buffer, not the strings' blocks; spec 033 |
+
 ## Release gate
 
 No Bayan product (compiler, runtime, LSP, VS Code extension, tools) is released while any of
@@ -158,6 +194,7 @@ these fail:
 bash scripts/pinned-bayan.test.sh                                  # pinned build cache eviction
 "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'  # test result store: size cap, per-part cap, staging sweep
 bash tests/tooling/mcp/bound.sh                                  # bayan-mcp: 2,000 requests under its peak RSS bound
+bash scripts/hardening/sanitize.sh --leak-shapes                 # leak shapes: LeakSanitizer over run/leak-shape-*, 0 bytes but the known gaps
 env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 30 min
 ```
 

@@ -43,7 +43,7 @@
 41 true List<i32> `(i32, List<i32>)` is unique because it holds a `List<i32>`
 42 false - -
 43 true StrBuf `StrBuf` is unique: it owns its storage
-44 false - -
+44 true Arena `Arena` is unique: it owns its storage
 45 false - -
 46 true List<i32> `Holder` is unique because field `items` is a `List<i32>`
 47 true Handle `Handle` is declared `struct unique`

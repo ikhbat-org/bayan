@@ -50,6 +50,15 @@ void t81FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
     line(ref sb, by: f, for: $"{name} = NULL;")
 }
 
+/// Spec 036 R2: the helper that frees an `Arena` (a moved one is null: nothing happens).
+string t036ArenaDrop(ref CCtx cc) uses alloc =>
+    helper(
+        ref cc,
+        for: "bynh_arena_drop",
+        from: "static void bynh_arena_drop(byn_arena* a)",
+        as: "{\n    if (a) byn_arena_free(a);\n}\n",
+    )
+
 /// The C call that drops the handle `v` of `type` (null does nothing).
 string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
@@ -69,6 +78,7 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
         return $"byn_file_drop({v})" if semantics.builtinKindOf(i) == .file
         return $"byn_sigrecv_close({v})" if semantics.builtinKindOf(i) == .signalReceiver
+        return $"{t036ArenaDrop(ref cc)}({v})" if semantics.builtinKindOf(i) == .arena
         return $"byn_child_pipe_drop({v})"
     }
     // Spec §18.1: a `Reserved<K>` releases its slot, a `Registration<U>` unregisters (cprint/callbacks.byn).

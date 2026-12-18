@@ -1,2 +1,4 @@
 == diags.run/map-basics
+returns formatInto
+returns restock
 store restock 1 0 361..365

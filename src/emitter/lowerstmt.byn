@@ -92,9 +92,6 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             }
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)
-            if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
-                l.scopes[l.scopes.length - 1].cleanups.append(.freeArena(span, local))
-            }
         case .exprStmt:
             if isTestSkipCall(c, for: c.bExprStmts[i].expr) {
                 // §20 `Test.skip(reason)`: record the reason, run the cleanups, and return from the test block
@@ -975,7 +972,13 @@ BExpr oneLiteral(ref Ctx c, at TextSpan span, for Type type) uses alloc {
 void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let si = i64(s & 0xFFFFFFFF)
     let span = c.bSwitches[si].span
-    var value = ldLowerReleasing(ref c, through: ref l, for: c.bSwitches[si].value)
+    // Release 0.5.8: a subject that no pattern binds is only read, so a call result or interpolation there is held to
+    // the end of the switch statement.
+    var readOnly = true
+    for section in c.bSwitches[si].sections {
+        readOnly = false if section.pattern != -1 && !ldBindsNothing(in c, for: section.pattern)
+    }
+    var value = ldLowerReleasing(ref c, through: ref l, for: c.bSwitches[si].value, subject: readOnly)
     return if isNeverExpr(value)
     if !isRepeatable(in c, through: in l, for: value) {
         value = spill(ref c, through: ref l, for: value)

@@ -162,6 +162,9 @@ static byn_writer* bynh_chk_move_strbuf(byn_writer* p, byn_own_slot* s, const ch
 static byn_main_Payload bynh_chk_set_main__Payload(byn_main_Payload* p, byn_main_Payload v, byn_own_slot* s, bool claim, const char* file, int line);
 static void bynh_chk_claim_main__Payload(byn_main_Payload* p, const char* file, int line);
 static void bynh_rel_main__Payload(byn_main_Payload* p);
+static byn_arena* bynh_chk_set_arena(byn_arena** p, byn_arena* v, byn_own_slot* s, bool claim, const char* file, int line);
+static void bynh_chk_claim_arena(byn_arena** p, const char* file, int line);
+static void bynh_arena_drop(byn_arena* a);
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 static void bynh_rel_list_list_i64(bynt_list_list_i64* p);
 
@@ -354,6 +357,20 @@ static void bynh_rel_main__Payload(byn_main_Payload* p) {
     *p = (byn_main_Payload){0};
 }
 
+static byn_arena* bynh_chk_set_arena(byn_arena** p, byn_arena* v, byn_own_slot* s, bool claim, const char* file, int line) {
+    *p = v;
+    if (s) s->line = 0;
+    if (claim) bynh_chk_claim_arena(p, file, line);
+    return v;
+}
+
+static void bynh_chk_claim_arena(byn_arena** p, const char* file, int line) {
+}
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
+
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
     byn_own_release(p->keys);
     byn_release(p->h.alloc, p->keys);
@@ -419,7 +436,7 @@ break_1:;
 #line 14 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 423 "main.c"
+#line 440 "main.c"
 
 bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     bynt_list_i64 l0_ys = {0};
@@ -482,7 +499,7 @@ break_1:;
 #line 20 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 486 "main.c"
+#line 503 "main.c"
 
 bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     bynt_list_i64 l0_items = {0};
@@ -554,7 +571,7 @@ break_1:;
 #line 27 "unique-checker-clean.byn"
     bynh_rel_list_i64(&l0_items);
 }
-#line 558 "main.c"
+#line 575 "main.c"
 
 int64_t byn_main__count(byn_main_Payload p_p) {
     int64_t t0 = {0};
@@ -579,7 +596,7 @@ switch_end_1:;
 #line 34 "unique-checker-clean.byn"
     return t0;
 }
-#line 583 "main.c"
+#line 600 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_batches = {0};
@@ -657,6 +674,7 @@ void byn_main__main(void) {
     byn_own_slot own_l45_text = {0};
     byn_own_slot own_l46_p = {0};
     byn_own_slot own_l47_inner = {0};
+    byn_own_slot own_l54_arena = {0};
     byn_own_slot own_l55_local = {0};
     byn_own_slot own_l59_other = {0};
     byn_alloc* ctx0 = byn_context;
@@ -1078,12 +1096,12 @@ break_11:;
 #line 88 "unique-checker-clean.byn"
         (void)byn_cov[57]++;
 #line 88 "unique-checker-clean.byn"
-        l54_arena = byn_arena_new();
+        (void)bynh_chk_set_arena(&l54_arena, byn_arena_new(), &own_l54_arena, true, byn_file_0, 88);
 #line 89 "unique-checker-clean.byn"
         (void)byn_cov[58]++;
 #line 89 "unique-checker-clean.byn"
         ctx0 = byn_context;
-        byn_context = byn_arena_alloc(l54_arena);
+        byn_context = byn_arena_alloc((*(byn_own_read(&own_l54_arena, "Arena", byn_file_0, 89), &l54_arena)));
 #line 90 "unique-checker-clean.byn"
         (void)byn_cov[59]++;
 #line 90 "unique-checker-clean.byn"
@@ -1139,7 +1157,8 @@ break_11:;
 #line 89 "unique-checker-clean.byn"
         byn_context = ctx0;
 #line 88 "unique-checker-clean.byn"
-        byn_arena_free(l54_arena);
+        bynh_arena_drop(l54_arena);
+        l54_arena = NULL;
     continue_14:;
 #line 87 "unique-checker-clean.byn"
         t52 = byn_addw_i32(t52, ((int32_t)1));
@@ -1177,7 +1196,25 @@ break_13:;
 #line 40 "unique-checker-clean.byn"
     bynh_rel_list_list_i64(&l0_batches);
 }
-#line 1181 "main.c"
+#line 1200 "main.c"
+
+static int bynh_main_argc;
+static byn_str* bynh_main_argv;
+static byn_err bynh_main_err;
+static int32_t bynh_main_code;
+
+static void bynh_main_fiber(void* p) {
+    (void)p;
+    int argc = bynh_main_argc;
+    byn_str* byn_argv = bynh_main_argv;
+    byn_err err = {0};
+    int32_t code = 0;
+    (void)argc;
+    (void)byn_argv;
+    byn_main__main();
+    bynh_main_err = err;
+    bynh_main_code = code;
+}
 
 int main(int argc, char** argv) {
     byn_err err = {0};
@@ -1186,7 +1223,13 @@ int main(int argc, char** argv) {
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    byn_main__main();
+    bynh_main_argc = argc;
+    bynh_main_argv = byn_argv;
+    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
+    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 39);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    err = bynh_main_err;
+    byn_worker_stop();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

@@ -498,7 +498,7 @@ self-hosted compiler as plain C); see [`bootstrap/README.md`](bootstrap/README.m
 ```sh
 bash scripts/bootstrap-build.sh                # prints the path of the built bayan (tmp/bootstrap-build/bayan-stage1)
 bayan build --mode safe --package src -o tmp/bayan-selfhost src/driver
-cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c -lm -o tmp/bayan-boot   # -lshell32 instead of -lm on Windows
+cc -std=c11 -O1 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c -lm -o tmp/bayan-boot   # -lshell32 instead of -lm on Windows
 ./tmp/bayan-selfhost --version                 # bayan <version>
 ```
 
@@ -512,7 +512,7 @@ per-target `latest/` that every build replaces, while `bayan dist` writes `dist/
 `dist/latest/`.
 
 ```sh
-scripts/dist.sh                                # this host: dist/macos-arm64/0.5.7-dev/bayan
+scripts/dist.sh                                # this host: dist/macos-arm64/0.5.8-dev/bayan
 scripts/dist.sh --rid linux-x64                # another target, cross-built through zig
 ```
 

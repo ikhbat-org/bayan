@@ -1,0 +1,13 @@
+// Spec 036 R2: a list made under `provide alloc: arena` cannot be returned past the arena's block, which frees it.
+List<i64> make() uses alloc {
+    let arena = Arena()
+    provide alloc: arena {
+        var xs = List<i64>()
+        xs.append(1)
+        return xs
+    }
+}
+
+void main() uses alloc {
+    print($"{make().length}")
+}

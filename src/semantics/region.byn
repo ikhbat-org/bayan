@@ -396,6 +396,10 @@ void summarizeRegions(ref Ctx c) {
             if returnsChanged {
                 c.returnSummaries[fn] = move returns
                 changed = true
+            } else if !c.returnSummaries.contains(fn) {
+                // Release 0.5.8: an empty summary is recorded too, so a missing one means "not summarised"
+                // (`callMayKeep` fails closed on it).
+                c.returnSummaries[fn] = List<i64>()
             }
         }
     }
@@ -473,10 +477,11 @@ void runRegions(ref Regions r, through ref Ctx c) {
     for i in 0..ps.length {
         let p = ps[i]
         let type = c.locals[p].type
-        // An arena parameter is a handle to the caller's arena: what it allocates outlives the call.
+        // An arena parameter is a handle to the caller's arena: what it allocates outlives the call. A `move` one is
+        // the callee's own and is freed when it returns (spec 036 R2), so its memory cannot escape.
         let callerOwned = c.locals[p].modifier == .refKeyword
             || c.locals[p].modifier == .outKeyword
-            || type == builtinType(.arena)
+            || (type == builtinType(.arena) && c.locals[p].modifier != .moveKeyword)
         r.depthOf[p] = callerOwned ? 0 : 1
         r.declaredAt[p] = -1
         // What a parameter points to belongs to the caller; the marker keeps that known after unions.

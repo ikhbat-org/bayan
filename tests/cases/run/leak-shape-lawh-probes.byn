@@ -1,0 +1,45 @@
+// mode: debug
+// Leak shapes (release 0.5.8): Lawh's three probes of 2026-12-18 (handoff lawh-leaks-056, temp-arg-probe): an owned
+// `List` result passed straight into a call returning `i64` (`plain`), into one returning a new `List` (`into-list`,
+// 166 MB over 20,000 calls on 0.5.6) and through a `let` (`into-list-let`). 20,000 rounds each;
+// `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 count(List<i64> xs) => xs.length
+
+List<i64> twice(List<i64> xs) {
+    var ys = List<i64>()
+    for x in xs {
+        ys.append(x * 2)
+    }
+    return ys
+}
+
+i64 probe(string mode) {
+    var i64 t = 0
+    for _ in 0..20000 {
+        if mode == "plain" {
+            t += count(make(1000))
+        } else if mode == "into-list" {
+            let ys = twice(make(1000))
+            t += ys.length
+        } else if mode == "into-list-let" {
+            let xs = make(1000)
+            let ys = twice(xs)
+            t += ys.length
+        }
+    }
+    return t
+}
+
+void main() {
+    print($"plain {probe("plain")}")
+    print($"into-list {probe("into-list")}")
+    print($"into-list-let {probe("into-list-let")}")
+}

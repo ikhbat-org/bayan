@@ -1,0 +1,51 @@
+// mode: debug
+// Known gap (Q1399, release 0.5.8): a call result passed to a call whose result may borrow it, by the region summaries
+// the borrow check trusts, is not released when that result is bound (or stored, or returned). The check gives a call
+// result no region, so it accepts a borrow of it that outlives the statement (`let s = bag(n).head()`) and keeps no
+// record of where that borrow goes: releasing the temporary at the end of the statement, or of the binding's block,
+// could leave the borrow dangling. Read within its statement, the same result releases it
+// (`leak-shape-list-receiver`, `leak-shape-string`). Each shape runs
+// 1,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` checks the bytes against `leak-shape-gaps.tsv`.
+struct Bag {
+    List<i64> items
+
+    ReadOnlySpan<i64> head() => this.items[0..2]
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Bag bag(i64 n) => Bag { items: make(n) }
+
+string same(string s) => s
+
+const i64 n = 1000
+const i64 rounds = 1000
+
+i64 shapeSpan() {
+    var t = 0
+    for _ in 0..rounds {
+        let s = bag(n).head()
+        t += s[1]
+    }
+    return t
+}
+
+i64 shapeString() {
+    var t = 0
+    for i in 0..rounds {
+        let s = same($"{i}")
+        t += s.length
+    }
+    return t
+}
+
+void main() {
+    print($"span {shapeSpan()}")
+    print($"string {shapeString()}")
+}

@@ -58,12 +58,17 @@ void byn_main__keep(byn_str p_s, byn_str* p_g, byn_arena* p_a);
 void byn_main__main(void);
 void byn_main__Box__put(bynt_main__Box* self, byn_str p_v);
 
+static void bynh_arena_drop(byn_arena* a);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 void byn_main__put(byn_str p_s, byn_writer* p_sb) {
 #line 2 "ref-out-copy-only.byn"
     (void)byn_w_str(&(*p_sb), p_s);
 }
-#line 67 "main.c"
+#line 72 "main.c"
 
 void byn_main__keep(byn_str p_s, byn_str* p_g, byn_arena* p_a) {
     byn_str t0 = {0};
@@ -72,7 +77,7 @@ void byn_main__keep(byn_str p_s, byn_str* p_g, byn_arena* p_a) {
 #line 6 "ref-out-copy-only.byn"
     (*p_g) = t0;
 }
-#line 76 "main.c"
+#line 81 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_outer = {0};
@@ -100,7 +105,8 @@ void byn_main__main(void) {
 #line 27 "ref-out-copy-only.byn"
     (void)byn_main__Box__put(&l3_b, l5_name);
 #line 23 "ref-out-copy-only.byn"
-    byn_arena_free(l4_arena);
+    bynh_arena_drop(l4_arena);
+    l4_arena = NULL;
 #line 29 "ref-out-copy-only.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_sb));
 #line 30 "ref-out-copy-only.byn"
@@ -114,9 +120,10 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 18 "ref-out-copy-only.byn"
-    byn_arena_free(l0_outer);
+    bynh_arena_drop(l0_outer);
+    l0_outer = NULL;
 }
-#line 120 "main.c"
+#line 127 "main.c"
 
 void byn_main__Box__put(bynt_main__Box* self, byn_str p_v) {
     int64_t t0 = {0};
@@ -125,14 +132,38 @@ void byn_main__Box__put(bynt_main__Box* self, byn_str p_v) {
 #line 14 "ref-out-copy-only.byn"
     (*self).n = t0;
 }
-#line 129 "main.c"
+#line 136 "main.c"
+
+static int bynh_main_argc;
+static byn_str* bynh_main_argv;
+static byn_err bynh_main_err;
+static int32_t bynh_main_code;
+
+static void bynh_main_fiber(void* p) {
+    (void)p;
+    int argc = bynh_main_argc;
+    byn_str* byn_argv = bynh_main_argv;
+    byn_err err = {0};
+    int32_t code = 0;
+    (void)argc;
+    (void)byn_argv;
+    byn_main__main();
+    bynh_main_err = err;
+    bynh_main_code = code;
+}
 
 int main(int argc, char** argv) {
     byn_err err = {0};
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    byn_main__main();
+    bynh_main_argc = argc;
+    bynh_main_argv = byn_argv;
+    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
+    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 1);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    err = bynh_main_err;
+    byn_worker_stop();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

@@ -1,7 +1,7 @@
 == locals
 results: ok v e
 owned: v
-copies: m w a mc wc
+copies: m w a t mc wc
 onCrash: m
 process: o e
 input: i all

@@ -2,6 +2,7 @@
 returns keep 1
 returns pick 0 1
 returns tail 0
+returns top
 returns view -1
 store top -1 -2 1523..1537
 store view -1 -2 1480..1490

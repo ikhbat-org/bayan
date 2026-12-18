@@ -157,6 +157,7 @@ static byn_str* bynh_slot_map_bool_str(bynt_map_bool_str* m, bool k, byn_str d);
 static byn_str bynh_index_map_bool_str(bynt_map_bool_str m, bool k, const char* file, int line);
 static void bynh_fmt_main__Inventory(byn_writer* w, bynt_main__Inventory v);
 static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p);
+static void bynh_arena_drop(byn_arena* a);
 static void bynh_rel_main__Inventory(bynt_main__Inventory* p);
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 static void bynh_rel_map_bool_str(bynt_map_bool_str* p);
@@ -357,6 +358,10 @@ static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p) {
     *p = (bynt_map_i64_i64){0};
 }
 
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
+
 static void bynh_rel_main__Inventory(bynt_main__Inventory* p) {
     bynh_rel_map_str_i64(&p->stock);
 }
@@ -410,7 +415,7 @@ void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n)
 #line 19 "map-basics.byn"
     (*bynh_slot_map_str_i64(&(*p_inv).stock, p_item, ((int64_t){0}))) = t2;
 }
-#line 414 "main.c"
+#line 419 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_prices = {0};
@@ -754,7 +759,8 @@ break_11:;
 #line 64 "map-basics.byn"
     byn_context = ctx0;
 #line 63 "map-basics.byn"
-    byn_arena_free(l25_arena);
+    bynh_arena_drop(l25_arena);
+    l25_arena = NULL;
 #line 73 "map-basics.byn"
     (void)byn_map_clear(&l0_prices.h);
 #line 74 "map-basics.byn"
@@ -791,7 +797,7 @@ break_11:;
 #line 23 "map-basics.byn"
     bynh_rel_map_str_i64(&l0_prices);
 }
-#line 795 "main.c"
+#line 801 "main.c"
 
 void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_sb) {
 #line 13 "map-basics.byn"
@@ -806,7 +812,25 @@ void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_s
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 810 "main.c"
+#line 816 "main.c"
+
+static int bynh_main_argc;
+static byn_str* bynh_main_argv;
+static byn_err bynh_main_err;
+static int32_t bynh_main_code;
+
+static void bynh_main_fiber(void* p) {
+    (void)p;
+    int argc = bynh_main_argc;
+    byn_str* byn_argv = bynh_main_argv;
+    byn_err err = {0};
+    int32_t code = 0;
+    (void)argc;
+    (void)byn_argv;
+    byn_main__main();
+    bynh_main_err = err;
+    bynh_main_code = code;
+}
 
 int main(int argc, char** argv) {
     byn_err err = {0};
@@ -814,7 +838,13 @@ int main(int argc, char** argv) {
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    byn_main__main();
+    bynh_main_argc = argc;
+    bynh_main_argv = byn_argv;
+    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
+    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 1);
+    byn_sched_run_io(BYN_IO_EVENTED);
+    err = bynh_main_err;
+    byn_worker_stop();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

@@ -10,7 +10,7 @@
 # REF (default HEAD): the commit; it is bundled with the local dev (scripts/pinned-bayan.sh builds stage 0 from dev) unless
 #   --bundle names a bundle already made (fan-suite.sh makes one for all hosts) holding a refs/hosts/run-<pid> ref at REF's commit.
 # NAME (default warm): the clone, ~/code/<NAME> on the host; one run per clone at a time.
-# Steps (in-clone.sh): check, setup, suite [test.sh args], golden <selector>..., regen [base], prepush, script <path> [args].
+# Steps (in-clone.sh): check, setup, suite [test.sh args], golden <selector>..., regen [base], prepush, leakshapes, script <path> [args].
 # --worktree WT: after golden or regen, the files the step changed are copied into WT, whose HEAD must be the run's commit and
 #   whose tree must be clean; --commit MESSAGE then commits them there (regen with no change: an empty commit with the
 #   `Bootstrap-unchanged: <sha>` trailer scripts/ci/bootstrap-fresh.sh reads, as land.sh writes).
@@ -34,9 +34,9 @@ while [ $# -gt 0 ]; do
     (*) break ;;
   esac
 done
-[ $# -ge 1 ] || { echo "run.sh: no step (check, setup, suite, golden, regen, prepush)" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "run.sh: no step (check, setup, suite, golden, regen, prepush, leakshapes)" >&2; exit 2; }
 step=$1; shift
-case "$step" in (check|setup|suite|golden|regen|prepush|script) ;; (*) echo "run.sh: unknown step '$step'" >&2; exit 2 ;; esac
+case "$step" in (check|setup|suite|golden|regen|prepush|leakshapes|script) ;; (*) echo "run.sh: unknown step '$step'" >&2; exit 2 ;; esac
 [ -z "$upd" ] || [ "$step" = golden ] || { echo "run.sh: --update is for golden" >&2; exit 2; }
 # every value reaches `bash -lc` on the host: letters, digits and . _ / : = @ + , - only
 for a in "$host" "$clone" "$bundle" "$mem" "$jobs" "$disk" "$@"; do

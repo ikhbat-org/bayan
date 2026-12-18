@@ -1,6 +1,6 @@
 # Bayān open questions
 
-Version: 0.5.7-dev (matches `bayan --version`)
+Version: 0.5.8-dev (matches `bayan --version`)
 
 Questions the spec does not answer yet. Rules (`docs/bayan-contributing.md`, *Ground rules*): a spec gap or contradiction goes here with the next free Q number, in number order; the most conservative option is implemented until the user answers. When a question is answered, move its entry to a dated record in `docs/decisions/` and keep its Q number: other docs cite Q numbers, and they never change. Questions answered up to 2026-11-14 are in `docs/decisions/2026-11-14-004-answered-questions.md`.
 
@@ -306,7 +306,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q1317
 
-1317. **Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move?.** The owner approved making `Arena` `unique`; the work item read "`let b = a` on an Arena is a move, a second use is BYN2780-family". Spec §3.11 says an implicit copy of a `unique` value is BYN2780 with the fix `move x`; a bare `let b = a` is never a silent move for any other `unique` type. *Conservative option:* `Arena` follows §3.11: `let b = a` is BYN2780 (fix `let b = move a`) and a use after the move is BYN2781. *Options:* (a) that; (b) a bare `let b = a` on an `Arena` moves it silently, which makes `Arena` the one `unique` type with an implicit move. *Answered 2026-12-04 (dispatcher ruling 15):* option (a); spec §9.2 says it. Status: answered; the entry moves to `docs/decisions/` with the compiler change.
+1317. **Approvals 2026-12-04 L25: is `let b = a` on an `Arena` an error or a move?.** The owner approved making `Arena` `unique`; the work item read "`let b = a` on an Arena is a move, a second use is BYN2780-family". Spec §3.11 says an implicit copy of a `unique` value is BYN2780 with the fix `move x`; a bare `let b = a` is never a silent move for any other `unique` type. *Conservative option:* `Arena` follows §3.11: `let b = a` is BYN2780 (fix `let b = move a`) and a use after the move is BYN2781. *Options:* (a) that; (b) a bare `let b = a` on an `Arena` moves it silently, which makes `Arena` the one `unique` type with an implicit move. *Answered 2026-12-04 (dispatcher ruling 15):* option (a); spec §9.2 says it. *Implemented 2026-12-18 (spec 036 R2, release 0.5.8):* `Arena` is in `isUniqueHandle` (`src/semantics/conversions.byn`), so `let b = a` is BYN2780 and a use after `move a` is BYN2781; the owner frees it when its block ends on every path (`t81Droppable`, `ltree.ownsHeap`), `using` or not, and a moved one is null and freed once by its new owner. Moving the arena ends every borrow into it (BYN3006). Status: answered; the entry moves to `docs/decisions/` with the compiler change.
 
 ### Q1319
 
@@ -643,10 +643,21 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1397
 
 1397. **Which pointees `p.value` reaches (2026-12-17, owner decision 2b (a) of 2026-12-13).** The decision names `T*` to a `@cLayout` struct or a C scalar. A pointer to a Bayān number (`u8* buf`, `i32*`, also allowed as an extern pointee) and to `bool` is not named, and neither is address-of: the owner picked (a) alone, rejecting (c) `C.addressOf(ref x)` for now. *Answered (owner 2026-12-18, Neon agreed):* `.value` is allowed for `@cLayout` structs, the C types `c_char` … `c_double` (not `c_void`), and the Bayān numbers with an exact C equivalent (`u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`, `f32`, `f64`). `bool*` stays BYN2003 (a non-0/1 byte read as `bool` is undefined); no address-of; `readonly T*` stays read-only.
-
 ### Q1398
 
 1398. **What `Time` names (2026-12-18, docs audit).** The built-in `Time` is a wall-clock reading (`Time.now()`, `.nanos` since the Unix epoch), while spec §16.5 defines `Time` as a time of day beside `Date` and `DateTime`. Options: (a) rename the built-in to `Instant` (§16.5's name for a point in time) with `Time` kept as a deprecated alias until 0.6, and give §16.5's `Time` the name; (b) keep the built-in and rename §16.5's time of day to `TimeOfDay`. Conservative meanwhile: nothing changes; the docs say what the built-in is. Neon's read pending; lean (a), since `Instant` is already the spec's word.
+
+### Q1399
+
+1399. **When a call temporary a bound result borrows is released (2026-12-18, release 0.5.8 leak shapes, Lawh handoff lawh-leaks-056).** Since 0.5.8 a call result (or interpolation) passed to a call is released at the end of its statement unless the region summaries the borrow check trusts say the outer result may borrow it or the callee may store it (`semantics.callMayKeep`), and also then when the outer result is itself only read within the statement (`bag(n).head()[1]`, `same($"{i}").length`). Left: the outer result is bound, stored or returned (`let s = bag(n).head()`, `let r = same($"{i}")`): the check gives a call result no region, so it accepts a borrow of it that outlives the statement and records nowhere how far it goes; a release at the end of the statement or of the binding's block could leave it dangling (the binding may be copied to an outer `var`). *Conservative option in force:* such a temporary is not released (the old leak; `tests/cases/run/leak-shape-gap-borrowed-result`, its bytes in `scripts/hardening/leak-shape-gaps.tsv`). *Alternatives:* (a) give a call result a region scoped to its statement, so the check rejects (or the compiler extends) a borrow of it that outlives the statement; (b) release at the end of the binding's block when every read of the binding copies or compares, as plan 034's owned-text locals. *Who decides:* the owner. Status: open.
+
+### Q1400
+
+1400. **The text a call returns, read and dropped (2026-12-18, release 0.5.8 leak shapes).** `describe(xs).length` or `switch describe(xs) { … }` where `describe` returns an interpolation leaks the returned block on every call: a `string` does not record whether it owns its block, is a literal or a slice of another string, so the caller cannot free it (Q31). Same family as strings held in a dropped `List<string>`. *Conservative option in force:* not released (`tests/cases/run/leak-shape-gap-string-result`, its bytes in `scripts/hardening/leak-shape-gaps.tsv`). *Resolution path:* spec 033 (`Text`, 0.6), an owned text type a caller can release. *Who decides:* the owner (spec 033). Status: open.
+
+### Q1401
+
+1401. **A `move this` receiver and a bound switch subject (2026-12-18, release 0.5.8, Neon's review of the leak shapes).** `bag(n).drain()` with `i64 drain(move this)` leaks the receiver: the method takes ownership but, unlike a `move` parameter, does not release `this` at its end. `switch bag(n) { case Bag { items: let xs }: … }` leaks the subject: the binding borrows it and the subject is held to the end of the switch only when no arm binds. *Conservative option in force:* neither is released (`tests/cases/run/leak-shape-gap-moved-receiver`, its bytes in `scripts/hardening/leak-shape-gaps.tsv`). *Alternatives:* release a `move this` receiver at the method's end as `ldNoteParameterDrops` does a `move` parameter; hold a switch subject with borrowing (not owning) bindings to the end of the switch statement. *Who decides:* the owner. Status: open.
 
 ### Q1402
 
@@ -671,3 +682,11 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1407
 
 1407. **When `particles.through` (BYN5108) turns on, and what counts as an ordered type (2026-12-19, 0.5.8, decision 2026-12-18-032 item 6).** The lint reports a `through` parameter passed by `ref`/`out` or whose type has no order. *Conservative option implemented:* the lint is off by default (`lints: ["particles.through": .warning]` turns it on), since lib/ and src/ still hold the misuses and renaming them was out of scope; the standard library is never checked. "Has an order" is read broadly to avoid false reports: integers, floats, `dec`, `rune`, `string`, enums, units, distinct types, type parameters, and an optional of one. A struct (`TextSpan`, `Path`) counts as having no order, because Bayān 0.5 has no user-defined comparison. Open: (a) default `.warning` once the call sites are renamed, and (b) whether `string` and floats should count as inclusive ends. *No fix-it:* the help only says to label the parameter by its role (`with`, `into`, `by`, …); the right particle depends on intent (companion value, filled container, means) and the call sites also carry `through:` labels, so an automatic rewrite would be a guess and could change which overloads resolve. Left manual.
+
+### Q1410
+
+1410. **Per-module C emission and the `.o` cache (2026-12-19, release 0.5.8, decision 032).** Design: `docs/design/2026-12-19-per-module-c-cache.md`. Open: (a) units are modules (16 TUs for `src/`, `semantics` alone ~42% of the C) vs per-file units or size-capped chunks; (b) helpers external in one `prog-helpers.c` vs `static inline` in the shared header (inlining vs per-TU parse cost); (c) split mode limited to `debug` builds until the inlining loss is measured; (d) a separate 20,000-entry cap for `objects/` vs counting objects in the 4000-entry program cap (bytes share `$BAYAN_CACHE_MAX_MB` either way); (e) a `package.byn` setting besides `--split-c` / `BAYAN_SPLIT_C`. *Conservative option in force:* none built; when built, opt-in only (`--split-c`, default off, whole-TU path unchanged). *Who decides:* the owner, after Neon's review and the measurements in the design. Status: open.
+
+### Q1411
+
+1411. **Fiber-scheduled `bayan test` (2026-12-19, release 0.5.8, decision 032).** Design: `docs/design/2026-12-19-fiber-test-runner.md`. Both pools already run `--jobs` N child processes on POSIX (test blocks claim work dynamically; golden takes k mod N slices), so a fiber pool gives no POSIX speedup; Windows runs serially today and would gain ~N x. Open: (a) agree the POSIX rewrite is no-go; (b) a Windows-only fiber pool (as `mutate`'s `t13RunWorker`) for golden and test blocks, and which Windows host proves it; (c) revise spec §13's "the compiler's own source uses none of this section", which `mutate.byn` already contradicts; (d) golden claim files instead of mod-N slices, as a separate perf item. Conservative choice until decided: keep the `sh` pools unchanged.

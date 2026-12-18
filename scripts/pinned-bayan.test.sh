@@ -34,7 +34,7 @@ git init -q -b dev; git config core.hooksPath /dev/null  # a scratch repo: the g
 echo one > bootstrap/bayan.c; echo rt > bootstrap/bayan-rt.c; echo h > bootstrap/bayan-rt.h; git add -A; git commit -qm one
 
 # the cache key as the script derives it: the three seed blobs at a ref, hashed together
-keyof() { local s="" f; for f in bayan.c bayan-rt.c bayan-rt.h; do s="$s$(git rev-parse "$1:bootstrap/$f") "; done; printf %s "$s" | git hash-object --stdin; }
+keyof() { local s="" f; for f in bayan.c bayan-rt.c bayan-rt.h; do s="$s$(git rev-parse "$1:bootstrap/$f") "; done; printf %s "${s}O1" | git hash-object --stdin; }
 devkey=$(keyof dev)
 git checkout -q -b feat/x; echo two > bootstrap/bayan.c; git commit -qam two
 echo dirty > bootstrap/bayan.c
