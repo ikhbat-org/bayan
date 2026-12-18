@@ -362,6 +362,7 @@ void instantiatingEnd(ref Ctx c, by InstantiatingScope scope, FuncId instance = 
             || code == codeText(.keyPartNotHashable)
             || code == codeText(.badBinaryOperands)
             || code == codeText(.notFormattable) || code == codeText(.constraintNotSatisfied)
+            || code == codeText(.constraintNotCopyable)
             || code == codeText(.generatorNotPure)
         let unlessReported = code == codeText(.functionTypeNotHere)
             || code == codeText(.unsupported)

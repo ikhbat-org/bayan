@@ -4,24 +4,24 @@ struct Point {
 }
 
 interface IShow {
-    string show()
+    string show() uses alloc
 }
 
 struct Tag : IShow {
     i64 n
 
-    string show() => $"tag{n}"
+    string show() uses alloc => $"tag{n}"
 }
 
 T twice<T>(T a) where T : struct {
     let b = a
     let c = a
-    let f = () => c
+    let (() -> T) f = () => c
     let d = f()
     return b
 }
 
-string shown<T>(T a) where T : struct, IShow {
+string shown<T>(T a) where T : struct, IShow uses alloc {
     let b = a
     return $"{a.show()}{b.show()}"
 }
