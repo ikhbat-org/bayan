@@ -597,3 +597,27 @@ test "driver t29: t9Key of a baseline and a native build differ even when the fl
         as: t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: ""),
     )
 }
+
+test "driver: t9OrderByUse orders by write time, equal times in index order, in O(N log N)" {
+    var used = List<i64>()
+    for x in [5, 3, 5, 1, 9, 3, 0, 7, 5, 2, 8] {
+        used.append(x)
+    }
+    let order = t9OrderByUse(in used)
+    let expected = [6, 3, 9, 1, 5, 0, 2, 8, 7, 10, 4]
+    assert order.length == expected.length
+    for i in 0..order.length {
+        assert order[i] == expected[i]
+    }
+    let none = List<i64>()
+    assert t9OrderByUse(in none).length == 0
+    // 24,000 entries, the scale of the design's `objects/` cap; the insertion sort took quadratic time here.
+    var many = List<i64>()
+    for i in 0..24000 {
+        many.append((i * 7919) % 24000)
+    }
+    let sorted = t9OrderByUse(in many)
+    for i in 1..sorted.length {
+        assert many[sorted[i - 1]] <= many[sorted[i]]
+    }
+}

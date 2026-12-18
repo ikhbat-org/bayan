@@ -1264,17 +1264,8 @@ void t9EvictOldest(
     at string data,
     through ref DCtx d
 ) uses alloc, clock, env, fs, random fails IoError {
-    // `OrderBy(e => e.Used)`, which is stable: an insertion sort of the indices.
-    var order = List<i64>()
-    for i in 0..entries.dirs.length {
-        order.append(i)
-        var at = order.length - 1
-        while at > 0 && entries.used[order[at - 1]] > entries.used[i] {
-            order[at] = order[at - 1]
-            at -= 1
-        }
-        order[at] = i
-    }
+    // `OrderBy(e => e.Used)`, which is stable.
+    let order = t9OrderByUse(in entries.used)
     var count = entries.dirs.length
     var i64 bytes = 0
     for s in entries.sizes {
@@ -1290,6 +1281,43 @@ void t9EvictOldest(
         count -= 1
         bytes -= entries.sizes[i]
     }
+}
+
+/// The indices of `used` in ascending order, equal times in index order (`OrderBy`, stable): a bottom-up merge sort, O(N log N),
+/// so a cache of tens of thousands of entries (the design's `objects/`, Neon's review finding 7) sorts in time.
+List<i64> t9OrderByUse(in List<i64> used) uses alloc {
+    let n = used.length
+    var a = List<i64>()
+    var b = List<i64>()
+    for i in 0..n {
+        a.append(i)
+        b.append(i)
+    }
+    var width = 1
+    while width < n {
+        var lo = 0
+        while lo < n {
+            let mid = lo + width < n ? lo + width : n
+            let hi = lo + 2 * width < n ? lo + 2 * width : n
+            var i = lo
+            var j = mid
+            for k in lo..hi {
+                if i < mid && (j >= hi || used[a[i]] <= used[a[j]]) {
+                    b[k] = a[i]
+                    i += 1
+                } else {
+                    b[k] = a[j]
+                    j += 1
+                }
+            }
+            lo = hi
+        }
+        for k in 0..n {
+            a[k] = b[k]
+        }
+        width *= 2
+    }
+    return a
 }
 
 /// Toolchain.cs:521 `SweepOnce`: `SweepStale(Path.GetTempPath(), TimeSpan.FromHours(1))` once per run.
