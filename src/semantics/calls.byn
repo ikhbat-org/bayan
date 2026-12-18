@@ -2098,6 +2098,18 @@ List<BExpr> t21BindArgumentList(
             )
             continue
         }
+        // §13.11: `Signals.open`'s `capacity:` not given is 16.
+        if fn != -1 && c.functions[fn].builtin == .signalsOpen && c.locals[p].ordinal == 1 {
+            result[i] = recordSyntaxNode(
+                ref c,
+                for: addLiteral(
+                    ref c,
+                    from: BLiteral { span: span, type: prim(.i64), value: Constant { kind: .integer, integer: bigFromI64(16) } },
+                ),
+                at: syntax,
+            )
+            continue
+        }
         // Spec 027 P9 (T218): an `Io.Evented` size not given is the manifest's, else `.perCore` (64 for `blocking:`),
         // which the lowering supplies.
         if fn != -1

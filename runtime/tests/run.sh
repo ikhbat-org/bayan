@@ -796,7 +796,7 @@ ok
 "
 fi
 
-# signals-receiver.c (§13.10, runtime 34): pending bits, coalescing, a refused second claim, the restored disposition.
+# signals-receiver.c (§13.11, runtime 34): pending bits, coalescing, a refused second claim, the restored disposition.
 if [ $windows = 1 ]; then skip signals-receiver.c "POSIX only"
 else
     check signals-receiver "open 1 0

@@ -663,3 +663,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1405
 
 1405. **A `SignalReceiver` that claims `.interrupt` or `.terminate` while a child runs (2026-12-19, 0.5.8, design Q-b).** *Conservative option implemented (runtime 34):* the receiver takes precedence over child forwarding: the signal goes to the receiver only, no forwarding, no cleanup, no exit; the app owns the shutdown, and dropping a `Child` kills its tree. *Alternative:* forward to the child groups as well and deliver to the receiver. *Who decides:* the owner. Status: open.
+
+### Q1406
+
+1406. **`Signals` on Windows (2026-12-19, 0.5.8, spec §13.11).** The design maps CTRL_C and CTRL_BREAK to `.interrupt` and CLOSE, LOGOFF and SHUTDOWN to `.terminate`, delivered as a completion packet with a new `BYN_LOOP_KEY_SIGNAL` on `byn_loop_port()`; the console handler runs on its own thread, so it needs the owning worker's port and a claim table shared with `byn_console_ctrl`. *Conservative option implemented (runtime 34):* `Signals.open` panics "`Signals.open` is not built on Windows yet"; `Process.cleanup` still runs on every console event. *Who decides:* the owner. Status: open.

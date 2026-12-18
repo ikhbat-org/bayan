@@ -1324,7 +1324,7 @@ void main() {
 - Set like `Panic.handler`: only in the **leading statements of the entry `main`**, beside `Panic.handler` in either order, at most once; libraries cannot set it (BYN2614). Its body has the restrictions of a panic handler (BYN2612, BYN2613), and its function may not use `alloc` or `suspend`, declared or inferred (BYN2612): it may make `unsafe` `extern c` calls and write to stderr, and it must be async-signal-safe.
 - It runs **at most once**, whichever comes first: when `main` returns (after `main`'s `defer`s, before the final flush); when `main` fails (after its `defer failing`s, before the error is reported); on a panic (after the `defer panicking` handlers and `Panic.handler`, before the trace and the abort, the memory-limit panic included); on an unclaimed fatal signal (SIGINT, SIGTERM, SIGHUP, SIGQUIT on POSIX; every console control event on Windows).
 - On a POSIX fatal signal the runtime's handler forwards the signal to its child process groups (§13.7), runs the cleanup in the handler (Q1404), then restores the default disposition and re-raises the signal, so the exit status is the signal's (`128 + n`). An inherited `SIG_IGN` is kept. On Windows the console handler runs it and returns to the default handler.
-- It does not run on SIGKILL, on a raw C `abort()`, or for a signal an open `SignalReceiver` claims (§13.10). A panic inside it aborts at once, without running it again.
+- It does not run on SIGKILL, on a raw C `abort()`, or for a signal an open `SignalReceiver` claims (§13.11). A panic inside it aborts at once, without running it again.
 
 > Round 2 §6: `errdefer` becomes `defer failing`, one head verb with participles; panic handlers run in a known order with restrictions that keep a dying process safe. Codes: BYN1020, BYN2601, BYN2606, BYN2612, BYN2613, BYN2614.
 
@@ -1977,6 +1977,31 @@ void arriveLate(string guest) uses suspend, alloc {
 - **Debug builds watch the workers.** In a debug build of a program with `suspend`, a watchdog thread reports on stderr, once per occurrence: a fiber that has run past 100 ms without a suspend point, naming it and its spawn site; a cancel not finished after 1 s, naming the `defer` that holds it; and a deadlock, when a scope tree's fibers are all parked on `join()`, scope exits or `AsyncMutex` locks held inside the tree, or every fiber of the program is parked on such waits with no timer, descriptor or child pending. A deadlock through a channel is not reported. The thresholds are provisional. The watchdog never stops the program; it is off under `Io.Simulated` and `Io.Blocking`, which report their own deadlocks (§13.1), and safe and fast builds contain none of it.
 
 ---
+
+### 13.11 Signals (0.5.8)
+
+Signals arrive as events a fiber receives, not as callbacks:
+
+```bayan
+public enum Signal { resize, stop, resume, interrupt, terminate, hangup, quit }
+
+public struct unique SignalReceiver {
+    public Signal? receive() uses suspend
+    public void close(move this) uses process
+}
+
+public struct Signals {
+    public static SignalReceiver open(ReadOnlySpan<Signal> signals, i64 capacity = 16) uses process, alloc fails IoError
+    public static void stopNow() uses process
+}
+```
+
+- `Signals.open` claims the listed signals (POSIX: SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT) for the receiver it returns. It fails `IoError.alreadyExists` when an open receiver claims one of them already. A `capacity` below 1 traps, and a constant one is BYN6011, as with `Channel.open`.
+- A `SignalReceiver` is `unique` and bound to the worker that opened it, like a `Receiver<T>` or a `Child`. Repeats of one signal coalesce: each case has at most one pending bit until it is received. `receive()` parks the fiber until a claimed signal is pending; a cancel unwinds it cleanly (a deadline included) and a later signal is still delivered. Under `Io.Blocking` a `receive()` with nothing pending panics at once with the §13.1 message.
+- A claimed signal goes only to its receiver: no child forwarding (§13.7), no `Process.cleanup` (§7.6), no exit (Q1405: the receiver takes precedence over forwarding to a running child). Dropping or closing the receiver restores each signal's previous disposition; INT, TERM, HUP and QUIT go back to the runtime's fatal-signal handler while `Process.cleanup` or child forwarding needs it.
+- `.stop` (SIGTSTP) does not stop the process: the program restores the terminal and calls `Signals.stopNow()`, which raises SIGSTOP; SIGCONT then arrives as `.resume`.
+- Delivery is a per-receiver non-blocking self-pipe plus an atomic pending mask, written by the one runtime signal handler. Worker threads keep every signal blocked; children start with default dispositions and an empty mask.
+- Windows: not built yet; `Signals.open` panics (Q1406). The intended mapping: CTRL_C and CTRL_BREAK as `.interrupt`, CLOSE, LOGOFF and SHUTDOWN as `.terminate`; the other cases never fire and `stopNow()` does nothing.
 
 ## 14. Effects and capabilities
 

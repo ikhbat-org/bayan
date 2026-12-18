@@ -862,6 +862,7 @@ bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .fileSize
     or .fileRead
     or .fileIdentity
+    or .signalsOpen
 
 string t41ParameterName(Ctx c, for FuncId fn, at i64 index) =>
     index == regionThis ? "this" : c.locals[c.functions[fn].parameters[index]].name
@@ -3418,6 +3419,7 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
                 or .childStdin
                 or .childReader
                 or .file
+                or .signalReceiver
                 or .uptime
                 or .symbol ? 0 : -1
         case .handle:
