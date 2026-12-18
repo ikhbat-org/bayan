@@ -19,8 +19,8 @@ error BYN2889: a lambda that captures `k` cannot be a C callback
   18 │     var ops = Ops { step: (x) => k, table: [same, held] }
      │                           ^^^^^^^^
      │
-  help: a C function pointer carries no environment; take the state through a pointer parameter
-        instead
+  help: take the state through a pointer parameter instead; a C function pointer carries no
+        environment
 
 error BYN2888: `c_int -> c_int` cannot be a C callback in the `@cLayout` field `table`: the value is
 not a named function or a lambda
@@ -60,8 +60,8 @@ error BYN2889: a lambda that captures `k` cannot be a C callback
   21 │     ops.table[1] = (x) => k
      │                    ^^^^^^^^
      │
-  help: a C function pointer carries no environment; take the state through a pointer parameter
-        instead
+  help: take the state through a pointer parameter instead; a C function pointer carries no
+        environment
 
 error BYN3223: the lambda on line 21 captures, so `ops` cannot store it
 
