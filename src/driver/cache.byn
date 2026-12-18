@@ -2695,7 +2695,7 @@ T9SplitResult t9CompileSplit(
     until string runtime,
     at bool windows,
     through ref DCtx d,
-    string mode,
+    string mode = "safe",
     string? linkTarget = null,
     string cpu = "baseline"
 ) uses alloc, clock, env, fs, process, random fails IoError {
@@ -2776,7 +2776,7 @@ NativeBuild t9LinkIn(
     until string runtime,
     at bool windows,
     to ref DCtx d,
-    List<string> links
+    List<string> links = []
 ) uses alloc, clock, env, fs, process, random fails IoError {
     let exe = Path.combine(work, exeName)
     var args = List<string>()

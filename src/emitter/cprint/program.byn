@@ -113,8 +113,8 @@ public string t6Run(ref CCtx cc, from ref Ctx c, through in ltree.LTree t, for i
                 protos: $"{protos.finish()}",
                 exports: $"{exports.finish()}",
                 main: $"{bodies.finish()}{main}",
-                unitNames: unitNames,
-                unitBodies: unitBodies,
+                unitNames: move unitNames,
+                unitBodies: move unitBodies,
             }
         return t6SplitUnits(ref cc, from: ref c, by: in symbolIndex, as: in parts)
     }
