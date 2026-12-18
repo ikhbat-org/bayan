@@ -826,17 +826,27 @@ void addCases(u32 r, to ref List<u32> found) uses alloc {
         }
         found.append(other) if !seen
     }
-    let lower = single(runeText(r).lowercased(), for: r)
-    let upper = single(runeText(r).uppercased(), for: r)
-    let lowerUpper = single(runeText(lower).uppercased(), for: lower)
-    let upperLower = single(runeText(upper).lowercased(), for: upper)
-    let cases = [lower, upper, lowerUpper, upperLower]
+    let mapped = roundTrips(r)
+    let cases = [mapped.lower, mapped.upper, mapped.lowerUpper, mapped.upperLower]
     for c in cases {
         var seen = c == r
         for f in found {
             seen = seen || f == c
         }
         found.append(c) if !seen
+    }
+}
+
+/// The lowercase of `r`, its uppercase and their round trips (`r` itself where a mapping is not one rune). The strings
+/// they pass through live in an arena freed on return, so nothing is left per call.
+(u32 lower, u32 upper, u32 lowerUpper, u32 upperLower) roundTrips(u32 r) uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        let lower = single(runeText(r).lowercased(), for: r)
+        let upper = single(runeText(r).uppercased(), for: r)
+        let lowerUpper = single(runeText(lower).uppercased(), for: lower)
+        let upperLower = single(runeText(upper).lowercased(), for: upper)
+        return (lower, upper, lowerUpper, upperLower)
     }
 }
 
