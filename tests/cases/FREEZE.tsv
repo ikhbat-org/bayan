@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1498
+cases	diag	1502
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	946
-cases	run	837
+cases	run	838
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14939,8 +14939,10 @@ file	5d1d8df3c720cf57184f64e4101f272c1942f6a7	tests/cases/diag/l072-value-prefix
 file	de21965d8981930b1aac21c942c6d1f48c234caf	tests/cases/diag/l072-value-ref.diag
 file	948b64388f807fe8359fc3e25f6b2c3ad62d270f	tests/cases/diag/l072-value-take.diag
 file	0a9569b8bbd97316c42865e53901d274323b9fc0	tests/cases/diag/label-not-on-loop.diag
+file	2e9a03361bb6a0bfd12976175ee66f891345c34b	tests/cases/diag/lambda-append-ref-list-loop.diag
 file	0e3da9a346270585ed57177a97a50bd262cfedda	tests/cases/diag/lambda-arity.diag
 file	da180f6f91b392d909256e9b7974abecc4b79fc2	tests/cases/diag/lambda-break-outside-loop.diag
+file	145c49ed93b14c27cc9bab75650e049f47e4544c	tests/cases/diag/lambda-builder-captured-function-loop.diag
 file	a1f26b6c3be45d2a14d721b81fdad263b33c9de0	tests/cases/diag/lambda-capture-borrow-modified.diag
 file	6b0f7ba1a74976c6f15ef957b731376bd0e2d5a6	tests/cases/diag/lambda-capture-borrow-through-call.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/lambda-capture-copyable.diag
@@ -14960,8 +14962,10 @@ file	2cc37a71ebf41523d94f9b6d29611034e02929b2	tests/cases/diag/lambda-move.diag
 file	6b522d2f6f5d9ad58c2dd5322a32b3b3c4c78db7	tests/cases/diag/lambda-nested-it.diag
 file	6fb17dd5d3c3c88da9799b2eec64807e66a1f3f0	tests/cases/diag/lambda-no-target-type.diag
 file	44f07c14ca4e2164c170cabda350372f4793a450	tests/cases/diag/lambda-out-unassigned.diag
+file	2e52086414f54f0b704e932e8404f0b57abff59b	tests/cases/diag/lambda-stash-ref-field-loop.diag
 file	11e256ee14f0cd4ff125bb57c41a41236ab4bcf0	tests/cases/diag/lambda-typed-parameter.diag
 file	5bc573a23d288756147cb8b158eed9ace0c4185b	tests/cases/diag/lambda-void-body-value.diag
+file	555dc17e3d7f9c3fc9394b10285ed67a70aec024	tests/cases/diag/lambda-wrap-row-loop.diag
 file	2856f565b1cb7a8fb35ea9ed802efc8f0c574dde	tests/cases/diag/let-fat-arrow-function-type.diag
 file	d2d2018bf5334f7d2a7bf07a14ad866dc4b8e545	tests/cases/diag/line-join-and.diag
 file	ca5bb5a411ee0b32152c18330873969da5a00dd3	tests/cases/diag/line-join-enum-shorthand.diag
@@ -49929,6 +49933,7 @@ file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/l072-ref-same-path
 file	a6a0da9905e909f0a084ce1e62d8826c88060348	tests/cases/run/lambda-alias-any.stdout
 file	16e41cb0098e3a75a79b617de292e63a5779d137	tests/cases/run/lambda-block-body-loop.stdout
 file	677a6c5026177a3d7dea951cb7474401a78e9d12	tests/cases/run/lambda-block-body.stdout
+file	eda73cd47e362328e204f8cff37aad9395f221f4	tests/cases/run/lambda-builder-ref-this-loop.stdout
 file	7e3ef434ed96e1801159907a939426f998677f2f	tests/cases/run/lambda-capture-by-copy.stdout
 file	b4de3947675361a7770d29b8982c407b0ec6b2a0	tests/cases/run/lambda-capture-no-alloc.stdout
 file	248f892e0488ca8c9e8cee9c7294991cc9141358	tests/cases/run/lambda-captures.stdout
