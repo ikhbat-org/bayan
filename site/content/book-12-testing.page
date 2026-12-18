@@ -276,6 +276,12 @@ test "report goes to a temporary directory" {
 <pre><code class="other" data-lang="bayan test">running 8 tests in 1 module (1 nightly skipped, run them with --nightly)
 
 ◆ 8 passed · 0.01s</code></pre>
+<p><code>Test.skip(reason)</code>, a statement in the body of a <code>test</code> block (an <code>if</code> inside it counts; a called function, a <code>defer</code> or a lambda does not), ends the block as skipped after its <code>defer</code> bodies: <code>bayan test</code> prints the reason, counts it (<code>1 skipped</code>, and <code>skipped</code> in <code>--json</code>) and still exits 0 when nothing failed. Anywhere else it is BYN2876.</p>
+<pre><code class="byn">test "reads the system font list" {
+    if Env.get("CI") is not null {
+        Test.skip("no fonts on this host")
+    }
+}</code></pre>
 <p><code>--jobs 1</code> runs the blocks in the compiler's own process. On Windows and with <code>--mutate</code> the run is serial.</p>
 
 <h2 id="generated">Generated inputs: property and fuzz</h2>

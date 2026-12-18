@@ -210,7 +210,7 @@ void main() {
 <p>The first call passes <code>number</code> by name and sums 4 and 5, so <code>9</code>. The second list holds <code>"x"</code>, which fails, so <code>parseAll</code> fails and its caller falls back to <code>-1</code>; the first <code>catch 0</code> never runs.</p>
 
 <h2 id="planned">What is planned</h2>
-<note>Planned: not in the compiler yet. Collection methods that take a lambda (<code>where</code>, <code>select</code>, <code>sumBy</code>, <code>sort(by:)</code>) are specified; today, write the loop once as a function taking a function type, as <code>count</code> does. Unavailable too: function types with a type parameter (<code>type Predicate&lt;T&gt;</code>), typed lambda parameters, <code>move</code> lambdas, lambdas capturing a <code>var</code>, function-typed return values.</note>
+<note>Planned: not in the compiler yet. <code>List</code> takes lambdas in <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> (<a href="ref-std.html#list">reference</a>); <code>select</code>, <code>sumBy</code> and the other collection methods that take a lambda are specified but not built, so write the loop once as a function taking a function type. A lambda can outlive its frame only as an owned closure, <code>dyn (A -&gt; B)</code>, filled with a <code>move</code> lambda that moves the values it captures in (specification section 3.16). Unavailable too: function types with a type parameter (<code>type Predicate&lt;T&gt;</code>), typed lambda parameters, <code>ref</code> captures of a <code>var</code>, plain function-typed return values.</note>
 <pre><code class="byn">let big = xs.where(it &gt; 3)
 let doubled = xs.select(x =&gt; x * 2)
 let total = lines.sumBy(it.price * it.qty)</code></pre>
