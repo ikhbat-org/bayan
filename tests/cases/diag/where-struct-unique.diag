@@ -11,5 +11,5 @@ error BYN3226: `Handle` is not copyable, so it cannot be `T` in a `where T : str
   11 │     let h = twice(Handle { fd: 1 })
      │             ^^^^^^^^^^^^^^^^^^^^^^^ the generic code needs this of its type arguments
      │
-  help: `Handle` is declared `unique struct`; pass a copyable type, or drop `struct` from the
+  help: `Handle` is declared `struct unique`; pass a copyable type, or drop `struct` from the
         `where` clause

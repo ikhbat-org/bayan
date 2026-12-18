@@ -4,7 +4,7 @@ BYN5004 1:6 `holds` has 2 unlabeled parameters; give each but one a particle
   help keep one unlabeled parameter, the object
 BYN5006 1:40 `p` is a required parameter besides the object and needs a particle
   label needs a particle
-  help label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 BYN5005 8:21 `p` is passed without its particle `by:`
   label needs `by:`
   help add `by:` before the argument

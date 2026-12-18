@@ -10,8 +10,8 @@ BYN5001 840+5 `towed` changes `this`; name it `tow` |  | name the member that ch
 BYN5002 1111+7 `hasRoom` reads as state but modifies `this` | declared `ref this` | remove `ref this` so it only reads, or name the action with a verb | 
 BYN5003 1276+6 `tryFetch` must return `i64?` or `bool`; it is derived from `fetch() fails` | returns `string` | change it to return `i64?` or `bool`, or remove `tryFetch` and call `try fetch()` | 
 BYN5004 1581+5 `three` has 3 unlabeled parameters; give each but one a particle | 3 unlabeled parameters | keep one unlabeled parameter, the object | 
-BYN5006 1598+1 `b` is a required parameter besides the object and needs a particle | needs a particle | label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as` | 
-BYN5006 1605+1 `c` is a required parameter besides the object and needs a particle | needs a particle | label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as` | 
+BYN5006 1598+1 `b` is a required parameter besides the object and needs a particle | needs a particle | label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into` | 
+BYN5006 1605+1 `c` is a required parameter besides the object and needs a particle | needs a particle | label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into` | 
 BYN5009 435+8 `toString` spells a conversion with `to`; write `string(shelf)` |  | use a view noun, `copy()`, or a `T(x)` conversion | 
 BYN5009 466+8 `toWidget` spells a conversion with `to`; write `Widget(shelf)` |  | use a view noun, `copy()`, or a `T(x)` conversion | 
 BYN5009 497+6 `asView` spells a conversion with `as`; write `view` |  | use a view noun, `copy()`, or a `T(x)` conversion | 

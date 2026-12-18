@@ -12,7 +12,7 @@ error BYN5006: `limit` is a required parameter besides the object and needs a pa
   1 │ T parse<T>(string s, i64 limit)
     │                          ^^^^^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2002: unknown type `IParse`
   --> <repo>/tests/cases/parse/clauses-line-start.byn:2:15
