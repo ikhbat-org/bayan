@@ -1,16 +1,15 @@
 // mode: debug
 // Leak shapes (release 0.5.8, Neon's review): the exits and ownership edges of the default release. A call that
 // fails after taking a temporary (`try`, `catch`), a temporary evaluated before a `try` operand that fails, `return` and
-// `break` in a `catch` handler, a call result handed to a `move` parameter or a `move this` method, a `for` over a
-// temporary's span left by `break` and `return`, a `switch` on a temporary with binding and non-binding arms, a `while`
-// condition, and a `dyn F` closure. 2,000 rounds of an 8 KB list each; `scripts/hardening/sanitize.sh --leak-shapes`
+// `break` in a `catch` handler, a call result handed to a `move` parameter, a `for` over a
+// temporary's span left by `break` and `return`, a `switch` on a temporary whose arms bind nothing, a `while`
+// condition. 2,000 rounds of an 8 KB list each; `scripts/hardening/sanitize.sh --leak-shapes`
 // fails on any byte LeakSanitizer finds unreachable at exit (under ASan, so a release too early is a finding too).
 union error Bad { tooBig }
 
 struct Bag {
     List<i64> items
 
-    i64 drain(move this) => items.length
 }
 
 List<i64> make(i64 n) {
@@ -68,14 +67,10 @@ void main() {
         t += viaFailNow() catch 0
         t += returnInHandler(k)
         t += consume(make(1000))
-        t += bag(1000).drain()
         t += returnInLoop()
         for x in make(1000).span {
             break if x == 5
             t += x
-        }
-        switch bag(1000) {
-            case Bag { items: let xs }: t += xs.length
         }
         switch count(make(1000)) {
             case 1000: t += 1

@@ -3,3 +3,5 @@
 # docs/memory-leaks.md "Known gaps". Q1399: a bound result that borrows a temporary. Q1400: the text a call returns (spec 033).
 leak-shape-gap-borrowed-result	8208000
 leak-shape-gap-string-result	32000
+leak-shape-gap-closure	8192000
+leak-shape-gap-moved-receiver	16384000

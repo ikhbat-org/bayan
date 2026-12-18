@@ -177,6 +177,7 @@ to the group in the same branch.
 |---|---|---|---|
 | Q1399 | A temporary whose reader's result may borrow it, when that result is bound, stored or returned: `let s = bag(n).head()`, `let r = same($"{i}")` | `leak-shape-gap-borrowed-result` | The borrow check gives a call result no region, so it accepts a borrow of it that outlives the statement and does not record how far it goes; a release at the end of the statement or of the binding's block could leave it dangling |
 | Q1399 | A temporary passed to a `dyn F` closure call (or an `extern` function): `g(make(n))` | `leak-shape-gap-closure` | A closure keeps its own state and an `extern` function anything, and the region summaries cannot say what they keep |
+| Q1401 | A call result handed to a `move this` method (`bag(n).drain()`), and a `switch` on a call result with an arm that binds a part of it | `leak-shape-gap-moved-receiver` | The method does not release a `move this` receiver as it does a `move` parameter; a binding borrows the subject and no arm-scoped release exists |
 | Q1400 | The text a call returns, read and dropped: `describe(xs).length`, `switch describe(xs)` | `leak-shape-gap-string-result` | A `string` does not say whether it owns its block, is a literal or a slice (Q31); spec 033 (`Text`, 0.6) |
 | spec 033 | Strings held in a `List<string>` (or map, struct) that is released | (none: documented only) | The release frees the list's buffer, not the strings' blocks; spec 033 |
 
