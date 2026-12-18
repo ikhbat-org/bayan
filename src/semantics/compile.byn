@@ -458,9 +458,9 @@ public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? quali
     var lints = List<Diag>()
     for d in c.styleLints {
         let name = styleLintName(d.code)
-        var severity = name is "functions.length" or "imports.qualified"
+        var severity = name is "functions.length" or "imports.qualified" or "particles.through"
             ? LintSeverity.none
-            : name == "particles.through" ? LintSeverity.warning : LintSeverity.suggestion
+            : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
         } else if name == "imports.qualified" {

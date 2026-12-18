@@ -1,4 +1,4 @@
-// BYN5108 (`particles.through`, `.warning` by default): `through` marks an inclusive end, so its parameter is a value
+// BYN5108 (`particles.through`, off by default; this package turns it on): `through` marks an inclusive end, so its parameter is a value
 // with an order, never `ref`/`out` scratch state or a type with no order. A style lint: `bayan check` only.
 enum Level {
     low
