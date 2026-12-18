@@ -144,3 +144,36 @@ b. Helpers external in `prog-helpers.c` vs `static inline` in the header (inlini
 c. Whether split mode is limited to `debug` builds until LTO/inlining loss is measured.
 d. Separate object entry cap (20,000) vs counting objects in the 4000-entry cap.
 e. Whether `--split-c` should also be a `package.byn` setting, or flag/env only.
+
+## Review (Neon, 2026-12-19)
+
+Verdict: **go with changes**. Each finding was checked against the code; the design changes as follows.
+
+1. HIGH, zig cache leak: `zigDriverObject` / `zigTrimManifests` (`src/driver/cache.byn:1103`, :1139) trim only the
+   entries of `main.o`/`bayan-rt.o` and `main.c`/`bayan-rt.c`. Change: every unit is compiled as `unit.c` → `unit.o` in its
+   own staging dir, so zig's cache sees one file name, and the trim includes `unit.o`/`unit.c`.
+2. HIGH, `cc.statics` is mixed: typedefs, `extern … __asm__` declarations and `static const` data (`fiber.byn:243`, :608,
+   :639, :794, :837; `channel.byn:120`; `data.byn:82`). Change: statics carry a kind; declarations (typedefs, asm externs) go
+   to `bayan-prog.h`, data definitions to `prog-data.c` with an `extern` declaration in the header.
+3. HIGH, `sizeof byn_symtab` (`program.byn:406`, :579) is invalid on an incomplete `extern const byn_str byn_symtab[]`.
+   Change: `prog-data.c` defines `const uint32_t byn_symtab_len`, the header declares it, split mode uses it.
+4. MED, `byn_sym_<hash>` externs are not integer constant expressions. Change: if a `Symbol` `switch` emits `case` labels,
+   split mode emits an if/else chain for it (to check in `cprint/expr.byn` when built).
+5. MED, `static inline` helpers (`builtin.byn:38`, `common.byn:282`, :356) and `byn_w_error` (`program.byn:53`): dropping
+   `static` from `static inline` leaves a C99 inline with no external definition. Change: `static inline` helpers stay
+   `static inline` in `bayan-prog.h` (they are tiny); plain `static` helpers and `byn_w_error` become external in
+   `prog-helpers.c` / `prog-data.c`.
+6. MED, `t6ResolveResets` hardcodes `"main.c"` (`program.byn:464`). Change: it takes the unit's file name.
+7. MED, `t9EvictOldest` sorts by insertion, O(N²) (`cache.byn:1268-1277`), too slow at 24,000 entries. Change: a stable
+   bottom-up merge sort of the indices (done first, standalone); flat object dirs are sized without the recursive
+   `t9TreeSize`.
+8. LOW: debug objects use `-ffile-prefix-map=<work>=.`; the 037-fix-0 eviction retry in `t9Compile` (`cache.byn:784`) covers
+   every cached `unit.o`, not only `bayan-rt.o`.
+
+Answers to Q1410 (Neon's recommendation; the owner decides):
+
+a. Module units first, then measure.
+b. Helpers external in `prog-helpers.c`; hot tiny ones promoted to `static inline` only if the benchmark regresses by more than 3%.
+c. `--split-c` is allowed in every mode while opt-in; default-on later only for `debug`, unless `safe` stays within 3%.
+d. A separate 20,000-entry cap for `objects/`, sharing `$BAYAN_CACHE_MAX_MB`, once the sort fix (7) is in.
+e. Flag and env only (`--split-c`, `BAYAN_SPLIT_C`), no `package.byn` setting.
