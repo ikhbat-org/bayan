@@ -364,7 +364,7 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
         case .structType:
             let s = typeIndex(t)
             if (c.structs[s].modifiers & 64) != 0 { // the parser's `modifierUnique`
-                return T6Unique { part: t, why: $"`{typeDisplay(ref c, by: t)}` is declared `unique struct`" }
+                return T6Unique { part: t, why: $"`{typeDisplay(ref c, by: t)}` is declared `struct unique`" }
             }
             return null if listContains(in seen, by: t)
             seen.append(t)
