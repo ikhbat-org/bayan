@@ -91,3 +91,17 @@ queue. It will not land before the fix.
 - `run/`: a `Ui` with `List<dyn (() -> i64)> handlers` plus `ui.column(by: (ref u) => u.text(n))` in a loop.
 - `run/`: a named function or a capture-free lambda passed to `stash` or `keep`. Accepted under A; under B, `stash`
   itself is refused, so this case becomes a `dyn` one.
+
+## Outcome of the fix (lead-api-tnxb, merged into `stage/058` as a085a3de43, 02:10)
+
+Option A with the soundness fix is in force:
+- **Holes closed.** `stash` into a `ref Row` field, `append` into a `ref List<F>`, and `wrap` returning a `Row` are
+  each BYN3223 when called in a loop with a capturing lambda. A second hole is closed too: a builder lambda that
+  captures a capturing `g` and stores it was accepted and is now BYN3223.
+- **Lawh's `Ui` shape compiles.** That is `List<dyn (() -> i64)> handlers`, plus `ui.column(by: (ref u) => u.text(n))`
+  and a forwarding `section(…)` in a loop (`run/lambda-builder-ref-this-loop`). The refinement: when the callee only
+  calls the parameter (`body(ref this)`), the caller drops only the environment of the lambda written in place.
+- **Cost (a narrowing).** A lambda first held in a local and then passed (`let f = …; ui.column(by: f)`) no longer
+  gets this relief. Option B would remove that limitation, because the callee could never keep the parameter.
+- Follow-up: the §3.16 *Placement* sentence ("a field or list of a function type is BYN2822") is stale since
+  Callbacks task 1, and needs rewording.
