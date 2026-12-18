@@ -448,8 +448,9 @@ string t6SymbolIndexes(string text, by in List<i64> symbolIndex) uses alloc {
 }
 
 /// CEmitter.cs:170 `ResolveResets`: turns each `#line generated` into `#line N "main.c"` naming the line after it, so
-/// debuggers step over generated code.
-string t6ResolveResets(string text) uses alloc {
+/// debuggers step over generated code. `unit` is the C file's name: `main.c`, or a unit of a `--split-c` build (design
+/// 2026-12-19, Neon's finding 6).
+string t6ResolveResets(string text, string unit = "main.c") uses alloc {
     return text if !text.contains("#line generated")
     var sb = StrBuf()
     var start = 0
@@ -461,7 +462,7 @@ string t6ResolveResets(string text) uses alloc {
             }
             let line = text[start..p]
             if line == "#line generated" {
-                sb.append($"#line {n + 2} {cString("main.c")}")
+                sb.append($"#line {n + 2} {cString(unit)}")
             } else {
                 sb.append(line)
             }
