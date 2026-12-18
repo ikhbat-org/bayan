@@ -46,6 +46,7 @@
 - The driver test `mutation-runner: statuses, reach, the first failure, timeouts and the mark` accepts either covering test as the one that kills `inc`: since spec 037 R5 sorts covering tests by baseline time, two tests that take about the same may run in either order (it failed on CI, passed on wp1).
 - `scripts/ci/result-cache-nightly.test.sh` checks the `Checkout dev` steps with `sed` and `grep` instead of an `awk` exit status, which failed on ubuntu-latest.
 - `scripts/ci/result-cache-nightly.test.sh` runs without `pipefail`: its checks pipe into `grep -q` or an `awk` that stops reading early, and the writer then dies of SIGPIPE, which failed the test at random on CI.
+- The parser test `parser t29: main routes its arguments` no longer removes the shared `tmp/parser-t29` directory, which raced with a test running in parallel and failed it on macOS CI.
 
 ### Revisions
 - none
