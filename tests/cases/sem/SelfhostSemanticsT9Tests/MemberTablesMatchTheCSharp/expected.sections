@@ -52,6 +52,7 @@ listI64.length property 40 i64
 listI64.isEmpty property 41 bool
 listI64.copy method 37 (to: Arena) List<i64> mutating=false optional=1
 listI64.copy has
+listI64.count has
 listI64.span property 43 ReadOnlySpan<i64>
 listI64.mutableSpan method 44 () Span<i64> mutating=true optional=0
 listI64.mutableSpan has
@@ -75,6 +76,7 @@ listStr.length property 40 i64
 listStr.isEmpty property 41 bool
 listStr.copy method 37 (to: Arena) List<string> mutating=false optional=1
 listStr.copy has
+listStr.count has
 listStr.joined method 19 (by: string) string mutating=false optional=0
 listStr.joined has
 listStr.span property 43 ReadOnlySpan<string>
@@ -100,6 +102,7 @@ listBool.length property 40 i64
 listBool.isEmpty property 41 bool
 listBool.copy method 37 (to: Arena) List<bool> mutating=false optional=1
 listBool.copy has
+listBool.count has
 listBool.span property 43 ReadOnlySpan<bool>
 listBool.mutableSpan method 44 () Span<bool> mutating=true optional=0
 listBool.mutableSpan has
@@ -109,6 +112,7 @@ listBool.removeLast method 47 () bool mutating=true optional=0
 listBool.removeLast has
 listBool.replace method 52 (at: Range<i64>, by: ReadOnlySpan<bool>) void mutating=true optional=0
 listBool.replace has
+listBool.sort has
 listBool.tryGet method 54 (at: i64) bool? mutating=false optional=0
 listBool.tryGet has
 listBool.remove method 48 (from: i64, until: i64) void mutating=true optional=0
@@ -121,6 +125,7 @@ listRune.length property 40 i64
 listRune.isEmpty property 41 bool
 listRune.copy method 37 (to: Arena) List<rune> mutating=false optional=1
 listRune.copy has
+listRune.count has
 listRune.span property 43 ReadOnlySpan<rune>
 listRune.mutableSpan method 44 () Span<rune> mutating=true optional=0
 listRune.mutableSpan has
@@ -201,6 +206,7 @@ listList.length property 40 i64
 listList.isEmpty property 41 bool
 listList.copy method 37 (to: Arena) List<List<i64>> mutating=false optional=1
 listList.copy has
+listList.count has
 listList.span property 43 ReadOnlySpan<List<i64>>
 listList.mutableSpan method 44 () Span<List<i64>> mutating=true optional=0
 listList.mutableSpan has
@@ -208,6 +214,7 @@ listList.clear method 46 () void mutating=true optional=0
 listList.clear has
 listList.removeLast method 47 () List<i64> mutating=true optional=0
 listList.removeLast has
+listList.sort has
 listList.tryGet method 54 (at: i64) List<i64>? mutating=false optional=0
 listList.tryGet has
 listList.remove method 48 (from: i64, until: i64) void mutating=true optional=0
@@ -220,6 +227,7 @@ listStrBuf.length property 40 i64
 listStrBuf.isEmpty property 41 bool
 listStrBuf.copy method 37 (to: Arena) List<StrBuf> mutating=false optional=1
 listStrBuf.copy has
+listStrBuf.count has
 listStrBuf.span property 43 ReadOnlySpan<StrBuf>
 listStrBuf.mutableSpan method 44 () Span<StrBuf> mutating=true optional=0
 listStrBuf.mutableSpan has
@@ -227,6 +235,7 @@ listStrBuf.clear method 46 () void mutating=true optional=0
 listStrBuf.clear has
 listStrBuf.removeLast method 47 () StrBuf mutating=true optional=0
 listStrBuf.removeLast has
+listStrBuf.sort has
 listStrBuf.tryGet method 54 (at: i64) StrBuf? mutating=false optional=0
 listStrBuf.tryGet has
 listStrBuf.remove method 48 (from: i64, until: i64) void mutating=true optional=0
