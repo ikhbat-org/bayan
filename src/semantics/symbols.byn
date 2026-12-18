@@ -203,6 +203,9 @@ public enum BuiltinFunction {
     listAny
     listCount
     listSortBy
+    /// `Io.Hosted(by:)` and `Io.turn()` (spec §18.1 rules 23, 24).
+    ioHosted
+    ioTurn
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

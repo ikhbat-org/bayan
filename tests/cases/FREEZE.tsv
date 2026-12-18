@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	946
-cases	run	828
+cases	run	830
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49860,6 +49860,10 @@ file	bc52a8bf03251fab979724b53decd1f9c06a3477	tests/cases/run/io-evented-nested-
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-evented-workers-dynamic-trap.exitcode
 file	d1c84eaaa5408e6591e579e5c44443754d2199e5	tests/cases/run/io-evented-workers-dynamic-trap.stderr
 file	f8f87923b5809b1171d78aaa3d358203db84ba6f	tests/cases/run/io-evented-workers-dynamic-trap.stdout
+file	5f045f1238f7022a7e971f5d514939302fd56b37	tests/cases/run/io-hosted-child-wake.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-hosted-turn-outside-panics.exitcode
+file	97cfb4616d184b4bd9d34d56bb22e6677c570a3a	tests/cases/run/io-hosted-turn-outside-panics.stderr
+file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/io-hosted-turn-outside-panics.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/io-invalid-utf8.exitcode
 file	dc9cf4c68e9f4c22a15b7a045cd27bf63773c141	tests/cases/run/io-invalid-utf8.stderr
 file	e392a0aabcd1bb1e5e9b4bf57a21f7b3fadd1059	tests/cases/run/io-invalid-utf8.stdout

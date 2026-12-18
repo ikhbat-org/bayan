@@ -1,0 +1,7 @@
+// os: unix
+// Spec §18.1 rule 23: `Io.turn()` runs the fibers of an `Io.Hosted` block; called outside one it panics.
+void main() {
+    print("before")
+    Io.turn()
+    print("not reached")
+}
