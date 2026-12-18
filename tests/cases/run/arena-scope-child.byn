@@ -1,0 +1,15 @@
+// Spec 036 R2: an `Arena` local of a `scope` body is freed only once the scope has joined its children, which may still
+// read memory from it (as a `File` local is closed then). LSan and ASan see no use after free.
+void show(string s) {
+    Fiber.sleep(for: 20ms)
+    print(s)
+}
+
+void main() {
+    scope {
+        let arena = Arena()
+        let s = "from the arena".copy(to: arena)
+        spawn show(s)
+    }
+    print("joined")
+}
