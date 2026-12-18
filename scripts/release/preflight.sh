@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The release workflow's Linux steps that ci.yml does not run, before the owner is asked to merge main and dispatch a dry run
 # (they first ran in release dry run 46162921184, which failed both).
-#   bash scripts/release/preflight.sh [--host local|wp1|bt01[,...]] [--dry-run]
+#   bash scripts/release/preflight.sh [--host local|wp1|bt01|wsl[,...]] [--dry-run]
 #   bash scripts/release/preflight.sh --status [--host ...]
 # Steps:
 #   memory-gate  release.yml's memory-gate job: bash scripts/release/memory-gate.sh, without the caller's BAYAN_TEST_TIMEOUT_MS
@@ -24,6 +24,8 @@
 # bt01 (bayan-test01, Linux, the right host for these Linux steps) runs `preflight.sh --host local` there through
 # scripts/hosts/run.sh (step `script`, clone `preflight`; a commit's bundle, so commit first). Its log tmp/release-preflight/bt01.log
 # is written as the host prints (tail -f it); PREFLIGHT_BT01 replaces the run.sh command (tests).
+# wsl is the same Linux run on wp1's Debian WSL (run.sh --host wp1, clone `preflight` on the WSL's own disk, never /mnt/c),
+# capped at PREFLIGHT_WSL_MEM (default 16G): the Linux host when bt01 cannot be reached (owner 2026-12-18).
 # wp1 runs `preflight.sh --host local` on wp1 through scripts/selfhost/wp1-test.sh (script:scripts/release/preflight.sh): the
 # current branch's commit, not the working tree, so commit first. wp1-test.sh appends the remote output to its record
 # (tmp/<WIN_HOST, default wp1>/<sha>.script.out) as it runs; preflight.sh mirrors that record into tmp/release-preflight/wp1.log every
@@ -41,15 +43,15 @@ cd "$root" || exit 2
 hosts=""; dry=0; status_only=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    (--host) [ $# -ge 2 ] || { echo "preflight: --host expects local, wp1 or bt01 (comma list)" >&2; exit 2; }
+    (--host) [ $# -ge 2 ] || { echo "preflight: --host expects local, wp1, bt01 or wsl (comma list)" >&2; exit 2; }
       case ",$2," in (*,,*|,,) echo "preflight: empty host in '$2'" >&2; exit 2 ;; esac
       for h in $(echo "$2" | tr , ' '); do
-        case "$h" in (wp1|bt01|local) ;; (*) echo "preflight: unknown host '$h' (local, wp1, bt01)" >&2; exit 2 ;; esac
+        case "$h" in (wp1|bt01|wsl|local) ;; (*) echo "preflight: unknown host '$h' (local, wp1, bt01, wsl)" >&2; exit 2 ;; esac
       done
       hosts=$(echo "$2" | tr , ' '); shift 2 ;;
     (--dry-run) dry=1; shift ;;
     (--status) status_only=1; shift ;;
-    (*) echo "preflight: unexpected argument '$1' (--host local|wp1|bt01[,...], --dry-run, --status)" >&2; exit 2 ;;
+    (*) echo "preflight: unexpected argument '$1' (--host local|wp1|bt01|wsl[,...], --dry-run, --status)" >&2; exit 2 ;;
   esac
 done
 sd=tmp/release-preflight
@@ -122,10 +124,12 @@ dry_host() {
       for s in $steps; do echo "  $s: $(cmd "$s")"; done ;;
     (bt01) echo "bt01: ${PREFLIGHT_BT01:-bash scripts/hosts/run.sh} --host bayan-test01 --clone preflight --log $sd/bt01.log script scripts/release/preflight.sh --host local"
       for s in $steps; do echo "  $s: $(cmd "$s")"; done ;;
+    (wsl) echo "wsl: ${PREFLIGHT_BT01:-bash scripts/hosts/run.sh} --host wp1 --mem ${PREFLIGHT_WSL_MEM:-16G} --clone preflight --log $sd/wsl.log script scripts/release/preflight.sh --host local"
+      for s in $steps; do echo "  $s: $(cmd "$s")"; done ;;
   esac
 }
 
-# remote_host <host>: wp1 or bt01; runs `preflight.sh --host local` there, mirrors its log, prints the remote step lines and the result
+# remote_host <host>: wp1, bt01 or wsl; runs `preflight.sh --host local` there, mirrors its log, prints the remote step lines and the result
 remote_host() {
   local h=$1 br run rec log rlog t0 pid rc t how pfx=""
   [ "$(echo $hosts | wc -w | tr -d ' ')" -le 1 ] || pfx="[$h] "
@@ -141,8 +145,12 @@ remote_host() {
     $run "$br" script:scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
   else
     run="${PREFLIGHT_BT01:-bash scripts/hosts/run.sh}"; rec="$log"
-    echo "preflight: bt01 start $(stamp); live log: tail -f $log"
-    $run --host bayan-test01 --clone preflight --log "$log" script scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+    echo "preflight: $h start $(stamp); live log: tail -f $log"
+    if [ "$h" = wsl ]; then
+      $run --host wp1 --mem "${PREFLIGHT_WSL_MEM:-16G}" --clone preflight --log "$log" script scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+    else
+      $run --host bayan-test01 --clone preflight --log "$log" script scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+    fi
   fi
   pid=$!
   while :; do
