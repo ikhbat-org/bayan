@@ -153,7 +153,9 @@ self-contained value, a `for` over a call's list), and every other shape leaked 
 explicit (`src/emitter/lowerdrop.byn`, `ldMarkCallOperands`): a call result or interpolation that a call, a builtin member
 or a comparison only reads is released at the end of its statement, unless the region summaries the borrow check trusts say
 the reader may keep it (`semantics.callMayKeep`: its result may borrow it, or it stores it, or a borrow of it, in another
-operand), in which case it is still released when that result is only read within the statement. Loop conditions release
+operand; a function with no summary keeps everything), in which case it is still released when that result is only
+read within the statement. Builtin functions and members release their arguments only from an allowlist of those that
+read or copy them, and never one passed to a `move` parameter. Loop conditions release
 theirs once they have their value, switch subjects after the switch, and `try`/`catch` values and interpolations are held
 like call results.
 
@@ -174,6 +176,7 @@ to the group in the same branch.
 | Q | Shape | Case | Why not released |
 |---|---|---|---|
 | Q1399 | A temporary whose reader's result may borrow it, when that result is bound, stored or returned: `let s = bag(n).head()`, `let r = same($"{i}")` | `leak-shape-gap-borrowed-result` | The borrow check gives a call result no region, so it accepts a borrow of it that outlives the statement and does not record how far it goes; a release at the end of the statement or of the binding's block could leave it dangling |
+| Q1399 | A temporary passed to a `dyn F` closure call (or an `extern` function): `g(make(n))` | `leak-shape-gap-closure` | A closure keeps its own state and an `extern` function anything, and the region summaries cannot say what they keep |
 | Q1400 | The text a call returns, read and dropped: `describe(xs).length`, `switch describe(xs)` | `leak-shape-gap-string-result` | A `string` does not say whether it owns its block, is a literal or a slice (Q31); spec 033 (`Text`, 0.6) |
 | spec 033 | Strings held in a `List<string>` (or map, struct) that is released | (none: documented only) | The release frees the list's buffer, not the strings' blocks; spec 033 |
 

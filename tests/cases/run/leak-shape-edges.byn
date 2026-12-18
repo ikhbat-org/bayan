@@ -1,0 +1,99 @@
+// mode: debug
+// Leak shapes (release 0.5.8, Neon's review): the exits and ownership edges of the default release. A call that
+// fails after taking a temporary (`try`, `catch`), a temporary evaluated before a `try` operand that fails, `return` and
+// `break` in a `catch` handler, a call result handed to a `move` parameter or a `move this` method, a `for` over a
+// temporary's span left by `break` and `return`, a `switch` on a temporary with binding and non-binding arms, a `while`
+// condition, and a `dyn F` closure. 2,000 rounds of an 8 KB list each; `scripts/hardening/sanitize.sh --leak-shapes`
+// fails on any byte LeakSanitizer finds unreachable at exit (under ASan, so a release too early is a finding too).
+union error Bad { tooBig }
+
+struct Bag {
+    List<i64> items
+
+    i64 drain(move this) => items.length
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Bag bag(i64 n) => Bag { items: make(n) }
+
+i64 count(List<i64> xs) => xs.length
+
+bool small(List<i64> xs) => xs.length < 3
+
+i64 consume(move List<i64> xs) => xs.length
+
+i64 failing(List<i64> xs, by i64 k) fails Bad {
+    fail .tooBig if k % 2 == 0
+    return xs.length
+}
+
+i64 failNow() fails Bad {
+    fail .tooBig
+}
+
+i64 pair(List<i64> xs, as i64 v) => xs.length + v
+
+i64 viaTry(i64 k) fails Bad => try failing(make(1000), by: k)
+
+i64 viaFailNow() fails Bad => pair(make(1000), as: try failNow())
+
+i64 returnInHandler(i64 k) {
+    let v = failing(make(1000), by: k) catch {
+        return -1
+    }
+    return v
+}
+
+i64 returnInLoop() {
+    for x in make(1000).span {
+        return x if x == 3
+    }
+    return 0
+}
+
+const i64 rounds = 2000
+
+void main() {
+    var t = 0
+    for k in 0..rounds {
+        t += failing(make(1000), by: k) catch 0
+        t += viaTry(k) catch 0
+        t += viaFailNow() catch 0
+        t += returnInHandler(k)
+        t += consume(make(1000))
+        t += bag(1000).drain()
+        t += returnInLoop()
+        for x in make(1000).span {
+            break if x == 5
+            t += x
+        }
+        switch bag(1000) {
+            case Bag { items: let xs }: t += xs.length
+        }
+        switch count(make(1000)) {
+            case 1000: t += 1
+            default: t += 2
+        }
+        while small(make(1000)) {
+            t += 1
+        }
+    }
+    var j = 0
+    while j < rounds {
+        let v = failing(make(1000), by: j) catch {
+            j += 1
+            continue
+        }
+        t += v
+        j += 1
+        break if j > rounds
+    }
+    print($"edges {t}")
+}

@@ -536,59 +536,71 @@ void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
 }
 
 /// Marks `operand`, operand `k` of call `e` (`-1` the receiver), when the call keeps nothing of it (`ldMarkCallOperands`).
+/// A function value or interface method whose result keeps nothing by its type can only keep an operand through a
+/// store, which its `ref`/`out` parameters and a `ref this` receiver show (`callMayStore`); a `dyn F` closure may also
+/// keep one in its own state, and an `extern` function anywhere, so for those only the summaries' answer counts (and
+/// `callMayKeep` is always true for them).
 void ldMarkOperand(ref Ctx c, through ref LCtx l, for BExpr e, at i64 k, as BExpr operand, by bool keepsNothing)
         uses alloc {
+    let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
+    let receiver = c.bCalls[i64(e & 0xFFFFFFFF)].receiver
+    let closure = c.functions[fn].kind == .invoke && receiver != -1
+        && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: receiver))
+    let foreign = (c.functions[fn].modifiers & 128) != 0
+    let reads = keepsNothing && !closure && !foreign && !semantics.callMayStore(ref c, for: e, at: k)
+    return if !reads && semantics.callMayKeep(ref c, for: e, at: k)
     let core = ldStrip(in c, for: operand)
     if !ltree.isLowered(core) && semantics.boundKind(core) == .interpolated {
-        // A function value or interface method whose result keeps nothing by its type can only keep the text through
-        // a store, which its `ref`/`out` parameters and a `ref this` receiver show (`callMayStore`); a `dyn F` closure
-        // may also keep it in its own state, and an `extern` function anywhere.
-        let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
-        let receiver = c.bCalls[i64(e & 0xFFFFFFFF)].receiver
-        let closure = c.functions[fn].kind == .invoke && receiver != -1
-            && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: receiver))
-        let foreign = (c.functions[fn].modifiers & 128) != 0
-        if !semantics.callMayKeep(ref c, for: e, at: k)
-                || (keepsNothing && !closure && !foreign && !semantics.callMayStore(ref c, for: e, at: k)) {
-            ldMarkTemporary(ref c, through: ref l, for: core)
-        }
+        ldMarkTemporary(ref c, through: ref l, for: core)
         return
     }
-    if (keepsNothing && !semantics.callMayStore(ref c, for: e, at: k)) || !semantics.callMayKeep(ref c, for: e, at: k) {
-        ldMarkTemporary(ref c, through: ref l, for: operand)
-    }
+    ldMarkTemporary(ref c, through: ref l, for: operand)
 }
 
-/// Release 0.5.8: marks the arguments of a call `e` of a builtin function whose result is a plain value or nothing, so
-/// keeps nothing of them (`print`, `Io.writeFile`, ...), except those that hand an argument on or keep it: a channel
-/// send, the stores of an `Atomic`, and the callback table.
+/// Release 0.5.8: marks the arguments of a call `e` of a builtin function that only reads them (an allowlist: output,
+/// file and path operations that copy what they are given) and whose result is a plain value or nothing; a `move`
+/// parameter is never marked.
 void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let i = i64(e & 0xFFFFFFFF)
-    let builtin = c.functions[c.bCalls[i].function].builtin
+    let fn = c.bCalls[i].function
+    let builtin = c.functions[fn].builtin
     return if !ldDetached(ref c, for: c.bCalls[i].type)
-    return if builtin is .senderSend
-        or .senderTrySend
-        or .atomicStore
-        or .atomicExchange
-        or .atomicCompareExchange
-        or .atomicAdd
-        or .callbacksReserve
-        or .callbacksCall
-        or .taskJoin
+    return if !(builtin is .print
+        or .log
+        or .ioWriteFile
+        or .ioRemove
+        or .ioCreateDirectory
+        or .ioRemoveDirectory
+        or .fsFileExists
+        or .fsRename
+        or .fsCopy
+        or .pathIsRooted)
+    let parameters = c.functions[fn].parameters.length
     for k in 0..c.bCalls[i].arguments.length {
+        continue if k < parameters && c.locals[c.functions[fn].parameters[k]].modifier == .moveKeyword
         ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].arguments[k])
     }
 }
 
-/// Release 0.5.8: marks the arguments of the call `e` of builtin member `member` whose result is a plain value or
-/// nothing, so keeps nothing of them (`s.contains(t)`, `m.contains(k)`, `xs.appendAll(ys)`, which copies items that
-/// own no storage (BYN2781), `buf.append(s)`, which copies the text), except those that store an argument: `append`,
-/// `replace`, `m[k] = v` and `slot`.
+/// Release 0.5.8: marks the arguments of the call `e` of builtin member `member` that only reads or copies them (an
+/// allowlist: string searches and comparisons, `m.contains(k)`, `xs.appendAll(ys)`, which copies items that own no
+/// storage (BYN2781), and `StrBuf` appends, which copy the text) and whose result is a plain value or nothing.
 void ldMarkMemberArguments(ref Ctx c, through ref LCtx l, for BExpr e, as semantics.BuiltinMember member) uses alloc {
     return if !l.tempsOn
     let i = i64(e & 0xFFFFFFFF)
     return if !ldDetached(ref c, for: c.bBuiltinCalls[i].type)
-    return if member is .listAdd or .listReplace or .mapIndexSet or .mapSlot
+    return if !(member is .stringStartsWith
+        or .stringEndsWith
+        or .stringContains
+        or .stringPosition
+        or .stringLastPosition
+        or .stringCount
+        or .stringEquals
+        or .mapContains
+        or .listAppendAll
+        or .strBufAppend
+        or .strBufAppendRepeated
+        or .strBufInsert)
     for k in 0..c.bBuiltinCalls[i].arguments.length {
         ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].arguments[k])
     }

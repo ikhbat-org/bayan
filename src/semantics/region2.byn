@@ -477,7 +477,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
 /// of its operand `operand` (an argument index, or `regionThis` for the receiver) past the call, by the summaries the
 /// region check trusts: its result may borrow the operand (`callBorrow`'s rule: a builtin function unless
 /// `t41BuiltinFresh`, a function value, interface method, `extern` function or function with no body always, any other
-/// by its return summary), or it may store the operand, or a borrow of it, into another operand or its result
+/// by its return summary, none when there is no summary and the result may hold a borrow), or it may store the operand, or a borrow of it, into another operand or its result
 /// (`t41Stores`).
 public bool callMayKeep(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
     let fn = c.bCalls[boundIndex(call)].function
@@ -485,7 +485,12 @@ public bool callMayKeep(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
     return !t41BuiltinFresh(builtin) if builtin != .none
     let template = templateOf(ref c, for: fn) ?? fn
     return true if t41IsBroad(c, for: fn) || c.functions[template].body == -1
-    return true if c.returnSummaries.contains(template) && t37HasId(c.returnSummaries[template], for: operand)
+    // Fail closed: a function whose result may hold a borrow and that has no summary keeps everything.
+    if !c.returnSummaries.contains(template) {
+        return true if t41MayHold(ref c, for: c.functions[template].returnType)
+    } else if t37HasId(c.returnSummaries[template], for: operand) {
+        return true
+    }
     for pair in t41Stores(ref c, for: fn, by: call) {
         return true if pair.source == operand
     }
