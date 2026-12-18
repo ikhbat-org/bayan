@@ -1439,9 +1439,10 @@ test "mutation-runner: statuses, reach, the first failure, timeouts and the mark
         }
     }
     assert(unused > 0 && hidden > 0 && hiddenRan)
-    // `inc` is reached by tests 1 and 2: the kill by test 1 ends the mutant. `big` is reached by test 0 only.
+    // `inc` is reached by tests 1 and 2: the kill by whichever runs first ends the mutant (spec 037 R5 orders covering tests by
+    // baseline time, and these two take about the same, so either may be first). `big` is reached by test 0 only.
     assert(killed.runs == 1 && t13RunnerProcesses(lines, for: killed.site.id) == 1)
-    assert(t13RunnerHas(lines, for: $"{killed.site.id} 1"))
+    assert(t13RunnerHas(lines, for: $"{killed.site.id} 1") != t13RunnerHas(lines, for: $"{killed.site.id} 2"))
     assert(t13RunnerProcesses(lines, for: survived.site.id) == 1 && t13RunnerHas(lines, for: $"{survived.site.id} 0"))
     // Mutants not run start no process; the total is mutant 0 once per test plus every counted run.
     var i64 runs = 0

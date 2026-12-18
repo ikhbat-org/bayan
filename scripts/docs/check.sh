@@ -29,6 +29,9 @@
 #   (l) the fragments in changelog.d/ and docs/progress-log.d/ pass scripts/docs/assemble-fragments.sh --check;
 #   (k) no table row of the spec, grammar and style writes a name-first local (`let x: T`, `for x: T`) in its second
 #       cell, the Canonical (or After) column (revision 0035).
+#   (n) README.md's std table (the `| Piece | What it gives you |` table) names, in backticks, every module under lib/std
+#       (`std.a.b` for lib/std/a/b/*.byn), every built-in namespace src/semantics/builtins.byn declares (`at: "X.y"`,
+#       `Rt` excepted) and each name in readme_std_types. Skipped when lib/std does not exist.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -170,6 +173,24 @@ while IFS= read -r line; do fail "$line"; done < <(bash "$root/scripts/docs/chec
 if [ -f "$root/scripts/docs/prose-check.sh" ]; then
   n="$(bash "$root/scripts/docs/prose-check.sh" 2>&1 | grep -c '^prose: ' || true)"
   [ "$n" = 0 ] || echo "warn: $n prose findings (bash scripts/docs/prose-check.sh lists them; not failing yet, plan 022)"
+fi
+
+# (n) README's std table names every std module and built-in namespace, so a new one cannot go unmentioned
+readme_std_types="List Map StrBuf Arena File DirEntry Callbacks Utf8"
+if [ -d "$root/lib/std" ]; then
+  std_table="$(awk '/^\| Piece \| What it gives you \|/ { on = 1; next } on && /^\|/ { print; next } on { exit }' "$root/README.md" 2>/dev/null)"
+  if [ -z "$std_table" ]; then
+    fail "README.md: no std table (a '| Piece | What it gives you |' header) to check against lib/std (n)"
+  else
+    std_names="$(cd "$root/lib/std" && find . -name '*.byn' ! -name '*.test.byn' -type f \
+      | sed -E 's|^\./||; s|/[^/]*$||' | grep -v '\.byn$' | LC_ALL=C sort -u | sed 's|/|.|g; s|^|std.|')"
+    std_builtins="$(grep -o 'at: "[A-Z][A-Za-z0-9]*\.' "$root/src/semantics/builtins.byn" 2>/dev/null \
+      | sed -E 's/^at: "//; s/\.$//' | grep -vx Rt | LC_ALL=C sort -u)"
+    for n in $(printf '%s\n' $std_names $std_builtins $readme_std_types | LC_ALL=C sort -u); do
+      grep -qF "\`$n\`" <<< "$std_table" \
+        || fail "README.md: the std table ('| Piece | What it gives you |') does not name \`$n\`; add a row or mention it in one"
+    done
+  fi
 fi
 
 # (m) leftover conflict markers, including zdiff3 base sections that naive resolution leaves behind

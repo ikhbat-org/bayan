@@ -82,7 +82,8 @@ run_case() {
     first=$(head -n 1 "$input" | tr -d '\r')
     case "$first" in "// mode: "*) mode=${first#// mode: }; mode=${mode// /} ;; esac
     case "$mode" in debug|fast) ;; *) mode=safe ;; esac
-    if [ "$mode" = debug ]; then printf 'run/%s\tdebug\t-\t-\n' "$name" >"$rec"; return; fi
+    # $DIFF_RUN_DEBUG=1 (filc.sh) builds and runs a `// mode: debug` case too; the cells here compare flag sets and skip it
+    if [ "$mode" = debug ] && [ "${DIFF_RUN_DEBUG:-0}" != 1 ]; then printf 'run/%s\tdebug\t-\t-\n' "$name" >"$rec"; return; fi
     local work="$dir/run/$flat" rc
     rm -rf "$work"; mkdir -p "$work"
     if [ "${input%.test.byn}" != "$input" ]; then

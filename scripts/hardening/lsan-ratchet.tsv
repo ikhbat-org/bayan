@@ -50,9 +50,11 @@ errors-extensible-fallback	16
 float-try-parse	250
 format-into-both-forms	16
 format-spec-struct	16
-format-specs	32
+format-specs	16
 format-width-cut-code-point	6126
 fs-copy	4
+fs-entries	335
+fs-entries-long-name	1650
 fs-real-path	106
 fs-rename	2
 fs-rename-exists	4
@@ -60,7 +62,7 @@ generics-functions	16
 generics-types	48
 hex-decode	8
 hex-encode	12
-ide-p2-streams	716
+ide-p2-streams	684
 ide-p3-cancel	72
 int-parse	176
 int-try-parse	2
@@ -113,7 +115,7 @@ path-outlives-source	26
 path-relative	41
 ref-out-copy-only	16
 round2-names	16
-runtime/program	345
+runtime/program	348
 runtime/stand-in	248894
 scope-break-continue-try	64
 scope-join-string	21
@@ -130,6 +132,8 @@ spawn-span-in-map-parent-memory	224
 spawn-span-in-span-parent-memory	220
 spawn-span-parent-memory	220
 std-json	900
+std-regex-flags	9668
+std-regex-unicode	3360
 stdin-read-message	15
 stdin-readline-cap	22
 stdin-readline-then-readall	5
@@ -142,7 +146,7 @@ strbuf-temp-grow	3012
 string-case	26
 string-copies	27
 string-copy-default	4165
-string-free-kept	448
+string-free-kept	416
 string-free-reassign	42
 string-from	15
 string-from-invalid	384
@@ -166,5 +170,4 @@ to-hex	148
 typestate-order	48
 unions	48
 unique-checker-clean	3696
-uptime-debug	32
 utf8-decode	360

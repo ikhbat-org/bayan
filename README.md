@@ -187,16 +187,27 @@ The standard library is compiled in, so no package manager is needed:
 | Piece | What it gives you |
 |---|---|
 | `Io` | Files (`Io.readText`), standard streams, processes, random numbers; each use appears in `uses` |
-| `Path` | File names and paths, for example `Path.fileName` |
-| `List`, `Map` | Growable collections that allocate from an allocator |
+| `File` | An open file from `Io.open(path)` or `Io.create(path)`: positional `read(at:, to:)`, `write`, `size`, `sync`, `identity`; closes when its owner ends |
+| `Fs`, `DirEntry` | `Fs.entries(path)` lists a folder as `DirEntry` values (name, kind, size, modified, hidden); `Fs.fileExists`, `rename`, `copy`, `modified`, `realPath` |
+| `Path`, `Env` | File names and paths (`Path.fileName`, `Path.combine`); environment variables (`Env.get`) |
+| `List`, `Map` | Growable collections that allocate from an allocator; queries `where`, `first`, `any`, `count`, `sort(by:)` |
 | `StrBuf` | A string builder for loops |
 | `Arena` | Allocate many things, free them all together |
+| `Memory` | The process memory ceiling: `Memory.setLimit(bytes)`, `Memory.limit()` |
+| `Fiber` | Fibers started with `spawn` inside `scope`: `Fiber.sleep(for:)`, `Fiber.yieldNow()`, cancellation; channels, `Mutex`, `Arc`, `Atomic` |
+| `Utf8`, `Hex`, `Symbol` | Bytes to text and back (`Utf8.decode`), hex encoding, interned names (`Symbol.intern`) |
+| `Time`, `Duration` | The wall clock (`Time.now()`); time units such as `500ms` and `Duration`, no import needed |
+| `Callbacks` | C callbacks that carry state (spec §18.1): `Callbacks.reserve`, `Callbacks.call` |
+| `Test` | Helpers inside `test` blocks: `Test.tempDir`, `Test.skip(reason)` |
 | `std.json` | A JSON reader and a `Json` value type: `import std.json` |
-| `std.regex` | Regular expressions that run in linear time: `import std.regex` |
+| `std.regex` | Regular expressions that run in linear time, with Unicode `\w`, `\d`, `\b` and `(?i)`, `(?m)` flags: `import std.regex` |
 | `std.encoding` | Base64: `import std.encoding` |
 | `std.fs`, `std.path` | Glob matching over files and paths |
+| `std.time` | `Uptime`, a monotonic clock reading (`Uptime.now()`): `import std.time`. The time units and `Duration` need no import |
 
-`std.time` and `std.db` are specified in [`docs/bayan-spec.md`](docs/bayan-spec.md) but not built yet.
+The rest of `std.time` in [`docs/bayan-spec.md`](docs/bayan-spec.md) §16.5 (`Instant`, `Date`, `DateTime`,
+`Offset`, `TimeZone`, formatting and parsing) is not built yet; `Time.now()` gives the wall clock meanwhile.
+`std.db` (§16.3) is specified only.
 
 ---
 
@@ -441,6 +452,8 @@ Assalamu alaykum Bilal, join us for iftar on Friday
   call: `iftar.book("Umar", for: 2)`, so arguments can't swap.
 - **Locals** are `let` or `var`: `let list = …` or `let string list = …`. Declarations and local
   bindings put the type first (`i32 countGuests(…)`, `let i32 n`); the reverse shows the fix in the error.
+- **Closures** are values of type `dyn (A -> B)`: a `move` lambda owns what it captures, so a struct
+  field can hold one (`dyn (i64 -> void uses console) clicked`).
 - **`stmt if condition`** guards a statement: `fail .full if left == 0`.
 - **Errors teach.** Each has a code; `bayan explain BYN1043` explains it.
 

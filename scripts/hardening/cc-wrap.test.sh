@@ -16,7 +16,7 @@ exit "${FAKE_RC:-0}"
 STUB
 chmod +x "$tmp/fakecc"
 export HARDEN_CC="$tmp/fakecc"
-unset HARDEN_CFLAGS HARDEN_COMPILE_ONLY HARDEN_STRIP FAKE_RC
+unset HARDEN_CFLAGS HARDEN_COMPILE_ONLY HARDEN_LINK_ONLY HARDEN_STRIP FAKE_RC
 
 pass=0; failed=0
 check() { if [ "$2" = 0 ]; then pass=$((pass + 1)); else failed=$((failed + 1)); echo "FAIL: $1"; fi; }
@@ -35,10 +35,14 @@ has "$out" "arg:-fsanitize=undefined"; check "extra flags appear with -c" $?
 out=$(HARDEN_CFLAGS=-fsanitize=undefined HARDEN_COMPILE_ONLY=-DONLY_C sh "$wrap" x.c x.o -o x)
 has "$out" "arg:-DONLY_C"; [ $? != 0 ]; check "compile-only flags do not appear without -c" $?
 has "$out" "arg:-fsanitize=undefined"; check "extra flags appear on the link" $?
+out=$(HARDEN_LINK_ONLY=shim.c sh "$wrap" -c x.c -o x.o)
+has "$out" "arg:shim.c"; [ $? != 0 ]; check "link-only arguments do not appear with -c" $?
+out=$(HARDEN_LINK_ONLY=shim.c sh "$wrap" x.c x.o -o x)
+has "$out" "arg:shim.c"; check "link-only arguments appear on the link" $?
 
 out=$(HARDEN_CFLAGS=-fsanitize=address HARDEN_STRIP=-w sh "$wrap" --version)
 has "$out" "fakecc 1.0"; check "--version prints the real compiler's version" $?
-has "$out" "cc-wrap: extra=-fsanitize=address compile-only= strip=-w"; check "--version carries the cc-wrap line" $?
+has "$out" "cc-wrap: extra=-fsanitize=address compile-only= link-only= strip=-w"; check "--version carries the cc-wrap line" $?
 
 FAKE_RC=7 sh "$wrap" x.c >/dev/null; [ $? = 7 ]; check "exit status passes through" $?
 FAKE_RC=5 sh "$wrap" --version >/dev/null; [ $? = 5 ]; check "--version exit status passes through" $?

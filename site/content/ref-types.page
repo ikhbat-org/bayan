@@ -389,7 +389,7 @@ let (i32 -&gt; bool) f = isBig</code></pre>
   help: pass a function of type `i32 -&gt; bool`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: function-typed returns, generic aliases (<code>type Predicate&lt;T&gt; = T -&gt; bool</code>), typed lambda parameters, <code>move () =&gt; …</code> and <code>dyn (A -&gt; B)</code> are not in the compiler, nor collection methods that take a lambda (<code>where</code>, <code>select</code>, <code>sumBy</code>).</note>
+<note>Built since 0.5.7: <code>dyn (A -&gt; B)</code>, an owned closure a field or variable can hold, filled with a <code>move</code> lambda, a named function or a lambda that captures nothing; and <code>List</code>'s <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code>. Planned: plain function-typed returns, generic aliases (<code>type Predicate&lt;T&gt; = T -&gt; bool</code>), typed lambda parameters, and the other collection methods that take a lambda (<code>select</code>, <code>sumBy</code>).</note>
 
 <h2 id="c-types">C types</h2>
 <p>These types exist for <code>extern c</code> declarations (<a href="ref-declarations.html#extern">extern c</a>). Their sizes are the C compiler's for the target.</p>

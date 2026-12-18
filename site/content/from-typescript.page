@@ -48,7 +48,7 @@ template: docs
 <tr><td>Read a file</td><td><code>await fs.readFile(p, "utf8")</code></td><td><code>try Io.readText(p)</code></td></tr>
 <tr><td>Arguments</td><td><code>process.argv.slice(2)</code></td><td><code>void main(ReadOnlySpan&lt;string&gt; args)</code></td></tr>
 <tr><td>Sort</td><td><code>[...xs].sort((a, b) =&gt; a - b)</code></td><td><code>var ys = xs.copy()</code>, then <code>ys.sort()</code></td></tr>
-<tr><td>Map, filter, reduce</td><td><code>xs.map(…)</code>, <code>xs.filter(…)</code></td><td>a <code>for</code> loop (adapters are planned)</td></tr>
+<tr><td>Map, filter, reduce</td><td><code>xs.map(…)</code>, <code>xs.filter(…)</code></td><td><code>xs.where(…)</code> for a filter; a <code>for</code> loop for map and reduce (<code>select</code>, <code>sumBy</code> are planned)</td></tr>
 <tr><td>Async</td><td><code>await fetch(url)</code></td><td><code>scope { let t = spawn f(); … t.join() }</code>: no <code>await</code> keyword; see the note under Promises</td></tr>
 <tr><td>A test</td><td><code>test("sum", () =&gt; expect(…))</code></td><td><code>test "sum" { assert … }</code></td></tr>
 <tr><td>Manifest</td><td><code>package.json</code></td><td><code>package.byn</code></td></tr>
@@ -135,7 +135,7 @@ const cheap = prices.filter((p) =&gt; p &lt; 10);
 const doubled = prices.map((p) =&gt; p * 2);
 const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
 <example name="guide-ts-loops"/>
-<note>Planned: lazy <code>where</code>, <code>select</code> and <code>sumBy</code> on lists, written with <code>it</code> (<code>events.where(it.isValid)</code>); specified, BYN2003 today.</note>
+<note><code>events.where(it.isValid)</code> works and builds a new list; <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take <code>it</code> too. Planned: lazy queries, <code>select</code> and <code>sumBy</code> (BYN2003 today).</note>
 
 <h2 id="surprises">What will surprise you</h2>
 

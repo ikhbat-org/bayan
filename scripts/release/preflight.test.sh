@@ -4,7 +4,8 @@
 # with stubs (bootstrap-build.sh, memory-gate.sh, pre-push-laws.sh, nightly-modes.sh), one PASS/FAIL line each, the stage-1
 # driver as BAYAN_EXE for laws and nightly-modes, exit 1 on a failing step or build; --host wp1 hands
 # `preflight.sh --host local` on the current branch to a stub runner (PREFLIGHT_WP1, never wp1) and prints the remote step lines
-# from the record, then its own, after one line saying what wp1 does not check; no --host is --host local; a failed build SKIPs every step; a detached HEAD exits 2.
+# from the record, then its own, after one line saying what wp1 does not check; no --host is --host local; a failed build SKIPs every step; a detached HEAD exits 2; every step prints a start line and updates tmp/release-preflight/status; --status reads it;
+# --host bt01,wp1 runs both hosts in parallel (stub runners), each with its log and PASS/FAIL line, and fails when one does.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -47,7 +48,13 @@ printf '#!/bin/bash\necho "laws pin=${PINNED_BAYAN_REF-unset} exe=${BAYAN_EXE-un
 printf '#!/bin/bash\necho "modes exe=${BAYAN_EXE-unset} $*" >> "$LOG"\n[ -z "${FAIL_MODES:-}" ]\n' > "$f/scripts/ci/nightly-modes.sh"
 export LOG="$tmp/log"; : > "$LOG"
 out="$(BAYAN_TEST_TIMEOUT_MS=5 BAYAN_TEST_TIME_SCALE=7 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || fail "passing steps failed: $out"
-[ "$(echo "$out" | wc -l | tr -d ' ')" = 4 ] || fail "not four lines: $out"
+[ "$(echo "$out" | grep -cE ' (PASS|FAIL) ')" = 5 ] || fail "not build, three steps and local PASS lines: $out"
+for s in build memory-gate laws nightly-modes; do
+  grep -qE "^preflight: $s start [0-9T:Z-]+" <<<"$out" || fail "no $s start line: $out"
+done
+[ "$(sed -n 's/^host=local step=\([A-Za-z-]*\) .*/\1/p' "$f/tmp/release-preflight/status")" = PASS ] || fail "status file: $(cat "$f/tmp/release-preflight/status")"
+grep -q 'modes exe' "$f/tmp/release-preflight/nightly-modes.log" 2>/dev/null || true
+st="$("$BASH" "$f/scripts/release/preflight.sh" --status)"; grep -qE '^preflight: status local: PASS, finished after [0-9]+s, last: ' <<<"$st" || fail "--status: $st"
 for s in build memory-gate laws nightly-modes; do
   grep -qE "^preflight: $s PASS [0-9]+s\$" <<<"$out" || fail "no $s PASS line: $out"
 done
@@ -84,8 +91,8 @@ out="$(cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.
 rc=0; out="$(cd "$f" && RC=0 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1)" || rc=$?
 [ $rc = 0 ] && [ "$(cat "$LOG.args")" = "rel script:scripts/release/preflight.sh --host local" ] || fail "--host wp1 did not hand preflight.sh --host local to the runner (exit $rc): $(cat "$LOG.args" 2>/dev/null)"
 sed -n 1p <<<"$out" | grep -qE "^preflight: wp1 .*bound blocks.*pending" || fail "no line on what wp1 does not check first: $out"
-[ "$(echo "$out" | sed -n 2p)" = "$(printf 'preflight: memory-gate FAIL 4s')" ] || fail "the remote step lines were not printed: $out"
-sed -n 3p <<<"$out" | grep -E '^preflight: wp1 PASS [0-9]+s$' >/dev/null || fail "no wp1 PASS line: $out"
+grep -qxF 'preflight: memory-gate FAIL 4s' <<<"$out" || fail "the remote step lines were not printed: $out"
+grep -E '^preflight: wp1 PASS [0-9]+s$' <<<"$out" >/dev/null || fail "no wp1 PASS line: $out"
 printf '#!/bin/bash\nmkdir -p tmp/wp1; printf "cached: c\\nsha: x\\npreflight: memory-gate PASS 3s\\nexit 0\\n" > "tmp/wp1/%s.script.out"\n' "$sha" > "$tmp/cached"; chmod +x "$tmp/cached"
 out="$(cd "$f" && PREFLIGHT_WP1="$tmp/cached" "$BASH" scripts/release/preflight.sh --host wp1)" || fail "a cached pass failed: $out"
 grep -qE '^preflight: wp1 PASS [0-9]+s \(cached: ' <<<"$out" || fail "a cached pass was not marked cached: $out"
@@ -94,4 +101,22 @@ rc=0; out="$(cd "$f" && RC=1 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release
 git -C "$f" checkout -q --detach
 rc=0; (cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1 > /dev/null 2>&1) || rc=$?
 [ $rc = 2 ] || fail "a detached HEAD exited $rc, not 2"
+
+# bt01 and a comma list: parallel hosts, each its own log and PASS/FAIL line, a failing host fails the run, --status per host
+git -C "$f" checkout -q rel
+printf '#!/bin/bash\necho "$*" > "$LOG.bt01args"\nwhile [ $# -gt 0 ]; do [ "$1" = --log ] && lg=$2; shift; done\nprintf "preflight: build start t\\npreflight: laws start t\\nround 3\\npreflight: laws PASS 2s\\n" > "$lg"\ncat "$lg"\nexit ${RCB:-0}\n' > "$tmp/bt"
+chmod +x "$tmp/bt"
+out="$(cd "$f" && PREFLIGHT_POLL_S=1 PREFLIGHT_BT01="$tmp/bt" "$BASH" scripts/release/preflight.sh --host bt01 --dry-run)" || fail "bt01 dry run"
+grep -q "^bt01: $tmp/bt --host bayan-test01 --clone preflight .* script scripts/release/preflight.sh --host local" <<<"$out" || fail "bt01 dry run: $out"
+rc=0; out="$(cd "$f" && PREFLIGHT_POLL_S=1 RC=0 RCB=0 PREFLIGHT_WP1="$tmp/runner" PREFLIGHT_BT01="$tmp/bt" "$BASH" scripts/release/preflight.sh --host bt01,wp1)" || rc=$?
+[ $rc = 0 ] || fail "bt01,wp1 failed ($rc): $out"
+grep -qE '^preflight: bt01 PASS [0-9]+s' <<<"$out" && grep -qE '^preflight: wp1 PASS [0-9]+s' <<<"$out" || fail "no PASS line per host: $out"
+grep -qxF '[bt01] preflight: laws PASS 2s' <<<"$out" || fail "no prefixed remote line: $out"
+grep -q -- "--host bayan-test01 --clone preflight --log tmp/release-preflight/bt01.log script scripts/release/preflight.sh --host local" "$LOG.bt01args" || fail "bt01 runner call: $(cat "$LOG.bt01args")"
+grep -q 'preflight: laws PASS' "$f/tmp/release-preflight/bt01.log" || fail "no bt01 log"
+st="$(cd "$f" && "$BASH" scripts/release/preflight.sh --status --host bt01,wp1)"
+grep -qE '^preflight: status bt01: PASS, finished after [0-9]+s, last: ' <<<"$st" && grep -qE '^preflight: status wp1: ' <<<"$st" || fail "--status: $st"
+rc=0; out="$(cd "$f" && PREFLIGHT_POLL_S=1 RC=0 RCB=1 PREFLIGHT_WP1="$tmp/runner" PREFLIGHT_BT01="$tmp/bt" "$BASH" scripts/release/preflight.sh --host bt01,wp1)" || rc=$?
+[ $rc = 1 ] && grep -qE '^preflight: bt01 FAIL ' <<<"$out" && grep -qE '^preflight: wp1 PASS ' <<<"$out" || fail "one failing host did not fail the run only for it (exit $rc): $out"
+rc=0; "$BASH" "$p" --host wp1,x > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "a bad host in a list exited $rc"
 echo "preflight.test: ok"
