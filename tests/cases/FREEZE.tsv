@@ -14680,7 +14680,7 @@ file	cdf51dc90ee388838b3ebe19c3471a639ea9749a	tests/cases/diag/ffi-key-in-payloa
 file	e1cdae581e28fe6ce806e49e0541a6316617bba5	tests/cases/diag/ffi-key-nullable.diag
 file	3a5690ebe621e959d55f04faf0ea3c971b268ffb	tests/cases/diag/ffi-key-outside-ffi.diag
 file	f6cd1ba1a631eb3ed9318adf9f5be8fe51be7afe	tests/cases/diag/ffi-key-type-argument.diag
-file	67020d6ea5d468b76893eb8a628f12546be07f57	tests/cases/diag/ffi-pointer-value-number-readonly.diag
+file	8179fd4a6c5c04cd643b5070404225e280138914	tests/cases/diag/ffi-pointer-value-number-readonly.diag
 file	85cd71082eb5cb3df4deaa1625c76d5e5a52821a	tests/cases/diag/ffi-pointer-value.diag
 file	4d2f2a37c9d80dfdbb99560ecd731c184f87a550	tests/cases/diag/ffi-registration-not-sendable.diag
 file	ea346e03dfe52f614e99aee1533bc0a95af7531c	tests/cases/diag/ffi-reserve-key-unknown.diag
