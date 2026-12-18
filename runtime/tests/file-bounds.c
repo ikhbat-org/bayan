@@ -18,6 +18,7 @@ static void check(int ok, const char* what) {
 }
 
 int main(void) {
+#ifndef _WIN32 /* byn_ns_from_parts is the POSIX helper, not built on Windows */
     check(byn_ns_from_parts(0, 5) == 5, "parts 0.5");
     check(byn_ns_from_parts(-1, 999999999) == -1, "parts -1 + 999999999");
     check(byn_ns_from_parts(9223372036, 854775807) == INT64_MAX, "parts at INT64_MAX");
@@ -26,6 +27,7 @@ int main(void) {
     check(byn_ns_from_parts(-9223372036, -854775808) == INT64_MIN, "parts at INT64_MIN");
     check(byn_ns_from_parts(-9223372037, 0) == INT64_MIN, "parts one second before INT64_MIN");
     check(byn_ns_from_parts(INT64_MIN, 0) == INT64_MIN, "parts INT64_MIN seconds");
+#endif
     check(byn_ns_from_filetime(116444736000000000u) == 0, "filetime 1970");
     check(byn_ns_from_filetime(116444736000000001u) == 100, "filetime 1970 + 100 ns");
     check(byn_ns_from_filetime(UINT64_MAX) == INT64_MAX, "filetime UINT64_MAX");
