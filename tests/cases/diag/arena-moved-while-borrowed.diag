@@ -1,0 +1,6 @@
+error BYN3006: `a` is moved while `name` still borrows it
+
+  9 │     keep(move a)
+    │          ^^^^^^ `name` is used again on line 10
+    │
+  help: finish using `name` first, or copy what it needs before moving `a`
