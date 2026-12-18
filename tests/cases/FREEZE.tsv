@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1499
+cases	diag	1500
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	41
 cases	new	3
 cases	out	3
-cases	parse	946
-cases	run	839
+cases	parse	947
+cases	run	840
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15800,6 +15800,7 @@ file	8e22b777a85207928588329f0b6e7afb9148949c	tests/cases/diag/var-not-narrowed.
 file	f1c7c7219783ecdb58b6e764c83ff732d8921136	tests/cases/diag/variant-has-no-payload.diag
 file	c6e91a2789579536f31ae24bb7a462785180996c	tests/cases/diag/variant-needs-payload.diag
 file	2f600458f80a9c66e2442bc9a390a0f1a61624ff	tests/cases/diag/void-value.diag
+file	3aa256804c3d9315dafbc9e036a250bbff6455a5	tests/cases/diag/where-struct-unique.diag
 file	35a516a2c52de95e8adbbe3c26a7303dd17abb6f	tests/cases/diag/where-unknown-parameter.diag
 file	21e21e1f42023a887fb6778fbda841ef4aabdefe	tests/cases/diag/while-let-not-optional.diag
 file	489c3d88e6583261a6ada4c6a095666b60f38f48	tests/cases/diag/wildcard-on-local-union.diag
@@ -49351,6 +49352,7 @@ file	9504784a3ed16870f14b5817f54ff783f178197a	tests/cases/parse/unit-decl.ast
 file	d9b50edef42684561c9dd97ea253a2dcdfef17f7	tests/cases/parse/unsafe-because.ast
 file	dd4a4f3f5803af641031e6c791bfd140168157fc	tests/cases/parse/uses-becomes.ast
 file	c1569df3f03a047d3cfcef2ed32d176f4af3c679	tests/cases/parse/where-becomes-uses.ast
+file	cf75b33773c817bf16398afdf3e88d411393aace	tests/cases/parse/where-struct.ast
 file	0f4fb46f2f5975088ecb76542a19a27cb239520b	tests/cases/parse/word-booleans.ast
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/alias-field-default-import/main.stdout
 file	c3611e792a1030474d614ea46ef1a24673a2937a	tests/cases/run/arc-share-drop.stdout
@@ -50463,6 +50465,7 @@ file	df4dfda0de17c27437cfc0a85c06168c9ad27cbf	tests/cases/run/validation-error-c
 file	e1e683ecbba5e854a0a0b31ba206f70c7737b7fb	tests/cases/run/validation-error-partial.stdout
 file	45f38402439ffcb2490f29289b877533785b421c	tests/cases/run/validation-violations.stdout
 file	6bb91420f3f2c5e039c86a975dff8314d87bc52e	tests/cases/run/var-literal-inference.stdout
+file	f91f90e4ef1ce50efc10a6defe3f176eef81d48f	tests/cases/run/where-struct-copyable.stdout
 file	1c3bf527acc329745505a1000aca0f79548934ef	tests/cases/run/while-let.stdout
 file	484dd545321f8ddcc235745a2b4c4e4a18421bda	tests/cases/run/whole-value-binding.stdout
 file	d10ff7bd2c417b3ca04f4e4bf82bd6321f8beeda	tests/cases/run/with-move-unique.stdout
