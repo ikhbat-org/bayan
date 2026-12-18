@@ -270,7 +270,7 @@ The dictionary is merged with the built-in word list. It adds words; it cannot s
 
 ## 8. Argument particles
 
-A role in a call is marked by a particle from a closed set (Arabic مِن/إلى/بِ):
+A role in a call is marked by a particle from a closed set (Arabic مِن/إلى/بِ/مع/في):
 
 | Particle | Role |
 |---|---|
@@ -283,6 +283,8 @@ A role in a call is marked by a particle from a closed set (Arabic مِن/إلى
 | `by` | Means or replacement |
 | `for` | Beneficiary or purpose |
 | `as` | Role |
+| `with` | Companion, configuration or replacement value |
+| `into` | Destination container, filled in place |
 
 ```csharp
 public void copy(from Path src, to Path dst) uses fs fails FsError
@@ -302,9 +304,10 @@ xs.remove(from: 2, until: 5)
 - Particle words are not member names (§1).
 - The particles are part of the function's name: `copy(from:to:)`.
 - `for` is allowed as a particle; it only appears in label position (`for:`), where it cannot be the loop.
-- The set is closed for user code and grows only through spec revisions. Pick the particle by role: `replace(at: r, by: text)` (replacement), `log(msg, as: .debug)` (role). `until` and `through` name the two ends of a range. `xInto(ref dst)` keeps its own form (tree 5).
+- The set is closed for user code and grows only through spec revisions (`with` and `into` came in 0.5.8). Pick the particle by role: `replace(at: r, by: text)` (replacement), `log(msg, as: .debug)` (role), `render(page, with: options)` (companion or configuration), `format(value, into: ref buffer)` (the container filled in place). `until` and `through` name the two ends of a range; `through` is for the inclusive end only, never for `ref`/`out` scratch state or a result ([BYN5108](diagnostics/BYN5108.md), a lint). `xInto(ref dst)` keeps its own form (tree 5).
+- `with` is a keyword elsewhere (`x with { … }`); as a particle it appears only in label position (`with:`) or before a parameter's type.
 
-Enforced by [BYN5004](diagnostics/BYN5004.md) (more than one unlabeled parameter), [BYN5005](diagnostics/BYN5005.md) (call site without the particle), [BYN5006](diagnostics/BYN5006.md) (required parameter without a particle), [BYN5008](diagnostics/BYN5008.md) (not a particle) and [BYN5013](diagnostics/BYN5013.md) (particle repeated).
+Enforced by [BYN5004](diagnostics/BYN5004.md) (more than one unlabeled parameter), [BYN5005](diagnostics/BYN5005.md) (call site without the particle), [BYN5006](diagnostics/BYN5006.md) (required parameter without a particle), [BYN5008](diagnostics/BYN5008.md) (not a particle) and [BYN5013](diagnostics/BYN5013.md) (particle repeated); the lint [BYN5108](diagnostics/BYN5108.md) keeps `through` for an inclusive end.
 
 ## 9. Effects
 

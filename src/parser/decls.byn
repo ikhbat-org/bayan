@@ -1520,7 +1520,7 @@ void reportClauseOrder(ref Parser p, for in List<SignatureClause> clauses) {
     }
 }
 
-/// The particle that leads a parameter (`to ref Span<u8> dst`): `for`, `as`, or a word followed by a
+/// The particle that leads a parameter (`to ref Span<u8> dst`): `for`, `as`, `with`, or a word followed by a
 /// passing mode or by a type and a name. A word that is not a particle is BYN5008.
 /// The C# `Particles` set.
 List<string> particles() {
@@ -1533,11 +1533,13 @@ List<string> particles() {
     words.append("by")
     words.append("for")
     words.append("as")
+    words.append("with")
+    words.append("into")
     return words
 }
 
 TextSpan? parseParticle(ref Parser p) {
-    if p.kind() != .forKeyword && p.kind() != .asKeyword {
+    if p.kind() != .forKeyword && p.kind() != .asKeyword && p.kind() != .withKeyword {
         return null if p.kind() != .identifier || p.textOf(p.lexed.tokens[p.pos]) == "dyn"
         let next = p.peek(1)
         if next != .refKeyword && next != .moveKeyword && next != .outKeyword && next != .inKeyword
@@ -1556,7 +1558,7 @@ TextSpan? parseParticle(ref Parser p) {
         at: word,
         arg0: text,
         label: "not a particle",
-        help: "choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`",
+        help: "choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with`, `into`",
     )
     return null
 }

@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1504
+cases	diag	1508
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -9,7 +9,7 @@ cases	lex	20101
 cases	manifest	41
 cases	new	3
 cases	out	3
-cases	parse	947
+cases	parse	948
 cases	run	841
 cases	sem	6349
 cases	style	22
@@ -15200,7 +15200,9 @@ file	dc22f3cf72e8e7f2079297059aed8e34d8b68b17	tests/cases/diag/parameter-needs-p
 file	07bc089b1d0c2a00d0d585acc042d15ef9d4d538	tests/cases/diag/participle-changes-this.diag
 file	62f18aa7d4204a9b1c28b8fd391555e2693da828	tests/cases/diag/particle-as-member-name.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/particle-exemptions.diag
-file	5aeacca82c9d8aaad864e675b334f6e9b91344aa	tests/cases/diag/particle-required.diag
+file	08108be2df4ca11921adf0a849cda7af5c0145ea	tests/cases/diag/particle-required.diag
+file	0c26a014f0baae4851917165210ebbd67c081cb9	tests/cases/diag/particle-unknown-still-refused.diag
+file	f7e8affba2b329b902056014dbbbacb22f7dec21	tests/cases/diag/particles-with-into.diag
 file	3f8d39520cc3477a0f8e35a80dc41b413cd40cd3	tests/cases/diag/path-escapes-context.diag
 file	bb4d1a0c0070b15a21ce0f2d778df44a6d4fde7c	tests/cases/diag/path-full-path-needs-alloc.diag
 file	4592e432fa3b9c0bf88d247ac0f874f8a1968709	tests/cases/diag/path-needs-alloc.diag
@@ -15602,6 +15604,8 @@ file	2deb4b6a82dcabdcb8e248eab99b4587b04efe8f	tests/cases/diag/style-imports-qua
 file	3032e24b4df097c12e8731d3beafbe0e62d7091b	tests/cases/diag/style-lambdas-it.diag
 file	3e805c33b17448a34165f7ca8f72f6888202fcd4	tests/cases/diag/style-literals-empty.diag
 file	c9a41601d55e3659b6416429554954b13a4cbd2f	tests/cases/diag/style-nesting-depth.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-particles-through-off.diag
+file	7076f1a68f85d7b6f09a4cd08dd8dd74f016cb9f	tests/cases/diag/style-particles-through-on/main.diag
 file	36c86439507d5ee8f9b3570cfa6d44f4b9b186f8	tests/cases/diag/style-sections-banner.diag
 file	5efc473f4e7c475fea0e5f7a236cba5d122459d0	tests/cases/diag/style-severity-error/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-severity-none/main.diag
@@ -49327,6 +49331,7 @@ file	72a775fec8ca44e865953f9b0262ff75a09c7279	tests/cases/parse/lambdas-recovery
 file	968669dcca66255e146a70a64994bf4945c61595	tests/cases/parse/lambdas.ast
 file	b042132525040968a4a4deb093a0cdbe9708d5f9	tests/cases/parse/null-checks.ast
 file	da991c62d04b35ee67493ce138626f1f026db73c	tests/cases/parse/particles-for-as.ast
+file	47f1245fbcd0aec067e0bd541664b7bcdf235ac1	tests/cases/parse/particles-with-into.ast
 file	4899eabb19d1343dfd69967c68595cbb3df70e60	tests/cases/parse/particles.ast
 file	be7ccea477d928643c15d6014164affad2c953fb	tests/cases/parse/pattern-branches-unicode.ast
 file	27671acef023c2be9c2298013ba398a6a6be92b7	tests/cases/parse/patterns.ast

@@ -448,6 +448,7 @@ string styleLintName(string code) => code switch {
     "BYN1079" => "literals.empty",
     "BYN1080" => "optionals.bind",
     "BYN1085" => "imports.qualified",
+    "BYN5108" => "particles.through",
     _         => "",
 }
 
@@ -457,7 +458,8 @@ public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? quali
     var lints = List<Diag>()
     for d in c.styleLints {
         let name = styleLintName(d.code)
-        var severity = name is "functions.length" or "imports.qualified" ? LintSeverity.none : LintSeverity.suggestion
+        let offByDefault = name is "functions.length" or "imports.qualified" or "particles.through"
+        var severity = offByDefault ? LintSeverity.none : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
         } else if name == "imports.qualified" {
