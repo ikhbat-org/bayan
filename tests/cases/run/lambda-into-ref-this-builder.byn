@@ -1,0 +1,48 @@
+// Q367 (e): a capturing lambda passed to a `ref this` method's plain function-typed parameter lends its environment for
+// the call only, so a nested builder block may capture locals, in a loop too, and through a function-typed local.
+type Body = (ref Ui) -> void uses alloc
+
+struct Ui {
+    List<string> lines
+
+    void text(ref this, string s) {
+        this.lines.append(s)
+    }
+
+    void column(ref this, string name, by ((ref Ui) -> void) body) {
+        this.lines.append($"[{name}")
+        body(ref this)
+        this.lines.append("]")
+    }
+
+    void row(ref this, by Body body) {
+        body(ref this)
+    }
+}
+
+struct App {
+    string title
+
+    void build(ref Ui ui) {
+        let title = this.title
+        ui.column("outer", by: (ref u) => {
+            u.text(title)
+            u.column("inner", by: (ref v) => v.text(title))
+        })
+    }
+}
+
+void main() {
+    var ui = Ui { lines: [] }
+    let app = App { title: "hello" }
+    app.build(ref ui)
+    for i in 0..2 {
+        let n = $"item {i}"
+        ui.column("loop", by: (ref u) => u.text(n))
+        let Body f = (ref u) => u.text($"{n}!")
+        ui.row(by: f)
+    }
+    for line in ui.lines {
+        print(line)
+    }
+}
