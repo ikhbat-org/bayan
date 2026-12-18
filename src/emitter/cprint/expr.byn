@@ -343,6 +343,19 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             var parts = List<string>()
             let declared = t2Copy(in c.structs[c.bStructLiterals[i].structId].fields)
             for k in 0..c.bStructLiterals[i].fields.length {
+                // Q1379: a `@cLayout` function field takes the C thunk of its function, a table the brace list of them.
+                if k < declared.length && cLayoutPointerField(in c, for: declared[k]) == 3 {
+                    parts.append(
+                        t1379Initializer(
+                            ref cc,
+                            from: ref c,
+                            through: t,
+                            at: c.bStructLiterals[i].fields[k],
+                            for: c.fields[declared[k]].type,
+                        ),
+                    )
+                    continue
+                }
                 let v = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bStructLiterals[i].fields[k])
                 parts.append(k < declared.length ? cLayoutFieldWrite(ref cc, from: ref c, for: declared[k], as: v) : v)
             }

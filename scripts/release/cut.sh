@@ -43,14 +43,14 @@ if [ "$top" = "$(cd -P "$root" && pwd -P)" ]; then
   prev="$(git -C "$root" tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' \
     | awk -F'[v.]' -v c="$v" 'BEGIN { split(c, w, ".") }
         { for (i = 1; i <= 3; i++) { if ($(i + 1) + 0 < w[i] + 0) { print; exit } if ($(i + 1) + 0 > w[i] + 0) next } }' \
-    | head -n 1 || true)"
+    | sed -n 1p || true)"
 fi
 
 # The roadmap is kept live (docs/RELEASING.md step 1): its dated line must not predate the previous release. ISO dates
 # sort lexically, so they are compared as strings.
 if [ -n "$prev" ] && [ "$top" = "$(cd -P "$root" && pwd -P)" ] && [ -f "$root/docs/bayan-roadmap.md" ]; then
   rdate="$(head -n 10 "$root/docs/bayan-roadmap.md" \
-    | sed -n 's/^State of `dev` at [^,]*, \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)\..*$/\1/p' | head -n 1 || true)"
+    | sed -n 's/^State of `dev` at [^,]*, \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)\..*$/\1/p' | sed -n 1p || true)"
   [ -n "$rdate" ] || die "docs/bayan-roadmap.md has no 'State of \`dev\` at <sha>, <YYYY-MM-DD>.' line in its first 10 lines; update the roadmap (docs/RELEASING.md step 1)"
   prevdate="$(git -C "$root" log -1 --format=%cs "$prev" 2>/dev/null || true)"
   if [ -n "$prevdate" ] && [[ "$rdate" < "$prevdate" ]]; then
@@ -81,7 +81,7 @@ sample_check() {  # <file> <grep -E pattern: its x.y.z matches> <what>
 sample_check "$site/install.page" 'bayan-[0-9]+\.[0-9]+\.[0-9]+-(macos|linux|windows)-' "archive names (bayan-$v-<target>)"
 sample_check "$site/install.page" 'prints <code>bayan [0-9]+\.[0-9]+\.[0-9]+' "--version sample (prints bayan $v)"
 sample_check "$site/ref-cli.page" '◆ bayan +[0-9]+\.[0-9]+\.[0-9]+' "doctor sample (◆ bayan $v)"
-if [ -f "$site/whats-new.page" ] && ! head -n 1 "$site/whats-new.page" | grep -qxF "title: What's new in $v"; then
+if [ -f "$site/whats-new.page" ] && ! grep -qxF "title: What's new in $v" <<<"$(sed -n 1p "$site/whats-new.page")"; then
   die "site/content/whats-new.page is not titled 'What's new in $v'; update the site pages (docs/RELEASING.md step 1)"
 fi
 
@@ -94,7 +94,7 @@ if [ "$cur" != "$v" ] && [ "$top" = "$(cd -P "$root" && pwd -P)" ]; then
   left="$(git -C "$root" grep -IlF -- "$cur" -- . ':!docs/bayan-progress-log.md' ':!docs/decisions/*-answered-questions.md' ':!docs/plans/**' ':!docs/specs/**' \
     ':!docs/revisions/**' ':!docs/handoffs/**' ':!CHANGELOG.md' ':!docs/research/**' ':!scripts/**/*.test.sh' ':!scripts/cleanup/**' ':!work/**' ':!bootstrap/bayan.c' "${mine[@]}" || true)"
   # In those files only the lines set-version.sh rewrites may hold it: check each as set-version.sh will leave it.
-  still() { sed -E "$2" "$root/$1" | grep -qF -- "$cur" && left+="${left:+$'\n'}$1"; true; }
+  still() { grep -qF -- "$cur" <<<"$(sed -E "$2" "$root/$1")" && left+="${left:+$'\n'}$1"; true; }
   while IFS=$'\t' read -r file pre suf; do
     [ ! -f "$root/$file" ] || still "$file" "s#$pre[^\"/ ]+$suf#\\1$v\\2#"
   done < <(bayan_mirrors)

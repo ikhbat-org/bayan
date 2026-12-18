@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1502
+cases	diag	1504
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	41
 cases	new	3
 cases	out	3
-cases	parse	946
-cases	run	838
+cases	parse	947
+cases	run	841
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14411,7 +14411,8 @@ file	bdc7449cdb9f3328bae5009a057a7f6ee666fcb5	tests/cases/diag/circular-field-de
 file	416a14d10b1a324a494f10d1c0a3f0671c33b81c	tests/cases/diag/clause-order-inserts.diag
 file	bd3e4055eeeefa02a3e0437c50f5ccd96b6e32ad	tests/cases/diag/clause-order-uses-fix.diag
 file	f172096784bed18791e7721a789ba64b9f47abac	tests/cases/diag/clause-order.diag
-file	28b189317ef90deefe2e3ff02077fdbbd3283d11	tests/cases/diag/clayout-function-field.diag
+file	2a2b6ce06c5300542c47a51538be16d87eef0b79	tests/cases/diag/clayout-function-field-values.diag
+file	f5614f6e5987c72855c891fc2725261c5aad86e8	tests/cases/diag/clayout-function-field.diag
 file	186f6205884648bbb22644b206b7c8ee60d603c9	tests/cases/diag/closure-call-while-borrowed.diag
 file	02edec489a6701e74f014729cdffa7fd89d8b7d4	tests/cases/diag/closure-captures-ref.diag
 file	0362d7db1134efda5e0665215deb5269301c69d3	tests/cases/diag/closure-copied.diag
@@ -15803,6 +15804,7 @@ file	8e22b777a85207928588329f0b6e7afb9148949c	tests/cases/diag/var-not-narrowed.
 file	f1c7c7219783ecdb58b6e764c83ff732d8921136	tests/cases/diag/variant-has-no-payload.diag
 file	c6e91a2789579536f31ae24bb7a462785180996c	tests/cases/diag/variant-needs-payload.diag
 file	2f600458f80a9c66e2442bc9a390a0f1a61624ff	tests/cases/diag/void-value.diag
+file	3aa256804c3d9315dafbc9e036a250bbff6455a5	tests/cases/diag/where-struct-unique.diag
 file	35a516a2c52de95e8adbbe3c26a7303dd17abb6f	tests/cases/diag/where-unknown-parameter.diag
 file	21e21e1f42023a887fb6778fbda841ef4aabdefe	tests/cases/diag/while-let-not-optional.diag
 file	489c3d88e6583261a6ada4c6a095666b60f38f48	tests/cases/diag/wildcard-on-local-union.diag
@@ -27879,7 +27881,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	79a587decdfed6c6dddd02c0ecde16a6f859d6f3	tests/cases/emit/run-c.sha256
+file	0baed6ba07ee671c768cde99e50751bfc7cae3d0	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49354,6 +49356,7 @@ file	9504784a3ed16870f14b5817f54ff783f178197a	tests/cases/parse/unit-decl.ast
 file	d9b50edef42684561c9dd97ea253a2dcdfef17f7	tests/cases/parse/unsafe-because.ast
 file	dd4a4f3f5803af641031e6c791bfd140168157fc	tests/cases/parse/uses-becomes.ast
 file	c1569df3f03a047d3cfcef2ed32d176f4af3c679	tests/cases/parse/where-becomes-uses.ast
+file	cf75b33773c817bf16398afdf3e88d411393aace	tests/cases/parse/where-struct.ast
 file	0f4fb46f2f5975088ecb76542a19a27cb239520b	tests/cases/parse/word-booleans.ast
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/alias-field-default-import/main.stdout
 file	c3611e792a1030474d614ea46ef1a24673a2937a	tests/cases/run/arc-share-drop.stdout
@@ -49682,6 +49685,10 @@ file	d5a7909ab06a1a08247d8d47c43d1f55aa95239e	tests/cases/run/ffi-callback-state
 file	17267208097a33440117060e1cf4a65721944434	tests/cases/run/ffi-callback-stateless.stdout
 file	abd7e0812199aca15f988867c957f36ca269629b	tests/cases/run/ffi-callback-unregister-notifies.stdout
 file	a328e258a6929eceb9fecb864128dedd62854fb0	tests/cases/run/ffi-callback-workers.stdout
+file	19221426c296be2c169919563fd161ba99c0c7c8	tests/cases/run/ffi-clayout-function-field.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-clayout-function-null-trap.exitcode
+file	07db80ba92ee4907beb8faf225b2ab5cd31f2c8c	tests/cases/run/ffi-clayout-function-null-trap.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/ffi-clayout-function-null-trap.stdout
 file	44f6fd587ddf18c42d9b614eebca028b799524cc	tests/cases/run/ffi-pointer-value.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
@@ -50463,6 +50470,7 @@ file	df4dfda0de17c27437cfc0a85c06168c9ad27cbf	tests/cases/run/validation-error-c
 file	e1e683ecbba5e854a0a0b31ba206f70c7737b7fb	tests/cases/run/validation-error-partial.stdout
 file	45f38402439ffcb2490f29289b877533785b421c	tests/cases/run/validation-violations.stdout
 file	6bb91420f3f2c5e039c86a975dff8314d87bc52e	tests/cases/run/var-literal-inference.stdout
+file	f91f90e4ef1ce50efc10a6defe3f176eef81d48f	tests/cases/run/where-struct-copyable.stdout
 file	1c3bf527acc329745505a1000aca0f79548934ef	tests/cases/run/while-let.stdout
 file	484dd545321f8ddcc235745a2b4c4e4a18421bda	tests/cases/run/whole-value-binding.stdout
 file	d10ff7bd2c417b3ca04f4e4bf82bd6321f8beeda	tests/cases/run/with-move-unique.stdout
