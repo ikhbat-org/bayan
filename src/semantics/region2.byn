@@ -5,7 +5,7 @@
 Borrow t37CopyBorrow(in Borrow b) {
     var regions = List<Region>()
     for x in b.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
+        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
     }
     let owners = copyIds(in b.owners)
     if let lends = b.lends {
@@ -266,8 +266,12 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // What the callee may store from one argument (or its receiver) into another, by its summary.
     let template = templateOf(ref c, for: fn) ?? fn
     let stores = t41Stores(ref c, for: fn, by: call)
+    // A call through a plain function value (Q367 (e)).
+    let calledValue = recv != -1 && c.functions[fn].kind == .invoke
     for pair in stores {
         continue if pair.target == regionResult
+        // A pair that keeps the source covers the one that only calls it.
+        continue if pair.called && t41KeptPair(stores, for: pair)
         var BExpr target = -1
         if pair.target == regionThis {
             // coverage-exempt: Q746
@@ -284,6 +288,10 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         var source = Borrow { regions: [], owners: [] }
         if pair.source == regionThis {
             source = t37CopyBorrow(receiver)
+            // Calling a plain function parameter stores into its arguments what its captures borrow, never the value.
+            if calledValue {
+                t41MarkCalled(ref r, through: ref c, for: recv, by: ref source.regions)
+            }
             if pair.lends && recv != -1 {
                 source = unionBorrow(
                     source,
@@ -293,18 +301,20 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             // coverage-exempt: Q746
         } else if pair.source < args.length {
             source = t37CopyBorrow(args[pair.source])
-            // Q367 (e): a plain function-typed parameter can be kept only in a function-typed `ref`/`out` argument
-            // (no field, list or `dyn` holds one: BYN2822, BYN2202), so into anything else the callee stores at most
-            // what the lambda's captures borrow, never its environment, which lasts for the call only.
-            if pair.source < parameters.length && kindOf(c.locals[parameters[pair.source]].type) == .function
-                && kindOf(exprType(c, for: target)) != .function {
-                var kept = List<Region>()
-                for x in source.regions {
-                    if !t37HasRegion(r.environments, for: x) {
-                        kept.append(x)
-                    }
+            // Q367 (e): a plain function-typed parameter can be kept only in an argument whose type can hold a function
+            // value (a function type, or a field, element, map value or closure box of one: `t41HoldsFunction`). Into
+            // anything else no function value goes, so no lambda environment does: the callee stores at most what the
+            // lambda's captures borrow. Where it can hold one but the callee only calls the parameter (a `called`
+            // pair), only the passed lambda's own environment stays out: a function value it captured may be kept.
+            if pair.source < parameters.length && kindOf(c.locals[parameters[pair.source]].type) == .function {
+                var seenHolds = List<Type>()
+                if !t41HoldsFunction(ref c, for: exprType(c, for: target), by: ref seenHolds) {
+                    source.regions = t41WithoutEnvironments(r, for: source.regions)
+                    t41MarkCalled(ref r, through: ref c, for: arguments[pair.source], by: ref source.regions)
+                } else if pair.called {
+                    t41DropOwnEnvironment(ref r, through: ref c, for: arguments[pair.source], by: ref source.regions)
+                    t41MarkCalled(ref r, through: ref c, for: arguments[pair.source], by: ref source.regions)
                 }
-                source.regions = move kept
             }
             // The callee stores a borrow of this argument's own storage (`s = a.span`): lend it, as a returned span does below.
             if pair.lends && pair.source < arguments.length {
@@ -334,7 +344,9 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         t41StoreIntoBorrow(ref r, through: ref c, for: target, by: source, at: span, note: note)
     }
     // A callee with a body borrows what its return summary names; a builtin what its table entry names; any other, every argument (rule 4).
-    // A function value's environment is not one, since no function type can be returned (BYN2822); what its captures borrow is (spec 007 R10).
+    // A function value's environment is not one unless the result's type can hold a function value (a field, element or
+    // closure box of one: `t41HoldsFunction`), since no function type can be returned (BYN2822); what its captures borrow
+    // is (spec 007 R10).
     let builtin = c.functions[fn].builtin
     // C# `returned is not null`, and the set it names.
     var named = true
@@ -347,21 +359,21 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         returned = copyIds(c.returnSummaries[template])
     }
     var result = Borrow { regions: [], owners: [] }
+    var seenResult = List<Type>()
+    let resultHolds = t41HoldsFunction(ref c, for: callType, by: ref seenResult)
     if !named || t37HasId(returned, for: regionThis) {
         result = t37CopyBorrow(receiver)
+        // What a plain function parameter returns carries what its captures borrow, never the value.
+        if calledValue {
+            t41MarkCalled(ref r, through: ref c, for: recv, by: ref result.regions)
+        }
     }
     for k in 0..args.length {
         // coverage-exempt: Q746
         continue if named && k < parameters.length && !t37HasId(returned, for: k)
-        if k < parameters.length && kindOf(c.locals[parameters[k]].type) == .function {
+        if k < parameters.length && kindOf(c.locals[parameters[k]].type) == .function && !resultHolds {
             var a = t37CopyBorrow(args[k])
-            var kept = List<Region>()
-            for x in args[k].regions {
-                if !t37HasRegion(r.environments, for: x) {
-                    kept.append(x)
-                }
-            }
-            a.regions = move kept
+            a.regions = t41WithoutEnvironments(r, for: args[k].regions)
             @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
             result = unionBorrow(result, by: a)
             // coverage-exempt: Q746
@@ -394,7 +406,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 } else {
                     var regions = List<Region>()
                     for x in lentArg.regions {
-                        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
+                        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
                     }
                     let bare = Borrow { regions: move regions, owners: [] }
                     @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
@@ -955,7 +967,7 @@ Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, b
     var regions = List<Region>()
     // coverage-exempt: Q746
     for x in borrow.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
+        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
     }
     if depth > 0 {
         let region = Region { depth: depth, name: $"arena `{c.locals[root].name}`" }
@@ -1178,20 +1190,88 @@ bool t41HoldsFunction(ref Ctx c, for Type t, by ref List<Type> seen) {
 }
 
 /// Adds a pair to the summary for each parameter (or `this`) whose data `value` may hold.
+/// A `called` region (Q367 (e)) records a `called` pair; a pair that keeps the source is a separate pair, so the
+/// summary grows when one appears (the fixpoint compares lengths).
 void t41Record(ref Regions r, through ref Ctx c, for i64 target, by Borrow value, at TextSpan span) {
     t41RecordLends(ref r, through: ref c, for: target, by: value, at: span)
     for region in value.regions {
         continue if region.source == regionNoSource || region.source == target
         var known = false
         for p in r.pairs {
-            if p.source == region.source && p.target == target && !p.lends {
+            if p.source == region.source && p.target == target && !p.lends && p.called == region.called {
                 known = true
                 break
             }
         }
         if !known {
-            r.pairs.append(StorePair { source: region.source, target: target, site: span })
+            r.pairs.append(StorePair { source: region.source, target: target, site: span, called: region.called })
         }
+    }
+}
+
+/// Whether `stores` has a pair that keeps (not only calls) the source of `called` in its target.
+bool t41KeptPair(in List<StorePair> stores, for in StorePair called) {
+    for p in stores {
+        return true if p.source == called.source && p.target == called.target && !p.lends && !p.called
+    }
+    return false
+}
+
+/// `regions` without the lambda environments of this frame (Q367 (e)).
+List<Region> t41WithoutEnvironments(in Regions r, for in List<Region> regions) {
+    var kept = List<Region>()
+    for x in regions {
+        if !t37HasRegion(r.environments, for: x) {
+            kept.append(x)
+        }
+    }
+    return kept
+}
+
+/// Q367 (e): drops from `regions` (what `argument` borrows) the environment of `argument` itself when it is a lambda
+/// written in place; an environment one of its captures borrows (a function value it captured) stays. Any other
+/// argument keeps every region.
+void t41DropOwnEnvironment(ref Regions r, through ref Ctx c, for BExpr argument, by ref List<Region> regions) {
+    return if boundKind(argument) != .lambda
+    var captured = List<Region>()
+    let captures = copyIds(c.bLambdas[boundIndex(argument)].captures)
+    for capture in captures {
+        let root = rootLocal(ref c, for: capture)
+        if root == -1 {
+            var seen = List<Type>()
+            return if t41HoldsFunction(ref c, for: exprType(c, for: capture), by: ref seen)
+            continue
+        }
+        continue if !r.locals.contains(root)
+        for x in r.locals[root].regions {
+            captured.append(x)
+        }
+    }
+    var kept = List<Region>()
+    for x in regions {
+        if !x.isLambda || !t37HasRegion(r.environments, for: x) || t37HasRegion(captured, for: x) {
+            kept.append(x)
+        }
+    }
+    regions = move kept
+}
+
+/// Q367 (e): when `e` is a plain function-typed parameter of this function, marks the regions it stands for (those
+/// whose source is that parameter) as reached only by a call: the summary records a `called` pair.
+void t41MarkCalled(ref Regions r, through ref Ctx c, for BExpr e, by ref List<Region> regions) {
+    return if boundKind(e) != .local
+    let local = c.bLocals[boundIndex(e)].local
+    return if kindOf(c.locals[local].type) != .function
+    let ps = copyIds(c.functions[r.fn].parameters)
+    for index in 0..ps.length {
+        continue if ps[index] != local
+        for j in 0..regions.length {
+            if regions[j].source == index {
+                let x = regions[j]
+                regions[j] = Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: true }
+            }
+        }
+        return
     }
 }
 
@@ -1231,7 +1311,7 @@ Borrow t41LentArgument(ref Regions r, through ref Ctx c, for BExpr argument, by 
     return lentArg if mayLend(ref c, for: exprType(c, for: argument), by: ref seen)
     var regions = List<Region>()
     for x in lentArg.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
+        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
     }
     return Borrow { regions: move regions, owners: [] }
 }
@@ -2474,13 +2554,13 @@ List<Region> t37Ordered(in List<Region> regions) {
             }
         }
         // `List` has no `insert`: append, then shift the tail up by one.
-        result.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
+        result.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
         var j = result.length - 1
         while j > at {
             result[j] = result[j - 1]
             j -= 1
         }
-        result[at] = Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda }
+        result[at] = Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called }
     }
     return result
 }

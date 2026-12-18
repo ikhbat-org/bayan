@@ -7,6 +7,9 @@ struct Region {
     i64    source   = regionNoSource
     /// Set on a capturing lambda's environment: BYN3223 finds it by this, not by the wording of `name`.
     bool   isLambda = false
+    /// Q367 (e): reached only through a call of a plain function value (`body()`, `body(ref this)`): what its captures
+    /// borrow, never its environment. A store records it as a `called` pair; a copy that drops it is conservative.
+    bool   called   = false
 }
 
 /// C# `NoSource`.
@@ -25,6 +28,9 @@ struct StorePair {
     TextSpan? site  = null
     /// The stored value may point into the source's own storage, not only where the source points.
     bool      lends = false
+    /// Q367 (e): the source reaches the target only by being called (`body(ref this)`), so it carries what a function
+    /// value's captures borrow, never its environment.
+    bool      called = false
 }
 
 /// One entry of the C# `_loopItems` map: the iterable and its borrow.
