@@ -1,0 +1,67 @@
+// os: unix
+// Spec §18.1 rules 23, 24: a host loop that blocks in `read` on its own pipe, which the host's `wake` writes. The fiber
+// reading a child's stdout runs only inside `Io.turn()`: the runtime's helper thread wakes the host when the pipe has the
+// line, and no turn runs before that wake. An idle turn returns at once with the fiber still parked (no deadlock panic).
+extern c {
+    @cName("pipe") c_int cPipe(out u64 fds)
+    @cName("read") c_long cRead(c_int fd, out u64 buf, c_ulong n)
+    @cName("write") c_long cWrite(c_int fd, cstr buf, c_ulong n)
+}
+
+struct PipeHost : IHost {
+    c_int fd
+
+    void wake() {
+        unsafe because "the host's own pipe; a byte per wake" {
+            let _ = cWrite(this.fd, c"w", 1)
+        }
+    }
+}
+
+void reader(Atomic<i64> done) uses process, console, suspend, alloc {
+    let child = Io.start("sh", args: ["-c", "sleep 0.2; echo hi"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 64) catch {
+        print("read failed")
+        return
+    }
+    let got = line ?? return
+    let string s = got.trustUnchecked() because "the test's own child"
+    print($"fiber: {s}")
+    let _ = child.wait() catch {
+        return
+    }
+    let _ = done.add(1)
+}
+
+void main() {
+    var u64 fds = 0
+    unsafe because "pipe fills two c_int" {
+        let _ = cPipe(out fds)
+    }
+    let c_int r = c_int(fds & 0xFFFFFFFF)
+    let c_int w = c_int(fds >> 32)
+    let Atomic<i64> done = Atomic(0)
+    provide io: Io.Hosted(by: Owned(PipeHost { fd: w })) {
+        scope {
+            spawn reader(done)
+            Io.turn()
+            Io.turn()
+            print($"after idle turns: done {done.load()}")
+            var i64 wakes = 0
+            while done.load() == 0 && wakes < 100 {
+                var u64 buf = 0
+                unsafe because "the host's own pipe" {
+                    let _ = cRead(r, out buf, 8)
+                }
+                wakes += 1
+                Io.turn()
+            }
+            print($"host: done {done.load()}, woken {wakes > 0}")
+        }
+    }
+    print("block ended")
+}

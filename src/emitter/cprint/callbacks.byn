@@ -132,3 +132,28 @@ string t023DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) use
     )
     return $"{name}({v})"
 }
+
+/// Spec §18.1 rule 23: the helper that boxes `Io.Hosted`'s `Owned<dyn IHost>` for the runtime
+/// (`byn_io_hosted_prepare`), with the wake the helper thread calls and the drop the block's exit runs.
+string hostedHelper(ref CCtx cc, from ref Ctx c, for Type host) uses alloc {
+    let ht = cType(ref cc, from: ref c, for: host)
+    let k = key(ref c, for: host)
+    let wake = helper(
+        ref cc,
+        for: $"bynh_host_wake_{k}",
+        from: $"static void bynh_host_wake_{k}(void* p)",
+        as: $"{{\n    {ht}* h = ({ht}*)p;\n    h->vt->m.{fieldName("wake")}(h->data);\n}}\n",
+    )
+    let drop = helper(
+        ref cc,
+        for: $"bynh_host_drop_{k}",
+        from: $"static void bynh_host_drop_{k}(void* p)",
+        as: $"{{\n    {ht}* h = ({ht}*)p;\n    if (h->data) {{\n        h->vt->drop(h->data);\n        byn_owned_release(h->data);\n    }}\n    free(h);\n}}\n",
+    )
+    return helper(
+        ref cc,
+        for: $"bynh_host_{k}",
+        from: $"static void bynh_host_{k}({ht} h)",
+        as: $"{{\n    {ht}* w = ({ht}*)malloc(sizeof *w);\n    if (!w) abort();\n    *w = h;\n    byn_io_hosted_prepare(w, {wake}, {drop});\n}}\n",
+    )
+}

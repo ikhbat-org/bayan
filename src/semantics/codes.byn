@@ -146,6 +146,7 @@ enum SemaCode {
     panicHandlerRestricted
     panicHandlerReads
     onPanicPlacement
+    cleanupPlacement
     panicHandlerReadsMoved
     unknownUnionVariant
     duplicateUnionVariant
@@ -548,6 +549,7 @@ string codeText(SemaCode code) => code switch {
     .panicHandlerRestricted      => "BYN2612",
     .panicHandlerReads           => "BYN2613",
     .onPanicPlacement            => "BYN2614",
+    .cleanupPlacement            => "BYN2614",
     .panicHandlerReadsMoved      => "BYN2615",
     .unknownUnionVariant         => "BYN2700",
     .duplicateUnionVariant       => "BYN2701",
@@ -940,6 +942,7 @@ string messageFormat(SemaCode code) => code switch {
     .panicHandlerRestricted => "{0} is not allowed in a panic handler",
     .panicHandlerReads => "a panic handler reads only `let` bindings and parameters",
     .onPanicPlacement => "`Panic.handler` may be set only as the first statement of `main`",
+    .cleanupPlacement => "`Process.cleanup` may be set only in the leading statements of `main`",
     .panicHandlerReadsMoved => "a panic handler reads `{0}`, which is moved after the handler is registered",
     .unknownUnionVariant => "`{0}` is not a variant of union `{1}`",
     .duplicateUnionVariant => "union `{0}` already has a variant `{1}`",
@@ -1064,7 +1067,7 @@ string messageFormat(SemaCode code) => code switch {
     .cLayoutPointerByRef => "the `@cLayout` pointer field `{0}` cannot be passed as `{1}`",
     .externCallbackType => "`{0}` cannot be a C callback in {1}: {2}",
     .externCallbackCaptures => "a lambda that captures `{0}` cannot be a C callback",
-    .cLayoutFunctionField => "the `@cLayout` field `{0}` cannot have a function type: a function value has no C layout yet",
+    .cLayoutFunctionField => "the `@cLayout` field `{0}` cannot hold a function inside an optional: C has no layout for it",
     .exportCEffect => "the `@exportC` function `{0}` cannot be `{1}`",
     .exportCMethod => "`@exportC` cannot apply to the method `{0}`",
     .exportCSymbolTaken => "`{0}` cannot be the C symbol of `{1}`: {2}",

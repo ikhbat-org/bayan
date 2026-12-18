@@ -617,7 +617,7 @@ void main() {
 - **Lambdas** are `x => …`, `(a, b) => …` or `() => …` with an expression or block body. Parameters are names only; a typed, modified or particle-labelled parameter is BYN1001. A lambda takes its parameter types, return type and error sets from the function type expected where it appears: none expected is BYN2218, a parameter count that differs is BYN2820. `return`, `break`, `continue` and `defer` in the body are the lambda's own; a non-`void` expression body where `void` is returned is BYN3201.
 - **`it`:** an argument that mentions `it`, where a one-parameter function type is expected, is a lambda with the parameter `it`. A second `it` shorthand inside it, or one inside a `requires` rule (where `it` is the checked value), is BYN2029; name one lambda. `.member` where a function type is expected is BYN2823 with a fix to `it.member`.
 - **Captures are by copy**, not by borrow: a lambda may read the enclosing `let`, `const`, `for`, pattern and `catch` bindings and parameters without a modifier, copied when the lambda is created. A `var`, a `var` pattern binding, a `ref`/`out`/`in` parameter and `this` (explicit or through a field) are BYN2821; a `unique` value is BYN2780. A captured borrow keeps its source borrowed while the lambda lives (BYN3004 on a structural change).
-- **Lifetime:** a function value is a borrow of the frame that made it: a local, an argument or a callee, never stored or returned. A capturing lambda held into the next loop iteration is BYN3002; one returned from a lambda is BYN3003. The value is a code and environment pointer pair; the environment lives in the creating frame, and nothing is allocated.
+- **Lifetime:** a function value is a borrow of the frame that made it: a local, an argument or a callee, never stored or returned. A capturing lambda held into the next loop iteration is BYN3002; one returned from a lambda is BYN3003. The value is a code and environment pointer pair; the environment lives in the creating frame, and nothing is allocated. Passed to a plain function-typed parameter, a lambda's environment is lent for the call only: the callee can keep the value only in a function-typed `ref`/`out` argument, so its environment never reaches `this` or another `ref`/`out` argument (what its captures borrow still may), and a nested builder `ui.column(by: (ref u) => u.text(name))` is accepted (Q367).
 - **Calls through a value** are positional; a named or particle-labelled argument is the missing-parameter diagnostic. A call through a `fails` type is handled with `try` or `catch` like any failing call (BYN2602).
 - **Effects:** a function-typed parameter is effect-polymorphic: a call through it adds nothing to the function that declares it, and the call that passes a function or lambda carries that argument's effects (BYN6002 on a public caller that does not declare them). A parameter whose function type has `uses E` is the exception: a `public` callee declares `uses E` too (BYN6014, §14). A function-typed local's `uses` is an upper bound: a function or lambda beyond it is BYN6005, and a call through the local has the declared effects. Function types match exactly, so a local with a `uses` bound passed to a parameter without one is BYN2202.
 - **Input forms:** `A => B` in a type is BYN1055 with a fix to `A -> B`; `delegate bool F(Order o)` is BYN1028 with the fix `type F = Order -> bool`. `bayan format` applies both.
@@ -1319,6 +1319,13 @@ void main() {
 - In 0.3 the hook takes a named function `void f(Panic p)` (`Panic.handler = onCrash`); the lambda form needs §3.16 (not in 0.5).
 - A panic in any fiber aborts the process; no `scope` catches a fiber's panic (§13.8). (rev 0027)
 
+**Process cleanup hook (0.5.8):** `Process.cleanup = restoreTerminal` names a `void f()` that restores process-wide state (a terminal mode, a lock file) on every way out that the runtime sees. A scoped `defer` is not enough: plain `defer` does not run on a panic or on a fatal signal.
+
+- Set like `Panic.handler`: only in the **leading statements of the entry `main`**, beside `Panic.handler` in either order, at most once; libraries cannot set it (BYN2614). Its body has the restrictions of a panic handler (BYN2612, BYN2613), and its function may not use `alloc` or `suspend`, declared or inferred (BYN2612): it may make `unsafe` `extern c` calls and write to stderr, and it must be async-signal-safe.
+- It runs **at most once**, whichever comes first: when `main` returns (after `main`'s `defer`s, before the final flush); when `main` fails (after its `defer failing`s, before the error is reported); on a panic (after the `defer panicking` handlers and `Panic.handler`, before the trace and the abort, the memory-limit panic included); on an unclaimed fatal signal (SIGINT, SIGTERM, SIGHUP, SIGQUIT on POSIX; every console control event on Windows).
+- On a POSIX fatal signal the runtime's handler forwards the signal to its child process groups (§13.7), runs the cleanup in the handler (Q1404), then restores the default disposition and re-raises the signal, so the exit status is the signal's (`128 + n`). An inherited `SIG_IGN` is kept. On Windows the console handler runs it and returns to the default handler.
+- It does not run on SIGKILL, on a raw C `abort()`, or for a signal an open `SignalReceiver` claims (§13.11). A panic inside it aborts at once, without running it again.
+
 > Round 2 §6: `errdefer` becomes `defer failing`, one head verb with participles; panic handlers run in a known order with restrictions that keep a dying process safe. Codes: BYN1020, BYN2601, BYN2606, BYN2612, BYN2613, BYN2614.
 
 > Revision 0002 items 5, 28: the entry function is written `void main()`, and stderr goes through `print`'s `to:` stream (§10), so a panic is formatted like any other output. Codes: none.
@@ -1970,6 +1977,31 @@ void arriveLate(string guest) uses suspend, alloc {
 - **Debug builds watch the workers.** In a debug build of a program with `suspend`, a watchdog thread reports on stderr, once per occurrence: a fiber that has run past 100 ms without a suspend point, naming it and its spawn site; a cancel not finished after 1 s, naming the `defer` that holds it; and a deadlock, when a scope tree's fibers are all parked on `join()`, scope exits or `AsyncMutex` locks held inside the tree, or every fiber of the program is parked on such waits with no timer, descriptor or child pending. A deadlock through a channel is not reported. The thresholds are provisional. The watchdog never stops the program; it is off under `Io.Simulated` and `Io.Blocking`, which report their own deadlocks (§13.1), and safe and fast builds contain none of it.
 
 ---
+
+### 13.11 Signals (0.5.8)
+
+Signals arrive as events a fiber receives, not as callbacks:
+
+```bayan
+public enum Signal { resize, stop, resume, interrupt, terminate, hangup, quit }
+
+public struct unique SignalReceiver {
+    public Signal? receive() uses suspend
+    public void close(move this) uses process
+}
+
+public struct Signals {
+    public static SignalReceiver open(ReadOnlySpan<Signal> signals, i64 capacity = 16) uses process, alloc fails IoError
+    public static void stopNow() uses process
+}
+```
+
+- `Signals.open` claims the listed signals (POSIX: SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT) for the receiver it returns. It fails `IoError.alreadyExists` when an open receiver claims one of them already. A `capacity` below 1 traps, and a constant one is BYN6011, as with `Channel.open`.
+- A `SignalReceiver` is `unique` and bound to the worker that opened it, like a `Receiver<T>` or a `Child`. Repeats of one signal coalesce: each case has at most one pending bit until it is received. `receive()` parks the fiber until a claimed signal is pending; a cancel unwinds it cleanly (a deadline included) and a later signal is still delivered. Under `Io.Blocking` a `receive()` with nothing pending panics at once with the §13.1 message.
+- A claimed signal goes only to its receiver: no child forwarding (§13.7), no `Process.cleanup` (§7.6), no exit (Q1405: the receiver takes precedence over forwarding to a running child). Dropping or closing the receiver restores each signal's previous disposition; INT, TERM, HUP and QUIT go back to the runtime's fatal-signal handler while `Process.cleanup` or child forwarding needs it.
+- `.stop` (SIGTSTP) does not stop the process: the program restores the terminal and calls `Signals.stopNow()`, which raises SIGSTOP; SIGCONT then arrives as `.resume`.
+- Delivery is a per-receiver non-blocking self-pipe plus an atomic pending mask, written by the one runtime signal handler. Worker threads keep every signal blocked; children start with default dispositions and an empty mask.
+- Windows: not built yet; `Signals.open` panics (Q1406). The intended mapping: CTRL_C and CTRL_BREAK as `.interrupt`, CLOSE, LOGOFF and SHUTDOWN as `.terminate`; the other cases never fire and `stopNow()` does nothing.
 
 ## 14. Effects and capabilities
 
@@ -2693,7 +2725,7 @@ public c_int settleC(…) { … }
 
 ### 18.1 Callbacks from C
 
-Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter). 0.5.7 adds the registry with `ScopedKey`, `UnregisterKey` and `PermanentKey`: rules 2, 3, 6–10, 12–15, 17 and 20 for those shapes (owner, 2026-12-13, decision 2a (a); the names the rules leave open are Q1389). `NotifyKey`, `OnceKey`, `PostKey<P>` and `CallbackNotify` (rules 5, 11, 16), the region borrow of rule 19, `replace` (rule 21) and `Io.Hosted` (rules 23, 24) are not built yet.
+Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter). 0.5.7 adds the registry with `ScopedKey`, `UnregisterKey` and `PermanentKey`: rules 2, 3, 6–10, 12–15, 17 and 20 for those shapes (owner, 2026-12-13, decision 2a (a); the names the rules leave open are Q1389). `NotifyKey`, `OnceKey`, `PostKey<P>` and `CallbackNotify` (rules 5, 11, 16), the region borrow of rule 19 and `replace` (rule 21) are not built yet; 0.5.8 builds `Io.Hosted` (rules 23, 24) on POSIX.
 
 1. A function type may be the type of a parameter of an `extern c` function. Its parameters and return are C types or
    key types, and may be `T*?` or `cstr?` (C NULL arrives as `null`, a `null` result returns NULL; Q1341); it has no `fails`, and its `uses` has no `suspend`. The argument is a named function or a lambda that
@@ -2791,6 +2823,10 @@ Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-sto
     - The runtime's operating-system wait (descriptors and timers) runs on a runtime helper thread, which calls
       `host.wake()` when a descriptor is ready, a timer is due, or `byn_sched_wake` is posted. Nobody polls.
 24. Under `Io.Hosted`, and whenever a registration is live, the every-fiber-parked panic of §13.1 does not fire.
+    Rules 23 and 24 are built on POSIX in 0.5.8: `IHost` is the built-in `interface IHost { void wake() }`, the host is
+    an `Owned<dyn IHost>` moved into the runtime and dropped at the block's exit, `Io.turn()` runs at most 64 fibers,
+    and `Io.turn()` outside an `Io.Hosted` block panics; the choices rule 23 leaves open are Q1402. On Windows
+    `Io.Hosted` panics at the block's entry (Q1403).
 
 Limits stated in the spec: a C API with no user-data argument takes only stateless functions (rule 4); a foreign-thread
 API that reports teardown only by destroy-notify cannot be bound (rule 3); a handler cannot be read from safe code

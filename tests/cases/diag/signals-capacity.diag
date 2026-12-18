@@ -1,0 +1,4 @@
+error BYN6011: `capacity` must be at least 1
+
+  3 │     let r = try Signals.open([.resize], capacity: 0)
+    │                                                   ^

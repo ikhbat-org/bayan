@@ -1,0 +1,6 @@
+error BYN2614: `Process.cleanup` may be set only in the leading statements of `main`
+
+  6 │     Process.cleanup = restore
+    │     ^^^^^^^^^^^^^^^^^^^^^^^^^ `setUp` is not the program's entry function
+    │
+  help: set it once, beside `Panic.handler` at the start of `main`

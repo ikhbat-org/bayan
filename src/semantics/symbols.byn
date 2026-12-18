@@ -193,6 +193,11 @@ public enum BuiltinFunction {
     fileWrite
     fileSync
     fileIdentity
+    /// §13.11 `Signals` (`findSignals`) and the `SignalReceiver` members.
+    signalsOpen
+    signalsStopNow
+    signalReceiverReceive
+    signalReceiverClose
     /// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md).
     fsEntries
     /// The `List<T>` queries that take a function (semantics/listquery.byn): `where`, `first(pred)`, `first()`, `any`,
@@ -203,6 +208,9 @@ public enum BuiltinFunction {
     listAny
     listCount
     listSortBy
+    /// `Io.Hosted(by:)` and `Io.turn()` (spec §18.1 rules 23, 24).
+    ioHosted
+    ioTurn
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

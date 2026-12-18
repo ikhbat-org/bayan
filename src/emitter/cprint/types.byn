@@ -43,6 +43,12 @@ void t7Define(ref CCtx cc, from ref Ctx c, through ref StrBuf defs, to ref Map<s
                 fields.append(f)
             }
             for f in fields {
+                // Q1379: a function field of a `@cLayout` struct is C's function pointer, a table of them C's array.
+                if cLayoutPointerField(in c, for: f) == 3 {
+                    memberTypes.append(semantics.prim(.i64))
+                    decls.append(t1379Declarator(ref cc, from: ref c, for: c.fields[f].type, as: fieldName(c.fields[f].name)))
+                    continue
+                }
                 // Spec §18 (Q1341): a `T*?`/`cstr?` field of a `@cLayout` struct is C's bare pointer.
                 let ft = cLayoutPointerField(in c, for: f) == 1 ? semantics.nullablePointee(in c, for: c.fields[f].type)
                     ?? -1 : c.fields[f].type
@@ -526,7 +532,8 @@ List<string> t7VtableThunks(ref CCtx cc, from ref Ctx c, for semantics.StructId 
 }
 
 /// Spec §18 (Q1341): 1 when field `f` of a `@cLayout` struct is a `T*?`/`cstr?` (stored as C's bare pointer), 2 when it
-/// is a plain `T*`/`cstr` (a NULL read from it traps), else 0.
+/// is a plain `T*`/`cstr` (a NULL read from it traps), 3 when it is a function type or a fixed array of them (C function
+/// pointers, Q1379), else 0.
 public i64 cLayoutPointerField(in Ctx c, for semantics.FieldId f) {
     let s = c.fields[f].owner
     return 0 if s == -1
@@ -538,7 +545,157 @@ public i64 cLayoutPointerField(in Ctx c, for semantics.FieldId f) {
     let t = c.fields[f].type
     return 1 if semantics.nullablePointee(in c, for: t) is not null
     return 2 if semantics.kindOf(t) == .pointer || t == semantics.prim(.cstr)
+    return 3 if semantics.cFunctionTableElement(in c, for: t) is not null
     return 0
+}
+
+/// Q1379: the C declarator of `@cLayout` field `name` of type `t`, a function type (`ret (*name)(params)`) or a fixed
+/// array of them at any depth (`ret (*name[2][3])(params)`).
+string t1379Declarator(ref CCtx cc, from ref Ctx c, for Type t, as string name) uses alloc {
+    var dims = StrBuf()
+    var e = t
+    while semantics.kindOf(e) == .array {
+        dims.append($"[{c.arrayTypes[i64(e & 0xFFFFFFFF)].length}]")
+        e = c.arrayTypes[i64(e & 0xFFFFFFFF)].element
+    }
+    return t7CallbackDeclarator(ref cc, from: ref c, for: e, as: $"{name}{dims.finish()}")
+}
+
+/// Q1379: the function value (`{fn, env}`) of function type `f` that calls the C function pointer in its environment:
+/// `bynh_cfpv_K(p, msg, file, line)` traps with `msg` when `p` is NULL (as a plain `T*` field read does, Q1341) and
+/// otherwise pairs `bynh_cfpcall_K` with `p`. The call passes C NULL for a `null` `T*?`/`cstr?` argument; a NULL result
+/// is `null` in a `T*?`/`cstr?` result and traps in a plain `T*`/`cstr` one.
+string t1379ValueHelper(ref CCtx cc, from ref Ctx c, for Type f) uses alloc {
+    let k = key(ref c, for: f)
+    let i = i64(f & 0xFFFFFFFF)
+    let call = $"bynh_cfpcall_{k}"
+    var names = List<string>()
+    let proto = $"static {t7FunctionSignature(ref cc, from: ref c, for: f, by: call, to: ref names)}"
+    let parameters = t9Copy(c.functionTypes[i].parameters)
+    var args = List<string>()
+    for n in 0..parameters.length {
+        if t6NullablePointee(in c, for: parameters[n]) is not null {
+            args.append($"({names[n]}.has ? {names[n]}.value : NULL)")
+        } else {
+            args.append(names[n])
+        }
+    }
+    let ret = c.functionTypes[i].ret
+    let pointer = t7CallbackDeclarator(ref cc, from: ref c, for: f, as: "p")
+    let cast = t7CallbackDeclarator(ref cc, from: ref c, for: f, as: "")
+    let invoke = $"p({t7Join(in args)})"
+    var body = $"    {pointer} = ({cast})(uintptr_t)env;\n"
+    let nullable = t6NullablePointee(in c, for: ret)
+    if semantics.isVoid(ret) {
+        body = $"{body}    {invoke};\n"
+    } else if nullable is not null {
+        let rt = cType(ref cc, from: ref c, for: ret)
+        body = $"{body}    {cType(ref cc, from: ref c, for: nullable ?? -1)} r = {invoke};\n    return ({rt}){{r != NULL, r}};\n"
+    } else if t6PlainPointer(in c, for: ret) {
+        let message = $"a C function pointer returned NULL into `{semantics.typeDisplay(ref c, by: ret)}`; declare it `{semantics.typeDisplay(ref c, by: ret)}?`"
+        body = $"{body}    {cType(ref cc, from: ref c, for: ret)} r = {invoke};\n    if (BYN_UNLIKELY(r == NULL)) byn_panic({cString(message)}, NULL, 0);\n    return r;\n"
+    } else {
+        body = $"{body}    return {invoke};\n"
+    }
+    let _ = helper(ref cc, for: call, from: proto, as: $"{{\n{body}}}\n")
+    let name = $"bynh_cfpv_{k}"
+    let fv = cType(ref cc, from: ref c, for: f)
+    return helper(
+        ref cc,
+        for: name,
+        from: $"static {fv} {name}({t7CallbackDeclarator(ref cc, from: ref c, for: f, as: "p")}, const char* msg, const char* file, int line)",
+        as: $"{{\n    if (BYN_UNLIKELY(p == NULL)) byn_panic(msg, file, line);\n    return ({fv}){{{call}, (void*)(uintptr_t)p}};\n}}\n",
+    )
+}
+
+/// Q1379: the Bayān value of the C function pointers at `raw` (a `@cLayout` field's place, or an element of a table of
+/// them) of type `t`: a function value for a function type, else an array of them, built by `bynh_cfpa_K` from the C
+/// array and made a place (`(T[1]){…}[0]`) so indexing and slicing may take its address. A NULL pointer traps with
+/// `message`.
+string t1379Read(ref CCtx cc, from ref Ctx c, for Type t, at string raw, by string site, as string message) uses alloc {
+    if semantics.kindOf(t) == .function {
+        return $"{t1379ValueHelper(ref cc, from: ref c, for: t)}({raw}, {cString(message)}, {site})"
+    }
+    let k = key(ref c, for: t)
+    let name = $"bynh_cfpa_{k}"
+    let at = cType(ref cc, from: ref c, for: t)
+    var dims = List<i64>()
+    var e = t
+    while semantics.kindOf(e) == .array {
+        dims.append(c.arrayTypes[i64(e & 0xFFFFFFFF)].length)
+        e = c.arrayTypes[i64(e & 0xFFFFFFFF)].element
+    }
+    let value = t1379ValueHelper(ref cc, from: ref c, for: e)
+    // The C array decays to a pointer to its first element (a row, for a table of tables).
+    var rows = StrBuf()
+    for d in 1..dims.length {
+        rows.append($"[{dims[d]}]")
+    }
+    let param = t7CallbackDeclarator(ref cc, from: ref c, for: e, as: dims.length == 1 ? "const *p" : $"const (*p){rows.finish()}")
+    var loops = StrBuf()
+    var into = StrBuf()
+    var from = StrBuf()
+    var indent = "    "
+    for d in 0..dims.length {
+        loops.append($"{indent}for (int64_t i{d} = 0; i{d} < {dims[d]}; i{d}++)\n")
+        into.append($".v[i{d}]")
+        from.append($"[i{d}]")
+        indent = $"{indent}    "
+    }
+    let _ = helper(
+        ref cc,
+        for: name,
+        from: $"static {at} {name}({param}, const char* msg, const char* file, int line)",
+        as: $"{{\n    {at} r;\n{loops.finish()}{indent}r{into.finish()} = {value}(p{from.finish()}, msg, file, line);\n    return r;\n}}\n",
+    )
+    return $"(({at}[1]){{{name}({raw}, {cString(message)}, {site})}})[0]"
+}
+
+/// Q1379: the C function pointers for `value`, stored into a `@cLayout` function field (or an element of a table of them)
+/// of type `t`: a named function or a capture-free lambda is its C thunk (`t7ExternCallback`), an array literal is the
+/// brace list of its elements' thunks. The binder refuses any other value (checkCFunctionValue).
+string t1379Initializer(ref CCtx cc, from ref Ctx c, through ltree.LTree tree, at BExpr value, for Type t) uses alloc {
+    return t7ExternCallback(ref cc, from: ref c, through: tree, at: value, as: t) if semantics.kindOf(t) == .function
+    if !ltree.isLowered(value) && semantics.boundKind(value) == .collection {
+        let element = c.arrayTypes[i64(t & 0xFFFFFFFF)].element
+        var parts = List<string>()
+        for x in t9Copy(c.bCollections[i64(value & 0xFFFFFFFF)].elements) {
+            parts.append(t1379Initializer(ref cc, from: ref c, through: tree, at: x, for: element))
+        }
+        return $"{{{t7Join(in parts)}}}"
+    }
+    panic("a `@cLayout` function table is set from an array literal")
+}
+
+/// Q1379: the C statements that store `value` into the C function pointers at place `place` of type `t`: one assignment
+/// per pointer, as C cannot assign an array.
+string t1379Store(ref CCtx cc, from ref Ctx c, through ltree.LTree tree, at BExpr value, for Type t, to string place)
+        uses alloc {
+    if semantics.kindOf(t) == .function {
+        return $"{place} = {t7ExternCallback(ref cc, from: ref c, through: tree, at: value, as: t)};"
+    }
+    if !ltree.isLowered(value) && semantics.boundKind(value) == .collection {
+        let element = c.arrayTypes[i64(t & 0xFFFFFFFF)].element
+        let xs = t9Copy(c.bCollections[i64(value & 0xFFFFFFFF)].elements)
+        var parts = List<string>()
+        for k in 0..xs.length {
+            parts.append(t1379Store(ref cc, from: ref c, through: tree, at: xs[k], for: element, to: $"{place}[{k}]"))
+        }
+        return t1379JoinSpace(in parts)
+    }
+    panic("a `@cLayout` function table is set from an array literal")
+}
+
+/// The statements `xs` on one line.
+string t1379JoinSpace(in List<string> xs) uses alloc {
+    var sb = StrBuf()
+    for k in 0..xs.length {
+        if k > 0 {
+            sb.append(" ")
+        }
+        sb.append(xs[k])
+    }
+    return sb.finish()
 }
 
 /// The Bayān value of `@cLayout` pointer field `f` read as the C text `raw`: a `T*?` is `null` for NULL; a plain `T*`
@@ -548,6 +705,9 @@ public string cLayoutFieldRead(ref CCtx cc, from ref Ctx c, for semantics.FieldI
     let kind = cLayoutPointerField(in c, for: f)
     return raw if kind == 0
     let t = c.fields[f].type
+    if kind == 3 {
+        return t1379Read(ref cc, from: ref c, for: t, at: raw, by: site, as: t1379NullMessage(ref c, for: f))
+    }
     let message = $"a `@cLayout` field `{c.fields[f].name}` read C NULL into `{semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
     return cPointerRead(ref cc, from: ref c, for: t, at: raw, by: site, as: message)
 }
@@ -738,3 +898,7 @@ string closureSite(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) uses al
     }
     return $"{Path.fileName(c.files[file].path)}:{line}:{column}"
 }
+
+/// Q1379: the trap message for a C NULL read from `@cLayout` function field `f`.
+string t1379NullMessage(ref Ctx c, for semantics.FieldId f) uses alloc =>
+    $"a `@cLayout` field `{c.fields[f].name}` read a C NULL function pointer"

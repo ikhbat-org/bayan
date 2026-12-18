@@ -1065,6 +1065,10 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     // docs/design/2026-12-17-std-file-handle.md: the handle is on the runtime heap, as a `Child` is.
     return ["fs", "alloc"] if f is .ioOpen or .ioCreate
+    // §13.11: the receiver is on the runtime heap; `receive` parks on its pipe.
+    return ["process", "alloc"] if f == .signalsOpen
+    return ["process"] if f is .signalsStopNow or .signalReceiverClose
+    return ["suspend"] if f == .signalReceiverReceive
     return ["fs"] if f is .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity
     return ["process"] if f == .rtInternalRunGroup
     return ["console", "alloc"] if f == .ioStdinReadAllBytes

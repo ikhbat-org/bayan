@@ -293,6 +293,19 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             // coverage-exempt: Q746
         } else if pair.source < args.length {
             source = t37CopyBorrow(args[pair.source])
+            // Q367 (e): a plain function-typed parameter can be kept only in a function-typed `ref`/`out` argument
+            // (no field, list or `dyn` holds one: BYN2822, BYN2202), so into anything else the callee stores at most
+            // what the lambda's captures borrow, never its environment, which lasts for the call only.
+            if pair.source < parameters.length && kindOf(c.locals[parameters[pair.source]].type) == .function
+                && kindOf(exprType(c, for: target)) != .function {
+                var kept = List<Region>()
+                for x in source.regions {
+                    if !t37HasRegion(r.environments, for: x) {
+                        kept.append(x)
+                    }
+                }
+                source.regions = move kept
+            }
             // The callee stores a borrow of this argument's own storage (`s = a.span`): lend it, as a returned span does below.
             if pair.lends && pair.source < arguments.length {
                 source = unionBorrow(
@@ -862,6 +875,7 @@ bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .fileSize
     or .fileRead
     or .fileIdentity
+    or .signalsOpen
 
 string t41ParameterName(Ctx c, for FuncId fn, at i64 index) =>
     index == regionThis ? "this" : c.locals[c.functions[fn].parameters[index]].name
@@ -3418,6 +3432,7 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
                 or .childStdin
                 or .childReader
                 or .file
+                or .signalReceiver
                 or .uptime
                 or .symbol ? 0 : -1
         case .handle:
