@@ -1,5 +1,8 @@
 /* §13.11 `Signals`, runtime half (runtime 34): a receiver's cases arrive as pending bits, repeats coalesce, a second
  * claim is refused, and closing restores the previous disposition. POSIX only. */
+#if !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L /* struct sigaction under -std=c11 */
+#endif
 #include "bayan-rt.h"
 #include <signal.h>
 #include <stdio.h>
