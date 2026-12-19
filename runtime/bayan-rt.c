@@ -521,10 +521,18 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
             return;
         case BYN_WRITE_STRICT:
             byn_panic("StrBuf is full", w->file, w->line);
-        case BYN_WRITE_TEMP: {
+        case BYN_WRITE_TEMP:
+        case BYN_WRITE_OWN: {
             int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
             if (grown < w->len + n) grown = w->len + n;
+#ifdef BYN_DEBUG
+            uint8_t* old = w->buf;
+#endif
             w->buf = (uint8_t*)w->alloc->resize(w->alloc, w->buf, w->cap, grown);
+#ifdef BYN_DEBUG
+            /* Spec 036 R1: an owned StrBuf's claim follows its block. */
+            if (w->mode == BYN_WRITE_OWN) byn_own_rekey(old, w->buf);
+#endif
             w->cap = grown;
             break;
         }

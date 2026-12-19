@@ -1,0 +1,96 @@
+// mode: debug
+// Spec 036 R1 (release 0.5.8): a `StrBuf()` local only grown and measured owns its block and frees it when its block
+// ends (`run/leak-shape-strbuf`). These shapes must not free text that outlives the buffer or a block the local
+// does not own: a view (`finish()`, `view`) kept past the block, growth after a view, a buffer stored in a list,
+// passed by `ref` and finished in the callee, returned, or over a caller's span.
+string kept(i64 n) {
+    var sb = StrBuf()
+    for _ in 0..n {
+        sb.append("ab")
+    }
+    return sb.finish()
+}
+
+i64 viewed(i64 n) {
+    var sb = StrBuf()
+    for _ in 0..n {
+        sb.append("cd")
+    }
+    let v = sb.view
+    sb.append("tail")
+    for _ in 0..n {
+        sb.append("ef")
+    }
+    print($"{v.length} {v[9996..10000]} {sb.length}")
+    return v.length
+}
+
+void fill(ref StrBuf b, by i64 n) {
+    for _ in 0..n {
+        b.append("gh")
+    }
+}
+
+string finishIn(ref StrBuf b) => b.finish()
+
+i64 byRef(i64 n) {
+    var sb = StrBuf()
+    fill(ref sb, by: n)
+    let c = finishIn(ref sb)
+    print($"{c.length} {c[0..2]}")
+    let length = c.length
+    fill(ref sb, by: n)
+    return length + sb.length
+}
+
+StrBuf made(i64 n) {
+    var sb = StrBuf()
+    for _ in 0..n {
+        sb.append("ij")
+    }
+    return sb
+}
+
+i64 listed(i64 n) {
+    var bufs = List<StrBuf>()
+    for k in 0..3 {
+        var sb = StrBuf()
+        for _ in 0..n {
+            sb.append("kl")
+        }
+        bufs.append(move sb)
+    }
+    var i64 total = 0
+    for b in bufs {
+        total += b.length
+    }
+    return total
+}
+
+i64 over(i64 n) {
+    var sb = StrBuf.over(stackalloc u8[16])
+    sb.append("mn")
+    let small = sb.length
+    for _ in 0..n {
+        sb.append("op")
+    }
+    return small + sb.length
+}
+
+void main() {
+    let a = kept(5000)
+    let b = viewed(5000)
+    let c = byRef(5000)
+    var d = made(5000)
+    d.append("!")
+    let e = d.finish()
+    print($"{a.length} {a[0..4]} {b} {c} {e.length} {e[10000..10001]}")
+    print($"{listed(5000)} {over(5000)}")
+    var t = StrBuf()
+    t.append("before")
+    let s = t.finish()
+    for _ in 0..5000 {
+        t.append(" after")
+    }
+    print($"{s} {t.length}")
+}

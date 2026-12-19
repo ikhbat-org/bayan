@@ -24,6 +24,7 @@ static const struct {
     {30, 15u}, /* `Test.skip`: `byn_test_skip`, `byn_test_skip_report`; error codes unchanged */
     {31, 15u}, /* callback registry grows in chunks past 4096 slots; misuse panics before the closed short-circuit; error codes unchanged */
     {32, 15u}, /* `Fs.entries`: fstatat on the open folder, Windows drive-relative and long paths, reparse tags, saturated sizes; byn_ns_from_filetime built for tests (BYN_RT_WIN_TEST); error codes unchanged */
+    {33, 15u}, /* `BYN_WRITE_OWN`, `byn_strbuf_own`, `byn_strbuf_view`; `byn_strbuf_release` frees only TEMP and OWN writers (spec 036 R1); error codes unchanged */
 };
 
 int main(void) {
