@@ -1,9 +1,8 @@
 // mode: debug
-// Known gap (release 0.5.8, spec 036 R3; 0.6, plan task 8a): an error value whose payload holds an 8 KB `List`,
-// outside a simple `catch`: a `Result` holding it bound to a local, a handler that rethrows it into a caller that
-// catches, and one that binds a part of it.
-// Only the simple `catch` releases it. 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` checks the bytes
-// against `leak-shape-gaps.tsv`.
+// Leak shapes (release 0.5.8, spec 036 R3): an error value whose payload holds an 8 KB `List`, outside a simple
+// `catch`: a `Result` holding it bound to a local, a handler that rethrows it into a caller that catches, and one that
+// binds a part of it. 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds
+// unreachable at exit.
 union error Bad { held(List<i64> items) }
 
 List<i64> make(i64 n) {

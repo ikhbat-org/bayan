@@ -46,6 +46,7 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
         return ldReleaseHelper(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
     }
     return ldErrorReleaseHelper(ref cc, from: ref c, for: type) if semantics.kindOf(type) is .errorSet or .errorUnion
+    return ldResultReleaseHelper(ref cc, from: ref c, for: type) if semantics.kindOf(type) == .result
     let ct = cType(ref cc, from: ref c, for: type)
     let name = $"bynh_rel_{key(ref c, for: type)}"
     let proto = $"static void {name}({ct}* p)"
@@ -166,6 +167,34 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             }
     }
     body.append("}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return name
+}
+
+/// Spec 036 R1, R3: the helper that releases a `Result`: the payload of the error it holds, else its value, then
+/// clears it. All `Result`s of one value type share one C struct (`key`), so the name also carries the codes of the
+/// error variants it releases.
+string ldResultReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let i = i64(type & 0xFFFFFFFF)
+    let value = c.resultTypes[i].value
+    let error = c.resultTypes[i].error
+    var codes = StrBuf()
+    for v in ltree.errorOwningVariants(c, for: error) {
+        codes.append($"_{c.errorVariants[v].code}")
+    }
+    let ct = cType(ref cc, from: ref c, for: type)
+    let name = $"bynh_rel_{key(ref c, for: type)}_e{codes.finish()}"
+    let proto = $"static void {name}({ct}* p)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append("{\n")
+    if ltree.errorOwningVariants(c, for: error).length > 0 {
+        body.append($"    if (p->err.code) {ldErrorReleaseHelper(ref cc, from: ref c, for: error)}(&p->err);\n")
+    }
+    if ltree.ownsHeap(c, for: value) {
+        body.append($"    if (!p->err.code) {ldReleaseHelper(ref cc, from: ref c, for: value)}(&p->value);\n")
+    }
+    body.append($"    *p = ({ct}){{0}};\n}}\n")
     let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
     return name
 }

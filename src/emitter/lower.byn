@@ -92,6 +92,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
+    ldScanResults(c, through: ref l, for: body)
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
     ldNoteParameterDrops(c, through: ref l, at: bodySpan)
     ldScanOwnedText(c, through: ref l, for: body)
@@ -166,6 +167,7 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.resumes = 0
     l.releases = Map<LocalId, bool>()
     l.textCandidates = Map<LocalId, bool>()
+    l.resultLocals = Map<LocalId, bool>()
     l.ownedText = Map<LocalId, LocalId>()
     l.interpTemp = -1
     l.temps = List<LocalId>()
