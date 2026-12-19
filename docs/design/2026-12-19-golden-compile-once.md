@@ -21,6 +21,11 @@ run on wlt1.
   (`sh -c 'sleep 0.1'`; on Windows a `version` start of the driver) until `prog` or `failed` exists. A lock older than `buildMs`
   is taken over; after twice `buildMs` of waiting a process builds anyway (the rename into place keeps the first entry).
   `goldenProgramsSweep` removes locks older than `goldenBuildLimitMs`.
+- What proved wrong: with plain waiting, a cold run on a fresh clone (no history, so cases are claimed in case order) put all 8
+  workers on one program's lock at a time, the whole-compiler programs (150-200 s each) built one after another with 7 workers idle
+  (measured on wlt1: 1,497 cases in 10 s, then 1,864 after 500 s). Fix: a worker's build child does not wait
+  (`BAYAN_GOLDEN_NO_WAIT`, exit 77); the case is put off (`deferred-<k>` in the jobs directory) and the worker goes on with other
+  cases, running its put-off cases (waiting then) before it exits a batch. The serial path waits as before.
 - Warm, a case's key is computed once (in its child). Cold, a case whose program is missing computes it three times (child,
   build child, child again); there are about 70 distinct programs, so that is a few hundred cases at most.
 
