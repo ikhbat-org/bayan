@@ -1,0 +1,1 @@
+Faster landings (lead-o54e): land-queue/land-branch retry locks, network and memory refusals; docs/scripts-only branches skip golden, leak shapes and regen; leak shapes overlap golden on a side host; a merge train lands 2+ pending entries with one test run (LANDQ_TRAIN=1). land-queue.test.sh 75 checks. Design docs/design/2026-12-19-faster-landings.md.
