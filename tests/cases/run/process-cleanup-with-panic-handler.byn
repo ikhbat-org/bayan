@@ -1,0 +1,16 @@
+// §7.6: `Panic.handler` and `Process.cleanup` may both be set, in either order, as the leading statements of `main`.
+// Here the cleanup comes first; process-cleanup-panic.byn sets the handler first.
+void onCrash(Panic p) {
+    print($"handler: {p.message}")
+}
+
+void restore() {
+    print("cleanup")
+}
+
+void main() {
+    Process.cleanup = restore
+    Panic.handler = onCrash
+    print("body")
+    panic("late")
+}

@@ -1,0 +1,5 @@
+struct field: 2000 of 2000 sends closed
+list element: 2000 of 2000 received, channel ended
+map value: 2000 of 2000 received, channel ended
+optional: 2000 of 2000 received, channel ended
+arc list, mutex field: 0

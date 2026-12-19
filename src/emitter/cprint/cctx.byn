@@ -24,6 +24,9 @@ public struct CCtx {
     public bool                        ownershipChecks = false
     /// `_packageRoot`.
     public string                      packageRoot     = ""
+    /// `--split-c` (design 2026-12-19-per-module-c-cache): emit `bayan-prog.h`, `prog-data.c`, `prog-helpers.c`,
+    /// one `m-<module>.c` per module and `prog-main.c`, each after a `/*@bayan-unit:<name>*/` line.
+    public bool                        split           = false
     /// `_types`: named C types by C name, each with its `Type` handle, and `_typeOrder`.
     public Map<string, semantics.Type> types           = []
     public List<string>                typeOrder       = []

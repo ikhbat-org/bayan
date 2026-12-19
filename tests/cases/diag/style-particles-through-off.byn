@@ -1,0 +1,11 @@
+// BYN5108 (`particles.through`) is off by default: with no `lints` entry, `through ref` is not reported.
+struct Counter {
+    i64 steps
+}
+
+bool search(string text, from i64 start, through ref Counter counter) {
+    counter.steps += 1
+    return start < text.length
+}
+
+print("ok")

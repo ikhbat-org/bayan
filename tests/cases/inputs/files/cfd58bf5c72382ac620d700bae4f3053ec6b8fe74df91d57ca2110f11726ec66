@@ -1,0 +1,7 @@
+import alpha
+import beta
+
+void main() {
+    let xs = alpha.squares(4)
+    print($"{alpha.total(in xs)} {beta.greet("split")} {beta.bump(3)}")
+}

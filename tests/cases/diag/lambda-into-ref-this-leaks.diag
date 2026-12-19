@@ -1,0 +1,57 @@
+error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`, which borrows it
+
+  17 │         body(ref this)
+     │         -------------- `column` stores `body` into `this` here
+     │
+  42 │         ui.column(by: (ref u) => u.text(s))
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `stackalloc` buffer on line 38 is freed at
+     │                                             the end of its block
+     │
+  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+
+error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`, which borrows it
+
+  21 │         this.lines.append(body())
+     │                           ------ `label` stores `body` into `this` here
+     │
+  43 │         ui.label(by: () => s)
+     │         ^^^^^^^^^^^^^^^^^^^^^ the `stackalloc` buffer on line 38 is freed at the end of its
+     │                               block
+     │
+  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+
+error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`, which borrows it
+
+  25 │         this.handlers.append(move h)
+     │                              ------ `on` stores `h` into `this` here
+     │
+  44 │         ui.on(by: move () => s.length)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `stackalloc` buffer on line 38 is freed at the end
+     │                                        of its block
+     │
+  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+
+error BYN3002: the lambda on line 49 does not live as long as `h`, which borrows it
+
+  30 │     h = g
+     │         - `keep` stores `g` into `h` here
+     │
+  49 │         keep(by: () => print(n), to: out h)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 49 is freed at the end of its
+     │                                             block
+     │
+  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+
+error BYN3004: `other` is modified while `all` still borrows it
+
+  54 │     other.column(by: (ref u) => print($"{all.length}"))
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `all` is used again on line 55
+     │
+  help: finish using `all` first, or copy what it needs before changing `other`
+
+error BYN3005: `other` is passed by `ref` and again in the same call
+
+  54 │     other.column(by: (ref u) => print($"{all.length}"))
+     │                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `other` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls

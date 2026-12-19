@@ -1,6 +1,6 @@
 # BYN5004: too many unlabeled parameters
 
-**Why.** A particle is part of a function's name: `copy(from: a, to: b)` says what each argument is for, where `copy(a, b)` leaves the reader to guess. A function has at most one unlabeled required parameter, the object; every other one starts with a particle (`from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`). The receiver of a method never counts as the object. `bool` parameters, parameters with a default, `extern` declarations, operators, union and state payloads and laws are exempt.
+**Why.** A particle is part of a function's name: `copy(from: a, to: b)` says what each argument is for, where `copy(a, b)` leaves the reader to guess. A function has at most one unlabeled required parameter, the object; every other one starts with a particle (`from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`). The receiver of a method never counts as the object. `bool` parameters, parameters with a default, `extern` declarations, operators, union and state payloads and laws are exempt.
 
 **Message.** `{0}` has {1} unlabeled parameters; give each but one a particle
 

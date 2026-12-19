@@ -1,0 +1,13 @@
+struct unique Handle {
+    i64 fd
+}
+
+T twice<T>(T a) where T : struct => a
+
+void main() {
+    var xs = List<i64>()
+    xs.append(1)
+    let a = twice(xs)
+    let h = twice(Handle { fd: 1 })
+    print($"{a.length}")
+}
