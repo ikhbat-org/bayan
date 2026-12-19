@@ -1,0 +1,17 @@
+import lawh.control
+
+struct Cells : ICells {
+    i64 n
+    i64 texts = 0
+
+    i64 count() => n
+
+    string text(ref this, at i64 row) uses alloc {
+        texts += 1
+        return $"r{row}"
+    }
+}
+
+var cells = Cells { n: 3 }
+print(control.gridTsvCopy(ref cells, by: 2))
+print($"{cells.texts} text calls")

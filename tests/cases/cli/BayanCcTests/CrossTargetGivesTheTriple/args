@@ -1,0 +1,5 @@
+cc
+--target
+windows-x64
+-c
+x.c

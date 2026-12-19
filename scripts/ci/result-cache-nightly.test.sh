@@ -23,25 +23,25 @@ job() { awk -v j="  $1:" '$0 == j {f=1; next} f && /^  [^ #]/ {exit} f' "$wf"; }
 step() { job "$1" | awk -v s="      - name: $2" '$0 == s {f=1; next} f && /^      - name:/ {exit} f'; }
 code=$(grep -v '^ *#' "$wf")
 
-awk '/^permissions:/{p=1; next} p&&/^[^ ]/{exit} p' "$wf" | grep -qx '  contents: read' || fail "the top-level permissions are not contents: read"
+grep -qx '  contents: read' <<<"$(awk '/^permissions:/{p=1; next} p&&/^[^ ]/{exit} p' "$wf")" || fail "the top-level permissions are not contents: read"
 [ "$(awk '/^permissions:/{p=1; next} p&&/^[^ ]/{exit} p' "$wf" | grep -c .)" = 1 ] || fail "the top-level permissions grant more than contents: read"
 ! grep -q 'write-all' <<< "$code" || fail "a permissions block is write-all"
 writes=$(awk '/^  [a-z-]+:$/{j=$1} /^ *[a-z-]+: *write *$/{s=$1; print j s}' <<< "$code" | paste -sd ' ' -)
 [ "$writes" = "prune:actions: bar:contents: bar:pull-requests: alert:issues:" ] || fail "the write scopes are '$writes', not contents and pull-requests: write on bar, actions: write on prune and issues: write on alert alone"
 ! grep -qE 'BAYAN_RESULT_CACHE[=:] *.?on\b' <<< "$code" || fail "the workflow sets BAYAN_RESULT_CACHE to on"
 [ "$(grep -cE 'BAYAN_RESULT_CACHE[=:] *.?record\b' <<< "$code" || true)" = 1 ] || fail "BAYAN_RESULT_CACHE=record is not set exactly once"
-step record "Record the suite" | grep -qE '^ +BAYAN_RESULT_CACHE: record$' || fail "record is not set on the record job's Record the suite step"
-job bar | grep -q 'result-cache-bar.sh" tmp/bar-rows.txt origin dev' || fail "the bar job does not run result-cache-bar.sh on dev"
-! job bar | grep -qE 'x-access-token:[^ ]*@' || fail "the bar job puts the token in the remote URL, so it stays in .git/config"
-job bar | grep -q 'GIT_CONFIG_KEY_0=http[.]\$GITHUB_SERVER_URL/[.]extraheader' || fail "the bar job does not pass the token as a URL-scoped extraheader through git's environment"
-! grep -E 'extraheader|GIT_CONFIG_' <<< "$code" | grep -q 'GITHUB_ENV' || fail "a line writes extraheader or GIT_CONFIG_ to GITHUB_ENV"
+grep -qE '^ +BAYAN_RESULT_CACHE: record$' <<<"$(step record "Record the suite")" || fail "record is not set on the record job's Record the suite step"
+grep -q 'result-cache-bar.sh" tmp/bar-rows.txt origin dev' <<<"$(job bar)" || fail "the bar job does not run result-cache-bar.sh on dev"
+! grep -qE 'x-access-token:[^ ]*@' <<<"$(job bar)" || fail "the bar job puts the token in the remote URL, so it stays in .git/config"
+grep -q 'GIT_CONFIG_KEY_0=http[.]\$GITHUB_SERVER_URL/[.]extraheader' <<<"$(job bar)" || fail "the bar job does not pass the token as a URL-scoped extraheader through git's environment"
+! grep -q 'GITHUB_ENV' <<<"$(grep -E 'extraheader|GIT_CONFIG_' <<< "$code")" || fail "a line writes extraheader or GIT_CONFIG_ to GITHUB_ENV"
 [ "$(grep -c 'GIT_CONFIG_KEY_0=' <<< "$code" || true)" -gt 0 ] || fail "no extraheader key found, so the scope check saw nothing"
 [ "$(grep -o 'http[^ "]*extraheader' <<< "$code" | grep -vc '^http[.]\$GITHUB_SERVER_URL/[.]extraheader$' || true)" = 0 ] || fail "an extraheader key in the workflow is not URL-scoped"
-step bar "Commit the bar rows" | grep -qx '          GH_TOKEN: ${{ github.token }}' || fail "the Commit the bar rows step has no GH_TOKEN of its own"
+grep -qx '          GH_TOKEN: ${{ github.token }}' <<<"$(step bar "Commit the bar rows")" || fail "the Commit the bar rows step has no GH_TOKEN of its own"
 grep -qE 'GIT_CONFIG_KEY_\$n=http[.]\$GITHUB_SERVER_URL/[.]extraheader' "$bar" || fail "result-cache-bar.sh does not set the URL-scoped extraheader itself"
 grep -qE '^[^#]*gh pr create ([^#]* )?--base "\$branch" --head "\$pr"' "$bar" || fail "result-cache-bar.sh does not open a PR against the branch"
-step bar "Checkout dev" | grep -q 'origin "\$TESTED"$' && step bar "Checkout dev" | grep -qx '          TESTED: ${{ needs.gate.outputs.sha }}' || fail "the bar job's checkout is not the tested commit the gate named"
-! step bar "Checkout dev" | grep -q 'fetch.* dev$' || fail "the bar job's checkout is dev's tip, so result-cache-bar.sh runs from it"
+o1="$(step bar "Checkout dev")"; o2="$(step bar "Checkout dev")"; grep -q 'origin "\$TESTED"$' <<<"$o1" && grep -qx '          TESTED: ${{ needs.gate.outputs.sha }}' <<<"$o2" || fail "the bar job's checkout is not the tested commit the gate named"
+! grep -q 'fetch.* dev$' <<<"$(step bar "Checkout dev")" || fail "the bar job's checkout is dev's tip, so result-cache-bar.sh runs from it"
 grep -qE '^lists=scripts/selfhost/result-cache.tsv$' "$bar" || fail "result-cache-bar.sh does not name result-cache.tsv"
 [ "$(grep -cE '^[^#]*git (add|commit|rm|mv)\b' "$bar" || true)" = 1 ] || fail "result-cache-bar.sh stages more than its one commit"
 [ "$(grep -E '^[^#]*git push' "$bar" | grep -vc 'refs/heads/\$pr"' || true)" = 0 ] || fail "result-cache-bar.sh pushes to something other than its result-cache/bar branch"
@@ -52,7 +52,7 @@ ups=$(grep -c 'uses: actions/upload-artifact@' "$wf" || true); keeps=$(grep -cx 
 grep -qE "^    - cron: '[0-9]+ [0-9]+ \* \* \*'" "$wf" || fail "no nightly schedule"
 ! grep -qE "^    - cron: '0 3 " "$wf" || fail "the schedule collides with bench-nightly's 03:00"
 grep -qx '  workflow_dispatch:' "$wf" || fail "no workflow_dispatch"
-job gate | grep -q 'sha.txt' && job done | grep -q 'sha.txt' || fail "the gate does not compare dev's tip with the state the done job saves"
+o1="$(job gate)"; o2="$(job done)"; grep -q 'sha.txt' <<<"$o1" && grep -q 'sha.txt' <<<"$o2" || fail "the gate does not compare dev's tip with the state the done job saves"
 
 # Every `| tee` in a run step: under GitHub's `bash -eo pipefail` a failing command before it ends the step at that line, so
 # the status must be taken with `|| rc=${PIPESTATUS[0]}` on the same line, or the step must have said `set +e` before it.
@@ -62,11 +62,11 @@ tees=$(awk '/^      - name:/{plus=0} /^ *set \+e/{plus=1} /\| *tee / && !/^ *#/ 
 n=$(job verify-golden | sed -n 's/^        shard: \[\(.*\)\]$/\1/p' | tr -d ' ')
 [ -n "$n" ] && [ "$n" = "$(seq 1 "$(tr , '\n' <<< "$n" | wc -l | tr -d ' ')" | paste -sd , -)" ] || fail "the golden shard matrix is not 1..N: '$n'"
 count=$(tr , '\n' <<< "$n" | wc -l | tr -d ' ')
-job verify-golden | grep -q -- "result-record.byn -- golden . --shard \${{ matrix.shard }}/$count " || fail "result-record does not get --shard i/$count"
+grep -q -- "result-record.byn -- golden . --shard \${{ matrix.shard }}/$count " <<<"$(job verify-golden)" || fail "result-record does not get --shard i/$count"
 want=$(for i in $(seq 1 "$count"); do echo "- { slice: golden-$i, args: --only golden --shard $i/$count, shard: $i/$count }"; done
   echo "- { slice: others, args: --skip golden, shard: '' }")
 [ "$(job record | sed -n 's/^          \(- { slice: .*\)$/\1/p')" = "$want" ] || fail "the record slices are not golden-1..$count with --only golden --shard i/$count and others with --skip golden"
-step record "Record the suite" | grep -qF 'bash scripts/test.sh ${{ matrix.args }} ' || fail "the record step does not run the slice's arguments"
+grep -qF 'bash scripts/test.sh ${{ matrix.args }} ' <<<"$(step record "Record the suite")" || fail "the record step does not run the slice's arguments"
 for j in verify-golden verify-others record; do
   step "$j" "Checkout dev" | sed -n '/^ *git checkout -q --detach FETCH_HEAD$/,$p' | grep -qxE ' *git update-ref refs/heads/dev HEAD' || fail "$j does not point a local dev at the checkout right after it"
   t=$(job "$j" | sed -n 's/^    timeout-minutes: //p')
@@ -79,19 +79,19 @@ for j in verify-golden verify-others record; do
   job "$j" | grep -qF "grep -qE '^(SOUNDNESS|UNDECLARED):'" || fail "$j does not fail on a SOUNDNESS: or UNDECLARED: line"
 done
 ! grep -q 'PINNED_BAYAN_REF' <<< "$code" || fail "the workflow sets PINNED_BAYAN_REF, which a part's environment drops"
-job record | grep -qx '    needs: \[gate, verify-golden, verify-others\]' || fail "record does not need the verify jobs"
-job record | grep -qE '^    if: always\(\) ' || fail "record does not run after a verify failure"
+grep -qx '    needs: \[gate, verify-golden, verify-others\]' <<<"$(job record)" || fail "record does not need the verify jobs"
+grep -qE '^    if: always\(\) ' <<<"$(job record)" || fail "record does not run after a verify failure"
 steps=$(job record | sed -n 's/^      - name: //p' | paste -sd '|' -)
 [ "$steps" = "Checkout dev|Install strace|Install zig|Build from the bootstrap|Restore the store|Strip PATH|Prove the recorder|Copy the store|Record the suite|Shadow the copy|Print the store size|Save the store|Upload the bar rows|Upload the logs" ] || fail "the record job's steps are out of order: $steps"
 kept="        if: always() && (steps.record.outcome == 'success' || steps.record.outcome == 'failure')"
-step record "Record the suite" | grep -qx '        id: record' || fail "the record step has no id: record"
-step record "Print the store size" | grep -qxF "$kept" && step record "Print the store size" | grep -q 'du -sh "$BAYAN_RESULT_CACHE_DIR"' || fail "the store's size is not printed after a record step that ran"
-step record "Save the store" | grep -qxF "$kept" || fail "the store is saved after a cancelled or timed-out record step, or never"
-step record "Save the store" | grep -q 'uses: actions/cache/save@v5' || fail "the store is not saved with actions/cache/save@v5"
-step record "Save the store" | grep -qF 'key: result-cache-nightly-store-${{ matrix.slice }}-${{ github.run_id }}-' && step record "Restore the store" | grep -qF 'restore-keys: result-cache-nightly-store-${{ matrix.slice }}-' || fail "a slice's store is not restored and saved under its own prefix"
-step record "Shadow the copy" | grep -q 'result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot"' || fail "shadow does not run on the copy"
-job prune | grep -qx '    needs: \[gate, record, done\]' && job prune | grep -qE '^    if: always\(\) ' || fail "prune does not run after every record slice and the state"
-job prune | grep -q 'gh cache delete' && job prune | grep -qF '.[1:][]' || fail "prune does not delete all but the newest cache of each prefix"
+grep -qx '        id: record' <<<"$(step record "Record the suite")" || fail "the record step has no id: record"
+o1="$(step record "Print the store size")"; o2="$(step record "Print the store size")"; grep -qxF "$kept" <<<"$o1" && grep -q 'du -sh "$BAYAN_RESULT_CACHE_DIR"' <<<"$o2" || fail "the store's size is not printed after a record step that ran"
+grep -qxF "$kept" <<<"$(step record "Save the store")" || fail "the store is saved after a cancelled or timed-out record step, or never"
+grep -q 'uses: actions/cache/save@v5' <<<"$(step record "Save the store")" || fail "the store is not saved with actions/cache/save@v5"
+o1="$(step record "Save the store")"; o2="$(step record "Restore the store")"; grep -qF 'key: result-cache-nightly-store-${{ matrix.slice }}-${{ github.run_id }}-' <<<"$o1" && grep -qF 'restore-keys: result-cache-nightly-store-${{ matrix.slice }}-' <<<"$o2" || fail "a slice's store is not restored and saved under its own prefix"
+grep -q 'result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot"' <<<"$(step record "Shadow the copy")" || fail "shadow does not run on the copy"
+o1="$(job prune)"; o2="$(job prune)"; grep -qx '    needs: \[gate, record, done\]' <<<"$o1" && grep -qE '^    if: always\(\) ' <<<"$o2" || fail "prune does not run after every record slice and the state"
+o1="$(job prune)"; o2="$(job prune)"; grep -q 'gh cache delete' <<<"$o1" && grep -qF '.[1:][]' <<<"$o2" || fail "prune does not delete all but the newest cache of each prefix"
 [ "$(job prune | grep -c 'gh cache list ')" = "$(job prune | grep -c 'gh cache list .*--ref "\$GITHUB_REF"')" ] || fail "prune lists caches of every ref, so a run on one ref deletes another ref's caches"
 for j in verify-golden verify-others; do
   step "$j" "Free disk space" | grep -q 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc' || fail "$j does not free disk first"
@@ -108,9 +108,9 @@ done
 grep -qE '^env	BAYAN_TEST_TIMEOUT_MS	' "$root/scripts/selfhost/result-cache.tsv" || fail "result-cache.tsv has no env row for BAYAN_TEST_TIMEOUT_MS, so the scrub drops it"
 runs=$(awk '/^      - name:/{n=$0} /scripts\/test.sh|result-record.byn --/ && !/^ *#/ {print n}' "$wf" | sort -u | wc -l | tr -d ' ')
 [ "$runs" = 3 ] || fail "$runs steps run scripts/test.sh or result-record.byn, not the 3 whose env is checked"
-step record "Record the suite" | grep -qx '          BAYAN_TEST_KEEP_UNITS: 1' || fail "the record step does not keep units.tsv (BAYAN_TEST_KEEP_UNITS: 1)"
-step record "Shadow the copy" | grep -qx '          RECORD: ${{ steps.record.outcome }}' && step record "Shadow the copy" | grep -q 'exit 1 ;;' || fail "shadow does not fail on a missing units.tsv after record ran"
-! step record "Shadow the copy" | grep -q 'every part passed, nothing to compare' || fail "shadow still exits 0 when every part passed"
+grep -qx '          BAYAN_TEST_KEEP_UNITS: 1' <<<"$(step record "Record the suite")" || fail "the record step does not keep units.tsv (BAYAN_TEST_KEEP_UNITS: 1)"
+o1="$(step record "Shadow the copy")"; o2="$(step record "Shadow the copy")"; grep -qx '          RECORD: ${{ steps.record.outcome }}' <<<"$o1" && grep -q 'exit 1 ;;' <<<"$o2" || fail "shadow does not fail on a missing units.tsv after record ran"
+! grep -q 'every part passed, nothing to compare' <<<"$(step record "Shadow the copy")" || fail "shadow still exits 0 when every part passed"
 # alert
 a=$(job alert)
 grep -qx "    needs: \[gate, verify-golden, verify-others, record, prune, bar, done\]" <<< "$a" || fail "alert does not need every other job"

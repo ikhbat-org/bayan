@@ -118,7 +118,7 @@ error BYN5006: `b` is a required parameter besides the object and needs a partic
   36 │ T max<T>(T a, T b) where T : IOrder<T> => a.less(b) ? b : a
      │                 ^ needs a particle
      │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2002: unknown type `IOrder`
   --> input.byn:36:30

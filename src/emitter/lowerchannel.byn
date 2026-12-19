@@ -27,6 +27,7 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
     or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
     or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity
+    or .signalReceiverReceive or .signalReceiverClose
     or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
     or .reservedArm or .reservedPermanent
     or .listWhere or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy

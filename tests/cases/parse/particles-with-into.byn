@@ -1,0 +1,14 @@
+// Spec §10 (0.5.8): `with` (a companion or configuration value) and `into` (the container a call fills) are particles,
+// in a declaration and as call labels; `with` stays a keyword elsewhere (`x with { … }`).
+string render(string page, with Options options) => page
+
+void fill(string text, into ref StrBuf buffer) {
+    buffer.append(text)
+}
+
+void main() {
+    var buffer = StrBuf()
+    fill("a", into: ref buffer)
+    let page = render("p", with: options)
+    let wider = options with { width: 4 }
+}

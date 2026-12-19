@@ -1,0 +1,26 @@
+// Q367 (e): a builder that only calls its plain function parameter keeps no environment of the lambda passed to it,
+// but the lambda may store a function value it captured; that value's environment is kept, so a capturing lambda
+// stored through the builder is BYN3223.
+struct Row {
+    (() -> void uses console) f
+}
+
+struct Ui {
+    List<Row> rows
+
+    void column(ref this, by ((ref Ui) -> void uses console) body) {
+        body(ref this)
+    }
+}
+
+void main() {
+    var ui = Ui { rows: [] }
+    for i in 0..2 {
+        let n = $"{i}"
+        let (() -> void uses console) g = () => print(n)
+        ui.column(by: (ref u) => u.rows.append(Row { f: g }))
+    }
+    for r in ui.rows {
+        r.f()
+    }
+}

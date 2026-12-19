@@ -10,4 +10,4 @@ error BYN5006: `y` is a required parameter besides the object and needs a partic
   8 │     static Point make(i64 x, i64 y) => Point(x, y)
     │                                  ^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`

@@ -544,6 +544,11 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
             constrains: !pending,
             assigned: true,
         )
+        // Q1379: a value stored into a `@cLayout` function field, or an element of a table of them, is a C function pointer.
+        let cField = cFunctionFieldOfPlace(in c, for: target)
+        if cField != -1 && targetType != -1 {
+            checkCFunctionFieldValue(ref b, through: ref c, for: cField, from: converted, as: targetType)
+        }
         // A `Span` place needs a writable slice, which a `let` would not give (BYN2311).
         if targetType != -1 && kindOf(targetType) == .span && !c.spanTypes[typeIndex(targetType)].readOnly {
             markSpanViewed(ref c, for: converted)

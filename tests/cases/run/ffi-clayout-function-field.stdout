@@ -1,0 +1,10 @@
+combine: 5
+step 0: 14
+step 1: -7
+step 2: 7
+grid: 8 14
+copy: -7 6 7
+now: 14 7
+values: 4 -4
+write: 2 bytes, first 104
+close

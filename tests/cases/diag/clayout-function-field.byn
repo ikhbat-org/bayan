@@ -1,23 +1,18 @@
-// Spec §18: a `@cLayout` field cannot have a function type or an array of them (BYN2890). A plain struct may.
+// Spec §18 (Q1379): a `@cLayout` function field, or a fixed array of them, is a C function pointer under the rules of an
+// `extern` callback parameter (BYN2888 for a type C cannot take); a function inside an optional has no C layout
+// (BYN2890). A plain struct may hold any function value.
 @cLayout
 struct Vtbl {
-    (c_int) -> c_int addRef
-}
-
-@cLayout
-struct Other {
-    (c_long) -> c_long release
-    c_int tag
-}
-
-@cLayout
-struct Table {
+    (c_void*) -> c_uint addRef
     ((c_int) -> c_int)[2] slots
+    ((c_int) -> c_int)[2][2] grid
 }
 
 @cLayout
-struct Nested {
-    ((c_int) -> c_int)[2][2] grid
+struct Wrong {
+    (string) -> c_int named
+    ((c_int) -> string)[2] table
+    (c_int) -> c_int fails Fault risky
 }
 
 @cLayout
@@ -25,8 +20,12 @@ struct Maybe {
     ((c_int) -> c_int)[2]? maybe
 }
 
+union error Fault {
+    broken
+}
+
 struct Plain {
-    (c_int) -> c_int f
+    (string) -> string f
 }
 
 void main() {

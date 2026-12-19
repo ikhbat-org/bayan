@@ -1,0 +1,16 @@
+// §7.6: `Process.cleanup` runs at most once. A panic inside it, after `main` returned, goes to `Panic.handler` and
+// aborts without running the cleanup again.
+void onCrash(Panic p) {
+    print($"handler: {p.message}")
+}
+
+void restore() {
+    print("cleanup")
+    panic("cleanup broke")
+}
+
+void main() {
+    Process.cleanup = restore
+    Panic.handler = onCrash
+    print("body")
+}

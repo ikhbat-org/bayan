@@ -22,7 +22,7 @@ limit='Known limit: the stage-2 build of `src/driver` peaks at 1.69 GB of memory
 die() { echo "package: $*" >&2; exit 1; }
 version() { bayan_version "$root"; }
 # tar flags that drop the owner: bsdtar and GNU tar spell them differently.
-if tar --version 2>/dev/null | grep -q bsdtar; then own=(--uid 0 --gid 0 --uname "" --gname ""); else own=(--owner=0 --group=0 --numeric-owner); fi
+if grep -q bsdtar <<<"$(tar --version 2>/dev/null)"; then own=(--uid 0 --gid 0 --uname "" --gname ""); else own=(--owner=0 --group=0 --numeric-owner); fi
 
 # hexat <file> <offset> <n>: n bytes from offset as lowercase hex, in file order; le <hex>: the bytes reversed (a little-endian field).
 hexat() { od -An -v -tx1 -j "$2" -N "$3" "$1" | tr -d ' \n'; }
@@ -110,7 +110,7 @@ case "${1:-}" in
     if [ "$ext" = zip ]; then
       # bsdtar writes zip: System32's on Windows runners, the system tar on macOS; else Info-ZIP.
       if [ -n "${SYSTEMROOT:-}" ] && [ -x "$SYSTEMROOT/System32/tar.exe" ]; then (cd "$stage" && "$SYSTEMROOT/System32/tar.exe" -a -cf "$out/$name.zip" "$name")
-      elif tar --version 2>/dev/null | grep -q bsdtar; then (cd "$stage" && tar -a -cf "$out/$name.zip" "$name")
+      elif grep -q bsdtar <<<"$(tar --version 2>/dev/null)"; then (cd "$stage" && tar -a -cf "$out/$name.zip" "$name")
       else (cd "$stage" && zip -qr "$out/$name.zip" "$name"); fi
     else
       (cd "$stage" && find "$name" | LC_ALL=C sort | COPYFILE_DISABLE=1 tar -cf - --no-recursion -T - "${own[@]}" | gzip -n > "$out/$name.tar.gz")

@@ -632,6 +632,6 @@ bool isItName(string text) => text == "it"
 
 /// `Particles.Contains(text)`.
 bool isParticle(string text) => text switch {
-    "from" or "to" or "until" or "through" or "at" or "by" or "for" or "as" => true,
+    "from" or "to" or "until" or "through" or "at" or "by" or "for" or "as" or "with" or "into" => true,
     _ => false,
 }

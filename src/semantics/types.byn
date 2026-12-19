@@ -142,6 +142,9 @@ public enum BuiltinKind {
     /// Spec §18.1: the `Callbacks` statics (`reserve`, `call`).
     callbacks
     file
+    /// §13.11: the `Signals` statics (`open`, `stopNow`) and the receiver `open` returns.
+    signals
+    signalReceiver
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -262,6 +265,8 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 26: return .memory
         case 27: return .callbacks
         case 28: return .file
+        case 29: return .signals
+        case 30: return .signalReceiver
         default: return .path
     }
 }
@@ -1074,6 +1079,8 @@ string builtinName(BuiltinKind k) {
         case .memory: return "Memory"
         case .callbacks: return "Callbacks"
         case .file: return "File"
+        case .signals: return "Signals"
+        case .signalReceiver: return "SignalReceiver"
         default: return "Path"
     }
 }

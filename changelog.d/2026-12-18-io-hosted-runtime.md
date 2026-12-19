@@ -1,0 +1,2 @@
+section: Added
+- `Io.Hosted(by:)`, `IHost` and `Io.turn()` (spec §18.1 rules 23–24), POSIX: `provide io: Io.Hosted(by: Owned(host)) { … }` runs the block's fibers only inside `Io.turn()`, which never blocks and runs at most 64 fibers; a runtime helper thread polls the block's descriptors, wake pipe and earliest timer and calls the host's `wake`, so a UI loop no longer polls. `Io.turn()` outside such a block panics; on Windows `Io.Hosted` panics (Q1403). Open choices: Q1402. Runtime version 33.

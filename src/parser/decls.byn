@@ -682,7 +682,8 @@ bool isFunctionStart(ref Parser p) {
         let close = scanTypeArgs(ref p, at: after + 1)
         return p.kindAt(close) == .openParen if close > 0
     }
-    return p.kindAt(after + 1) == .openParen
+    // A `(` on the next line starts a member of its own (a field of a parenthesized function type, Q1379), not parameters.
+    return p.kindAt(after + 1) == .openParen && !p.lexed.tokens[after + 1].hasNewlineBefore
 }
 
 /// The input form `f(…) -> T`, or `f(…)` with no return type before `{` or `fails` on its line
@@ -1137,7 +1138,7 @@ List<TypeSyntax> parseBases(ref Parser p) {
     return bases
 }
 
-/// `where T : IA, IB`, repeated, or nothing.
+/// `where T : IA, IB` or `where T : struct, IA`, repeated, or nothing.
 List<WhereClause> parseWhere(ref Parser p) {
     var clauses = List<WhereClause>()
     while atContextual(ref p, as: "where") {
@@ -1145,11 +1146,21 @@ List<WhereClause> parseWhere(ref Parser p) {
         let param = expectName(ref p, what: "a type parameter name")
         let _ = p.expect(.colon)
         var bounds = List<TypeSyntax>()
-        bounds.append(parseNamedType(ref p))
-        while p.accept(.comma) {
+        var copyable = false
+        // `struct` is the copyable constraint (spec §11); it combines with interface bounds.
+        if p.accept(.structKeyword) {
+            copyable = true
+        } else {
             bounds.append(parseNamedType(ref p))
         }
-        clauses.append(WhereClause { span: p.spanFrom(start), param: param, bounds: move bounds })
+        while p.accept(.comma) {
+            if p.accept(.structKeyword) {
+                copyable = true
+            } else {
+                bounds.append(parseNamedType(ref p))
+            }
+        }
+        clauses.append(WhereClause { span: p.spanFrom(start), param: param, bounds: move bounds, copyable: copyable })
     }
     return clauses
 }
@@ -1509,7 +1520,7 @@ void reportClauseOrder(ref Parser p, for in List<SignatureClause> clauses) {
     }
 }
 
-/// The particle that leads a parameter (`to ref Span<u8> dst`): `for`, `as`, or a word followed by a
+/// The particle that leads a parameter (`to ref Span<u8> dst`): `for`, `as`, `with`, or a word followed by a
 /// passing mode or by a type and a name. A word that is not a particle is BYN5008.
 /// The C# `Particles` set.
 List<string> particles() {
@@ -1522,11 +1533,13 @@ List<string> particles() {
     words.append("by")
     words.append("for")
     words.append("as")
+    words.append("with")
+    words.append("into")
     return words
 }
 
 TextSpan? parseParticle(ref Parser p) {
-    if p.kind() != .forKeyword && p.kind() != .asKeyword {
+    if p.kind() != .forKeyword && p.kind() != .asKeyword && p.kind() != .withKeyword {
         return null if p.kind() != .identifier || p.textOf(p.lexed.tokens[p.pos]) == "dyn"
         let next = p.peek(1)
         if next != .refKeyword && next != .moveKeyword && next != .outKeyword && next != .inKeyword
@@ -1545,7 +1558,7 @@ TextSpan? parseParticle(ref Parser p) {
         at: word,
         arg0: text,
         label: "not a particle",
-        help: "choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`",
+        help: "choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with`, `into`",
     )
     return null
 }

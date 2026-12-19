@@ -61,6 +61,14 @@ grep -q -- '--all-idle --idle-hours 24' "$root/scripts/hosts/in-clone.sh" || fai
 rc=0; bash "$root/scripts/cleanup/remote-test-clones.sh" --host local --root "$tmp" --all-idle >/dev/null 2>&1 || rc=$?
 [ $rc = 2 ] || fail "--all-idle without --idle-hours 24 exited $rc"
 
+# in-clone.sh prune: deletes finished clones, keeps warm and the current clone (and locked clones)
+ph="$tmp/prune-home"; pp="$tmp/prune-proc"
+mkdir -p "$ph/code/warm" "$ph/code/cur-clone" "$ph/code/old-clone" "$pp/999"
+echo x > "$ph/code/old-clone/f"
+out="$(HOME="$ph" RTC_PROC_ROOT="$pp" bash "$root/scripts/hosts/in-clone.sh" --clone cur-clone prune 2>&1)" || fail "in-clone prune failed: $out"
+grep -q '^in-clone: prune: deleted: old-clone ' <<<"$out" && grep -q '^result prune rc=0 ' <<<"$out" || fail "in-clone prune output: $out"
+[ -d "$ph/code/warm" ] && [ -d "$ph/code/cur-clone" ] && [ ! -e "$ph/code/old-clone" ] || fail "in-clone prune kept/deleted wrong clones"
+
 # lib.sh: each host's transport (stub ssh prints its argv), a quote refused, an unknown host refused
 printf '#!/bin/sh\nfor a in "$@"; do printf "[%%s]" "$a"; done; echo\n' > "$tmp/ssh"; chmod +x "$tmp/ssh"
 cat > "$tmp/lib-probe.sh" <<EOF

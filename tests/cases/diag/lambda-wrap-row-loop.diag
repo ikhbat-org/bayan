@@ -1,0 +1,7 @@
+error BYN3223: the lambda on line 15 captures, so `row` cannot store it
+
+  15 │         row = wrap(by: () => print(n))
+     │               ^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 15 captures a local of its frame
+     │
+  help: write `move` before the lambda and give the field a `dyn` function type, such as
+        `dyn (i64 -> void)`

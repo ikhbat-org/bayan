@@ -1,0 +1,8 @@
+error BYN5005: `options` is passed without its particle `with:`
+
+  20 │ print(render("p", options))
+     │                   ^^^^^^^ needs `with:`
+     │
+  help: add `with:` before the argument
+     │ 20 │ print(render("p", with: options))
+     │    │                   ++++++
