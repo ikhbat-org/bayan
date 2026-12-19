@@ -138,6 +138,13 @@ Times include parse, check and emit (~10 s). The split-built compiler emits the 
 `run/arc-share-drop.byn`. Runtime speed of the split-built compiler (plan item 5) is not measured yet; the smaller binary
 suggests less inlining, which item 5 has to price before any default change.
 
+### Follow-ups (phase 2, before any default change)
+
+1. Content-named literals (`byn_sym_<hash>`), `byn_file_<hash>` and `BYN_ERR_*` codes, with finding 4's if/else chain for a
+   `Symbol` `switch`; then the "one body changed, other units byte-identical" acceptance test over `src/`.
+2. `bayan cache stats` / `clean` counting `objects/`, and a `bound:` test for `objects/` eviction.
+3. Runtime speed of the split-built compiler (plan item 5) against the whole-built one; `--emit-c --split-c` writing `c/`.
+
 ## Performance measurement plan
 
 On wp1 and mb1, `bayan build --package src` with the stage-0 compiler, cache cleared, three runs each, median:
