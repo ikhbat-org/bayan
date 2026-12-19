@@ -1,0 +1,33 @@
+// os: unix
+// §13.11: a `scope(timeout:)` cancels a parked `receive()`, which unwinds cleanly; the next signal is still delivered.
+import std.time
+
+extern c {
+    c_int raise(c_int sig)
+}
+
+/// Sends this process `sig`.
+void send(c_int sig) {
+    unsafe because "raise is async-signal-safe libc" {
+        let _ = raise(sig)
+    }
+}
+
+void wait(SignalReceiver r) fails DeadlineError {
+    scope(timeout: 50ms) {
+        defer canceling { print("receive canceled") }
+        let s = r.receive()
+        print($"not reached: {s}")
+    }
+}
+
+void main() fails IoError {
+    let r = try Signals.open([.hangup])
+    wait(r) catch switch {
+        .exceeded => print("deadline exceeded"),
+    }
+    send(c_int(1))
+    if let s = r.receive() {
+        print($"got {s}")
+    }
+}

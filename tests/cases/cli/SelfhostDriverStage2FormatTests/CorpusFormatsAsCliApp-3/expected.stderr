@@ -510,7 +510,7 @@ error BYN5008: `over` is not a particle
   1 │ void copy(over Buf src, to Buf dst) {
     │           ^^^^ not a particle
     │
-  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`
+  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with`, `into`
 error BYN1006: `unless` cannot have an `else` branch
   --> {D}/diag/unless-else.byn:2:27
 

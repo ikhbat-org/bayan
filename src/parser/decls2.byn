@@ -204,8 +204,16 @@ Decl parseFieldOrProperty(
         }))
     }
     // Only a pointer that is the whole field type, or the whole type before `?`, is allowed; one nested deeper is not.
+    // Q1379: a function field, or a fixed array of them, is a C function pointer whose types follow an `extern`
+    // callback parameter's (the binder checks them, BYN2888), so every pointer in it is allowed.
     var allowed = TextSpan { start: 0, length: 0 }
-    if !(p.kind() == .fatArrow || p.kind() == .openBrace) {
+    let isProperty = p.kind() == .fatArrow || p.kind() == .openBrace
+    if !isProperty && isCallbackFieldType(in type) {
+        while p.deferredPointers.length > deferredAt {
+            let _ = p.deferredPointers.removeLast()
+        }
+    }
+    if !isProperty {
         switch type {
             case .pointerType(let n):
                 allowed = n.value.span
@@ -270,6 +278,18 @@ Decl parseFieldOrProperty(
         return .none
     }
     return Decl.fieldDecl(Owned(move field))
+}
+
+/// Q1379: whether `type` is a function type or a fixed array of them at any depth.
+bool isCallbackFieldType(in TypeSyntax type) {
+    switch type {
+        case .functionTypeSyntax(let _):
+            return true
+        case .arrayType(let a):
+            return isCallbackFieldType(in a.value.element)
+        default:
+            return false
+    }
 }
 
 /// Ends the deferral `parseFieldOrProperty` began: the BYN1067 spans kept since `from` are reported, except the one

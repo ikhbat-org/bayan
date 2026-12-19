@@ -1,0 +1,31 @@
+// os: unix
+// §13.11: a claimed SIGTSTP arrives as `.stop` and does not stop the process; SIGCONT arrives as `.resume`.
+
+extern c {
+    c_int raise(c_int sig)
+}
+
+/// Sends this process `sig`.
+void send(c_int sig) {
+    unsafe because "raise is async-signal-safe libc" {
+        let _ = raise(sig)
+    }
+}
+
+/// SIGTSTP and SIGCONT differ between Linux and macOS.
+c_int tstp() => Target.os == .macos ? c_int(18) : c_int(20)
+
+c_int cont() => Target.os == .macos ? c_int(19) : c_int(18)
+
+void main() fails IoError {
+    let r = try Signals.open([.stop, .resume])
+    send(tstp())
+    if let s = r.receive() {
+        print($"got {s}")
+    }
+    print("still running")
+    send(cont())
+    if let s = r.receive() {
+        print($"got {s}")
+    }
+}

@@ -1,0 +1,52 @@
+// The C of `Signals.open`, `Signals.stopNow` and the `SignalReceiver` members (§13.11).
+//
+// A `SignalReceiver` is a `byn_sigrecv*` on the runtime heap. A local is closed with `byn_sigrecv_close` at the end of
+// its block (lowerchannel.byn); `close(move this)` closes it and clears the place, so that drop does nothing.
+
+import semantics
+import emitter.ltree
+
+/// The C text of a call of `Signals.open`, `Signals.stopNow` or a `SignalReceiver` member (`e`), with `outArg` its out
+/// argument.
+string signalsCall(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e, to string outArg)
+        uses alloc {
+    let n = e & 0xFFFFFFFF
+    let fn = c.bCalls[n].function
+    let builtin = c.functions[fn].builtin
+    if builtin == .signalsOpen {
+        // The cases as a bit mask of `Signal` ordinals; a repeated case claims once.
+        let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+        let name = helper(
+            ref cc,
+            for: "bynh_signals_open",
+            from: $"static uint32_t bynh_signals_open({span} cases, int64_t capacity, byn_sigrecv** out, const char* file, int line)",
+            as: "{\n    uint32_t mask = 0;\n    for (int64_t i = 0; i < cases.len; i++) mask |= 1u << (uint32_t)cases.ptr[i];\n    byn_sigrecv* r = NULL;\n    uint32_t err = byn_signals_open(mask, capacity, &r, file, line);\n    if (err == 0 && out) *out = r;\n    else if (err == 0) byn_sigrecv_close(r);\n    return err;\n}\n",
+        )
+        let cases = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+        let capacity = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+        return $"{name}({cases}, {capacity}, {outArg}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+    }
+    if builtin == .signalsStopNow {
+        return "byn_signals_stop_now()"
+    }
+    let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    if builtin == .signalReceiverClose {
+        let name = helper(
+            ref cc,
+            for: "bynh_sigrecv_close",
+            from: "static void bynh_sigrecv_close(byn_sigrecv** r)",
+            as: "{\n    byn_sigrecv_close(*r);\n    *r = NULL;\n}\n",
+        )
+        return $"{name}(&{receiver})"
+    }
+    // `receive()`: the case, or null when the wait was canceled (the cancel point after the call unwinds).
+    cc.runsFibers = true
+    let optional = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+    let name = helper(
+        ref cc,
+        for: "bynh_sigrecv_receive",
+        from: $"static {optional} bynh_sigrecv_receive(byn_sigrecv* r)",
+        as: $"{{\n    {optional} o = {{0}};\n    int64_t k = r ? byn_sigrecv_receive(r) : -1;\n    if (k >= 0) {{\n        o.has = true;\n        o.value = (byn_builtin_Signal)k;\n    }}\n    return o;\n}}\n",
+    )
+    return $"{name}({receiver})"
+}

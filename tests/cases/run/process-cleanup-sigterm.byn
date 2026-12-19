@@ -1,0 +1,19 @@
+// os: unix
+// §7.6: an unclaimed SIGTERM runs `Process.cleanup` in the signal handler, then the process ends by the signal
+// (exit 143). The cleanup writes to standard error, which is unbuffered.
+extern c {
+    c_int raise(c_int sig)
+}
+
+void restore() {
+    print("cleanup", to: .stderr)
+}
+
+void main() {
+    Process.cleanup = restore
+    print("before")
+    unsafe because "SIGTERM is 15 on every unix host" {
+        let _ = raise(c_int(15))
+    }
+    print("not reached")
+}
