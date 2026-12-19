@@ -1,0 +1,29 @@
+# Compile once: the golden prebuild merged into the run phase
+
+Companion to `2026-12-19-test-time-budget.md` (dev), change 1 ("Do not compute the emit-c cases twice"), option (c).
+
+## Before
+
+`bayan test --jobs N` ran two prebuild passes (`--golden-prebuild`, phases `prebuild` and `cases`) before any worker started:
+every exported case's programs were planned (the program key hashes the driver and the 3 MB of src/ a program reads) and built,
+then each case's `--golden-case` child planned them again. Warm, the passes built nothing and still took ~800 s of a ~1,620 s
+run on wlt1.
+
+## After
+
+- A worker runs an exported case's child with `BAYAN_GOLDEN_NO_BUILD=1`. A program not built yet makes `goldenProgram` fail with
+  `goldenUnbuilt`; the child exits 76.
+- The worker (`goldenResult`) then builds the case's programs in a child `bayan test --golden-build <kind> <name> <input>
+  <buildMs>` (so the worker does not hold what a build reads; its 15 MB bound stays), outside the case's time limit, and runs
+  the case again with a fresh limit. The build ms go to the result (`GoldenResult.buildMs`), the workers' `built-<k>` files and
+  the history's build column.
+- One process builds a key at a time: `<key>.lock` beside the entry, made with `Rt.Internal.createExclusive`. Others poll
+  (`sh -c 'sleep 0.1'`; on Windows a `version` start of the driver) until `prog` or `failed` exists. A lock older than `buildMs`
+  is taken over; after twice `buildMs` of waiting a process builds anyway (the rename into place keeps the first entry).
+  `goldenProgramsSweep` removes locks older than `goldenBuildLimitMs`.
+- Warm, a case's key is computed once (in its child). Cold, a case whose program is missing computes it three times (child,
+  build child, child again); there are about 70 distinct programs, so that is a few hundred cases at most.
+
+## Numbers (wlt1, `golden run/ emit-c/ diag/ emit/`, --jobs 8, 12G, --no-shared-cache)
+
+See the worker report of this change; filled in below when measured.
