@@ -68,6 +68,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             testFunctions.append(lowerFunction(ref c, through: ref l, for: c.tests[t].function))
         }
     }
+    ldVerifyReport(in l)
     let coverage = CoverageProbes {
         count: l.coverage.count,
         statements: l.coverage.statements.take(),
@@ -126,6 +127,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     if c.functions[fn].kind == .constructor {
         emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: bodySpan, value: -1 }))
     }
+    ldVerifyFunction(ref c, through: ref l, for: body)
     let lowered = l.outs.removeLast()
     var locals = List<LocalId>()
     for x in l.locals {
@@ -176,6 +178,9 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.tempCalls = Map<semantics.BNode, bool>()
     l.readCalls = Map<semantics.BNode, bool>()
     l.tempsOn = false
+    l.verifySeen = Map<semantics.BNode, bool>()
+    l.verifyHeld = Map<semantics.BNode, bool>()
+    l.verifyFrom = Map<semantics.BNode, semantics.BNode>()
     l.filesOn = false
 }
 
