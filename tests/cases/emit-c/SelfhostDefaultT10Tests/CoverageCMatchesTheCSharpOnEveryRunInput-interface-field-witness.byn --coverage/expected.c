@@ -106,7 +106,9 @@ byn_str byn_main__Empty__show(bynt_main__Empty* self);
 
 void byn_main__main(void) {
     bynt_main__Box l0_b = {0};
-    bynt_main__Empty t1 = {0};
+    byn_str t1 = {0};
+    bynt_main__Empty t2 = {0};
+    byn_str t3 = {0};
 #line 20 "interface-field-witness.byn"
     (void)byn_cov[0]++;
 #line 20 "interface-field-witness.byn"
@@ -124,15 +126,23 @@ void byn_main__main(void) {
 #line 22 "interface-field-witness.byn"
     (void)byn_cov[2]++;
 #line 22 "interface-field-witness.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Box__show(&l0_b));
+    t1 = byn_main__Box__show(&l0_b);
+#line 22 "interface-field-witness.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 22 "interface-field-witness.byn"
+    byn_str_release(&t1);
 #line 23 "interface-field-witness.byn"
     (void)byn_cov[3]++;
 #line 23 "interface-field-witness.byn"
-    t1 = ((bynt_main__Empty){INT64_C(1)});
+    t2 = ((bynt_main__Empty){INT64_C(1)});
 #line 23 "interface-field-witness.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Empty__show(&t1));
+    t3 = byn_main__Empty__show(&t2);
+#line 23 "interface-field-witness.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t3);
+#line 23 "interface-field-witness.byn"
+    byn_str_release(&t3);
 }
-#line 136 "main.c"
+#line 146 "main.c"
 
 byn_str byn_main__Box__show(bynt_main__Box* self) {
     byn_writer t0 = {0};
@@ -148,13 +158,13 @@ byn_str byn_main__Box__show(bynt_main__Box* self) {
 #line 8 "interface-field-witness.byn"
     return byn_strbuf_view(&t0);
 }
-#line 152 "main.c"
+#line 162 "main.c"
 
 int64_t byn_main__Empty__get_size(bynt_main__Empty* self) {
 #line 7 "interface-field-witness.byn"
     return INT64_C(5);
 }
-#line 158 "main.c"
+#line 168 "main.c"
 
 byn_str byn_main__Empty__show(bynt_main__Empty* self) {
     byn_writer t0 = {0};
@@ -170,7 +180,7 @@ byn_str byn_main__Empty__show(bynt_main__Empty* self) {
 #line 8 "interface-field-witness.byn"
     return byn_strbuf_view(&t0);
 }
-#line 174 "main.c"
+#line 184 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
