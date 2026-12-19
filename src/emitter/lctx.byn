@@ -184,6 +184,7 @@ public struct LCtx {
     public Map<semantics.BNode, bool> verifyHeld     = []
     public Map<semantics.BNode, semantics.BNode> verifyFrom = []
     public List<string>               verifyHits     = []
+    public List<string>               verifySpots    = []
     /// Whether the verifier runs (`semantics.Ctx.verifyOwnership`, set by the driver under `BAYAN_VERIFY_OWNERSHIP=1`,
     /// Q1412), and whether its findings stop the build (a test reads `verifyHits` instead).
     public bool                       verifyOwnership = false

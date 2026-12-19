@@ -1469,6 +1469,7 @@ void ldVerifyHit(ref Ctx c, through ref LCtx l, at BNode n) uses alloc {
         }
     }
     let type = semantics.typeDisplay(ref c, by: semantics.exprType(in c, for: n))
+    l.verifySpots.append($"{Path.fileName(path)}:{line}:{column}")
     l.verifyHits.append(
         $"{path}:{line}:{column}: a `{type}` value is not moved, returned, bound or released ({semantics.boundKind(n).name})",
     )
@@ -1478,13 +1479,11 @@ void ldVerifyHit(ref Ctx c, through ref LCtx l, at BNode n) uses alloc {
 void ldVerifyReport(in LCtx l) uses alloc {
     return if l.verifyHits.length == 0 || !l.verifyPanics
     var text = StrBuf()
-    text.append("internal error: the ownership verifier (plan 058 task 6) found values that leak:")
-    for k in 0..l.verifyHits.length {
-        if k == 200 {
-            text.append($"\n  … and {l.verifyHits.length - 200} more")
-            break
-        }
-        text.append($"\n  {l.verifyHits[k]}")
+    // A panic message is cut at about 1 KB: the first finding in full, then the others' spans.
+    text.append($"internal error: the ownership verifier (plan 058 task 6, Q1412) found {l.verifyHits.length} values that ")
+    text.append($"leak: {l.verifyHits[0]}; also at")
+    for k in 1..l.verifySpots.length {
+        text.append($" {l.verifySpots[k]}")
     }
     panic(text.finish())
 }
