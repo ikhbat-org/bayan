@@ -2,7 +2,8 @@
 // docs/plans/2026-12-12-032-drop-leftovers.md): the release of `List` and `Map` storage.
 //
 // A local or `move` parameter that owns a `List`, a `Map` or a value holding one (through struct fields, optionals,
-// tuples, fixed arrays and union payloads, at any depth) frees that storage through the value's own allocator when its
+// tuples, fixed arrays and union payloads, at any depth; spec 036 R1: also a runtime handle held so,
+// `ltree.dropsHandle`) frees that storage through the value's own allocator when its
 // block ends (any exit: normal, `return`, `break`, `continue`, a failure), through a `.releaseLocal` cleanup; under an
 // arena the release does nothing (`byn_release`). An owner change clears the old owner, so its release finds empty
 // storage: `move x`, `return x` and a bare local in an error payload read `x` and then clear it. Assigning a new value
