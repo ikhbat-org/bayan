@@ -6,7 +6,8 @@
 #      files take dev's side and are regenerated (FREEZE.tsv, bootstrap/, diagdocs.byn, runtime.byn, DIAGNOSTICS.md);
 #      CHANGELOG.md, docs/bayan-progress-log.md and docs/bayan-questions.md keep both sides. Anything else aborts the merge.
 #   2. golden with --update on <host> (scripts/hosts/run.sh), then a commit of the changed expected files naming <cause-sha>.
-#   2b. the leak-shape gate on <host> (run.sh step leakshapes, scripts/hardening/sanitize.sh --leak-shapes): LeakSanitizer over
+#   2b. the leak-shape gate, on a side host at the same time as golden (side_host below; on <host> after golden when no side
+#      host can run it) (run.sh step leakshapes, scripts/hardening/sanitize.sh --leak-shapes): LeakSanitizer over
 #      run/leak-shape-*, any byte not in scripts/hardening/leak-shape-gaps.tsv fails the landing; where LeakSanitizer cannot
 #      run (not Linux, no ASan in the C compiler) it prints `leak-shapes: skipped ...` and the landing goes on.
 #   3. bootstrap regen on REGEN_HOST/REGEN_CLONE (default <host>/<clone>). Only a landing regenerates; workers never do.
@@ -38,7 +39,9 @@ land_branch() {
   local wt=${LANDQ_WORKTREE:-}
   [ -n "$wt" ] || wt=$(git worktree list --porcelain | awk -v b="refs/heads/worker/$id" '/^worktree /{p=substr($0,10)} $0=="branch " b {print p; exit}')
   [ -n "$wt" ] || wt="$HOME/.pi/workers/worktrees/bayan-$id"
-  fail() { echo "FAIL: $*"; exit 1; }
+  local side_pid=""
+  # fail waits for a step still running on the side host, so no run.sh outlives the landing
+  fail() { [ -n "$side_pid" ] && wait "$side_pid" 2> /dev/null; echo "FAIL: $*"; exit 1; }
   G() { git -c core.hooksPath=/dev/null -c rerere.enabled=false "$@"; }
   # shellcheck source=scripts/agents/land-transient.sh
   . "$here/land-transient.sh" || fail "NO land-transient.sh"
@@ -146,7 +149,41 @@ $(git diff --name-only dev HEAD)
 EOF
     if [ $n -gt 0 ]; then echo "docs $n"; else echo "full (no change against dev)"; fi
   }
+  # The side host: the first of LANDQ_SIDE_HOSTS ("wp1 bayan-test01"; wlt1 has no cc) that is not the golden host. It runs
+  # leak shapes (or the docs check) at the same time as golden (or the script tests) on its own clone LANDQ_SIDE_CLONE
+  # (land-side), bayan-test01 with 2 jobs. It does not wait for memory or retry the transport: when it cannot run the step
+  # (env-check, unreachable), the step runs on the golden host afterwards. LANDQ_SIDE_HOSTS="" runs everything there.
+  side_host() {
+    local h
+    for h in ${LANDQ_SIDE_HOSTS-wp1 bayan-test01}; do [ "$h" != "$host" ] && { echo "$h"; return; }; done
+  }
+  # side_start <step> <out> <step args...>: runs the step on the side host in the background (side_pid); 1 with no side host
+  side_start() {
+    local step=$1 out=$2 sh; shift 2
+    sh=$(side_host); [ -n "$sh" ] || return 1
+    local sj=4; [ "$sh" = bayan-test01 ] && sj=2
+    echo "side: $step on $sh (clone ${LANDQ_SIDE_CLONE:-land-side}) while the golden host works"
+    rm -f "$out"
+    ( LANDQ_ENV_TRIES=1 LANDQ_MEM_TRIES=1 LANDQ_TX_TRIES=0
+      onhost "$step" "$out" --host "$sh" --clone "${LANDQ_SIDE_CLONE:-land-side}" --jobs "$sj" "$step" "$@" ) > "$out.side" 2>&1 &
+    side_pid=$!
+  }
+  # side_wait <step> <out>: 0 passed, 1 the step failed, 2 the side host could not run it (run it on the golden host)
+  side_wait() {
+    local step=$1 out=$2 rc
+    wait "$side_pid"; rc=$?; side_pid=""
+    grep -av '^FAIL: ' "$out.side" | sed 's/^/side: /'
+    [ $rc -eq 0 ] && return 0
+    if [ -f "$out" ] && grep -aq "^result $step rc=[1-9]" "$out" && ! grep -aq '^env-check: ' "$out"; then return 1; fi
+    echo "side: the side host could not run $step ($(sed -n 's/^FAIL: //p' "$out.side" | tail -1 | cut -c1-100)); running it on $host"
+    return 2
+  }
+  leakshapes_here() {
+    onhost leakshapes tmp/land-leakshapes.txt --host "$host" --clone "$clone" leakshapes
+  }
   test_full() {
+    local srun=0 src=0 before; before=$(git rev-parse HEAD)
+    side_start leakshapes tmp/land-leakshapes.txt && srun=1
     # shellcheck disable=SC2086
     if ! onhost golden tmp/land-golden.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" --update --worktree "$PWD" golden ${LANDQ_SELECTORS:-run/ diag/ emit/ emit-c/}; then
       grep -av "post-quantum\|^\*\*\|^passed" tmp/land-golden.txt | tail -7
@@ -157,21 +194,31 @@ EOF
       [ -f scripts/ci/freeze-check.sh ] && bash scripts/ci/freeze-check.sh --write > /dev/null 2>&1
       git add tests/cases && G commit -q -m "test: expected output after merging dev (cause: $cause)" || fail "EXPECTED COMMIT FAILED"
     fi
-    if ! onhost leakshapes tmp/land-leakshapes.txt --host "$host" --clone "$clone" leakshapes; then
+    if [ $srun = 1 ]; then side_wait leakshapes tmp/land-leakshapes.txt; src=$?; else src=2; fi
+    # the side ran before golden's expected-file commit: a failure then may be an expected output that commit fixes
+    if [ $src = 1 ] && [ "$(git rev-parse HEAD)" != "$before" ]; then
+      echo "side: leak shapes failed on the commit before the expected-file update; running it again on $host"; src=2
+    fi
+    [ $src = 2 ] && { leakshapes_here; src=$?; }
+    if [ $src != 0 ]; then
       grep -a '^leak-shapes\|^  ' tmp/land-leakshapes.txt | tail -12
       fail "LEAK SHAPES FAILED"
     fi
     grep -a '^leak-shapes' tmp/land-leakshapes.txt | grep -av ': running ' | tail -1
   }
-  # test_docs: the docs check and the script tests (scripts/test.sh parts docs and scripts) instead of golden and leak shapes
+  # test_docs: the docs check (side host) and the script tests (golden host) instead of golden and leak shapes
   test_docs() {
-    if ! onhost suite tmp/land-docs.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only docs; then
-      grep -av "post-quantum\|^\*\*" tmp/land-docs.txt | tail -7
-      fail "DOCS CHECK FAILED"
-    fi
+    local srun=0 src=0
+    side_start suite tmp/land-docs.txt --only docs && srun=1
     if ! onhost suite tmp/land-scripts.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only scripts; then
       grep -av "post-quantum\|^\*\*" tmp/land-scripts.txt | tail -7
       fail "SCRIPT TESTS FAILED"
+    fi
+    if [ $srun = 1 ]; then side_wait suite tmp/land-docs.txt; src=$?; else src=2; fi
+    [ $src = 2 ] && { onhost suite tmp/land-docs.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only docs; src=$?; }
+    if [ $src != 0 ]; then
+      grep -av "post-quantum\|^\*\*" tmp/land-docs.txt | tail -7
+      fail "DOCS CHECK FAILED"
     fi
   }
 

@@ -29,14 +29,17 @@ printf 'base\n' > tests/cases/run/a.stdout
 git add -A; git commit -qm base; git remote add origin "$t/origin.git"; git push -q origin dev
 cat > "$t/stub/run.sh" <<'EOF'
 #!/usr/bin/env bash
-step=""; wt=""; msg=""
+step=""; wt=""; msg=""; host=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    (--worktree) wt=$2; shift 2 ;; (--commit) msg=$2; shift 2 ;; (--host|--clone|--jobs) shift 2 ;; (--update) shift ;;
+    (--worktree) wt=$2; shift 2 ;; (--commit) msg=$2; shift 2 ;; (--host) host=$2; shift 2 ;; (--clone|--jobs) shift 2 ;; (--update) shift ;;
     (*) step=$1; break ;;
   esac
 done
 echo "$step" >> "$STUB_LOG"
+echo "start $step $host" >> "$STUB_LOG.h"
+trap 'echo "end $step $host" >> "$STUB_LOG.h"' EXIT
+case "$step" in (golden|leakshapes) sleep "${STUB_SLEEP:-0}" ;; esac
 if [ "$step" = prune ]; then
   echo "in-clone: prune: deleted: old-clone 1024 MB"
   echo "in-clone: prune: total: 1 clones, 1024 MB"
@@ -55,7 +58,7 @@ for f in ${STUB_FAILS:-}; do
   esac
 done
 case "${STUB_MODE:-ok}" in
-  (suitefail) [ "$step" = suite ] && { echo "docs-check: 1 broken link"; echo "result $step rc=1 3s"; exit 1; } ;;
+  (suitefail) [ "$step" = suite ] && [ "$3" = docs ] && { echo "docs-check: 1 broken link"; echo "result $step rc=1 3s"; exit 1; } ;;
   (disk) echo "env-check: disk: 3 GB free under /home/t, the floor is 20 GB"; echo "result $step rc=2 0s"; exit 2 ;;
   (leaks) [ "$step" = leakshapes ] && { echo "leak-shapes: golden 9 passed, 0 failed; no runtime tests; leaking 1 keys, 64 bytes; over ratchet 1"; echo "result $step rc=3 9s"; exit 3; } ;;
 esac
@@ -131,7 +134,7 @@ check "dev holds both landings as --no-ff merges" 'git -C "$t/main" log --merges
 check "CHANGELOG keeps both sides, no markers" 'grep -q "a entry" "$t/main/CHANGELOG.md" && grep -q "dev entry" "$t/main/CHANGELOG.md" && ! grep -q "^[<=>]\{7\}" "$t/main/CHANGELOG.md"'
 check "the expected-file commit names its cause" 'git -C "$t/main" log --format=%s dev | grep -qx "test: expected output after merging dev (cause: abc1234)"'
 check "the bootstrap regen ran at landing" 'git -C "$t/main" log --format=%s dev | grep -qx "chore(bootstrap): regenerate"'
-check "the leak-shape gate ran between golden and regen" 'grep -A1 "^golden$" "$STUB_LOG" | grep -qx leakshapes && grep -A1 "^leakshapes$" "$STUB_LOG" | grep -qx regen'
+check "the leak-shape gate ran before the regen" 'grep -qx leakshapes "$STUB_LOG" && [ "$(tail -1 "$STUB_LOG")" = regen ]'
 check "the runner left no lock or running file" '[ ! -d "$Q/runner.lock" ] && [ ! -f "$Q/running" ]'
 check "status shows the results" 'bash "$lq" status | grep -q "CONFLICT src/x.txt"'
 
@@ -142,7 +145,7 @@ bash "$lq" add d wp1 warm abc1234 "merge: d" > /dev/null
 STUB_MODE=disk LANDQ_ENV_TRIES=2 LANDQ_ENV_WAIT=0 bash "$lq" run > "$t/disk.log" 2>&1
 check "disk floor is the reason (got $(res 4))" 'res 4 | grep -q "^failed|DISK FLOOR on wp1: env-check: disk: 3 GB free"'
 check "disk floor was retried once" '[ "$(grep -c golden "$STUB_LOG")" = 2 ]'
-check "disk floor pruned before retrying" '[ "$(grep -c prune "$STUB_LOG")" = 1 ] && [ "$(tr "\n" " " < "$STUB_LOG")" = "golden prune golden " ]'
+check "disk floor pruned before retrying" '[ "$(grep -c prune "$STUB_LOG")" = 1 ] && [ "$(grep -v leakshapes "$STUB_LOG" | tr "\n" " ")" = "golden prune golden " ]'
 check "disk floor logged pruned clones" 'grep -q "in-clone: prune: deleted: old-clone 1024 MB" "$Q"/logs/4-*.log'
 
 # --- retry and drop
@@ -221,12 +224,12 @@ touch "$t/pushed-once"; echo "Connection reset by peer"; exit 1
 EOF
 chmod +x "$t/origin.git/hooks/pre-receive"
 ( i=0; until grep -qs "transient: merge into dev" "$Q"/logs/*-n.log || [ $i -gt 300 ]; do sleep 0.1; i=$((i + 1)); done; rm -f "$t/main/.git/index.lock" ) &
-STUB_FAILS="golden:net:2 leakshapes:mem:1" LANDQ_TX_WAIT=0.2 LANDQ_ENV_WAIT=0 env -u LANDQ_LAND_BRANCH LANDQ_PUSH=1 bash "$lq" run > "$t/tx.log" 2>&1
+STUB_FAILS="golden:net:2 regen:mem:1" LANDQ_TX_WAIT=0.2 LANDQ_ENV_WAIT=0 env -u LANDQ_LAND_BRANCH LANDQ_PUSH=1 bash "$lq" run > "$t/tx.log" 2>&1
 wait
 nlog=$(ls "$Q"/logs/*-n.log)
 check "transient failures land the entry, pushed (got $(resw n))" '[ "$(resw n)" = "landed|pushed" ]'
 check "golden retried twice after a transport failure" '[ "$(grep -cx golden "$STUB_LOG")" = 3 ] && [ "$(grep -c "^transient: run.sh golden on wp1: ssh: connect to host wp1 port 22: Connection reset" "$nlog")" = 2 ]'
-check "a memory refusal waits and retries" '[ "$(grep -cx leakshapes "$STUB_LOG")" = 2 ] && grep -q "^env-check refused on the host; retry 1/6" "$nlog"'
+check "a memory refusal waits and retries" '[ "$(grep -cx regen "$STUB_LOG")" = 2 ] && grep -q "^env-check refused on the host; retry 1/6" "$nlog"'
 check "index.lock on the merge into dev is retried" 'grep -q "^transient: merge into dev; retry 1/3" "$nlog" && git -C "$t/main" log -1 --format=%s dev | grep -qx "merge: n"'
 check "a push reset by the network is retried" 'grep -q "^transient: push; retry 1/3" "$nlog" && [ "$(git -C "$t/origin.git" rev-parse dev)" = "$(git -C "$t/main" rev-parse dev)" ]'
 worker n2 src/n2.txt 'n2'
@@ -243,7 +246,7 @@ bash "$lq" add sd wp1 warm abc1234 "merge: sd" > /dev/null
 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
 sdlog=$(ls "$Q"/logs/*-sd.log)
 check "a docs-and-scripts branch lands (got $(resw sd))" '[ "$(resw sd)" = "landed|not pushed (LANDQ_PUSH=0)" ]'
-check "it ran only the docs check and the script tests" '[ "$(tr "\n" " " < "$STUB_LOG")" = "suite suite " ]'
+check "it ran only the docs check and the script tests, on two hosts at once" '[ "$(grep -c "^start suite" "$STUB_LOG.h")" = 2 ] && [ "$(sort -u "$STUB_LOG")" = suite ] && grep -qx "start suite bayan-test01" "$STUB_LOG.h"'
 check "it printed why" 'grep -q "^scope: docs and scripts only (3 paths under docs/.*: no golden, leak shapes or regen" "$sdlog"'
 worker sf docs/other.md 'other'
 bash "$lq" add sf wp1 warm abc1234 "merge: sf" > /dev/null
@@ -254,7 +257,27 @@ worker sm docs/m.md 'm'
 bash "$lq" add sm wp1 warm abc1234 "merge: sm" > /dev/null
 : > "$STUB_LOG"
 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
-check "a branch touching tests/ runs the full landing (got $(resw sm))" 'resw sm | grep -q "^landed|" && [ "$(tr "\n" " " < "$STUB_LOG")" = "golden leakshapes regen " ] && grep -q "^scope: full: tests/cases/run/m.stdout" "$Q"/logs/*-sm.log'
+check "a branch touching tests/ runs the full landing (got $(resw sm))" 'resw sm | grep -q "^landed|" && [ "$(sort "$STUB_LOG" | tr "\n" " ")" = "golden leakshapes regen " ] && grep -q "^scope: full: tests/cases/run/m.stdout" "$Q"/logs/*-sm.log'
+
+# --- overlap: leak shapes run on the side host while golden runs; a side host that cannot run it falls back to the golden host
+worker ov src/ov.txt 'ov'
+bash "$lq" add ov wp1 warm abc1234 "merge: ov" > /dev/null
+: > "$STUB_LOG"; : > "$STUB_LOG.h"
+STUB_SLEEP=1 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+check "overlap: the entry lands (got $(resw ov))" 'resw ov | grep -q "^landed|"'
+check "overlap: leak shapes ran on bayan-test01 while golden ran on wp1" '[ "$(head -2 "$STUB_LOG.h" | sort | tr "\n" " ")" = "start golden wp1 start leakshapes bayan-test01 " ]'
+check "overlap: regen started after both ended" '[ "$(grep -n "^start regen" "$STUB_LOG.h" | cut -d: -f1)" -gt "$(grep -n "^end \(golden\|leakshapes\)" "$STUB_LOG.h" | tail -1 | cut -d: -f1)" ]'
+worker ob src/ob.txt 'ob'
+bash "$lq" add ob bayan-test01 warm abc1234 "merge: ob" > /dev/null
+: > "$STUB_LOG"; : > "$STUB_LOG.h"; rm -f "$STUB_LOG".leakshapes
+STUB_FAILS="leakshapes:net:1" LANDQ_TX_WAIT=0 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+check "overlap: golden on bayan-test01 puts leak shapes on wp1" 'grep -qx "start leakshapes wp1" "$STUB_LOG.h"'
+check "overlap: an unreachable side host falls back to the golden host (got $(resw ob))" 'resw ob | grep -q "^landed|" && [ "$(grep "^start leakshapes" "$STUB_LOG.h" | tr "\n" " ")" = "start leakshapes wp1 start leakshapes bayan-test01 " ] && grep -q "^side: the side host could not run leakshapes (HOST UNREACHABLE wp1" "$Q"/logs/*-ob.log'
+worker on src/on.txt 'on'
+bash "$lq" add on wp1 warm abc1234 "merge: on" > /dev/null
+: > "$STUB_LOG.h"
+LANDQ_SIDE_HOSTS="" env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+check "LANDQ_SIDE_HOSTS empty runs leak shapes after golden on the golden host" 'resw on | grep -q "^landed|" && [ "$(grep "^start" "$STUB_LOG.h" | tr "\n" " ")" = "start golden wp1 start leakshapes wp1 start regen wp1 " ]'
 
 # --- never find the runner by command line
 check "no pgrep in the landing scripts" '! grep -v "^ *#" "$root"/scripts/agents/land-queue.sh "$root"/scripts/agents/land-branch.sh | grep -q pgrep'
