@@ -40,7 +40,11 @@ type TupleField        = semantics.TupleField
 
 /// Lowerer.cs:899 `Expr`: the lowered form of `e`, with its statements appended to the current output list.
 public BExpr lowerExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
-    return lowerExprNode(ref c, through: ref l, for: e) if !l.showing || !l.shown.contains(e)
+    if !l.showing || !l.shown.contains(e) {
+        let value = lowerExprNode(ref c, through: ref l, for: e)
+        ldVerifyNote(ref c, through: ref l, for: e, as: value)
+        return value
+    }
     var value = lowerExprNode(ref c, through: ref l, for: e)
     if semantics.exprConstant(in c, for: value) is null {
         value = spill(ref c, through: ref l, for: value)

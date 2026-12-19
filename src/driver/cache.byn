@@ -759,7 +759,8 @@ T9Runtime t9RuntimeIn(
     args.append(obj)
     let limit = t9CompileTimeout() / 1000000
     let t0 = Io.monotonicNanos()
-    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
+    let zigEnv = zigCacheEnv(compiler)
+    let r = Io.run(compiler[0], args.span, env: zigEnv, timeout: Milliseconds(limit)) catch switch {
         // Toolchain.cs:444-446.
         .timeout(_, _, _) => return T9Runtime { result: NativeBuild { errors: t9TimedOut(limit), rejected: true } },
         // A compiler killed by signal n is exit 128+n to the C# `Process.ExitCode` (Toolchain.cs:397-402).
@@ -995,7 +996,8 @@ NativeBuild t9CompileIn(
         args.append(a)
     }
     let t1 = Io.monotonicNanos()
-    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
+    let zigEnv = zigCacheEnv(compiler)
+    let r = Io.run(compiler[0], args.span, env: zigEnv, timeout: Milliseconds(limit)) catch switch {
         // Toolchain.cs:486-497.
         .timeout(_, _, _) => return NativeBuild { errors: t9TimedOut(limit), rejected: true },
         // A compiler killed by signal n is exit 128+n to the C# `Process.ExitCode` (Toolchain.cs:440).
@@ -1164,7 +1166,8 @@ void zigTrimEntries(string dir, by i64 limit, until i64 minAgeNanos) uses alloc,
 /// as its bytes; a manifest of another file that matches is only a miss). A missing `h` has none.
 void zigTrimManifests(string h) uses alloc, fs fails IoError {
     return unless t9DirectoryExists(h)
-    for name in try Io.listDir(h) {
+    let names = try Io.listDir(h)
+    for name in names {
         let path = Path.combine(h, name)
         continue if name == "timestamp" || t9DirectoryExists(path)
         let bytes = try Io.readFile(path)
@@ -1699,7 +1702,7 @@ void t9WalkTree(
                         w.stop = true
                         return
                     }
-                    t9Field(ref sb, as: Hex.encode(sha256(bytes.span).span))
+                    t9Field(ref sb, as: t9HexSha(bytes.span))
                 }
             }
         } else if t5DirectoryExists(path) {
@@ -1854,7 +1857,7 @@ bool t9RowHolds(in T9Remembered r, at i64 i) uses alloc, fs {
     return t9Absent(path) if r.kinds[i] == "absent"
     if r.kinds[i] == "file" {
         let bytes = Io.readFile(path) catch return false
-        return Hex.encode(sha256(bytes.span).span) == r.hashes[i]
+        return t9HexSha(bytes.span) == r.hashes[i]
     }
     var files = List<string>()
     let listed = t9ListingHash(path, to: ref files) catch return false
@@ -1986,7 +1989,7 @@ string scriptKey(ReadOnlySpan<u8> script, by string mode, for string build, stri
     sb.append("\0")
     sb.append(targetHost() ?? "")
     sb.append("\0")
-    sb.append(Hex.encode(sha256(script).span))
+    sb.append(t9HexSha(script))
     if path != "" {
         sb.append("\0")
         sb.append(Path.fullPath(path))
@@ -2025,13 +2028,19 @@ string t9BuildOf(string? hash, through ref DCtx d) uses alloc, clock, random {
     return $"{version}+unknown-{t9Unique(ref d)}"
 }
 
+/// The hex SHA-256 of `bytes`. The digest is bound, so its block is released (the ownership verifier, Q1412).
+string t9HexSha(ReadOnlySpan<u8> bytes) uses alloc {
+    let digest = sha256(bytes)
+    return Hex.encode(digest.span)
+}
+
 /// Toolchain.cs:681 `Hash`.
-string t9Hash(string text) uses alloc => Hex.encode(sha256(text.bytes).span)
+string t9Hash(string text) uses alloc => t9HexSha(text.bytes)
 
 /// Toolchain.cs:683 `HashFile`.
 string t9HashFile(string path) uses alloc, fs fails IoError {
     let bytes = try Io.readFile(path)
-    return Hex.encode(sha256(bytes.span).span)
+    return t9HexSha(bytes.span)
 }
 
 /// `CacheTests.Root`: tmp/cache-tests/<name>, emptied and created.
@@ -2061,8 +2070,8 @@ test "script-key: the compiler build is the version and the running executable's
 
 test "script-key: two executables with one version and different bytes give different builds, and an unknown one matches none" {
     var d = newDCtx()
-    let a = t9BuildOf(Hex.encode(sha256("compiler a".bytes).span), through: ref d)
-    let b = t9BuildOf(Hex.encode(sha256("compiler b".bytes).span), through: ref d)
+    let a = t9BuildOf(t9HexSha("compiler a".bytes), through: ref d)
+    let b = t9BuildOf(t9HexSha("compiler b".bytes), through: ref d)
     assert(a.startsWith(version) && b.startsWith(version))
     assert(a != b)
     // A second `DCtx` is a second run of the driver.
@@ -2432,7 +2441,8 @@ test "zig-cache-young: an entry written within the minimum age survives past the
 string t9KilledCompiler(string root) uses alloc, fs, process {
     let cc = Path.combine(root, "cc")
     Io.writeFile(cc, "#!/bin/sh\nkill -9 $$\n".bytes) catch { panic($"cannot write {cc}") }
-    let _ = Io.run("chmod", boundList(["+x", cc]).span) catch { panic($"cannot chmod {cc}") }
+    let argv = boundList(["+x", cc])
+    let _ = Io.run("chmod", argv.span) catch { panic($"cannot chmod {cc}") }
     return cc
 }
 

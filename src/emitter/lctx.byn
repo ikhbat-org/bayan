@@ -190,6 +190,18 @@ public struct LCtx {
     public Map<semantics.BNode, bool> readCalls      = []
     /// Whether the statement being lowered holds such call results in temporaries.
     public bool                       tempsOn        = false
+    /// Plan 058 task 6, the ownership verifier (`ldVerifyFunction`): the bound expressions of the current function that
+    /// `lowerExpr` lowered, those whose value it left in a held temporary or a released local (a cleanup owns it), the
+    /// lowered value each came to (so `ldHoldFile` can name the source), and the program's findings so far.
+    public Map<semantics.BNode, bool> verifySeen     = []
+    public Map<semantics.BNode, bool> verifyHeld     = []
+    public Map<semantics.BNode, semantics.BNode> verifyFrom = []
+    public List<string>               verifyHits     = []
+    public List<string>               verifySpots    = []
+    /// Whether the verifier runs (`semantics.Ctx.verifyOwnership`, set by the driver under `BAYAN_VERIFY_OWNERSHIP=1`,
+    /// Q1412), and whether its findings stop the build (a test reads `verifyHits` instead).
+    public bool                       verifyOwnership = false
+    public bool                       verifyPanics   = true
     /// Whether the statement being lowered holds a `File` operand no place holds (`ldHoldFile`) until its end: every
     /// statement but those of a generator that may reach a `yield` (`ldFilesAllowed`).
     public bool                       filesOn        = false

@@ -501,16 +501,16 @@ string? t5DepKey(in semantics.DepGraph g, by in T5Deps s) uses alloc, console, f
             let bytes = Io.readFile(Path.combine(g.packages[q].root, "package.byn")) catch return null
             let tree = t9TreeHash(g.packages[q].src, by: in none) ?? return null
             sb.append(
-                $"{name}\t{g.packages[q].root}\t{g.packages[q].commit}\t{Hex.encode(sha256(bytes.span).span)}\t{tree}\n",
+                $"{name}\t{g.packages[q].root}\t{g.packages[q].commit}\t{t9HexSha(bytes.span)}\t{tree}\n",
             )
         }
     }
     for f in g.files {
         if f.full.endsWith("package.local.byn") {
-            sb.append($"local\t{Hex.encode(sha256(f.text.span).span)}\n")
+            sb.append($"local\t{t9HexSha(f.text.span)}\n")
         }
     }
-    return Hex.encode(sha256(sb.finish().bytes).span)
+    return t9HexSha(sb.finish().bytes)
 }
 
 /// Prints the `bayan: dep … at …` lines and the unpinned warnings of `s` to stderr.

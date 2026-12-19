@@ -1171,8 +1171,10 @@ string failureDetailFixture(string value) uses alloc {
 }
 
 /// The lines `failureDetail` gives, one per line.
-string failureDetailText(string details, for bool ascii, through i64 width) uses alloc =>
-    failureDetail(details, by: false, for: semantics.t26Symbols(ascii: ascii), through: width).joined(by: "\n")
+string failureDetailText(string details, for bool ascii, through i64 width) uses alloc {
+    let lines = failureDetail(details, by: false, for: semantics.t26Symbols(ascii: ascii), through: width)
+    return lines.joined(by: "\n")
+}
 
 // PowerAssertTests.TheDiagramMovesLeftWithTheStatement.
 test "failure-detail: the diagram moves left with the statement" {

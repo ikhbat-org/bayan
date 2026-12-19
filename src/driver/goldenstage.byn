@@ -174,5 +174,5 @@ test "a T3 `exit` case runs in the fresh directory of its `-o` output, and a Sel
 test "the T10 edge input blob keeps the CRLF line ending its name hashes (`EdgeText`), which git's `text=auto` dropped at landing" {
     let name = "1eedd096722d4a32689a3c2a5cc56a69660e86502fa9a38d5570ae59efc13800"
     let bytes = Io.readFile(Path.combine(Path.fullPath("tests/cases/inputs/files"), name)) catch List<u8>()
-    assert(Hex.encode(sha256(bytes.span).span) == name)
+    assert(t9HexSha(bytes.span) == name)
 }

@@ -1,0 +1,129 @@
+// Plan 058 task 6: the ownership verifier (`ldVerifyFunction` in lowerdrop.byn) on small programs, its findings read
+// from `LCtx.verifyHits` instead of stopping the build.
+
+import semantics
+
+semantics.Ctx lvCompile(string source) {
+    var bytes = List<u8>()
+    for b in source.bytes {
+        bytes.append(b)
+    }
+    return t12Compile(Path.fullPath("tmp"), at: move bytes, for: "lv.byn", by: false)
+}
+
+/// The verifier's findings for `source`, or the compile errors.
+string lvHits(string source) {
+    var c = lvCompile(source)
+    for d in c.diagnostics {
+        return $"error {d.code} {d.message}" if !d.isWarning
+    }
+    var l = LCtx {}
+    l.verifyOwnership = true
+    l.verifyPanics = false
+    let _ = lower(ref c, to: ref l)
+    var sb = StrBuf()
+    for hit in l.verifyHits {
+        sb.append($"{hit}\n")
+    }
+    return sb.finish()
+}
+
+test "ownership verifier: owning values moved, returned, bound or held in a temporary pass" {
+    let source = """
+        struct Bag {
+            List<i64> items
+            i64 count() => this.items.length
+        }
+
+        List<i64> make(i64 n) {
+            var xs = List<i64>()
+            for i in 0..n {
+                xs.append(i)
+            }
+            return xs
+        }
+
+        i64 sum(List<i64> xs) => xs.length
+
+        i64 keep(move List<i64> xs) => xs.length
+
+        Bag bag(i64 n) => Bag { items: make(n) }
+
+        List<i64> pass(i64 n) => make(n)
+
+        i64 size(Bag b) => b.items.length
+
+        void main() {
+            var t = sum(make(3))
+            t += make(4).length
+            t += keep(make(5))
+            t += bag(2).count()
+            let ys = make(6)
+            var zs = List<List<i64>>()
+            zs.append(make(7))
+            for x in make(8) {
+                t += x
+            }
+            let _ = make(9)
+            t += pass(1).length + ys.length + zs.length
+            // Empty literals hold no block: nothing to release.
+            t += size(Bag { items: [] }) + sum(List<i64>())
+            print($"{t}")
+        }
+        """
+    assert lvHits(source) == ""
+}
+
+test "ownership verifier: the known gaps are allowlisted" {
+    // `leak-shape-gap-borrowed-result` (Q1399), `-closure` and `-moved-receiver` (Q1401).
+    let source = """
+        struct Bag {
+            List<i64> items
+            ReadOnlySpan<i64> head() => this.items[0..2]
+        }
+
+        List<i64> make(i64 n) {
+            var xs = List<i64>()
+            for i in 0..n {
+                xs.append(i)
+            }
+            return xs
+        }
+
+        Bag bag(i64 n) => Bag { items: make(n) }
+
+        void main() {
+            var t = 0
+            let s = bag(4).head()
+            t += s[1]
+            var dyn (List<i64> -> i64) g = move xs => xs.length
+            t += g(make(3))
+            switch bag(3) {
+                case Bag { items: let xs }: t += xs.length
+            }
+            print($"{t}")
+        }
+        """
+    assert lvHits(source) == ""
+}
+
+test "ownership verifier: a call result read through a span is reported with its span" {
+    // Found in the compiler (`withoutCarriageReturns(runesOf(doc).span, ...)`, parser/literals.byn): the list a call
+    // returns, viewed as a span for a borrowing argument, has no owner.
+    let source = """
+        List<i64> make(i64 n) {
+            var xs = List<i64>()
+            for i in 0..n {
+                xs.append(i)
+            }
+            return xs
+        }
+
+        i64 first(ReadOnlySpan<i64> s) => s.length
+
+        void main() {
+            print($"{first(make(3).span)}")
+        }
+        """
+    assert lvHits(source) == "lv.byn:12:20: a `List<i64>` value is not moved, returned, bound or released (call)\n"
+}

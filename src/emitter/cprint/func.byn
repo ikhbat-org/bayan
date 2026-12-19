@@ -652,7 +652,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                     t56FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
                 }
             // coverage-exempt: Q800
-            default: panic($"cannot emit {t9StmtNames()[t9BoundStmtCount + i64(lk.ordinal)]}")
+            default: panic($"cannot emit {t9StmtName(t9BoundStmtCount + i64(lk.ordinal))}")
         }
     } else {
         switch semantics.boundKind(s) {
@@ -736,7 +736,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 )
             // coverage-exempt: Q1286 `default: panic`
             default: panic(
-                $"cannot emit {t9StmtNames()[i64(semantics.boundKind(s).ordinal) - i64(semantics.BoundKind.block.ordinal)]}",
+                $"cannot emit {t9StmtName(i64(semantics.boundKind(s).ordinal) - i64(semantics.BoundKind.block.ordinal))}",
             )
         }
     }
@@ -1123,6 +1123,12 @@ string debug(ref CCtx cc, from ref Ctx c, for Type type, at string v, to string 
 
 /// The bound statement kinds in `t9StmtNames`, `block` through `errorStmt`.
 const i64 t9BoundStmtCount = 21
+
+/// The name `t9StmtNames` gives statement `k`; the list is bound, so its block is released (the ownership verifier, Q1412).
+string t9StmtName(i64 k) uses alloc {
+    let names = t9StmtNames()
+    return names[k].copy()
+}
 
 /// `s.GetType().Name` for `Statement`'s throw (CEmitter.cs:1461): the C# class of each bound statement kind, `block`
 /// through `errorStmt`, then of each lowered kind.

@@ -567,10 +567,11 @@ MutationReport qualityMutationOf(
             f = report.files.length
             report.files.append(MutationFile { path: m.site.file })
         }
+        let counts = qualityCounts()
         report.files[f].mutants.append(
             ReportMutant {
                 site: m.site,
-                status: qualityCounts()[slot],
+                status: counts[slot].copy(),
                 killedBy: m.killedBy,
                 suggestion: m.status == .survived ? qualitySuggest(m.site.op) : null,
             },

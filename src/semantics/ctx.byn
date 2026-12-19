@@ -796,6 +796,9 @@ public struct Ctx {
     /// Spec 027 P9 (T221): `bayan run` (and so a script) runs `main` on one I/O worker whatever the manifest says; its
     /// compute pool keeps the manifest's size. Set by the driver before the emit.
     public bool      oneIoWorker = false
+    /// Plan 058 task 6 (Q1412): the lowering's ownership verifier runs and stops the build on a finding
+    /// (`BAYAN_VERIFY_OWNERSHIP=1`, set by the driver before the emit).
+    public bool      verifyOwnership = false
     /// Plan 036: the `memoryLimit` of `<root>/package.byn` under `--package <root>`, which sets no `manifest`; the project
     /// path's is `manifest.memoryLimit`.
     public i64?      memoryLimit = null
