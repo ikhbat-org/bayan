@@ -62,7 +62,7 @@ A panic aborts the process; no scope catches it, and only `defer panicking` hand
   - A temporary passed to an `extern` function, or borrowed by a result that is stored or returned directly (Q1399).
 - **Deep values overflow the stack on release.** The generated release helper of a recursive type recurses once per
   level, so a 1,000,000-level tree overflows an 8 MB stack (Q1413; proposed fix: iterative release in 0.5.9).
-- **Measured.** Measured 2026-12-20: 0 bytes on the 12 leak-shape tests. `scripts/hardening/leak-shape-gaps.tsv` has no
+- **Measured.** Measured 2026-12-20: 0 bytes leaked by all 19 `run/leak-shape-*` cases under LeakSanitizer (landing train 65..66 on dev 029924ce41). `scripts/hardening/leak-shape-gaps.tsv` has no
   rows, so any byte leaked by a `run/leak-shape-*` case fails `sanitize.sh --leak-shapes`.
 - **The LSan ratchet.** `scripts/hardening/lsan-ratchet.tsv` records the bytes each `run/` case and runtime program leaks
   under LeakSanitizer, with no suppressions; rows only go down, and raising one is a reviewed hand edit. It holds
