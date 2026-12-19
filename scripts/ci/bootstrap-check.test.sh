@@ -13,6 +13,8 @@ mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/bootstrap-check-test.XXXXXX")"
 aux="$tmp/aux"; mkdir -p "$aux"
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $1" >&2; [ -z "${2:-}" ] || echo "$2" >&2; exit 1; }
+# polls (up to 5 s) for the ready file the stub compiler writes once a SLOW build has started
+wait_ready() { local i; for i in $(seq 50); do [ ! -e "$aux/ready" ] || return 0; sleep 0.1; done; fail "the slow build never started"; }
 
 # the stub compiler; `run` stands in for wave-brief (land.sh runs it through scripts/bayan-tool.sh and $PINNED_BAYAN)
 cat > "$aux/bayan.in" <<'STUB'
@@ -24,7 +26,7 @@ case "$src" in *cap*) [ $CAP = yes ] || { echo "error: this compiler cannot pars
 [ "$2" = --emit-c ] && { printf '#line 1 "driver/main.byn"\nC:%s\n' "$src"; exit 0; }
 while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
 cap=no; case "$src" in *cap*) cap=yes ;; esac
-echo build >> "$AUX/builds"; [ -z "${SLOW:-}" ] || sleep "$SLOW"
+echo build >> "$AUX/builds"; [ -z "${SLOW:-}" ] || { : > "$AUX/ready"; sleep "$SLOW"; }
 mkdir -p "$(dirname "$out")"; sed "s/^CAP=.*/CAP=$cap/" "$0" > "$out"; chmod +x "$out"
 STUB
 cat > "$aux/cc" <<'STUB'
@@ -113,16 +115,20 @@ rm src/driver/new.byn
 
 # two runs at once: one build, both OK
 echo v9 > src/driver/main.byn; regen; git commit -qam v9; rm -f "$aux/builds"
+rm -f "$aux/ready"
 SLOW=2 "$check" > "$tmp/out1" 2>&1 & p1=$!
-sleep 1; "$check" > "$tmp/out2" 2>&1 & p2=$!
+wait_ready   # the first run is inside its build, holding the lock
+"$check" > "$tmp/out2" 2>&1 & p2=$!
 wait $p1 && wait $p2 || fail "concurrent: a run failed" "$(cat "$tmp/out1" "$tmp/out2")"
 grep -q 'OK' "$tmp/out1" && grep -q 'OK' "$tmp/out2" && [ "$(wc -l < "$aux/builds")" -eq 1 ] || fail "concurrent: not one build and two OKs" "$(cat "$tmp/out1" "$tmp/out2"; cat "$aux/builds")"
 [ ! -e tmp/bootstrap-check.lock ] || fail "concurrent: the lock was left behind"
 
 # a rebuild never deletes the bayan a law check may be running: it stays in place while the next build is under way
 echo v9b > src/driver/main.byn; regen; git commit -qam v9b
+rm -f "$aux/ready"
 SLOW=2 "$check" > "$tmp/out1" 2>&1 & p1=$!
-for _ in 1 2 3 4 5 6; do [ -x tmp/bootstrap-check/bayan ] || fail "rebuild: bayan vanished while a build ran"; sleep 0.2; done
+wait_ready   # the next build is under way: the previous bayan must still be in place
+[ -x tmp/bootstrap-check/bayan ] || fail "rebuild: bayan vanished while a build ran"
 wait $p1 || fail "rebuild: the run failed" "$(cat "$tmp/out1")"
 
 # a stale lock whose pid is dead is broken; a live one is waited on
@@ -132,7 +138,8 @@ mkdir tmp/bootstrap-check.lock; echo $dead > tmp/bootstrap-check.lock/pid
 [ "$(run)" = pass ] || fail "stale lock with a dead pid was not broken" "$(cat "$tmp/out")"
 echo v11 > src/driver/main.byn; regen; git commit -qam v11
 mkdir tmp/bootstrap-check.lock; echo $$ > tmp/bootstrap-check.lock/pid
-"$check" > "$tmp/out" 2>&1 & p3=$!; sleep 1
+"$check" > "$tmp/out" 2>&1 & p3=$!
+for _ in 1 2 3 4 5; do kill -0 $p3 2> /dev/null || fail "a live lock was not waited on" "$(cat "$tmp/out")"; sleep 0.2; done   # alive throughout a 1 s window
 kill -0 $p3 2> /dev/null || fail "a live lock was not waited on" "$(cat "$tmp/out")"
 rm -rf tmp/bootstrap-check.lock; wait $p3 || fail "the waiting run failed after the lock cleared" "$(cat "$tmp/out")"
 

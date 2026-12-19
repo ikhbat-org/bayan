@@ -204,7 +204,7 @@ In `package.byn`, a dependency gets `uses:` grants; a consumer's grant must cove
 - instance nouns and adjectives name results; verbs act on `ref this`; `-ed` names a changed copy; static and free functions are verbs;
 - fallible pairs are `T.parse`/`T.tryParse`; `tryGet(at:)` style;
 - conversions are `T(x)` and `string(x)`, views are `span`/`mutableSpan()`, copies are `copy()`; no instance `toX`/`asX`;
-- particles (`at`, `from`, `to`, `until`, `through`, `by`, `for`, `as`) at most once per signature, never as member names;
+- particles (`at`, `from`, `to`, `until`, `through`, `by`, `for`, `as`, `with`, `into`) at most once per signature, never as member names;
 - events are past participles or adjectives, never `on…`; `log` is the verb, the level is `as: .x`;
 - assertion verbs (`contains`, `startsWith`, …) are a closed group of queries;
 - codecs are static `encode`/`decode` (`Utf8`, `Hex`, `Base64`).

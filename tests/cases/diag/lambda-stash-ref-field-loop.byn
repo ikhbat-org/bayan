@@ -1,0 +1,20 @@
+// Q367 (e) (Neon): a plain function parameter stored into a `ref` struct whose field holds a function value keeps the
+// lambda's environment, which each iteration overwrites (a use after free before this fix).
+struct Row {
+    (() -> void) f
+}
+
+void stash(ref Row r, by (() -> void) g) {
+    r.f = g
+}
+
+void nothing() {}
+
+void main() {
+    var row = Row { f: nothing }
+    for i in 0..2 {
+        let n = $"{i}"
+        stash(ref row, by: () => print(n))
+    }
+    row.f()
+}

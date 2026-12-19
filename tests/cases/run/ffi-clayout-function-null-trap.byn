@@ -1,0 +1,18 @@
+// os: unix
+// Q1379 (spec §18): a C NULL read from a function field of a `@cLayout` struct traps in every build mode, as a plain
+// `T*` field read does (Q1341).
+@cLayout
+struct Hooks {
+    (c_int) -> c_int hook
+}
+
+extern c {
+    @cName("getenv")
+    Hooks hooksOf(cstr name)
+}
+
+unsafe because "getenv of an unset variable returns NULL" {
+    let unset = hooksOf(c"BAYAN_CLAYOUT_FUNCTION_NULL_UNSET")
+    let hook = unset.hook
+    print("not reached")
+}

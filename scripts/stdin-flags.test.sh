@@ -61,8 +61,8 @@ out="$(printf 'one\ntwo\n' | { "$t/flags"; "$t/prog/reader" 3; "$t/flags"; })"
 set -- $(printf '%s\n' "$out" | grep -E '^[0-9]+$')
 [ $# = 2 ] || fail "pipe: expected two flag lines, got: $out"
 [ "$1" = "$2" ] || fail "pipe: fd 0 flags $1 before, $2 after"
-printf '%s\n' "$out" | grep -q '^got two$' || fail "pipe: the reader did not read: $out"
-printf '%s\n' "$out" | grep -q '^end$' || fail "pipe: the reader did not see the end: $out"
+grep -q '^got two$' <<<"$(printf '%s\n' "$out")" || fail "pipe: the reader did not read: $out"
+grep -q '^end$' <<<"$(printf '%s\n' "$out")" || fail "pipe: the reader did not see the end: $out"
 # The check itself: a helper that sets O_NONBLOCK in between is seen.
 out="$(printf '' | { "$t/flags"; "$t/flags" set; "$t/flags"; })"
 set -- $out
@@ -81,6 +81,6 @@ fi
 set -- $(printf '%s\n' "$out" | grep -E '^[0-9]+$')
 [ $# = 2 ] || fail "pty: expected two flag lines, got: $out"
 [ "$1" = "$2" ] || fail "pty: fd 0 flags $1 before, $2 after"
-printf '%s\n' "$out" | grep -q '^got tty line$' || fail "pty: the reader did not read: $out"
+grep -q '^got tty line$' <<<"$(printf '%s\n' "$out")" || fail "pty: the reader did not read: $out"
 echo "pty: ok"
 echo "stdin-flags: ok"

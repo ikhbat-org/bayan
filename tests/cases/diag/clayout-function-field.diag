@@ -1,44 +1,31 @@
-error BYN2890: the `@cLayout` field `addRef` cannot have a function type: a function value has no C
-layout yet
+error BYN2888: `string -> c_int` cannot be a C callback in the `@cLayout` field `named`: a parameter
+is not a C type
 
-  4 │     (c_int) -> c_int addRef
-    │     ^^^^^^^^^^^^^^^^
-    │
-  help: keep the function table in a C source file, or pass the function as an `extern` callback
-        parameter
-
-error BYN2890: the `@cLayout` field `release` cannot have a function type: a function value has no C
-layout yet
-
-  9 │     (c_long) -> c_long release
-    │     ^^^^^^^^^^^^^^^^^^
-    │
-  help: keep the function table in a C source file, or pass the function as an `extern` callback
-        parameter
-
-error BYN2890: the `@cLayout` field `slots` cannot have a function type: a function value has no C
-layout yet
-
-  15 │     ((c_int) -> c_int)[2] slots
-     │     ^^^^^^^^^^^^^^^^^^^^^
+  13 │     (string) -> c_int named
+     │     ^^^^^^^^^^^^^^^^^
      │
-  help: keep the function table in a C source file, or pass the function as an `extern` callback
-        parameter
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
 
-error BYN2890: the `@cLayout` field `grid` cannot have a function type: a function value has no C
-layout yet
+error BYN2888: `c_int -> string` cannot be a C callback in the `@cLayout` field `table`: its return
+is not a C type
 
-  20 │     ((c_int) -> c_int)[2][2] grid
-     │     ^^^^^^^^^^^^^^^^^^^^^^^^
-     │
-  help: keep the function table in a C source file, or pass the function as an `extern` callback
-        parameter
-
-error BYN2890: the `@cLayout` field `maybe` cannot have a function type: a function value has no C
-layout yet
-
-  25 │     ((c_int) -> c_int)[2]? maybe
+  14 │     ((c_int) -> string)[2] table
      │     ^^^^^^^^^^^^^^^^^^^^^^
      │
-  help: keep the function table in a C source file, or pass the function as an `extern` callback
-        parameter
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
+
+error BYN2888: `c_int -> c_int fails Fault` cannot be a C callback in the `@cLayout` field `risky`:
+it is `fails`
+
+  15 │     (c_int) -> c_int fails Fault risky
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
+
+error BYN2890: the `@cLayout` field `maybe` cannot hold a function inside an optional: C has no
+layout for it
+
+  20 │     ((c_int) -> c_int)[2]? maybe
+     │     ^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: use a plain function field or a fixed array of them, or a plain struct for the optional

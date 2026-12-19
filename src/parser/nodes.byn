@@ -350,6 +350,7 @@ public struct WhereClause {
     public TextSpan         span
     public TextSpan         param
     public List<TypeSyntax> bounds
+    public bool             copyable = false
 }
 
 public struct StructDecl {

@@ -1,0 +1,11 @@
+// §7.6: `Process.cleanup` is set by the program's entry `main` only (BYN2614).
+void restore() {
+}
+
+void setUp() {
+    Process.cleanup = restore
+}
+
+void main() {
+    setUp()
+}

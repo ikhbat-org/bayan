@@ -58,7 +58,7 @@ void main() uses console {
 <span class="gut">  1 │</span> i64 search(string text, string <span class="hl">name</span>) {
 <span class="gut">    │</span>                                <span class="hl">^^^^ needs a particle</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+<span class="gut">  help:</span> label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 <span class="gut">✗ build failed: 2 errors, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN5004</span></pre>
