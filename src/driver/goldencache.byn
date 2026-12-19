@@ -75,7 +75,7 @@ string? goldenCacheSources() uses alloc, fs {
     if t6DirectoryExists(std) {
         return null if !goldenCacheWalk(std, as: "lib/std", to: ref files, until: goldenCacheSourceFiles)
     }
-    return goldenCacheDigest(Path.fullPath("."), of: in files)
+    return goldenCacheDigest(Path.fullPath("."), from: in files)
 }
 
 /// Adds the files below `dir` to `files`, each as `rel/<path>`, names sorted; false when there are more than `max` in `files` or the tree is
@@ -98,7 +98,7 @@ bool goldenCacheWalk(string dir, as string rel, to ref List<string> files, until
 }
 
 /// sha256 over `<name>\0<sha256 of base/name>\0` for each of `files` in order, `-` for a file that cannot be read.
-string goldenCacheDigest(string base, of in List<string> files) uses alloc, fs {
+string goldenCacheDigest(string base, from in List<string> files) uses alloc, fs {
     var sb = StrBuf()
     for f in files {
         sb.append(f)
@@ -139,7 +139,7 @@ string goldenCacheCaseKey(string base, for in GoldenCase c, through ref GoldenCa
     } else {
         return ""
     }
-    return t9Hash($"{base}\0{c.kind}\0{c.name}\0{goldenCacheDigest(at, of: in files)}")
+    return t9Hash($"{base}\0{c.kind}\0{c.name}\0{goldenCacheDigest(at, from: in files)}")
 }
 
 /// The entry of `key` under the cache directory `dir`.
