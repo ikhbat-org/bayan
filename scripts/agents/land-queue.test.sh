@@ -54,6 +54,7 @@ for f in ${STUB_FAILS:-}; do
   [ "$c" -lt "$fn" ] || continue
   case "$fk" in
     (net) echo "ssh: connect to host wp1 port 22: Connection reset by peer"; echo "run.sh: no result line from wp1 (transport rc=255)" >&2; exit 2 ;;
+    (fail) echo "failed run/x"; echo "result $step rc=1 5s"; exit 1 ;;
     (mem) echo "env-check: memory: 1 GB available, the run needs 6 GB"; echo "result $step rc=2 0s"; exit 2 ;;
   esac
 done
@@ -66,7 +67,8 @@ esac
 [ "$step" = regen ] && git -C "$wt" -c core.hooksPath=/dev/null commit -q --allow-empty -m "$msg"
 echo "result $step rc=0 1s"
 EOF
-export LANDQ_RUN_SH="$t/stub/run.sh" STUB_LOG="$t/stub.log" LANDQ_HEARTBEAT=1
+# one entry at a time unless a test turns the merge train on
+export LANDQ_RUN_SH="$t/stub/run.sh" STUB_LOG="$t/stub.log" LANDQ_HEARTBEAT=1 LANDQ_TRAIN=0
 # worker <id> <file> <content>: a branch from dev's tip, in its own worktree, with one commit
 worker() {
   git -C "$t/main" worktree add -q -b "worker/$1" "$t/wts/$1" dev
@@ -278,6 +280,41 @@ bash "$lq" add on wp1 warm abc1234 "merge: on" > /dev/null
 : > "$STUB_LOG.h"
 LANDQ_SIDE_HOSTS="" env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
 check "LANDQ_SIDE_HOSTS empty runs leak shapes after golden on the golden host" 'resw on | grep -q "^landed|" && [ "$(grep "^start" "$STUB_LOG.h" | tr "\n" " ")" = "start golden wp1 start leakshapes wp1 start regen wp1 " ]'
+
+# --- merge train: two pending entries land together, each with its own --no-ff merge, tested once, one push
+worker t1 src/t1.txt 't1'; (cd "$t/wts/t1" && printf '# Changelog\n\n- t1 entry\n- base\n' > CHANGELOG.md && git commit -qam "t1 log")
+worker t2 src/t2.txt 't2'; (cd "$t/wts/t2" && printf '# Changelog\n\n- t2 entry\n- base\n' > CHANGELOG.md && git commit -qam "t2 log")
+bash "$lq" add t1 wp1 warm abc1234 "merge: t1 (worker/t1)" > /dev/null
+bash "$lq" add t2 wp1 warm def5678 "merge: t2 (worker/t2)" > /dev/null
+: > "$STUB_LOG"; before=$(git -C "$t/main" rev-parse dev)
+env -u LANDQ_TRAIN -u LANDQ_LAND_BRANCH LANDQ_PUSH=1 bash "$lq" run > "$t/train.log" 2>&1  # the train is on by default
+check "train: both entries landed in one train (got $(resw t1), $(resw t2))" 'resw t1 | grep -q "^landed|pushed (train [0-9]*\.\.[0-9]*)$" && [ "$(resw t1 | cut -d"|" -f2)" = "$(resw t2 | cut -d"|" -f2)" ]'
+check "train: golden, leak shapes and regen ran once" '[ "$(sort "$STUB_LOG" | tr "\n" " ")" = "golden leakshapes regen " ]'
+check "train: each branch has its own --no-ff merge, in queue order" '[ "$(git -C "$t/main" log --first-parent --merges --reverse --format=%s "$before"..dev | tr "\n" "/")" = "merge: t1 (worker/t1)/merge: t2 (worker/t2)/" ]'
+check "train: each result names its merge commit" '[ "$(git -C "$t/main" log -1 --format=%s "$(awk -F"\t" "\$3 == \"t2\"" "$Q/results.tsv" | cut -f6)")" = "merge: t2 (worker/t2)" ]'
+check "train: CHANGELOG keeps both branches' entries" 'grep -q "t1 entry" "$t/main/CHANGELOG.md" && grep -q "t2 entry" "$t/main/CHANGELOG.md" && ! grep -q "^[<=>]\{7\}" "$t/main/CHANGELOG.md"'
+check "train: pushed, and the train worktree is gone" '[ "$(git -C "$t/origin.git" rev-parse dev)" = "$(git -C "$t/main" rev-parse dev)" ] && [ ! -d "$t/main/tmp/land-train" ]'
+check "train: the regen commit is on dev" 'git -C "$t/main" log -1 --format=%s dev | grep -qx "chore(bootstrap): regenerate"'
+# a failed train falls back to one by one
+worker t3 src/t3.txt 't3'; worker t4 src/t4.txt 't4'
+bash "$lq" add t3 wp1 warm abc1234 "merge: t3" > /dev/null
+bash "$lq" add t4 wp1 warm abc1234 "merge: t4" > /dev/null
+: > "$STUB_LOG"; rm -f "$STUB_LOG".golden
+LANDQ_TRAIN=1 STUB_FAILS="golden:fail:1" env -u LANDQ_LAND_BRANCH bash "$lq" run > "$t/train2.log" 2>&1
+check "train: a failed train is reported" 'grep -q "train [0-9]*\.\.[0-9]* failed (GOLDEN FAILED); landing its entries one by one" "$t/train2.log"'
+check "train: after it, each entry lands on its own (got $(resw t3), $(resw t4))" '[ "$(resw t3)" = "landed|not pushed (LANDQ_PUSH=0)" ] && [ "$(resw t4)" = "landed|not pushed (LANDQ_PUSH=0)" ] && [ "$(grep -cx golden "$STUB_LOG")" = 3 ]'
+# LANDQ_TRAIN=0 never trains
+worker t5 src/t5.txt 't5'; worker t6 src/t6.txt 't6'
+bash "$lq" add t5 wp1 warm abc1234 "merge: t5" > /dev/null; bash "$lq" add t6 wp1 warm abc1234 "merge: t6" > /dev/null
+: > "$STUB_LOG"
+LANDQ_TRAIN=0 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+check "LANDQ_TRAIN=0 lands one at a time" '[ "$(grep -cx golden "$STUB_LOG")" = 2 ] && resw t6 | grep -q "^landed|not pushed (LANDQ_PUSH=0)$"'
+
+# a runner stopped during a train records every entry of it as interrupted; status lists the train
+printf '901\tx1\t%s\n902\tx2\t%s\n' "$(date +%s)" "$(date +%s)" > "$Q/running"
+check "status lists a running train" 'bash "$lq" status 2> /dev/null | grep -qx "train: x1 x2 "'
+LANDQ_TRAIN=1 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+check "an interrupted train fails all its entries" '[ "$(awk -F"\t" "\$2 >= 901 && \$4 == \"failed\"" "$Q/results.tsv" | grep -c INTERRUPTED)" = 2 ]'
 
 # --- never find the runner by command line
 check "no pgrep in the landing scripts" '! grep -v "^ *#" "$root"/scripts/agents/land-queue.sh "$root"/scripts/agents/land-branch.sh | grep -q pgrep'

@@ -21,6 +21,11 @@
 # LANDQ_MEM_TRIES times (6). Transient failures retry instead of failing the entry (scripts/agents/land-transient.sh):
 # a git merge stopped by .git/index.lock or a ref lock, a run.sh transport failure (ssh exit 255, `Could not resolve host`,
 # `Connection reset`, ...: no result line) up to LANDQ_TX_TRIES more times (3), LANDQ_TX_WAIT s apart (20).
+# Train (scripts/agents/land-queue.sh with LANDQ_TRAIN=1): `--train <host> <clone>` then a worker id, cause and message per
+#   branch. A worktree LANDQ_TRAIN_WT (<main>/tmp/land-train) on branch land/train starts at dev; each worker/<id> is merged
+#   --no-ff with its own message in the order given (generated files take dev's side and are regenerated; a runtime-version
+#   conflict fails the train), then steps 2 to 5 run once, the expected-file commit naming every cause, and dev fast-forwards
+#   to land/train. A `TRAIN-LANDED <worker> <merge sha>` line per branch precedes `LANDED`.
 # Output: progress lines; the last line is `LANDED <dev sha>` (exit 0) or `FAIL: <reason>` (exit 1), the reason being
 # `CONFLICT <file>`, `GOLDEN FAILED`, `LEAK SHAPES FAILED`, `REGEN FAILED`, `DISK FLOOR on <host>`, ... Nothing is pushed.
 # Overrides (tests): LANDQ_WORKTREE, LANDQ_RUN_SH (default the worktree's scripts/hosts/run.sh), LANDQ_SELECTORS
@@ -31,14 +36,27 @@
 set -uo pipefail
 
 land_branch() {
-  [ $# -eq 5 ] || { echo "usage: scripts/agents/land-branch.sh <worker-id> <host> <clone> <cause-sha> \"<msg>\"" >&2; exit 2; }
-  local id=$1 host=$2 clone=$3 cause=$4 msg=$5
+  local usage="usage: scripts/agents/land-branch.sh <worker-id> <host> <clone> <cause-sha> \"<msg>\" | --train <host> <clone> <worker-id> <cause-sha> \"<msg>\"..."
+  local train=0 id host clone cause msg tw=() tc=() tm=()
+  if [ "${1:-}" = --train ]; then
+    shift
+    [ $# -ge 5 ] && [ $((($# - 2) % 3)) -eq 0 ] || { echo "$usage" >&2; exit 2; }
+    train=1 host=$1 clone=$2 id=train msg=""; shift 2
+    while [ $# -gt 0 ]; do tw+=("$1"); tc+=("$2"); tm+=("$3"); shift 3; done
+    cause="${tc[*]}"
+  else
+    [ $# -eq 5 ] || { echo "$usage" >&2; exit 2; }
+    id=$1 host=$2 clone=$3 cause=$4 msg=$5
+  fi
   local here; here="$(cd "$(dirname "$0")" && pwd)"
   local common; common="$(cd "$(git rev-parse --git-common-dir)" && pwd)" || exit 2
   local main; main="$(dirname "$common")"
   local wt=${LANDQ_WORKTREE:-}
-  [ -n "$wt" ] || wt=$(git worktree list --porcelain | awk -v b="refs/heads/worker/$id" '/^worktree /{p=substr($0,10)} $0=="branch " b {print p; exit}')
-  [ -n "$wt" ] || wt="$HOME/.pi/workers/worktrees/bayan-$id"
+  if [ $train = 1 ]; then wt=${LANDQ_TRAIN_WT:-$main/tmp/land-train}
+  else
+    [ -n "$wt" ] || wt=$(git worktree list --porcelain | awk -v b="refs/heads/worker/$id" '/^worktree /{p=substr($0,10)} $0=="branch " b {print p; exit}')
+    [ -n "$wt" ] || wt="$HOME/.pi/workers/worktrees/bayan-$id"
+  fi
   local side_pid=""
   # fail waits for a step still running on the side host, so no run.sh outlives the landing
   fail() { [ -n "$side_pid" ] && wait "$side_pid" 2> /dev/null; echo "FAIL: $*"; exit 1; }
@@ -47,26 +65,39 @@ land_branch() {
   . "$here/land-transient.sh" || fail "NO land-transient.sh"
   # abort_merge: back out a stopped merge and any half-resolved file (the tree was clean before: checked below)
   abort_merge() { G merge --abort > /dev/null 2>&1; git reset -q --hard HEAD; }
-  echo "== $(date '+%F %T') land $id from $wt"
-  cd "$wt" 2> /dev/null || fail "NO WORKTREE $wt"
-  [ "$(git symbolic-ref --short HEAD 2> /dev/null)" = "worker/$id" ] || fail "WORKTREE NOT ON worker/$id"
   [ "$(git -C "$main" symbolic-ref --short HEAD 2> /dev/null)" = dev ] || fail "MAIN CHECKOUT NOT ON dev ($main)"
-  [ -z "$(git status --porcelain --untracked-files=no)" ] || fail "DIRTY worktree"
+  if [ $train = 1 ]; then
+    echo "== $(date '+%F %T') land train ${tw[*]} in $wt (branch land/train from dev)"
+    local w
+    for w in "${tw[@]}"; do git -C "$main" rev-parse -q --verify "refs/heads/worker/$w" > /dev/null || fail "NO BRANCH worker/$w"; done
+    git -C "$main" worktree remove --force "$wt" > /dev/null 2>&1; rm -rf "$wt"; git -C "$main" worktree prune
+    G -C "$main" worktree add -q -B land/train "$wt" dev > /dev/null 2>&1 || fail "TRAIN WORKTREE FAILED ($wt)"
+    cd "$wt" || fail "NO WORKTREE $wt"
+  else
+    echo "== $(date '+%F %T') land $id from $wt"
+    cd "$wt" 2> /dev/null || fail "NO WORKTREE $wt"
+    [ "$(git symbolic-ref --short HEAD 2> /dev/null)" = "worker/$id" ] || fail "WORKTREE NOT ON worker/$id"
+    [ -z "$(git status --porcelain --untracked-files=no)" ] || fail "DIRTY worktree"
+  fi
   mkdir -p tmp
   local runsh=${LANDQ_RUN_SH:-scripts/hosts/run.sh}
 
-  merge_dev() {
-    local f u mo mtry=1
+  # merge_ref <ref> <msg> <side>: merge <ref> (rerere off) resolving the known conflicts; generated files take <side>
+  # (theirs: dev merged into the branch; ours: a worker branch merged into the train, which sits on dev) and are regenerated
+  merge_ref() {
+    local ref=$1 mmsg=$2 gside=$3 f u mo mtry=1
     while :; do
-      mo=$(G merge -q --no-ff -X diff-algorithm=histogram dev -m "Merge branch 'dev' into worker/$id" 2>&1) && { [ -z "$mo" ] || echo "$mo"; return 0; }
+      mo=$(G merge -q --no-ff -X diff-algorithm=histogram "$ref" -m "$mmsg" 2>&1) && { [ -z "$mo" ] || echo "$mo"; return 0; }
       echo "$mo"
       [ -z "$(git diff --name-only --diff-filter=U)" ] && transient "$mo" && [ "$mtry" -le "${LANDQ_TX_TRIES:-3}" ] || break
-      abort_merge; echo "transient: merging dev; retry $mtry/${LANDQ_TX_TRIES:-3} in ${LANDQ_TX_WAIT:-20}s"
+      abort_merge; echo "transient: merging $ref; retry $mtry/${LANDQ_TX_TRIES:-3} in ${LANDQ_TX_WAIT:-20}s"
       mtry=$((mtry + 1)); sleep "${LANDQ_TX_WAIT:-20}"
     done
     u=$(git diff --name-only --diff-filter=U)
     [ -n "$u" ] || { abort_merge; fail "MERGE FAILED (no conflict; see log)"; }
     if printf '%s\n' "$u" | grep -Eqx 'runtime/bayan-rt.h|runtime/tests/runtime-version.c'; then
+      # resolve-rtver.sh takes ours as the branch: a train (ours = dev) leaves this to the one-by-one landing
+      [ "$gside" = theirs ] || { abort_merge; fail "CONFLICT runtime version in the train ($ref)"; }
       bash "$here/resolve-rtver.sh" "$PWD" "$id" || { abort_merge; fail "CONFLICT runtime version (not only BYN_RUNTIME_VERSION and its rows)"; }
       git add runtime/bayan-rt.h; [ -f runtime/tests/runtime-version.c ] && git add runtime/tests/runtime-version.c
     fi
@@ -74,11 +105,11 @@ land_branch() {
       [ -n "$f" ] || continue
       case "$f" in
         (tests/cases/FREEZE.tsv|bootstrap/*|src/driver/diagdocs.byn|src/driver/runtime.byn|docs/DIAGNOSTICS.md)
-          git checkout -q --theirs -- "$f" ;;
+          git checkout -q "--$gside" -- "$f" ;;
         (docs/bayan-progress-log.md|CHANGELOG.md|docs/bayan-questions.md)
           awk '/^<<<<<<< /{c=1;next} c&&/^\|\|\|\|\|\|\| /{b=1;next} c&&/^=======$/{b=0;next} c&&/^>>>>>>> /{c=0;b=0;next} !b{print}' "$f" > "$f.land.$$" \
             && cat "$f.land.$$" > "$f"; rm -f "$f.land.$$" ;;
-        (*) abort_merge; fail "CONFLICT $f" ;;
+        (*) abort_merge; fail "CONFLICT $f$([ $train = 1 ] && echo " (train, merging $ref)")" ;;
       esac
       git add -- "$f"
     done <<EOF
@@ -192,7 +223,7 @@ EOF
     if [ -n "$(git status --porcelain tests/cases)" ]; then
       git status --porcelain tests/cases | head -20
       [ -f scripts/ci/freeze-check.sh ] && bash scripts/ci/freeze-check.sh --write > /dev/null 2>&1
-      git add tests/cases && G commit -q -m "test: expected output after merging dev (cause: $cause)" || fail "EXPECTED COMMIT FAILED"
+      git add tests/cases && G commit -q -m "test: expected output after $([ $train = 1 ] && echo "the merge train" || echo "merging dev") (cause: $cause)" || fail "EXPECTED COMMIT FAILED"
     fi
     if [ $srun = 1 ]; then side_wait leakshapes tmp/land-leakshapes.txt; src=$?; else src=2; fi
     # the side ran before golden's expected-file commit: a failure then may be an expected output that commit fixes
@@ -222,7 +253,18 @@ EOF
     fi
   }
 
-  merge_dev
+  merge_dev() { merge_ref dev "Merge branch 'dev' into $(git symbolic-ref --short HEAD)" theirs; }
+  local tsha=() i
+  if [ $train = 1 ]; then
+    # the train: every branch merged --no-ff onto dev in queue order, each with its own message; tested once
+    for i in "${!tw[@]}"; do
+      echo "train: merging worker/${tw[$i]}"
+      merge_ref "worker/${tw[$i]}" "${tm[$i]}" ours
+      tsha+=("$(git rev-parse HEAD)")
+    done
+  else
+    merge_dev
+  fi
   local scope; scope=$(scope_of)
   [ "${LANDQ_SCOPE:-auto}" = full ] && scope="full (LANDQ_SCOPE=full)"
   case "$scope" in
@@ -241,6 +283,20 @@ EOF
     bash scripts/ci/golden-commit-check.sh dev..HEAD > tmp/land-gcc.txt 2>&1 || { tail -3 tmp/land-gcc.txt; fail "GOLDEN-COMMIT-CHECK FAILED"; }
   fi
   cd "$main" || fail "NO MAIN CHECKOUT"
+  if [ $train = 1 ]; then
+    # dev is an ancestor of the train (checked above): dev moves to it, so each branch's --no-ff merge lands as made
+    local mtry=1 mout
+    until mout=$(GIT_ALLOW_PROTECTED=1 git -c rerere.enabled=false merge -q --ff-only land/train 2>&1); do
+      echo "$mout"
+      transient "$mout" && [ "$mtry" -le "${LANDQ_TX_TRIES:-3}" ] || fail "MERGE INTO DEV FAILED"
+      echo "transient: merge into dev; retry $mtry/${LANDQ_TX_TRIES:-3} in ${LANDQ_TX_WAIT:-20}s"
+      mtry=$((mtry + 1)); sleep "${LANDQ_TX_WAIT:-20}"
+    done
+    for i in "${!tw[@]}"; do echo "TRAIN-LANDED ${tw[$i]} ${tsha[$i]}"; done
+    git worktree remove --force "$wt" > /dev/null 2>&1
+    echo "LANDED $(git rev-parse dev)"
+    return 0
+  fi
   # a git process of an editor or a status call can hold .git/index.lock or a ref lock for a moment (entry 27, 2026-12-19):
   # wait and try again
   local mtry=1 mout
