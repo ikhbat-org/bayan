@@ -225,16 +225,15 @@ cat > "$t/origin.git/hooks/pre-receive" <<EOF
 touch "$t/pushed-once"; echo "Connection reset by peer"; exit 1
 EOF
 chmod +x "$t/origin.git/hooks/pre-receive"
-# the lock holder lets go once the first retry shows; 30 tries of 0.2 s leave a loaded host time to see it (bt01, entry 36)
 ( i=0; until grep -qs "transient: merge into dev" "$Q"/logs/*-n.log || [ $i -gt 300 ]; do sleep 0.1; i=$((i + 1)); done; rm -f "$t/main/.git/index.lock" ) &
-STUB_FAILS="golden:net:2 regen:mem:1" LANDQ_TX_WAIT=0.2 LANDQ_TX_TRIES=30 LANDQ_ENV_WAIT=0 env -u LANDQ_LAND_BRANCH LANDQ_PUSH=1 bash "$lq" run > "$t/tx.log" 2>&1
+STUB_FAILS="golden:net:2 regen:mem:1" LANDQ_TX_WAIT=0.2 LANDQ_ENV_WAIT=0 env -u LANDQ_LAND_BRANCH LANDQ_PUSH=1 bash "$lq" run > "$t/tx.log" 2>&1
 wait
 nlog=$(ls "$Q"/logs/*-n.log)
 check "transient failures land the entry, pushed (got $(resw n))" '[ "$(resw n)" = "landed|pushed" ]'
 check "golden retried twice after a transport failure" '[ "$(grep -cx golden "$STUB_LOG")" = 3 ] && [ "$(grep -c "^transient: run.sh golden on wp1: ssh: connect to host wp1 port 22: Connection reset" "$nlog")" = 2 ]'
 check "a memory refusal waits and retries" '[ "$(grep -cx regen "$STUB_LOG")" = 2 ] && grep -q "^env-check refused on the host; retry 1/6" "$nlog"'
-check "index.lock on the merge into dev is retried" 'grep -q "^transient: merge into dev; retry 1/30" "$nlog" && git -C "$t/main" log -1 --format=%s dev | grep -qx "merge: n"'
-check "a push reset by the network is retried" 'grep -q "^transient: push; retry 1/30" "$nlog" && [ "$(git -C "$t/origin.git" rev-parse dev)" = "$(git -C "$t/main" rev-parse dev)" ]'
+check "index.lock on the merge into dev is retried" 'grep -q "^transient: merge into dev; retry 1/3" "$nlog" && git -C "$t/main" log -1 --format=%s dev | grep -qx "merge: n"'
+check "a push reset by the network is retried" 'grep -q "^transient: push; retry 1/3" "$nlog" && [ "$(git -C "$t/origin.git" rev-parse dev)" = "$(git -C "$t/main" rev-parse dev)" ]'
 worker n2 src/n2.txt 'n2'
 bash "$lq" add n2 wp1 warm abc1234 "merge: n2" > /dev/null
 STUB_FAILS="golden:net:9" LANDQ_TX_TRIES=1 LANDQ_TX_WAIT=0 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1

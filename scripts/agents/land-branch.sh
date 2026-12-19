@@ -306,6 +306,9 @@ EOF
     transient "$mout" && [ "$mtry" -le "${LANDQ_TX_TRIES:-3}" ] || fail "MERGE INTO DEV FAILED"
     echo "transient: merge into dev; retry $mtry/${LANDQ_TX_TRIES:-3} in ${LANDQ_TX_WAIT:-20}s"
     mtry=$((mtry + 1)); sleep "${LANDQ_TX_WAIT:-20}"
+    # git 2.39 (Debian 12) leaves MERGE_HEAD when the index could not be written, and the abort above ran while the
+    # lock was still held: abort again now, or the retry and every later landing stop on "not concluded your merge"
+    [ ! -e "$(git rev-parse --git-path MERGE_HEAD)" ] || git merge --abort 2> /dev/null
   done
   [ -z "$mout" ] || echo "$mout"
   echo "LANDED $(git rev-parse dev)"

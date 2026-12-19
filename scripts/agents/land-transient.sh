@@ -4,7 +4,7 @@
 #   host_transient <rc> <file>     0 when a run.sh run never got a result line from the host and its output shows a
 #                                  transport failure (ssh exit 255, name resolution, a reset or refused connection)
 # A test failure, a conflict or an env-check refusal is never transient here (env-check has its own wait in land-branch.sh).
-LAND_TRANSIENT_RE='index\.lock|cannot lock ref|unable to (create|lock) .*\.lock|Unable to create .*\.lock|Could not resolve host|Could not resolve hostname|Connection reset|Connection refused|Connection timed out|Operation timed out|Connection closed by|kex_exchange_identification|ssh_exchange_identification|Broken pipe|early EOF|the remote end hung up|Network is unreachable|No route to host'
+LAND_TRANSIENT_RE='index\.lock|cannot lock ref|unable to (create|lock) .*\.lock|Unable to create .*\.lock|Unable to write (new )?index|Could not resolve host|Could not resolve hostname|Connection reset|Connection refused|Connection timed out|Operation timed out|Connection closed by|kex_exchange_identification|ssh_exchange_identification|Broken pipe|early EOF|the remote end hung up|Network is unreachable|No route to host'
 transient() { printf '%s\n' "$1" | grep -aEq "$LAND_TRANSIENT_RE"; }
 host_transient() {
   if grep -aq '^result ' "$2"; then grep -aq '^run.sh: fetching ' "$2"; return; fi  # the changes did not come back

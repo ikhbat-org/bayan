@@ -1,2 +1,2 @@
 section: Fixed
-- `land-queue.test.sh`: the index.lock retry case gives a loaded host 30 tries to see the lock released, so it no longer fails on bayan-test01 (entry 36).
+- Landing: git 2.39 (Debian 12, wp1) reports a held index.lock during the merge into dev as "Unable to write index" and leaves MERGE_HEAD; the landing now treats that as transient and aborts the leftover merge before retrying (entries 36 and 40).
