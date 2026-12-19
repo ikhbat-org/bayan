@@ -462,9 +462,9 @@ bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) {
     return kind is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt or .forStmt
 }
 
-/// Release 0.5.6: marks the call that the iterable `e` of a `for` over a list reads, when the list's items own no
-/// storage: the loop variable copies an item (or refers to it only while the loop runs), so nothing of the call's
-/// result outlives the loop, after which (or at an exit from it) the statement releases it.
+/// Release 0.5.6: marks the call that the iterable `e` of a `for` over a list reads: the loop variable is a
+/// `.forVariable` that borrows each item (never dropped itself), so nothing of the call's result outlives the loop,
+/// after which (or at an exit from it) the statement releases the list and its elements.
 void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let type = semantics.exprType(in c, for: e)
     // Release 0.5.8: the bytes of a string or the span of a list (`$"{x}".bytes`, `make().asSpan()`) borrow their
@@ -477,7 +477,7 @@ void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         }
         return
     }
-    return if semantics.kindOf(type) != .list || ldOwnsHeap(c, for: c.listTypes[i64(type & 0xFFFFFFFF)])
+    return if semantics.kindOf(type) != .list
     ldMarkTemporary(ref c, through: ref l, for: e)
 }
 
@@ -756,11 +756,18 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     }
 }
 
-/// Release 0.5.8: whether `e` is a call of a Bayān function (not a builtin or a function value), whose result is new.
+/// Release 0.5.8: whether `e` is a call of a Bayān function (not a function value) or a fresh-allocating builtin,
+/// whose result is new.
 bool ldFreshCall(Ctx c, for BExpr e) {
     return false if ltree.isLowered(e) || semantics.boundKind(e) != .call
     let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
-    return c.functions[fn].builtin == .none && c.functions[fn].kind != .invoke
+    return false if c.functions[fn].kind == .invoke
+    return c.functions[fn].builtin is .none
+        or .ioListDir
+        or .fsEntries
+        or .ioReadFile
+        or .ioStdinReadAllBytes
+        or .hexDecode
 }
 
 /// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,
@@ -959,6 +966,7 @@ BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) us
     emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: value)
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(span, temp))
+    l.verifyHeld[e] = true if l.verifyOwnership
     if !l.scopeTempCalls.contains(e) {
         l.temps.append(temp)
         l.tempScopes.append(at)
@@ -1001,6 +1009,7 @@ void ldHoldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr held) 
     let temp = c.bLocals[i64(held & 0xFFFFFFFF)].local
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(semantics.nodeSpan(in c, for: e), temp))
+    l.verifyHeld[e] = true if l.verifyOwnership
     if !l.scopeTempCalls.contains(e) {
         l.temps.append(temp)
         l.tempScopes.append(at)

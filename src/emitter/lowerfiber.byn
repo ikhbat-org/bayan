@@ -264,6 +264,7 @@ BExpr t56HoldSpawnHandles(ref Ctx c, through ref LCtx l, for BExpr call, as BExp
                     && t56MakesHandle(c, for: core) {
                 let temp = newTemp(ref c, through: ref l, for: c.locals[p].type)
                 emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: argument)
+                l.verifyHeld[l.verifyFrom[argument]] = true if l.verifyOwnership && l.verifyFrom.contains(argument)
                 argument = localExpr(ref c, at: span, for: temp)
                 l.scopes[depth - 2].cleanups.append(.dropHandle(span, temp))
                 held = true
