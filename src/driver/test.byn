@@ -875,8 +875,17 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
     }
     var results = List<GoldenResult>()
     let total = Io.monotonicNanos()
-    // `--jobs` defaults to 4, the `maxParallelThreads` of csharp/tests/Bayan.Tests/xunit.runner.json.
-    let exit = goldenTest(o.path, by: wanted, for: testTimeout(), to: ref results, jobs: o.jobs ?? 4, quiet: o.testJson)
+    // `--jobs` defaults to 4, the `maxParallelThreads` of csharp/tests/Bayan.Tests/xunit.runner.json. The run history (tmp/golden-history.tsv,
+    // under `goldenScratchRoot`) orders the claims: last failed first, then slowest first (`goldenOrder`).
+    let exit = goldenTest(
+        o.path,
+        by: wanted,
+        for: testTimeout(),
+        to: ref results,
+        jobs: o.jobs ?? 4,
+        quiet: o.testJson,
+        history: Path.combine(goldenScratchRoot(), "golden-history.tsv"),
+    )
     return exit if exit == exitUsage
     let totalNanos = Io.monotonicNanos() - total
     var i64 passed = 0
