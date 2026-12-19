@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	868
+cases	run	870
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49422,6 +49422,7 @@ file	c1569df3f03a047d3cfcef2ed32d176f4af3c679	tests/cases/parse/where-becomes-us
 file	cf75b33773c817bf16398afdf3e88d411393aace	tests/cases/parse/where-struct.ast
 file	0f4fb46f2f5975088ecb76542a19a27cb239520b	tests/cases/parse/word-booleans.ast
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/alias-field-default-import/main.stdout
+file	b6574b321dae7251daf10fb767472581cb0d18a1	tests/cases/run/arc-mutex-payload-drop.stdout
 file	c3611e792a1030474d614ea46ef1a24673a2937a	tests/cases/run/arc-share-drop.stdout
 file	a13a77f9dd431e90b0da7ff3f54df5a7286e93c1	tests/cases/run/arena-scope-child.stdout
 file	f5be8fd1d688e6cb085c4c5f7ec48894aece1db1	tests/cases/run/arena-unique-drop.stdout
@@ -49764,6 +49765,7 @@ file	9183bf03fccab013c0805dd51f7ea97bbb86de5d	tests/cases/run/fiber-main-stack-d
 file	2ea5e36d27a4cc49385bfe1706cb3a9845e04285	tests/cases/run/fiber-sleep.stdout
 file	dcf3f09dd062369b7f9d90f80e07d697af2c4c85	tests/cases/run/fiber-yield-interleave.stdout
 file	0586d9f1556dacb97f07f1951aec985277cf7d82	tests/cases/run/field-write-own-indirect.stdout
+file	fb009c4c00c5bda6d52c9c9aee2082ccc5555366	tests/cases/run/file-container-drop-closes.stdout
 file	3638b3f6bd9e49c99c1f36a4f2bacaabfe4f2652	tests/cases/run/file-create-write.stdout
 file	9d541fd47f1c4ee62b0d2b0b2d47ab9d7b839be5	tests/cases/run/file-discarded-closes.stdout
 file	cc85b2b0aac952d47c54ffa94d34669945bdc71c	tests/cases/run/file-drop-closes.stdout

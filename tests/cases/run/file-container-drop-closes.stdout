@@ -1,0 +1,5 @@
+struct field: 9000
+list elements: 9000
+map values: 3000
+optional: 3000
+optional set to null: true
