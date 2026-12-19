@@ -49935,12 +49935,10 @@ file	a57b07e9df1624af5ea8d4dc04c425f07b5f0e1f	tests/cases/run/lambda-nested-func
 file	dc7ace3f51a1c664ff6faaae309e0e625446ea02	tests/cases/run/lambda-non-capturing.stdout
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/lambda-uses-provide.stdout
 file	36d4815d2bccbac1c4de4de85a4b41c9dc253e23	tests/cases/run/leak-shape-edges.stdout
+file	592ab31dbe565907ef78b7b92b77c60c6e85004d	tests/cases/run/leak-shape-error-value.stdout
 file	9e7d265d40ec74121c9f6daa858e2381aa704635	tests/cases/run/leak-shape-gap-borrowed-result.stdout
 file	a593260ebab21cec32687f7fb3b034ffd686d63f	tests/cases/run/leak-shape-gap-closure.stdout
-file	592ab31dbe565907ef78b7b92b77c60c6e85004d	tests/cases/run/leak-shape-gap-error-value.stdout
 file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-gap-moved-receiver.stdout
-file	d41341e5f4296c0bfdc56c20237bcd841642c942	tests/cases/run/leak-shape-gap-result.stdout
-file	fe1929d2188826dd31ec9272b2cae61b131caec0	tests/cases/run/leak-shape-gap-strbuf.stdout
 file	7808a66b6df34c975a616b5cfb56723e9c1087c8	tests/cases/run/leak-shape-gap-string-result.stdout
 file	682feda20fd6927e55dca720f9abe514378cf3bf	tests/cases/run/leak-shape-handle-containers.stdout
 file	aba8ab19ea9b861398d0e0beb9090d9020f77f7b	tests/cases/run/leak-shape-lawh-probes.stdout
@@ -49950,6 +49948,8 @@ file	0457b1926f185be96ee639b999ac4488b286fd75	tests/cases/run/leak-shape-list-re
 file	ee87183a7837a4d357a73c612e79176d0becbf62	tests/cases/run/leak-shape-map.stdout
 file	0878813fe6b46fbdeeb10cf825872a4885b1f213	tests/cases/run/leak-shape-owned-param.stdout
 file	a4fd279efd8249288cf255ad1c54cc2d5473e5e8	tests/cases/run/leak-shape-owned.stdout
+file	89aaa266be6caa668af6a06fe3332b08212d3978	tests/cases/run/leak-shape-result.stdout
+file	fe1929d2188826dd31ec9272b2cae61b131caec0	tests/cases/run/leak-shape-strbuf.stdout
 file	fbe35bb528d0551fda31bc335b57d0ecc313bdae	tests/cases/run/leak-shape-string.stdout
 file	33afe38760e26a6cb96c61db1f05aa1450103426	tests/cases/run/lines-trailing-cr.stdout
 file	25dbda3ee8629c391fc27872157b4c8a0e5842e7	tests/cases/run/list-append-all-drop.stdout
