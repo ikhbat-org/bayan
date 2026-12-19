@@ -156,8 +156,11 @@ byn_str byn_main__show(bynt_list_i64 p_xs) {
     byn_writer t4 = {0};
     int64_t t5 = {0};
     byn_str t6 = {0};
+    byn_str t7 = {0};
 #line 2 "list-remove-forms.byn"
     l0_line = byn_strbuf_grow(byn_context);
+#line 2 "list-remove-forms.byn"
+    byn_strbuf_own(&l0_line);
 #line 3 "list-remove-forms.byn"
     t2 = p_xs;
 #line 3 "list-remove-forms.byn"
@@ -207,16 +210,22 @@ break_1:;
                 w->line = 4;
                 byn_w_i64(w, (int64_t)(t5));
                 byn_w_str(w, BYN_STR(":", 1));
-                byn_w_str(w, byn_strbuf_str(l0_line));
+                byn_w_str(w, byn_strbuf_view(&l0_line));
             }
 #line 4 "list-remove-forms.byn"
-            t6 = byn_strbuf_str(t4);
+            t6 = byn_strbuf_view(&t4);
         }
     }
 #line 4 "list-remove-forms.byn"
-    return t6;
+    t7 = t6;
+#line 2 "list-remove-forms.byn"
+    byn_strbuf_release(&l0_line);
+#line 4 "list-remove-forms.byn"
+    return t7;
+#line 2 "list-remove-forms.byn"
+    byn_strbuf_release(&l0_line);
 }
-#line 220 "main.c"
+#line 229 "main.c"
 
 bynt_list_i64 byn_main__make(void) {
     bynt_list_i64 l0_xs = {0};
@@ -266,7 +275,7 @@ break_1:;
 #line 8 "list-remove-forms.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 270 "main.c"
+#line 279 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_through = {0};
@@ -371,7 +380,7 @@ void byn_main__main(void) {
 #line 13 "list-remove-forms.byn"
     bynh_rel_list_i64(&l0_through);
 }
-#line 375 "main.c"
+#line 384 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -124,7 +124,7 @@ void byn_main__main(void) {
 #line 5 "strbuf-loan-safe-members.byn"
     (void)byn_cov[3]++;
 #line 5 "strbuf-loan-safe-members.byn"
-    l2_s = byn_strbuf_str(l1_sb);
+    l2_s = byn_strbuf_view(&l1_sb);
 #line 6 "strbuf-loan-safe-members.byn"
     (void)byn_cov[4]++;
 #line 6 "strbuf-loan-safe-members.byn"
@@ -142,7 +142,7 @@ void byn_main__main(void) {
 #line 9 "strbuf-loan-safe-members.byn"
     t4 = l1_sb.len;
 #line 9 "strbuf-loan-safe-members.byn"
-    t5 = byn_strbuf_str(l1_sb);
+    t5 = byn_strbuf_view(&l1_sb);
 #line 9 "strbuf-loan-safe-members.byn"
     {
         uint8_t wb[256];
@@ -154,7 +154,7 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR(" ", 1));
         byn_w_str(w, t5);
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_str(w, byn_strbuf_str(l3_copy));
+        byn_w_str(w, byn_strbuf_view(&l3_copy));
         byn_w_println(w);
     }
 #line 10 "strbuf-loan-safe-members.byn"

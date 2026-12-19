@@ -19,7 +19,7 @@ openContainer: t t
 readValue: b t t t t value t t t t t
 literal: t t
 readNumber: start t t t t digits value t t t
-readString: start sb escaped run t b t t at e cp t t t second low t t t t t t
+readString: start sb escaped run t b t t t t at e cp t t t second low t t t t t t
 hex4: value _ t t b d t t t t t
 parse: reader first t t t value t t _ t t t t
 encode: sb t t

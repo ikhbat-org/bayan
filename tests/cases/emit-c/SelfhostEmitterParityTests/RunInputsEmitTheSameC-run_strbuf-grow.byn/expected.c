@@ -144,7 +144,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "strbuf-grow.byn"
-    t4 = byn_strbuf_str(l1_sb);
+    t4 = byn_strbuf_view(&l1_sb);
 #line 22 "strbuf-grow.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(t4, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(12), 0, false, byn_file_0, 22));
 #line 23 "strbuf-grow.byn"
@@ -152,7 +152,7 @@ void byn_main__main(void) {
 #line 24 "strbuf-grow.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("again", 5));
 #line 25 "strbuf-grow.byn"
-    t5 = byn_strbuf_str(l1_sb);
+    t5 = byn_strbuf_view(&l1_sb);
 #line 25 "strbuf-grow.byn"
     {
         uint8_t wb[256];

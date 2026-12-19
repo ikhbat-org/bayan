@@ -160,7 +160,7 @@ byn_str byn_main__show(bynt_opt_own_main__Node p_head) {
             byn_w_str(w, byn_main__show((*l0_n).next));
         }
 #line 23 "owned-list.byn"
-        return byn_strbuf_str(t1);
+        return byn_strbuf_view(&t1);
     }
 #line 24 "owned-list.byn"
     return BYN_STR("", 0);

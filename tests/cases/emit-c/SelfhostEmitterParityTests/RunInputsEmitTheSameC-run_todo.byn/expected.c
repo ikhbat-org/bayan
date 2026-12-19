@@ -89,7 +89,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l1_n));
     }
 #line 5 "todo.byn"
-    (void)byn_todo_str(byn_strbuf_str(t4), byn_file_0, 5);
+    (void)byn_todo_str(byn_strbuf_view(&t4), byn_file_0, 5);
 #line 6 "todo.byn"
     (void)byn_print(((byn_builtin_Stream)0), l3_label);
 }

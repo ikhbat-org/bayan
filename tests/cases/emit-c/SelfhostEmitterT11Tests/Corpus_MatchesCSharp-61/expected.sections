@@ -1,5 +1,5 @@
 == cases
-1 byn_strbuf_str(l0_sb)
+1 byn_strbuf_view(&l0_sb)
 2 p_xs.len
 3 (*bynh_slot_map_str_i32(&l0_stock, BYN_STR("C-3", 3), ((int32_t){0})))
 4 (*bynh_slot_map_str_i32(&l0_stock, BYN_STR("A-1", 3), ((int32_t){0})))

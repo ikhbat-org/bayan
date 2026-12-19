@@ -97,6 +97,8 @@ void byn_main__main(void) {
     (void)byn_cov[0]++;
 #line 1 "strbuf-finish-then-append.byn"
     l0_sb = byn_strbuf_grow(byn_context);
+#line 1 "strbuf-finish-then-append.byn"
+    byn_strbuf_own(&l0_sb);
 #line 2 "strbuf-finish-then-append.byn"
     (void)byn_cov[1]++;
 #line 2 "strbuf-finish-then-append.byn"
@@ -104,7 +106,7 @@ void byn_main__main(void) {
 #line 3 "strbuf-finish-then-append.byn"
     (void)byn_cov[2]++;
 #line 3 "strbuf-finish-then-append.byn"
-    l1_s = byn_strbuf_str(l0_sb);
+    l1_s = byn_strbuf_view(&l0_sb);
 #line 4 "strbuf-finish-then-append.byn"
     (void)byn_cov[3]++;
 #line 4 "strbuf-finish-then-append.byn"
@@ -116,9 +118,11 @@ void byn_main__main(void) {
 #line 6 "strbuf-finish-then-append.byn"
     (void)byn_cov[5]++;
 #line 6 "strbuf-finish-then-append.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_sb));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l0_sb));
+#line 1 "strbuf-finish-then-append.byn"
+    byn_strbuf_release(&l0_sb);
 }
-#line 122 "main.c"
+#line 126 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -172,7 +172,7 @@ void byn_main__main(void) {
 #line 29 "ref-out-copy-only.byn"
     (void)byn_cov[11]++;
 #line 29 "ref-out-copy-only.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_sb));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l1_sb));
 #line 30 "ref-out-copy-only.byn"
     (void)byn_cov[12]++;
 #line 30 "ref-out-copy-only.byn"

@@ -1,6 +1,6 @@
 == cases
 1 p_xs.len
-2 byn_strbuf_str(l0_line)
+2 byn_strbuf_view(&l0_line)
 3 bynh_add_list_i64(&l1_list, ((int64_t)l2_i))
 4 ((int64_t)l2_i)
 5 bynh_copy_list_i64(l1_list, byn_arena_alloc(l0_arena))
@@ -56,6 +56,6 @@
 55 (l26_buf.len = 0)
 56 (l27_bufCopy.len = 0)
 57 byn_w_str(&l27_bufCopy, BYN_STR("c", 1))
-58 byn_strbuf_str(l26_buf)
-59 byn_strbuf_str(l27_bufCopy)
+58 byn_strbuf_view(&l26_buf)
+59 byn_strbuf_view(&l27_bufCopy)
 count 60
