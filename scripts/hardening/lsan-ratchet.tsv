@@ -48,6 +48,7 @@ error-payload-drop	64
 errors-except-narrowing	32
 errors-extensible-fallback	16
 float-try-parse	250
+for-temp-list-kept-items	112
 format-into-both-forms	16
 format-spec-struct	16
 format-specs	16
