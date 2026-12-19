@@ -37,6 +37,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 echo "$step" >> "$STUB_LOG"
+if [ "$step" = prune ]; then
+  echo "in-clone: prune: deleted: old-clone 1024 MB"
+  echo "in-clone: prune: total: 1 clones, 1024 MB"
+  echo "result prune rc=0 0s"
+  exit 0
+fi
 case "${STUB_MODE:-ok}" in
   (disk) echo "env-check: disk: 3 GB free under /home/t, the floor is 20 GB"; echo "result $step rc=2 0s"; exit 2 ;;
   (leaks) [ "$step" = leakshapes ] && { echo "leak-shapes: golden 9 passed, 0 failed; no runtime tests; leaking 1 keys, 64 bytes; over ratchet 1"; echo "result $step rc=3 9s"; exit 3; } ;;
@@ -116,13 +122,15 @@ check "the leak-shape gate ran between golden and regen" 'grep -A1 "^golden$" "$
 check "the runner left no lock or running file" '[ ! -d "$Q/runner.lock" ] && [ ! -f "$Q/running" ]'
 check "status shows the results" 'bash "$lq" status | grep -q "CONFLICT src/x.txt"'
 
-# --- disk floor: the env-check refusal is retried, then recorded
+# --- disk floor: the env-check refusal prunes finished clones before retrying, then records the failure
 worker d src/d.txt 'd'
 bash "$lq" add d wp1 warm abc1234 "merge: d" > /dev/null
 : > "$STUB_LOG"
-STUB_MODE=disk LANDQ_ENV_TRIES=2 LANDQ_ENV_WAIT=0 bash "$lq" run > /dev/null 2>&1
+STUB_MODE=disk LANDQ_ENV_TRIES=2 LANDQ_ENV_WAIT=0 bash "$lq" run > "$t/disk.log" 2>&1
 check "disk floor is the reason (got $(res 4))" 'res 4 | grep -q "^failed|DISK FLOOR on wp1: env-check: disk: 3 GB free"'
 check "disk floor was retried once" '[ "$(grep -c golden "$STUB_LOG")" = 2 ]'
+check "disk floor pruned before retrying" '[ "$(grep -c prune "$STUB_LOG")" = 1 ] && [ "$(tr "\n" " " < "$STUB_LOG")" = "golden prune golden " ]'
+check "disk floor logged pruned clones" 'grep -q "in-clone: prune: deleted: old-clone 1024 MB" "$Q"/logs/4-*.log'
 
 # --- retry and drop
 bash "$lq" add c2 wp1 warm abc1234 "merge: c2" > /dev/null

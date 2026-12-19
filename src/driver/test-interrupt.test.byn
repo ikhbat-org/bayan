@@ -221,6 +221,9 @@ GoldenOutcome intrTerminal(string at, by string command) uses alloc, env, fs, pr
 /// Three blocks that each sleep 3 s.
 const string intrSleepers = "test \"a sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"b sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"c sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\n"
 
+/// Three blocks that each record their pid under `INTR_PIDS` and `exec sleep 3`.
+const string intrWatcherSleepers = "void intrSleep(string name) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; exec sleep 3\"]\n    let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n}\n\ntest \"a sleeps\" { intrSleep(\"a\") }\ntest \"b sleeps\" { intrSleep(\"b\") }\ntest \"c sleeps\" { intrSleep(\"c\") }\n"
+
 @serial because "it reads the progress line of its own run"
 test "interrupt: a terminal run under stty tostop draws the progress line and does not stop" {
     if Target.os is .windows {
@@ -247,12 +250,14 @@ test "interrupt: a progress watcher that exits early ends the pool, and the run 
     let exe = goldenExe(through: ref failure)
     assert(failure == "")
     let dir = intrDir("watcher")
-    intrPackage(dir, for: "watcher", as: intrSleepers)
+    let pids = Path.combine(dir, "pids")
+    Io.createDirectory(pids) catch { panic($"cannot create {pids}") }
+    intrPackage(dir, for: "watcher", as: intrWatcherSleepers)
     // the pattern is anchored to the watcher's own command line: the pool's `sh -c` text holds `--test-watch` too; the exe may be
     // named `bayan-stage1`
     let o = intrTerminal(
         dir,
-        by: $"BAYAN_TERMINAL=80 '{exe}' test --jobs 3 & sleep 1; pkill -KILL -f '^/[^ ]*bayan[^ /]* test --test-wat[c]h'; wait $!; echo rc=$?; sleep 0.2; echo live $(ps -A -o stat=,comm= | grep -v '^Z' | grep -c ' sleep$')",
+        by: $"BAYAN_TERMINAL=80 INTR_PIDS='{pids}' '{exe}' test --jobs 3 & sleep 1; pkill -KILL -f '^/[^ ]*bayan[^ /]* test --test-wat[c]h'; wait $!; echo rc=$?; sleep 0.2; n=0; for f in '{pids}'/*; do [ -f \"$f\" ] || continue; p=$(cat \"$f\"); s=$(ps -o stat= -p \"$p\" 2>/dev/null); case \"$s\" in ''|Z*) ;; *) n=$((n + 1)) ;; esac; done; echo live $n",
     )
     let ok = o.stdout.contains("test: the progress watcher stopped early")
         && o.stdout.contains("rc=3")
