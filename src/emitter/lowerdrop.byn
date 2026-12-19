@@ -15,10 +15,14 @@
 // gaps are in docs/memory-leaks.md). An `Owned<dyn I>` passed by value without `move` is borrowed by the callee: the
 // caller's owner (a local, or the statement's temporary) releases it (`run/leak-shape-owned-param`). A local of a
 // `scope` body's own block is released after the scope joins its children. What is not released (the old leak stays,
-// nothing is freed twice): `StrBuf` (a `finish()` string may outlive the buffer, revision 0018, Q1380), `Owned<T>` boxes other than
-// `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), `Result` and error values
-// holding one, parts a `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6
-// releases the rest otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
+// nothing is freed twice): `StrBuf` (a `finish()` string may outlive the buffer, revision 0018, Q1380), `Owned<T>`
+// boxes other than
+// `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), a `Result` whose
+// error payload alone owns storage when it is held in a field or element, or is a local copied or passed (spec 036 R1,
+// R3: a `Result` owning its value is released as a struct is; one owning only its error's payload, which is copyable,
+// as a temporary or as a local only read, `ldScanResults`), error values held outside a `catch` handler, parts a
+// `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6 releases the rest
+// otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
 // (Q1399), the text a call returns (Q1400, spec 033), locals of blocks nested inside a `scope` body, and entries of a map in a
 // lock's content assigned over. A generator cannot hold such a local (R7, BYN2844). A value holding a `File` is the
 // exception in a `scope` body: no task can borrow a local of a nested block (BYN3002) or one assigned over (BYN3004),
@@ -47,11 +51,79 @@ bool ldOwnedLocal(Ctx c, through in LCtx l, for LocalId local) {
 }
 
 /// Whether `local` is released at the end of its block. An `Owned<dyn I>` local is not: the spec 027 handle drops
-/// release it (`t81Droppable`), so a second release here would free its box twice.
-bool ldReleases(Ctx c, through in LCtx l, for LocalId local) =>
-    ldOwnedLocal(c, through: in l, for: local)
-    && ldOwnsHeap(c, for: c.locals[local].type)
-    && !t81Droppable(c, for: c.locals[local].type)
+/// release it (`t81Droppable`), so a second release here would free its box twice. Spec 036 R1, R3: a `Result` local
+/// whose error payload may own storage only when the pre-pass found it only read (`ldScanResults`).
+bool ldReleases(Ctx c, through in LCtx l, for LocalId local) {
+    return false if !ldOwnedLocal(c, through: in l, for: local)
+    let type = c.locals[local].type
+    return l.resultLocals.contains(local) if ldResultErrorOwns(c, for: type)
+    return ldOwnsHeap(c, for: type) && !t81Droppable(c, for: type)
+}
+
+/// Spec 036 R1, R3: whether `type` is a `Result` whose error payload may own storage. An error value is copyable, so
+/// such a `Result` is too (when its value owns none).
+bool ldResultErrorOwns(Ctx c, for Type type) =>
+    semantics.kindOf(type) == .result && ltree.resultErrorOwns(c, for: c.resultTypes[i64(type & 0xFFFFFFFF)].error)
+
+/// Whether a call result of `type` owns storage its statement temporary releases: `ldOwnsHeap`, or a `Result` whose
+/// error payload may (a fresh one: no other place holds its payload).
+bool ldTempOwns(Ctx c, for Type type) => ldOwnsHeap(c, for: type) || ldResultErrorOwns(c, for: type)
+
+/// Whether `n`, a read of a `Result` local under `parent` (whose parent is `grand`), keeps nothing of it: `isOk`,
+/// `value` (unique when it owns storage, BYN2780), `err` only read (`ldCatchReadOnly`), `return` or `move` (the owner
+/// changes, `ldMovedLocal`), or the target of an assignment (the old value is released).
+bool ldResultReadOnly(Ctx c, by BNode parent, from BNode grand, for BNode n) {
+    return false if parent == -1
+    let i = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .builtinCall:
+            return false if c.bBuiltinCalls[i].receiver != n
+            let member = c.bBuiltinCalls[i].member
+            return true if member is .resultIsOk or .resultValue
+            return member == .resultError && ldCatchReadOnly(c, by: grand, for: parent)
+        case .returnStmt or .moveExpr: return true
+        case .assign: return c.bAssigns[i].target == n && c.bAssigns[i].op is null
+        default: return false
+    }
+}
+
+struct LdResultScan {
+    public List<LocalId>      seen   = []
+    public Map<LocalId, bool> bad    = []
+    public bool               lambda = false
+}
+
+void ldScanResult(Ctx c, through ref LdResultScan s, at BNode n, by BNode parent, from BNode grand) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .lambda: s.lambda = true
+        case .localDecl:
+            let local = c.bLocalDecls[i].local
+            s.seen.append(local) if ldResultErrorOwns(c, for: c.locals[local].type)
+        case .local:
+            let local = c.bLocals[i].local
+            let type = c.locals[local].type
+            if ldResultErrorOwns(c, for: type) {
+                s.bad[local] = true if !ldResultReadOnly(c, by: parent, from: grand, for: n)
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanResult(c, through: ref s, at: child, by: n, from: parent)
+    }
+}
+
+/// The pre-pass: the `Result` locals whose error payload may own storage and that are only read (`ldResultReadOnly`),
+/// so no copy of the error outlives them; none in a function with a lambda.
+void ldScanResults(Ctx c, through ref LCtx l, for BNode body) uses alloc {
+    return if body == -1
+    var s = LdResultScan {}
+    ldScanResult(c, through: ref s, at: body, by: -1, from: -1)
+    return if s.lambda
+    for local in s.seen {
+        l.resultLocals[local] = true if !s.bad.contains(local)
+    }
+}
 
 /// Registers the release of `local` at the end of the innermost block, when it owns `List` or `Map` storage. A local
 /// of a `scope` body's own block is released once the scope has joined its children (the scope level `t56LowerScope`
@@ -241,7 +313,10 @@ BExpr ldBeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, from BExpr 
         ldRelease(ref c, through: ref l, at: span, for: text) if l.unwinding == 0
         return target
     }
-    return target if !ldOwnsHeap(c, for: t2Type(in c, through: in l, for: target))
+    let held = t2Type(in c, through: in l, for: target)
+    // Spec 036 R1, R3: a `Result` local whose error payload may own storage is released when registered.
+    return target if !ldOwnsHeap(c, for: held)
+        && !(ldResultErrorOwns(c, for: held) && semantics.boundKind(target) == .local)
     let core = ldStrip(in c, for: source)
     return target if !ltree.isLowered(core) && semantics.boundKind(core) == .withExpr
     if semantics.boundKind(target) == .local {
@@ -409,7 +484,8 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     return
                 }
                 // Release 0.5.8: an `Owned` value read for a member (`box().count()`) borrows the box.
-                return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue)
+                // Spec 036 R1: a `Result`'s value or error read for a member borrows the `Result`.
+                return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue or .resultValue or .resultError)
                 core = c.bBuiltinCalls[i].receiver
             case .interpolated:
                 // Release 0.5.8: the text an interpolation built, which no place holds (`ldHoldTemporary`).
@@ -447,7 +523,7 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 return if c.functions[fn].builtin != .none
                     || c.functions[fn].kind == .invoke
                     || c.functions[fn].hasFails
-                return if !ldOwnsHeap(c, for: c.bCalls[i].type)
+                return if !ldTempOwns(c, for: c.bCalls[i].type)
                 l.tempCalls[core] = true
                 return
             default: return
@@ -476,6 +552,16 @@ bool ldSelfContained(ref Ctx c, for Type type, at i64 depth) {
             return ldSelfContained(ref c, for: c.mapTypes[i].key, at: depth + 1)
                 && ldSelfContained(ref c, for: c.mapTypes[i].value, at: depth + 1)
         case .optional: return ldSelfContained(ref c, for: c.optionalTypes[i], at: depth + 1)
+        // Spec 036 R1: a `Result` whose value and error payloads are.
+        case .result:
+            return ldSelfContained(ref c, for: c.resultTypes[i].value, at: depth + 1)
+                && ldSelfContained(ref c, for: c.resultTypes[i].error, at: depth + 1)
+        case .errorSet: return ldErrorSetSelfContained(ref c, for: i, at: depth)
+        case .errorUnion:
+            for k in 0..c.errorUnionTypes[i].sets.length {
+                return false unless ldErrorSetSelfContained(ref c, for: c.errorUnionTypes[i].sets[k], at: depth)
+            }
+            return true
         case .array: return ldSelfContained(ref c, for: c.arrayTypes[i].element, at: depth + 1)
         case .tuple:
             for k in 0..c.tupleTypes[i].length {
@@ -502,6 +588,17 @@ bool ldSelfContained(ref Ctx c, for Type type, at i64 depth) {
             return true
         default: return false
     }
+}
+
+/// Whether every payload field of error set `s` is self-contained (`ldSelfContained`).
+bool ldErrorSetSelfContained(ref Ctx c, for semantics.ErrorSetId s, at i64 depth) {
+    for j in 0..c.errorSets[s].variants.length {
+        let v = c.errorSets[s].variants[j]
+        for k in 0..c.errorVariants[v].fields.length {
+            return false unless ldSelfContained(ref c, for: c.locals[c.errorVariants[v].fields[k]].type, at: depth + 1)
+        }
+    }
+    return true
 }
 
 /// Marks the operands of call `e` that it only borrows: arguments to plain or `in` parameters and a receiver it does
