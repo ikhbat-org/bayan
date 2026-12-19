@@ -1,0 +1,1 @@
+Design note on the 0.5.8 particle change (`with`, `into`, `through` kept for an inclusive end): context, Neon's review, the decision, before/after code, and what is still open (Q1407, Q1312). No code changes.
