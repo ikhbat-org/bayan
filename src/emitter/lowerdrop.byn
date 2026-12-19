@@ -469,9 +469,9 @@ bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) uses alloc {
     return false if l.unwinding > 0
     let kind = semantics.boundKind(s)
     return kind is .localDecl or .exprStmt or .assign or .yieldStmt if l.generator >= 0
-    if l.fiberScopes.length > 0 {
-        return false if kind == .forStmt && ldHasSpawn(in c, through: in l, at: s)
-    }
+    // A child started in this statement may still read its temporaries (`spawn child($"name {i}")`), so a statement
+    // inside a fiber scope that spawns keeps them.
+    return false if l.fiberScopes.length > 0 && ldHasSpawn(in c, through: in l, at: s)
     return kind is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt or .forStmt or .assertStmt
 }
 
