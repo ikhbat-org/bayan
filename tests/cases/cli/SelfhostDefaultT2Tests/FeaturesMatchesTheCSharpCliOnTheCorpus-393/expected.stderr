@@ -18,7 +18,7 @@ error BYN5006: `n` is a required parameter besides the object and needs a partic
   10 │ bool any((Token -> bool) p, i32 n) => true
      │                                 ^ needs a particle
      │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2002: unknown type `Token`
   --> <repo>/tests/cases/parse/function-types.byn:11:21
@@ -64,7 +64,7 @@ error BYN5006: `limit` is a required parameter besides the object and needs a pa
   12 │ void pull((() -> Token fails A, B) next, i32 limit) {
      │                                              ^^^^^ needs a particle
      │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2001: `isBig` is not defined
   --> <repo>/tests/cases/parse/function-types.byn:16:18

@@ -21,7 +21,7 @@ boot="$(git rev-list -1 "$base..$sha" -- bootstrap/)"
 # valid trailer counts, so a later invalid one does not hide an earlier valid one.
 trailer=""
 for c in $(git rev-list -E --grep='^Bootstrap-unchanged: [0-9a-f]{7,40}$' "$base..$sha"); do
-  named="$(git log -1 --format=%B "$c" | sed -nE 's/^Bootstrap-unchanged: ([0-9a-f]{7,40})$/\1/p' | head -n 1)"
+  named="$(git log -1 --format=%B "$c" | sed -nE 's/^Bootstrap-unchanged: ([0-9a-f]{7,40})$/\1/p' | sed -n 1p)"
   ! git merge-base --is-ancestor "$named" "$c" 2>/dev/null || trailer="$trailer $c"
 done
 # the base stays excluded even with a regeneration in range: a merge can bring in a regeneration the base does not descend

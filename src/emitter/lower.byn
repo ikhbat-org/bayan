@@ -391,8 +391,24 @@ bool isTrivial(in Ctx c, through in LCtx l, for BExpr e) {
         case .field: return isTrivial(in c, through: in l, for: c.bFields[i].receiver)
         case .tupleElement: return isTrivial(in c, through: in l, for: c.bTupleElements[i].receiver)
         case .moveExpr: return isTrivial(in c, through: in l, for: c.bMoves[i].operand)
+        // Q1379: an array literal of functions with no environment is a constant; a `@cLayout` table must stay one.
+        case .collection: return isFunctionTableLiteral(in c, through: in l, for: e)
         default: return false
     }
+}
+
+/// Q1379: whether `e` is a fixed-array literal whose elements are functions with no environment, or such literals.
+bool isFunctionTableLiteral(in Ctx c, through in LCtx l, for BExpr e) {
+    if ltree.isLowered(e) {
+        return ltree.lKindOf(e) == .functionValue && l.tree.functionValues[ltree.lIndexOf(e)].env == -1
+    }
+    return false if semantics.boundKind(e) != .collection
+    let i = i64(e & 0xFFFFFFFF)
+    return false if semantics.kindOf(c.bCollections[i].type) != .array || c.bCollections[i].elements.length == 0
+    for x in c.bCollections[i].elements {
+        return false if !isFunctionTableLiteral(in c, through: in l, for: x)
+    }
+    return true
 }
 
 /// Lowerer.cs:173 `IsRepeatable`: trivial and free of `move`, since a move records its slot.

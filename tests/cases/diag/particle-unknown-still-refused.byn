@@ -1,0 +1,3 @@
+// Spec §10 (0.5.8): the closed set grew by `with` and `into` only; any other word before a parameter's type is still
+// BYN5008.
+i64 clamp(i64 value, within i64 limit) => value

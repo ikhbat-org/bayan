@@ -343,6 +343,19 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             var parts = List<string>()
             let declared = t2Copy(in c.structs[c.bStructLiterals[i].structId].fields)
             for k in 0..c.bStructLiterals[i].fields.length {
+                // Q1379: a `@cLayout` function field takes the C thunk of its function, a table the brace list of them.
+                if k < declared.length && cLayoutPointerField(in c, for: declared[k]) == 3 {
+                    parts.append(
+                        t1379Initializer(
+                            ref cc,
+                            from: ref c,
+                            through: t,
+                            at: c.bStructLiterals[i].fields[k],
+                            for: c.fields[declared[k]].type,
+                        ),
+                    )
+                    continue
+                }
                 let v = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bStructLiterals[i].fields[k])
                 parts.append(k < declared.length ? cLayoutFieldWrite(ref cc, from: ref c, for: declared[k], as: v) : v)
             }
@@ -468,6 +481,9 @@ public string call(
             return "byn_fiber_check_canceled()"
         case .fiberIsCanceled:
             return "(byn_fiber_check_canceled() != 0)"
+        // §13.11 `Signals` (cprint/signals.byn).
+        case .signalsOpen or .signalsStopNow or .signalReceiverReceive or .signalReceiverClose:
+            return signalsCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T81, T86: `CancelSource` and channels (cprint/channel.byn).
         case .cancelSourceNew
             or .cancelSourceShare
@@ -928,6 +944,15 @@ public string call(
             return "INT32_C(BYN_IO_BLOCKING)"
         case .ioSimulated:
             return "INT32_C(BYN_IO_SIMULATED)"
+        // Spec §18.1 rule 23: the host moves into the runtime, which the next `provide io:` enter takes.
+        case .ioHosted:
+            cc.runsFibers = true
+            let name = hostedHelper(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let host = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"({name}({host}), INT32_C(BYN_IO_HOSTED))"
+        case .ioTurn:
+            cc.runsFibers = true
+            return "byn_io_turn()"
         case .enumFromOrdinal:
             let rt = c.functions[fn].returnType
             let inner = c.optionalTypes[rt & 0xFFFFFFFF]

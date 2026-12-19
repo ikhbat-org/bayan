@@ -141,7 +141,11 @@ grep -qx 'nightly-modes: FAIL mutate run/arithmetic.byn: prog timed out after 2 
 [ "$(HANG_DRIVER="$tmp/child" BAYAN_CC_TIMEOUT_S=2 run "$tmp/stand-in" --mode coverage --only arithmetic)" = fail ] || fail "a hanging driver passed" "$(cat "$tmp/out")"
 grep -qx "nightly-modes: FAIL coverage run/arithmetic.byn: the driver's \`build\` timed out after 2 s" "$tmp/out" \
   || fail "the case whose driver hangs was not named" "$(cat "$tmp/out")"
-sleep 1; case $(ps -o stat= -p "$(cat "$tmp/child")" 2>/dev/null) in  # gone, or a zombie no init has reaped yet
+for _ in $(seq 50); do  # poll up to 5 s: gone, or a zombie no init has reaped yet
+  case $(ps -o stat= -p "$(cat "$tmp/child")" 2>/dev/null) in (''|Z*) break ;; esac
+  sleep 0.1
+done
+case $(ps -o stat= -p "$(cat "$tmp/child")" 2>/dev/null) in
   (''|Z*) ;; (*) kill "$(cat "$tmp/child")"; fail "the timed-out driver's child outlived it" ;;
 esac
 

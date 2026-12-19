@@ -1,0 +1,10 @@
+#:io blocking
+// os: unix
+// §13.11, §13.1: under `Io.Blocking` nothing else can raise a signal while `receive()` waits, so a wait with nothing
+// pending panics at once instead of hanging.
+void main() fails IoError {
+    let r = try Signals.open([.quit])
+    print("waiting")
+    let s = r.receive()
+    print($"not reached: {s}")
+}

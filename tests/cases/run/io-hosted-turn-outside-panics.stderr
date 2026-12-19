@@ -1,0 +1,1 @@
+panic: `Io.turn()` outside a `provide io: Io.Hosted(…)` block

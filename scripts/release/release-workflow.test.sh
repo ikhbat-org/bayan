@@ -11,25 +11,25 @@ wf="$root/.github/workflows/release.yml"; ln="$root/.github/workflows/laws-night
 fail() { echo "FAIL: $1" >&2; exit 1; }
 
 grep -qE '^      dry_run: \{.*type: boolean, default: true' "$wf" || fail "release.yml has no boolean dry_run input defaulting to true"
-awk '/^  pull_request:/{p=1;next} p&&/^  [^ #]/{exit} p' "$wf" | grep -qx '    branches: \[main\]' || fail "release.yml does not dry-run every pull request into main"
-awk '/^  release:/{r=1} r&&/^      !cancelled/{print; exit}' "$wf" | grep -qF "github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)" \
+grep -qx '    branches: \[main\]' <<<"$(awk '/^  pull_request:/{p=1;next} p&&/^  [^ #]/{exit} p' "$wf")" || fail "release.yml does not dry-run every pull request into main"
+grep -qF "github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)" <<<"$(awk '/^  release:/{r=1} r&&/^      !cancelled/{print; exit}' "$wf")" \
   || fail "release.yml's release job can run on a pull request or a dry run"
 grep -qF 'package.sh check-tag "v$(head -n 1 VERSION)"' "$wf" || fail "release.yml does not check VERSION is a release version on a pull request"
 grep -q '^  laws:' "$wf" || fail "release.yml has no laws job"
-awk '/^  laws:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf" | grep -qx '    uses: ./.github/workflows/laws-nightly.yml' || fail "release.yml's laws job does not call laws-nightly.yml"
-awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -E 'needs:.*\bbuild\b' | grep -q 'memory-gate' || fail "release job lost build or memory-gate"
-awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -qw 'laws' || fail "release.yml's release job does not need laws"
+grep -qx '    uses: ./.github/workflows/laws-nightly.yml' <<<"$(awk '/^  laws:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" || fail "release.yml's laws job does not call laws-nightly.yml"
+grep -q 'memory-gate' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -E 'needs:.*\bbuild\b')" || fail "release job lost build or memory-gate"
+grep -qw 'laws' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need laws"
 grep -q '^  ddc:' "$wf" || fail "release.yml has no ddc job"
-awk '/^  ddc:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf" | grep -qx '    uses: ./.github/workflows/ddc.yml' || fail "release.yml's ddc job does not call ddc.yml"
-awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -qw 'ddc' || fail "release.yml's release job does not need ddc"
+grep -qx '    uses: ./.github/workflows/ddc.yml' <<<"$(awk '/^  ddc:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" || fail "release.yml's ddc job does not call ddc.yml"
+grep -qw 'ddc' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need ddc"
 grep -qx '  workflow_call:' "$ddc" || fail "ddc.yml is not callable"
 grep -qE "^    - cron: '[0-9]+ [0-9]+ \* \* [0-6]'" "$ddc" || fail "ddc.yml lost its weekly schedule"
 grep -q 'bash scripts/ci/install-dotnet.sh' "$ddc" && grep -q 'bash scripts/ci/ddc.sh' "$ddc" || fail "ddc.yml does not install .NET with install-dotnet.sh and run ddc.sh"
-awk '/^  [a-z]/{j=$0} /bash scripts\/selfhost\/reexport-check.sh/{print j}' "$ddc" | grep -qx '  reexport:' || fail "ddc.yml's re-export does not run in its own reexport job"
-awk '/^  reexport:/{j=1;next} j&&/^  [^ #]/{exit} j&&/runs-on:/{print $2}' "$ddc" | grep -q '^macos-' || fail "ddc.yml's reexport job does not run on macOS, the host the frozen files were exported on"
+grep -qx '  reexport:' <<<"$(awk '/^  [a-z]/{j=$0} /bash scripts\/selfhost\/reexport-check.sh/{print j}' "$ddc")" || fail "ddc.yml's re-export does not run in its own reexport job"
+grep -q '^macos-' <<<"$(awk '/^  reexport:/{j=1;next} j&&/^  [^ #]/{exit} j&&/runs-on:/{print $2}' "$ddc")" || fail "ddc.yml's reexport job does not run on macOS, the host the frozen files were exported on"
 ddcref=$(sed -n "s/.*DDC_REF: \${{ inputs.ref || '\([^']*\)' }}.*/\1/p" "$ddc")
 # a CI checkout fetches with --no-tags: the check needs a clone that has tags
-if [ -n "$(git -C "$root" tag -l | head -n 1)" ]; then
+if [ -n "$(git -C "$root" tag -l | sed -n 1p)" ]; then
   git -C "$root" rev-parse -q --verify "refs/tags/$ddcref^{commit}" >/dev/null || fail "ddc.yml defaults to ref '$ddcref', which is not a tag here"
 fi
 grep -qx '  workflow_call:' "$ln" || fail "laws-nightly.yml is not callable"
@@ -39,16 +39,16 @@ grep -q 'timeout-minutes: 180' "$ln" || fail "laws-nightly.yml's job no longer a
 if grep -qE '^check:.*bootstrap-check\.sh' "$root"/docs/laws/*.md; then
   grep -qE 'git fetch .*--depth=([2-9]|[1-9][0-9]+) ' "$ln" || fail "laws-nightly.yml fetches no parent commit, but a law's check: runs bootstrap-check.sh (needs HEAD^1)"
 fi
-awk '/^  laws:/{j=1;next} j&&/^    steps:/{exit} j' "$ln" | grep -qx '      PINNED_BAYAN_REF: HEAD' || fail "laws-nightly.yml's laws job does not set PINNED_BAYAN_REF: HEAD (no local dev in its checkout)"
+grep -qx '      PINNED_BAYAN_REF: HEAD' <<<"$(awk '/^  laws:/{j=1;next} j&&/^    steps:/{exit} j' "$ln")" || fail "laws-nightly.yml's laws job does not set PINNED_BAYAN_REF: HEAD (no local dev in its checkout)"
 grep -qF '$(bash scripts/release/package.sh release-flags "$v")' "$wf" || fail "release.yml's gh release create lost release-flags (0.x prerelease)"
 # 019 R37: each archive holds bayan-lsp, built by the shipped (stage 2) bayan after its smoke test and before Package;
 # the C# server (editors/language-server/*.csproj) is never built or shipped.
 [ "$(grep -cE '^          - \{ os: [^,]+, rid: (linux|osx)-[a-z0-9]+, exe: bayan, lsp: bayan-lsp \}$|^          - \{ os: [^,]+, rid: win-[a-z0-9]+, exe: bayan\.exe, lsp: bayan-lsp\.exe \}$' "$wf")" = 6 ] \
   || fail "release.yml's six build rows do not each name lsp: bayan-lsp (.exe on Windows)"
 lsp='        run: ./publish/${{ matrix.exe }} build --package editors/language-server/src -o publish/${{ matrix.lsp }} editors/language-server/src/app'
-l_lsp=$(grep -nxF -- "$lsp" "$wf" | cut -d: -f1 | head -n 1 || true)
-l_sm=$(grep -nF -- 'run: ./publish/${{ matrix.exe }} --version' "$wf" | cut -d: -f1 | head -n 1 || true)
-l_pkg=$(grep -nxF -- '        run: bash scripts/release/package.sh pack ${{ matrix.rid }} publish dist' "$wf" | cut -d: -f1 | head -n 1 || true)
+l_lsp=$(grep -nxF -- "$lsp" "$wf" | cut -d: -f1 | sed -n 1p || true)
+l_sm=$(grep -nF -- 'run: ./publish/${{ matrix.exe }} --version' "$wf" | cut -d: -f1 | sed -n 1p || true)
+l_pkg=$(grep -nxF -- '        run: bash scripts/release/package.sh pack ${{ matrix.rid }} publish dist' "$wf" | cut -d: -f1 | sed -n 1p || true)
 [ -n "$l_lsp" ] || fail "release.yml does not build bayan-lsp with the shipped bayan into publish/"
 [ -n "$l_sm" ] && [ -n "$l_pkg" ] && [ "$l_sm" -lt "$l_lsp" ] && [ "$l_lsp" -lt "$l_pkg" ] || fail "release.yml builds bayan-lsp outside the smoke test .. Package span"
 ! grep -qE 'LanguageServer|\.csproj' "$wf" || fail "release.yml builds the C# language server"
@@ -64,7 +64,7 @@ grep -qF -- '--version | grep -Fx "bayan $(cat VERSION)"' <<<"$build" || fail "r
 docs=$(awk '/^  docs:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
 [ -n "$docs" ] || fail "release.yml has no docs job"
 grep -qx '    needs: build' <<<"$docs" || fail "release.yml's docs job does not need build"
-grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$docs" | grep -qx '          name: bayan-linux-x64' || fail "release.yml's docs job does not download bayan-linux-x64"
+grep -qx '          name: bayan-linux-x64' <<<"$(grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$docs")" || fail "release.yml's docs job does not download bayan-linux-x64"
 grep -qF 'tar -xzf "$d"/bayan-*-linux-x64.tar.gz' <<<"$docs" && grep -qF 'echo "BAYAN_EXE=$1" >> "$GITHUB_ENV"' <<<"$docs" \
   || fail "release.yml's docs job does not unpack the linux-x64 archive and run its bayan"
 grep -qF 'BAYAN="$BAYAN_EXE" bash scripts/release/docs-pdf.sh' <<<"$docs" || fail "release.yml's docs job does not run docs-pdf.sh with that bayan"

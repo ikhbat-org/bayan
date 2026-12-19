@@ -46,7 +46,7 @@
 44 true Arena `Arena` is unique: it owns its storage
 45 false - -
 46 true List<i32> `Holder` is unique because field `items` is a `List<i32>`
-47 true Handle `Handle` is declared `unique struct`
+47 true Handle `Handle` is declared `struct unique`
 48 true List<i32> `Nest` is unique because field `h` is a `Holder`
 49 false - -
 50 false - -

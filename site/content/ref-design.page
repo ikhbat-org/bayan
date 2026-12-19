@@ -170,7 +170,7 @@ template: docs
 <p><strong>Why.</strong> The name tells a cheap view from an allocation. Bytes decode through codecs: <code>try Utf8.decode(bytes)</code> or <code>Utf8.tryDecode(bytes)</code>. Integers format with <code>string(n, as: Radix)</code>; hex and base64 are codecs.</p>
 
 <h3 id="named-args">Arguments are named</h3>
-<p><strong>Choice.</strong> Arguments carry their parameter name unless a particle stands in: <code>from to until through at by for as</code>, at most once per signature; <code>at</code> over <code>on</code>, and <code>for</code> only in label position.</p>
+<p><strong>Choice.</strong> Arguments carry their parameter name unless a particle stands in: <code>from to until through at by for as with into</code>, at most once per signature; <code>at</code> over <code>on</code>, and <code>for</code> only in label position.</p>
 <p><strong>Excludes.</strong> Positional calls with several same-typed arguments.</p>
 <p><strong>Why.</strong> <code>copy(from: a, to: b)</code> cannot be called backwards.</p>
 <figure class="diag">
