@@ -518,7 +518,7 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
     return none if head == ""
     let root = Path.fullPath(o.path)
     let bytes = Io.readFile(Path.combine(root, "package.byn")) catch return none
-    let manifest = Hex.encode(sha256(bytes.span).span)
+    let manifest = t9HexSha(bytes.span)
     let Map<string, string> known = []
     let tree = t9TreeHash(Path.combine(root, "src"), by: in known) ?? return none
     return T5Key {
@@ -539,10 +539,10 @@ bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k, in T5Deps? deps = null) u
         // A dependency's files are keyed by its tree, hashed again below (spec §19.2).
         continue if c.packages.length > 0 && c.modules[f.module].package != 0
         return false if !f.path.startsWith("src/")
-        known[f.path[4..f.path.length]] = Hex.encode(sha256(f.text.span).span)
+        known[f.path[4..f.path.length]] = t9HexSha(f.text.span)
     }
     let bytes = Io.readFile(Path.combine(k.root, "package.byn")) catch return false
-    return false if Hex.encode(sha256(bytes.span).span) != k.manifest
+    return false if t9HexSha(bytes.span) != k.manifest
     if let s = deps {
         if let g = s.graph {
             return false if (t5DepKey(in g, by: in s) ?? "-") != k.deps
@@ -567,7 +567,7 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
             entry[f.module] = true
         }
         let full = Path.isRooted(f.path) ? f.path : Path.fullPath(Path.combine(c.displayRoot, f.path))
-        t9Row(ref rows, for: "file", at: full, by: Hex.encode(sha256(f.text.span).span))
+        t9Row(ref rows, for: "file", at: full, by: t9HexSha(f.text.span))
         count += 1
     }
     for m in 0..c.modules.length {
@@ -591,7 +591,7 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
     let manifest = Path.combine(Path.directoryName(script) ?? script, "package.byn")
     if Fs.fileExists(manifest) {
         let bytes = Io.readFile(manifest) catch return false
-        t9Row(ref rows, for: "file", at: manifest, by: Hex.encode(sha256(bytes.span).span))
+        t9Row(ref rows, for: "file", at: manifest, by: t9HexSha(bytes.span))
     } else if t9Absent(manifest) {
         t9Row(ref rows, for: "absent", at: manifest)
     } else {
@@ -762,7 +762,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
                 if o.output is null {
                     let outDir = Path.combine(Path.combine(Path.combine(compiled.displayRoot, "out"), o.mode), target)
                     let main = Path.fullPath(Path.combine(Path.combine(outDir, "c"), "main.c"))
-                    t9Row(ref rowsBuf, for: "file", at: main, by: Hex.encode(sha256(source.bytes).span))
+                    t9Row(ref rowsBuf, for: "file", at: main, by: t9HexSha(source.bytes))
                     rows += 1
                     storedBuf.append(
                         Path.combine(
@@ -936,7 +936,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
                     // Spec §19.2: a script's key gains its nearest `package.byn`, each dependency's and `package.local.byn`.
                     if let g = deps.graph {
                         for f in g.files {
-                            t9Row(ref rowsBuf, for: "file", at: f.full, by: Hex.encode(sha256(f.text.span).span))
+                            t9Row(ref rowsBuf, for: "file", at: f.full, by: t9HexSha(f.text.span))
                             rows += 1
                         }
                     }
@@ -950,7 +950,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
                 // Plan 026: as in `buildCommand`, a project's hit holds only beside the C it was built from.
                 if holds && project.key != "" {
                     let main = Path.fullPath(Path.combine(Path.combine(dir, "c"), "main.c"))
-                    t9Row(ref rowsBuf, for: "file", at: main, by: Hex.encode(sha256(source.bytes).span))
+                    t9Row(ref rowsBuf, for: "file", at: main, by: t9HexSha(source.bytes))
                     rows += 1
                 }
                 outputBuf.append(

@@ -764,7 +764,8 @@ string goldenDiag(string input) uses alloc, clock, console, fs {
         shown.append(goldenCopyDiag(in d))
     }
     if styleCase {
-        for d in semantics.styleLintsAt(c, by: manifest) {
+        let lints = semantics.styleLintsAt(c, by: manifest)
+        for d in lints {
             shown.append(goldenCopyDiag(in d))
         }
     }
@@ -2213,13 +2214,14 @@ GoldenOutcome goldenChild(
     bool whole = false
 )
         uses alloc, clock, env, fs, process {
+    let fallbackEnv = goldenEnv()
     if whole {
         let r = Io.run(
             program,
             args.span,
             directory: directory,
             input: input.span,
-            env: env ?? goldenEnv(),
+            env: env ?? fallbackEnv,
         ) catch switch {
             .signaled(let s, let streamOut, let streamErr) => return GoldenOutcome {
                 stdout: streamOut,
@@ -2243,12 +2245,13 @@ GoldenOutcome goldenChild(
     }
     let shown = line.finish()
     let limit = goldenLimitMs(deadline)
+    let fallbackEnv = goldenEnv()
     let r = Io.run(
         program,
         args.span,
         directory: directory,
         input: input.span,
-        env: env ?? goldenEnv(),
+        env: env ?? fallbackEnv,
         timeout: Milliseconds(limit),
     ) catch switch {
         .signaled(let s, let streamOut, let streamErr) => return GoldenOutcome {
@@ -2361,7 +2364,8 @@ bool goldenOsSkip(string input) uses alloc, fs {
 /// RunTests.cs:79-82: the mode `// mode: <m>` on the first line of `input` names (`debug`, `safe` or `fast`, `Toolchain.TryParseMode`),
 /// else `safe`.
 string goldenMode(string input) uses alloc, fs {
-    let first = goldenLines(goldenLf(Io.readText(input) catch ""))[0]
+    let lines = goldenLines(goldenLf(Io.readText(input) catch ""))
+    let first = lines[0]
     return "safe" unless first.startsWith("// mode: ")
     let mode = $"{first["// mode: ".length..first.length].trimmed()}"
     return mode is "debug" or "fast" ? mode : "safe"
@@ -2370,7 +2374,8 @@ string goldenMode(string input) uses alloc, fs {
 /// Spec 027 R20: the build target `// target: <name>` on the first line of the diag case `input` names, as `goldenMode` reads
 /// `// mode:`; null (the host) without one.
 string? goldenTarget(string input) uses alloc, fs {
-    let first = goldenLines(goldenLf(Io.readText(input) catch ""))[0]
+    let lines = goldenLines(goldenLf(Io.readText(input) catch ""))
+    let first = lines[0]
     return null unless first.startsWith("// target: ")
     return $"{first["// target: ".length..first.length].trimmed()}"
 }

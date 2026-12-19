@@ -110,7 +110,8 @@ string? goldenCliSkip(string kind, at string input) uses alloc, fs {
     }
     let os = Path.combine(kind == "cli" ? Path.directoryName(input) ?? "" : input, "os")
     return null unless Fs.fileExists(os)
-    let line = goldenLines(goldenLf(Io.readText(os) catch ""))[0]
+    let lines = goldenLines(goldenLf(Io.readText(os) catch ""))
+    let line = lines[0]
     for word in line.parts(by: " ") {
         return null if $"{word.trimmed()}" == $"{Target.os}"
     }
@@ -272,7 +273,8 @@ List<string> goldenCliNamed(string dir, for string scratch, bool argsOnly = fals
     var named = List<string>()
     for file in ["args", "env", "cwd"] {
         continue if argsOnly && file != "args"
-        for line in file == "args" ? goldenArgLines(Path.combine(dir, file)) : goldenCliLines(Path.combine(dir, file)) {
+        let fileLines = file == "args" ? goldenArgLines(Path.combine(dir, file)) : goldenCliLines(Path.combine(dir, file))
+        for line in fileLines {
             var rest = line
             var at = goldenOffset(rest, for: "<repo>/")
             while at >= 0 {
@@ -442,7 +444,8 @@ string goldenCliStage(string dir, from string cases, to string scratch, through 
                 // a file of the repo's tests/cases: the C# read its module, the other `.byn` files beside it (SelfhostDriverTests.cs:154
                 // `DiagnosticsJsonAsCliAppDoes`), which the export left out; they are the files of `cases` at that place
                 let from = Path.combine(cases, below)
-                for file in Io.listDir(from) catch List<string>() {
+                let files = Io.listDir(from) catch List<string>()
+                for file in files {
                     continue if !file.endsWith(".byn") || file == Path.fileName(to)
                     let bytes = Io.readFile(Path.combine(from, file)) catch List<u8>()
                     Io.writeFile(Path.combine(at, file), bytes.span) catch {
@@ -1461,7 +1464,8 @@ void goldenCliPrefix(string dir, for string name, as string actual, to ref List<
         return
     }
     return if actual.startsWith(goldenLf(want))
-    failures.append($"{expected}\nexpected line 1: {want}(a prefix)\nactual line 1: {goldenLines(actual)[0]}")
+    let actualLines = goldenLines(actual)
+    failures.append($"{expected}\nexpected line 1: {want}(a prefix)\nactual line 1: {actualLines[0]}")
 }
 
 /// The `compare` word of case `dir`: the first line of its `compare` file, empty when there is none.
@@ -1585,7 +1589,8 @@ string goldenCliT3Fakes(string path, by string exe, for string cls) uses alloc, 
     for part in path.parts(by: ";") {
         let dir = $"{part}"
         continue if dir.length == 0
-        for name in Io.listDir(dir) catch List<string>() {
+        let names = Io.listDir(dir) catch List<string>()
+        for name in names {
             continue if name.contains(".")
             let at = Path.combine(dir, name)
             if t6DirectoryExists(at) {
@@ -2573,7 +2578,7 @@ void goldenCliFixture(string root, for string name, as string spec) uses alloc, 
         if file.startsWith("input/") || file.startsWith("input+x/") {
             let slash = goldenOffset(file, for: "/")
             let path = file[slash + 1..file.length]
-            let sha = Hex.encode(sha256(text.bytes).span)
+            let sha = t9HexSha(text.bytes)
             if !path.endsWith("/") {
                 goldenWrite(root, for: $"inputs/files/{sha}", as: text)
             }
@@ -2612,7 +2617,7 @@ string goldenCliFixtureTree(string root, at string prefix, from string entries) 
         continue if seen
         done.append(name)
         let tree = goldenCliFixtureTree(root, at: $"{prefix}{name}/", from: entries)
-        let sha = Hex.encode(sha256(tree.bytes).span)
+        let sha = t9HexSha(tree.bytes)
         goldenWrite(root, for: $"inputs/trees/{sha}.tsv", as: tree)
         sb.append($"{name}\ttree:{sha}\n")
     }
@@ -3256,7 +3261,7 @@ test "an `input.byn.ref` pointer is placed where input.byn goes, and BAYAN_UPDAT
     let dir = Path.combine(root, $"cli/{name}")
     goldenCliFixture(root, for: name, as: goldenCliSpecExit)
     let text = "print(\"hi\")\n"
-    let sha = Hex.encode(sha256(text.bytes).span)
+    let sha = t9HexSha(text.bytes)
     goldenWrite(root, for: $"inputs/files/{sha}", as: text)
     goldenWrite(dir, for: "input.byn.ref", as: $"file:{sha}\n")
     Io.remove(Path.combine(dir, "input.byn")) catch {}
@@ -3287,7 +3292,7 @@ test "an `input.byn.ref` pointer with no file below inputs/files fails the case 
     let name = "SelfhostDriverT1Tests/AScriptRunsAndAGlobalOptionBeforeItIsTaken"
     let dir = Path.combine(root, $"cli/{name}")
     goldenCliFixture(root, for: name, as: goldenCliSpecExit)
-    let sha = Hex.encode(sha256("print(\"hi\")\n".bytes).span)
+    let sha = t9HexSha("print(\"hi\")\n".bytes)
     goldenWrite(dir, for: "input.byn.ref", as: $"file:{sha}\n")
     Io.remove(Path.combine(dir, "input.byn")) catch {}
     let failure = goldenCliFixtureRun(root, for: name)

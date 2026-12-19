@@ -418,7 +418,8 @@ void checkSignatures(ref Ctx c, for ModId module) {
     for u in copyIds(in c.modules[module].unions) {
         continue if c.unions[u].access != .publicKeyword
         let source = c.unions[u].file
-        for v in t7Payloads(ref c, from: source, at: c.unions[u].declIndex) {
+        let payloads = t7Payloads(ref c, from: source, at: c.unions[u].declIndex)
+        for v in payloads {
             let declared = findUnionVariant(ref c, by: u, for: v.variant)
             // coverage-exempt: Q1200
             if declared >= 0 {
@@ -435,7 +436,8 @@ void checkSignatures(ref Ctx c, for ModId module) {
     for set in copyIds(in c.modules[module].errorSets) {
         continue if c.errorSets[set].access != .publicKeyword
         let source = c.errorSets[set].file
-        for v in t7Payloads(ref c, from: source, at: c.errorSets[set].declIndex) {
+        let payloads = t7Payloads(ref c, from: source, at: c.errorSets[set].declIndex)
+        for v in payloads {
             let declared = findErrorVariant(ref c, by: set, for: v.variant)
             // coverage-exempt: Q1200
             if declared >= 0 {

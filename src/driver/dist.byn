@@ -231,7 +231,7 @@ i32 distBuild(
         }
         let bytes = try Io.readFile(output)
         exes.append(exe)
-        hashes[exe] = Hex.encode(sha256(bytes.span).span)
+        hashes[exe] = t9HexSha(bytes.span)
     }
     exes.sort()
     var sums = StrBuf()
@@ -496,7 +496,7 @@ string? distInputsHash(string root) uses alloc, console, fs fails IoError {
         }
         all.append(0)
     }
-    return $"sha256:{Hex.encode(sha256(all.span).span)}"
+    return $"sha256:{t9HexSha(all.span)}"
 }
 
 /// Dist.cs:164 `BuildInfo`: `Utf8JsonWriter` indented by two spaces, ending in a newline. The values (a kebab package name, a semantic version, a

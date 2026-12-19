@@ -238,7 +238,8 @@ List<string> ciHits() uses alloc, fs {
         texts.append(ciRead(f))
     }
     var cprint = List<string>()
-    for name in Io.listDir(Path.fullPath("src/emitter/cprint")) catch List<string>() {
+    let names = Io.listDir(Path.fullPath("src/emitter/cprint")) catch List<string>()
+    for name in names {
         cprint.append(name) if name.endsWith(".byn")
     }
     cprint.sort()
@@ -251,7 +252,8 @@ List<string> ciHits() uses alloc, fs {
     var hits = List<string>()
     for i in 0..files.length {
         let text = texts[i]
-        for m in extensions.findAll(text) {
+        let found = extensions.findAll(text)
+        for m in found {
             var i64 line = 1
             for k in 0..m.span.start {
                 line += ciIs(text, at: k, as: "\n") ? 1 : 0

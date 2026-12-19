@@ -58,7 +58,8 @@ BoundRun boundStart(in List<string> cmd, at string dir, as in List<string> env) 
 
 /// `script` under `sh -c` with `$1` = `dir`: what C# did with `File.CreateSymbolicLink`, a fake compiler's mode and the like.
 void boundSh(string script, at string dir) uses alloc, console, process {
-    let r = Io.run("sh", boundList(["-c", script, "sh", dir]).span) catch { panic($"cannot run sh -c {script}") }
+    let argv = boundList(["-c", script, "sh", dir])
+    let r = Io.run("sh", argv.span) catch { panic($"cannot run sh -c {script}") }
     print(r.stderr) if r.exitCode != 0
     assert(r.exitCode == 0)
 }
@@ -587,7 +588,8 @@ test "bound: a build trims the cache to BAYAN_CACHE_MAX_MB" {
 
 /// The names under `dir`, each `prefix`/<name>, a directory with a trailing `/` and followed by its own (`SelfhostDefaultT9Tests.Names`).
 void boundNames(string dir, as string prefix, to ref List<string> names) uses alloc, fs {
-    for name in Io.listDir(dir) catch List<string>() {
+    let listed = Io.listDir(dir) catch List<string>()
+    for name in listed {
         let path = Path.combine(dir, name)
         let rel = prefix == "" ? name : $"{prefix}/{name}"
         if boundIsDir(path) {
@@ -702,7 +704,8 @@ test "bound: evict keeps an entry used just now (EvictKeepsAnEntryUsedJustNowAsT
 /// The names in `dir` that are files, not directories (`Directory.GetFiles`).
 List<string> boundFiles(string dir) uses alloc, fs {
     var files = List<string>()
-    for name in Io.listDir(dir) catch List<string>() {
+    let names = Io.listDir(dir) catch List<string>()
+    for name in names {
         files.append(name) unless boundIsDir(Path.combine(dir, name))
     }
     return files

@@ -332,7 +332,7 @@ string goldenProgram(
         let addHash = add == "" ? "" : goldenProgramHash(add, through: ref failure)
         return "" if failure != ""
         let mode = main == "-" ? "drop" : main == "" ? "keep" : "replace"
-        return Hex.encode(sha256($"{pkg}\0{mode}\0{mainHash}\0{addAs}\0{addHash}\0{file ? "file" : "dir"}".bytes).span)
+        return t9HexSha($"{pkg}\0{mode}\0{mainHash}\0{addAs}\0{addHash}\0{file ? "file" : "dir"}".bytes)
     }
     let mainText = main == "-" ? "" : goldenProgramSplitAppends(goldenProgramText(main, through: ref failure))
     let addText = goldenProgramSplitAppends(goldenProgramText(add, through: ref failure))

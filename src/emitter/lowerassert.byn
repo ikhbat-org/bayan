@@ -255,7 +255,8 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         var guards = List<BExpr>()
         guards.append(-1)
         var guarded = false
-        for piece in powerAssertDiagram(kept, by: always) {
+        let pieces = powerAssertDiagram(kept, by: always)
+        for piece in pieces {
             let guard = t5Guard(ref c, through: l, for: piece, at: span, by: flags)
             if guard == -1
                     && piece.value < 0
