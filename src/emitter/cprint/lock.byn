@@ -4,9 +4,9 @@
 // A `Mutex<T>` is a `byn_mutex*` and an `AsyncMutex<T>` a `byn_async_mutex*`, each pointing to one block on the
 // general heap that holds the lock and the `T` (runtime/bayan-rt.c, T245). A guard is the same pointer: `lock()` takes
 // the lock and returns it, `g.value` is the `T` in the block, and `unlock(move this)` releases the lock and clears the
-// guard, so its drop at the block's end finds null and does nothing; a guard still set there unlocks. A lock local's
-// drop frees the block. Handles in fields, collections or optionals are not dropped, as for the other runtime handles
-// (lowerchannel.byn).
+// guard, so its drop at the block's end finds null and does nothing; a guard still set there unlocks. A lock's drop
+// releases what its `T` owns (plan 058 task 3: the one release, `ldReleaseHelper`), then frees the block; a lock held
+// in a field, collection or optional is dropped with the value that holds it (`ltree.ownsHeap`).
 //
 // P13: the `T` outlives every fiber that touches it, so every value stored into it lives in `byn_general`, never in a
 // child or request arena. `t246Shared` is the one helper that relocates a value there (phase 1 Decision 5's walk,
@@ -61,17 +61,34 @@ bool t246Async(in Ctx c, for Type handle) =>
 string t246DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
     let kind = c.handleTypes[i64(type & 0xFFFFFFFF)].kind
     switch kind {
-        case .mutex: return $"byn_mutex_free({v})"
-        case .asyncMutex: return $"byn_async_mutex_free({v})"
-        // T291 (P16): the last handle's drop drops the `T` when it is a handle with a drop of its own (an
-        // `Arc<Mutex<T>>`'s mutex), then frees the block. Other `T`s live in `byn_general`, which no drop frees (Q31).
+        // Plan 058 task 3: a lock whose `T` owns storage or a handle (`ltree.ownsHeap`) releases it first, as any
+        // value holding it would (`ldReleaseHelper`), then frees its block.
+        case .mutex or .asyncMutex:
+            let waits = kind == .asyncMutex
+            let lt = waits ? "byn_async_mutex" : "byn_mutex"
+            let item = c.handleTypes[i64(type & 0xFFFFFFFF)].item
+            return $"{lt}_free({v})" if !t291PayloadDrops(in c, for: item)
+            let it = cType(ref cc, from: ref c, for: item)
+            let name = $"bynh_{waits ? "amutex" : "mutex"}_free_{key(ref c, for: item)}"
+            let inner = ldReleaseHelper(ref cc, from: ref c, for: item)
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static void {name}({lt}* m)",
+                as: $"{{\n    if (!m) return;\n    {inner}(({it}*){lt}_value(m));\n    {lt}_free(m);\n}}\n",
+            )
+            return $"{name}({v})"
+        // T291 (P16): the last handle's drop releases what the `T` owns (plan 058 task 3: a handle such as an
+        // `Arc<Mutex<T>>`'s mutex, a `Sender` in a struct, a list's buffer; `ldReleaseHelper`), then frees the block.
+        // Strings are not freed (Q31).
         case .arc:
             let item = c.handleTypes[i64(type & 0xFFFFFFFF)].item
             return $"byn_arc_drop({v}, NULL)" if !t291PayloadDrops(in c, for: item)
             let it = cType(ref cc, from: ref c, for: item)
             let name = $"bynh_arc_drop_{key(ref c, for: item)}"
-            let inner = t86DropCall(ref cc, from: ref c, for: item, as: $"*({it}*)v")
-            let _ = helper(ref cc, for: name, from: $"static void {name}(void* v)", as: $"{{\n    {inner};\n}}\n")
+            let inner = ldReleaseHelper(ref cc, from: ref c, for: item)
+            let body = $"{{\n    {inner}(({it}*)v);\n}}\n"
+            let _ = helper(ref cc, for: name, from: $"static void {name}(void* v)", as: body)
             return $"byn_arc_drop({v}, {name})"
         case .mutexGuard:
             let name = helper(
@@ -92,16 +109,10 @@ string t246DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) use
     }
 }
 
-/// Whether an `Arc`'s `T` of `type` has a drop its last handle runs: a lock, another `Arc`, a `Sender` or a
-/// `CancelSource` (the handles `t81Droppable` names that may be shared, so may be an `Arc`'s `T`).
-bool t291PayloadDrops(in Ctx c, for Type type) {
-    let i = i64(type & 0xFFFFFFFF)
-    switch semantics.kindOf(type) {
-        case .builtin: return semantics.builtinKindOf(i) == .cancelSource
-        case .handle: return c.handleTypes[i].kind is .mutex or .asyncMutex or .arc or .sender
-        default: return false
-    }
-}
+/// Whether a lock's or an `Arc`'s `T` of `type` owns something its drop releases: the one drop table
+/// (`ltree.ownsHeap`), so a handle (a lock, another `Arc`, a `Sender`, a `CancelSource`), a `List` or `Map`, or a
+/// struct, optional, tuple or union holding one (plan 058 task 3).
+bool t291PayloadDrops(in Ctx c, for Type type) => ltree.ownsHeap(c, for: type)
 
 /// `g.value`: the `T` in the lock's block, a place.
 string t246Value(ref CCtx cc, from ref Ctx c, for Type guard, as Type item, by string g) uses alloc {
