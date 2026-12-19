@@ -16035,7 +16035,7 @@ file	90b72201a8988b5be84fdc0db08e9e99c822885a	tests/cases/emit-c/SelfhostDefault
 file	5f66ac607ad5e630aca867b4edec28abe0673684	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-map-basics.byn --coverage/expected.c
 file	25c523fd73968bce048d7dd88398f8ef211edc84	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-map-coalesce-assign-missing.byn --coverage/expected.c
 file	e6061b852087acb5e4f47ddf33a39d1d399782a7	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-map-compound-missing.byn --coverage/expected.c
-file	bb710c35be6a79205bc61451e2e0704a498c8b5e	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-map-copy-allowed.byn --coverage/expected.c
+file	cc1739d089d7a0012acc42cbc317444050be7273	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-map-copy-allowed.byn --coverage/expected.c
 file	0ce80987ea7c6eb4a1f405e8ae9f38844cb862c3	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-map-increment-missing.byn --coverage/expected.c
 file	25720906f5b601eb06546ad7a2cdca572adba154	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-map-index-panic.byn --coverage/expected.c
 file	28382e5b672dceb83b4fa96111917bc1d6bd062b	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-map-key-struct-padding.byn --coverage/expected.c
@@ -16400,7 +16400,7 @@ file	5261b3117d6209ae47c02fad8520d51904643755	tests/cases/emit-c/SelfhostDefault
 file	4145cf2cea16570d582bc325cbe0674aa5ee8fca	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-map-basics.byn --mutate/expected.c
 file	45400d52ee3b3db9d537d329bd57766745f37f1a	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-map-coalesce-assign-missing.byn --mutate/expected.c
 file	0389d947ca477963befe745d532f56c34e20724b	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-map-compound-missing.byn --mutate/expected.c
-file	8062bf75cceb5b7093d13cebb8842ac22aa3c9e9	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-map-copy-allowed.byn --mutate/expected.c
+file	8a137c68be864a4e1614ae27925ea72d31d86a63	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-map-copy-allowed.byn --mutate/expected.c
 file	b5587b5c0187c52fdcd584ef1fc75a86b1c73d5f	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-map-increment-missing.byn --mutate/expected.c
 file	05b27fc463c476ae5216e37ca143ad981fdc5c56	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-map-index-panic.byn --mutate/expected.c
 file	89b4360e1821c624f8bff5f5aec3f768f862db18	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-map-key-struct-padding.byn --mutate/expected.c
@@ -23065,7 +23065,7 @@ file	9768a43c461d98e8bad2ec58dc6fc9c50df93b70	tests/cases/emit-c/SelfhostEmitter
 file	c4176a910899b99f2b9e335ccf737a48bdad5368	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_map-basics.byn/expected.c
 file	c8040f76e69bae5bd022f3362b1d8c5a787013a4	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_map-coalesce-assign-missing.byn/expected.c
 file	510cd3a4ee1b77c86b485788c15e013e4571f73c	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_map-compound-missing.byn/expected.c
-file	0b26d27898fcfe95c96ba34c78cf57df83ae99d7	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_map-copy-allowed.byn/expected.c
+file	c8fc768d7ac4af6c3571fc6289c7b22014d24795	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_map-copy-allowed.byn/expected.c
 file	24cb618594050a01d02575f017c9ca00daa34473	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_map-increment-missing.byn/expected.c
 file	aadf6ad1f8ce72e65237bc05af5e33eb8f04eba9	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_map-index-panic.byn/expected.c
 file	152d5311fea7a4844e97476b8032c63d3d9b8ec5	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_map-key-struct-padding.byn/expected.c
@@ -27873,7 +27873,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	14550b5b5e67c612b9779b6d56728bf38fd2b4c3	tests/cases/emit/run-c.sha256
+file	0b28851ce5ac05a513e6a2096cbb3fe9aea145c5	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
