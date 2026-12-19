@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 33
+#define BYN_RUNTIME_VERSION 36
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -104,6 +104,21 @@ typedef struct byn_panic_handler {
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
 /* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
+/* `Process.cleanup = f` (§7.6): set from a leading statement of `main`; installs the fatal-signal handler. */
+void byn_process_cleanup_set(void (*f)(void));
+/* Runs the cleanup hook if one is set and it has not run yet. */
+void byn_process_cleanup_run(void);
+/* `Signals` (§13.11), POSIX: `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
+ * bit mask of them. byn_signals_open traps a capacity below 1 and returns BYN_IO_ALREADY_EXISTS when an open receiver
+ * claims one of the cases; byn_sigrecv_receive parks until a case is pending and returns it, or -2 when canceled, and
+ * panics under Io.Blocking with none pending. Windows: open panics (not built yet). */
+typedef int32_t byn_builtin_Signal;
+typedef struct byn_sigrecv byn_sigrecv;
+uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line);
+int64_t byn_sigrecv_take(byn_sigrecv* r);
+int64_t byn_sigrecv_receive(byn_sigrecv* r);
+void byn_sigrecv_close(byn_sigrecv* r);
+void byn_signals_stop_now(void);
 /* Null unless an instrumented build sets it; runs once, just before a panic aborts. */
 extern void (*byn_cov_flush)(void);
 
@@ -676,6 +691,15 @@ static inline byn_str byn_strbuf_view(byn_writer* w) {
     if (w->mode == BYN_WRITE_OWN) w->mode = BYN_WRITE_GROW;
     return (byn_str){w->buf, w->len};
 }
+/* Q1400: frees a fresh string block owned by the caller (e.g. returned by a fresh-text function) through the current
+ * allocator (`byn_release` frees only `General` blocks; under an arena it does nothing) and clears the string. */
+static inline void byn_str_release(byn_str* s) {
+#ifdef BYN_DEBUG
+    if (s->ptr) byn_own_release((void*)s->ptr);
+#endif
+    if (s->ptr) byn_release(byn_context, (void*)s->ptr);
+    *s = (byn_str){NULL, 0};
+}
 
 /* ── Chars ───────────────────────────────────────────────────────────────── */
 
@@ -954,6 +978,8 @@ void byn_sched_run(void);
 #define BYN_IO_EVENTED 0
 #define BYN_IO_BLOCKING 1
 #define BYN_IO_SIMULATED 2
+/* Io.Hosted(by: host) (spec §18.1 rules 23, 24): fibers run only inside byn_io_turn(). */
+#define BYN_IO_HOSTED 3
 /* byn_sched_run as `Io` kind:
  * - BYN_IO_EVENTED is byn_sched_run.
  * - BYN_IO_BLOCKING (R12): byn_scope_spawn runs the child inline to its end before the parent continues;
@@ -988,6 +1014,16 @@ typedef struct byn_io_frame {
 } byn_io_frame;
 void byn_io_provide_enter(byn_io_frame* fr, int kind);
 void byn_io_provide_exit(byn_io_frame* fr);
+/* `Io.Hosted(by: host)` (spec §18.1 rules 23, 24): the next byn_io_provide_enter of BYN_IO_HOSTED takes host, a box the
+ * runtime owns from here: wake(host) may run on any thread (the runtime's helper thread, which does the OS wait on the
+ * block's descriptors, timers and byn_sched_wake, and calls it when one is ready); drop(host) runs at the block's exit,
+ * after the helper thread stopped. POSIX only: on Windows the enter panics (Q1403). */
+void byn_io_hosted_prepare(void* host, void (*wake)(void*), void (*drop)(void*));
+/* `Io.turn()`: never blocks. Takes the ready descriptors and the due timers, runs the ready fibers of the current
+ * Io.Hosted scheduler up to a budget of BYN_IO_TURN_BUDGET resumes, calls the host's wake when any remain ready, and
+ * re-arms the helper thread's wait. Panics outside an Io.Hosted block and from a fiber the turn runs. */
+#define BYN_IO_TURN_BUDGET 64
+void byn_io_turn(void);
 /* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
  * (until is INT64_MAX when no fiber sleeps, so only a parked descriptor or child can end the wait). NULL restores the
  * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */

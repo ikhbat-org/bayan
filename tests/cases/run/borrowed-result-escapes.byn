@@ -1,0 +1,54 @@
+// mode: debug
+// Q1399: a borrowed call result whose binding escapes (a string copied to an outer `var`, returned, or
+// stored in a list; copying a span this way is BYN3002) must not have its backing temporary released at the end of the binding's block.
+struct Bag {
+    List<i64> items
+
+    ReadOnlySpan<i64> head() => this.items[0..3]
+}
+
+List<i64> make(i64 n, at i64 base) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(base + i)
+    }
+    return xs
+}
+
+Bag bag(i64 n, at i64 base) => Bag { items: make(n, at: base) }
+
+string same(string s) => s
+
+string returnedBorrow(i64 n) {
+    let r = same($"ret-{n}-payload")
+    return r
+}
+
+void main() {
+    // 1. Copy to an outer `var`
+    var keepStr = ""
+    for i in 0..5 {
+        let r = same($"outer-{i}-payload")
+        keepStr = r
+    }
+    let noise1 = make(200, at: 9999)
+    let noise2 = make(200, at: 8888)
+    let noiseStr1 = $"overwrite-{noise1.length}-{noise2.length}"
+    print($"outer {keepStr} {noiseStr1.length}")
+
+    // 2. Return from a function
+    let ret = returnedBorrow(42)
+    let noise3 = make(200, at: 7777)
+    let noiseStr2 = $"overwrite-ret-{noise3.length}"
+    print($"ret {ret} {noiseStr2.length}")
+
+    // 3. Store into a list
+    var saved = List<string>()
+    for i in 0..3 {
+        let r = same($"list-{i}-payload")
+        saved.append(r)
+    }
+    let noise4 = make(200, at: 6666)
+    let noiseStr3 = $"overwrite-list-{noise4.length}"
+    print($"list {saved[0]} {saved[1]} {saved[2]} {noiseStr3.length}")
+}

@@ -1,0 +1,10 @@
+// §7.6: the `Process.cleanup` function may not allocate or suspend (BYN2612): it runs in a signal handler and past the
+// memory limit.
+void restore() uses alloc, suspend, console {
+    let text = $"{40 + 2}"
+    print(text)
+}
+
+void main() {
+    Process.cleanup = restore
+}

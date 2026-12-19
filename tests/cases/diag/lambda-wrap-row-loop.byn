@@ -1,0 +1,18 @@
+// Q367 (e) (Neon): a returned struct whose field holds a function value keeps the lambda's environment, which each
+// iteration overwrites.
+struct Row {
+    (() -> void) f
+}
+
+Row wrap(by (() -> void) g) => Row { f: g }
+
+void nothing() {}
+
+void main() {
+    var row = Row { f: nothing }
+    for i in 0..2 {
+        let n = $"{i}"
+        row = wrap(by: () => print(n))
+    }
+    row.f()
+}

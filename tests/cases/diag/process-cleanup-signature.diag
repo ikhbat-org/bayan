@@ -1,0 +1,6 @@
+error BYN2202: expected `void f()`, found `void restore(i64)`
+
+  6 │     Process.cleanup = restore
+    │                       ^^^^^^^
+    │
+  help: name a function declared `void f()`

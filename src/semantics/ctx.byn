@@ -710,6 +710,8 @@ public struct Ctx {
     public ModId                    entryModule     = -1
     /// C# `OnPanic`: the function `Panic.onPanic` is set to in `main`; -1 for none (T36 sets it).
     public FuncId                   onPanic         = -1
+    /// The function `Process.cleanup` is set to in `main`; -1 for none.
+    public FuncId                   processCleanup  = -1
     /// C# `_modulesByDir` and `_loading`.
     public Map<string, ModId>       modulesByDir    = []
     public List<ModId>              loading         = []
@@ -973,6 +975,7 @@ public struct Binder {
     /// The first statement of the body being bound, or -1.
     public i64                            firstStatement = -1
     public bool                           onPanicSet     = false
+    public bool                           cleanupSet     = false
     /// A lambda's captured parameters, by the function it belongs to.
     public List<(FuncId, List<BExpr>)>    lambdas
     public Map<FuncId, i64>               lambdaCount
@@ -1029,6 +1032,12 @@ public struct Binder {
     /// The C# `_firstStatement`, by its file and full span (Q719); `firstStatementFile` is -1 for none.
     public FileId             firstStatementFile = -1
     public TextSpan           firstStatementSpan = TextSpan { start: 0, length: 0 }
+    /// The statement being bound and the one bound before it, in `file`: `Panic.handler` and `Process.cleanup` may
+    /// follow each other as the leading statements of `main` (`hookSpan`, in `hookFile`, is the last one accepted).
+    public TextSpan           currentStatementSpan  = TextSpan { start: 0, length: 0 }
+    public TextSpan           previousStatementSpan = TextSpan { start: 0, length: 0 }
+    public FileId             hookFile              = -1
+    public TextSpan           hookSpan              = TextSpan { start: 0, length: 0 }
     // ── T16 state
     /// The C# `_handled` (BinderCalls.cs:11): the span (in `file`) of the call a `try`, `catch` or `assert … fails` handles; null for none.
     public TextSpan? handled = null

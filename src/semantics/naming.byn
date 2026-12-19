@@ -53,7 +53,7 @@ void buildLexicon(ref Ctx c) {
         "take", "tally", "tell", "test", "throw", "tick", "toggle", "touch", "trace", "track",
         "transfer", "transform", "translate", "traverse", "trigger", "trim", "truncate", "trust", "tune", "turn",
         "unlock", "unpack", "unregister", "unsubscribe", "unwrap", "update", "upgrade", "upload", "use", "validate",
-        "verify", "visit", "wait", "walk", "warn", "watch", "widen", "withdraw", "work", "wrap",
+        "verify", "visit", "wait", "wake", "walk", "warn", "watch", "widen", "withdraw", "work", "wrap",
         "write", "yield", "zip",
     ]
     c.lexiconNouns = [
@@ -118,12 +118,12 @@ void buildLexicon(ref Ctx c) {
 
 /// Particles (spec §10), the prefixes of derived names, and function words a name may join with.
 bool isParticleWord(string w) => w switch {
-    "from" or "to" or "until" or "through" or "at" or "by" or "for" or "as" => true,
+    "from" or "to" or "until" or "through" or "at" or "by" or "for" or "as" or "with" or "into" => true,
     _ => false,
 }
 
 bool isFunctionWord(string w) => w switch {
-    "is" or "has" or "can" or "try" or "into" or "with" or "and" or "or" or "of" or "in" or "on" or "off" or "out" or
+    "is" or "has" or "can" or "try" or "and" or "or" or "of" or "in" or "on" or "off" or "out" or
         "up" or "down" or "over" or "per" or "no" or "not" or "each" or "every" or "some" or "none" or "ok" or "if" or
         "else" or "then" or "also" or "only" or "again" or "once" or "self" or "twice" or "before" or "after" => true,
     _ => false,
@@ -1486,6 +1486,7 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
             }
         }
     }
+    lintThrough(ref c, from: f, for: fn, by: params)
     var unlabeled = List<i64>()
     for i in 0..params.length {
         let isBoolParam = i < c.functions[fn].parameters.length && isBool(c.locals[c.functions[fn].parameters[i]].type)
@@ -1514,17 +1515,72 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
             at: at,
             by: (a0: paramName, a1: "", a2: "", a3: "", a4: ""),
             label: "needs a particle",
-            help: "label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`",
+            help: "label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`",
         )
     }
 }
 
 /// What the particle rule reads of one parameter's syntax.
 struct ParamFacts {
-    TextSpan? particle = null
-    TextSpan  name
+    TextSpan?            particle = null
+    TextSpan             name
     /// No particle, no default and not a `rest` tail.
-    bool      isPlain  = false
+    bool                 isPlain  = false
+    parser.ParamModifier modifier = .none
+}
+
+/// BYN5108 (`particles.through`, a style lint reported by `bayan check` only): `through` marks the inclusive end of a
+/// range, so the parameter it labels is a value with an order. Reported when it is `ref` or `out` (scratch state or a
+/// result), or when its type has no order: not an integer, float, `dec`, `rune`, `string`, enum, unit, distinct type
+/// or type parameter (an optional of one counts). A std file has none.
+void lintThrough(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params) {
+    return if c.quiet || c.modules[c.files[f].module].directory.startsWith("<std>/")
+    for i in 0..params.length {
+        if let particle = params[i].particle {
+            lintThroughAt(ref c, from: f, for: fn, at: i, by: params[i], as: particle)
+        }
+    }
+}
+
+void lintThroughAt(ref Ctx c, from FileId f, for FuncId fn, at i64 i, by ParamFacts param, as TextSpan particle) {
+    return if $"{getText(c.files[f].text.span, at: particle)}" != "through"
+    var why = ""
+    if param.modifier is .refKeyword or .outKeyword {
+        why = param.modifier == .refKeyword ? "is passed by `ref`" : "is passed by `out`"
+    } else if i < c.functions[fn].parameters.length {
+        let type = c.locals[c.functions[fn].parameters[i]].type
+        if !hasOrder(c, for: type) {
+            why = $"is a `{typeDisplay(ref c, by: type)}`, which has no order"
+        }
+    }
+    return if why == ""
+    let paramName = $"{getText(c.files[f].text.span, at: param.name)}"
+    c.styleLints.append(Diag {
+        code: codeText(.throughNotInclusiveEnd),
+        file: f,
+        span: particle,
+        message: format(messageFormat(.throughNotInclusiveEnd), by: (paramName, why, "", "", "")),
+        label: "not an inclusive end",
+        help: "keep `through` for the last value of a range; label this parameter by its role (`with`, `into`, `by`, …)",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: List<Related>(),
+    })
+}
+
+/// Whether a value of `t` has an order, so it can be the end of a range (BYN5108).
+bool hasOrder(Ctx c, for Type t) {
+    switch kindOf(t) {
+        case .primitive:
+            return !(isBool(t) || isVoid(t) || isNever(t) || t == prim(.cstr) || t == prim(.cVoid))
+        case .optional:
+            return hasOrder(c, for: c.optionalTypes[typeIndex(t)])
+        case .enumType or .unitType or .typeParam or .alias or .error:
+            return true
+        case .structType:
+            return c.distinct.contains(typeIndex(t))
+        default:
+            return false
+    }
 }
 
 /// The parameters of `fn`'s declaration, or none when it has no function or constructor declaration.
@@ -1566,6 +1622,7 @@ List<ParamFacts> paramFactsOf(in List<parser.Param> params) {
             particle: p.particle,
             name: p.name,
             isPlain: p.particle is null && p.defaultKeyword is .none && !p.rest,
+            modifier: p.modifier,
         })
     }
     return facts

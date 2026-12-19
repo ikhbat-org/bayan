@@ -1,0 +1,88 @@
+// os: unix
+// Q1379 (spec §18): a function field of a `@cLayout` struct is a C function pointer, and a fixed array of function types
+// a C array of them, set from named functions or lambdas that capture nothing, as an `extern` callback argument is.
+// Bayān calls through them, reads one or a whole table as a function value, and assigns them; a copy of the struct holds
+// the same pointers. A function with a pointer parameter is an `@exportC` function or a lambda, since only those may
+// spell one. On Linux, glibc's `fopencookie` takes a table of four by value and C calls `write` and `close` through it;
+// elsewhere the same two are called from Bayān, so the output is the same on every host.
+@cLayout
+struct Ops {
+    (c_int, c_int) -> c_int combine
+    ((c_int) -> c_int)[3] steps
+    ((c_int) -> c_int)[2][2] grid
+}
+
+@cLayout
+struct CookieIo {
+    (c_void*?, u8*, c_size) -> c_long read
+    (c_void*?, u8*, c_size) -> c_long uses console write
+    (c_void*?, i64*, c_int) -> c_int seek
+    (c_void*?) -> c_int uses console close
+}
+
+extern c {
+    c_void*? fopencookie(c_void*? cookie, cstr mode, CookieIo io)
+    c_int fputs(cstr s, c_void* stream)
+    c_int fclose(c_void* stream)
+}
+
+c_int twice(c_int x) => c_int(i64(x) * 2)
+
+c_int negate(c_int x) => c_int(0 - i64(x))
+
+c_int same(c_int x) => x
+
+@exportC("q1379_write")
+c_long writeOut(c_void*? cookie, u8* buf, c_size n) uses console {
+    unsafe because "C passes n bytes at buf, and n is above 0" {
+        print($"write: {u64(n)} bytes, first {buf.value}")
+    }
+    return c_long(i64(u64(n)))
+}
+
+void main() uses console {
+    var ops = Ops {
+        combine: (a, b) => c_int(i64(a) + i64(b)),
+        steps: [twice, negate, (x) => x],
+        grid: [[same, twice], [negate, (x) => c_int(i64(x) + 1)]],
+    }
+    print($"combine: {i64(ops.combine(c_int(2), c_int(3)))}")
+    for i in 0..3 {
+        print($"step {i}: {i64(ops.steps[i](c_int(7)))}")
+    }
+    print($"grid: {i64(ops.grid[1][1](c_int(7)))} {i64(ops.grid[0][1](c_int(7)))}")
+    ops.steps[0] = negate
+    ops.combine = (a, b) => c_int(i64(a) * i64(b))
+    let copy = ops
+    ops.grid = [[twice, twice], [twice, twice]]
+    ops.grid[1][0] = same
+    print($"copy: {i64(copy.steps[0](c_int(7)))} {i64(copy.combine(c_int(2), c_int(3)))} {i64(copy.grid[0][0](c_int(7)))}")
+    print($"now: {i64(ops.grid[0][0](c_int(7)))} {i64(ops.grid[1][0](c_int(7)))}")
+    let f = ops.steps[2]
+    let all = ops.steps
+    print($"values: {i64(f(c_int(4)))} {i64(all[1](c_int(4)))}")
+    let io = CookieIo {
+        read: (cookie, buf, n) => c_long(0),
+        write: writeOut,
+        seek: (cookie, offset, whence) => c_int(-1),
+        close: cookie => {
+            print("close")
+            return c_int(0)
+        },
+    }
+    comptime if Target.os is .linux {
+        unsafe because "fopencookie copies the table; the stream is closed before main returns" {
+            let stream = fopencookie(null, c"w", io)
+            if stream is not null {
+                let _ = fputs(c"hi", stream)
+                let _ = fclose(stream)
+            }
+        }
+    } else {
+        let text = [u8(104), u8(105)]
+        unsafe because "the two bytes outlive the call, which only reads them" {
+            let _ = io.write(null, bitcast<u8*>(text.span.pointer), c_size(2))
+        }
+        let _ = io.close(null)
+    }
+}

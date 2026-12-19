@@ -1,0 +1,14 @@
+// A public generic of this package whose body calls a private helper of its own module and, on a type parameter, an
+// interface method that the caller's conformer implements without `public`.
+public interface ICells {
+    i64 count()
+    string text(ref this, at i64 row) uses alloc
+}
+
+string label(i64 n) uses alloc => $"<{n}>"
+
+public string gridTsvCopy<C>(ref C cells, by i64 width) where C : ICells uses alloc {
+    let a = cells.text(at: 0)
+    let b = cells.text(at: cells.count() - 1)
+    return $"{label(width)}{a}\t{b}"
+}

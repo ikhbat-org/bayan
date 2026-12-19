@@ -35,6 +35,9 @@ struct T5Options {
     /// `--dep <name>=<path>` and `--dep-unpinned <name>`, each repeatable (spec §19.2), as given.
     List<string> deps          = []
     List<string> unpinned      = []
+    /// `--split-c` or `BAYAN_SPLIT_C=1` (design 2026-12-19-per-module-c-cache, not in `usageText`): one C unit per module,
+    /// each object cached under `objects/`.
+    bool         split         = false
 }
 
 /// The C# `Directory.Exists`: `path` lists.
@@ -61,6 +64,7 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
     var string? schemataFiles = null
     var coverage = false
     var string? counters = null
+    var split = false
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
@@ -120,6 +124,8 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
         } else if a == "--schemata-files" && allowOutput && i + 1 < args.length {
             i += 1
             schemataFiles = args[i]
+        } else if a == "--split-c" {
+            split = true
         } else if a == "--coverage" && allowOutput {
             coverage = true
         } else if a == "--counters" && allowOutput && i + 1 < args.length {
@@ -189,6 +195,7 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
         counters: counters,
         deps: move deps,
         unpinned: move unpinned,
+        split: split,
     }
 }
 
@@ -374,7 +381,8 @@ semantics.Ctx t5FromPath(string path, by in T5CompilationOptions options, from i
 }
 
 /// CliApp.cs:409 `EmitC`: the C translation unit for an error-free compilation.
-string t5EmitC(ref semantics.Ctx c, by string mode) uses alloc => emitter.t12Emit(ref c, by: mode)
+string t5EmitC(ref semantics.Ctx c, by string mode, bool split = false) uses alloc =>
+    emitter.t12Emit(ref c, by: mode, split: split)
 
 /// Plan 058 task 6 (Q1412): whether `BAYAN_VERIFY_OWNERSHIP=1` turns the lowering's ownership verifier on.
 bool t5VerifyOwnership() uses alloc, env => (Env.get("BAYAN_VERIFY_OWNERSHIP") ?? "") == "1"
@@ -389,7 +397,7 @@ string? t5Source(ref semantics.Ctx c, by in T5Options o, to ref StrBuf sites) us
         let program = emitter.lower(ref c, to: ref l)
         return cprint.emit(ref c, from: in l.tree, through: in program, by: o.mode == "debug")
     }
-    let files = o.schemataFiles ?? return t5EmitC(ref c, by: o.mode)
+    let files = o.schemataFiles ?? return t5EmitC(ref c, by: o.mode, split: o.split)
     let keep = t5SchemataKeep(files)
     var skip = List<string>()
     var compiled = List<string>()
@@ -635,7 +643,8 @@ string t5HostTarget() uses alloc => targetHost() ?? "host"
 i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
     let clock = Io.monotonicNanos()
     let args = t2Rest(kept)
-    let o = t5ParseBuildOptions(in args, by: true, for: true) ?? return exitUsage
+    var o = t5ParseBuildOptions(in args, by: true, for: true) ?? return exitUsage
+    o.split = o.split || (Env.get("BAYAN_SPLIT_C") ?? "") == "1"
     let symbols = t19Symbols(in d.styleErr)
     // Spec §19.2: the `rev` check runs on every build, before the build cache is consulted.
     let deps = t5Deps(
@@ -810,6 +819,9 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
                 by: t5Paint(.note, by: d.styleOut, for: built.hit ? "from cache" : semantics.t26Seconds(nativeTime)),
             ),
         )
+        if built.compiledUnits >= 0 {
+            print($"  objects: {built.compiledUnits} compiled, {built.reusedUnits} reused")
+        }
         print($"  {t5Paint(.note, by: d.styleOut, for: shownBuf.finish())}")
     }
     let dot = semantics.t26Symbols(d.styleOut.ascii).dot
@@ -862,7 +874,8 @@ string t5Phase(string name, by string value) uses alloc {
 
 /// CliApp.cs:544 `RunProgram`. `args` is what follows `run` (a script run passes `[file, "--", ..rest]`, CliApp.cs:99).
 i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
-    let o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
+    var o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
+    o.split = o.split || (Env.get("BAYAN_SPLIT_C") ?? "") == "1"
     let host = t5HostTarget()
     let deps = t5Deps(
         o.path,
@@ -945,7 +958,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
             // Spec 027 P9 (T221): `bayan run` runs `main` on one I/O worker; the compute pool keeps the manifest's size.
             compiled.oneIoWorker = true
             compiled.verifyOwnership = t5VerifyOwnership()
-            let source = t5EmitC(ref compiled, by: o.mode)
+            let source = t5EmitC(ref compiled, by: o.mode, split: o.split)
             if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
                 // Plan 026: as in `buildCommand`, a project's hit holds only beside the C it was built from.
                 if holds && project.key != "" {

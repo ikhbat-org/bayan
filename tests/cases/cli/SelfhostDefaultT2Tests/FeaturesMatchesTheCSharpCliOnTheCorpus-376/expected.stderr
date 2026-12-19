@@ -38,7 +38,7 @@ error BYN5006: `Items` is a required parameter besides the object and needs a pa
   1 │ void g(bool Ready, Shape s, List<i64> Items) {
     │                                       ^^^^^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2001: `Circle` is not defined
   --> <repo>/tests/cases/parse/control-flow-brace-gate.byn:4:13

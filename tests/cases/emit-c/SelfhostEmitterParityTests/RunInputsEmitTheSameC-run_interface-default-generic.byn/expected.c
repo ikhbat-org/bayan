@@ -68,23 +68,33 @@ byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self);
 
 void byn_main__main(void) {
     bynt_main__Wrapper__i32 l0_w = {0};
-    bynt_main__Wrapper__str l1_v = {0};
+    byn_str t1 = {0};
+    bynt_main__Wrapper__str l2_v = {0};
+    byn_str t3 = {0};
 #line 13 "interface-default-generic.byn"
     l0_w = ((bynt_main__Wrapper__i32){((int32_t)1), INT64_C(5)});
 #line 14 "interface-default-generic.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Wrapper__i32__describe(&l0_w));
+    t1 = byn_main__Wrapper__i32__describe(&l0_w);
+#line 14 "interface-default-generic.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 14 "interface-default-generic.byn"
+    byn_str_release(&t1);
 #line 15 "interface-default-generic.byn"
-    l1_v = ((bynt_main__Wrapper__str){BYN_STR("x", 1), INT64_C(7)});
+    l2_v = ((bynt_main__Wrapper__str){BYN_STR("x", 1), INT64_C(7)});
 #line 16 "interface-default-generic.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Wrapper__str__describe(&l1_v));
+    t3 = byn_main__Wrapper__str__describe(&l2_v);
+#line 16 "interface-default-generic.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t3);
+#line 16 "interface-default-generic.byn"
+    byn_str_release(&t3);
 }
-#line 82 "main.c"
+#line 92 "main.c"
 
 int64_t byn_main__Wrapper__i32__area(bynt_main__Wrapper__i32* self) {
 #line 10 "interface-default-generic.byn"
     return byn_mul_i64((*self).size, INT64_C(2), byn_file_0, 10);
 }
-#line 88 "main.c"
+#line 98 "main.c"
 
 byn_str byn_main__Wrapper__i32__describe(bynt_main__Wrapper__i32* self) {
     byn_writer t0 = {0};
@@ -101,13 +111,13 @@ byn_str byn_main__Wrapper__i32__describe(bynt_main__Wrapper__i32* self) {
 #line 3 "interface-default-generic.byn"
     return byn_strbuf_view(&t0);
 }
-#line 105 "main.c"
+#line 115 "main.c"
 
 int64_t byn_main__Wrapper__str__area(bynt_main__Wrapper__str* self) {
 #line 10 "interface-default-generic.byn"
     return byn_mul_i64((*self).size, INT64_C(2), byn_file_0, 10);
 }
-#line 111 "main.c"
+#line 121 "main.c"
 
 byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self) {
     byn_writer t0 = {0};
@@ -124,7 +134,7 @@ byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self) {
 #line 3 "interface-default-generic.byn"
     return byn_strbuf_view(&t0);
 }
-#line 128 "main.c"
+#line 138 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

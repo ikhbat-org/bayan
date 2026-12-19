@@ -1,6 +1,6 @@
 # BYN5009: a particle as a member name
 
-**What.** A member is named with a particle (`at`, `to`, `by`, `from`, `until`, `through`, `for`, `as`), or an instance member spells a conversion with `to` or `as` (`toList`, `toString`, `asSpan`). The checker runs on all code, public or not.
+**What.** A member is named with a particle (`at`, `to`, `by`, `from`, `until`, `through`, `for`, `as`, `with`, `into`), or an instance member spells a conversion with `to` or `as` (`toList`, `toString`, `asSpan`). The checker runs on all code, public or not.
 
 **Message.** `{0}` is a particle; name the member with a verb or a noun
 

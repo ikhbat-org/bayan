@@ -1,0 +1,15 @@
+error BYN3226: `List<i64>` is not copyable, so it cannot be `T` in a `where T : struct` constraint
+
+  10 │     let a = twice(xs)
+     │             ^^^^^^^^^ the generic code needs this of its type arguments
+     │
+  help: `List<i64>` is unique: it owns its storage; pass a copyable type, or drop `struct` from the
+        `where` clause
+
+error BYN3226: `Handle` is not copyable, so it cannot be `T` in a `where T : struct` constraint
+
+  11 │     let h = twice(Handle { fd: 1 })
+     │             ^^^^^^^^^^^^^^^^^^^^^^^ the generic code needs this of its type arguments
+     │
+  help: `Handle` is declared `struct unique`; pass a copyable type, or drop `struct` from the
+        `where` clause

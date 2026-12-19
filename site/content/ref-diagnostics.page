@@ -8017,7 +8017,7 @@ print($"{width(2, 5)}")</code></pre>
   4 │     void record(ref this, i64 amount, i64 fee) {
     │                                           ^^^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`</pre>
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN5006</code> prints the long form.</figcaption>
 </figure>
 
@@ -8046,7 +8046,7 @@ print($"{width(2, 5)}")</code></pre>
 <h3 id="byn5008">BYN5008: not a particle</h3>
 <p><strong>Why.</strong> A parameter may start with a particle that names its role: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code> or <code>as</code>. Any other word in that position, followed by a passing mode or a type and a name, is not one.</p>
 <p><strong>Message.</strong> <code>{0}</code> is not a particle</p>
-<p><strong>Help.</strong> choose one of <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code></p>
+<p><strong>Help.</strong> choose one of <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code></p>
 <p><strong>Fix.</strong> Choose one of the eight particles, or remove the word:</p>
 <pre><code class="byn">void copy(from Buf src, to Buf dst) {
     return
@@ -8063,12 +8063,12 @@ print($"{width(2, 5)}")</code></pre>
   1 │ void copy(over Buf src, to Buf dst) {
     │           ^^^^ not a particle
     │
-  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`</pre>
+  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with`, `into`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN5008</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="byn5009">BYN5009: a particle as a member name</h3>
-<p><strong>What.</strong> A member is named with a particle (<code>at</code>, <code>to</code>, <code>by</code>, <code>from</code>, <code>until</code>, <code>through</code>, <code>for</code>, <code>as</code>), or an instance member spells a conversion with <code>to</code> or <code>as</code> (<code>toList</code>, <code>toString</code>, <code>asSpan</code>). The checker runs on all code, public or not.</p>
+<p><strong>What.</strong> A member is named with a particle (<code>at</code>, <code>to</code>, <code>by</code>, <code>from</code>, <code>until</code>, <code>through</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code>), or an instance member spells a conversion with <code>to</code> or <code>as</code> (<code>toList</code>, <code>toString</code>, <code>asSpan</code>). The checker runs on all code, public or not.</p>
 <p><strong>Message.</strong> <code>{0}</code> is a particle; name the member with a verb or a noun</p>
 <p><strong>Help.</strong> rename the member, for example <code>tryGet(at:)</code> instead of <code>at(…)</code></p>
 <p>For an instance <code>toX</code> or <code>asX</code> member:</p>

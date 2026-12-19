@@ -10,9 +10,9 @@ Result<i64, Bad> failWith(string msg) {
 
 void main() {
     let r = failWith("boom")
-    let out = r.err switch {
+    let said = r.err switch {
         Bad.held(let m) => m,
         _ => "ok",
     }
-    print(out)
+    print(said)
 }

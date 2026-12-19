@@ -1372,6 +1372,8 @@ public struct BPanicDefer {
 public struct BSetOnPanic {
     public TextSpan span
     public FuncId   handler
+    /// `Process.cleanup = handler` rather than `Panic.handler = handler`.
+    public bool     cleanup = false
 }
 
 public struct BContext {

@@ -13,10 +13,11 @@
 #      and tmp/test.* older than 24 h are deleted, and when free disk under $HOME is below --disk-gb + 10 GB,
 #      scripts/cleanup/remote-test-clones.sh --all-idle --idle-hours 24 deletes idle test clones (not this one, not warm).
 #      Both are logged as "in-clone: pruned ..." / "in-clone: prune: ..." lines. --keep-zig-cache is accepted and does nothing.
-# usage: in-clone.sh --bundle B --sha S --clone NAME --mem M --jobs J --disk-gb N [--keep-zig-cache] [--update] <step> [args...]
+# usage: in-clone.sh --bundle B --sha S --clone NAME --mem M --jobs J --disk-gb N [--keep-zig-cache] [--no-shared-cache] [--update] <step> [args...]
 # steps:
 #   check                     steps 1 only (no clone)
 #   setup                     scripts/hosts/install-zig.sh, ~/.cache/zig (left by runs before these scripts) removed, step 1
+#   prune                     delete finished test clones under ~/code (not this clone, not warm, not locked or busy)
 #   suite [test.sh args]      bash scripts/test.sh --jobs J <args>; prints test.sh's part rows and failed lines
 #   golden <selector>...      bayan test tests/cases --only <selector> for all selectors in one run with --jobs J; --update sets BAYAN_UPDATE=1 (rewrite expected)
 #   regen [base]              bootstrap/ regenerated as scripts/selfhost/land.sh does, stage 0 from <base> (default dev)
@@ -29,7 +30,7 @@
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-bundle=""; sha=""; clone=""; mem=""; jobs=""; disk=30; keep=0; upd=0
+bundle=""; sha=""; clone=""; mem=""; jobs=""; disk=30; keep=0; upd=0; noshare=0
 while [ $# -gt 0 ]; do
   case "$1" in
     (--bundle) bundle=$2; shift 2 ;;
@@ -38,15 +39,16 @@ while [ $# -gt 0 ]; do
     (--mem) mem=$2; shift 2 ;;
     (--jobs) jobs=$2; shift 2 ;;
     (--disk-gb) disk=$2; shift 2 ;;
+    (--no-shared-cache) noshare=1; shift ;;
     (--keep-zig-cache) keep=1; shift ;;
     (--update) upd=1; shift ;;
     (--*) echo "in-clone: unexpected option '$1'" >&2; exit 2 ;;
     (*) break ;;
   esac
 done
-[ $# -ge 1 ] || { echo "in-clone: no step (check, setup, suite, golden, regen, prepush, leakshapes)" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "in-clone: no step (check, setup, prune, suite, golden, regen, prepush, leakshapes)" >&2; exit 2; }
 step=$1; shift
-case "$step" in (check|setup|suite|golden|regen|prepush|leakshapes|script) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
+case "$step" in (check|setup|prune|suite|golden|regen|prepush|leakshapes|script) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
 # the clone name becomes ~/code/<clone> and is removed under; one plain path component only
 case "$clone" in (""|.*|*[!A-Za-z0-9._-]*) [ -z "$clone" ] || { echo "in-clone: bad clone name '$clone'" >&2; exit 2; } ;; esac
 export PATH="$HOME/.local/bin:$PATH"
@@ -63,6 +65,34 @@ if [ "$step" = check ]; then
   bash "$here/env-check.sh" --git --cc --zig --cap --disk-gb "$disk" ${memgb:+--mem-gb "$memgb"} || finish 2
   finish 0
 fi
+if [ "$step" = prune ]; then
+  if [ ! -f "$here/../cleanup/remote-test-clones.sh" ]; then
+    echo "in-clone: prune: remote-test-clones.sh not found" >&2
+    finish 1
+  fi
+  matches=(); keeps=(--keep warm)
+  [ -n "$clone" ] && keeps+=(--keep "$clone")
+  for p in "$HOME/code"/*/; do
+    [ -d "$p" ] || continue
+    name=${p%/}; name=${name##*/}
+    [ "$name" = warm ] || [ "$name" = "$clone" ] && continue
+    case "$name" in (*[!A-Za-z0-9._-]*|?) continue ;; esac
+    if [ -e "$HOME/code/$name.lock" ] && command -v flock >/dev/null 2>&1; then
+      if ! flock -n "$HOME/code/$name.lock" true 2>/dev/null; then
+        echo "in-clone: prune: keep:  $name (lock held)"
+        keeps+=(--keep "$name")
+        continue
+      fi
+    fi
+    matches+=(--match "$name")
+  done
+  if [ ${#matches[@]} -eq 0 ]; then
+    echo "in-clone: prune: total: 0 clones, 0 MB"
+    finish 0
+  fi
+  bash "$here/../cleanup/remote-test-clones.sh" --host local --root "$HOME/code" "${matches[@]}" "${keeps[@]}" --idle-hours 0 --execute 2>&1 | sed 's/^/in-clone: prune: /'
+  finish "${PIPESTATUS[0]}"
+fi
 for v in bundle sha clone mem jobs; do eval "[ -n \"\$$v\" ]" || { echo "in-clone: --$v is required for $step" >&2; finish 2; }; done
 
 d=$HOME/code/$clone
@@ -75,6 +105,10 @@ zmb=$(du -sm "$zcache" 2>/dev/null | cut -f1)
 if [ "${zmb:-0}" -gt 4096 ]; then echo "in-clone: zig cache $zmb MB over 4096 MB, removed"; rm -rf "$zcache"; fi
 mkdir -p "$zcache"
 export ZIG_GLOBAL_CACHE_DIR=$zcache
+# the golden programs and the compiler's C cache they are built with are shared by the clones of this host too: entries are
+# content-addressed and renamed into place whole; the golden runner's age sweep keeps them bounded. --no-shared-cache opts out.
+if [ "$noshare" = 1 ]; then unset BAYAN_SHARED_CACHE; export BAYAN_NO_SHARED_CACHE=1
+else export BAYAN_SHARED_CACHE=$HOME/code/.hosts/bayan-cache; mkdir -p "$BAYAN_SHARED_CACHE"; fi
 # disk auto-prune before the disk test: stale files of this clone, then idle test clones when the disk runs low
 for p in "$d"/tmp/hosts-stale/* "$d"/tmp/test.*; do
   [ -e "$p" ] || continue

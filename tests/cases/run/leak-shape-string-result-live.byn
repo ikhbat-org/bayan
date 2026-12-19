@@ -1,0 +1,44 @@
+// mode: debug
+// Q1400: fresh-text functions (interpolation, local `StrBuf.finish()`, transitive fresh-text call) release their
+// statement-scoped result, while non-fresh string returns (literal, parameter pass-through, slice, struct field) are
+// never released; reading them after further allocations must stay valid without use-after-free.
+struct Box {
+    string label
+}
+
+string freshInterp(i64 n) => $"val-{n}"
+
+string freshBuf(i64 n) {
+    var sb = StrBuf()
+    sb.append("buf-")
+    sb.append($"{n}")
+    return sb.finish()
+}
+
+string freshWrap(i64 n) => freshInterp(n)
+
+string litText(i64 n) => n > 0 ? "positive" : "non-positive"
+
+string passThrough(string s) => s
+
+string sliceOf(string s) => s[0..3]
+
+string fieldOf(Box b) => b.label
+
+void main() {
+    var total = 0
+    let backing = "abcdef-backing"
+    let box = Box { label: "box-label" }
+    for i in 0..50 {
+        total += freshInterp(i).length
+        total += freshBuf(i).length
+        total += freshWrap(i).length
+        let a = litText(i)
+        let b = passThrough(backing)
+        let c = sliceOf(backing)
+        let d = fieldOf(box)
+        let noise = $"noise-{i}-{total}"
+        total += a.length + b.length + c.length + d.length + (noise.length > 0 ? 1 : 0)
+    }
+    print($"live {total}")
+}

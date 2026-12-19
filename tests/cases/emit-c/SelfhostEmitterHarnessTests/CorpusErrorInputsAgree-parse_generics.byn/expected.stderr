@@ -12,7 +12,7 @@ error BYN5006: `b` is a required parameter besides the object and needs a partic
   1 │ T pick<T>(bool first, T a, T b) => first ? a : b
     │                              ^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2780: implicit copy of a unique value: type parameter `T` may stand for a unique type
   --> input.byn:1:36
@@ -36,7 +36,7 @@ error BYN5006: `value` is a required parameter besides the object and needs a pa
   3 │ Map<K, V> single<K, V>(K key, V value) {
     │                                 ^^^^^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 warning BYN2311: `m` is never reassigned; declare it with `let`
   --> input.byn:4:9

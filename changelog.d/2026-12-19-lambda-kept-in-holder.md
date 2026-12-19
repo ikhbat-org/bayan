@@ -1,0 +1,2 @@
+section: Fixed
+- A lambda passed to a plain function parameter that the callee stores into a `ref` struct field, a `ref List<F>` or a returned struct is no longer treated as lent for the call only; storing a capturing one is BYN3223 again, where it was a use after free. A builder that only calls its parameter (`ui.column(by: (ref u) => u.text(n))`) is still accepted, even when `Ui` holds closures (Q367).
