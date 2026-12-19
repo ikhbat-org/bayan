@@ -30,7 +30,7 @@ i64 run(bool early) {
 }
 
 void main() {
-    let a = run(true)
-    let b = run(false)
+    let a = run(early: true)
+    let b = run(early: false)
     print($"scope-defer {a} {b}")
 }

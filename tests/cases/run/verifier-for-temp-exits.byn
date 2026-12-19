@@ -8,15 +8,15 @@ struct Bag {
 }
 
 List<Bag> makeBags(i64 n) {
-    var out = List<Bag>()
+    var bags = List<Bag>()
     for i in 0..n {
         var xs = List<i64>()
         for j in 0..(i + 1) {
             xs.append(j)
         }
-        out.append(Bag { items: move xs })
+        bags.append(Bag { items: move xs })
     }
-    return out
+    return bags
 }
 
 i64 checkLen(i64 n, at i64 limit) fails Bad {
