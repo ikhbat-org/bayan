@@ -295,18 +295,16 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if args.length == 4 && args[0] == "--golden-case" {
         return goldenCaseChild(args[1], for: args[2], at: args[3])
     }
-    // `--golden-worker <dir> <k> <n> <limitMs>` (spec 019 T5): worker `k` of `n` of a `--jobs` run; golden.byn.
+    // `--golden-build <kind> <name> <input> <buildMs>`: the programs of one exported case, built before it runs; golden.byn.
+    if args.length == 5 && args[0] == "--golden-build" {
+        return goldenBuildChild(args[1], at: args[3], by: args[4])
+    }
+    // `--golden-worker <dir> <k> <n> <limitMs> [<buildMs>]` (spec 019 T5): worker `k` of `n` of a `--jobs` run; golden.byn.
     if args.length == 5 && args[0] == "--golden-worker" {
         return goldenWorker(args[1], at: args[2], for: args[3], by: args[4])
     }
-    // `--golden-prebuild <dir> <exe> <buildMs>`: the program builds of a `--jobs` run, before its workers; golden.byn.
-    if args.length == 4 && args[0] == "--golden-prebuild" {
-        return goldenPrebuildWorker(args[1], by: args[2], for: args[3])
-    }
-    // `--golden-prebuild <dir> <k> <n> <exe> <buildMs> <phase>`: prebuild slice `k` of `n` in `phase` (`prebuild` or `cases`), the N at once
-    // of `--jobs N`; golden.byn.
-    if args.length == 7 && args[0] == "--golden-prebuild" {
-        return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3], from: args[6])
+    if args.length == 6 && args[0] == "--golden-worker" {
+        return goldenWorker(args[1], at: args[2], for: args[3], by: args[4], build: args[5])
     }
     // `--test-watch <dir> <pid>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal;
     // `<pid>` is the pool's shell.
