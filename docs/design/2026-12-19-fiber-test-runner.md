@@ -117,3 +117,26 @@ Neon review was not reachable from this worker; these are Q1411 in `docs/bayan-q
 rewrite is no-go; (b) Windows fiber pool for golden and test blocks in 0.5.9, with which Windows host; (c) revise spec §13's
 "the compiler's own source uses none of this section" now that `mutate.byn` uses `scope`/`spawn`; (d) golden claim files instead
 of mod-N slices as a separate perf item.
+
+## Claim files (Q1411 (d), 2026-12-19)
+
+Done as the cheap POSIX win above: `goldenWorker` (`src/driver/golden.byn`) no longer runs `cases-<k>` (line i in
+`cases-(i % n)`). `goldenWriteSlices` also writes the list in 100-line `chunk-<c>` files; a worker reads one chunk at a time
+in an arena (so it never holds the 5.9 MB list, docs/memory-leaks.md), resumes at its `next-<k>` cursor, takes case i only if
+`Rt.Internal.createExclusive(claim-<i>)` succeeds (as `testWorker`), writes its number into the claim, and exits
+`goldenWorkerMore` after 100 *claimed* cases; each case keeps its own arena. `goldenJobs` attributes a missing result to the
+worker in `claim-<i>` (unclaimed cases get every worker's stderr). The second prebuild phase keeps its static `cases-<k>`
+slices (prebuild is ~5 s of a run/ pass; its slices are balanced by count, 020 T2). Windows' serial path is unchanged
+(`goldenWorkerOne`, one worker claims every case). Results and report order are unchanged: results are still read by index.
+
+`time-jobs.sh 8` on bayan-test01 (12 CPUs, `--mem 14G`, load ~1.5–3 at the start, warm build cache), `--only run/`, 836 cases:
+
+| commit | wall | cases done at +20 s |
+|---|---|---|
+| before (2ffd5484b8, mod-N slices) | 35.7 s | 616/836 |
+| after (claims), run 1 | 30.7 s | 615/836 |
+| after (claims), run 2 | 25.7 s | 651/836 |
+
+The first 20 s match (same throughput); the gain is the tail: the last ~220 cases take ~16 s with fixed slices, 6–11 s with
+claims. One before run and two after runs on a shared VM, so read it as ~1.15–1.4x on the case phase, in line with the ~1.3x
+bound estimated above.
