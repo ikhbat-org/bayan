@@ -118,7 +118,7 @@ rewrite is no-go; (b) Windows fiber pool for golden and test blocks in 0.5.9, wi
 "the compiler's own source uses none of this section" now that `mutate.byn` uses `scope`/`spawn`; (d) golden claim files instead
 of mod-N slices as a separate perf item.
 
-## Claim files (Q1411 (d), 2026-12-20)
+## Claim files (Q1411 (d), 2026-12-19)
 
 Done as the cheap POSIX win above: `goldenWorker` (`src/driver/golden.byn`) no longer runs `cases-<k>` (line i in
 `cases-(i % n)`). `goldenWriteSlices` also writes the list in 100-line `chunk-<c>` files; a worker reads one chunk at a time
