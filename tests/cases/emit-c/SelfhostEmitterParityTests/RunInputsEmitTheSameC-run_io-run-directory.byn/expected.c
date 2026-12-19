@@ -117,6 +117,7 @@ static bool bynh_eq_err(byn_err a, byn_err b);
 static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes);
 static uint32_t bynh_io_list_dir(byn_str path, bynt_list_str* out);
 static byn_str bynh_joined_list_str(bynt_list_str xs, byn_str sep);
+static void bynh_rel_list_str(bynt_list_str* p);
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail);
 
 static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail) {
@@ -180,6 +181,13 @@ static byn_str bynh_joined_list_str(bynt_list_str xs, byn_str sep) {
     return byn_str_joined(xs.ptr, xs.len, sep, byn_context);
 }
 
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
+}
+
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail) {
     return byn_io_run(program, args.ptr, args.len, out, detail, byn_context);
 }
@@ -230,7 +238,7 @@ byn_err byn_main__listIn(byn_str p_dir, byn_str* byn_out) {
     *byn_out = byn_strbuf_view(&t4);
     return (byn_err){0};
 }
-#line 234 "main.c"
+#line 242 "main.c"
 
 byn_str byn_main__describe(byn_str p_dir) {
     byn_err t0 = {0};
@@ -273,7 +281,7 @@ byn_str byn_main__describe(byn_str p_dir) {
 #line 9 "io-run-directory.byn"
     return t1;
 }
-#line 277 "main.c"
+#line 285 "main.c"
 
 byn_err byn_main__main(void) {
     byn_err t0 = {0};
@@ -323,6 +331,8 @@ byn_err byn_main__main(void) {
     }
 #line 24 "io-run-directory.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_joined_list_str(t5, BYN_STR(", ", 2)));
+#line 24 "io-run-directory.byn"
+    bynh_rel_list_str(&t5);
 #line 26 "io-run-directory.byn"
     l6_here = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("ls", 2)}});
 #line 27 "io-run-directory.byn"
@@ -345,7 +355,7 @@ byn_err byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), t8.out);
     return (byn_err){0};
 }
-#line 349 "main.c"
+#line 359 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
