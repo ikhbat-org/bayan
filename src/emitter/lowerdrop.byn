@@ -57,7 +57,7 @@ bool ldOwnedLocal(Ctx c, through in LCtx l, for LocalId local) {
 bool ldReleases(Ctx c, through in LCtx l, for LocalId local) {
     return false if !ldOwnedLocal(c, through: in l, for: local)
     let type = c.locals[local].type
-    return l.resultLocals.contains(local) if ldResultErrorOwns(c, for: type)
+    return l.resultLocals.contains(local) if ldResultErrorOwns(c, for: type) && !ldOwnsHeap(c, for: type)
     return ldOwnsHeap(c, for: type) && !t81Droppable(c, for: type)
 }
 
@@ -73,7 +73,22 @@ bool ldTempOwns(Ctx c, for Type type) => ldOwnsHeap(c, for: type) || ldResultErr
 /// Whether `n`, a read of a `Result` local under `parent` (whose parent is `grand`), keeps nothing of it: `isOk`,
 /// `value` (unique when it owns storage, BYN2780), `err` only read (`ldCatchReadOnly`), `return` or `move` (the owner
 /// changes, `ldMovedLocal`), or the target of an assignment (the old value is released).
-bool ldResultReadOnly(Ctx c, by BNode parent, from BNode grand, for BNode n) {
+bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .moveExpr: return true
+        case .bindPattern:
+            let local = c.bBindPatterns[i].local
+            return local != -1 && !c.locals[local].borrowsSubject && ldOwnsHeap(c, for: c.locals[local].type)
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        return true if ldSwitchEscapes(c, at: child)
+    }
+    return false
+}
+
+bool ldResultReadOnly(Ctx c, by BNode parent, from BNode grand, for BNode n) uses alloc {
     return false if parent == -1
     let i = i64(parent & 0xFFFFFFFF)
     switch semantics.boundKind(parent) {
@@ -81,7 +96,12 @@ bool ldResultReadOnly(Ctx c, by BNode parent, from BNode grand, for BNode n) {
             return false if c.bBuiltinCalls[i].receiver != n
             let member = c.bBuiltinCalls[i].member
             return true if member is .resultIsOk or .resultValue
-            return member == .resultError && ldCatchReadOnly(c, by: grand, for: parent)
+            if member == .resultError && ldCatchReadOnly(c, by: grand, for: parent) {
+                let gkind = semantics.boundKind(grand)
+                return !ldSwitchEscapes(c, at: grand) if gkind is .switchExpr or .switchStmt
+                return true
+            }
+            return false
         case .returnStmt or .moveExpr: return true
         case .assign: return c.bAssigns[i].target == n && c.bAssigns[i].op is null
         default: return false
