@@ -1176,7 +1176,7 @@ string? goldenInChild(
 /// The programs of the exported case `c` built through `exe` in a child `exe test --golden-build <kind> <name> <input> <buildMs>`
 /// (`goldenBuildChild`), each within `buildMs`, so a worker does not hold what a build reads (the 3 MB of src/ a program key hashes). What
 /// fails is the case's to report when it runs again; the child is killed after twice `buildMs` (a build waits for another's at most that).
-void goldenBuildInChild(in GoldenCase c, by string exe, within i64 buildMs) uses alloc, clock, process {
+void goldenBuildInChild(in GoldenCase c, by string exe, until i64 buildMs) uses alloc, clock, process {
     var args = List<string>()
     for a in ["test", "--golden-build", c.kind, c.name, c.input, $"{buildMs}"] {
         args.append(a)
@@ -1266,7 +1266,7 @@ GoldenResult goldenResult(
         )
         if exported && (failure ?? "") == goldenUnbuilt {
             let started = Io.monotonicNanos()
-            goldenBuildInChild(in c, by: driver, within: buildMs)
+            goldenBuildInChild(in c, by: driver, until: buildMs)
             built = (Io.monotonicNanos() - started) / 1000000
             deadline = Io.monotonicNanos() + caseMs * 1000000
             failure = goldenInChild(

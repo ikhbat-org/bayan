@@ -379,7 +379,7 @@ string goldenProgram(
             return ""
         }
         Io.createDirectory(root) catch {}
-        locked = goldenProgramLock($"{final}.lock", for: prog, or: failed, within: buildMs, by: exe)
+        locked = goldenProgramLock($"{final}.lock", for: prog, at: failed, until: buildMs, by: exe)
     }
     if locked {
         goldenProgramsSweep(root)
@@ -619,7 +619,7 @@ const i32 goldenUnbuiltExit = 76
 /// `prog` or `failed` exists, built by the process that held it. A lock older than `buildMs` is a killed builder's and taken over; after
 /// twice `buildMs` of waiting this process builds anyway (the rename into place keeps whichever entry came first). Waits in short
 /// pauses (`goldenProgramPause`).
-bool goldenProgramLock(string lock, for string prog, or string failed, within i64 buildMs, by string exe)
+bool goldenProgramLock(string lock, for string prog, at string failed, until i64 buildMs, by string exe)
         uses alloc, clock, fs, process {
     let start = Io.monotonicNanos()
     while true {
