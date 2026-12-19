@@ -473,14 +473,16 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
                 t23Assign(ref state, by: l)
             }
             // `Channel<T>.open(capacity: n)` with a constant `n` below 1 (spec 027 R9).
-            if c.functions[function].builtin == .channelOpen && arguments.length > 0 {
-                if let k = exprConstant(in c, for: arguments[0]) {
+            // §13.11: `Signals.open(…, capacity: n)` likewise.
+            let capacityAt = c.functions[function].builtin == .signalsOpen ? 1 : 0
+            if (c.functions[function].builtin is .channelOpen or .signalsOpen) && arguments.length > capacityAt {
+                if let k = exprConstant(in c, for: arguments[capacityAt]) {
                     if k.kind == .integer && bigToF64(k.integer) < 1.0 {
                         report(
                             ref c,
                             for: .countBelowOne,
                             from: f.file,
-                            at: nodeSpan(in c, for: arguments[0]),
+                            at: nodeSpan(in c, for: arguments[capacityAt]),
                             by: ("capacity", "", "", "", ""),
                         )
                     }

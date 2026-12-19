@@ -77,6 +77,7 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
         return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
         return $"byn_file_drop({v})" if semantics.builtinKindOf(i) == .file
+        return $"byn_sigrecv_close({v})" if semantics.builtinKindOf(i) == .signalReceiver
         return $"{t036ArenaDrop(ref cc)}({v})" if semantics.builtinKindOf(i) == .arena
         return $"byn_child_pipe_drop({v})"
     }

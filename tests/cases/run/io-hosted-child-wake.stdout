@@ -1,0 +1,4 @@
+after idle turns: done 0
+fiber: hi
+host: done 1, woken true
+block ended

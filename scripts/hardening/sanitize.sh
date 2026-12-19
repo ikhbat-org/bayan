@@ -70,7 +70,12 @@ if [ $shapes = 1 ]; then
     if [ "$(uname -s)" != Linux ]; then echo "leak-shapes: skipped (LeakSanitizer needs Linux)"; exit 0; fi
     probe=$(mktemp -d "${TMPDIR:-/tmp}/leak-shapes-probe.XXXXXX") || exit 1
     printf 'int main(void) { return 0; }\n' > "$probe/p.c"
-    if ! ${HARDEN_CC:-cc} -fsanitize=address -o "$probe/p" "$probe/p.c" >/dev/null 2>&1 || ! "$probe/p"; then
+    # the probe runs like the runners (setarch -R, a file-size cap, a time cap): on wp1 WSL (kernel 6.18) the bare probe looped
+    # on `AddressSanitizer:DEADLYSIGNAL` for 26 min and wrote 17.6 GB of log (2026-12-19)
+    pre=(); setarch_bin=${HARDEN_SETARCH:-setarch}
+    "$setarch_bin" "$(uname -m)" -R true 2>/dev/null && pre=("$setarch_bin" "$(uname -m)" -R)
+    if ! ${HARDEN_CC:-cc} -fsanitize=address -o "$probe/p" "$probe/p.c" >/dev/null 2>&1 \
+        || ! (ulimit -f 20000; timeout 30 "${pre[@]}" "$probe/p" > /dev/null 2>&1); then
         rm -rf "$probe"; echo "leak-shapes: skipped (${HARDEN_CC:-cc} cannot build or run an ASan program)"; exit 0
     fi
     rm -rf "$probe"

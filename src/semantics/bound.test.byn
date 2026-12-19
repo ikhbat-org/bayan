@@ -122,7 +122,7 @@ test "bound t4: every record has a struct" {
     want.append("BAssert: span condition failsWith failsCase\n")
     want.append("BErrdefer: span error body\n")
     want.append("BPanicDefer: span panic body\n")
-    want.append("BSetOnPanic: span handler\n")
+    want.append("BSetOnPanic: span handler cleanup\n")
     want.append("BContext: span allocator body\n")
     want.append("BErrorStmt: span\n")
     want.append("BConstantPattern: span inputType value\n")

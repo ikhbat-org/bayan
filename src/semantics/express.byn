@@ -1916,6 +1916,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
     ) if name == "Memory"
     return recordSyntaxNode(
         ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.signals) }),
+        at: syntax,
+    ) if name == "Signals"
+    return recordSyntaxNode(
+        ref c,
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.callbacks) }),
         at: syntax,
     ) if name == "Callbacks"

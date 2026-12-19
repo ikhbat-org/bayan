@@ -1,0 +1,1 @@
+panic: fiber `main` (signals-blocking-io.byn:5) waits on `SignalReceiver.receive`, which no running fiber can complete
