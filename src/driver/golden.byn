@@ -1391,7 +1391,9 @@ i32 goldenTest(
             goldenPrebuild(ref cases, by: driver, buildMs: buildMs)
         }
         for c in cases {
+            let t0 = timingsBegin()
             let r = goldenResult(c, for: limitMs, by: driverPath)
+            timingsEnd($"{c.kind}/{c.name}", from: t0, at: "run")
             unless quiet {
                 goldenPrint(in r)
             }
@@ -1403,6 +1405,7 @@ i32 goldenTest(
         deleteWorkDir(Path.combine(Path.fullPath("tmp"), sub))
     }
     deleteWorkDir(Path.combine(goldenScratchRoot(), "cli"))
+    timingsCollect()
     // tmp/p holds the exported cases' scratch directories (`goldenProgramScratch`); a recording's replay reads its inputs there
     if snap == "" {
         deleteWorkDir(Path.combine(goldenScratchRoot(), "p"))
@@ -1824,7 +1827,9 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
                 fields.append(f)
             }
             if fields.length == 3 {
+                let t0 = timingsBegin()
                 let r = goldenResult(GoldenCase { kind: fields[0], name: fields[1], input: fields[2] }, for: limitMs)
+                timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "run")
                 let _ = goldenWrote(Path.combine(dir, $"{i}"), as: $"{r.status}\n{r.detail}")
                 // the progress monitor (`goldenMonitorScript`) names each failure as it happens from these markers
                 if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
@@ -1880,7 +1885,9 @@ i32 goldenPrebuildWorker(
         // `goldenWorkerBatch` builds, four at once under the default --jobs 4 (release run 48334011764 lost its 16 GB ubuntu runner)
         using let arena = Arena()
         provide allocator: arena {
+            let t0 = timingsBegin()
             let _ = goldenProgramsCase(fields[0], at: fields[2], by: exe, prebuild: true, buildMs: buildMs)
+            timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "prebuild")
         }
     }
     if goldenProgress() {
@@ -2201,7 +2208,41 @@ struct GoldenOutcome {
 /// (the code .NET reports) and Windows' panic code as 134 (TestSetup.cs:126 `PanicExit.Portable`). A child that cannot start or outlives
 /// `goldenLimitMs(deadline)` (RunTests.cs:110-116) sets `failure`. With `whole` (`goldenProgramRun` only) it runs without `timeout:`, so every
 /// byte of its output is kept (docs/memory-leaks.md, the `Io.run` row): it is bounded by the case child that runs it being killed at the case limit.
+/// Under `$BAYAN_TEST_TIMINGS` (timings.byn) the child gets this process's step file and its wall time is noted there.
 GoldenOutcome goldenChild(
+    string program,
+    by in List<string> args,
+    at string directory,
+    from in List<u8> input,
+    through ref string failure,
+    i64 deadline = 0,
+    Map<string,
+    string?>? env = null,
+    bool whole = false
+)
+        uses alloc, clock, env, fs, process {
+    let step = timingsStep()
+    if step == "" {
+        return goldenChildUntimed(program, by: in args, at: directory, from: in input, through: ref failure, deadline: deadline, env: env, whole: whole)
+    }
+    let t0 = Io.monotonicNanos()
+    let o = goldenChildUntimed(
+        program,
+        by: in args,
+        at: directory,
+        from: in input,
+        through: ref failure,
+        deadline: deadline,
+        env: timingsChildEnv(env, for: step),
+        whole: whole,
+    )
+    let driver = program == (Env.get("BAYAN_EXE") ?? "") || Path.fileName(program).startsWith("bayan")
+    timingsNote($"child\t{timingsMs(t0)}\t{driver ? "d" : "p"}")
+    return o
+}
+
+/// `goldenChild` without the timing.
+GoldenOutcome goldenChildUntimed(
     string program,
     by in List<string> args,
     at string directory,
