@@ -1,0 +1,33 @@
+// A `for` over a temporary list whose items own storage: the list is released after the loop, and what the body keeps
+// (a string item, a string field of a struct item) stays valid. Keeping a unique item itself is refused (BYN2780).
+struct Item {
+    string name
+    List<string> tags
+}
+
+List<Item> make(i64 n) {
+    var xs = List<Item>()
+    for i in 0..n {
+        xs.append(Item { name: $"item {i}", tags: [$"t{i}", "x"] })
+    }
+    return xs
+}
+
+List<string> words(i64 n) {
+    var xs = List<string>()
+    for i in 0..n {
+        xs.append($"word {i}")
+    }
+    return xs
+}
+
+var kept = List<string>()
+for w in words(5) {
+    kept.append(w)
+}
+var names = List<string>()
+for it in make(3) {
+    names.append(it.name)
+    names.append(it.tags[0])
+}
+print($"{kept.length} {kept[4]} {names[4]} {names[5]}")
