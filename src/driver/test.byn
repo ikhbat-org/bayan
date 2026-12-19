@@ -889,6 +889,8 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
         jobs: o.jobs ?? 4,
         quiet: o.testJson,
         cache: cache,
+        coverage: o.coverage,
+        mutate: o.mutate,
     )
     return exit if exit == exitUsage
     let totalNanos = Io.monotonicNanos() - total

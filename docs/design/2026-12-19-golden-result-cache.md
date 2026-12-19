@@ -15,9 +15,10 @@ included), time-outs and passes that rewrote an expected file are never remember
 ## Storage
 
 `<BAYAN_CACHE>/v1/golden-results/<2 hex>/<sha256>.ok` (`cacheData()` of cache.byn), one small file per remembered pass
-(`golden-v1 <kind>/<case>`), written through `<key>.ok.<time>.tmp` and a rename, so a reader sees a whole entry or none. After
-a run each bucket it wrote to is trimmed to 80 entries, oldest by write time first, with `t9TrimScripts` (the program cache's
-trim; stale `.tmp` files over an hour old go too): at most about 20,000 entries (docs/memory-leaks.md rule 3). A hit does not
+(`golden-v1 <kind>/<case>`), written through `<key>.ok.<time>.tmp` and a rename, so a reader sees a whole entry or none. When
+entries are written, the cache root is tagged with `CACHEDIR.TAG` (`tagCacheDirectory` of cache.byn), and after a run each
+bucket it wrote to is trimmed to 80 entries, oldest by write time first, with `t9TrimScripts` (`minAgeNanos` of 10 s; stale
+`.tmp` files over an hour old go too): at most about 20,000 entries (docs/memory-leaks.md rule 3). A hit does not
 refresh an entry's time, so eviction is first-in first-out; a new compiler makes every old entry dead anyway.
 
 ## Key
@@ -31,7 +32,7 @@ sha256 of NUL-joined fields. The run's part (`goldenCacheBase`):
   them as the driver uses them;
 - the fingerprint of runtime/bayan-rt.h, runtime/bayan-rt.c and every file under lib/std, read from the current directory
   (names and sha256s), so an edit not yet regenerated into the driver still misses;
-- the resolved C compiler command (`t5FindCompiler` / `ccJoin`) and the sha256 of its resolved executable (`t9HashFile`), and `$BAYAN_SNAPSHOT`.
+- the resolved C compiler command (`t5FindCompiler` / `ccJoin`) and the sha256 of its resolved executable (`t9HashFile`), raw `$BAYAN_CC`, `$PATH`, and `$BAYAN_SNAPSHOT`.
 
 The case's part (`goldenCacheCaseKey`): kind, name, and the name and sha256 of each of its files:
 
@@ -50,8 +51,8 @@ The cache is not read or written under `--no-cache`, `--coverage`, `--mutate`, `
 `BAYAN_COVERAGE_CASES` or `BAYAN_SNAPSHOT`, `BAYAN_RESULT_CACHE=off` (the mutation result cache's switch) or
 `BAYAN_GOLDEN_CACHE=off`. Every test block runs with `BAYAN_GOLDEN_CACHE=off` (test.byn's test child) and so does every
 driver the golden harness starts (`goldenEnv`), so a test block or golden case that runs `bayan test <cases>` on a fixture
-reports the same text on every run. `goldenTest` called from a test block takes no cache (its `cache` parameter defaults to
-null).
+reports the same text on every run. `goldenTest` itself also enforces the bypass (`goldenCacheWanted`) regardless of what the
+caller passed, and called from a test block takes no cache (its `cache` parameter defaults to null).
 
 ## Flow
 
@@ -63,6 +64,7 @@ case order before the report lines are printed, and `goldenCacheStore` remembers
 
 - `run/` cases that may depend on files, environment, processes or stdin/args outside their own case directory are excluded from
   the cache by a conservative text scan of their `.byn` files (`Fs.`, `Env.`, `Process.`, `Path.current`, `Io.stdin`, `Io.args`,
-  `Io.readFile`, `Io.readText`, `Io.listDir`, `Io.run`, `Io.start`) as well as any case with a `.nocache` marker file beside it.
+  `Io.readFile`, `Io.readText`, `Io.listDir`, `Io.run`, `Io.start`), any sibling `.env`, `.args`, or `.stdin` file, as well as any
+  case with a `.nocache` marker file beside it.
 - Other environment variables a case reads (without mentioning `Env.` in a `run/` case) are not in the key.
 - `bayan test --rerun-failed` is out of scope.
