@@ -133,7 +133,16 @@ EOF
     bash scripts/ci/golden-commit-check.sh dev..HEAD > tmp/land-gcc.txt 2>&1 || { tail -3 tmp/land-gcc.txt; fail "GOLDEN-COMMIT-CHECK FAILED"; }
   fi
   cd "$main" || fail "NO MAIN CHECKOUT"
-  GIT_ALLOW_PROTECTED=1 git -c rerere.enabled=false merge -q --no-ff "worker/$id" -m "$msg" || { git merge --abort 2> /dev/null; fail "MERGE INTO DEV FAILED"; }
+  # a git process of an editor or a status call can hold .git/index.lock for a moment (entry 27, 2026-12-19): wait and try again
+  local mtry=1 mout
+  until mout=$(GIT_ALLOW_PROTECTED=1 git -c rerere.enabled=false merge -q --no-ff "worker/$id" -m "$msg" 2>&1); do
+    echo "$mout"
+    git merge --abort 2> /dev/null
+    grep -q 'index.lock' <<<"$mout" && [ "$mtry" -lt 5 ] || fail "MERGE INTO DEV FAILED"
+    echo "index.lock held; merge retry $mtry/4 in 10s"
+    mtry=$((mtry + 1)); sleep 10
+  done
+  [ -z "$mout" ] || echo "$mout"
   echo "LANDED $(git rev-parse dev)"
 }
 
