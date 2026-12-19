@@ -206,8 +206,8 @@ Map<string, bool> packageNames(string dir) uses alloc, console, fs {
             lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build()),
         )
         let tree = parser.parseCompilationUnit(ref p)
-        let uses = t6OtherUses(file, from: in bytes, by: in tree, through: ref p)
-        for (name, _) in uses {
+        let others = t6OtherUses(file, from: in bytes, by: in tree, through: ref p)
+        for (name, _) in others {
             names[name] = true
         }
     }
