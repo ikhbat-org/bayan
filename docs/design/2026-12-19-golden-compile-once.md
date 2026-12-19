@@ -49,5 +49,20 @@ so these are rough.
 | compile once, warm | 3118d7df42 | 10,133 | 1,185 s | 2,240 served by the result cache |
 
 Each run had the same load-only time-outs (SitesJson, `run/leak-shape-map`) and no other failure. Cold, compile once is not
-faster under this load: the cc work is the same and the host was CPU-bound. A fair comparison (an idle host, base warm vs this
-warm with `--no-cache`) is still to do before this lands.
+faster under this load: the cc work is the same and the host was CPU-bound. The fair comparison below replaces these numbers.
+
+### Fair comparison (wlt1 idle, 2026-12-19 evening)
+
+Same host, one run at a time, each started only when the 1-minute load was below 2; `bayan test tests/cases --no-cache
+--jobs 8 --only run/ emit-c/ diag/ emit/`. Each clone has its own zig caches. "Cold" is a fresh program store and no
+history; "warm" keeps the program store; "cold with history" is a fresh program store with the previous run's timing
+history (the order a developer's second run gets). Scripts: `tmp/fair/` in the coordinator checkout.
+
+| Run | Base 700883d18d | Compile once 1855bd67e4 | Saved |
+|---|---|---|---|
+| Cold | 1,639 s | 1,498 s | 141 s (9%) |
+| Warm | 1,240 s | 645 s | 595 s (48%) |
+| Cold with history | 1,293 s | 697 s | 596 s (46%) |
+
+Both sides passed the same 10,127 cases (6 pending) in every run. The warm saving is close to the ~800 s the second
+prebuild pass cost (§Before); cold, the cc work dominates and the saving is small. Decision: land.
