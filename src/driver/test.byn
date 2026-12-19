@@ -846,20 +846,23 @@ string t11Summary(
     at i64 nanos,
     as string counts,
     through in DStyle style,
-    until i64 skippedBlocks = 0
+    until i64 skippedBlocks = 0,
+    i64 cached = 0
 ) uses alloc {
     let symbols = semantics.t26Symbols(style.ascii)
     let separator = style.ascii ? "-" : "·"
     let dot = t11Paint(3, by: style, for: symbols.dot)
+    // the golden result cache's remembered passes (goldencache.byn), counted in `passed`; nothing when none
+    let shown = cached > 0 ? $"{passed} passed ({cached} cached)" : $"{passed} passed"
     let tail = counts.length > 0 ? $"{counts} {separator} {t11Seconds(nanos)}" : t11Seconds(nanos)
     let skips = skippedBlocks > 0 ? $"{skippedBlocks} skipped {separator} " : ""
     if failed > 0 {
         let cross = t11Paint(0, by: style, for: symbols.cross)
-        return $"{dot} {passed} passed {separator} {cross} {failed} failed {separator} {pending} pending {separator} {skips}{tail}"
+        return $"{dot} {shown} {separator} {cross} {failed} failed {separator} {pending} pending {separator} {skips}{tail}"
     }
-    return $"{dot} {passed} passed {separator} {pending} pending {separator} {skips}{tail}" if pending > 0
-    return $"{dot} {passed} passed {separator} {skips}{tail}" if skippedBlocks > 0
-    return $"{dot} {passed} passed {separator} {tail}"
+    return $"{dot} {shown} {separator} {pending} pending {separator} {skips}{tail}" if pending > 0
+    return $"{dot} {shown} {separator} {skips}{tail}" if skippedBlocks > 0
+    return $"{dot} {shown} {separator} {tail}"
 }
 
 /// `bayan test <cases dir>` (spec 019 R8): `goldenTest`, then the report a run of test blocks gives, each case an entry of kind `golden` with
@@ -875,13 +878,28 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
     }
     var results = List<GoldenResult>()
     let total = Io.monotonicNanos()
-    // `--jobs` defaults to 4, the `maxParallelThreads` of csharp/tests/Bayan.Tests/xunit.runner.json.
-    let exit = goldenTest(o.path, by: wanted, for: testTimeout(), to: ref results, jobs: o.jobs ?? 4, quiet: o.testJson)
+    // `--jobs` defaults to 4, the `maxParallelThreads` of csharp/tests/Bayan.Tests/xunit.runner.json. The run history (tmp/golden-history.tsv,
+    // under `goldenScratchRoot`) orders the claims: last failed first, then slowest first (`goldenOrder`).
+    // the golden result cache (goldencache.byn): keyed on the mode and cpu too, off under --no-cache, --coverage, --mutate, CI and update
+    let string? cache = goldenCacheWanted(o.noCache, coverage: o.coverage, mutate: o.mutate) ? $"{o.mode}\0{o.cpu}" : null
+    let exit = goldenTest(
+        o.path,
+        by: wanted,
+        for: testTimeout(),
+        to: ref results,
+        jobs: o.jobs ?? 4,
+        quiet: o.testJson,
+        history: Path.combine(goldenScratchRoot(), "golden-history.tsv"),
+        cache: cache,
+        coverage: o.coverage,
+        mutate: o.mutate,
+    )
     return exit if exit == exitUsage
     let totalNanos = Io.monotonicNanos() - total
     var i64 passed = 0
     var i64 failed = 0
     var i64 pending = 0
+    var i64 cached = 0
     // the report and its JSON pieces are freed with the arena; only the JSON text and the counts leave it (2026-11-21: 5.4 KB a case held
     // to the end of a run, for 422 bytes of JSON)
     var text = StrBuf()
@@ -900,6 +918,9 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
                 if r.status == "passed" {
                     status = .passed
                     passed += 1
+                    if r.cached {
+                        cached += 1
+                    }
                 } else if r.status == "skipped" {
                     status = .pending
                     pending += 1
@@ -941,6 +962,7 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
                 at: totalNanos,
                 as: $"0 test blocks, {cases}",
                 through: in d.styleOut,
+                cached: cached,
             ),
         )
     }
@@ -1313,6 +1335,8 @@ T11Outcome runTest(
     if runId is not null {
         env["BAYAN_TEST_RUN_ID"] = runId
     }
+    // a test block's `bayan test <cases>` runs every case, so it reports the same each time (goldencache.byn)
+    env["BAYAN_GOLDEN_CACHE"] = "off"
     env["BAYAN_MAX_MEMORY"] = ownLimit ? null : testMemoryDefault
     let clock = Io.monotonicNanos()
     let r = Io.run(executable, args.span, env: env, input: "".bytes, timeout: Milliseconds(timeoutMs)) catch switch {

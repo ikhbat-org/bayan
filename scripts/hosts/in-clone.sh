@@ -13,7 +13,7 @@
 #      and tmp/test.* older than 24 h are deleted, and when free disk under $HOME is below --disk-gb + 10 GB,
 #      scripts/cleanup/remote-test-clones.sh --all-idle --idle-hours 24 deletes idle test clones (not this one, not warm).
 #      Both are logged as "in-clone: pruned ..." / "in-clone: prune: ..." lines. --keep-zig-cache is accepted and does nothing.
-# usage: in-clone.sh --bundle B --sha S --clone NAME --mem M --jobs J --disk-gb N [--keep-zig-cache] [--update] <step> [args...]
+# usage: in-clone.sh --bundle B --sha S --clone NAME --mem M --jobs J --disk-gb N [--keep-zig-cache] [--no-shared-cache] [--update] <step> [args...]
 # steps:
 #   check                     steps 1 only (no clone)
 #   setup                     scripts/hosts/install-zig.sh, ~/.cache/zig (left by runs before these scripts) removed, step 1
@@ -30,7 +30,7 @@
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-bundle=""; sha=""; clone=""; mem=""; jobs=""; disk=30; keep=0; upd=0
+bundle=""; sha=""; clone=""; mem=""; jobs=""; disk=30; keep=0; upd=0; noshare=0
 while [ $# -gt 0 ]; do
   case "$1" in
     (--bundle) bundle=$2; shift 2 ;;
@@ -39,6 +39,7 @@ while [ $# -gt 0 ]; do
     (--mem) mem=$2; shift 2 ;;
     (--jobs) jobs=$2; shift 2 ;;
     (--disk-gb) disk=$2; shift 2 ;;
+    (--no-shared-cache) noshare=1; shift ;;
     (--keep-zig-cache) keep=1; shift ;;
     (--update) upd=1; shift ;;
     (--*) echo "in-clone: unexpected option '$1'" >&2; exit 2 ;;
@@ -104,6 +105,10 @@ zmb=$(du -sm "$zcache" 2>/dev/null | cut -f1)
 if [ "${zmb:-0}" -gt 4096 ]; then echo "in-clone: zig cache $zmb MB over 4096 MB, removed"; rm -rf "$zcache"; fi
 mkdir -p "$zcache"
 export ZIG_GLOBAL_CACHE_DIR=$zcache
+# the golden programs and the compiler's C cache they are built with are shared by the clones of this host too: entries are
+# content-addressed and renamed into place whole; the golden runner's age sweep keeps them bounded. --no-shared-cache opts out.
+if [ "$noshare" = 1 ]; then unset BAYAN_SHARED_CACHE; export BAYAN_NO_SHARED_CACHE=1
+else export BAYAN_SHARED_CACHE=$HOME/code/.hosts/bayan-cache; mkdir -p "$BAYAN_SHARED_CACHE"; fi
 # disk auto-prune before the disk test: stale files of this clone, then idle test clones when the disk runs low
 for p in "$d"/tmp/hosts-stale/* "$d"/tmp/test.*; do
   [ -e "$p" ] || continue

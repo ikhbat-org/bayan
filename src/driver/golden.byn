@@ -982,18 +982,18 @@ List<string> goldenExpectedFiles(string kind, for string input) uses alloc, fs {
 
 /// Runs case `c`: null when it passes or is skipped (`goldenSkip`, a `run` case's `// os:`), else the failure text. The text kinds (T2),
 /// `emit` and `quality` (T3) are produced here; `style` (T2b), `run`, `new` and `out` (T3) run the driver `$BAYAN_EXE` names, each child
-/// killed at `deadline` (`goldenLimitMs`; T4).
-string? goldenRun(in GoldenCase c, i64 deadline = 0) uses alloc, clock, console, env, fs, process {
+/// killed at `deadline` (`goldenLimitMs`; T4). `verified` is the driver when the caller already checked it (`goldenWorker`, once per process).
+string? goldenRun(in GoldenCase c, i64 deadline = 0, string? verified = null) uses alloc, clock, console, env, fs, process {
     if goldenExported(c.kind, at: c.input) {
         var failure = ""
-        let exe = goldenExe(through: ref failure)
+        let exe = verified ?? goldenExe(through: ref failure)
         return $"{c.input}\n{failure}" if exe == ""
         return goldenProgramsCase(c.kind, at: c.input, by: exe)
     }
     if c.kind is "style" or "run" or "new" or "out" or "cli" {
         return null if goldenSkip(in c) is not null
         var failure = ""
-        let exe = goldenExe(through: ref failure)
+        let exe = verified ?? goldenExe(through: ref failure)
         return $"{c.input}\n{failure}" if exe == ""
         if c.kind == "cli" {
             let failed = goldenCli(c.input, by: exe, deadline: deadline)
@@ -1054,9 +1054,22 @@ string goldenExeOf(string? value, through ref string failure, for i64 limitMs = 
 }
 
 /// What T2b calls: the driver `$BAYAN_EXE` names; empty with `failure` set when it does not (each case that needs it fails with that text).
+/// A `--golden-case` child whose parent already checked that driver (`goldenCheckedVar` names the same path, `goldenChildEnv`) takes it
+/// unchecked: the check starts `version`, about 2 x 41,600 starts a full run when each case's child checked again.
 string goldenExe(through ref string failure) uses alloc, env, process {
-    return goldenExeOf(Env.get("BAYAN_EXE"), through: ref failure)
+    let value = Env.get("BAYAN_EXE")
+    if let path = value {
+        if path != "" {
+            if let seen = Env.get(goldenCheckedVar) {
+                return path if seen == path
+            }
+        }
+    }
+    return goldenExeOf(value, through: ref failure)
 }
+
+/// The env variable a `--golden-case` child gets naming the driver its parent checked (`goldenExe`): set only by `goldenInChild`.
+const string goldenCheckedVar = "BAYAN_GOLDEN_CHECKED_EXE"
 
 /// The runner report's driver lines: the path and its version line.
 string goldenExeReport(string path) uses alloc, process {
@@ -1105,6 +1118,8 @@ struct GoldenResult {
     string status
     string detail = ""
     string input  = ""
+    /// a pass the golden result cache remembered, not run (goldencache.byn)
+    bool   cached = false
 }
 
 /// `bayan test --golden-case <kind> <name> <input>`: case `c` produced and compared in this process, as the child of `goldenInChild`; its failure
@@ -1122,14 +1137,15 @@ i32 goldenCaseChild(string kind, for string name, at string input) uses alloc, c
 /// `parse`, `lex`; its program's output kept whole, T17b2c) in a child `exe test --golden-case <kind>
 /// <name> <input>`, killed at `deadline`, as CliApp.cs:1077 `RunTest` runs each test block as `executable --test <index>` so a hang is stopped:
 /// null when it exits 0, else its failure text, or what says it was killed, did not exit or could not start. With `coverage` the
-/// child's `BAYAN_COVERAGE` is set to it (spec 019 T29), else the child has this process's.
-string? goldenInChild(in GoldenCase c, by string exe, until i64 deadline, string? coverage = null)
+/// child's `BAYAN_COVERAGE` is set to it (spec 019 T29), else the child has this process's; `verified` is a driver this process checked
+/// (`goldenExe`), passed on so the child does not check it again.
+string? goldenInChild(in GoldenCase c, by string exe, until i64 deadline, string? coverage = null, string? verified = null)
         uses alloc, clock, process {
     var args = List<string>()
     for a in ["test", "--golden-case", c.kind, c.name, c.input] {
         args.append(a)
     }
-    let env = goldenChildEnv(coverage)
+    let env = goldenChildEnv(coverage, verified: verified)
     let limit = goldenLimitMs(deadline)
     let r = Io.run(exe, args.span, env: env, timeout: Milliseconds(limit)) catch switch {
         .timeout(_, let streamOut, let streamErr) => return $"{c.input}\n`{exe} test --golden-case` did not exit within {goldenLimitText(limit)}\n{streamOut}{streamErr}",
@@ -1164,8 +1180,8 @@ string goldenCoveragePrefix(string prefix, for string kind, at string name) uses
 /// `out` and `cli` have their own, the others (exported ones included) `goldenInChild` through `exe` (`$BAYAN_EXE` when null, T2c: unset or not
 /// a driver fails the case). With a `cases` prefix (`$BAYAN_COVERAGE_CASES` when null; spec 019 T29) every kind runs through
 /// `goldenInChild` with `BAYAN_COVERAGE` set to `goldenCoveragePrefix`, so a coverage build of the driver and the drivers it starts
-/// write each case's counters under a prefix of its own.
-GoldenResult goldenResult(GoldenCase c, for i64 limitMs, by string? exe = null, string? cases = null)
+/// write each case's counters under a prefix of its own. `verified` is `$BAYAN_EXE` when the caller already checked it (`goldenWorker`).
+GoldenResult goldenResult(GoldenCase c, for i64 limitMs, by string? exe = null, string? cases = null, string? verified = null)
         uses alloc, clock, console, env, fs, process {
     let name = $"{c.kind}/{c.name}"
     if let skip = goldenSkip(in c) {
@@ -1184,16 +1200,17 @@ GoldenResult goldenResult(GoldenCase c, for i64 limitMs, by string? exe = null, 
     var string? failure = null
     let prefix = cases ?? Env.get("BAYAN_COVERAGE_CASES") ?? ""
     if prefix == "" && (c.kind is "style" or "run" or "new" or "out" or "cli") {
-        failure = goldenRun(in c, deadline: deadline)
+        failure = goldenRun(in c, deadline: deadline, verified: verified)
     } else {
         var missing = ""
-        let driver = exe ?? goldenExe(through: ref missing)
+        let driver = exe ?? verified ?? goldenExe(through: ref missing)
         let string? coverage = prefix == "" ? null : goldenCoveragePrefix(prefix, for: c.kind, at: c.name)
         failure = driver == "" ? $"{c.input}\n{missing}" : goldenInChild(
             in c,
             by: driver,
             until: deadline,
             coverage: coverage,
+            verified: exe is null && driver != "" ? driver : null,
         )
     }
     var rewrote = ""
@@ -1281,7 +1298,9 @@ bool goldenIsCasesDir(string path) uses alloc, fs {
 /// after it. `exitTestFailure` when one failed or timed out or a listing failed; `exitUsage` when `only` selects nothing (test.byn:281). The
 /// programs of the exported cases are built first (`goldenPrebuild`, each within `buildMs`); `driverPath` stands for `$BAYAN_EXE` and
 /// `snapshot` for `$BAYAN_SNAPSHOT` (test blocks). Under `BAYAN_SNAPSHOT` (spec 019 T48c) its manifest.json and runs.jsonl are cleared first
-/// and the programs are built and the cases run in one worker (`goldenSnapshotJobs`), the children reading the variables themselves.
+/// and the programs are built and the cases run in one worker (`goldenSnapshotJobs`), the children reading the variables themselves. With a
+/// `history` file (`goldenHistoryOf`, `bayan test` passes tmp/golden-history.tsv) the workers claim the cases in `goldenOrder` and each
+/// case's status and time are recorded there when the run ends; the report keeps case order.
 i32 goldenTest(
     string root,
     by List<string> only,
@@ -1291,9 +1310,13 @@ i32 goldenTest(
     bool quiet = false,
     string? driverPath = null,
     i64 buildMs = goldenBuildLimitMs,
-    string? snapshot = null
+    string? snapshot = null,
+    string? history = null,
+    string? cache = null,
+    bool coverage = false,
+    bool mutate = false
 )
-        uses alloc, clock, console, env, fs, process {
+        uses alloc, clock, console, env, fs, process, random {
     var exit = 0
     let shard = Env.get("BAYAN_TEST_SHARD") ?? ""
     var i64 index = 0
@@ -1365,22 +1388,48 @@ i32 goldenTest(
     // Workers need a driver that starts (T2c); without one the cases run here, each failing with the T2c text as under `--jobs 1`.
     var unusable = ""
     let driver = goldenExeOf(exe, through: ref unusable)
+    // the golden result cache (goldencache.byn): with `cache` (mode and cpu) and a usable driver, cases with a remembered pass do not run
+    let useCache = snap == "" && driver != "" && goldenCacheWanted(noCache: false, coverage: coverage, mutate: mutate)
+    var remembered = goldenCacheStart(in cases, by: useCache ? cache : null, for: driver)
+    var toRun = goldenCacheTodo(in cases, by: in remembered)
     let parallel = workers > 1 && Target.os is not .windows
     if driver != ""
-            && (snap != "" && cases.length > 0 || cases.length > 1 && (parallel || cases.length > goldenWorkerBatch)) {
+            && (snap != "" && toRun.length > 0 || toRun.length > 1 && (parallel || toRun.length > goldenWorkerBatch)) {
         // the workers build the programs first, in processes of their own (`goldenPrebuildWorker`): as many at once as `--jobs` asks for, one
         // per prebuild slice (020 T2), or one at a time (`--jobs 1`, Windows); a
         // run of more than `goldenWorkerBatch` cases goes through one worker too, so it restarts as the parallel ones do (T17e), as does a
         // recording, whose builds and runs read BAYAN_SNAPSHOT in the processes that make them
+        // the listing names every case; with remembered passes the workers get the cases to run instead
+        let string? listed = remembered.hitCount > 0 ? null : listing
+        let beforeJobs = results.length
         goldenJobs(
-            cases,
+            toRun,
             by: exe,
             for: limitMs,
             as: parallel ? workers : 1,
             to: ref results,
             buildMs: buildMs,
-            listed: listing,
+            listed: listed,
+            history: history,
         )
+        let produced = results.length - beforeJobs
+        if remembered.on && produced != toRun.length {
+            while results.length > beforeJobs {
+                let _ = results.removeLast()
+            }
+            remembered.on = false
+            remembered.hitCount = 0
+            goldenJobs(
+                in cases,
+                by: exe,
+                for: limitMs,
+                as: parallel ? workers : 1,
+                to: ref results,
+                buildMs: buildMs,
+                listed: listing,
+            )
+        }
+        goldenCacheMerge(ref results, from: base, by: in remembered, for: in cases)
         for i in base..results.length {
             unless quiet {
                 goldenPrint(in results[i])
@@ -1388,16 +1437,29 @@ i32 goldenTest(
         }
     } else {
         if driver != "" {
-            goldenPrebuild(ref cases, by: driver, buildMs: buildMs)
+            goldenPrebuild(ref toRun, by: driver, buildMs: buildMs)
         }
-        for c in cases {
+        // a remembered pass (goldencache.byn) does not run; its recorded time is kept (-1)
+        var ms = List<i64>()
+        var next = 0
+        for i in 0..cases.length {
+            let ran = !remembered.on || !remembered.hits[i]
+            let started = Io.monotonicNanos()
             let t0 = timingsBegin()
-            let r = goldenResult(c, for: limitMs, by: driverPath)
-            timingsEnd($"{c.kind}/{c.name}", from: t0, at: "run")
+            let r = ran ? goldenResult(toRun[next], for: limitMs, by: driverPath) : goldenCacheResult(in cases[i])
+            timingsEnd($"{cases[i].kind}/{cases[i].name}", from: t0, at: ran ? "run" : "cached")
+            ms.append(ran ? (Io.monotonicNanos() - started) / 1000000 : -1)
+            if ran {
+                next += 1
+            }
             unless quiet {
                 goldenPrint(in r)
             }
             results.append(move r)
+        }
+        if let path = history {
+            let built = Map<string, i64>()
+            goldenHistoryWrite(path, for: in cases, to: in results, from: base, by: in ms, at: in built)
         }
     }
     // each case clears its work directory when it starts (docs/memory-leaks.md rule 7); the run removes them all when it ends
@@ -1416,6 +1478,7 @@ i32 goldenTest(
         failed = failed || status == "failed" || status == "timed out"
         results[base + i].input = cases[i].input
     }
+    goldenCacheStore(in remembered, from: in results, at: base)
     return failed || exit != 0 ? exitTestFailure : exitOk
 }
 
@@ -1494,7 +1557,7 @@ i64 goldenSnapshotJobs(i64 jobs, for string snap) uses alloc, console {
 
 /// The report lines of result `r`: `<status> <kind>/<case>`, then its detail indented.
 void goldenPrint(in GoldenResult r) uses alloc, console {
-    print($"{r.status} {r.name}")
+    print($"{r.status} {r.name}{r.cached ? " (cached)" : ""}")
     if r.detail.length > 0 {
         for line in r.detail.parts(by: "\n") {
             print($"    {line}")
@@ -1579,7 +1642,12 @@ bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs 
 /// pick stops before the build and two second-phase processes reach it at once. Either is wasted work, never a wrong result: the program
 /// store's write is atomic, the staging directory renamed into place (`Fs.rename(stage, to: final)` in `goldenProgram`, goldenprograms.byn).
 /// The keys come back hashed (`t9Hash` in `goldenProgramsCase`), so this holds short tokens, not whole program texts.
-bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by string exe)
+/// With a run `history` (`goldenHistoryOf`; owner, 2026-12-19) the picks are dealt slowest first, each to the slice with the least work
+/// so far: a program's cost is the longest prebuild recorded for any case naming it, a pick's the most of its programs', and a pick with no
+/// cost recorded counts as slow (it goes first, weighing as the slowest known). The 14 emitter programs of emit-c/SelfhostEmitter* take
+/// 130 to 200 s of C compile each cold (wlt1, 2026-12-19), the other picks seconds, so they start first, one per slice. With no history
+/// (or no cost known) every pick weighs the same and the deal is the m % n above.
+bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by string exe, string? history = null)
         uses alloc, clock, env, fs, process {
     return true if n <= 0
     // like `goldenWriteSlices`: the slices are freed once written and each case's plan once its tokens are copied out, so no process holds
@@ -1596,18 +1664,28 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
         var named = List<i64>()
         var held = List<i64>()
         var ends = List<i64>()
+        // each token's cost: the longest recorded prebuild of a case naming it, -1 when none is
+        var costs = List<i64>()
+        let past = goldenHistoryOf(history ?? "")
         for line in lines.parts(by: "\n") {
             continue if line.length == 0
             var i64 fields = 0
             var kind = ""
+            var name = ""
             var input = ""
             for f in line.parts(by: "\t") {
                 if fields == 0 {
                     kind = f
+                } else if fields == 1 {
+                    name = f
                 } else if fields == 2 {
                     input = f
                 }
                 fields += 1
+            }
+            var i64 cost = -1
+            if let q = past.tryGet(at: goldenHistoryKey(kind, for: name, at: input)) {
+                cost = q.buildMs
             }
             if fields >= 3 && goldenExported(kind, at: input) {
                 var plan = StrBuf()
@@ -1631,9 +1709,13 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
                     if at < 0 {
                         tokens.append(token)
                         named.append(0)
+                        costs.append(-1)
                         at = tokens.length - 1
                     }
                     named[at] += 1
+                    if cost > costs[at] {
+                        costs[at] = cost
+                    }
                     held.append(at)
                 }
             }
@@ -1644,7 +1726,9 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
         for _ in 0..tokens.length {
             picked.append(false)
         }
-        var i64 m = 0
+        var picks = List<string>()
+        var ranks = List<GoldenRank>()
+        var i64 slowest = 1
         var i64 i = -1
         for line in lines.parts(by: "\n") {
             continue if line.length == 0
@@ -1655,11 +1739,34 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
                 pick = pick || (named[held[h]] > 1 && !picked[held[h]])
             }
             continue if !pick
+            var i64 cost = -1
             for h in from..ends[i] {
                 picked[held[h]] = true
+                if costs[held[h]] > cost {
+                    cost = costs[held[h]]
+                }
             }
-            slices[m % n].append($"{line}\n")
-            m += 1
+            if cost > slowest {
+                slowest = cost
+            }
+            // unknown first, then the slowest
+            ranks.append(GoldenRank { index: picks.length, tier: cost < 0 ? 0 : 1, key: cost < 0 ? 0 : -cost })
+            picks.append(line)
+        }
+        goldenRanked(ref ranks)
+        var loads = List<i64>()
+        for _ in 0..n {
+            loads.append(0)
+        }
+        for r in ranks {
+            var i64 least = 0
+            for k in 1..n {
+                if loads[k] < loads[least] {
+                    least = k
+                }
+            }
+            slices[least].append($"{picks[r.index]}\n")
+            loads[least] += r.tier == 0 ? slowest : 1 - r.key
         }
         var ok = true
         for k in 0..n {
@@ -1683,7 +1790,8 @@ void goldenJobs(
     as i64 jobs,
     to ref List<GoldenResult> results,
     i64 buildMs = goldenBuildLimitMs,
-    string? listed = null
+    string? listed = null,
+    string? history = null
 )
         uses alloc, clock, env, fs, process {
     let dir = Path.combine(Path.fullPath("tmp"), $"golden-jobs-{Io.monotonicNanos()}")
@@ -1696,11 +1804,60 @@ void goldenJobs(
     }
     let n = jobs < cases.length ? jobs : cases.length
     let lines = listed ?? list.finish()
-    var wrote = goldenWrote(Path.combine(dir, "cases"), as: lines)
-    wrote = wrote && goldenWriteSlices(dir, from: lines, for: n)
-    // only the parallel prebuild reads slices; `goldenWorkerOne`'s serial one keeps `dir`/cases
-    if n > 1 {
-        wrote = wrote && goldenWritePrebuildSlices(dir, from: lines, for: n, by: exe)
+    // the claim order (`goldenOrder`, from `history`): position p of every file below (cases, chunks, slices, results, claims) is case
+    // order[p]; the results are read back into case order, so the report does not change
+    // filled here, not under the arena below: a list takes its allocator at its first append
+    var order = List<i64>()
+    for p in 0..cases.length {
+        order.append(p)
+    }
+    var wrote = false
+    {
+        // the reordered list and the history are freed once the files are written
+        using let arena = Arena()
+        provide allocator: arena {
+            var views = List<string>()
+            for line in lines.parts(by: "\n") {
+                continue if line.length == 0
+                views.append(line)
+            }
+            var failed = List<bool>()
+            var ms = List<i64>()
+            let past = goldenHistoryOf(history ?? "")
+            for c in cases {
+                var f = false
+                var i64 m = -1
+                if let q = past.tryGet(at: goldenHistoryKey(c.kind, for: c.name, at: c.input)) {
+                    f = q.failed
+                    m = q.ms
+                }
+                failed.append(f)
+                ms.append(m)
+            }
+            // one line per case, as the workers assume; were it not so, the cases keep their order
+            if views.length == cases.length {
+                let ranked = goldenOrder(in failed, by: in ms, parallel: n > 1)
+                for p in 0..cases.length {
+                    order[p] = ranked[p]
+                }
+            }
+            var text = StrBuf()
+            for p in 0..views.length {
+                text.append(views[p < order.length ? order[p] : p])
+                text.append("\n")
+            }
+            let claimed = text.finish()
+            wrote = goldenWrote(Path.combine(dir, "cases"), as: claimed)
+            wrote = wrote && goldenWriteSlices(dir, from: claimed, for: n)
+        }
+    }
+    // only the parallel prebuild reads slices; `goldenWorkerOne`'s serial one keeps `dir`/cases; runs in its own arena after the ordering arena is freed
+    if wrote && n > 1 {
+        using let arena = Arena()
+        provide allocator: arena {
+            let claimed = Io.readText(Path.combine(dir, "cases")) catch ""
+            wrote = claimed != "" && goldenWritePrebuildSlices(dir, from: claimed, for: n, by: exe, history: history)
+        }
     }
     if wrote && n == 1 {
         goldenWorkerOne(exe, at: dir, for: $"{limitMs}", by: $"{buildMs}")
@@ -1719,14 +1876,20 @@ void goldenJobs(
     for _ in 0..n + 1 {
         stopped.append("")
     }
-    for i in 0..cases.length {
+    // one result per case in case order, filled in claim order (position p, case order[p]) so `stopped` is what a worker reached first
+    let base = results.length
+    for c in cases {
+        results.append(GoldenResult { name: $"{c.kind}/{c.name}", status: "failed" })
+    }
+    for p in 0..cases.length {
+        let i = order[p]
         let name = $"{cases[i].kind}/{cases[i].name}"
         // the read is freed once its text is copied out (2026-11-20: 15 MB in the runner for the 3,395 results of shard 1/12)
         var copy = StrBuf()
         {
             using let arena = Arena()
             provide allocator: arena {
-                copy.append(Io.readText(Path.combine(dir, $"{i}")) catch "")
+                copy.append(Io.readText(Path.combine(dir, $"{p}")) catch "")
             }
         }
         let text = copy.finish()
@@ -1734,7 +1897,7 @@ void goldenJobs(
         if at < 0 {
             var k = n <= 1 ? 0 : n
             if n > 1 {
-                let claim = (Io.readText(Path.combine(dir, $"claim-{i}")) catch "").trimmed(from: .end)
+                let claim = (Io.readText(Path.combine(dir, $"claim-{p}")) catch "").trimmed(from: .end)
                 let by = t9Digits(claim, until: 2147483647) ?? n
                 k = by < n ? by : n
             }
@@ -1754,12 +1917,223 @@ void goldenJobs(
                 detail = $"{cases[i].input}\nno worker (`{exe} test --golden-worker`) claimed it; their stderr:\n{err.finish()}"
                 stopped[k] = name
             }
-            results.append(GoldenResult { name: name, status: "failed", detail: detail })
+            results[base + i].detail = detail
             continue
         }
-        results.append(GoldenResult { name: name, status: text[0..at], detail: text[at + 1..text.length] })
+        results[base + i].status = text[0..at]
+        results[base + i].detail = text[at + 1..text.length]
+    }
+    if let path = history {
+        goldenRecordHistory(path, at: dir, for: in cases, to: in results, from: base, by: in order, as: n)
     }
     deleteWorkDir(dir)
+}
+
+/// A case's line of the run history (`goldenHistoryOf`): whether it failed or timed out last time, its last wall time in ms and the longest
+/// prebuild of it seen in ms (-1: none recorded).
+struct GoldenPast {
+    bool failed  = false
+    i64 ms       = -1
+    i64 buildMs  = -1
+}
+
+/// The run history's cap in lines (docs/memory-leaks.md rule 3): one line per case, the run's cases first, then the lines of cases it did
+/// not run until the cap (tests/cases holds about 41,600).
+const i64 goldenHistoryMax = 100000
+
+/// The history key of a case: `<kind>/<case>\t<input>`, so the cases of one name in two trees stay apart.
+string goldenHistoryKey(string kind, for string name, at string input) uses alloc {
+    return $"{kind}/{name}\t{input}"
+}
+
+/// Parses run history `text` (`goldenHistoryOf`) by key (`goldenHistoryKey`).
+Map<string, GoldenPast> goldenHistoryParse(string text) uses alloc {
+    var Map<string, GoldenPast> past = []
+    for line in text.parts(by: "\n") {
+        var fields = List<string>()
+        for f in line.parts(by: "\t") {
+            fields.append(f)
+        }
+        continue if fields.length != 5
+        past[$"{fields[0]}\t{fields[1]}"] = GoldenPast {
+            failed: fields[2] == "failed" || fields[2] == "timed out",
+            ms: t9Digits(fields[3], until: 9223372036854775807) ?? -1,
+            buildMs: t9Digits(fields[4], until: 9223372036854775807) ?? -1,
+        }
+    }
+    return past
+}
+
+/// The run history at `path` by key (`goldenHistoryKey`): lines `<kind>/<case>\t<input>\t<status>\t<ms>\t<build ms>`, `-` for a time not
+/// recorded (`goldenHistoryWrite`). Empty when the file is missing; a line of another shape is skipped.
+Map<string, GoldenPast> goldenHistoryOf(string path) uses alloc, fs {
+    if path == "" {
+        var Map<string, GoldenPast> empty = []
+        return empty
+    }
+    let text = Io.readText(path) catch ""
+    return goldenHistoryParse(text)
+}
+
+/// Rewrites the run history at `path` (`goldenHistoryOf`): a line per case of `cases`, its status in `results` from `base` on, its wall
+/// time `ms` (-1 keeps the one recorded) and the longer of its recorded build and `built` (its key's, `goldenHistoryKey`); then the lines
+/// of cases this run did not run, up to `goldenHistoryMax` lines in all. Written beside and renamed into place, so a reader never sees half.
+void goldenHistoryWrite(
+    string path,
+    for in List<GoldenCase> cases,
+    to in List<GoldenResult> results,
+    from i64 base,
+    by in List<i64> ms,
+    at in Map<string, i64> built
+)
+        uses alloc, clock, fs {
+    using let arena = Arena()
+    provide allocator: arena {
+        let text = Io.readText(path) catch ""
+        let past = goldenHistoryParse(text)
+        var Map<string, bool> seen = []
+        var kept = StrBuf()
+        var i64 count = 0
+        for i in 0..cases.length {
+            let key = goldenHistoryKey(cases[i].kind, for: cases[i].name, at: cases[i].input)
+            continue if seen.contains(key) || count >= goldenHistoryMax
+            seen[key] = true
+            var old = GoldenPast {}
+            if let q = past.tryGet(at: key) {
+                old = q
+            }
+            let m = ms[i] >= 0 ? ms[i] : old.ms
+            let fresh = built.tryGet(at: key) ?? -1
+            let b = fresh > old.buildMs ? fresh : old.buildMs
+            kept.append($"{key}\t{results[base + i].status}\t{m < 0 ? "-" : $"{m}"}\t{b < 0 ? "-" : $"{b}"}\n")
+            count += 1
+        }
+        for line in text.parts(by: "\n") {
+            break if count >= goldenHistoryMax
+            var i64 fields = 0
+            var name = ""
+            var input = ""
+            for f in line.parts(by: "\t") {
+                if fields == 0 {
+                    name = f
+                } else if fields == 1 {
+                    input = f
+                }
+                fields += 1
+            }
+            continue if fields != 5
+            let key = $"{name}\t{input}"
+            continue if seen.contains(key)
+            seen[key] = true
+            kept.append($"{line}\n")
+            count += 1
+        }
+        Io.createDirectory(Path.directoryName(path) ?? ".") catch return
+        let pid = Rt.Internal.processId()
+        let stamp = Io.monotonicNanos()
+        var stage = ""
+        for nonce in 0..64 {
+            let candidate = $"{path}.{pid}.{stamp}.{nonce}.tmp"
+            if Rt.Internal.createExclusive(candidate) {
+                stage = candidate
+                break
+            }
+        }
+        return if stage == ""
+        if goldenWrote(stage, as: kept.finish()) {
+            Fs.rename(stage, to: path) catch {
+                Io.remove(stage) catch {}
+            }
+        } else {
+            Io.remove(stage) catch {}
+        }
+    }
+}
+
+/// The history of a `--jobs` run in `dir` written to `path` (`goldenHistoryWrite`): each case's wall time from the workers' ms-<k> (`<position>\t<ms>`
+/// lines, position p being case `order[p]`) and its prebuild time from the prebuild processes' built-<phase>-<k> (`<kind>/<case>\t<input>\t<ms>`).
+void goldenRecordHistory(
+    string path,
+    at string dir,
+    for in List<GoldenCase> cases,
+    to in List<GoldenResult> results,
+    from i64 base,
+    by in List<i64> order,
+    as i64 n
+)
+        uses alloc, clock, fs {
+    using let arena = Arena()
+    provide allocator: arena {
+        var ms = List<i64>()
+        for _ in 0..cases.length {
+            ms.append(-1)
+        }
+        var Map<string, i64> built = []
+        for k in 0..(n > 1 ? n : 1) {
+            let times = Io.readText(Path.combine(dir, $"ms-{k}")) catch ""
+            for line in times.parts(by: "\n") {
+                let tab = goldenOffset(line, for: "\t")
+                continue if tab < 0
+                let p = t9Digits(line[0..tab], until: 2147483647) ?? -1
+                let m = t9Digits(line[tab + 1..line.length], until: 9223372036854775807) ?? -1
+                if p >= 0 && p < order.length && m >= 0 {
+                    ms[order[p]] = m
+                }
+            }
+            for phase in ["prebuild", "cases"] {
+                let text = Io.readText(Path.combine(dir, $"built-{phase}-{k}")) catch ""
+                for line in text.parts(by: "\n") {
+                    let tab = goldenOffset(line, for: "\t")
+                    continue if tab < 0
+                    let rest = line[tab + 1..line.length]
+                    let second = goldenOffset(rest, for: "\t")
+                    continue if second < 0
+                    let m = t9Digits(rest[second + 1..rest.length], until: 9223372036854775807) ?? -1
+                    let key = line[0..tab + 1 + second]
+                    if m > (built.tryGet(at: key) ?? -1) {
+                        built[key] = m
+                    }
+                }
+            }
+        }
+        goldenHistoryWrite(path, for: in cases, to: in results, from: base, by: in ms, at: in built)
+    }
+}
+
+/// A case's rank in an order (`goldenOrder`, `goldenWritePrebuildSlices`): ascending `tier`, then ascending `key`, ties in `index` order.
+struct GoldenRank {
+    i64 index
+    i64 tier
+    i64 key
+}
+
+/// Sorts `ranks` by tier, then key; a stable sort, so ties keep their order.
+void goldenRanked(ref List<GoldenRank> ranks) uses alloc {
+    ranks.sort(by: (a, b) => a.tier < b.tier || (a.tier == b.tier && a.key < b.key))
+}
+
+/// The claim order of a run (owner, 2026-12-19): the case indexes, the cases that failed or timed out last time (`failed`) first, then the
+/// others; within each, slowest first when `parallel` (`--jobs` over 1, so the long ones do not end the run alone), fastest first when serial.
+/// `ms[i]` is case i's last wall time, -1 when unknown: an unknown case counts as slow (first in parallel, last when serial). Ties keep
+/// case order.
+List<i64> goldenOrder(in List<bool> failed, by in List<i64> ms, bool parallel) uses alloc {
+    var ranks = List<GoldenRank>()
+    for i in 0..failed.length {
+        let unknown = i >= ms.length || ms[i] < 0
+        var i64 key = 0
+        if parallel {
+            key = unknown ? -9223372036854775807 : -ms[i]
+        } else {
+            key = unknown ? 9223372036854775807 : ms[i]
+        }
+        ranks.append(GoldenRank { index: i, tier: failed[i] ? 0 : 1, key: key })
+    }
+    goldenRanked(ref ranks)
+    var order = List<i64>()
+    for r in ranks {
+        order.append(r.index)
+    }
+    return order
 }
 
 /// Writes `text` to `path`, creating its directory; whether it was written.
@@ -1840,12 +2214,18 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
     let next = Path.combine(dir, $"next-{index}")
     var i = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? 0
     var i64 ran = 0
+    // the driver is checked once per process, not once per case (`goldenExeOf` starts `version`); unusable, each case fails with the reason
+    var unusable = ""
+    let driver = goldenExeOf(Env.get("BAYAN_EXE"), through: ref unusable)
+    let string? verified = driver == "" ? null : driver
     var path = Path.combine(dir, $"chunk-{i / goldenWorkerBatch}")
     while Fs.fileExists(path) {
         let c = i / goldenWorkerBatch
         // each chunk is freed once its cases are run, so a worker holds one chunk (about 14 KB) besides the case it runs
         using let held = Arena()
         provide allocator: held {
+            // `<index>\t<wall ms>` per case run in this chunk, added to `dir`/ms-<k> (`goldenRecordHistory` reads them)
+            var times = StrBuf()
             let text = Io.readText(path) catch return exitFailure
             var i64 j = c * goldenWorkerBatch
             for line in text.parts(by: "\n") {
@@ -1854,35 +2234,60 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
                 continue if j - 1 < i
                 // checked before the claim: a claim given back could be skipped by another worker meanwhile, so its case never ran
                 if ran == goldenWorkerBatch {
+                    goldenAppended(Path.combine(dir, $"ms-{index}"), as: times.finish())
                     return goldenWrote(next, as: $"{j - 1}\n") ? goldenWorkerMore : exitFailure
                 }
                 continue unless Rt.Internal.createExclusive(Path.combine(dir, $"claim-{j - 1}"))
                 ran += 1
                 let _ = goldenWrote(Path.combine(dir, $"claim-{j - 1}"), as: $"{index}")
-                // what a case allocates is freed when it ends, so a worker's peak is its largest case, not the sum of its batch (2026-11-20)
-                using let arena = Arena()
-                provide allocator: arena {
-                    var fields = List<string>()
-                    for f in line.parts(by: "\t") {
-                        fields.append(f)
-                    }
-                    if fields.length == 3 {
-                        let t0 = timingsBegin()
-                        let r = goldenResult(GoldenCase { kind: fields[0], name: fields[1], input: fields[2] }, for: limitMs)
-                        timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "run")
-                        let _ = goldenWrote(Path.combine(dir, $"{j - 1}"), as: $"{r.status}\n{r.detail}")
-                        // the progress monitor (`goldenMonitorScript`) names each failure as it happens from these markers
-                        if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
-                            let _ = goldenWrote(Path.combine(dir, $"fail-{j - 1}"), as: "")
+                var i64 elapsed = -1
+                {
+                    // what a case allocates is freed when it ends, so a worker's peak is its largest case, not the sum of its batch (2026-11-20)
+                    using let arena = Arena()
+                    provide allocator: arena {
+                        var fields = List<string>()
+                        for f in line.parts(by: "\t") {
+                            fields.append(f)
+                        }
+                        if fields.length == 3 {
+                            let started = Io.monotonicNanos()
+                            let t0 = timingsBegin()
+                            let r = goldenResult(
+                                GoldenCase { kind: fields[0], name: fields[1], input: fields[2] },
+                                for: limitMs,
+                                verified: verified,
+                            )
+                            timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "run")
+                            elapsed = (Io.monotonicNanos() - started) / 1000000
+                            let _ = goldenWrote(Path.combine(dir, $"{j - 1}"), as: $"{r.status}\n{r.detail}")
+                            // the progress monitor (`goldenMonitorScript`) names each failure as it happens from these markers
+                            if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
+                                let _ = goldenWrote(Path.combine(dir, $"fail-{j - 1}"), as: "")
+                            }
                         }
                     }
                 }
+                if elapsed >= 0 {
+                    times.append($"{j - 1}\t{elapsed}\n")
+                }
             }
+            goldenAppended(Path.combine(dir, $"ms-{index}"), as: times.finish())
         }
         i = (c + 1) * goldenWorkerBatch
         path = Path.combine(dir, $"chunk-{c + 1}")
     }
     return exitOk
+}
+
+/// Adds `text` at the end of the file `path` (created when missing): read and written again, as the runtime has no append. A worker's
+/// ms-<k> and a prebuild's built-<phase>-<k> grow by a batch per process start, a line per case of the run at most.
+void goldenAppended(string path, as string text) uses alloc, fs {
+    return if text == ""
+    using let arena = Arena()
+    provide allocator: arena {
+        let before = Io.readText(path) catch ""
+        let _ = goldenWrote(path, as: $"{before}{text}")
+    }
 }
 
 /// `bayan test --golden-prebuild <dir> <exe> <buildMs>`: slice 0 of 1, the cases of `dir`/cases, as `goldenWorkerOne` runs it. `bayan test
@@ -1909,6 +2314,9 @@ i32 goldenPrebuildWorker(
     let from = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? 0
     var i64 i = 0
     var i64 ran = 0
+    // `<kind>/<case>\t<input>\t<ms>` per case built, added to `dir`/built-<phase>-<k> when the process ends (`goldenRecordHistory`)
+    let built = Path.combine(dir, $"built-{phase}-{index}")
+    var times = StrBuf()
     for line in text.parts(by: "\n") {
         i += 1
         continue if i - 1 < from
@@ -1918,6 +2326,7 @@ i32 goldenPrebuildWorker(
         }
         continue if fields.length != 3 || !goldenExported(fields[0], at: fields[2])
         if ran == goldenWorkerBatch {
+            goldenAppended(built, as: times.finish())
             return goldenWrote(next, as: $"{i - 1}\n") ? goldenWorkerMore : exitFailure
         }
         ran += 1
@@ -1925,18 +2334,25 @@ i32 goldenPrebuildWorker(
             // lines of this slice passed so far, summed over the slices by the monitor (`goldenMonitorScript`)
             let _ = goldenWrote(Path.combine(dir, $"pbdone-{phase}-{index}"), as: $"{i}\n")
         }
-        // freed per case as in `goldenWorker`: without the arena a prebuild process held every build of its batch, about 4.4 GB at
-        // `goldenWorkerBatch` builds, four at once under the default --jobs 4 (release run 48334011764 lost its 16 GB ubuntu runner)
-        using let arena = Arena()
-        provide allocator: arena {
-            let t0 = timingsBegin()
-            let _ = goldenProgramsCase(fields[0], at: fields[2], by: exe, prebuild: true, buildMs: buildMs)
-            timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "prebuild")
+        var i64 elapsed = 0
+        {
+            // freed per case as in `goldenWorker`: without the arena a prebuild process held every build of its batch, about 4.4 GB at
+            // `goldenWorkerBatch` builds, four at once under the default --jobs 4 (release run 48334011764 lost its 16 GB ubuntu runner)
+            using let arena = Arena()
+            provide allocator: arena {
+                let started = Io.monotonicNanos()
+                let t0 = timingsBegin()
+                let _ = goldenProgramsCase(fields[0], at: fields[2], by: exe, prebuild: true, buildMs: buildMs)
+                timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "prebuild")
+                elapsed = (Io.monotonicNanos() - started) / 1000000
+            }
         }
+        times.append($"{fields[0]}/{fields[1]}\t{fields[2]}\t{elapsed}\n")
     }
     if goldenProgress() {
         let _ = goldenWrote(Path.combine(dir, $"pbdone-{phase}-{index}"), as: $"{i}\n")
     }
+    goldenAppended(built, as: times.finish())
     return exitOk
 }
 
@@ -2360,25 +2776,35 @@ Map<string, string?> goldenEnv() uses alloc, env, fs {
     var Map<string, string?> env = []
     env["BAYAN_CACHE"] = Path.combine(goldenScratchRoot(), "cache")
     env["BAYAN_MAX_MEMORY"] = null
+    env[goldenCheckedVar] = null
+    // a `bayan test <cases>` the harness starts runs every case (goldencache.byn)
+    env["BAYAN_GOLDEN_CACHE"] = "off"
     return env
 }
 
 /// The env of a `--golden-case` child (`goldenInChild`): `BAYAN_COVERAGE` set to `coverage` when given, else this process's; an
-/// inherited `BAYAN_MAX_MEMORY` removed (plan 036): the child is the driver at its own work and keeps its own `memoryLimit`.
-Map<string, string?> goldenChildEnv(string? coverage) uses alloc {
+/// inherited `BAYAN_MAX_MEMORY` removed (plan 036): the child is the driver at its own work and keeps its own `memoryLimit`. With
+/// `verified` (a driver this process checked) `goldenCheckedVar` names it, so the child's `goldenExe` takes it without
+/// starting it again; without `verified` any inherited value is cleared.
+Map<string, string?> goldenChildEnv(string? coverage, string? verified = null) uses alloc {
     var Map<string, string?> env = []
     if coverage is not null {
         env["BAYAN_COVERAGE"] = coverage
+    }
+    if let path = verified {
+        env[goldenCheckedVar] = path
+    } else {
+        env[goldenCheckedVar] = null
     }
     env["BAYAN_MAX_MEMORY"] = null
     return env
 }
 
-test "a --golden-case child does not inherit BAYAN_MAX_MEMORY, with and without coverage (plan 036)" {
+test "a --golden-case child does not inherit BAYAN_MAX_MEMORY or BAYAN_GOLDEN_CHECKED_EXE, with and without coverage (plan 036)" {
     let plain = goldenChildEnv(null)
-    assert(plain.length == 1 && plain["BAYAN_MAX_MEMORY"] is null)
+    assert(plain.length == 2 && plain["BAYAN_MAX_MEMORY"] is null && plain[goldenCheckedVar] is null)
     let covered = goldenChildEnv("/c/prefix")
-    assert(covered.length == 2 && covered["BAYAN_COVERAGE"] == "/c/prefix" && covered["BAYAN_MAX_MEMORY"] is null)
+    assert(covered.length == 3 && covered["BAYAN_COVERAGE"] == "/c/prefix" && covered["BAYAN_MAX_MEMORY"] is null && covered[goldenCheckedVar] is null)
 }
 
 /// The directory tmp/cache, tmp/golden-programs, tmp/p and tmp/cli are kept in (spec 020 T13a): `<$BAYAN_SCRATCH_DIR>/bayan-scratch` when it
@@ -5270,4 +5696,71 @@ test "L041: --jobs N and --jobs M print the same masked report over 30 generated
     }
     assert(mismatch == "")
     assert(passed && failed && missing)
+}
+
+// The claim order (`goldenOrder`; owner, 2026-12-19): last failed first, then slowest first in parallel and fastest first when serial,
+// an unknown time counting as slow. Cases: 0 passed 50 ms, 1 failed 10 ms, 2 unknown, 3 passed 900 ms, 4 failed 300 ms, 5 unknown.
+test "goldenOrder puts the cases that failed last first, then the slowest first in parallel with unknown ones before them" {
+    let List<bool> failed = [false, true, false, false, true, false]
+    let List<i64> ms = [50, 10, -1, 900, 300, -1]
+    let order = goldenOrder(in failed, by: in ms, parallel: true)
+    assert(order.length == 6)
+    assert(order[0] == 4 && order[1] == 1)
+    assert(order[2] == 2 && order[3] == 5 && order[4] == 3 && order[5] == 0)
+}
+
+test "goldenOrder puts the cases that failed last first, then the fastest first when serial with unknown ones last" {
+    let List<bool> failed = [false, true, false, false, true, false]
+    let List<i64> ms = [50, 10, -1, 900, 300, -1]
+    let order = goldenOrder(in failed, by: in ms, parallel: false)
+    assert(order.length == 6)
+    assert(order[0] == 1 && order[1] == 4)
+    assert(order[2] == 0 && order[3] == 3 && order[4] == 2 && order[5] == 5)
+}
+
+test "goldenOrder keeps case order with no history, parallel or serial, and for ties" {
+    let List<bool> failed = [false, false, false, false]
+    let List<i64> none = [-1, -1, -1, -1]
+    let List<i64> same = [7, 7, 7, 7]
+    for parallel in [true, false] {
+        let a = goldenOrder(in failed, by: in none, parallel: parallel)
+        let b = goldenOrder(in failed, by: in same, parallel: parallel)
+        assert(a.length == 4 && a[0] == 0 && a[1] == 1 && a[2] == 2 && a[3] == 3)
+        assert(b.length == 4 && b[0] == 0 && b[1] == 1 && b[2] == 2 && b[3] == 3)
+    }
+    let empty = List<bool>()
+    let nothing = List<i64>()
+    assert(goldenOrder(in empty, by: in nothing, parallel: true).length == 0)
+}
+
+test "the run history records each case's status, time and longest build, keeps other cases' lines and reads back by key" {
+    let dir = Path.combine(Path.fullPath("tmp"), "golden-history-test")
+    deleteWorkDir(dir)
+    let path = Path.combine(dir, "golden-history.tsv")
+    // an older line for a case this run does not run, one for a case it runs, and a malformed one
+    goldenWrite(dir, for: "golden-history.tsv", as: "run/old\t/x/old.byn\tpassed\t12\t-\nrun/a\t/x/a.byn\tfailed\t5\t70000\nbad line\n")
+    var cases = List<GoldenCase>()
+    cases.append(GoldenCase { kind: "run", name: "a", input: "/x/a.byn" })
+    cases.append(GoldenCase { kind: "emit-c", name: "C/b", input: "/x/b" })
+    var results = List<GoldenResult>()
+    results.append(GoldenResult { name: "run/a", status: "passed" })
+    results.append(GoldenResult { name: "emit-c/C/b", status: "timed out" })
+    let List<i64> ms = [40, -1]
+    var Map<string, i64> built = []
+    built[goldenHistoryKey("run", for: "a", at: "/x/a.byn")] = 3000
+    built[goldenHistoryKey("emit-c", for: "C/b", at: "/x/b")] = 150000
+    goldenHistoryWrite(path, for: in cases, to: in results, from: 0, by: in ms, at: in built)
+    let text = Io.readText(path) catch "-"
+    let past = goldenHistoryOf(path)
+    let missing = goldenHistoryOf(Path.combine(dir, "none.tsv"))
+    deleteWorkDir(dir)
+    // the build keeps the longer of the recorded and the new one (a warm prebuild says nothing of the cold one)
+    assert(text == "run/a\t/x/a.byn\tpassed\t40\t70000\nemit-c/C/b\t/x/b\ttimed out\t-\t150000\nrun/old\t/x/old.byn\tpassed\t12\t-\n")
+    assert(past.length == 3 && missing.length == 0)
+    let a = past.tryGet(at: goldenHistoryKey("run", for: "a", at: "/x/a.byn")) ?? GoldenPast {}
+    let b = past.tryGet(at: goldenHistoryKey("emit-c", for: "C/b", at: "/x/b")) ?? GoldenPast {}
+    let old = past.tryGet(at: goldenHistoryKey("run", for: "old", at: "/x/old.byn")) ?? GoldenPast {}
+    assert(!a.failed && a.ms == 40 && a.buildMs == 70000)
+    assert(b.failed && b.ms == -1 && b.buildMs == 150000)
+    assert(!old.failed && old.ms == 12 && old.buildMs == -1)
 }
