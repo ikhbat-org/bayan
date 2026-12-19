@@ -1,0 +1,7 @@
+  parse      <t>s
+  check      <t>s
+  emit       <t>s
+  compile    <t>s
+  objects: 1 compiled, 5 reused
+  app
+◆ built prog (safe, macos-arm64) in <t>s
