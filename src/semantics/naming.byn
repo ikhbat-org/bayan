@@ -1485,6 +1485,7 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
         }
     }
     lintThrough(ref c, from: f, for: fn, by: params)
+    lintResultStruct(ref c, from: f, for: fn, by: params)
     var unlabeled = List<i64>()
     for i in 0..params.length {
         let isBoolParam = i < c.functions[fn].parameters.length && isBool(c.locals[c.functions[fn].parameters[i]].type)
@@ -1563,6 +1564,109 @@ void lintThroughAt(ref Ctx c, from FileId f, for FuncId fn, at i64 i, by ParamFa
         fixSpan: TextSpan { start: 0, length: 0 },
         related: List<Related>(),
     })
+}
+
+/// BYN5109 (`params.resultStruct`, a style lint reported by `bayan check` only): a function hands results back through
+/// its parameters. Reported when it has more than one `out` parameter, or a `ref` parameter whose only uses in the body
+/// are as the target of a plain `=` (the name at the start of a statement, then `=` that is not `==`): no read, method
+/// call, field access, pass-through or compound assignment. A container filled through its methods is not reported.
+/// The body is read as text, so a name inside a string or comment counts as a use (the lint then stays quiet). A std
+/// file has none.
+void lintResultStruct(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params) {
+    return if c.quiet || c.modules[c.files[f].module].directory.startsWith("<std>/")
+    var outs = 0
+    var why = false
+    let declSpan = funcDeclSpan(c, for: fn)
+    for p in params {
+        if p.modifier == .outKeyword {
+            outs += 1
+        } else if p.modifier == .refKeyword && !why {
+            why = onlyAssignedWhole(c, from: f, at: declSpan, by: p.name)
+        }
+    }
+    return if outs < 2 && !why
+    let nameSpan = c.functions[fn].nameSpan
+    c.styleLints.append(Diag {
+        code: codeText(.resultThroughParams),
+        file: f,
+        span: nameSpan,
+        message: format(messageFormat(.resultThroughParams), by: ($"{c.functions[fn].name}", "", "", "", "")),
+        label: "results written back through parameters",
+        help: "return a struct with the results instead of several `out`/`ref` slots",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: List<Related>(),
+    })
+}
+
+bool isIdentByte(u8 b) => (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95 || b >= 128
+
+/// Whether the parameter `name` is used in `decl` at least once, and every use but its declaration is the target of a
+/// plain `=` at the start of a statement.
+bool onlyAssignedWhole(Ctx c, from FileId f, at TextSpan decl, by TextSpan name) {
+    let text = c.files[f].text.span
+    let n = name.end - name.start
+    var assigned = 0
+    var i = decl.start
+    while i + n <= decl.end {
+        var hit = i != name.start && (i == 0 || !isIdentByte(text[i - 1])) && (i + n >= text.length || !isIdentByte(text[i + n]))
+        var k = 0
+        while hit && k < n {
+            hit = text[i + k] == text[name.start + k]
+            k += 1
+        }
+        if hit {
+            var before = i - 1
+            while before >= 0 && (text[before] == 32 || text[before] == 9) {
+                before -= 1
+            }
+            let startsStatement = before < 0 || text[before] == 10 || text[before] == 13 || text[before] == 123 || text[before] == 59
+            var after = i + n
+            while after < text.length && (text[after] == 32 || text[after] == 9) {
+                after += 1
+            }
+            let isPlainAssign = after + 1 < text.length && text[after] == 61 && text[after + 1] != 61
+            return false if !(startsStatement && isPlainAssign)
+            assigned += 1
+            i += n
+        } else {
+            i += 1
+        }
+    }
+    return assigned > 0
+}
+
+/// The span of `fn`'s function or constructor declaration, empty when it has none.
+TextSpan funcDeclSpan(Ctx c, for FuncId fn) {
+    let f = c.functions[fn].file
+    let d = c.functions[fn].declIndex
+    let m = c.functions[fn].memberIndex
+    let none = TextSpan { start: 0, length: 0 }
+    return none if f < 0 || d < 0
+    switch c.files[f].unit.members[d] {
+        case .functionDecl(let n):
+            return n.value.span
+        case .structDecl(let n):
+            return memberDeclSpan(n.value.members, at: m)
+        case .interfaceDecl(let n):
+            return memberDeclSpan(n.value.members, at: m)
+        case .extensionDecl(let n):
+            return memberDeclSpan(n.value.members, at: m)
+        default:
+            return none
+    }
+}
+
+TextSpan memberDeclSpan(in List<parser.Decl> members, at i64 m) {
+    let none = TextSpan { start: 0, length: 0 }
+    return none if m < 0 || m >= members.length
+    switch members[m] {
+        case .functionDecl(let n):
+            return n.value.span
+        case .constructorDecl(let n):
+            return n.value.span
+        default:
+            return none
+    }
 }
 
 /// Whether a value of `t` has an order, so it can be the end of a range (BYN5108).
