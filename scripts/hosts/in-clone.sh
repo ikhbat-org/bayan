@@ -17,6 +17,7 @@
 # steps:
 #   check                     steps 1 only (no clone)
 #   setup                     scripts/hosts/install-zig.sh, ~/.cache/zig (left by runs before these scripts) removed, step 1
+#   prune                     delete finished test clones under ~/code (not this clone, not warm, not locked or busy)
 #   suite [test.sh args]      bash scripts/test.sh --jobs J <args>; prints test.sh's part rows and failed lines
 #   golden <selector>...      bayan test tests/cases --only <selector> for all selectors in one run with --jobs J; --update sets BAYAN_UPDATE=1 (rewrite expected)
 #   regen [base]              bootstrap/ regenerated as scripts/selfhost/land.sh does, stage 0 from <base> (default dev)
@@ -44,9 +45,9 @@ while [ $# -gt 0 ]; do
     (*) break ;;
   esac
 done
-[ $# -ge 1 ] || { echo "in-clone: no step (check, setup, suite, golden, regen, prepush, leakshapes)" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "in-clone: no step (check, setup, prune, suite, golden, regen, prepush, leakshapes)" >&2; exit 2; }
 step=$1; shift
-case "$step" in (check|setup|suite|golden|regen|prepush|leakshapes|script) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
+case "$step" in (check|setup|prune|suite|golden|regen|prepush|leakshapes|script) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
 # the clone name becomes ~/code/<clone> and is removed under; one plain path component only
 case "$clone" in (""|.*|*[!A-Za-z0-9._-]*) [ -z "$clone" ] || { echo "in-clone: bad clone name '$clone'" >&2; exit 2; } ;; esac
 export PATH="$HOME/.local/bin:$PATH"
@@ -62,6 +63,34 @@ fi
 if [ "$step" = check ]; then
   bash "$here/env-check.sh" --git --cc --zig --cap --disk-gb "$disk" ${memgb:+--mem-gb "$memgb"} || finish 2
   finish 0
+fi
+if [ "$step" = prune ]; then
+  if [ ! -f "$here/../cleanup/remote-test-clones.sh" ]; then
+    echo "in-clone: prune: remote-test-clones.sh not found" >&2
+    finish 1
+  fi
+  matches=(); keeps=(--keep warm)
+  [ -n "$clone" ] && keeps+=(--keep "$clone")
+  for p in "$HOME/code"/*/; do
+    [ -d "$p" ] || continue
+    name=${p%/}; name=${name##*/}
+    [ "$name" = warm ] || [ "$name" = "$clone" ] && continue
+    case "$name" in (*[!A-Za-z0-9._-]*|?) continue ;; esac
+    if [ -e "$HOME/code/$name.lock" ] && command -v flock >/dev/null 2>&1; then
+      if ! flock -n "$HOME/code/$name.lock" true 2>/dev/null; then
+        echo "in-clone: prune: keep:  $name (lock held)"
+        keeps+=(--keep "$name")
+        continue
+      fi
+    fi
+    matches+=(--match "$name")
+  done
+  if [ ${#matches[@]} -eq 0 ]; then
+    echo "in-clone: prune: total: 0 clones, 0 MB"
+    finish 0
+  fi
+  bash "$here/../cleanup/remote-test-clones.sh" --host local --root "$HOME/code" "${matches[@]}" "${keeps[@]}" --idle-hours 0 --execute 2>&1 | sed 's/^/in-clone: prune: /'
+  finish "${PIPESTATUS[0]}"
 fi
 for v in bundle sha clone mem jobs; do eval "[ -n \"\$$v\" ]" || { echo "in-clone: --$v is required for $step" >&2; finish 2; }; done
 
