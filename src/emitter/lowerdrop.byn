@@ -1293,33 +1293,33 @@ bool ldVerifyProducer(ref Ctx c, for BExpr e) {
                 or .mapRemove)
         default: return false
     }
-    return ldOwnsHeap(c, for: semantics.exprType(in c, for: e)) && !ldVerifyEmpty(ref c, for: e, at: 0)
+    return ldOwnsHeap(c, for: semantics.exprType(in c, for: e)) && !ldVerifyEmpty(in c, for: e, at: 0)
 }
 
 /// Whether `e` makes a value that holds no storage yet: an empty list or map literal (lowered to a zero value, no block),
 /// a default value, or a struct or tuple literal whose owning parts are such values (`in List<FieldId>()`,
 /// `in TypeResolver { file: file }` as borrowed arguments).
-bool ldVerifyEmpty(ref Ctx c, for BExpr e, at i64 depth) {
+bool ldVerifyEmpty(in Ctx c, for BExpr e, at i64 depth) {
     return false if e < 0 || ltree.isLowered(e) || depth > 8
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .defaultValue: return true
-        case .conversion: return ldVerifyEmpty(ref c, for: c.bConversions[i].operand, at: depth + 1)
+        case .conversion: return ldVerifyEmpty(in c, for: c.bConversions[i].operand, at: depth + 1)
         case .collection: return c.bCollections[i].elements.length == 0
         case .structLiteral:
             for f in c.bStructLiterals[i].fields {
                 continue if !ldOwnsHeap(c, for: semantics.exprType(in c, for: f))
-                return false if !ldVerifyEmpty(ref c, for: f, at: depth + 1)
+                return false if !ldVerifyEmpty(in c, for: f, at: depth + 1)
             }
             for p in c.bStructLiterals[i].payload {
                 continue if !ldOwnsHeap(c, for: semantics.exprType(in c, for: p))
-                return false if !ldVerifyEmpty(ref c, for: p, at: depth + 1)
+                return false if !ldVerifyEmpty(in c, for: p, at: depth + 1)
             }
             return true
         case .tuple:
             for x in c.bTuples[i].elements {
                 continue if !ldOwnsHeap(c, for: semantics.exprType(in c, for: x))
-                return false if !ldVerifyEmpty(ref c, for: x, at: depth + 1)
+                return false if !ldVerifyEmpty(in c, for: x, at: depth + 1)
             }
             return true
         default: return false
