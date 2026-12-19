@@ -625,7 +625,7 @@ bool goldenProgramLock(string lock, for string prog, at string failed, until i64
     while true {
         if Rt.Internal.createExclusive(lock) {
             // the holder before may have renamed its entry into place and let go just now
-            return true unless Fs.fileExists(prog) || Fs.fileExists(failed)
+            return true if !Fs.fileExists(prog) && !Fs.fileExists(failed)
             Io.remove(lock) catch {}
             return false
         }
