@@ -1,6 +1,6 @@
 == locals
-main: t
+main: t t
 area:
 grow:
 describe: t
-enlarge:
+enlarge: t

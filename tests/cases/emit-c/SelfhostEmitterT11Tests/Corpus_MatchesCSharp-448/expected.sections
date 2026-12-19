@@ -1,5 +1,5 @@
 == locals
-main: w v
+main: w t v t
 area:
 describe: t
 area:

@@ -1,0 +1,2 @@
+section: Changed
+- `bayan test tests/cases`: the golden workers claim the cases that failed last time first, then the slowest first under `--jobs N` (fastest first with one worker), from a run history in `tmp/golden-history.tsv` (one line per case, rewritten each run, capped at 100,000 lines); the shared prebuild programs are dealt slowest first by their recorded build times, so the emitter programs start at once in a cold run. The report keeps case order. Each worker checks the `$BAYAN_EXE` driver once instead of once or twice per case.

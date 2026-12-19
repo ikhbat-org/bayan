@@ -77,7 +77,7 @@ byn_str byn_main__describe(bynt_main__Label p_label) {
         byn_w_i64(w, (int64_t)(p_label.n));
     }
 #line 7 "interpolation-expression.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
 #line 83 "main.c"
 
@@ -91,19 +91,20 @@ void byn_main__main(void) {
     int32_t l0_n = {0};
     byn_str l1_msg = {0};
     byn_writer t2 = {0};
-    byn_writer t3 = {0};
-    int64_t t4 = {0};
-    bynt_main__Label l5_label = {0};
-    byn_writer t6 = {0};
-    byn_str l7_s = {0};
-    int32_t l8_i = {0};
-    int32_t t9 = {0};
+    byn_str t3 = {0};
+    byn_writer t4 = {0};
+    int64_t t5 = {0};
+    bynt_main__Label l6_label = {0};
+    byn_writer t7 = {0};
+    byn_str l8_s = {0};
+    int32_t l9_i = {0};
     int32_t t10 = {0};
-    byn_writer t11 = {0};
-    byn_str t12 = {0};
-    byn_arena* l13_arena = {0};
-    byn_str l14_inner = {0};
-    byn_writer t15 = {0};
+    int32_t t11 = {0};
+    byn_writer t12 = {0};
+    byn_str t13 = {0};
+    byn_arena* l14_arena = {0};
+    byn_str l15_inner = {0};
+    byn_writer t16 = {0};
     byn_alloc* ctx0 = byn_context;
 #line 15 "interpolation-expression.byn"
     l0_n = ((int32_t)3);
@@ -118,120 +119,124 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 16 "interpolation-expression.byn"
-    l1_msg = byn_strbuf_str(t2);
+    l1_msg = byn_strbuf_view(&t2);
 #line 17 "interpolation-expression.byn"
     (void)byn_print(((byn_builtin_Stream)0), l1_msg);
 #line 18 "interpolation-expression.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(((bynt_main__Label){BYN_STR("pen", 3), ((int64_t)l0_n)})));
+    t3 = byn_main__describe(((bynt_main__Label){BYN_STR("pen", 3), ((int64_t)l0_n)}));
+#line 18 "interpolation-expression.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t3);
+#line 18 "interpolation-expression.byn"
+    byn_str_release(&t3);
 #line 19 "interpolation-expression.byn"
-    t3 = byn_strbuf_temp(byn_context);
+    t4 = byn_strbuf_temp(byn_context);
 #line 19 "interpolation-expression.byn"
     {
-        byn_writer* w = &t3;
+        byn_writer* w = &t4;
         w->file = byn_file_0;
         w->line = 19;
         byn_w_str(w, BYN_STR("ab", 2));
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 19 "interpolation-expression.byn"
-    t4 = byn_main__width(byn_strbuf_str(t3));
+    t5 = byn_main__width(byn_strbuf_view(&t4));
 #line 19 "interpolation-expression.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 19};
         byn_writer* w = &wv;
-        byn_w_i64(w, (int64_t)(t4));
+        byn_w_i64(w, (int64_t)(t5));
         byn_w_str(w, BYN_STR(" ", 1));
         byn_w_i64(w, (int64_t)(byn_main__width(l1_msg)));
         byn_w_println(w);
     }
 #line 19 "interpolation-expression.byn"
-    byn_strbuf_release(&t3);
+    byn_strbuf_release(&t4);
 #line 20 "interpolation-expression.byn"
-    t6 = byn_strbuf_temp(byn_context);
+    t7 = byn_strbuf_temp(byn_context);
 #line 20 "interpolation-expression.byn"
     {
-        byn_writer* w = &t6;
+        byn_writer* w = &t7;
         w->file = byn_file_0;
         w->line = 20;
         byn_w_str(w, BYN_STR("#", 1));
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 20 "interpolation-expression.byn"
-    l5_label = ((bynt_main__Label){byn_strbuf_str(t6), ((int64_t)l0_n)});
+    l6_label = ((bynt_main__Label){byn_strbuf_view(&t7), ((int64_t)l0_n)});
 #line 21 "interpolation-expression.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 21};
         byn_writer* w = &wv;
-        byn_w_str(w, l5_label.text);
+        byn_w_str(w, l6_label.text);
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_i64(w, (int64_t)(l5_label.n));
+        byn_w_i64(w, (int64_t)(l6_label.n));
         byn_w_println(w);
     }
 #line 22 "interpolation-expression.byn"
-    l7_s = BYN_STR("", 0);
+    l8_s = BYN_STR("", 0);
 #line 23 "interpolation-expression.byn"
-    t9 = ((int32_t)0);
+    t10 = ((int32_t)0);
 #line 23 "interpolation-expression.byn"
-    t10 = ((int32_t)3);
+    t11 = ((int32_t)3);
 #line 23 "interpolation-expression.byn"
     for (;;) {
 #line 23 "interpolation-expression.byn"
-        if ((!(t9 < t10))) {
+        if ((!(t10 < t11))) {
 #line 23 "interpolation-expression.byn"
             goto break_1;
         }
 #line 23 "interpolation-expression.byn"
-        l8_i = t9;
+        l9_i = t10;
 #line 24 "interpolation-expression.byn"
-        t11 = byn_strbuf_temp(byn_context);
+        t12 = byn_strbuf_temp(byn_context);
 #line 24 "interpolation-expression.byn"
         {
-            byn_writer* w = &t11;
+            byn_writer* w = &t12;
             w->file = byn_file_0;
             w->line = 24;
-            byn_w_str(w, l7_s);
-            byn_w_i64(w, (int64_t)(l8_i));
+            byn_w_str(w, l8_s);
+            byn_w_i64(w, (int64_t)(l9_i));
             byn_w_str(w, BYN_STR(",", 1));
         }
 #line 24 "interpolation-expression.byn"
-        t12 = byn_strbuf_str(t11);
+        t13 = byn_strbuf_view(&t12);
 #line 24 "interpolation-expression.byn"
-        l7_s = t12;
+        l8_s = t13;
     continue_2:;
 #line 23 "interpolation-expression.byn"
-        t9 = byn_addw_i32(t9, ((int32_t)1));
+        t10 = byn_addw_i32(t10, ((int32_t)1));
     }
 break_1:;
 #line 26 "interpolation-expression.byn"
-    (void)byn_print(((byn_builtin_Stream)0), l7_s);
+    (void)byn_print(((byn_builtin_Stream)0), l8_s);
 #line 27 "interpolation-expression.byn"
-    l13_arena = byn_arena_new();
+    l14_arena = byn_arena_new();
 #line 28 "interpolation-expression.byn"
     ctx0 = byn_context;
-    byn_context = byn_arena_alloc(l13_arena);
+    byn_context = byn_arena_alloc(l14_arena);
 #line 29 "interpolation-expression.byn"
-    t15 = byn_strbuf_temp(byn_context);
+    t16 = byn_strbuf_temp(byn_context);
 #line 29 "interpolation-expression.byn"
     {
-        byn_writer* w = &t15;
+        byn_writer* w = &t16;
         w->file = byn_file_0;
         w->line = 29;
         byn_w_str(w, BYN_STR("in arena ", 9));
         byn_w_i64(w, (int64_t)(byn_mul_i32(l0_n, ((int32_t)2), byn_file_0, 29)));
     }
 #line 29 "interpolation-expression.byn"
-    l14_inner = byn_strbuf_str(t15);
+    l15_inner = byn_strbuf_view(&t16);
 #line 30 "interpolation-expression.byn"
-    (void)byn_print(((byn_builtin_Stream)0), l14_inner);
+    (void)byn_print(((byn_builtin_Stream)0), l15_inner);
 #line 28 "interpolation-expression.byn"
     byn_context = ctx0;
 #line 27 "interpolation-expression.byn"
-    bynh_arena_drop(l13_arena);
-    l13_arena = NULL;
+    bynh_arena_drop(l14_arena);
+    l14_arena = NULL;
 }
-#line 235 "main.c"
+#line 240 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

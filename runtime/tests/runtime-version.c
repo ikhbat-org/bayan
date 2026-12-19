@@ -26,6 +26,8 @@ static const struct {
     {32, 15u}, /* `Fs.entries`: fstatat on the open folder, Windows drive-relative and long paths, reparse tags, saturated sizes; byn_ns_from_filetime built for tests (BYN_RT_WIN_TEST); error codes unchanged */
     {33, 15u}, /* Io.Hosted: BYN_IO_HOSTED, byn_io_hosted_prepare, byn_io_turn, the helper thread; error codes unchanged */
     {34, 15u}, /* Process.cleanup: byn_process_cleanup_set, byn_process_cleanup_run; Signals; error codes unchanged */
+    {35, 15u}, /* `BYN_WRITE_OWN`, `byn_strbuf_own`, `byn_strbuf_view`; `byn_strbuf_release` frees only TEMP and OWN writers (spec 036 R1); error codes unchanged */
+    {36, 15u}, /* Q1400: `byn_str_release` frees the fresh text block a caller owns; error codes unchanged */
 };
 
 int main(void) {

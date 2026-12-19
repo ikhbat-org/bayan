@@ -411,7 +411,7 @@ void byn_main__fillLocal(void) {
 #line 57 "valid-borrows.byn"
     l4_view = ((bynt_span_str){l3_names.v, 1});
 #line 58 "valid-borrows.byn"
-    t5 = byn_strbuf_str(l2_sb);
+    t5 = byn_strbuf_view(&l2_sb);
 #line 58 "valid-borrows.byn"
     (*bynh_at_span_str(l4_view, (int64_t)INT64_C(0), false, byn_file_0, 58)) = t5;
 #line 59 "valid-borrows.byn"

@@ -454,6 +454,8 @@ break_5:;
     }
 #line 22 "list-sort.byn"
     l17_line = byn_strbuf_grow(byn_context);
+#line 22 "list-sort.byn"
+    byn_strbuf_own(&l17_line);
 #line 23 "list-sort.byn"
     t19 = l13_zs;
 #line 23 "list-sort.byn"
@@ -494,7 +496,7 @@ break_7:;
     } else {
         {
 #line 24 "list-sort.byn"
-            (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l17_line));
+            (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l17_line));
         }
     }
 #line 26 "list-sort.byn"
@@ -535,6 +537,8 @@ break_9:;
     }
 #line 29 "list-sort.byn"
     l25_words = byn_strbuf_grow(byn_context);
+#line 29 "list-sort.byn"
+    byn_strbuf_own(&l25_words);
 #line 30 "list-sort.byn"
     t27 = l21_names;
 #line 30 "list-sort.byn"
@@ -572,7 +576,7 @@ break_11:;
     } else {
         {
 #line 31 "list-sort.byn"
-            (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l25_words));
+            (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l25_words));
         }
     }
 #line 32 "list-sort.byn"
@@ -656,14 +660,18 @@ break_13:;
     bynh_rel_list_i32(&l33_empty);
 #line 32 "list-sort.byn"
     bynh_rel_list_rune(&l29_runes);
+#line 29 "list-sort.byn"
+    byn_strbuf_release(&l25_words);
 #line 26 "list-sort.byn"
     bynh_rel_list_str(&l21_names);
+#line 22 "list-sort.byn"
+    byn_strbuf_release(&l17_line);
 #line 17 "list-sort.byn"
     bynh_rel_list_f64(&l13_zs);
 #line 3 "list-sort.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 667 "main.c"
+#line 675 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

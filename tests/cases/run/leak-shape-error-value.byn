@@ -1,0 +1,42 @@
+// mode: debug
+// Leak shapes (release 0.5.8, spec 036 R3): an error value whose payload holds an 8 KB `List`, outside a simple
+// `catch`: a `Result` holding it bound to a local, a handler that rethrows it into a caller that catches, and one that
+// binds a part of it. 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds
+// unreachable at exit.
+union error Bad { held(List<i64> items) }
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 failing(i64 n) fails Bad {
+    fail .held(make(n))
+}
+
+Result<i64, Bad> wrapped(i64 n) => Bad.held(make(n))
+
+i64 rethrown(i64 n) fails Bad {
+    return failing(n) catch switch {
+        .held e => {
+            fail e
+        },
+    }
+}
+
+void main() {
+    var i64 t = 0
+    for _ in 0..2000 {
+        let r = wrapped(1000)
+        t += r.isOk ? 0 : 1
+        t += rethrown(1000) catch 2
+        let kept = failing(1000) catch switch {
+            .held(let items) => items.length,
+        }
+        t += kept
+    }
+    print($"error-value {t}")
+}

@@ -647,7 +647,7 @@ break_1:;
             byn_w_f32(w, l18_w);
         }
 #line 84 "unions.byn"
-        t17 = byn_strbuf_str(t19);
+        t17 = byn_strbuf_view(&t19);
 #line 84 "unions.byn"
         goto switch_end_3;
     }
@@ -709,7 +709,7 @@ switch_end_3:;
                 byn_w_i64(w, (int64_t)(l26_v));
             }
 #line 92 "unions.byn"
-            t25 = byn_strbuf_str(t27);
+            t25 = byn_strbuf_view(&t27);
 #line 92 "unions.byn"
             goto switch_end_6;
         }
@@ -726,7 +726,7 @@ switch_end_3:;
                 byn_w_str(w, l28_w);
             }
 #line 93 "unions.byn"
-            t25 = byn_strbuf_str(t29);
+            t25 = byn_strbuf_view(&t29);
 #line 93 "unions.byn"
             goto switch_end_6;
         }

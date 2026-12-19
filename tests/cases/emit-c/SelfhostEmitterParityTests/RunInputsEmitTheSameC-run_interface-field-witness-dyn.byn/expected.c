@@ -98,20 +98,30 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
         byn_w_str(w, p_n.vt->greet(p_n.data));
     }
 #line 11 "interface-field-witness-dyn.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
 #line 104 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Person l0_p = {0};
+    byn_str t1 = {0};
+    byn_str t2 = {0};
 #line 15 "interface-field-witness-dyn.byn"
     l0_p = ((bynt_main__Person){BYN_STR("ann", 3)});
 #line 16 "interface-field-witness-dyn.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__viaDyn(((byn_dyn_main__INamed){&l0_p, &bynh_vtab_main__Person_main__INamed})));
+    t1 = byn_main__viaDyn(((byn_dyn_main__INamed){&l0_p, &bynh_vtab_main__Person_main__INamed}));
+#line 16 "interface-field-witness-dyn.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 16 "interface-field-witness-dyn.byn"
+    byn_str_release(&t1);
 #line 17 "interface-field-witness-dyn.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__viaConstraint__main__Person(l0_p));
+    t2 = byn_main__viaConstraint__main__Person(l0_p);
+#line 17 "interface-field-witness-dyn.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t2);
+#line 17 "interface-field-witness-dyn.byn"
+    byn_str_release(&t2);
 }
-#line 115 "main.c"
+#line 125 "main.c"
 
 byn_str byn_main__Person__greet(bynt_main__Person* self) {
     byn_writer t0 = {0};
@@ -126,9 +136,9 @@ byn_str byn_main__Person__greet(bynt_main__Person* self) {
         byn_w_str(w, (*self).name);
     }
 #line 4 "interface-field-witness-dyn.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
-#line 132 "main.c"
+#line 142 "main.c"
 
 byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
     byn_writer t0 = {0};
@@ -144,9 +154,9 @@ byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
         byn_w_str(w, byn_main__Person__greet(&p_n));
     }
 #line 13 "interface-field-witness-dyn.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
-#line 150 "main.c"
+#line 160 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

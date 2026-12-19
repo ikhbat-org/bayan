@@ -1,7 +1,7 @@
 == cases
 0 byn_w_str(&l7_buf, BYN_STR("al", 2))
 1 byn_w_str(&l7_buf, BYN_STR("pha", 3))
-2 byn_strbuf_str(l7_buf)
+2 byn_strbuf_view(&l7_buf)
 3 bynh_has_map_sym_i32(l0_m, l8_alpha)
 4 bynh_has_map_sym_i32(l0_m, ((byn_sym){0}))
 5 bynh_remove_map_sym_i32(&l0_m, ((byn_sym){1}))

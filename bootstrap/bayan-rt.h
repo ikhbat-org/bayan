@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 34
+#define BYN_RUNTIME_VERSION 36
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -176,6 +176,8 @@ typedef enum byn_writer_mode {
     BYN_WRITE_GROW,     /* grow through alloc when full (StrBuf()) */
     BYN_WRITE_OVER,     /* borrowed bytes, then BYN_WRITE_GROW once outgrown (StrBuf.over(span)) */
     BYN_WRITE_TEMP,     /* compiler-made interpolation temporary: grows in place, nobody views it before asString */
+    BYN_WRITE_OWN,      /* StrBuf() local nothing has viewed yet (byn_strbuf_own): grows in place; a view makes it
+                         * BYN_WRITE_GROW (byn_strbuf_view); byn_strbuf_release frees it (spec 036 R1) */
 } byn_writer_mode;
 
 typedef struct byn_alloc byn_alloc;
@@ -668,11 +670,35 @@ static inline byn_writer byn_strbuf_grow(byn_alloc* alloc) {
 static inline byn_writer byn_strbuf_temp(byn_alloc* alloc) {
     return (byn_writer){NULL, 0, 0, BYN_WRITE_TEMP, NULL, 0, alloc};
 }
-/* Frees the writer's block through the allocator it grew from and clears the writer. */
+/* Frees the block of a writer that owns it alone (BYN_WRITE_TEMP, BYN_WRITE_OWN) through the allocator it grew from and
+ * clears the writer. Any other writer is left as it is: its bytes are the caller's (StrBuf(buf), an unspilled
+ * StrBuf.over(span)) or text viewed from it may still point at them (BYN_WRITE_GROW, Q745). */
 static inline void byn_strbuf_release(byn_writer* w) {
+    if (w->mode != BYN_WRITE_TEMP && w->mode != BYN_WRITE_OWN) return;
+#ifdef BYN_DEBUG
+    byn_own_release(w->buf);
+#endif
     if (w->buf) byn_release(w->alloc, w->buf);
     w->buf = NULL;
     w->cap = w->len = 0;
+}
+/* Spec 036 R1: a fresh StrBuf() local nothing can view without byn_strbuf_view owns its block (BYN_WRITE_OWN). */
+static inline void byn_strbuf_own(byn_writer* w) {
+    if (w->mode == BYN_WRITE_GROW) w->mode = BYN_WRITE_OWN;
+}
+/* `finish()`, `asString`: the text, borrowed from the block, which the writer then no longer frees or moves. */
+static inline byn_str byn_strbuf_view(byn_writer* w) {
+    if (w->mode == BYN_WRITE_OWN) w->mode = BYN_WRITE_GROW;
+    return (byn_str){w->buf, w->len};
+}
+/* Q1400: frees a fresh string block owned by the caller (e.g. returned by a fresh-text function) through the current
+ * allocator (`byn_release` frees only `General` blocks; under an arena it does nothing) and clears the string. */
+static inline void byn_str_release(byn_str* s) {
+#ifdef BYN_DEBUG
+    if (s->ptr) byn_own_release((void*)s->ptr);
+#endif
+    if (s->ptr) byn_release(byn_context, (void*)s->ptr);
+    *s = (byn_str){NULL, 0};
 }
 
 /* ── Chars ───────────────────────────────────────────────────────────────── */

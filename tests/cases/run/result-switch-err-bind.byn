@@ -1,0 +1,18 @@
+// mode: debug
+union error Bad {
+    held(string msg)
+    plain
+}
+
+Result<i64, Bad> failWith(string msg) {
+    return Bad.held(msg)
+}
+
+void main() {
+    let r = failWith("boom")
+    let said = r.err switch {
+        Bad.held(let m) => m,
+        _ => "ok",
+    }
+    print(said)
+}

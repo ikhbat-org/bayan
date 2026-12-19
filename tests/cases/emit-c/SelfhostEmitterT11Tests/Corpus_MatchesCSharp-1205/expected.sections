@@ -92,7 +92,7 @@
 91 ((int64_t)(*bynh_at_span_i32(l9_picks, (int64_t)((int64_t)l12_k), false, byn_file_0, 142)))
 92 (*bynh_at_span_i32(l9_picks, (int64_t)((int64_t)l12_k), false, byn_file_0, 142))
 93 ((int64_t)l12_k)
-94 byn_strbuf_str(l11_first)
+94 byn_strbuf_view(&l11_first)
 95 byn_addw_u16(l15_seq, ((uint16_t)1))
 96 byn_addw_u16(l15_seq, ((uint16_t)1))
 97 byn_subs_u32(l18_room, ((uint32_t)250))

@@ -230,7 +230,7 @@ byn_str byn_main__describe(byn_str p_path) {
                 byn_w_i64(w, (int64_t)(l4_s));
             }
 #line 12 "io-missing-file.byn"
-            t3 = byn_strbuf_str(t5);
+            t3 = byn_strbuf_view(&t5);
 #line 12 "io-missing-file.byn"
             goto switch_end_1;
         }
@@ -247,7 +247,7 @@ byn_str byn_main__describe(byn_str p_path) {
                 byn_w_i64(w, (int64_t)(l6_after)); byn_w_str(w, BYN_STR(" ns", 3));
             }
 #line 13 "io-missing-file.byn"
-            t3 = byn_strbuf_str(t7);
+            t3 = byn_strbuf_view(&t7);
 #line 13 "io-missing-file.byn"
             goto switch_end_1;
         }
