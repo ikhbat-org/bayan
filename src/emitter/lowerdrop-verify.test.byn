@@ -127,3 +127,50 @@ test "ownership verifier: a call result read through a span is reported with its
         """
     assert lvHits(source) == "lv.byn:12:20: a `List<i64>` value is not moved, returned, bound or released (call)\n"
 }
+
+test "ownership verifier: an unowned errorVariant payload is reported while fail and binding pass" {
+    let source = """
+        union error Bad { held(List<i64> items) }
+
+        List<i64> make(i64 n) {
+            var xs = List<i64>()
+            for i in 0..n {
+                xs.append(i)
+            }
+            return xs
+        }
+
+        i64 failing(i64 n) fails Bad {
+            fail .held(make(n))
+        }
+
+        i64 tag(Bad e) => 1
+
+        void main() {
+            let _ = failing(2) catch 0
+            let e = Bad.held(make(2))
+            let _ = tag(e)
+            print($"{tag(Bad.held(make(3)))}")
+        }
+        """
+    assert lvHits(source) == "lv.byn:21:27: a `List<i64>` value is not moved, returned, bound or released (call)\n"
+}
+
+test "ownership verifier: closure gap only allowlists calls ldMarkOperand skips" {
+    let source = """
+        List<i64> make(i64 n) {
+            var xs = List<i64>()
+            for i in 0..n {
+                xs.append(i)
+            }
+            return xs
+        }
+
+        void main() {
+            var dyn (List<i64> -> ReadOnlySpan<i64>) borrow = move xs => xs.span
+            let s = borrow(make(3))
+            print($"{s.length}")
+        }
+        """
+    assert lvHits(source) == ""
+}

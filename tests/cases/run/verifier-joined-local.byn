@@ -1,0 +1,20 @@
+// mode: debug
+// Ownership verifier coverage: `xs.joined(by: ",")` on a local `List<string>` used again
+// afterwards, next to `make().joined(by: ",")` on a temporary `List<string>`.
+List<string> makeWords() {
+    var xs = List<string>()
+    xs.append("alpha")
+    xs.append("beta")
+    xs.append("gamma")
+    return xs
+}
+
+void main() {
+    var xs = List<string>()
+    xs.append("one")
+    xs.append("two")
+    xs.append("three")
+    let localJoined = xs.joined(by: ",")
+    let tempJoined = makeWords().joined(by: ",")
+    print($"{localJoined} | {xs.length} | {xs[0]} | {tempJoined}")
+}

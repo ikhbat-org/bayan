@@ -1759,12 +1759,11 @@ bool ldVerifyTakes(ref Ctx c, by BNode parent, for BNode child, as bool owned) {
                 or .tuple
                 or .collection
                 or .unionNew
-                or .errorVariant
                 or .tryExpr
                 or .withExpr
                 or .jump:
             return true
-        case .conditional or .coalesce or .blockExpr: return owned
+        case .conditional or .coalesce or .blockExpr or .errorVariant: return owned
         case .catchExpr: return child == c.bCatches[i].operand || owned
         case .switchExpr: return child != c.bSwitchExprs[i].value && owned
         case .call:
@@ -1796,10 +1795,6 @@ string ldVerifyGap(ref Ctx c, at BNode slot, by BNode parent) uses alloc {
         case .call:
             let fn = c.bCalls[i].function
             let receiver = c.bCalls[i].receiver
-            if c.functions[fn].kind == .invoke && receiver != -1
-                    && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: receiver)) {
-                return "closure"
-            }
             var k = -2
             if slot == receiver {
                 k = -1
@@ -1807,6 +1802,16 @@ string ldVerifyGap(ref Ctx c, at BNode slot, by BNode parent) uses alloc {
                 for j in 0..c.bCalls[i].arguments.length {
                     k = j if c.bCalls[i].arguments[j] == slot
                 }
+            }
+            if c.functions[fn].kind == .invoke && k >= 0 && receiver != -1
+                    && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: receiver)) {
+                let keepsNothing = ldDetached(ref c, for: c.bCalls[i].type)
+                    || ldSelfContained(ref c, for: c.bCalls[i].type, at: 0)
+                let dynClosureOwning = ldOwnsHeap(c, for: semantics.exprType(in c, for: slot))
+                let reads = keepsNothing
+                    && !semantics.callMayStore(ref c, for: parent, at: k, ignoreThis: dynClosureOwning)
+                return "closure" if !reads && semantics.callMayKeep(ref c, for: parent, at: k)
+                return ""
             }
             return "Q1399" if k >= -1 && semantics.callMayKeep(ref c, for: parent, at: k)
             return ""
