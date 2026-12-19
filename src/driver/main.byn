@@ -311,8 +311,11 @@ Options:
   --target <name>      build for <name>: host (the default), linux-x64,
                        linux-arm64, macos-x64, macos-arm64, windows-x64,
                        windows-arm64 or wasm32
-  --mode <mode>        also pass the C flags `bayan build` uses for the
-                       mode: debug, safe or fast
+  --mode <mode>        pass all the C flags `bayan build` uses for the
+                       mode (debug, safe or fast), including -w and -O.
+                       Without it only the target and C dialect flags
+                       (-std=c11 -fwrapv -ffp-contract=off) are added:
+                       your warnings and optimization stay yours
 
 Exit codes:
   the C compiler's own; 2 usage errors; 4 no C compiler that can build
