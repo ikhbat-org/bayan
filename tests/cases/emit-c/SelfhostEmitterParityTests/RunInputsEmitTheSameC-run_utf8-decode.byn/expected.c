@@ -176,58 +176,78 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
 
 byn_err byn_main__main(void) {
     bynt_arr2_u8 l0_hi = {0};
-    bynt_arr3_u8 l1_overlongNul = {0};
-    bynt_arr4_u8 l2_truncated = {0};
-    bynt_arr3_u8 l3_lone = {0};
-    byn_str l4_e = {0};
-    byn_err t5 = {0};
-    byn_str t6 = {0};
-    byn_err t7 = {0};
-    byn_str t8 = {0};
-    byn_err l9_e = {0};
-    byn_writer t10 = {0};
+    byn_str t1 = {0};
+    bynt_arr3_u8 l2_overlongNul = {0};
+    byn_str t3 = {0};
+    bynt_arr4_u8 l4_truncated = {0};
+    byn_str t5 = {0};
+    bynt_arr3_u8 l6_lone = {0};
+    byn_str t7 = {0};
+    byn_str l8_e = {0};
+    byn_err t9 = {0};
+    byn_str t10 = {0};
     byn_err t11 = {0};
     byn_str t12 = {0};
+    byn_err l13_e = {0};
+    byn_writer t14 = {0};
+    byn_err t15 = {0};
+    byn_str t16 = {0};
 #line 13 "utf8-decode.byn"
     l0_hi = ((bynt_arr2_u8){{((uint8_t)104), ((uint8_t)105)}});
 #line 14 "utf8-decode.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(((bynt_span_u8){l0_hi.v, 2})));
+    t1 = byn_main__describe(((bynt_span_u8){l0_hi.v, 2}));
+#line 14 "utf8-decode.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 14 "utf8-decode.byn"
+    byn_str_release(&t1);
 #line 15 "utf8-decode.byn"
-    l1_overlongNul = ((bynt_arr3_u8){{((uint8_t)104), ((uint8_t)192), ((uint8_t)128)}});
+    l2_overlongNul = ((bynt_arr3_u8){{((uint8_t)104), ((uint8_t)192), ((uint8_t)128)}});
 #line 16 "utf8-decode.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(((bynt_span_u8){l1_overlongNul.v, 3})));
+    t3 = byn_main__describe(((bynt_span_u8){l2_overlongNul.v, 3}));
+#line 16 "utf8-decode.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t3);
+#line 16 "utf8-decode.byn"
+    byn_str_release(&t3);
 #line 17 "utf8-decode.byn"
-    l2_truncated = ((bynt_arr4_u8){{((uint8_t)97), ((uint8_t)226), ((uint8_t)130), ((uint8_t)98)}});
+    l4_truncated = ((bynt_arr4_u8){{((uint8_t)97), ((uint8_t)226), ((uint8_t)130), ((uint8_t)98)}});
 #line 18 "utf8-decode.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(((bynt_span_u8){l2_truncated.v, 4})));
+    t5 = byn_main__describe(((bynt_span_u8){l4_truncated.v, 4}));
+#line 18 "utf8-decode.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t5);
+#line 18 "utf8-decode.byn"
+    byn_str_release(&t5);
 #line 19 "utf8-decode.byn"
-    l3_lone = ((bynt_arr3_u8){{((uint8_t)128), ((uint8_t)128), ((uint8_t)97)}});
+    l6_lone = ((bynt_arr3_u8){{((uint8_t)128), ((uint8_t)128), ((uint8_t)97)}});
 #line 20 "utf8-decode.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(((bynt_span_u8){l3_lone.v, 3})));
+    t7 = byn_main__describe(((bynt_span_u8){l6_lone.v, 3}));
+#line 20 "utf8-decode.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t7);
+#line 20 "utf8-decode.byn"
+    byn_str_release(&t7);
 #line 21 "utf8-decode.byn"
     {
         int64_t detail = 0;
-        t5 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l3_lone.v, 3}), &t6, &detail) };
-        if (t5.code == UINT32_C(15)) t5.p.e15.at = (int64_t)detail;
+        t9 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l6_lone.v, 3}), &t10, &detail) };
+        if (t9.code == UINT32_C(15)) t9.p.e15.at = (int64_t)detail;
     }
 #line 21 "utf8-decode.byn"
-    if ((!(t5.code == ((uint32_t)0)))) {
+    if ((!(t9.code == ((uint32_t)0)))) {
 #line 21 "utf8-decode.byn"
-        t7 = t5;
+        t11 = t9;
 #line 22 "utf8-decode.byn"
-        if (((t7.code == ((uint32_t)15)) && ((l9_e = t7), true))) {
+        if (((t11.code == ((uint32_t)15)) && ((l13_e = t11), true))) {
 #line 22 "utf8-decode.byn"
-            t10 = byn_strbuf_temp(byn_context);
+            t14 = byn_strbuf_temp(byn_context);
 #line 22 "utf8-decode.byn"
             {
-                byn_writer* w = &t10;
+                byn_writer* w = &t14;
                 w->file = byn_file_0;
                 w->line = 22;
                 byn_w_str(w, BYN_STR("whole value: at ", 16));
-                byn_w_i64(w, (int64_t)(l9_e.p.e15.at));
+                byn_w_i64(w, (int64_t)(l13_e.p.e15.at));
             }
 #line 22 "utf8-decode.byn"
-            t8 = byn_strbuf_view(&t10);
+            t12 = byn_strbuf_view(&t14);
 #line 22 "utf8-decode.byn"
             goto switch_end_1;
         }
@@ -235,28 +255,28 @@ byn_err byn_main__main(void) {
         byn_panic("no switch arm matched", byn_file_0, 21);
     switch_end_1:;
 #line 21 "utf8-decode.byn"
-        t6 = t8;
+        t10 = t12;
     }
 #line 21 "utf8-decode.byn"
-    l4_e = t6;
+    l8_e = t10;
 #line 24 "utf8-decode.byn"
-    (void)byn_print(((byn_builtin_Stream)0), l4_e);
+    (void)byn_print(((byn_builtin_Stream)0), l8_e);
 #line 25 "utf8-decode.byn"
     {
         int64_t detail = 0;
-        t11 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l0_hi.v, 2}), &t12, &detail) };
-        if (t11.code == UINT32_C(15)) t11.p.e15.at = (int64_t)detail;
+        t15 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l0_hi.v, 2}), &t16, &detail) };
+        if (t15.code == UINT32_C(15)) t15.p.e15.at = (int64_t)detail;
     }
 #line 25 "utf8-decode.byn"
-    if ((!(t11.code == ((uint32_t)0)))) {
+    if ((!(t15.code == ((uint32_t)0)))) {
 #line 25 "utf8-decode.byn"
-        return t11;
+        return t15;
     }
 #line 25 "utf8-decode.byn"
-    (void)byn_print(((byn_builtin_Stream)0), t12);
+    (void)byn_print(((byn_builtin_Stream)0), t16);
     return (byn_err){0};
 }
-#line 260 "main.c"
+#line 280 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

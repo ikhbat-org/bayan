@@ -6,7 +6,7 @@ freeUnitsDiscount: 4:line@5329 6:t 6:t
 shippingFee: 4:band@5547 6:t 6:t 6:t
 describe: 0:q@5750 6:t 6:t 6:t 6:t 6:t 6:t 0:total@5917 6:t 6:t 6:t 6:t
 myr:
-main: 0:standard@6166 6:t 6:t 0:tea@6604 6:t 0:rug@6708 6:t 0:bed@6814 6:t 0:lamps@6921 6:t 0:mixed@7028 6:t
+main: 0:standard@6166 6:t 6:t 0:tea@6604 6:t 0:rug@6708 6:t 0:bed@6814 6:t 0:lamps@6921 6:t 0:mixed@7028 6:t 6:t 6:t 6:t 6:t 6:t
 plus: 6:t 6:t
 minus: 6:t
 times:

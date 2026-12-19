@@ -1,0 +1,48 @@
+// mode: debug
+// Q1399: a call result (or interpolation) passed to a call whose result may borrow it, when bound by `let`/`var`
+// (`let s = bag(n).head()`, `let r = same($"{i}")`), is held in a hidden local registered with the binding's scope
+// cleanups and released when that block ends, after the binding. Each shape runs 1,000 rounds;
+// `scripts/hardening/sanitize.sh --leak-shapes` checks that it leaks 0 bytes.
+struct Bag {
+    List<i64> items
+
+    ReadOnlySpan<i64> head() => this.items[0..2]
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Bag bag(i64 n) => Bag { items: make(n) }
+
+string same(string s) => s
+
+const i64 n = 1000
+const i64 rounds = 1000
+
+i64 shapeSpan() {
+    var t = 0
+    for _ in 0..rounds {
+        let s = bag(n).head()
+        t += s[1]
+    }
+    return t
+}
+
+i64 shapeString() {
+    var t = 0
+    for i in 0..rounds {
+        let s = same($"{i}")
+        t += s.length
+    }
+    return t
+}
+
+void main() {
+    print($"span {shapeSpan()}")
+    print($"string {shapeString()}")
+}

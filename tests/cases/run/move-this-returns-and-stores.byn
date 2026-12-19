@@ -1,0 +1,38 @@
+// mode: debug
+// Q1401: a `move this` method that returns or stores a value built from `this` releases `this` once at its end, so
+// the caller or the list owns only the new storage, with no double free (a `move this` method cannot move or take a
+// field out of `this`: BYN2782, BYN2115).
+struct Bag {
+    List<i64> items
+
+    Bag passThrough(move this) => Bag { items: rebuilt(items) }
+
+    void storeInto(move this, ref List<Bag> dest) {
+        dest.append(Bag { items: rebuilt(items) })
+    }
+}
+
+List<i64> rebuilt(ReadOnlySpan<i64> from) {
+    var xs = List<i64>()
+    for v in from {
+        xs.append(v)
+    }
+    return xs
+}
+
+Bag makeBag(i64 first, to i64 second) {
+    var xs = List<i64>()
+    xs.append(first)
+    xs.append(second)
+    return Bag { items: move xs }
+}
+
+void main() {
+    let kept = makeBag(10, to: 20).passThrough()
+    print($"kept {kept.items[0]} {kept.items[1]}")
+
+    var bags = List<Bag>()
+    makeBag(30, to: 40).storeInto(ref bags)
+    makeBag(50, to: 60).passThrough().storeInto(ref bags)
+    print($"stored {bags.length} {bags[0].items[0]} {bags[0].items[1]} {bags[1].items[0]} {bags[1].items[1]}")
+}

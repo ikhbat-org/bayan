@@ -1,0 +1,29 @@
+// mode: debug
+// Q1400: a `string`-returning function whose every return path produces a freshly allocated block (an interpolation,
+// a local `StrBuf.finish()`, or a call to another fresh-text function) is summarized as `freshText`; when the caller
+// only reads its result within the statement (`describe(xs).length`, `switch describe(xs)`), the caller holds it in a
+// temporary and releases its block at the end of the statement (`byn_str_release`). The `List` argument itself is
+// released (`leak-shape-list-argument`). 1,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` checks 0 bytes.
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+string describe(List<i64> xs) => $"{xs.length}"
+
+const i64 rounds = 1000
+
+void main() {
+    var t = 0
+    for _ in 0..rounds {
+        t += describe(make(100)).length
+        switch describe(make(10)) {
+            case "10": t += 1
+            default: t += 2
+        }
+    }
+    print($"string result {t}")
+}
