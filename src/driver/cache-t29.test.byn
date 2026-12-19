@@ -621,3 +621,19 @@ test "driver: t9OrderByUse orders by write time, equal times in index order, in 
         assert many[sorted[i - 1]] <= many[sorted[i]]
     }
 }
+
+test "driver t29: a --split-c source splits into its units, and the zig trim covers unit.c and unit.o" {
+    let units = t9SplitUnits("/*@bayan-unit:bayan-prog.h*/\nH\n/*@bayan-unit:m-a.c*/\nA\n")
+    assert units.names.length == 2
+    assert units.names[0] == "bayan-prog.h" && units.names[1] == "m-a.c"
+    assert units.texts[0] == "/*@bayan-unit:bayan-prog.h*/\nH\n"
+    assert units.texts[1] == "/*@bayan-unit:m-a.c*/\nA\n"
+    assert t9IsSplit(units.texts[1]) && !t9IsSplit("/* Generated */\n")
+    let dir = t29CacheDir("zigunits")
+    goldenWrite(dir, for: "h/unit", as: "\u{0}/w/x/unit.c\u{0}")
+    goldenWrite(dir, for: "o/1/unit.o", as: "x")
+    zigTrimManifests(Path.combine(dir, "h")) catch { panic("trim") }
+    assert (Io.listDir(Path.combine(dir, "h")) catch { panic("list") }).length == 0
+    assert zigDriverObject(Path.combine(Path.combine(dir, "o"), "1"))
+    deleteWorkDir(dir)
+}
