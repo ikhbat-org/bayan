@@ -1,0 +1,3 @@
+int bayan_cc_glue(int x) {
+    return x + 1;
+}
