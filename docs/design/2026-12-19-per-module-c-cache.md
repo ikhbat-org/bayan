@@ -107,6 +107,37 @@ declarations a module references (the emitter knows its references).
 - **Default path**: with the flag off, `t5Source`, `t9Key` and `t9BuildCached` run exactly as today, so `emit-c/` and `emit/`
   expected output does not change. A golden test checks one `emit-c` case byte-identical with the flag off.
 
+## Phase 1 as built (2026-12-19)
+
+- Emitter: `emit(..., split: true)` (`cprint/program.byn` `t6SplitUnits`) returns the units joined, each after a
+  `/*@bayan-unit:<name>*/` line: `bayan-prog.h`, `prog-data.c`, `prog-helpers.c`, `m-<module cName>.c` (in the order of
+  their first body), `prog-main.c` (tests, generic instances, `@exportC` wrappers, `main`). `cc.statics` is split by text
+  (finding 2): `typedef`/`extern … __asm__` go to the header, `static const` data to `prog-data.c` with an `extern`
+  declaration; `byn_symtab_len` (finding 3); `byn_errors`, `byn_exit_codes`, `byn_w_error` external (finding 5); helpers and
+  vtables external in `prog-helpers.c`, `static inline` helpers and extern wrappers stay in the header (finding 5);
+  `#line generated` names the unit (finding 6). Mutant and coverage builds stay one unit.
+- Not built yet: content-named literals, `byn_file_<hash>` and `BYN_ERR_*` (literal indexes stay integers, so finding 4
+  does not arise yet); a new literal or file anywhere still misses every unit that uses a later index. `--emit-c --split-c`
+  prints the joined text instead of writing `c/`. `bayan cache stats`/`clean` do not count `objects/` yet; no `bound:` test.
+- Driver: `--split-c` (build, run) or `BAYAN_SPLIT_C=1`; each unit compiles as `unit.c` → `unit.o` in its own staging dir
+  with `-ffile-prefix-map=<work>=.` into `<cache>/objects/<okey>/` (key as above); the zig trim covers `unit.c`/`unit.o`
+  (finding 1); `objects/` is evicted with its own 20,000-entry cap and the bytes programs and runtime objects leave under
+  `$BAYAN_CACHE_MAX_MB`; a failed link with a vanished object or runtime object looks every unit up again (finding 8).
+  `-v` prints `objects: N compiled, M reused`. Test: cli `ASplitBuildRecompilesOneUnit-split{,-2,-3}`.
+
+### Measured (bayan-test01, 12 cores, one run each, serial compiles, `safe`)
+
+`build --mode safe --package src src/driver` with this commit's stage 1, empty cache per mode (`scripts/bench/split-c-measure.sh`):
+
+| | cold | edit in `lexer` body | then edit in `semantics` body | binary |
+|---|---|---|---|---|
+| whole TU | 84.7 s | 77.0 s | 74.5 s | 39.2 MB |
+| `--split-c` (13 units) | 71.6 s | 13.0 s (1 of 13 compiled) | 35.9 s (1 of 13 compiled) | 27.9 MB |
+
+Times include parse, check and emit (~10 s). The split-built compiler emits the same C as the whole-built one for
+`run/arc-share-drop.byn`. Runtime speed of the split-built compiler (plan item 5) is not measured yet; the smaller binary
+suggests less inlining, which item 5 has to price before any default change.
+
 ## Performance measurement plan
 
 On wp1 and mb1, `bayan build --package src` with the stage-0 compiler, cache cleared, three runs each, median:
