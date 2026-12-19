@@ -1,0 +1,149 @@
+# What a Bayān build guarantees
+
+Status: current (2026-12-20); kept by hand, update it with the change that moves a claim
+Release: 0.5.8
+Sources: `docs/bayan-spec.md` (§0 rule 9, §4.4, §9, §13, §14, §17, §18), `docs/bayan-questions.md`, `docs/memory-leaks.md`, `docs/STATUS.md`, `scripts/hardening/`, `.github/workflows/ddc.yml`, `docs/handoffs/digests/2026-12-20-0430-night-7-verifier.md`
+
+This page says what Bayān checks, what it trusts, and what it does not claim. Each claim names where it comes from.
+It is a summary: the spec is the source of truth, and an open question there overrides a sentence here.
+
+## What a build guarantees
+
+Checks are never a build-mode option (spec §0 rule 9, revision 0022). Outside `unsafe` and FFI, every build of a
+program that compiles has these.
+
+Checked at compile time:
+
+- **Ownership.** A `unique` value moves with `move` and is disposed of exactly once; using a moved value is an error
+  (spec §9.3; BYN2780, BYN2781).
+- **Borrows and regions.** A borrow cannot be stored anywhere that outlives its region, and a value cannot be changed
+  structurally while a borrow into it is alive (spec §9.4 rules 3 and 5; BYN3002, BYN3003, BYN3004). Loans are tracked
+  per root local, not per field, which rejects some correct programs (Q78).
+- **Effects.** A function's effects are checked against its `uses` clause (spec §14; `docs/STATUS.md` row "effects").
+  Only `alloc` can be provided by a handler today; the other effects are partial (`docs/STATUS.md`, "Effects").
+- **Typestate.** States declared in a `states` block are checked (spec §3.17; built, `docs/STATUS.md` row "typestate").
+- **Bypasses are written down.** Every bypass of a safety rule needs `because "…"` (spec §4.4; BYN8001):
+  `@allow(X)`, `xUnchecked()`, `trustUnchecked()`, `unsafe because "…" { … }`. `bayan audit` lists them (spec §19.3).
+- **Untrusted input.** `Untrusted<T>` cannot reach `Io.run` or `Io.runBatch` without `trust(…)` (Q60, BYN2786).
+
+Checked at run time, in every build mode:
+
+- **Bounds.** Every index is checked; the compiler removes only checks it proves redundant (spec §9.7).
+- **Overflow.** Integer and `dec` overflow traps; `+% -% *%` wrap and `+| -| *|` saturate on purpose (spec §6.1, §17).
+- **`expects`.** A violated precondition panics on every call; a constant argument that violates it is a compile error
+  (spec §7.9).
+- **`requires`.** A value of a type with `requires` cannot be built in an invalid state: construction fails with a
+  recoverable `ValidationError<T>` (spec §7.9).
+- **Process ceiling.** A program stops with a panic when its footprint passes `BAYAN_MAX_MEMORY` (4 GiB unset)
+  (spec §9.9).
+- **Debug builds only:** an owner table catches a second owner or a use of a moved value and panics with both
+  locations (spec §9.3; Q66). Safe and fast builds compile it out.
+
+A panic aborts the process; no scope catches it, and only `defer panicking` handlers and `Panic.handler` run
+(spec §13.8, §7.6).
+
+## Memory
+
+- **Ownership and release.** A value is freed when its owner's scope ends, when it is moved into an owner that frees it,
+  or when an owning place is assigned over (spec §9.3). Since 0.5.8 a call result or interpolation that is only read is
+  released at the end of its statement, and the exceptions are explicit (`src/emitter/lowerdrop.byn`,
+  `ldMarkCallOperands`; `docs/memory-leaks.md` "Leak shapes").
+- **The ownership verifier.** After lowering, `ldVerifyFunction` checks that every expression making an owning value is
+  moved, returned, bound, stored or held by a cleanup, and stops the build with an internal error otherwise (Q1412).
+  It is off by default and on in test blocks and golden runs (landing 62); its allowlist holds only known gaps and may
+  only shrink (Q1412). On its first golden run it found 6 classes of real leaks and 4 blind spots of its own
+  (`docs/handoffs/digests/2026-12-20-0430-night-7-verifier.md`).
+- **What still leaks by design today:**
+  - A `string` does not record whether it owns its block, so strings held in a released `List`, `Map` or struct are not
+    freed (Q31; `docs/memory-leaks.md` "Known gaps", spec 033 `Text` in 0.6).
+  - A string result that is not always fresh text (a literal, parameter, field, slice, or mixed return paths) is not
+    released by its caller (Q1400).
+  - A `StrBuf` whose text was viewed hands its block over and nothing frees it (spec 036 R1, Q1380).
+  - A temporary passed to an `extern` function, or borrowed by a result that is stored or returned directly (Q1399).
+- **Deep values overflow the stack on release.** The generated release helper of a recursive type recurses once per
+  level, so a 1,000,000-level tree overflows an 8 MB stack (Q1413; proposed fix: iterative release in 0.5.9).
+- **Measured.** Measured 2026-12-20: 0 bytes on the 12 leak-shape tests. `scripts/hardening/leak-shape-gaps.tsv` has no
+  rows, so any byte leaked by a `run/leak-shape-*` case fails `sanitize.sh --leak-shapes`.
+- **The LSan ratchet.** `scripts/hardening/lsan-ratchet.tsv` records the bytes each `run/` case and runtime program leaks
+  under LeakSanitizer, with no suppressions; rows only go down, and raising one is a reviewed hand edit. It holds
+  169 rows today, the largest `io-run-input` at 600,015 bytes.
+
+## What is trusted
+
+A bug in any of these can break every guarantee above.
+
+- **The C seed.** `bootstrap/bayan.c` is the self-hosted compiler as C (`bootstrap/README.md`). Every build of the
+  compiler starts from it, and `scripts/selfhost/land.sh` regenerates it from `src/` (AGENTS.md).
+- **The front end.** The compiler in `src/` does the checks above. Since 019b there is no second implementation to
+  compare against: the C# compiler is frozen at the tag `csharp-final`
+  (`docs/decisions/2026-11-23-011-csharp-archive.md`) and serves only as a reference to read and as the DDC input below.
+- **The C compiler.** The host C11 compiler or zig builds the seed, the runtime and every program's emitted C
+  (AGENTS.md).
+- **The runtime.** `runtime/bayan-rt.c` and `bayan-rt.h`, copied byte for byte into `bootstrap/` (`bootstrap/README.md`).
+  Allocation, fibers, I/O, child processes and signals live there.
+- **libc.** The runtime calls the C library and, on Windows, the Win32 API (`runtime/libc-uses.txt` lists the names).
+- **Diverse double-compiling.** The weekly `ddc` job (`.github/workflows/ddc.yml`, `scripts/ci/ddc.sh`), also required
+  by every release, builds the C# compiler from `csharp-final`, builds the self-hosted compiler of that tree with it,
+  and fails unless the C it emits for `src/driver` equals that tree's `bootstrap/bayan.c`; it then runs the laws in
+  `scripts/ci/ddc-laws.txt` (one today, L027). It proves that the seed at `csharp-final` was not tampered with
+  relative to its source. It proves nothing about today's seed, which later compilers produced from later sources, nor
+  about the C compiler that both sides used.
+
+## What is not claimed
+
+- **No functional correctness.** `expects`, `requires` and typestate check the rules a program states; nothing proves
+  that a program does what its author meant (spec §7.9).
+- **Nothing inside `unsafe because` or FFI.** Raw pointers, pointer arithmetic, `bitcast` on non-plain types and
+  `extern` calls need `unsafe`, where region checks do not apply and pointers may alias (spec §9.7, §9.3). C code
+  reached through `extern c` (spec §18) is trusted as written.
+- **No stack bound.** Deep recursion, in the program or in a generated release helper, can overflow the stack (Q1413).
+- **Concurrency.** Phase 1 runs all fibers on one worker thread (spec §13). In phase 2, only channels, `.compute`
+  scopes and `Arc<T>` cross threads, and what crosses is checked by the derived `ISendable`/`IShareable` properties
+  (spec §13.9; BYN6017, BYN6018). `@sendable because "…"` overrides the derivation. Module storage shared between
+  workers, `@threadLocal`, the watchdog and the deadlock detector are not built (`docs/STATUS.md` row "scope / spawn").
+
+## Known holes
+
+Open questions where a check is missing or weaker than the spec, by number:
+
+- **Q66:** the debug owner table does not track storage inside optionals, unions, arrays or collection elements.
+- **Q1381 (2):** a store through a `ref` parameter, `ref this` or a mutable span is not relocated out of a fiber's
+  arena; BYN6025 rejects the heap-holding cases ASan caught, and the general fix is open.
+- **Q1381 (3):** an `Atomic<T>` reached through a copied loop or pattern binding lost updates; the writes are rejected
+  (BYN2780) until locals holding one are bound by address.
+- **Q1399:** a temporary borrowed by a result that is stored or returned directly, or passed to `extern`, leaks.
+- **Q1400:** non-fresh string results and strings in containers leak (spec 033).
+- **Q1380 / spec 036 R1:** a viewed `StrBuf` block is never freed.
+- **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
+- **Q1413:** releasing a deeply nested value overflows the stack.
+- **Spec §7.9:** an `expects` clause is meant to be pure, and BYN6008 is not checked yet.
+- **`run/for-temp-list-kept-items`:** leaks 112 bytes under LeakSanitizer; cause not yet found (verifier digest,
+  2026-12-20).
+
+## How each part is tested
+
+`bash scripts/test.sh` runs all parts (AGENTS.md); full runs go to wp1 or wlt1, never the working machine.
+
+- **Golden cases** (`tests/cases/<kind>/`), by file count: `diag` 3,266 (each diagnostic has one), `emit-c` 1,534,
+  `sem` 1,336, `run` 924 (each runtime feature has one), `parse` 88, `manifest` 82, `cli` 53, `lex` 25, `programs` 19,
+  `typed` 18. The ported compiler's expected lines came from the C# compiler, never typed by hand (AGENTS.md).
+- **Bayān test blocks:** `test` blocks in `.byn` sources, run by `bayan test`; they turn the ownership verifier on
+  (Q1412).
+- **CLI parity:** `scripts/parity/run.sh` per `tests/parity/cli-*` (`scripts/test.sh` header).
+- **Script tests:** the `*.test.sh` beside each script.
+- **Runtime C tests:** `runtime/tests/`, 80 files, with `runtime/tests/runtime-version.c` tracking each runtime version.
+- **Sanitizers.** `scripts/hardening/sanitize.sh` builds the `run/` cases and runtime tests under UBSan and ASan, and
+  under LeakSanitizer for the ratchet. `--leak-shapes` runs on the landing host after the golden run and is in the
+  release gate (`docs/memory-leaks.md`). Recently: ASan was clean on the 30 `run/scope-*` cases after a temporary
+  released inside a fiber scope garbled a child's output, and the ratchet fell for `std-regex-flags`
+  (9,668 → 4,816 bytes) (verifier digest, 2026-12-20).
+- **Mutation runs.** `scripts/hardening/safety-mutate.sh` breaks accepted `run/` cases (use after move, borrow escape,
+  write while borrowed, effect outside `uses`, untrusted to trusted) and fails on a mutant the checker accepts; its
+  recorded smoke run on `run/region-` killed 6 of 6. `bayan test --mutate` grades the tests instead.
+- **Other hardening:** `fuzz.sh`, `differential.sh`, `determinism.sh` and the Fil-C build (`filc.sh`) in
+  `scripts/hardening/`.
+- **DDC:** weekly and per release, as above.
+- **Neon reviews:** a Gemini reviewer reads design notes and branches before landing. Recently it found the Q367 (e)
+  soundness gap in lambda environments held by fields and containers
+  (`docs/progress-log.d/2026-12-19-lambda-kept-in-holder.md`) and reviewed each leak-gap fix of Q1399–Q1401
+  (`docs/progress-log.d/2026-12-19-leak-gaps-closed.md`).
