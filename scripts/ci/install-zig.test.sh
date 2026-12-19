@@ -37,6 +37,11 @@ bin="$(ZIG_BASE_URL="file://$tmp/site" ZIG_SHA256="$good" "$script" "$tmp/good" 
 grep -qx 0.17.0 "$tmp/err" || fail "zig version not reported on stderr"
 [ ! -e "$tmp/good/$name.tar.xz" ] || fail "archive not removed after unpacking"
 
+# Already installed at the right version: reuses it without downloading, still prints bin dir and version.
+bin2="$(ZIG_BASE_URL="file://$tmp/nonexistent" "$script" "$tmp/good" 2>"$tmp/err2")" || fail "cached install was not reused: $(cat "$tmp/err2")"
+[ "$bin2" = "$bin" ] || fail "cached stdout was '$bin2', want '$bin'"
+grep -qx 0.17.0 "$tmp/err2" || fail "cached zig version not reported on stderr"
+
 # A destination path holding a backslash, as Windows runners' RUNNER_TEMP does.
 ZIG_BASE_URL="file://$tmp/site" ZIG_SHA256="$good" "$script" "$tmp/back\\slash" >/dev/null 2>"$tmp/err" || fail "backslash path refused: $(cat "$tmp/err")"
 

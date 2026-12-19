@@ -35,6 +35,16 @@ esac
 name="zig-$target-$version"
 sum="${ZIG_SHA256:-$sum}"
 
+# Skip download if the pinned version is already present (e.g. restored from CI cache).
+zig_bin=""
+if [ -x "$dest/$name/zig" ]; then zig_bin="$dest/$name/zig"
+elif [ -x "$dest/$name/zig.exe" ]; then zig_bin="$dest/$name/zig.exe"; fi
+if [ -n "$zig_bin" ] && [ "$("$zig_bin" version 2>/dev/null || true)" = "$version" ]; then
+  echo "$version" >&2
+  echo "$dest/$name"
+  exit 0
+fi
+
 mkdir -p "$dest"
 archive="$dest/$name.$ext"
 # a reset connection (macOS run 45633022865: curl 56) is retried too where curl has --retry-all-errors (7.71 and later)

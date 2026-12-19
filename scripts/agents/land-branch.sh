@@ -12,7 +12,8 @@
 #   3. bootstrap regen on REGEN_HOST/REGEN_CLONE (default <host>/<clone>). Only a landing regenerates; workers never do.
 #   4. if dev moved meanwhile: merge it again and regen again (the --no-ff merge must be treesame to the branch).
 #   5. golden-commit-check dev..HEAD, then `git merge --no-ff worker/<id>` in the main checkout (which must be on dev).
-# A host whose env-check refuses (disk floor, memory) is retried LANDQ_ENV_TRIES times (3), LANDQ_ENV_WAIT s apart (300).
+# A host whose env-check refuses (disk floor, memory) is retried LANDQ_ENV_TRIES times (3), LANDQ_ENV_WAIT s apart (300);
+# on a disk-floor refusal, finished test clones on that host are pruned before each retry.
 # Output: progress lines; the last line is `LANDED <dev sha>` (exit 0) or `FAIL: <reason>` (exit 1), the reason being
 # `CONFLICT <file>`, `GOLDEN FAILED`, `LEAK SHAPES FAILED`, `REGEN FAILED`, `DISK FLOOR on <host>`, ... Nothing is pushed.
 # Overrides (tests): LANDQ_WORKTREE, LANDQ_RUN_SH (default the worktree's scripts/hosts/run.sh), LANDQ_SELECTORS
@@ -76,13 +77,23 @@ EOF
   onhost() {
     local step=$1 out=$2; shift 2
     local try=1 tries=${LANDQ_ENV_TRIES:-3}
+    local ph=$host pc=$clone a prev=""
+    for a in "$@"; do
+      case "$prev" in (--host) ph=$a ;; (--clone) pc=$a ;; esac
+      prev=$a
+    done
     while :; do
       bash "$runsh" "$@" > "$out" 2>&1
       grep -aq "^result $step rc=0" "$out" && return 0
       grep -aEq '^env-check: (disk|memory):' "$out" || return 1  # only these pass with time; others fail now
       if [ "$try" -ge "$tries" ]; then
-        grep -aq '^env-check: disk' "$out" && fail "DISK FLOOR on ${host}: $(grep -a '^env-check: disk' "$out" | head -1 | cut -c1-120)"
-        fail "ENV-CHECK REFUSED on ${host}: $(grep -a '^env-check: ' "$out" | head -1 | cut -c1-120)"
+        grep -aq '^env-check: disk' "$out" && fail "DISK FLOOR on ${ph}: $(grep -a '^env-check: disk' "$out" | head -1 | cut -c1-120)"
+        fail "ENV-CHECK REFUSED on ${ph}: $(grep -a '^env-check: ' "$out" | head -1 | cut -c1-120)"
+      fi
+      if grep -aq '^env-check: disk' "$out"; then
+        echo "disk floor on ${ph}; pruning finished test clones before retry $try/$tries"
+        bash "$runsh" --host "$ph" --clone "$pc" prune > tmp/land-prune.txt 2>&1 || true
+        grep -aE '^in-clone: prune: (deleted:|total:)' tmp/land-prune.txt || true
       fi
       echo "env-check refused on the host; retry $try/$tries in ${LANDQ_ENV_WAIT:-300}s"
       try=$((try + 1)); sleep "${LANDQ_ENV_WAIT:-300}"
@@ -122,7 +133,16 @@ EOF
     bash scripts/ci/golden-commit-check.sh dev..HEAD > tmp/land-gcc.txt 2>&1 || { tail -3 tmp/land-gcc.txt; fail "GOLDEN-COMMIT-CHECK FAILED"; }
   fi
   cd "$main" || fail "NO MAIN CHECKOUT"
-  GIT_ALLOW_PROTECTED=1 git -c rerere.enabled=false merge -q --no-ff "worker/$id" -m "$msg" || { git merge --abort 2> /dev/null; fail "MERGE INTO DEV FAILED"; }
+  # a git process of an editor or a status call can hold .git/index.lock for a moment (entry 27, 2026-12-19): wait and try again
+  local mtry=1 mout
+  until mout=$(GIT_ALLOW_PROTECTED=1 git -c rerere.enabled=false merge -q --no-ff "worker/$id" -m "$msg" 2>&1); do
+    echo "$mout"
+    git merge --abort 2> /dev/null
+    grep -q 'index.lock' <<<"$mout" && [ "$mtry" -lt 5 ] || fail "MERGE INTO DEV FAILED"
+    echo "index.lock held; merge retry $mtry/4 in 10s"
+    mtry=$((mtry + 1)); sleep 10
+  done
+  [ -z "$mout" ] || echo "$mout"
   echo "LANDED $(git rev-parse dev)"
 }
 
