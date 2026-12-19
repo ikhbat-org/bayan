@@ -372,6 +372,7 @@ string goldenProgram(
     let prog = Path.combine(final, name)
     let failed = Path.combine(final, "failed")
     var locked = false
+    var lockToken = ""
     if !Fs.fileExists(prog) && !Fs.fileExists(failed) {
         if (Env.get(goldenNoBuildVar) ?? "") != "" {
             // a `--golden-case` child: its worker builds the program outside the case's time limit and runs it again (`goldenResult`)
@@ -381,7 +382,16 @@ string goldenProgram(
         Io.createDirectory(root) catch {}
         let wait = (Env.get(goldenNoWaitVar) ?? "") == ""
         var busy = false
-        locked = goldenProgramLock($"{final}.lock", for: prog, at: failed, until: buildMs, by: exe, through: ref busy, wait: wait)
+        locked = goldenProgramLock(
+            $"{final}.lock",
+            for: prog,
+            at: failed,
+            until: buildMs,
+            by: exe,
+            through: ref busy,
+            to: ref lockToken,
+            wait: wait,
+        )
         if busy {
             // a `--golden-build` child of a worker that runs other cases meanwhile (`goldenWorker`)
             failure = goldenBusy
@@ -415,7 +425,7 @@ string goldenProgram(
         }
         if failure != "" {
             deleteWorkDir(stage)
-            Io.remove($"{final}.lock") catch {}
+            goldenProgramUnlock($"{final}.lock", by: lockToken)
             return ""
         }
         var args = List<string>()
@@ -448,7 +458,7 @@ string goldenProgram(
         if reason != "" && !late {
             // not kept: a driver that cannot start may start the next time
             deleteWorkDir(stage)
-            Io.remove($"{final}.lock") catch {}
+            goldenProgramUnlock($"{final}.lock", by: lockToken)
             failure = $"cannot build the {pkg} program: {reason}"
             return ""
         }
@@ -478,7 +488,7 @@ string goldenProgram(
         Fs.rename(stage, to: final) catch {
             deleteWorkDir(stage)
         }
-        Io.remove($"{final}.lock") catch {}
+        goldenProgramUnlock($"{final}.lock", by: lockToken)
     } else {
         // a reuse: `goldenProgramsSweep` removes a `<key>` entry by this time
         Fs.setModified(final, to: Time.now()) catch {}
@@ -632,10 +642,21 @@ const i32 goldenBusyExit = 77
 /// The exit of a `--golden-case` child whose case needs a program not built yet (`goldenCaseChild`).
 const i32 goldenUnbuiltExit = 76
 
-/// The build lock `lock` (`<key>.lock` beside the entry) of a program taken: true when this process created it and builds; false once
-/// `prog` or `failed` exists, built by the process that held it. A lock older than `buildMs` is a killed builder's and taken over; after
-/// twice `buildMs` of waiting this process builds anyway (the rename into place keeps whichever entry came first). Waits in short
-/// pauses (`goldenProgramPause`); without `wait` it sets `busy` and returns false at once when another process holds a fresh lock.
+/// Removes `lock` only when `token` is non-empty (this process created the lock) and `lock` still holds `token`.
+void goldenProgramUnlock(string lock, by string token) uses alloc, fs {
+    return if token == ""
+    let held = Io.readText(lock) catch return
+    if held == token {
+        Io.remove(lock) catch {}
+    }
+}
+
+/// The build lock `lock` (`<key>.lock` beside the entry) of a program taken: true when this process builds; false once `prog` or `failed`
+/// exists, built by the process that held it. When this process creates `lock`, it writes a unique token into it and returns it in `token`
+/// (`goldenProgramUnlock` removes `lock` only while it still holds that token). A lock older than `buildMs` is a killed builder's and
+/// atomically renamed aside so at most one waiter takes over; after twice `buildMs` of waiting this process builds anyway with `token`
+/// empty (it does not own the lock and must not remove it; the rename into place keeps whichever entry came first). Waits in short pauses
+/// (`goldenProgramPause`); without `wait` it sets `busy` and returns false at once when another process holds a fresh lock.
 bool goldenProgramLock(
     string lock,
     for string prog,
@@ -643,24 +664,39 @@ bool goldenProgramLock(
     until i64 buildMs,
     by string exe,
     through ref bool busy,
+    to ref string token,
     bool wait = true
 )
         uses alloc, clock, fs, process {
     let start = Io.monotonicNanos()
+    let pid = Rt.Internal.processId()
     while true {
         if Rt.Internal.createExclusive(lock) {
+            let own = $"{pid}:{Io.monotonicNanos()}"
+            Io.writeFile(lock, own.bytes) catch {}
             // the holder before may have renamed its entry into place and let go just now
-            return true if !Fs.fileExists(prog) && !Fs.fileExists(failed)
-            Io.remove(lock) catch {}
+            if !Fs.fileExists(prog) && !Fs.fileExists(failed) {
+                token = own
+                return true
+            }
+            goldenProgramUnlock(lock, by: own)
             return false
         }
         return false if Fs.fileExists(prog) || Fs.fileExists(failed)
+        // gave up waiting: build anyway, without claiming lock ownership (`token` stays empty)
         return true if Io.monotonicNanos() - start > 2 * buildMs * 1000000
         // a lock gone meanwhile reads as new: the next turn takes it
         let written = (Fs.modified(lock) catch Time.now()).nanos
         if Time.now().nanos - written > buildMs * 1000000 {
-            Io.remove(lock) catch {}
-            continue
+            let stale = $"{lock}.stale.{pid}.{Io.monotonicNanos()}"
+            var took = true
+            Fs.rename(lock, to: stale) catch {
+                took = false
+            }
+            if took {
+                Io.remove(stale) catch {}
+                continue
+            }
         }
         if !wait {
             busy = true
@@ -671,8 +707,9 @@ bool goldenProgramLock(
     return true
 }
 
-/// A short pause while another process builds a program: `sh -c 'sleep 0.1'` (no sleep outside fibers here); on Windows, which has no
-/// `sh`, a start of the driver `exe` (`version`).
+/// A short pause while another process builds a program: `sh -c 'sleep 0.1'` (there is no non-fiber sleep in `Io`/`Time`; `Fiber.sleep`
+/// panics outside a scheduled fiber); on Windows, which has no `sh` and runs `--jobs 1` anyway, a start of the driver `exe` (`version`)
+/// is used only if two separate processes share a cache.
 void goldenProgramPause(string exe) uses alloc, process {
     if Target.os is .windows {
         let _ = Io.run(exe, ["version"]) catch { return }

@@ -17,10 +17,18 @@ run on wlt1.
   <buildMs>` (so the worker does not hold what a build reads; its 15 MB bound stays), outside the case's time limit, and runs
   the case again with a fresh limit. The build ms go to the result (`GoldenResult.buildMs`), the workers' `built-<k>` files and
   the history's build column.
-- One process builds a key at a time: `<key>.lock` beside the entry, made with `Rt.Internal.createExclusive`. Others poll
-  (`sh -c 'sleep 0.1'`; on Windows a `version` start of the driver) until `prog` or `failed` exists. A lock older than `buildMs`
-  is taken over; after twice `buildMs` of waiting a process builds anyway (the rename into place keeps the first entry).
-  `goldenProgramsSweep` removes locks older than `goldenBuildLimitMs`.
+- One process builds a key at a time: `<key>.lock` beside the entry, made with `Rt.Internal.createExclusive` and written with a
+  unique owner token (`<pid>:<monotonicNanos>`); only the owner whose token is still in the lock may remove it. Others poll
+  (`sh -c 'sleep 0.1'`; on Windows, which has no `sh` or non-fiber sleep and runs `--jobs 1`, a `version` start of the driver)
+  until `prog` or `failed` exists. A lock older than `buildMs` is atomically renamed aside first so at most one waiter takes over;
+  after twice `buildMs` of waiting a process builds anyway without claiming lock ownership (the rename into place keeps the first
+  entry). `goldenProgramsSweep` removes locks older than `goldenBuildLimitMs`.
+- On retry after `goldenBuildInChild`, `goldenResult` passes `build: false` so a case never builds inside its own time limit; if
+  its program is still missing, it fails with `program build failed or timed out`.
+- Recorded case wall times (`ms-<k>` / history) subtract `r.buildMs` (when `>= 0`) so build/wait time does not pollute case timing;
+  `built-<k>` is written only when the worker actually built (not on deferred/waited cases).
+- With history, parallel claim order (`goldenOrderWithBuilds`) places cases with recorded build times ahead of other non-failed
+  cases, slowest build first, while keeping case order when cold without history.
 - What proved wrong: with plain waiting, a cold run on a fresh clone (no history, so cases are claimed in case order) put all 8
   workers on one program's lock at a time, the whole-compiler programs (150-200 s each) built one after another with 7 workers idle
   (measured on wlt1: 1,497 cases in 10 s, then 1,864 after 500 s). Fix: a worker's build child does not wait
