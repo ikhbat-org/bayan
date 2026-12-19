@@ -47,6 +47,7 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
 string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
     return "byn_strbuf_release" if type == semantics.builtinType(.strBuf)
+    return "byn_str_release" if type == semantics.prim(.string)
     if semantics.kindOf(type) == .state {
         return ldReleaseHelper(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
     }

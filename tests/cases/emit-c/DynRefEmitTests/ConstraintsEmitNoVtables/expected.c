@@ -61,6 +61,7 @@ void byn_main__enlarge__main__Tile(bynt_main__Tile* p_shape);
 
 void byn_main__main(void) {
     bynt_main__Tile l0_t = {0};
+    byn_str t1 = {0};
 #line 23 "input.byn"
     l0_t = ((bynt_main__Tile){INT64_C(2)});
 #line 24 "input.byn"
@@ -68,21 +69,25 @@ void byn_main__main(void) {
 #line 25 "input.byn"
     (void)byn_main__enlarge__main__Tile(&l0_t);
 #line 26 "input.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Tile__describe(&l0_t));
+    t1 = byn_main__Tile__describe(&l0_t);
+#line 26 "input.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 26 "input.byn"
+    byn_str_release(&t1);
 }
-#line 74 "main.c"
+#line 79 "main.c"
 
 int64_t byn_main__Tile__area(bynt_main__Tile* self) {
 #line 10 "input.byn"
     return byn_mul_i64((*self).side, (*self).side, byn_file_0, 10);
 }
-#line 80 "main.c"
+#line 85 "main.c"
 
 void byn_main__Tile__grow(bynt_main__Tile* self) {
 #line 13 "input.byn"
     (*self).side = byn_add_i64((*self).side, INT64_C(1), byn_file_0, 13);
 }
-#line 86 "main.c"
+#line 91 "main.c"
 
 byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
     byn_writer t0 = {0};
@@ -99,15 +104,20 @@ byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
 #line 4 "input.byn"
     return byn_strbuf_view(&t0);
 }
-#line 103 "main.c"
+#line 108 "main.c"
 
 void byn_main__enlarge__main__Tile(bynt_main__Tile* p_shape) {
+    byn_str t0 = {0};
 #line 18 "input.byn"
     (void)byn_main__Tile__grow(&(*p_shape));
 #line 19 "input.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Tile__describe(&(*p_shape)));
+    t0 = byn_main__Tile__describe(&(*p_shape));
+#line 19 "input.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t0);
+#line 19 "input.byn"
+    byn_str_release(&t0);
 }
-#line 111 "main.c"
+#line 121 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

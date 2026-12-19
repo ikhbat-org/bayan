@@ -107,6 +107,7 @@ void byn_main__enlarge__main__Tile(bynt_main__Tile* p_shape);
 
 void byn_main__main(void) {
     bynt_main__Tile l0_t = {0};
+    byn_str t1 = {0};
 #line 23 "interface-constraint-unique.byn"
     l0_t = ((bynt_main__Tile){(byn_mutant_is(1) ? INT64_C(3) : (byn_mutant_is(2) ? INT64_C(1) : INT64_C(2)))});
 #line 24 "interface-constraint-unique.byn"
@@ -130,17 +131,21 @@ void byn_main__main(void) {
     } else {
         {
 #line 26 "interface-constraint-unique.byn"
-            (void)byn_print(((byn_builtin_Stream)0), byn_main__Tile__describe(&l0_t));
+            t1 = byn_main__Tile__describe(&l0_t);
+#line 26 "interface-constraint-unique.byn"
+            (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 26 "interface-constraint-unique.byn"
+            byn_str_release(&t1);
         }
     }
 }
-#line 138 "main.c"
+#line 143 "main.c"
 
 int64_t byn_main__Tile__area(bynt_main__Tile* self) {
 #line 10 "interface-constraint-unique.byn"
     return (byn_mutant_is(6) ? byn_div_i64((*self).side, (*self).side, byn_file_0, 10) : byn_mul_i64((*self).side, (*self).side, byn_file_0, 10));
 }
-#line 144 "main.c"
+#line 149 "main.c"
 
 void byn_main__Tile__grow(bynt_main__Tile* self) {
     int64_t t0 = {0};
@@ -164,7 +169,7 @@ void byn_main__Tile__grow(bynt_main__Tile* self) {
         }
     }
 }
-#line 168 "main.c"
+#line 173 "main.c"
 
 byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
     byn_writer t0 = {0};
@@ -181,9 +186,10 @@ byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
 #line 4 "interface-constraint-unique.byn"
     return byn_strbuf_view(&t0);
 }
-#line 185 "main.c"
+#line 190 "main.c"
 
 void byn_main__enlarge__main__Tile(bynt_main__Tile* p_shape) {
+    byn_str t0 = {0};
 #line 18 "interface-constraint-unique.byn"
     if (byn_mutant_is(11)) {
     } else {
@@ -197,11 +203,15 @@ void byn_main__enlarge__main__Tile(bynt_main__Tile* p_shape) {
     } else {
         {
 #line 19 "interface-constraint-unique.byn"
-            (void)byn_print(((byn_builtin_Stream)0), byn_main__Tile__describe(&(*p_shape)));
+            t0 = byn_main__Tile__describe(&(*p_shape));
+#line 19 "interface-constraint-unique.byn"
+            (void)byn_print(((byn_builtin_Stream)0), t0);
+#line 19 "interface-constraint-unique.byn"
+            byn_str_release(&t0);
         }
     }
 }
-#line 205 "main.c"
+#line 215 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
