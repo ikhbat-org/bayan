@@ -454,12 +454,25 @@ bool ldFilesAllowed(Ctx c, through in LCtx l, for BStmt s) {
     return true
 }
 
+/// Whether `n` contains a `spawn` call (so a `for` loop's iterable temporary might be borrowed by a child).
+bool ldHasSpawn(in Ctx c, through in LCtx l, at BNode n) uses alloc {
+    return false if n < 0 || ltree.isLowered(n)
+    return true if t56IsSpawnCall(in c, through: in l, for: n)
+    for child in semantics.children(in c, for: n) {
+        return true if ldHasSpawn(in c, through: in l, at: child)
+    }
+    return false
+}
+
 /// Whether statement `s` holds its call results in temporaries released at its end.
-bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) {
-    return false if l.fiberScopes.length > 0 || l.unwinding > 0
+bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) uses alloc {
+    return false if l.unwinding > 0
     let kind = semantics.boundKind(s)
     return kind is .localDecl or .exprStmt or .assign or .yieldStmt if l.generator >= 0
-    return kind is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt or .forStmt
+    if l.fiberScopes.length > 0 {
+        return false if kind == .forStmt && ldHasSpawn(in c, through: in l, at: s)
+    }
+    return kind is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt or .forStmt or .assertStmt
 }
 
 /// Release 0.5.6: marks the call that the iterable `e` of a `for` over a list reads: the loop variable is a
@@ -588,7 +601,11 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
             case .call:
                 l.readCalls[core] = true if !keepForBlock
                 let fn = c.bCalls[i].function
-                return if c.functions[fn].builtin != .none
+                return if !(c.functions[fn].builtin is .none
+                    or .taskJoin
+                    or .childTakeStdin
+                    or .childTakeStdout
+                    or .childTakeStderr)
                     || c.functions[fn].kind == .invoke
                     || c.functions[fn].hasFails
                 return if !ldTempOwns(c, for: c.bCalls[i].type) && !l.freshText.contains(fn)
@@ -992,8 +1009,8 @@ BExpr ldHoldFile(ref Ctx c, through ref LCtx l, as BExpr value, at TextSpan span
         return value if isLvalue(in c, through: in l, for: value)
         temp = newTemp(ref c, through: ref l, for: type)
         emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: value)
-        l.verifyHeld[l.verifyFrom[value]] = true if l.verifyOwnership && l.verifyFrom.contains(value)
     }
+    l.verifyHeld[l.verifyFrom[value]] = true if l.verifyOwnership && l.verifyFrom.contains(value)
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(span, temp))
     l.temps.append(temp)

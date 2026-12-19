@@ -650,7 +650,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
     }
     let mutating = t5Mutating(member)
     // Q1380 leftovers: a call result read only by this member is released at the end of the statement.
-    if ldDetached(ref c, for: type) {
+    if ldDetached(ref c, for: type) || member == .stringJoined {
         ldMarkTemporary(ref c, through: ref l, for: receiver)
     }
     ldMarkMemberArguments(ref c, through: ref l, for: e, as: member)
