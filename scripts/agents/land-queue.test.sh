@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/agents/land-queue.sh, land-branch.sh and resolve-rtver.sh in a scratch repo with a stub
 # scripts/hosts/run.sh: order, one runner (a second refuses), a failed entry does not block the next, the reasons
-# (CONFLICT, DISK FLOOR), stale heartbeat and long entry detection, drop/retry, runtime-version resolution.
+# (CONFLICT, DISK FLOOR, HOST UNREACHABLE), transient retries (transport, memory, index.lock, push), stale heartbeat and long entry detection, drop/retry, runtime-version resolution.
 set -u  # no pipefail: the checks pipe into grep -q
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -43,6 +43,17 @@ if [ "$step" = prune ]; then
   echo "result prune rc=0 0s"
   exit 0
 fi
+# STUB_FAILS "<step>:<net|mem>:<n> ...": the step's first n runs fail on the transport (ssh 255) or the memory env-check
+for f in ${STUB_FAILS:-}; do
+  IFS=: read -r fs fk fn <<<"$f"
+  [ "$fs" = "$step" ] || continue
+  c=$(cat "$STUB_LOG.$step" 2> /dev/null || echo 0); echo $((c + 1)) > "$STUB_LOG.$step"
+  [ "$c" -lt "$fn" ] || continue
+  case "$fk" in
+    (net) echo "ssh: connect to host wp1 port 22: Connection reset by peer"; echo "run.sh: no result line from wp1 (transport rc=255)" >&2; exit 2 ;;
+    (mem) echo "env-check: memory: 1 GB available, the run needs 6 GB"; echo "result $step rc=2 0s"; exit 2 ;;
+  esac
+done
 case "${STUB_MODE:-ok}" in
   (disk) echo "env-check: disk: 3 GB free under /home/t, the floor is 20 GB"; echo "result $step rc=2 0s"; exit 2 ;;
   (leaks) [ "$step" = leakshapes ] && { echo "leak-shapes: golden 9 passed, 0 failed; no runtime tests; leaking 1 keys, 64 bytes; over ratchet 1"; echo "result $step rc=3 9s"; exit 3; } ;;
@@ -59,6 +70,7 @@ worker() {
 }
 dev_commit() { (cd "$t/main" && printf '%s\n' "$2" > "$1" && git add -A && git commit -qm "dev: $1"); }
 Q="$t/main/.git/bayan-land-queue"
+resw() { awk -F'\t' -v w="$1" '$3 == w { print $4 "|" $5 }' "$Q/results.tsv" | tail -1; }
 res() { awk -F'\t' -v id="$1" '$2 == id { print $4 "|" $5 "|" $6 }' "$Q/results.tsv" | tail -1; }
 
 # --- resolve-rtver: both sides took 5 -> the branch is renumbered to a fresh 6, dev's row first
@@ -195,6 +207,32 @@ env -u LANDQ_LAND_BRANCH STUB_MODE=leaks bash "$lq" run > /dev/null 2>&1
 kres=$(awk -F'\t' '$3 == "k" { print $4 "|" $5 }' "$Q/results.tsv" | tail -1)
 check "a leak-shape failure is the reason (got $kres)" '[ "$kres" = "failed|LEAK SHAPES FAILED" ]'
 check "no regen after a leak-shape failure" 'grep -qx leakshapes "$STUB_LOG" && ! grep -qx regen "$STUB_LOG"'
+
+# --- transient failures retry: the transport to the host, a memory refusal, index.lock on the merge into dev, the push
+worker n src/n.txt 'n'
+bash "$lq" add n wp1 warm abc1234 "merge: n" > /dev/null
+: > "$STUB_LOG"; rm -f "$STUB_LOG".*
+touch "$t/main/.git/index.lock"
+cat > "$t/origin.git/hooks/pre-receive" <<EOF
+#!/bin/sh
+[ -f "$t/pushed-once" ] && exit 0
+touch "$t/pushed-once"; echo "Connection reset by peer"; exit 1
+EOF
+chmod +x "$t/origin.git/hooks/pre-receive"
+( i=0; until grep -qs "transient: merge into dev" "$Q"/logs/*-n.log || [ $i -gt 300 ]; do sleep 0.1; i=$((i + 1)); done; rm -f "$t/main/.git/index.lock" ) &
+STUB_FAILS="golden:net:2 leakshapes:mem:1" LANDQ_TX_WAIT=0.2 LANDQ_ENV_WAIT=0 env -u LANDQ_LAND_BRANCH LANDQ_PUSH=1 bash "$lq" run > "$t/tx.log" 2>&1
+wait
+nlog=$(ls "$Q"/logs/*-n.log)
+check "transient failures land the entry, pushed (got $(resw n))" '[ "$(resw n)" = "landed|pushed" ]'
+check "golden retried twice after a transport failure" '[ "$(grep -cx golden "$STUB_LOG")" = 3 ] && [ "$(grep -c "^transient: run.sh golden on wp1: ssh: connect to host wp1 port 22: Connection reset" "$nlog")" = 2 ]'
+check "a memory refusal waits and retries" '[ "$(grep -cx leakshapes "$STUB_LOG")" = 2 ] && grep -q "^env-check refused on the host; retry 1/6" "$nlog"'
+check "index.lock on the merge into dev is retried" 'grep -q "^transient: merge into dev; retry 1/3" "$nlog" && git -C "$t/main" log -1 --format=%s dev | grep -qx "merge: n"'
+check "a push reset by the network is retried" 'grep -q "^transient: push; retry 1/3" "$nlog" && [ "$(git -C "$t/origin.git" rev-parse dev)" = "$(git -C "$t/main" rev-parse dev)" ]'
+worker n2 src/n2.txt 'n2'
+bash "$lq" add n2 wp1 warm abc1234 "merge: n2" > /dev/null
+STUB_FAILS="golden:net:9" LANDQ_TX_TRIES=1 LANDQ_TX_WAIT=0 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+check "a transport failure past the tries fails the entry (got $(resw n2))" '[ "$(resw n2)" = "failed|HOST UNREACHABLE wp1: ssh: connect to host wp1 port 22: Connection reset by peer" ]'
+rm -f "$t/origin.git/hooks/pre-receive"
 
 # --- never find the runner by command line
 check "no pgrep in the landing scripts" '! grep -v "^ *#" "$root"/scripts/agents/land-queue.sh "$root"/scripts/agents/land-branch.sh | grep -q pgrep'

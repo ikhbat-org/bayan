@@ -8,8 +8,9 @@
 # clone, cause, message, added), results.tsv (time, id, worker, landed|failed|dropped, reason, sha), running (the entry
 # being landed and its start), heartbeat (epoch, rewritten every LANDQ_HEARTBEAT s, 60), runner.lock/ (the runner's pid)
 # and logs/<id>-<worker>.log. Each entry runs scripts/agents/land-branch.sh (LANDQ_LAND_BRANCH overrides it), then
-# `git push origin dev` from the main checkout (LANDQ_REMOTE, origin; LANDQ_PUSH=0 skips the push). A failed entry is
-# recorded with its reason and the runner moves on to the next one.
+# `git push origin dev` from the main checkout (LANDQ_REMOTE, origin; LANDQ_PUSH=0 skips the push). A push that fails on a
+# lock or the network (scripts/agents/land-transient.sh) is retried LANDQ_TX_TRIES times (3), LANDQ_TX_WAIT s apart (20).
+# A failed entry is recorded with its reason and the runner moves on to the next one.
 # One runner: `run` takes runner.lock/ with mkdir and refuses (exit 3) while the pid in it is alive; a dead pid's lock
 # is taken over. Nothing here looks for processes by command line (`pgrep -f` matches the waiter's own command line,
 # which once left the queue idle for 4 hours). `status` reports STALLED when the runner's heartbeat is older than
@@ -26,6 +27,8 @@ land_queue() {
   Q="$common/bayan-land-queue"
   mkdir -p "$Q/logs" || exit 2
   touch "$Q/queue.tsv" "$Q/results.tsv"
+  # shellcheck source=scripts/agents/land-transient.sh
+  . "$here/land-transient.sh" || exit 2
   local cmd=${1:-}; [ $# -gt 0 ] && shift
   case "$cmd" in
     (add) [ $# -eq 5 ] || usage; q_add "$@" ;;
@@ -128,6 +131,18 @@ interrupted() {
   lock; result "$rid" "$rw" failed "INTERRUPTED (the runner stopped during it; its worktree may be mid-merge)" ""; rm -f "$Q/running"; unlock
 }
 
+# push_dev <main> <log>: push dev, retrying a lock or network failure
+push_dev() {
+  local try=1 out
+  while :; do
+    out=$(cd "$1" && GIT_ALLOW_PROTECTED=1 git push "${LANDQ_REMOTE:-origin}" dev 2>&1) && { printf '%s\n' "$out" >> "$2"; return 0; }
+    printf '%s\n' "$out" >> "$2"
+    transient "$out" && [ "$try" -le "${LANDQ_TX_TRIES:-3}" ] || return 1
+    echo "transient: push; retry $try/${LANDQ_TX_TRIES:-3} in ${LANDQ_TX_WAIT:-20}s" >> "$2"
+    try=$((try + 1)); sleep "${LANDQ_TX_WAIT:-20}"
+  done
+}
+
 q_run() {
   local here=$1 main=$2 me=$$
   local lk="$Q/runner.lock"
@@ -169,7 +184,7 @@ EOF
     if [ $rc -eq 0 ]; then
       sha=$(git -C "$main" rev-parse dev 2> /dev/null)
       if [ "${LANDQ_PUSH:-1}" != 0 ]; then
-        if (cd "$main" && GIT_ALLOW_PROTECTED=1 git push "${LANDQ_REMOTE:-origin}" dev) >> "$log" 2>&1; then reason="pushed"
+        if push_dev "$main" "$log"; then reason="pushed"
         else reason="PUSH FAILED (landed locally; push dev by hand)"; fi
       else reason="not pushed (LANDQ_PUSH=0)"; fi
       lock; result "$id" "$w" landed "$reason" "$sha"; rm -f "$Q/running"; unlock

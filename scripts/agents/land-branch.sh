@@ -13,7 +13,10 @@
 #   4. if dev moved meanwhile: merge it again and regen again (the --no-ff merge must be treesame to the branch).
 #   5. golden-commit-check dev..HEAD, then `git merge --no-ff worker/<id>` in the main checkout (which must be on dev).
 # A host whose env-check refuses (disk floor, memory) is retried LANDQ_ENV_TRIES times (3), LANDQ_ENV_WAIT s apart (300);
-# on a disk-floor refusal, finished test clones on that host are pruned before each retry.
+# on a disk-floor refusal, finished test clones on that host are pruned before each retry; a memory refusal waits
+# LANDQ_MEM_TRIES times (6). Transient failures retry instead of failing the entry (scripts/agents/land-transient.sh):
+# a git merge stopped by .git/index.lock or a ref lock, a run.sh transport failure (ssh exit 255, `Could not resolve host`,
+# `Connection reset`, ...: no result line) up to LANDQ_TX_TRIES more times (3), LANDQ_TX_WAIT s apart (20).
 # Output: progress lines; the last line is `LANDED <dev sha>` (exit 0) or `FAIL: <reason>` (exit 1), the reason being
 # `CONFLICT <file>`, `GOLDEN FAILED`, `LEAK SHAPES FAILED`, `REGEN FAILED`, `DISK FLOOR on <host>`, ... Nothing is pushed.
 # Overrides (tests): LANDQ_WORKTREE, LANDQ_RUN_SH (default the worktree's scripts/hosts/run.sh), LANDQ_SELECTORS
@@ -34,6 +37,8 @@ land_branch() {
   [ -n "$wt" ] || wt="$HOME/.pi/workers/worktrees/bayan-$id"
   fail() { echo "FAIL: $*"; exit 1; }
   G() { git -c core.hooksPath=/dev/null -c rerere.enabled=false "$@"; }
+  # shellcheck source=scripts/agents/land-transient.sh
+  . "$here/land-transient.sh" || fail "NO land-transient.sh"
   # abort_merge: back out a stopped merge and any half-resolved file (the tree was clean before: checked below)
   abort_merge() { G merge --abort > /dev/null 2>&1; git reset -q --hard HEAD; }
   echo "== $(date '+%F %T') land $id from $wt"
@@ -45,8 +50,15 @@ land_branch() {
   local runsh=${LANDQ_RUN_SH:-scripts/hosts/run.sh}
 
   merge_dev() {
-    G merge -q --no-ff -X diff-algorithm=histogram dev -m "Merge branch 'dev' into worker/$id" && return 0
-    local f u; u=$(git diff --name-only --diff-filter=U)
+    local f u mo mtry=1
+    while :; do
+      mo=$(G merge -q --no-ff -X diff-algorithm=histogram dev -m "Merge branch 'dev' into worker/$id" 2>&1) && { [ -z "$mo" ] || echo "$mo"; return 0; }
+      echo "$mo"
+      [ -z "$(git diff --name-only --diff-filter=U)" ] && transient "$mo" && [ "$mtry" -le "${LANDQ_TX_TRIES:-3}" ] || break
+      abort_merge; echo "transient: merging dev; retry $mtry/${LANDQ_TX_TRIES:-3} in ${LANDQ_TX_WAIT:-20}s"
+      mtry=$((mtry + 1)); sleep "${LANDQ_TX_WAIT:-20}"
+    done
+    u=$(git diff --name-only --diff-filter=U)
     [ -n "$u" ] || { abort_merge; fail "MERGE FAILED (no conflict; see log)"; }
     if printf '%s\n' "$u" | grep -Eqx 'runtime/bayan-rt.h|runtime/tests/runtime-version.c'; then
       bash "$here/resolve-rtver.sh" "$PWD" "$id" || { abort_merge; fail "CONFLICT runtime version (not only BYN_RUNTIME_VERSION and its rows)"; }
@@ -73,19 +85,26 @@ EOF
     G commit -q --no-edit || fail "MERGE COMMIT FAILED"
   }
 
-  # onhost <step> <out> <run.sh args...>: runs run.sh, retrying an env-check refusal; returns run.sh's result rc
+  # onhost <step> <out> <run.sh args...>: runs run.sh, retrying an env-check refusal or a transport failure; 0 when the
+  # step passed and run.sh exited 0 (a golden whose changes did not come back is no pass)
   onhost() {
     local step=$1 out=$2; shift 2
-    local try=1 tries=${LANDQ_ENV_TRIES:-3}
+    local try=1 tries=${LANDQ_ENV_TRIES:-3} mtries=${LANDQ_MEM_TRIES:-6} ttry=1 rc
     local ph=$host pc=$clone a prev=""
     for a in "$@"; do
       case "$prev" in (--host) ph=$a ;; (--clone) pc=$a ;; esac
       prev=$a
     done
     while :; do
-      bash "$runsh" "$@" > "$out" 2>&1
-      grep -aq "^result $step rc=0" "$out" && return 0
+      bash "$runsh" "$@" > "$out" 2>&1; rc=$?
+      [ $rc -eq 0 ] && grep -aq "^result $step rc=0" "$out" && return 0
+      if host_transient "$rc" "$out"; then
+        [ "$ttry" -le "${LANDQ_TX_TRIES:-3}" ] || fail "HOST UNREACHABLE ${ph}: $(grep -aE "$LAND_TRANSIENT_RE|^run.sh: |^host_up: " "$out" | head -1 | cut -c1-120)"
+        echo "transient: run.sh $step on ${ph}: $(grep -aE "$LAND_TRANSIENT_RE|^run.sh: |^host_up: " "$out" | head -1 | cut -c1-120); retry $ttry/${LANDQ_TX_TRIES:-3} in ${LANDQ_TX_WAIT:-20}s"
+        ttry=$((ttry + 1)); sleep "${LANDQ_TX_WAIT:-20}"; continue
+      fi
       grep -aEq '^env-check: (disk|memory):' "$out" || return 1  # only these pass with time; others fail now
+      grep -aq '^env-check: memory:' "$out" && tries=$mtries
       if [ "$try" -ge "$tries" ]; then
         grep -aq '^env-check: disk' "$out" && fail "DISK FLOOR on ${ph}: $(grep -a '^env-check: disk' "$out" | head -1 | cut -c1-120)"
         fail "ENV-CHECK REFUSED on ${ph}: $(grep -a '^env-check: ' "$out" | head -1 | cut -c1-120)"
@@ -133,14 +152,15 @@ EOF
     bash scripts/ci/golden-commit-check.sh dev..HEAD > tmp/land-gcc.txt 2>&1 || { tail -3 tmp/land-gcc.txt; fail "GOLDEN-COMMIT-CHECK FAILED"; }
   fi
   cd "$main" || fail "NO MAIN CHECKOUT"
-  # a git process of an editor or a status call can hold .git/index.lock for a moment (entry 27, 2026-12-19): wait and try again
+  # a git process of an editor or a status call can hold .git/index.lock or a ref lock for a moment (entry 27, 2026-12-19):
+  # wait and try again
   local mtry=1 mout
   until mout=$(GIT_ALLOW_PROTECTED=1 git -c rerere.enabled=false merge -q --no-ff "worker/$id" -m "$msg" 2>&1); do
     echo "$mout"
     git merge --abort 2> /dev/null
-    grep -q 'index.lock' <<<"$mout" && [ "$mtry" -lt 5 ] || fail "MERGE INTO DEV FAILED"
-    echo "index.lock held; merge retry $mtry/4 in 10s"
-    mtry=$((mtry + 1)); sleep 10
+    transient "$mout" && [ "$mtry" -le "${LANDQ_TX_TRIES:-3}" ] || fail "MERGE INTO DEV FAILED"
+    echo "transient: merge into dev; retry $mtry/${LANDQ_TX_TRIES:-3} in ${LANDQ_TX_WAIT:-20}s"
+    mtry=$((mtry + 1)); sleep "${LANDQ_TX_WAIT:-20}"
   done
   [ -z "$mout" ] || echo "$mout"
   echo "LANDED $(git rev-parse dev)"
