@@ -1,8 +1,8 @@
 # 034 — Tasks
 Spec: ./034-spec.md
 Status: phase A in progress
-Release: phase A 0.5.8 (decision 032, `docs/decisions/2026-12-18-032-release-057-scope-and-owner-picks.md`; roadmap row 5b);
-phases B–D unscheduled
+Release: 0.5.8
+Phases: A in 0.5.8 (decision 032, `docs/decisions/2026-12-18-032-release-057-scope-and-owner-picks.md`; roadmap row 5b); B–D unscheduled
 Sources: `./034-spec.md`; the driver's C compiler code as of 0.5.8-dev: `src/driver/doctor.byn` `t5FindCompiler`
 (`BAYAN_CC`, else `cc.byn` `ccFindCompiler`: `zig cc`, else `cc`, `clang`, `gcc` on `PATH`), `src/driver/cc.byn`
 `ccRefusal` (no compiler, relative `BAYAN_CC`, unknown target, cross build without zig), `ccFlags` (target and mode
