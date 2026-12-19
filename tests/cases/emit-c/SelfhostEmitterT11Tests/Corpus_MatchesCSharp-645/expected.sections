@@ -1,6 +1,6 @@
 == cases
 1 p_xs.len
-2 byn_strbuf_str(l0_line)
+2 byn_strbuf_view(&l0_line)
 3 bynh_add_list_i64(&l0_xs, ((int64_t)byn_mul_i32(l1_i, ((int32_t)10), byn_file_0, 9)))
 4 ((int64_t)byn_mul_i32(l1_i, ((int32_t)10), byn_file_0, 9))
 5 byn_mul_i32(l1_i, ((int32_t)10), byn_file_0, 9)

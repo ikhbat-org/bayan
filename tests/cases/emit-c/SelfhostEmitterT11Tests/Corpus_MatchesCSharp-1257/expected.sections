@@ -15,10 +15,10 @@
 17 l6_counts.h.live
 18 bynh_index_map_str_i64(l6_counts, BYN_STR("c", 1), byn_file_0, 37)
 19 byn_w_str(&l11_sb, BYN_STR("hello", 5))
-21 byn_strbuf_str(l12_text)
+21 byn_strbuf_view(&l12_text)
 22 l11_sb.len
 23 byn_w_str(&l11_sb, BYN_STR("again", 5))
-24 byn_strbuf_str(l11_sb)
+24 byn_strbuf_view(&l11_sb)
 25 bynh_add_list_i64(&l15_more, INT64_C(4))
 29 l18_pending.len
 31 bynh_add_list_list_i64(&l22_lists, ((bynt_list_i64){NULL, 0, 0, byn_context}))

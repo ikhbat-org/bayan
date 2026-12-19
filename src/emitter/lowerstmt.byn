@@ -81,6 +81,7 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             l.interpTemp = -1
             var neverReturns = false
             if initializer != -1 {
+                ldMarkBoundCall(ref c, through: ref l, for: local, from: initializer)
                 let target = localExpr(ref c, at: span, for: local)
                 let value = lowerExpr(ref c, through: ref l, for: initializer)
                 neverReturns = isNeverExpr(value)
@@ -89,6 +90,7 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             // An initializer that never returns ends the flow at its panic: no companion block to release after it.
             if !neverReturns {
                 ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
+                ldNoteBufDecl(c, through: ref l, at: span, for: local)
             }
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)
@@ -972,12 +974,9 @@ BExpr oneLiteral(ref Ctx c, at TextSpan span, for Type type) uses alloc {
 void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let si = i64(s & 0xFFFFFFFF)
     let span = c.bSwitches[si].span
-    // Release 0.5.8: a subject that no pattern binds is only read, so a call result or interpolation there is held to
-    // the end of the switch statement.
-    var readOnly = true
-    for section in c.bSwitches[si].sections {
-        readOnly = false if section.pattern != -1 && !ldBindsNothing(in c, for: section.pattern)
-    }
+    // Release 0.5.8 / Q1401: a switch subject whose arms only borrow it (no owning binding and no `move` in an arm)
+    // is held in a temporary and released at the end of the switch statement.
+    let readOnly = !ldSwitchEscapes(c, at: s)
     var value = ldLowerReleasing(ref c, through: ref l, for: c.bSwitches[si].value, subject: readOnly)
     return if isNeverExpr(value)
     if !isRepeatable(in c, through: in l, for: value) {

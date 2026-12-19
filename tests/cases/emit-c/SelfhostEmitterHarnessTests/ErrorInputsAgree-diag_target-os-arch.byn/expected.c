@@ -82,7 +82,7 @@ void byn_main__main(void) {
         byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
     }
 #line 5 "target-os-arch.byn"
-    t3 = byn_strbuf_str(t1);
+    t3 = byn_strbuf_view(&t1);
 #line 5 "target-os-arch.byn"
     t2 = byn_strbuf_temp(byn_context);
 #line 5 "target-os-arch.byn"
@@ -93,7 +93,7 @@ void byn_main__main(void) {
         byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
     }
 #line 5 "target-os-arch.byn"
-    l0_same = byn_str_eq(t3, byn_strbuf_str(t2));
+    l0_same = byn_str_eq(t3, byn_strbuf_view(&t2));
 #line 5 "target-os-arch.byn"
     byn_strbuf_release(&t2);
 #line 5 "target-os-arch.byn"

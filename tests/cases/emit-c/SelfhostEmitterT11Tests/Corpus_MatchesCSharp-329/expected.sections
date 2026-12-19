@@ -1,5 +1,5 @@
 == cases
-1 byn_strbuf_str(l1_buf)
+1 byn_strbuf_view(&l1_buf)
 3 (p_spec.radix == ((byn_builtin_Radix)3))
 4 p_spec.radix
 6 (p_spec.digits >= INT64_C(0))

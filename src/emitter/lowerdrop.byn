@@ -12,12 +12,18 @@
 // (`ldMarkCallOperands`), unless the region summaries say the call that reads it may keep it, also in a loop condition
 // or switch subject (released once it has its value, or after the switch), and so are `try`/`catch` values and the text
 // an interpolation builds (`tests/cases/run/leak-shape-*`, gate `scripts/hardening/sanitize.sh --leak-shapes`; the known
-// gaps are in docs/memory-leaks.md). A local of a `scope` body's own
-// block is released after the scope joins its children. What is not released (the old leak stays, nothing is freed
-// twice): `StrBuf` (a `finish()` string may outlive the buffer, revision 0018, Q1380), `Owned<T>` boxes other than
-// `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), `Result` and error values
-// holding one, parts a `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6
-// releases the rest otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
+// gaps are in docs/memory-leaks.md). An `Owned<dyn I>` passed by value without `move` is borrowed by the callee: the
+// caller's owner (a local, or the statement's temporary) releases it (`run/leak-shape-owned-param`). A local of a
+// `scope` body's own block is released after the scope joins its children. What is not released (the old leak stays,
+// nothing is freed twice): a `StrBuf` local copied, passed, taken, returned or captured, and one viewed (`finish()`,
+// `asString`: the text may outlive the buffer, revision 0018, Q1380; one only used in place owns its block until
+// viewed, `ldNoteBufDecl`), `Owned<T>` boxes other than
+// `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), a `Result` whose
+// error payload alone owns storage when it is held in a field or element, or is a local copied or passed (spec 036 R1,
+// R3: a `Result` owning its value is released as a struct is; one owning only its error's payload, which is copyable,
+// as a temporary or as a local only read, `ldScanResults`), error values held outside a `catch` handler, parts a
+// `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6 releases the rest
+// otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
 // (Q1399), the text a call returns (Q1400, spec 033), locals of blocks nested inside a `scope` body, and entries of a map in a
 // lock's content assigned over. A generator cannot hold such a local (R7, BYN2844). A value holding a `File` is the
 // exception in a `scope` body: no task can borrow a local of a nested block (BYN3002) or one assigned over (BYN3004),
@@ -31,6 +37,7 @@ type LdLFiber        = ltree.LFiber
 type LdBMove         = semantics.BMove
 type LdBField        = semantics.BField
 type LdBIndex        = semantics.BIndex
+type LdBThis         = semantics.BThis
 type LdBTupleElement = semantics.BTupleElement
 
 /// Whether a value of `type` owns `List` or `Map` storage the lowering releases (`ltree.ownsHeap`).
@@ -46,11 +53,99 @@ bool ldOwnedLocal(Ctx c, through in LCtx l, for LocalId local) {
 }
 
 /// Whether `local` is released at the end of its block. An `Owned<dyn I>` local is not: the spec 027 handle drops
-/// release it (`t81Droppable`), so a second release here would free its box twice.
-bool ldReleases(Ctx c, through in LCtx l, for LocalId local) =>
-    ldOwnedLocal(c, through: in l, for: local)
-    && ldOwnsHeap(c, for: c.locals[local].type)
-    && !t81Droppable(c, for: c.locals[local].type)
+/// release it (`t81Droppable`), so a second release here would free its box twice. Spec 036 R1, R3: a `Result` local
+/// whose error payload may own storage only when the pre-pass found it only read (`ldScanResults`).
+bool ldReleases(Ctx c, through in LCtx l, for LocalId local) {
+    return false if !ldOwnedLocal(c, through: in l, for: local)
+    let type = c.locals[local].type
+    return l.resultLocals.contains(local) if ldResultErrorOwns(c, for: type) && !ldOwnsHeap(c, for: type)
+    return ldOwnsHeap(c, for: type) && !t81Droppable(c, for: type)
+}
+
+/// Spec 036 R1, R3: whether `type` is a `Result` whose error payload may own storage. An error value is copyable, so
+/// such a `Result` is too (when its value owns none).
+bool ldResultErrorOwns(Ctx c, for Type type) =>
+    semantics.kindOf(type) == .result && ltree.resultErrorOwns(c, for: c.resultTypes[i64(type & 0xFFFFFFFF)].error)
+
+/// Whether a call result of `type` owns storage its statement temporary releases: `ldOwnsHeap`, or a `Result` whose
+/// error payload may (a fresh one: no other place holds its payload).
+bool ldTempOwns(Ctx c, for Type type) => ldOwnsHeap(c, for: type) || ldResultErrorOwns(c, for: type)
+
+/// Whether `n`, a read of a `Result` local under `parent` (whose parent is `grand`), keeps nothing of it: `isOk`,
+/// `value` (unique when it owns storage, BYN2780), `err` only read (`ldCatchReadOnly`), `return` or `move` (the owner
+/// changes, `ldMovedLocal`), or the target of an assignment (the old value is released).
+bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .moveExpr: return true
+        case .bindPattern:
+            let local = c.bBindPatterns[i].local
+            return local != -1 && !c.locals[local].borrowsSubject && ldOwnsHeap(c, for: c.locals[local].type)
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        return true if ldSwitchEscapes(c, at: child)
+    }
+    return false
+}
+
+bool ldResultReadOnly(Ctx c, by BNode parent, from BNode grand, for BNode n) uses alloc {
+    return false if parent == -1
+    let i = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .builtinCall:
+            return false if c.bBuiltinCalls[i].receiver != n
+            let member = c.bBuiltinCalls[i].member
+            return true if member is .resultIsOk or .resultValue
+            if member == .resultError && ldCatchReadOnly(c, by: grand, for: parent) {
+                let gkind = semantics.boundKind(grand)
+                return !ldSwitchEscapes(c, at: grand) if gkind is .switchExpr or .switchStmt
+                return true
+            }
+            return false
+        case .returnStmt or .moveExpr: return true
+        case .assign: return c.bAssigns[i].target == n && c.bAssigns[i].op is null
+        default: return false
+    }
+}
+
+struct LdResultScan {
+    public List<LocalId>      seen   = []
+    public Map<LocalId, bool> bad    = []
+    public bool               lambda = false
+}
+
+void ldScanResult(Ctx c, through ref LdResultScan s, at BNode n, by BNode parent, from BNode grand) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .lambda: s.lambda = true
+        case .localDecl:
+            let local = c.bLocalDecls[i].local
+            s.seen.append(local) if ldResultErrorOwns(c, for: c.locals[local].type)
+        case .local:
+            let local = c.bLocals[i].local
+            let type = c.locals[local].type
+            if ldResultErrorOwns(c, for: type) {
+                s.bad[local] = true if !ldResultReadOnly(c, by: parent, from: grand, for: n)
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanResult(c, through: ref s, at: child, by: n, from: parent)
+    }
+}
+
+/// The pre-pass: the `Result` locals whose error payload may own storage and that are only read (`ldResultReadOnly`),
+/// so no copy of the error outlives them; none in a function with a lambda.
+void ldScanResults(Ctx c, through ref LCtx l, for BNode body) uses alloc {
+    return if body == -1
+    var s = LdResultScan {}
+    ldScanResult(c, through: ref s, at: body, by: -1, from: -1)
+    return if s.lambda
+    for local in s.seen {
+        l.resultLocals[local] = true if !s.bad.contains(local)
+    }
+}
 
 /// Registers the release of `local` at the end of the innermost block, when it owns `List` or `Map` storage. A local
 /// of a `scope` body's own block is released once the scope has joined its children (the scope level `t56LowerScope`
@@ -75,11 +170,18 @@ void ldNoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) 
 /// Whether a cleanup of the current function releases `local` (so a new owner must clear it).
 bool ldRegistered(in LCtx l, for LocalId local) => l.releases.contains(local)
 
-/// The releases of the function's `move` parameters that own `List` or `Map` storage, at its end.
+/// The releases of the function's `move` parameters and `move this` receiver that own `List` or `Map` storage, at its end.
 void ldNoteParameterDrops(Ctx c, through ref LCtx l, at TextSpan span) uses alloc {
     for p in c.functions[l.fn].parameters {
         continue if c.locals[p].modifier != .moveKeyword
         ldNoteDrop(c, through: ref l, at: span, for: p)
+    }
+    if l.generator < 0 && c.functions[l.fn].moveThis is not null && c.functions[l.fn].owner != -1 {
+        let thisType = semantics.structTypeOf(c.functions[l.fn].owner)
+        if ldOwnsHeap(c, for: thisType) && !t81Droppable(c, for: thisType) {
+            l.scopes[l.scopes.length - 1].cleanups.append(.releaseThis(span, thisType))
+            l.releasesThis = true
+        }
     }
 }
 
@@ -87,6 +189,12 @@ void ldNoteParameterDrops(Ctx c, through ref LCtx l, at TextSpan span) uses allo
 void ldRelease(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
     let type = c.locals[local].type
     emit(ref l, for: ltree.addLFiber(ref l.tree, from: LdLFiber { span: span, op: .release, local: local, type: type }))
+}
+
+/// Emits the release of a `move this` receiver; the helper clears it, so a second release does nothing.
+void ldReleaseThis(ref Ctx c, through ref LCtx l, at TextSpan span, for Type type) uses alloc {
+    let recv = semantics.addThis(ref c, from: LdBThis { span: span, type: type })
+    ldReleasePlace(ref c, through: ref l, at: span, for: recv)
 }
 
 /// Emits the clearing of `local` without a release: its value has a new owner.
@@ -99,6 +207,12 @@ void ldForget(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local
             from: LdLFiber { span: span, op: .release, local: local, type: type, early: true },
         ),
     )
+}
+
+/// Emits the clearing of a `move this` receiver without a release: its value has a new owner.
+void ldForgetThis(ref Ctx c, through ref LCtx l, at TextSpan span, for Type type) uses alloc {
+    let recv = semantics.addThis(ref c, from: LdBThis { span: span, type: type })
+    ldClearPlace(ref c, through: ref l, at: span, for: recv)
 }
 
 /// `e` without its conversions (`List<T>` to `List<T>?` and the like).
@@ -119,10 +233,17 @@ LocalId ldMovedLocal(Ctx c, through in LCtx l, for BExpr e) {
     return local
 }
 
-/// `move x` of a local this lowering releases: `x` is read through the move (the debug checker's record of it), held in
-/// a temporary, then cleared so its release does nothing; -1 for another operand.
+/// `move x` of a local or `move this` receiver this lowering releases: read through the move (the debug checker's
+/// record of it), held in a temporary, then cleared so its release does nothing; -1 for another operand.
 BExpr ldLowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan span) uses alloc {
-    return -1 if ltree.isLowered(operand) || semantics.boundKind(operand) != .local
+    return -1 if ltree.isLowered(operand)
+    if l.releasesThis && semantics.boundKind(operand) == .thisRef {
+        let read = lowerExpr(ref c, through: ref l, for: operand)
+        let value = spill(ref c, through: ref l, for: semantics.addMove(ref c, from: LdBMove { span: span, operand: read }))
+        ldForgetThis(ref c, through: ref l, at: span, for: semantics.structTypeOf(c.functions[l.fn].owner))
+        return value
+    }
+    return -1 if semantics.boundKind(operand) != .local
     let local = c.bLocals[i64(operand & 0xFFFFFFFF)].local
     return -1 if !ldRegistered(in l, for: local)
     let read = lowerExpr(ref c, through: ref l, for: operand)
@@ -131,9 +252,15 @@ BExpr ldLowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan 
     return value
 }
 
-/// A value that hands a local over without `move` (a returned local, a bare local in an error payload): once `value`
-/// (its lowering) is held, the local is cleared. Returns the value to use.
+/// A value that hands a local or `move this` receiver over without `move` (a returned local/this, a bare local/this in
+/// an error payload): once `value` (its lowering) is held, the source is cleared. Returns the value to use.
 BExpr ldHandOver(ref Ctx c, through ref LCtx l, for BExpr source, as BExpr value, at TextSpan span) uses alloc {
+    let core = ldStrip(in c, for: source)
+    if l.releasesThis && !ltree.isLowered(core) && semantics.boundKind(core) == .thisRef {
+        let held = spill(ref c, through: ref l, for: value)
+        ldForgetThis(ref c, through: ref l, at: span, for: semantics.structTypeOf(c.functions[l.fn].owner))
+        return held
+    }
     let local = ldMovedLocal(c, through: in l, for: source)
     return value if local == -1
     let held = spill(ref c, through: ref l, for: value)
@@ -240,7 +367,10 @@ BExpr ldBeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, from BExpr 
         ldRelease(ref c, through: ref l, at: span, for: text) if l.unwinding == 0
         return target
     }
-    return target if !ldOwnsHeap(c, for: t2Type(in c, through: in l, for: target))
+    let held = t2Type(in c, through: in l, for: target)
+    // Spec 036 R1, R3: a `Result` local whose error payload may own storage is released when registered.
+    return target if !ldOwnsHeap(c, for: held)
+        && !(ldResultErrorOwns(c, for: held) && semantics.boundKind(target) == .local)
     let core = ldStrip(in c, for: source)
     return target if !ltree.isLowered(core) && semantics.boundKind(core) == .withExpr
     if semantics.boundKind(target) == .local {
@@ -386,7 +516,8 @@ bool ldDetached(ref Ctx c, for Type type) =>
 
 /// Marks the call that `e` reads through field, tuple item, index and map index reads (conversions aside), when it is
 /// a call of a Bayān function whose result owns `List` or `Map` storage: the call's lowering holds it in a temporary.
-void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+/// With `keepForBlock`, the temporary is released when the binding's block ends rather than the statement (Q1399).
+void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlock = false) uses alloc {
     return if !l.tempsOn
     var core = e
     while true {
@@ -404,27 +535,36 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             case .builtinCall:
                 // Release 0.5.6: `x.take()` moved the value out of `x`, so it is the only owner, as a call result is.
                 if c.bBuiltinCalls[i].member is .listTake or .mapTake or .optionalTake {
-                    l.tempCalls[core] = true if ldOwnsHeap(c, for: c.bBuiltinCalls[i].type)
+                    if ldOwnsHeap(c, for: c.bBuiltinCalls[i].type) {
+                        l.tempCalls[core] = true
+                        l.scopeTempCalls[core] = true if keepForBlock
+                    }
                     return
                 }
                 // Release 0.5.8: an `Owned` value read for a member (`box().count()`) borrows the box.
-                return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue)
+                // Spec 036 R1: a `Result`'s value or error read for a member borrows the `Result`.
+                return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue or .resultValue or .resultError)
                 core = c.bBuiltinCalls[i].receiver
             case .interpolated:
                 // Release 0.5.8: the text an interpolation built, which no place holds (`ldHoldTemporary`).
                 l.tempCalls[core] = true
+                l.scopeTempCalls[core] = true if keepForBlock
                 return
             case .tryExpr:
                 // Release 0.5.8: `try f()` of a Bayān function: its value is new, as a call result is
                 // (`ldHoldTemporary` holds the temporary `lowerTry` put it in).
-                l.tempCalls[core] = true if ldFreshCall(c, for: c.bTries[i].operand)
-                    && ldOwnsHeap(c, for: c.bTries[i].type)
+                if ldFreshCall(c, for: c.bTries[i].operand) && ldOwnsHeap(c, for: c.bTries[i].type) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                }
                 return
             case .catchExpr:
                 // Release 0.5.8: `f() catch v` of a Bayān function: the temporary `lowerCatch` puts the value in owns
                 // it either way, as a handler's value that owns storage is new or moved in (a copy is BYN2780).
-                l.tempCalls[core] = true if ldFreshCall(c, for: c.bCatches[i].operand)
-                    && ldOwnsHeap(c, for: c.bCatches[i].type)
+                if ldFreshCall(c, for: c.bCatches[i].operand) && ldOwnsHeap(c, for: c.bCatches[i].type) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                }
                 return
             case .collection:
                 // Release 0.5.6: a list or map literal of items that own no storage is a new buffer nothing else
@@ -433,23 +573,185 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 let t = i64(type & 0xFFFFFFFF)
                 switch semantics.kindOf(type) {
                     case .list:
-                        l.tempCalls[core] = true if !ldOwnsHeap(c, for: c.listTypes[t])
+                        if !ldOwnsHeap(c, for: c.listTypes[t]) {
+                            l.tempCalls[core] = true
+                            l.scopeTempCalls[core] = true if keepForBlock
+                        }
                     case .map:
-                        l.tempCalls[core] = true if !ldOwnsHeap(c, for: c.mapTypes[t].key)
-                            && !ldOwnsHeap(c, for: c.mapTypes[t].value)
+                        if !ldOwnsHeap(c, for: c.mapTypes[t].key) && !ldOwnsHeap(c, for: c.mapTypes[t].value) {
+                            l.tempCalls[core] = true
+                            l.scopeTempCalls[core] = true if keepForBlock
+                        }
                     default: break
                 }
                 return
             case .call:
-                l.readCalls[core] = true
+                l.readCalls[core] = true if !keepForBlock
                 let fn = c.bCalls[i].function
                 return if c.functions[fn].builtin != .none
                     || c.functions[fn].kind == .invoke
                     || c.functions[fn].hasFails
-                return if !ldOwnsHeap(c, for: c.bCalls[i].type)
+                return if !ldTempOwns(c, for: c.bCalls[i].type) && !l.freshText.contains(fn)
                 l.tempCalls[core] = true
+                l.scopeTempCalls[core] = true if keepForBlock
                 return
             default: return
+        }
+    }
+}
+
+/// What the pre-pass of `ldScanBoundBorrows` has seen.
+struct LdBorrowScan {
+    public List<LocalId>      seen   = []
+    public Map<LocalId, bool> bad    = []
+    public bool               lambda = false
+}
+
+/// Q1399: whether `parent` uses its child local `n` only as a plain read that cannot let a borrowed value escape
+/// (indexing a plain element, `.length`/read-only builtin members, comparisons, interpolation, printing, or passing as
+/// a plain/`in` argument to a call whose `callMayKeep` is false), or overwrites `n` directly.
+bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
+    return false if parent == -1
+    let i = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .assign:
+            return c.bAssigns[i].target == n && c.bAssigns[i].op is null
+        case .index:
+            return c.bIndexes[i].target == n && ldDetached(ref c, for: c.bIndexes[i].type)
+        case .field:
+            return c.bFields[i].receiver == n && ldDetached(ref c, for: c.bFields[i].type)
+        case .tupleElement:
+            return c.bTupleElements[i].receiver == n && ldDetached(ref c, for: c.bTupleElements[i].type)
+        case .binary:
+            return c.bBinaries[i].op is .eq or .ne or .lt or .gt or .le or .ge
+        case .interpolated:
+            return true
+        case .builtinCall:
+            return false if !ldDetached(ref c, for: c.bBuiltinCalls[i].type)
+            let member = c.bBuiltinCalls[i].member
+            if c.bBuiltinCalls[i].receiver == n {
+                return member is .stringLength
+                    or .stringIsEmpty
+                    or .stringRuneCount
+                    or .stringIsAscii
+                    or .stringStartsWith
+                    or .stringEndsWith
+                    or .stringContains
+                    or .stringPosition
+                    or .stringLastPosition
+                    or .stringCount
+                    or .stringEquals
+                    or .spanLength
+                    or .spanIsEmpty
+                    or .listLength
+                    or .listIsEmpty
+                    or .mapLength
+                    or .mapContains
+                    or .arrayLength
+                    or .strBufLength
+                    or .resultIsOk
+            }
+            return member is .stringStartsWith
+                or .stringEndsWith
+                or .stringContains
+                or .stringPosition
+                or .stringLastPosition
+                or .stringCount
+                or .stringEquals
+                or .mapContains
+                or .strBufAppend
+                or .strBufAppendRepeated
+                or .strBufInsert
+        case .call:
+            let fn = c.bCalls[i].function
+            if c.functions[fn].builtin != .none {
+                let builtin = c.functions[fn].builtin
+                return ldDetached(ref c, for: c.bCalls[i].type)
+                    && (builtin is .print
+                        or .log
+                        or .ioWriteFile
+                        or .ioRemove
+                        or .ioCreateDirectory
+                        or .ioRemoveDirectory
+                        or .fsFileExists
+                        or .fsRename
+                        or .fsCopy
+                        or .pathIsRooted)
+            }
+            return false if (c.functions[fn].modifiers & 128) != 0
+            if c.bCalls[i].receiver == n {
+                return false if c.functions[fn].moveThis is not null || c.functions[fn].kind == .invoke
+                return false if semantics.callMayKeep(ref c, for: parent, at: -1)
+            }
+            let parameters = c.functions[fn].parameters.length
+            for k in 0..c.bCalls[i].arguments.length {
+                continue if c.bCalls[i].arguments[k] != n
+                return false if k >= parameters
+                let modifier = c.locals[c.functions[fn].parameters[k]].modifier
+                return false if !(modifier is .none or .inKeyword)
+                return false if semantics.callMayKeep(ref c, for: parent, at: k)
+            }
+            return true
+        default: return false
+    }
+}
+
+void ldScanBorrow(ref Ctx c, through ref LdBorrowScan s, at BNode n, by BNode parent) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .lambda: s.lambda = true
+        case .localDecl:
+            if c.bLocalDecls[i].initializer != -1 {
+                s.seen.append(c.bLocalDecls[i].local)
+            }
+        case .local:
+            let local = c.bLocals[i].local
+            if !ldBorrowReadOnly(ref c, by: parent, for: n) {
+                s.bad[local] = true
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanBorrow(ref c, through: ref s, at: child, by: n)
+    }
+}
+
+/// Q1399: pre-pass collecting the locals whose every use is a non-escaping plain read (`ldBorrowReadOnly`); none in a
+/// function with a lambda.
+void ldScanBoundBorrows(ref Ctx c, through ref LCtx l, for BNode body) uses alloc {
+    return if body == -1
+    var s = LdBorrowScan {}
+    ldScanBorrow(ref c, through: ref s, at: body, by: -1)
+    return if s.lambda
+    for local in s.seen {
+        l.borrowCandidates[local] = true if !s.bad.contains(local)
+    }
+}
+
+/// Q1399: when a `let`/`var` declaration initializes from a call whose result may borrow an owning temporary (and does
+/// not store it into another operand), marks that temporary to be held in a hidden local released when the binding's
+/// block ends, after the binding itself — only when `local`'s uses cannot let the borrow escape (`ldScanBoundBorrows`).
+void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExpr e) uses alloc {
+    return if !l.tempsOn || l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
+    return if !l.borrowCandidates.contains(local)
+    let core = ldStrip(in c, for: e)
+    return if core == -1 || ltree.isLowered(core) || semantics.boundKind(core) != .call
+    let i = i64(core & 0xFFFFFFFF)
+    let fn = c.bCalls[i].function
+    return if c.functions[fn].builtin != .none || (c.functions[fn].modifiers & 128) != 0
+    return if ldDetached(ref c, for: c.bCalls[i].type) || ldSelfContained(ref c, for: c.bCalls[i].type, at: 0)
+    if c.bCalls[i].receiver != -1 && c.functions[fn].moveThis is null && c.functions[fn].kind != .invoke {
+        if semantics.callMayKeep(ref c, for: core, at: -1) && !semantics.callMayStore(ref c, for: core, at: -1) {
+            ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver, keepForBlock: true)
+        }
+    }
+    let parameters = c.functions[fn].parameters.length
+    for k in 0..c.bCalls[i].arguments.length {
+        continue if k >= parameters
+        let modifier = c.locals[c.functions[fn].parameters[k]].modifier
+        continue if !(modifier is .none or .inKeyword)
+        if semantics.callMayKeep(ref c, for: core, at: k) && !semantics.callMayStore(ref c, for: core, at: k) {
+            ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].arguments[k], keepForBlock: true)
         }
     }
 }
@@ -475,6 +777,16 @@ bool ldSelfContained(ref Ctx c, for Type type, at i64 depth) {
             return ldSelfContained(ref c, for: c.mapTypes[i].key, at: depth + 1)
                 && ldSelfContained(ref c, for: c.mapTypes[i].value, at: depth + 1)
         case .optional: return ldSelfContained(ref c, for: c.optionalTypes[i], at: depth + 1)
+        // Spec 036 R1: a `Result` whose value and error payloads are.
+        case .result:
+            return ldSelfContained(ref c, for: c.resultTypes[i].value, at: depth + 1)
+                && ldSelfContained(ref c, for: c.resultTypes[i].error, at: depth + 1)
+        case .errorSet: return ldErrorSetSelfContained(ref c, for: i, at: depth)
+        case .errorUnion:
+            for k in 0..c.errorUnionTypes[i].sets.length {
+                return false unless ldErrorSetSelfContained(ref c, for: c.errorUnionTypes[i].sets[k], at: depth)
+            }
+            return true
         case .array: return ldSelfContained(ref c, for: c.arrayTypes[i].element, at: depth + 1)
         case .tuple:
             for k in 0..c.tupleTypes[i].length {
@@ -501,6 +813,17 @@ bool ldSelfContained(ref Ctx c, for Type type, at i64 depth) {
             return true
         default: return false
     }
+}
+
+/// Whether every payload field of error set `s` is self-contained (`ldSelfContained`).
+bool ldErrorSetSelfContained(ref Ctx c, for semantics.ErrorSetId s, at i64 depth) {
+    for j in 0..c.errorSets[s].variants.length {
+        let v = c.errorSets[s].variants[j]
+        for k in 0..c.errorVariants[v].fields.length {
+            return false unless ldSelfContained(ref c, for: c.locals[c.errorVariants[v].fields[k]].type, at: depth + 1)
+        }
+    }
+    return true
 }
 
 /// Marks the operands of call `e` that it only borrows: arguments to plain or `in` parameters and a receiver it does
@@ -537,18 +860,25 @@ void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
 }
 
 /// Marks `operand`, operand `k` of call `e` (`-1` the receiver), when the call keeps nothing of it (`ldMarkCallOperands`).
-/// A function value or interface method whose result keeps nothing by its type can only keep an operand through a
-/// store, which its `ref`/`out` parameters and a `ref this` receiver show (`callMayStore`); a `dyn F` closure may also
-/// keep one in its own state, and an `extern` function anywhere, so for those only the summaries' answer counts (and
-/// `callMayKeep` is always true for them).
+/// A function value, `dyn F` closure or interface method whose result keeps nothing by its type can only keep a plain
+/// (non-`move`) operand through a store, which its `ref`/`out` parameters and a `ref this` receiver show (`callMayStore`):
+/// by parameter rules, a plain parameter is borrowed for the call and a closure cannot keep it beyond the call unless it
+/// copies it. An `extern` function stays conservative (`callMayKeep` is always true for it).
 void ldMarkOperand(ref Ctx c, through ref LCtx l, for BExpr e, at i64 k, as BExpr operand, by bool keepsNothing)
         uses alloc {
-    let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
-    let receiver = c.bCalls[i64(e & 0xFFFFFFFF)].receiver
-    let closure = c.functions[fn].kind == .invoke && receiver != -1
-        && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: receiver))
+    let ci = i64(e & 0xFFFFFFFF)
+    let fn = c.bCalls[ci].function
     let foreign = (c.functions[fn].modifiers & 128) != 0
-    let reads = keepsNothing && !closure && !foreign && !semantics.callMayStore(ref c, for: e, at: k)
+    // A `dyn F` closure's hidden `invoke` interface method is `isMutating: true` (for captured `var`s), so `t41Stores`
+    // conservatively reports a store into `regionThis`. A plain (non-`move`) owning operand (`List`/`Map`/etc.) cannot
+    // be stored into the closure environment without a copy (BYN2780), nor can a borrow of it outlive the call; only a
+    // `ref`/`out` parameter (not `regionThis`) can keep a borrow of it. Copyable `string` temporaries stay conservative.
+    let recv = c.bCalls[ci].receiver
+    let dynClosureOwning = k >= 0
+        && recv != -1
+        && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: recv))
+        && ldOwnsHeap(c, for: semantics.exprType(in c, for: operand))
+    let reads = keepsNothing && !foreign && !semantics.callMayStore(ref c, for: e, at: k, ignoreThis: dynClosureOwning)
     return if !reads && semantics.callMayKeep(ref c, for: e, at: k)
     let core = ldStrip(in c, for: operand)
     if !ltree.isLowered(core) && semantics.boundKind(core) == .interpolated {
@@ -629,8 +959,10 @@ BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) us
     emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: value)
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(span, temp))
-    l.temps.append(temp)
-    l.tempScopes.append(at)
+    if !l.scopeTempCalls.contains(e) {
+        l.temps.append(temp)
+        l.tempScopes.append(at)
+    }
     return localExpr(ref c, at: span, for: temp)
 }
 
@@ -668,8 +1000,10 @@ void ldHoldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr held) 
     let temp = c.bLocals[i64(held & 0xFFFFFFFF)].local
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(semantics.nodeSpan(in c, for: e), temp))
-    l.temps.append(temp)
-    l.tempScopes.append(at)
+    if !l.scopeTempCalls.contains(e) {
+        l.temps.append(temp)
+        l.tempScopes.append(at)
+    }
 }
 
 /// The end of statement `s`: the temporaries it held from `mark` on are released (unless it never falls through:
@@ -879,6 +1213,34 @@ struct LdTextScan {
     public Map<LocalId, bool> bad      = []
     public Map<LocalId, bool> returned = []
     public bool               lambda   = false
+    public List<LocalId>      bufs     = []
+    public Map<LocalId, bool> badBufs  = []
+}
+
+/// Whether `local` is a plain `let` or `var` local of type `StrBuf` (spec 036 R1).
+bool ldBufVar(Ctx c, for LocalId local) =>
+    c.locals[local].kind is .letKeyword or .varKeyword
+    && !c.locals[local].isParameter
+    && c.locals[local].type == semantics.builtinType(.strBuf)
+
+/// Whether `parent` uses its child `n`, a `StrBuf` local, in place: a member that grows, measures, copies or views it
+/// (the view goes through `byn_strbuf_view`, which ends the local's ownership), or an interpolation that copies it.
+bool ldBufAllowed(Ctx c, by BNode parent, for BNode n) {
+    return false if parent == -1
+    let i = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .builtinCall:
+            return c.bBuiltinCalls[i].receiver == n
+                && c.bBuiltinCalls[i].member is .strBufAppend
+                    or .strBufAppendRepeated
+                    or .strBufInsert
+                    or .strBufClear
+                    or .strBufLength
+                    or .strBufAsString
+                    or .strBufCopy
+        case .interpolated: return true
+        default: return false
+    }
 }
 
 /// Whether `local` is a plain `let` or `var` local of type `string` (rule 1).
@@ -919,6 +1281,13 @@ void ldScanText(Ctx c, through ref LdTextScan s, at BNode n, by BNode parent, as
         case .deferStmt or .errdeferStmt or .panicDefer: inDefer = true
         case .localDecl:
             let local = c.bLocalDecls[i].local
+            if ldBufVar(c, for: local) {
+                s.bufs.append(local)
+                let initializer = c.bLocalDecls[i].initializer
+                s.badBufs[local] = true if initializer == -1
+                    || semantics.boundKind(initializer) != .call
+                    || c.bCalls[i64(initializer & 0xFFFFFFFF)].function != c.builtinStrBufGrow
+            }
             if ldTextVar(c, for: local) {
                 s.seen.append(local)
                 let initializer = c.bLocalDecls[i].initializer
@@ -939,6 +1308,7 @@ void ldScanText(Ctx c, through ref LdTextScan s, at BNode n, by BNode parent, as
             }
         case .local:
             let local = c.bLocals[i].local
+            s.badBufs[local] = true if ldBufVar(c, for: local) && !ldBufAllowed(c, by: parent, for: n)
             if ldTextVar(c, for: local) && (parent == -1 || !ldTextAllowed(c, by: parent, for: n)) {
                 s.bad[local] = true
             }
@@ -959,6 +1329,22 @@ void ldScanOwnedText(Ctx c, through ref LCtx l, for BNode body) uses alloc {
     for local in s.seen {
         l.textCandidates[local] = !s.returned.contains(local) if !s.bad.contains(local)
     }
+    for local in s.bufs {
+        l.bufCandidates[local] = true if !s.badBufs.contains(local)
+    }
+}
+
+/// Spec 036 R1: after the declaration of a `StrBuf` local the pre-pass found only used in place (`ldBufAllowed`: no
+/// copy, `take()`, `move`, return or capture), the local takes its block as its own (`byn_strbuf_own`: it then grows in
+/// place) and releases it when its block ends, on any exit. A view (`finish()`, `asString`) hands the block to the
+/// text (`byn_strbuf_view`): the release then leaves it, and later growth no longer moves it (Q745). Not in a generator,
+/// a `scope` body or a cleanup.
+void ldNoteBufDecl(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
+    return if !l.bufCandidates.contains(local) || l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
+    let type = c.locals[local].type
+    let own = LdLFiber { span: span, op: .release, local: local, type: type, own: true }
+    emit(ref l, for: ltree.addLFiber(ref l.tree, from: own))
+    l.scopes[l.scopes.length - 1].cleanups.append(.releaseLocal(span, local))
 }
 
 /// The companion of `target` when it is a lowered-time owned-text local, else -1.
@@ -1012,6 +1398,145 @@ void ldAfterTextAssign(ref Ctx c, through ref LCtx l, at TextSpan span, to BExpr
         return
     }
     ldKeepText(ref c, through: ref l, at: span, for: companion, from: aValue)
+}
+
+// ── Fresh-text function summary (Q1400) ──────────────────────────────────────
+//
+// A `string`-returning Bayān function is marked `freshText` only when EVERY return path produces a freshly allocated
+// block that nothing else references: an interpolation `$"..."`, a `StrBuf.finish()` of a local buffer only used in
+// place and viewed once, or a call to another `freshText` function (least fixed point over the call graph: recursion
+// stays false). Never for literals, parameters, fields, slices, extern/closure/interface calls, or functions with a
+// `context (allocator: ...)` block.
+
+struct LdFreshScan {
+    public bool               hasReturn = false
+    public bool               bad       = false
+    public Map<LocalId, bool> bufs      = []
+    public Map<LocalId, bool> badBufs   = []
+    public Map<LocalId, i64>  views     = []
+}
+
+void ldScanFreshBufs(Ctx c, through ref LdFreshScan s, at BNode n, by BNode parent) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .lambda: return
+        case .contextStmt:
+            s.bad = true
+            return
+        case .localDecl:
+            let local = c.bLocalDecls[i].local
+            if ldBufVar(c, for: local) {
+                s.bufs[local] = true
+                let initializer = c.bLocalDecls[i].initializer
+                s.badBufs[local] = true if initializer == -1
+                    || semantics.boundKind(initializer) != .call
+                    || c.bCalls[i64(initializer & 0xFFFFFFFF)].function != c.builtinStrBufGrow
+            }
+        case .local:
+            let local = c.bLocals[i].local
+            if ldBufVar(c, for: local) {
+                s.badBufs[local] = true if !ldBufAllowed(c, by: parent, for: n)
+                if parent != -1
+                        && semantics.boundKind(parent) == .builtinCall
+                        && c.bBuiltinCalls[i64(parent & 0xFFFFFFFF)].member == .strBufAsString {
+                    let prev = s.views.contains(local) ? s.views[local] : 0
+                    s.views[local] = prev + 1
+                }
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanFreshBufs(c, through: ref s, at: child, by: n)
+    }
+}
+
+bool ldIsFreshExpr(Ctx c, through in LCtx l, by in LdFreshScan s, for BExpr e) {
+    return false if e == -1 || ltree.isLowered(e)
+    let core = ldStrip(in c, for: e)
+    return false if core == -1 || ltree.isLowered(core)
+    let i = i64(core & 0xFFFFFFFF)
+    switch semantics.boundKind(core) {
+        case .interpolated: return true
+        case .conditional:
+            return ldIsFreshExpr(c, through: in l, by: in s, for: c.bConditionals[i].whenTrue)
+                && ldIsFreshExpr(c, through: in l, by: in s, for: c.bConditionals[i].whenFalse)
+        case .call:
+            let fn = c.bCalls[i].function
+            return l.freshText.contains(fn)
+        case .builtinCall:
+            return false if c.bBuiltinCalls[i].member != .strBufAsString
+            let recv = ldStrip(in c, for: c.bBuiltinCalls[i].receiver)
+            return false if recv == -1 || ltree.isLowered(recv) || semantics.boundKind(recv) != .local
+            let local = c.bLocals[i64(recv & 0xFFFFFFFF)].local
+            return s.bufs.contains(local)
+                && !s.badBufs.contains(local)
+                && s.views.contains(local)
+                && s.views[local] == 1
+        default: return false
+    }
+}
+
+void ldScanFreshReturns(Ctx c, through in LCtx l, by ref LdFreshScan s, at BNode n) uses alloc {
+    return if s.bad
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .lambda: return
+        case .returnStmt:
+            s.hasReturn = true
+            let value = c.bReturns[i].value
+            s.bad = true if !ldIsFreshExpr(c, through: in l, by: in s, for: value)
+            return
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanFreshReturns(c, through: in l, by: ref s, at: child)
+    }
+}
+
+bool ldIsFreshTextFn(Ctx c, through in LCtx l, for FuncId fn) uses alloc {
+    let body = c.functions[fn].body
+    return false if body == -1
+    var s = LdFreshScan {}
+    ldScanFreshBufs(c, through: ref s, at: body, by: -1)
+    return false if s.bad
+    ldScanFreshReturns(c, through: in l, by: ref s, at: body)
+    return s.hasReturn && !s.bad
+}
+
+/// Q1400: computes `l.freshText` for all eligible `string`-returning functions in the program (least fixed point).
+void ldComputeFreshText(ref Ctx c, to ref LCtx l) uses alloc {
+    l.freshText = Map<FuncId, bool>()
+    var candidates = List<FuncId>()
+    for k in 0..c.moduleOrder.length {
+        let m = c.moduleOrder[k]
+        for i in 0..c.modules[m].allFunctions.length {
+            let fn = c.modules[m].allFunctions[i]
+            continue if c.functions[fn].body == -1
+                || c.functions[fn].kind == .testKeyword
+                || c.functions[fn].kind == .invoke
+                || c.functions[fn].builtin != .none
+                || (c.functions[fn].modifiers & 128) != 0
+                || c.functions[fn].iface != -1
+                || c.functions[fn].isAbstract
+                || c.functions[fn].hasFails
+                || c.functions[fn].returnType != semantics.prim(.string)
+                || semantics.functionIsGeneric(ref c, by: fn)
+                || !semantics.functionInBuild(in c, for: fn)
+                || semantics.isGenerator(in c, for: fn)
+            candidates.append(fn)
+        }
+    }
+    var changed = true
+    while changed {
+        changed = false
+        for fn in candidates {
+            continue if l.freshText.contains(fn)
+            if ldIsFreshTextFn(c, through: in l, for: fn) {
+                l.freshText[fn] = true
+                changed = true
+            }
+        }
+    }
 }
 
 // ── Caught error payloads (Q311) ─────────────────────────────────────────────

@@ -37,6 +37,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             panic("cannot lower a compilation with errors")
         }
     }
+    ldComputeFreshText(ref c, to: ref l)
     var functions = List<LoweredFunction>()
     var tests = List<TestId>()
     var testFunctions = List<LoweredFunction>()
@@ -92,9 +93,11 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
+    ldScanResults(c, through: ref l, for: body)
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
     ldNoteParameterDrops(c, through: ref l, at: bodySpan)
     ldScanOwnedText(c, through: ref l, for: body)
+    ldScanBoundBorrows(ref c, through: ref l, for: body)
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
         var defaults = List<BExpr>()
@@ -165,12 +168,17 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.generator = -1
     l.resumes = 0
     l.releases = Map<LocalId, bool>()
+    l.releasesThis = false
     l.textCandidates = Map<LocalId, bool>()
+    l.bufCandidates = Map<LocalId, bool>()
+    l.resultLocals = Map<LocalId, bool>()
     l.ownedText = Map<LocalId, LocalId>()
     l.interpTemp = -1
     l.temps = List<LocalId>()
     l.tempScopes = List<i64>()
     l.tempCalls = Map<semantics.BNode, bool>()
+    l.scopeTempCalls = Map<semantics.BNode, bool>()
+    l.borrowCandidates = Map<LocalId, bool>()
     l.readCalls = Map<semantics.BNode, bool>()
     l.tempsOn = false
     l.filesOn = false
@@ -1106,6 +1114,8 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             t81Drop(ref c, through: ref l, at: span, for: local)
         case .releaseLocal(let span, let local):
             ldRelease(ref c, through: ref l, at: span, for: local)
+        case .releaseThis(let span, let type):
+            ldReleaseThis(ref c, through: ref l, at: span, for: type)
         case .releaseCaught(let span, let local):
             return if error != -1
             ldRelease(ref c, through: ref l, at: span, for: local)
