@@ -51,6 +51,8 @@ test "ownership verifier: owning values moved, returned, bound or held in a temp
 
         List<i64> pass(i64 n) => make(n)
 
+        i64 size(Bag b) => b.items.length
+
         void main() {
             var t = sum(make(3))
             t += make(4).length
@@ -64,6 +66,8 @@ test "ownership verifier: owning values moved, returned, bound or held in a temp
             }
             let _ = make(9)
             t += pass(1).length + ys.length + zs.length
+            // Empty literals hold no block: nothing to release.
+            t += size(Bag { items: [] }) + sum(List<i64>())
             print($"{t}")
         }
         """

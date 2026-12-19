@@ -81,7 +81,9 @@ public i64 decodeChar(ReadOnlySpan<u8> tokenText) uses alloc {
 /// Doc comment text without the `///` markers (and one following space).
 string decodeDoc(ReadOnlySpan<u8> doc) {
     var text = List<rune>()
-    withoutCarriageReturns(runesOf(doc).span, to: ref text)
+    // Bound, so its block is released (a call result viewed as a span has no owner: the ownership verifier, Q1412).
+    let runes = runesOf(doc)
+    withoutCarriageReturns(runes.span, to: ref text)
     var result = List<rune>()
     var i64 lineStart = 0
     for i in 0..text.length + 1 {
