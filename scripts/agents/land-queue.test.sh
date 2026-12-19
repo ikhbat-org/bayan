@@ -55,6 +55,7 @@ for f in ${STUB_FAILS:-}; do
   esac
 done
 case "${STUB_MODE:-ok}" in
+  (suitefail) [ "$step" = suite ] && { echo "docs-check: 1 broken link"; echo "result $step rc=1 3s"; exit 1; } ;;
   (disk) echo "env-check: disk: 3 GB free under /home/t, the floor is 20 GB"; echo "result $step rc=2 0s"; exit 2 ;;
   (leaks) [ "$step" = leakshapes ] && { echo "leak-shapes: golden 9 passed, 0 failed; no runtime tests; leaking 1 keys, 64 bytes; over ratchet 1"; echo "result $step rc=3 9s"; exit 3; } ;;
 esac
@@ -66,7 +67,7 @@ export LANDQ_RUN_SH="$t/stub/run.sh" STUB_LOG="$t/stub.log" LANDQ_HEARTBEAT=1
 # worker <id> <file> <content>: a branch from dev's tip, in its own worktree, with one commit
 worker() {
   git -C "$t/main" worktree add -q -b "worker/$1" "$t/wts/$1" dev
-  (cd "$t/wts/$1" && printf '%s\n' "$3" > "$2" && git add -A && git commit -qm "feat: $1")
+  (cd "$t/wts/$1" && mkdir -p "$(dirname "$2")" && printf '%s\n' "$3" > "$2" && git add -A && git commit -qm "feat: $1")
 }
 dev_commit() { (cd "$t/main" && printf '%s\n' "$2" > "$1" && git add -A && git commit -qm "dev: $1"); }
 Q="$t/main/.git/bayan-land-queue"
@@ -233,6 +234,27 @@ bash "$lq" add n2 wp1 warm abc1234 "merge: n2" > /dev/null
 STUB_FAILS="golden:net:9" LANDQ_TX_TRIES=1 LANDQ_TX_WAIT=0 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
 check "a transport failure past the tries fails the entry (got $(resw n2))" '[ "$(resw n2)" = "failed|HOST UNREACHABLE wp1: ssh: connect to host wp1 port 22: Connection reset by peer" ]'
 rm -f "$t/origin.git/hooks/pre-receive"
+
+# --- scope: a branch touching only docs, fragments and scripts skips golden, leak shapes and regen
+worker sd docs/guide.md 'guide'
+(cd "$t/wts/sd" && mkdir -p changelog.d scripts && printf 'section: Added\n- x\n' > changelog.d/x.md && printf 'echo\n' > scripts/y.sh && git add -A && git commit -qm "sd more")
+bash "$lq" add sd wp1 warm abc1234 "merge: sd" > /dev/null
+: > "$STUB_LOG"
+env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+sdlog=$(ls "$Q"/logs/*-sd.log)
+check "a docs-and-scripts branch lands (got $(resw sd))" '[ "$(resw sd)" = "landed|not pushed (LANDQ_PUSH=0)" ]'
+check "it ran only the docs check and the script tests" '[ "$(tr "\n" " " < "$STUB_LOG")" = "suite suite " ]'
+check "it printed why" 'grep -q "^scope: docs and scripts only (3 paths under docs/.*: no golden, leak shapes or regen" "$sdlog"'
+worker sf docs/other.md 'other'
+bash "$lq" add sf wp1 warm abc1234 "merge: sf" > /dev/null
+STUB_MODE=suitefail env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+check "a failing docs check fails the entry (got $(resw sf))" '[ "$(resw sf)" = "failed|DOCS CHECK FAILED" ]'
+worker sm docs/m.md 'm'
+(cd "$t/wts/sm" && printf 'm\n' > tests/cases/run/m.stdout && git add -A && git commit -qm "sm case")
+bash "$lq" add sm wp1 warm abc1234 "merge: sm" > /dev/null
+: > "$STUB_LOG"
+env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
+check "a branch touching tests/ runs the full landing (got $(resw sm))" 'resw sm | grep -q "^landed|" && [ "$(tr "\n" " " < "$STUB_LOG")" = "golden leakshapes regen " ] && grep -q "^scope: full: tests/cases/run/m.stdout" "$Q"/logs/*-sm.log'
 
 # --- never find the runner by command line
 check "no pgrep in the landing scripts" '! grep -v "^ *#" "$root"/scripts/agents/land-queue.sh "$root"/scripts/agents/land-branch.sh | grep -q pgrep'

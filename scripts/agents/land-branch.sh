@@ -11,6 +11,9 @@
 #      run (not Linux, no ASan in the C compiler) it prints `leak-shapes: skipped ...` and the landing goes on.
 #   3. bootstrap regen on REGEN_HOST/REGEN_CLONE (default <host>/<clone>). Only a landing regenerates; workers never do.
 #   4. if dev moved meanwhile: merge it again and regen again (the --no-ff merge must be treesame to the branch).
+#   Scope (step 2 to 3): a branch whose diff against dev touches only docs/, changelog.d/, site/, .github/, scripts/ or *.md
+#      (nothing under src/, runtime/, lib/, std/, bootstrap/, tests/) runs the docs check and the script tests (run.sh
+#      suite --only docs, --only scripts) instead of golden, leak shapes and regen, and prints why; LANDQ_SCOPE=full forces all.
 #   5. golden-commit-check dev..HEAD, then `git merge --no-ff worker/<id>` in the main checkout (which must be on dev).
 # A host whose env-check refuses (disk floor, memory) is retried LANDQ_ENV_TRIES times (3), LANDQ_ENV_WAIT s apart (300);
 # on a disk-floor refusal, finished test clones on that host are pruned before each retry; a memory refusal waits
@@ -126,27 +129,66 @@ EOF
     fi
   }
 
+  # scope_of: `docs <n>` when every path the branch changes against dev is docs or scripts (docs/, changelog.d/, site/,
+  # .github/, scripts/, *.md; nothing under src/, runtime/, lib/, std/, bootstrap/, tests/), else `full <first such path>`
+  scope_of() {
+    local p n=0
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      n=$((n + 1))
+      case "$p" in
+        (src/*|runtime/*|lib/*|std/*|bootstrap/*|tests/*) echo "full $p"; return ;;
+        (docs/*|changelog.d/*|site/*|.github/*|scripts/*|*.md) ;;
+        (*) echo "full $p"; return ;;
+      esac
+    done <<EOF
+$(git diff --name-only dev HEAD)
+EOF
+    if [ $n -gt 0 ]; then echo "docs $n"; else echo "full (no change against dev)"; fi
+  }
+  test_full() {
+    # shellcheck disable=SC2086
+    if ! onhost golden tmp/land-golden.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" --update --worktree "$PWD" golden ${LANDQ_SELECTORS:-run/ diag/ emit/ emit-c/}; then
+      grep -av "post-quantum\|^\*\*\|^passed" tmp/land-golden.txt | tail -7
+      fail "GOLDEN FAILED"
+    fi
+    if [ -n "$(git status --porcelain tests/cases)" ]; then
+      git status --porcelain tests/cases | head -20
+      [ -f scripts/ci/freeze-check.sh ] && bash scripts/ci/freeze-check.sh --write > /dev/null 2>&1
+      git add tests/cases && G commit -q -m "test: expected output after merging dev (cause: $cause)" || fail "EXPECTED COMMIT FAILED"
+    fi
+    if ! onhost leakshapes tmp/land-leakshapes.txt --host "$host" --clone "$clone" leakshapes; then
+      grep -a '^leak-shapes\|^  ' tmp/land-leakshapes.txt | tail -12
+      fail "LEAK SHAPES FAILED"
+    fi
+    grep -a '^leak-shapes' tmp/land-leakshapes.txt | grep -av ': running ' | tail -1
+  }
+  # test_docs: the docs check and the script tests (scripts/test.sh parts docs and scripts) instead of golden and leak shapes
+  test_docs() {
+    if ! onhost suite tmp/land-docs.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only docs; then
+      grep -av "post-quantum\|^\*\*" tmp/land-docs.txt | tail -7
+      fail "DOCS CHECK FAILED"
+    fi
+    if ! onhost suite tmp/land-scripts.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only scripts; then
+      grep -av "post-quantum\|^\*\*" tmp/land-scripts.txt | tail -7
+      fail "SCRIPT TESTS FAILED"
+    fi
+  }
+
   merge_dev
-  # shellcheck disable=SC2086
-  if ! onhost golden tmp/land-golden.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" --update --worktree "$PWD" golden ${LANDQ_SELECTORS:-run/ diag/ emit/ emit-c/}; then
-    grep -av "post-quantum\|^\*\*\|^passed" tmp/land-golden.txt | tail -7
-    fail "GOLDEN FAILED"
-  fi
-  if [ -n "$(git status --porcelain tests/cases)" ]; then
-    git status --porcelain tests/cases | head -20
-    [ -f scripts/ci/freeze-check.sh ] && bash scripts/ci/freeze-check.sh --write > /dev/null 2>&1
-    git add tests/cases && G commit -q -m "test: expected output after merging dev (cause: $cause)" || fail "EXPECTED COMMIT FAILED"
-  fi
-  if ! onhost leakshapes tmp/land-leakshapes.txt --host "$host" --clone "$clone" leakshapes; then
-    grep -a '^leak-shapes\|^  ' tmp/land-leakshapes.txt | tail -12
-    fail "LEAK SHAPES FAILED"
-  fi
-  grep -a '^leak-shapes' tmp/land-leakshapes.txt | grep -av ': running ' | tail -1
-  regen
+  local scope; scope=$(scope_of)
+  [ "${LANDQ_SCOPE:-auto}" = full ] && scope="full (LANDQ_SCOPE=full)"
+  case "$scope" in
+    (docs*) echo "scope: docs and scripts only (${scope#docs } paths under docs/, changelog.d/, site/, .github/, scripts/ or *.md; none under src/, runtime/, lib/, std/, bootstrap/, tests/): no golden, leak shapes or regen; docs check and script tests"
+            test_docs ;;
+    (*) echo "scope: full: ${scope#full }"
+        test_full
+        regen ;;
+  esac
   if ! git merge-base --is-ancestor dev HEAD; then
-    echo "dev moved; merging it again and regenerating"
+    echo "dev moved; merging it again$([ "${scope%% *}" = full ] && echo " and regenerating")"
     merge_dev
-    regen
+    [ "${scope%% *}" = full ] && regen
   fi
   if [ -f scripts/ci/golden-commit-check.sh ]; then
     bash scripts/ci/golden-commit-check.sh dev..HEAD > tmp/land-gcc.txt 2>&1 || { tail -3 tmp/land-gcc.txt; fail "GOLDEN-COMMIT-CHECK FAILED"; }
