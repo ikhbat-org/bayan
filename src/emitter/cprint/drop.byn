@@ -2,7 +2,8 @@
 // the C of `LFiber` `release`, the freeing of `List` and `Map` storage the lowering emits (emitter/lowerdrop.byn).
 //
 // Each type gets one helper `bynh_rel_<key>(T* p)`: an `Owned<dyn I>` runs its vtable `drop` and frees its box with
-// the allocator that made it (Q1329 (6b)); a `List` releases its elements that own storage, then its buffer
+// the allocator that made it (Q1329 (6b)); a runtime handle (spec 036 R1, `ltree.dropsHandle`) is dropped as a local
+// of it is (`t86DropCall`); a `List` releases its elements that own storage, then its buffer
 // through its own allocator (`l->alloc`; `byn_release` frees only `General` blocks, so under an arena it does
 // nothing); a `Map` its keys and values that own storage, then its five arrays; a struct its fields that own storage,
 // in reverse declaration order (spec §3.11); an optional its value when it has one; a tuple its items, last first; a
@@ -85,11 +86,13 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             body.append("    byn_release(p->h.alloc, p->h.hashes);\n    byn_release(p->h.alloc, p->h.dead);\n")
             body.append("    byn_release(p->h.alloc, p->h.index);\n")
             body.append($"    *p = ({ct}){{0}};\n")
-        // Spec §18.1: a `Reserved<K>` or `Registration<U>` field (`t023DropCall`; an empty one does nothing).
+        // Spec 036 R1: a channel end, lock, guard or `Arc` (spec 027), a `Reserved<K>` or `Registration<U>` (spec
+        // §18.1), dropped as a local of it is (`t86DropCall`; an empty one does nothing), then cleared.
         case .handle:
-            body.append($"    {t023DropCall(ref cc, from: ref c, for: type, as: "*p")};\n")
+            body.append($"    {t86DropCall(ref cc, from: ref c, for: type, as: "*p")};\n")
             body.append($"    *p = ({ct}){{0}};\n")
-        // A `File` (ltree.ownsHeap): closed and cleared; an `Arena` (spec 036 R2): freed and cleared.
+        // A `File` (ltree.ownsHeap): closed and cleared; an `Arena` (spec 036 R2): freed; spec 036 R1: a
+        // `CancelSource`, `Child`, `ChildReader` or `ChildStdin` dropped as a local of it is.
         case .builtin:
             body.append($"    {t86DropCall(ref cc, from: ref c, for: type, as: "*p")};\n")
             body.append("    *p = NULL;\n")
