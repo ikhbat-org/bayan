@@ -24,7 +24,7 @@ error BYN5006: `c` is a required parameter besides the object and needs a partic
   1 │ void show(dyn ref IShape s, dyn ref readonly ICounter c) {
     │                                                       ^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2002: unknown type `IShape`
   --> input.byn:2:17

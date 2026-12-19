@@ -97,7 +97,7 @@ byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
         byn_w_i64(w, (int64_t)(byn_main__Tile__area(&(*self))));
     }
 #line 4 "input.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
 #line 103 "main.c"
 

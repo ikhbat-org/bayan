@@ -85,7 +85,7 @@ byn_str byn_main__show(byn_str p_name) {
             byn_w_bool(w, (l1_value.len > INT64_C(0)));
         }
 #line 3 "env-get.byn"
-        return byn_strbuf_str(t2);
+        return byn_strbuf_view(&t2);
     }
 #line 4 "env-get.byn"
     t3 = byn_strbuf_temp(byn_context);
@@ -98,7 +98,7 @@ byn_str byn_main__show(byn_str p_name) {
         byn_w_str(w, BYN_STR(" is not set", 11));
     }
 #line 4 "env-get.byn"
-    return byn_strbuf_str(t3);
+    return byn_strbuf_view(&t3);
 }
 #line 104 "main.c"
 

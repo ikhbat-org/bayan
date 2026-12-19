@@ -212,7 +212,7 @@ void byn_main__main(void) {
 #line 22 "strbuf-grow.byn"
     (void)byn_cov[15]++;
 #line 22 "strbuf-grow.byn"
-    t4 = byn_strbuf_str(l1_sb);
+    t4 = byn_strbuf_view(&l1_sb);
 #line 22 "strbuf-grow.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(t4, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(12), 0, false, byn_file_0, 22));
 #line 23 "strbuf-grow.byn"
@@ -226,7 +226,7 @@ void byn_main__main(void) {
 #line 25 "strbuf-grow.byn"
     (void)byn_cov[18]++;
 #line 25 "strbuf-grow.byn"
-    t5 = byn_strbuf_str(l1_sb);
+    t5 = byn_strbuf_view(&l1_sb);
 #line 25 "strbuf-grow.byn"
     {
         uint8_t wb[256];
@@ -265,37 +265,13 @@ void byn_main__main(void) {
 }
 #line 267 "main.c"
 
-static int bynh_main_argc;
-static byn_str* bynh_main_argv;
-static byn_err bynh_main_err;
-static int32_t bynh_main_code;
-
-static void bynh_main_fiber(void* p) {
-    (void)p;
-    int argc = bynh_main_argc;
-    byn_str* byn_argv = bynh_main_argv;
-    byn_err err = {0};
-    int32_t code = 0;
-    (void)argc;
-    (void)byn_argv;
-    byn_main__main();
-    bynh_main_err = err;
-    bynh_main_code = code;
-}
-
 int main(int argc, char** argv) {
     byn_err err = {0};
     byn_cov_start(NULL);
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    bynh_main_argc = argc;
-    bynh_main_argv = byn_argv;
-    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
-    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 15);
-    byn_sched_run_io(BYN_IO_EVENTED);
-    err = bynh_main_err;
-    byn_worker_stop();
+    byn_main__main();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

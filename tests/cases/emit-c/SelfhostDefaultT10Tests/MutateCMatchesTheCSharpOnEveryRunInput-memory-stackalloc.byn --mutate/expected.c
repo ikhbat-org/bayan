@@ -219,7 +219,7 @@ break_3:;
         byn_w_i64(w, (int64_t)(l6_sum));
     }
 #line 14 "memory-stackalloc.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l12_sb));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l12_sb));
 }
 #line 225 "main.c"
 

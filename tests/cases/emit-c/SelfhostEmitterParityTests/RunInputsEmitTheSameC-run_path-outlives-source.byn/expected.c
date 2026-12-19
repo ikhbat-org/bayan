@@ -66,12 +66,14 @@ void byn_main__main(void) {
     byn_str l2_rel = {0};
 #line 3 "path-outlives-source.byn"
     l0_buf = bynh_strbuf_capacity(INT64_C(16));
+#line 3 "path-outlives-source.byn"
+    byn_strbuf_own(&l0_buf);
 #line 4 "path-outlives-source.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("/a/b.txt", 8));
 #line 5 "path-outlives-source.byn"
-    l1_name = byn_path_file_name(byn_strbuf_str(l0_buf), byn_context);
+    l1_name = byn_path_file_name(byn_strbuf_view(&l0_buf), byn_context);
 #line 6 "path-outlives-source.byn"
-    l2_rel = byn_path_relative(BYN_STR("/a", 2), byn_strbuf_str(l0_buf), byn_context, byn_file_0, 6);
+    l2_rel = byn_path_relative(BYN_STR("/a", 2), byn_strbuf_view(&l0_buf), byn_context, byn_file_0, 6);
 #line 7 "path-outlives-source.byn"
     (void)(l0_buf.len = 0);
 #line 8 "path-outlives-source.byn"
@@ -80,8 +82,10 @@ void byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), l1_name);
 #line 10 "path-outlives-source.byn"
     (void)byn_print(((byn_builtin_Stream)0), l2_rel);
+#line 3 "path-outlives-source.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 85 "main.c"
+#line 89 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

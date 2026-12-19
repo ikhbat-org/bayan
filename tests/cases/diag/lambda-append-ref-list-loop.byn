@@ -1,0 +1,16 @@
+// Q367 (e) (Neon): a plain function parameter appended to a `ref List<F>` keeps the lambda's environment, which each
+// iteration overwrites.
+void keep(ref List<() -> void> xs, by (() -> void) g) {
+    xs.append(g)
+}
+
+void main() {
+    var xs = List<() -> void>()
+    for i in 0..2 {
+        let n = $"{i}"
+        keep(ref xs, by: () => print(n))
+    }
+    for x in xs {
+        x()
+    }
+}

@@ -1,0 +1,91 @@
+// mode: debug
+// Leak shapes (release 0.5.8, spec 036 R1, R3): a `Result` whose value or error payload holds an 8 KB `List`, bound
+// to a local (read, reassigned, returned), passed or read as a temporary, held in a struct field, with an optional
+// value, and two error types over one value type (one C struct, two release helpers). A `Result` whose error payload
+// alone owns storage is copyable: a local copied (`let b = a`, `let e = a.err`) is not released, so nothing is freed
+// twice. 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable
+// at exit.
+union error Bad {
+    held(List<i64> items)
+    plain
+}
+
+union error Other {
+    kept(List<i64> items)
+}
+
+struct Holder {
+    Result<List<i64>, Bad> r
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Result<List<i64>, Bad> fetch(i64 n) {
+    return Bad.plain if n < 0
+    return Bad.held(make(1)) if n == 0
+    return make(n)
+}
+
+Result<i64, Bad> refuse(i64 n) {
+    return Bad.held(make(n))
+}
+
+Result<i64, Other> other(i64 n) {
+    return Other.kept(make(n))
+}
+
+Result<List<i64>?, Bad> maybe(i64 n) {
+    return Bad.plain if n < 0
+    let List<i64>? xs = make(n)
+    return xs
+}
+
+Result<i64, Bad> relay(i64 n) {
+    let r = refuse(n)
+    return r
+}
+
+i64 size(Result<List<i64>, Bad> r) => r.isOk ? r.value.length : -1
+
+i64 code(Result<i64, Bad> r) => r.isOk ? 0 : r.err switch {
+    Bad.plain => 1,
+    _ => 2,
+}
+
+i64 copies(i64 n) {
+    let a = refuse(n)
+    let b = a
+    let e = a.err
+    return (b.isOk ? 0 : 1) + (e == Bad.plain ? 0 : 1)
+}
+
+void main() {
+    var i64 t = 0
+    for _ in 0..2000 {
+        let r = fetch(1000)
+        t += r.isOk ? r.value.length : 0
+        t += size(fetch(1000))
+        t += size(fetch(0))
+        var e = refuse(1000)
+        t += e.isOk ? 0 : 1
+        e = refuse(1000)
+        t += e.err == Bad.plain ? 0 : 1
+        t += refuse(1000).isOk ? 0 : 1
+        t += code(refuse(1000))
+        let o = other(1000)
+        t += o.isOk ? 0 : 1
+        t += relay(1000).isOk ? 0 : 1
+        let h = Holder { r: fetch(1000) }
+        t += h.r.isOk ? 1 : 0
+        let m = maybe(1000)
+        t += m.isOk ? 1 : 0
+        t += copies(10)
+    }
+    print($"result {t}")
+}

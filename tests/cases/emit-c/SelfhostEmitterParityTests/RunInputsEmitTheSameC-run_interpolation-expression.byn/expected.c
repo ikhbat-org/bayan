@@ -77,7 +77,7 @@ byn_str byn_main__describe(bynt_main__Label p_label) {
         byn_w_i64(w, (int64_t)(p_label.n));
     }
 #line 7 "interpolation-expression.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
 #line 83 "main.c"
 
@@ -118,7 +118,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 16 "interpolation-expression.byn"
-    l1_msg = byn_strbuf_str(t2);
+    l1_msg = byn_strbuf_view(&t2);
 #line 17 "interpolation-expression.byn"
     (void)byn_print(((byn_builtin_Stream)0), l1_msg);
 #line 18 "interpolation-expression.byn"
@@ -134,7 +134,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 19 "interpolation-expression.byn"
-    t4 = byn_main__width(byn_strbuf_str(t3));
+    t4 = byn_main__width(byn_strbuf_view(&t3));
 #line 19 "interpolation-expression.byn"
     {
         uint8_t wb[256];
@@ -158,7 +158,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 20 "interpolation-expression.byn"
-    l5_label = ((bynt_main__Label){byn_strbuf_str(t6), ((int64_t)l0_n)});
+    l5_label = ((bynt_main__Label){byn_strbuf_view(&t6), ((int64_t)l0_n)});
 #line 21 "interpolation-expression.byn"
     {
         uint8_t wb[256];
@@ -196,7 +196,7 @@ void byn_main__main(void) {
             byn_w_str(w, BYN_STR(",", 1));
         }
 #line 24 "interpolation-expression.byn"
-        t12 = byn_strbuf_str(t11);
+        t12 = byn_strbuf_view(&t11);
 #line 24 "interpolation-expression.byn"
         l7_s = t12;
     continue_2:;
@@ -222,7 +222,7 @@ break_1:;
         byn_w_i64(w, (int64_t)(byn_mul_i32(l0_n, ((int32_t)2), byn_file_0, 29)));
     }
 #line 29 "interpolation-expression.byn"
-    l14_inner = byn_strbuf_str(t15);
+    l14_inner = byn_strbuf_view(&t15);
 #line 30 "interpolation-expression.byn"
     (void)byn_print(((byn_builtin_Stream)0), l14_inner);
 #line 28 "interpolation-expression.byn"
@@ -233,36 +233,12 @@ break_1:;
 }
 #line 235 "main.c"
 
-static int bynh_main_argc;
-static byn_str* bynh_main_argv;
-static byn_err bynh_main_err;
-static int32_t bynh_main_code;
-
-static void bynh_main_fiber(void* p) {
-    (void)p;
-    int argc = bynh_main_argc;
-    byn_str* byn_argv = bynh_main_argv;
-    byn_err err = {0};
-    int32_t code = 0;
-    (void)argc;
-    (void)byn_argv;
-    byn_main__main();
-    bynh_main_err = err;
-    bynh_main_code = code;
-}
-
 int main(int argc, char** argv) {
     byn_err err = {0};
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    bynh_main_argc = argc;
-    bynh_main_argv = byn_argv;
-    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
-    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 14);
-    byn_sched_run_io(BYN_IO_EVENTED);
-    err = bynh_main_err;
-    byn_worker_stop();
+    byn_main__main();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

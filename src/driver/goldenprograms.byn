@@ -568,9 +568,11 @@ void goldenSnapshotBuild(string dir, for string binary, through ref string failu
 }
 
 /// `$BAYAN_SHARED_CACHE` (an absolute directory; scripts/hosts/in-clone.sh sets it to ~/code/.hosts/bayan-cache, shared by the clones of a
-/// host, unless `BAYAN_NO_SHARED_CACHE` is set): null when unset, empty, relative or opted out.
+/// host, unless `BAYAN_NO_SHARED_CACHE` is set): null when unset, empty, relative or opted out, and under `$BAYAN_SCRATCH_DIR` (a run that asked
+/// for its own scratch keeps its programs and cache there, spec 020 T13a).
 string? goldenSharedCache() uses alloc, env {
     return null if (Env.get("BAYAN_NO_SHARED_CACHE") ?? "") != ""
+    return null if (Env.get("BAYAN_SCRATCH_DIR") ?? "") != ""
     let dir = Env.get("BAYAN_SHARED_CACHE") ?? ""
     return null if dir == "" || !Path.isRooted(dir)
     return dir

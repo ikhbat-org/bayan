@@ -1,0 +1,12 @@
+cc
+-target
+aarch64-windows-gnu
+-std=c11
+-fwrapv
+-ffp-contract=off
+-w
+-O2
+-DBYN_NDEBUG
+-c
+x.c
+--target=x

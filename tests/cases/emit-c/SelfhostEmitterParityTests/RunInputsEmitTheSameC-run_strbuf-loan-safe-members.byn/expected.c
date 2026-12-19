@@ -76,7 +76,7 @@ void byn_main__main(void) {
 #line 4 "strbuf-loan-safe-members.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("ab", 2));
 #line 5 "strbuf-loan-safe-members.byn"
-    l2_s = byn_strbuf_str(l1_sb);
+    l2_s = byn_strbuf_view(&l1_sb);
 #line 6 "strbuf-loan-safe-members.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("c", 1));
 #line 7 "strbuf-loan-safe-members.byn"
@@ -86,7 +86,7 @@ void byn_main__main(void) {
 #line 9 "strbuf-loan-safe-members.byn"
     t4 = l1_sb.len;
 #line 9 "strbuf-loan-safe-members.byn"
-    t5 = byn_strbuf_str(l1_sb);
+    t5 = byn_strbuf_view(&l1_sb);
 #line 9 "strbuf-loan-safe-members.byn"
     {
         uint8_t wb[256];
@@ -98,7 +98,7 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR(" ", 1));
         byn_w_str(w, t5);
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_str(w, byn_strbuf_str(l3_copy));
+        byn_w_str(w, byn_strbuf_view(&l3_copy));
         byn_w_println(w);
     }
 #line 10 "strbuf-loan-safe-members.byn"
@@ -121,36 +121,12 @@ void byn_main__main(void) {
 }
 #line 123 "main.c"
 
-static int bynh_main_argc;
-static byn_str* bynh_main_argv;
-static byn_err bynh_main_err;
-static int32_t bynh_main_code;
-
-static void bynh_main_fiber(void* p) {
-    (void)p;
-    int argc = bynh_main_argc;
-    byn_str* byn_argv = bynh_main_argv;
-    byn_err err = {0};
-    int32_t code = 0;
-    (void)argc;
-    (void)byn_argv;
-    byn_main__main();
-    bynh_main_err = err;
-    bynh_main_code = code;
-}
-
 int main(int argc, char** argv) {
     byn_err err = {0};
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    bynh_main_argc = argc;
-    bynh_main_argv = byn_argv;
-    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
-    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 1);
-    byn_sched_run_io(BYN_IO_EVENTED);
-    err = bynh_main_err;
-    byn_worker_stop();
+    byn_main__main();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

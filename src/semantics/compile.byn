@@ -448,6 +448,7 @@ string styleLintName(string code) => code switch {
     "BYN1079" => "literals.empty",
     "BYN1080" => "optionals.bind",
     "BYN1085" => "imports.qualified",
+    "BYN5108" => "particles.through",
     _         => "",
 }
 
@@ -457,7 +458,8 @@ public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? quali
     var lints = List<Diag>()
     for d in c.styleLints {
         let name = styleLintName(d.code)
-        var severity = name is "functions.length" or "imports.qualified" ? LintSeverity.none : LintSeverity.suggestion
+        let offByDefault = name is "functions.length" or "imports.qualified" or "particles.through"
+        var severity = offByDefault ? LintSeverity.none : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
         } else if name == "imports.qualified" {
@@ -1005,6 +1007,7 @@ void declare(ref Ctx c) {
     }
     declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IEnumerator"))
     declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IIndexable"))
+    declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IHost"))
     for m in copyIds(in c.moduleOrder) {
         for i in copyIds(in c.modules[m].interfaces) {
             declareInterfaceMembers(ref c, for: i)
@@ -3574,6 +3577,9 @@ void declareWhere(
             }
         }
         c.typeParams[parameter].constraints = move constraints
+        if w.copyable {
+            c.typeParams[parameter].copyable = true
+        }
     }
 }
 

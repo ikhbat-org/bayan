@@ -2,7 +2,8 @@
 // the C of `LFiber` `release`, the freeing of `List` and `Map` storage the lowering emits (emitter/lowerdrop.byn).
 //
 // Each type gets one helper `bynh_rel_<key>(T* p)`: an `Owned<dyn I>` runs its vtable `drop` and frees its box with
-// the allocator that made it (Q1329 (6b)); a `List` releases its elements that own storage, then its buffer
+// the allocator that made it (Q1329 (6b)); a runtime handle (spec 036 R1, `ltree.dropsHandle`) is dropped as a local
+// of it is (`t86DropCall`); a `List` releases its elements that own storage, then its buffer
 // through its own allocator (`l->alloc`; `byn_release` frees only `General` blocks, so under an arena it does
 // nothing); a `Map` its keys and values that own storage, then its five arrays; a struct its fields that own storage,
 // in reverse declaration order (spec §3.11); an optional its value when it has one; a tuple its items, last first; a
@@ -22,6 +23,11 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
         place = semantics.paramIsByRef(ref c, by: n.local) ? $"(*{f.names[n.local]})" : f.names[n.local]
     } else {
         place = $"({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)})"
+    }
+    if n.own {
+        // Spec 036 R1: a `StrBuf` local only grown, measured and viewed owns its block (`ldNoteBufDecl`).
+        line(ref sb, by: in f, for: $"byn_strbuf_own(&{place});")
+        return
     }
     if n.early && n.local != -1 && n.value != -1 {
         // Plan 034: keep an interpolation's block only when it came from the `General` allocator.
@@ -45,6 +51,7 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
         return ldReleaseHelper(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
     }
     return ldErrorReleaseHelper(ref cc, from: ref c, for: type) if semantics.kindOf(type) is .errorSet or .errorUnion
+    return ldResultReleaseHelper(ref cc, from: ref c, for: type) if semantics.kindOf(type) == .result
     let ct = cType(ref cc, from: ref c, for: type)
     let name = $"bynh_rel_{key(ref c, for: type)}"
     let proto = $"static void {name}({ct}* p)"
@@ -85,11 +92,13 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             body.append("    byn_release(p->h.alloc, p->h.hashes);\n    byn_release(p->h.alloc, p->h.dead);\n")
             body.append("    byn_release(p->h.alloc, p->h.index);\n")
             body.append($"    *p = ({ct}){{0}};\n")
-        // Spec §18.1: a `Reserved<K>` or `Registration<U>` field (`t023DropCall`; an empty one does nothing).
+        // Spec 036 R1: a channel end, lock, guard or `Arc` (spec 027), a `Reserved<K>` or `Registration<U>` (spec
+        // §18.1), dropped as a local of it is (`t86DropCall`; an empty one does nothing), then cleared.
         case .handle:
-            body.append($"    {t023DropCall(ref cc, from: ref c, for: type, as: "*p")};\n")
+            body.append($"    {t86DropCall(ref cc, from: ref c, for: type, as: "*p")};\n")
             body.append($"    *p = ({ct}){{0}};\n")
-        // A `File` (ltree.ownsHeap): closed and cleared; an `Arena` (spec 036 R2): freed and cleared.
+        // A `File` (ltree.ownsHeap): closed and cleared; an `Arena` (spec 036 R2): freed; spec 036 R1: a
+        // `CancelSource`, `Child`, `ChildReader` or `ChildStdin` dropped as a local of it is.
         case .builtin:
             body.append($"    {t86DropCall(ref cc, from: ref c, for: type, as: "*p")};\n")
             body.append("    *p = NULL;\n")
@@ -163,6 +172,34 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             }
     }
     body.append("}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return name
+}
+
+/// Spec 036 R1, R3: the helper that releases a `Result`: the payload of the error it holds, else its value, then
+/// clears it. All `Result`s of one value type share one C struct (`key`), so the name also carries the codes of the
+/// error variants it releases.
+string ldResultReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let i = i64(type & 0xFFFFFFFF)
+    let value = c.resultTypes[i].value
+    let error = c.resultTypes[i].error
+    var codes = StrBuf()
+    for v in ltree.errorOwningVariants(c, for: error) {
+        codes.append($"_{c.errorVariants[v].code}")
+    }
+    let ct = cType(ref cc, from: ref c, for: type)
+    let name = $"bynh_rel_{key(ref c, for: type)}_e{codes.finish()}"
+    let proto = $"static void {name}({ct}* p)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append("{\n")
+    if ltree.errorOwningVariants(c, for: error).length > 0 {
+        body.append($"    if (p->err.code) {ldErrorReleaseHelper(ref cc, from: ref c, for: error)}(&p->err);\n")
+    }
+    if ltree.ownsHeap(c, for: value) {
+        body.append($"    if (!p->err.code) {ldReleaseHelper(ref cc, from: ref c, for: value)}(&p->value);\n")
+    }
+    body.append($"    *p = ({ct}){{0}};\n}}\n")
     let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
     return name
 }

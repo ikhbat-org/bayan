@@ -459,7 +459,7 @@ void byn_main__main(void) {
 #line 41 "take.byn"
     l12_text = t13;
 #line 42 "take.byn"
-    t14 = byn_strbuf_str(l12_text);
+    t14 = byn_strbuf_view(&l12_text);
 #line 42 "take.byn"
     {
         uint8_t wb[256];
@@ -479,7 +479,7 @@ void byn_main__main(void) {
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 44};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("reused ", 7));
-        byn_w_str(w, byn_strbuf_str(l11_sb));
+        byn_w_str(w, byn_strbuf_view(&l11_sb));
         byn_w_println(w);
     }
 #line 46 "take.byn"

@@ -291,6 +291,8 @@ void t28BindUnobservables(ref Binder b, through ref Ctx c, for in parser.Stmt st
 }
 
 BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, JumpTarget? labelTarget = null) {
+    b.previousStatementSpan = b.currentStatementSpan
+    b.currentStatementSpan = t15StmtSpan(in stmt)
     t28BindUnobservables(ref b, through: ref c, for: in stmt)
     switch stmt {
         case .blockStmt(let blk):
@@ -323,10 +325,15 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                     case .memberExpr(let m):
                         switch m.value.target {
                             case .nameExpr(let n):
-                                if t15Text(in c, from: b.file, at: n.value.name) == "Panic" {
+                                let hookType = t15Text(in c, from: b.file, at: n.value.name)
+                                if hookType == "Panic" {
                                     let member = t15Text(in c, from: b.file, at: m.value.member)
                                     return bindOnPanic(ref b, through: ref c, for: in a.value) if (member is "handler"
                                         or "onPanic") && t15Lookup(ref b, for: "Panic") == -1
+                                } else if hookType == "Process"
+                                        && t15Text(in c, from: b.file, at: m.value.member) == "cleanup"
+                                        && t15Lookup(ref b, for: "Process") == -1 {
+                                    return bindOnPanic(ref b, through: ref c, for: in a.value, cleanup: true)
                                 }
                             default:
                         }

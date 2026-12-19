@@ -789,6 +789,8 @@ break_7:;
     (void)byn_cov[65]++;
 #line 80 "selfhost-symbol-tables.byn"
     l31_line = byn_strbuf_grow(byn_context);
+#line 80 "selfhost-symbol-tables.byn"
+    byn_strbuf_own(&l31_line);
 #line 81 "selfhost-symbol-tables.byn"
     (void)byn_cov[66]++;
 #line 81 "selfhost-symbol-tables.byn"
@@ -827,9 +829,11 @@ break_9:;
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 82};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("order:", 6));
-        byn_w_str(w, byn_strbuf_str(l31_line));
+        byn_w_str(w, byn_strbuf_view(&l31_line));
         byn_w_println(w);
     }
+#line 80 "selfhost-symbol-tables.byn"
+    byn_strbuf_release(&l31_line);
 #line 46 "selfhost-symbol-tables.byn"
     bynh_rel_list_sym(&l12_order);
 #line 45 "selfhost-symbol-tables.byn"
@@ -843,7 +847,7 @@ break_9:;
 #line 28 "selfhost-symbol-tables.byn"
     bynh_rel_map_sym_main__TokenKind(&l0_keywords);
 }
-#line 847 "main.c"
+#line 851 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

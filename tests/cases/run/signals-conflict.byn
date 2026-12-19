@@ -1,0 +1,20 @@
+// os: unix
+// §13.11: a signal one open receiver claims cannot be claimed by a second (`IoError.alreadyExists`); after `close`
+// it can.
+void second() fails IoError {
+    let _ = try Signals.open([.hangup])
+    print("second: opened")
+}
+
+void main() fails IoError {
+    let first = try Signals.open([.interrupt, .hangup])
+    second() catch switch {
+        .alreadyExists => print("second: alreadyExists"),
+        IoError e => print("second: other"),
+    }
+    first.close()
+    second() catch switch {
+        .alreadyExists => print("third: alreadyExists"),
+        IoError e => print("third: other"),
+    }
+}

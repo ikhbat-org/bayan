@@ -1,0 +1,34 @@
+// os: unix
+// §13.11: a SIGWINCH arrives as `.resize`, and two in quick succession coalesce into one pending case: a second
+// `receive()` finds nothing and waits until the deadline cancels it.
+import std.time
+
+extern c {
+    c_int raise(c_int sig)
+}
+
+/// Sends this process `sig`.
+void send(c_int sig) {
+    unsafe because "raise is async-signal-safe libc" {
+        let _ = raise(sig)
+    }
+}
+
+void more(SignalReceiver r) fails DeadlineError {
+    scope(timeout: 50ms) {
+        let s = r.receive()
+        print($"second: {s}")
+    }
+}
+
+void main() fails IoError {
+    let r = try Signals.open([.resize])
+    send(c_int(28))
+    send(c_int(28))
+    if let s = r.receive() {
+        print($"got {s}")
+    }
+    more(r) catch switch {
+        .exceeded => print("coalesced: nothing more pending"),
+    }
+}

@@ -10,7 +10,7 @@ error BYN5006: `v` is a required parameter besides the object and needs a partic
   15 │ i64 pick<T>(move Slot s, T v) uses alloc, console {
      │                            ^ needs a particle
      │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back

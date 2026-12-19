@@ -271,6 +271,8 @@ break_1:;
     (void)byn_cov[4]++;
 #line 11 "map-key-symbol.byn"
     l7_buf = bynh_strbuf_capacity(INT64_C(16));
+#line 11 "map-key-symbol.byn"
+    byn_strbuf_own(&l7_buf);
 #line 12 "map-key-symbol.byn"
     (void)byn_cov[5]++;
 #line 12 "map-key-symbol.byn"
@@ -282,7 +284,7 @@ break_1:;
 #line 14 "map-key-symbol.byn"
     (void)byn_cov[7]++;
 #line 14 "map-key-symbol.byn"
-    l8_alpha = byn_sym_intern(byn_strbuf_str(l7_buf));
+    l8_alpha = byn_sym_intern(byn_strbuf_view(&l7_buf));
 #line 15 "map-key-symbol.byn"
     (void)byn_cov[8]++;
 #line 15 "map-key-symbol.byn"
@@ -370,28 +372,12 @@ break_1:;
 #line 20 "map-key-symbol.byn"
     bynh_arena_drop(l11_arena);
     l11_arena = NULL;
+#line 11 "map-key-symbol.byn"
+    byn_strbuf_release(&l7_buf);
 #line 7 "map-key-symbol.byn"
     bynh_rel_map_sym_i32(&l0_m);
 }
-#line 377 "main.c"
-
-static int bynh_main_argc;
-static byn_str* bynh_main_argv;
-static byn_err bynh_main_err;
-static int32_t bynh_main_code;
-
-static void bynh_main_fiber(void* p) {
-    (void)p;
-    int argc = bynh_main_argc;
-    byn_str* byn_argv = bynh_main_argv;
-    byn_err err = {0};
-    int32_t code = 0;
-    (void)argc;
-    (void)byn_argv;
-    byn_main__main();
-    bynh_main_err = err;
-    bynh_main_code = code;
-}
+#line 381 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
@@ -401,13 +387,7 @@ int main(int argc, char** argv) {
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    bynh_main_argc = argc;
-    bynh_main_argv = byn_argv;
-    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
-    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 6);
-    byn_sched_run_io(BYN_IO_EVENTED);
-    err = bynh_main_err;
-    byn_worker_stop();
+    byn_main__main();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

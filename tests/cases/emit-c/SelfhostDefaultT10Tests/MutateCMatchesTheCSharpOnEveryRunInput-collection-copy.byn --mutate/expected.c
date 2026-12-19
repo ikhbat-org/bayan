@@ -227,6 +227,8 @@ void byn_main__showList(bynt_span_i64 p_xs, byn_str p_name) {
     int64_t t4 = {0};
 #line 2 "collection-copy.byn"
     l0_line = byn_strbuf_grow(byn_context);
+#line 2 "collection-copy.byn"
+    byn_strbuf_own(&l0_line);
 #line 3 "collection-copy.byn"
     t2 = p_xs;
 #line 3 "collection-copy.byn"
@@ -273,13 +275,15 @@ break_1:;
                 byn_w_str(w, p_name);
                 byn_w_str(w, BYN_STR(": ", 2));
                 byn_w_i64(w, (int64_t)(t4));
-                byn_w_str(w, byn_strbuf_str(l0_line));
+                byn_w_str(w, byn_strbuf_view(&l0_line));
                 byn_w_println(w);
             }
         }
     }
+#line 2 "collection-copy.byn"
+    byn_strbuf_release(&l0_line);
 }
-#line 283 "main.c"
+#line 287 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -466,6 +470,8 @@ break_7:;
     }
 #line 37 "collection-copy.byn"
     l26_buf = byn_strbuf_grow(byn_context);
+#line 37 "collection-copy.byn"
+    byn_strbuf_own(&l26_buf);
 #line 38 "collection-copy.byn"
     (void)byn_w_str(&l26_buf, BYN_STR("seed", 4));
 #line 39 "collection-copy.byn"
@@ -507,7 +513,7 @@ break_9:;
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 49};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("buf: ", 5));
-        byn_w_str(w, byn_strbuf_str(l26_buf));
+        byn_w_str(w, byn_strbuf_view(&l26_buf));
         byn_w_println(w);
     }
 #line 50 "collection-copy.byn"
@@ -516,9 +522,11 @@ break_9:;
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 50};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("bufCopy: ", 9));
-        byn_w_str(w, byn_strbuf_str(l27_bufCopy));
+        byn_w_str(w, byn_strbuf_view(&l27_bufCopy));
         byn_w_println(w);
     }
+#line 37 "collection-copy.byn"
+    byn_strbuf_release(&l26_buf);
 #line 27 "collection-copy.byn"
     bynh_rel_map_i64_i64(&l18_mapCopy);
 #line 24 "collection-copy.byn"
@@ -531,25 +539,7 @@ break_9:;
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 535 "main.c"
-
-static int bynh_main_argc;
-static byn_str* bynh_main_argv;
-static byn_err bynh_main_err;
-static int32_t bynh_main_code;
-
-static void bynh_main_fiber(void* p) {
-    (void)p;
-    int argc = bynh_main_argc;
-    byn_str* byn_argv = bynh_main_argv;
-    byn_err err = {0};
-    int32_t code = 0;
-    (void)argc;
-    (void)byn_argv;
-    byn_main__main();
-    bynh_main_err = err;
-    bynh_main_code = code;
-}
+#line 543 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
@@ -558,13 +548,7 @@ int main(int argc, char** argv) {
     (void)argv;
     byn_str* byn_argv = byn_args(&argc, argv);
     (void)byn_argv;
-    bynh_main_argc = argc;
-    bynh_main_argv = byn_argv;
-    byn_worker_start(byn_rt_cpu_count(), byn_rt_cpu_count(), 64);
-    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), "main", byn_file_0, 1);
-    byn_sched_run_io(BYN_IO_EVENTED);
-    err = bynh_main_err;
-    byn_worker_stop();
+    byn_main__main();
     if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1]; }
     byn_stdout_flush();
     return 0;

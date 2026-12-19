@@ -473,6 +473,7 @@ T9Built t9BuildCached(
         }
         if hit {
             tagCacheDirectory(ref d)
+            timingsNote("build\t0\t0\ty")
         }
         let exe = Path.combine(Path.combine(t9Programs(), key), exeName)
         let ok = NativeBuild { succeeded: true }
@@ -757,6 +758,7 @@ T9Runtime t9RuntimeIn(
     args.append("-o")
     args.append(obj)
     let limit = t9CompileTimeout() / 1000000
+    let t0 = Io.monotonicNanos()
     let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
         // Toolchain.cs:444-446.
         .timeout(_, _, _) => return T9Runtime { result: NativeBuild { errors: t9TimedOut(limit), rejected: true } },
@@ -775,6 +777,7 @@ T9Runtime t9RuntimeIn(
         result: NativeBuild { errors: $"C compiler failed (exit {r.exitCode}):\n{r.stdout}{r.stderr}", rejected: true },
     } if r.exitCode != 0
         || !Fs.fileExists(obj)
+    timingsNote($"rt\t{timingsMs(t0)}")
     let names = try Io.listDir(work)
     for name in names {
         let file = Path.combine(work, name)
@@ -962,7 +965,27 @@ NativeBuild t9CompileIn(
     args.append($"-ffile-prefix-map={work}=.")
     args.append("-I")
     args.append(work)
-    args.append(Path.combine(work, "main.c"))
+    let limit = t9CompileTimeout() / 1000000
+    // timing (timings.byn): `main.c` is compiled to `main.o` first, so the compile and the link are timed apart
+    let timed = timingsStep() != ""
+    var i64 ccMs = 0
+    if timed {
+        var cargs = List<string>()
+        for a in args {
+            cargs.append(a)
+        }
+        cargs.append("-c")
+        cargs.append(Path.combine(work, "main.c"))
+        cargs.append("-o")
+        cargs.append(Path.combine(work, "main.o"))
+        let t0 = Io.monotonicNanos()
+        let rc = Io.run(compiler[0], cargs.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
+            IoError e => return NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`: {e}" },
+        }
+        return NativeBuild { errors: $"C compiler failed (exit {rc.exitCode}):\n{rc.stdout}{rc.stderr}", rejected: true } if rc.exitCode != 0
+        ccMs = timingsMs(t0)
+    }
+    args.append(Path.combine(work, timed ? "main.o" : "main.c"))
     args.append(runtime)
     args.append("-o")
     args.append(exe)
@@ -971,7 +994,7 @@ NativeBuild t9CompileIn(
     for a in t9LinkArguments(cSource, for: linkTarget) {
         args.append(a)
     }
-    let limit = t9CompileTimeout() / 1000000
+    let t1 = Io.monotonicNanos()
     let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
         // Toolchain.cs:486-497.
         .timeout(_, _, _) => return NativeBuild { errors: t9TimedOut(limit), rejected: true },
@@ -987,6 +1010,9 @@ NativeBuild t9CompileIn(
         rejected: true,
     } if r.exitCode != 0
         || !Fs.fileExists(exe)
+    if timed {
+        timingsNote($"build\t{ccMs}\t{timingsMs(t1)}\tn")
+    }
     let names = try Io.listDir(work)
     for name in names {
         let file = Path.combine(work, name)

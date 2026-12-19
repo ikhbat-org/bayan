@@ -73,6 +73,7 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 case .childStdin or .childReader: return "byn_child_pipe*"
                 // `File` (cprint/file.byn): a runtime-heap handle.
                 case .file: return "byn_file*"
+                case .signalReceiver: return "byn_sigrecv*"
                 default: return named(ref cc, from: ref c, for: t, as: null)
             }
         case .textView: return "byn_text_view"
@@ -147,6 +148,7 @@ public string key(ref Ctx c, for Type t) uses alloc {
                 case .childStdin: return "childstdin"
                 case .childReader: return "childreader"
                 case .file: return "file"
+                case .signalReceiver: return "sigrecv"
                 default: return "iostream"
             }
         case .structType:

@@ -1,0 +1,98 @@
+// Opt-in per-case phase timing of `bayan test` (docs/design/2026-12-19-test-time-budget.md). Off unless `$BAYAN_TEST_TIMINGS` names a
+// file; then every case of a golden run appends one TSV line there when the run ends:
+//   case  bayan-ms  cc-ms  link-ms  run-ms  hit  total-ms  phase
+// `cc-ms` is the C compile of `main.c` (and the runtime object, when built), `link-ms` the link of the program, `run-ms` the wall time
+// of the children that are not the driver (the built programs), `bayan-ms` the rest of the case's wall time (driver start, front end,
+// emit, the runner's own work), `hit` y when every build of the case was a cache hit, n when one was not, - when it built nothing;
+// `phase` is `prebuild` or `run`. While a case runs, each process appends its notes to a step file, `<file>.d/s-<pid>` of the worker,
+// which the worker hands to its children as `$BAYAN_TEST_TIMINGS_STEP`; the worker sums them into `<file>.d/c-<pid>`, and the runner
+// concatenates those into `<file>` at the end. Unset, nothing is written and builds run as always (one compile-and-link call).
+
+/// The step file this process notes build and child times in, or "" when timing is off.
+string timingsStep() uses alloc, env {
+    let step = Env.get("BAYAN_TEST_TIMINGS_STEP") ?? ""
+    return step if step != ""
+    let file = Env.get("BAYAN_TEST_TIMINGS") ?? ""
+    return "" if file == ""
+    return $"{file}.d/s-{Rt.Internal.processId()}"
+}
+
+/// Appends `line` to the step file, when timing is on.
+void timingsNote(string line) uses alloc, env, fs {
+    let step = timingsStep()
+    return if step == ""
+    let old = Io.readText(step) catch ""
+    let _ = goldenWrote(step, as: $"{old}{line}\n")
+}
+
+/// Milliseconds since `t0` (monotonic nanoseconds).
+i64 timingsMs(i64 t0) uses clock => (Io.monotonicNanos() - t0) / 1000000
+
+/// Starts a case: empties the step file; the case's start time.
+i64 timingsBegin() uses alloc, clock, env, fs {
+    let step = timingsStep()
+    if step != "" {
+        let _ = goldenWrote(step, as: "")
+    }
+    return Io.monotonicNanos()
+}
+
+/// Ends case `name` started at `t0`: sums the step file into one TSV line of `<file>.d/c-<pid>`.
+void timingsEnd(string name, from i64 t0, at string phase) uses alloc, clock, env, fs {
+    let file = Env.get("BAYAN_TEST_TIMINGS") ?? ""
+    return if file == ""
+    let total = timingsMs(t0)
+    let step = timingsStep()
+    var i64 cc = 0
+    var i64 link = 0
+    var i64 run = 0
+    var hit = "-"
+    for line in (Io.readText(step) catch "").parts(by: "\n") {
+        var f = List<string>()
+        for p in line.parts(by: "\t") {
+            f.append(p)
+        }
+        if f.length == 4 && f[0] == "build" {
+            cc += t9Digits(f[1], until: 9223372036854775807) ?? 0
+            link += t9Digits(f[2], until: 9223372036854775807) ?? 0
+            hit = f[3] == "n" || hit == "n" ? "n" : "y"
+        } else if f.length == 2 && f[0] == "rt" {
+            cc += t9Digits(f[1], until: 9223372036854775807) ?? 0
+        } else if f.length == 3 && f[0] == "child" && f[2] == "p" {
+            run += t9Digits(f[1], until: 9223372036854775807) ?? 0
+        }
+    }
+    let rest = total - cc - link - run
+    let dest = $"{file}.d/c-{Rt.Internal.processId()}"
+    let old = Io.readText(dest) catch ""
+    let _ = goldenWrote(dest, as: $"{old}{name}\t{rest < 0 ? 0 : rest}\t{cc}\t{link}\t{run}\t{hit}\t{total}\t{phase}\n")
+}
+
+/// At the end of a run: `<file>` is the lines of every `<file>.d/c-*`, and `<file>.d` is removed.
+void timingsCollect() uses alloc, env, fs {
+    let file = Env.get("BAYAN_TEST_TIMINGS") ?? ""
+    return if file == ""
+    let dir = $"{file}.d"
+    var sb = StrBuf()
+    sb.append(Io.readText(file) catch "")
+    for name in Io.listDir(dir) catch List<string>() {
+        if name.startsWith("c-") {
+            sb.append(Io.readText(Path.combine(dir, name)) catch "")
+        }
+    }
+    let _ = goldenWrote(file, as: sb.finish())
+    deleteWorkDir(dir)
+}
+
+/// The env of a child started while timing is on: `env` (or `goldenEnv()`) with `$BAYAN_TEST_TIMINGS_STEP` set to this process's step file.
+Map<string, string?> timingsChildEnv(Map<string, string?>? env, for string step) uses alloc, env, fs {
+    var e = goldenEnv()
+    if let given = env {
+        e = []
+        for (k, v) in given {
+            e[k] = v
+        }
+    }
+    e["BAYAN_TEST_TIMINGS_STEP"] = step
+    return e
+}

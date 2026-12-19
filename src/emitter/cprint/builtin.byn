@@ -567,6 +567,10 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .strBufAsString:
+            // Spec 036 R1: viewing a local's text ends its ownership of the block (`byn_strbuf_view`).
+            if !ltree.isLowered(r) && semantics.boundKind(r) == .local {
+                return $"byn_strbuf_view(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+            }
             return $"byn_strbuf_str({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .panicMessage:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.message"
@@ -893,6 +897,22 @@ public string index(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.
     let tt = cType(ref cc, from: ref c, for: targetType)
     let name = $"bynh_at_{key(ref c, for: targetType)}"
     let fromEnd = c.bIndexes[ii].fromEnd ? "true" : "false"
+    // Q1379: an element of a `@cLayout` table of C function pointers is read from its place alone.
+    if let raw = t1379RawPlace(ref cc, for: ref f, from: ref c, through: t, at: e) {
+        var field = target
+        while !ltree.isLowered(field) && semantics.boundKind(field) == .index {
+            field = c.bIndexes[i64(field & 0xFFFFFFFF)].target
+        }
+        let message = t1379NullMessage(ref c, for: c.bFields[i64(field & 0xFFFFFFFF)].field)
+        return t1379Read(
+            ref cc,
+            from: ref c,
+            for: c.bIndexes[ii].type,
+            at: raw,
+            by: loc(in c, by: in f, at: c.bIndexes[ii].span),
+            as: message,
+        )
+    }
     if semantics.kindOf(targetType) == .array {
         let length = c.arrayTypes[i64(targetType & 0xFFFFFFFF)].length
         let _ = helper(

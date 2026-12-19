@@ -218,8 +218,8 @@ GoldenOutcome intrTerminal(string at, by string command) uses alloc, env, fs, pr
     return GoldenOutcome { stdout: r.stdout.replaced("\r", by: ""), exitCode: r.exitCode }
 }
 
-/// Three blocks that each sleep 3 s.
-const string intrSleepers = "test \"a sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"b sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"c sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\n"
+/// Three blocks that each sleep 3 s; the odd 3.017 lets a `ps` count find their `sleep` among other runs' on a shared host.
+const string intrSleepers = "test \"a sleeps\" { let _ = Io.run(\"sleep\", [\"3.017\"]) catch { panic(\"cannot run sleep\") } }\ntest \"b sleeps\" { let _ = Io.run(\"sleep\", [\"3.017\"]) catch { panic(\"cannot run sleep\") } }\ntest \"c sleeps\" { let _ = Io.run(\"sleep\", [\"3.017\"]) catch { panic(\"cannot run sleep\") } }\n"
 
 @serial because "it reads the progress line of its own run"
 test "interrupt: a terminal run under stty tostop draws the progress line and does not stop" {
@@ -252,7 +252,7 @@ test "interrupt: a progress watcher that exits early ends the pool, and the run 
     // named `bayan-stage1`
     let o = intrTerminal(
         dir,
-        by: $"BAYAN_TERMINAL=80 '{exe}' test --jobs 3 & sleep 1; pkill -KILL -f '^/[^ ]*bayan[^ /]* test --test-wat[c]h'; wait $!; echo rc=$?; sleep 0.2; echo live $(ps -A -o stat=,comm= | grep -v '^Z' | grep -c ' sleep$')",
+        by: $"BAYAN_TERMINAL=80 '{exe}' test --jobs 3 & sleep 1; pkill -KILL -f '^/[^ ]*bayan[^ /]* test --test-wat[c]h'; wait $!; echo rc=$?; sleep 0.2; echo live $(ps -A -o stat=,args= | grep -v '^Z' | grep -c ' sleep 3[.]017$')",
     )
     let ok = o.stdout.contains("test: the progress watcher stopped early")
         && o.stdout.contains("rc=3")

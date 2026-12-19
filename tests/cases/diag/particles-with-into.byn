@@ -1,0 +1,20 @@
+// Spec §10 (0.5.8): `with` and `into` are particles. The declarations and the labeled calls are accepted; the one call
+// that leaves out `with:` is BYN5005, as for any particle. `through ref` is the style lint BYN5108, reported by
+// `bayan check` only: nothing here.
+struct Options {
+    i64 width
+}
+
+string render(string page, with Options options) => $"{page}:{options.width}"
+
+void fill(string text, into ref StrBuf buffer) {
+    buffer.append(text)
+}
+
+i64 widthOf(string text, through ref Options options) => options.width
+
+var buffer = StrBuf()
+fill("a", into: ref buffer)
+let options = Options { width: 3 }
+print(render("p", with: options))
+print(render("p", options))

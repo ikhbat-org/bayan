@@ -26,22 +26,48 @@ public type BNode              = semantics.BNode
 /// A lowered node, or a bound one: `(kind << 32) | index`; -1 is null.
 public type LNode = i64
 
-/// Q1229: whether a value of `type` owns `List` or `Map` storage that a `release` frees: a `List`, a `Map`, an
-/// `Owned<dyn I>` (Q1329 (6b): its box and what the conformer holds), a `File` (its open file), or a struct (or a typestate of one), optional,
-/// tuple, fixed array or union with such a part (Q1380 leftovers). A value cannot hold itself without a box, so the
-/// walk ends; an `Owned<dyn I>` is not walked into, and other `Owned<T>`, `Result` and error values are not walked.
+/// Spec 036 R1: whether a value of `type` is a runtime handle its owner drops (the one drop table): a `CancelSource`,
+/// `Child`, `ChildReader`, `ChildStdin`, `File` or `Arena` (spec 036 R2, unique, Q1317); a `Sender<T>`, `Receiver<T>`,
+/// `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`, its guard, an `Arc<T>` (spec 027 T246, T291), a `Reserved<K>` or a
+/// `Registration<U>` (spec §18.1); or an `Owned<dyn I>` (callbacks task 2). A local of such a type is dropped
+/// through a `.dropHandle` cleanup (`t81NoteDrop`); held in a struct, `List`, `Map`, optional or other value, through the
+/// value's `release` (`ownsHeap`). A `Task<T>` is not: its scope frees it (`byn_task_free_all`).
+public bool dropsHandle(semantics.Ctx c, for Type type) {
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .builtin:
+            return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin or .file or .arena
+                or .signalReceiver
+        case .handle:
+            return c.handleTypes[i].kind is .sender
+                or .receiver
+                or .mutex
+                or .mutexGuard
+                or .asyncMutex
+                or .asyncMutexGuard
+                or .arc
+                or .reserved
+                or .registration
+        case .owned:
+            let element = c.ownedTypes[i]
+            return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
+        default: return false
+    }
+}
+
+/// Q1229: whether a value of `type` owns storage or a resource that a `release` frees: a `List`, a `Map`, a runtime
+/// handle (`dropsHandle`: an `Owned<dyn I>`, Q1329 (6b), its box and what the conformer holds; a `File`, its open file;
+/// spec 036 R1, a channel end, lock, guard, `Arc`, `CancelSource`, `Child` or `Arena`), or a struct (or a typestate of
+/// one), optional, tuple, fixed array or union with such a part (Q1380 leftovers). A value cannot hold itself without a
+/// box, so the walk ends; an `Owned<dyn I>` is not walked into, other `Owned<T>` and error values are not walked; a
+/// `Result` (spec 036 R1) is walked into its value only.
 public bool ownsHeap(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
         case .list or .map: return true
-        // Spec §18.1: a `Reserved<K>` held in a field releases its slot, a `Registration<U>` unregisters.
-        case .handle: return c.handleTypes[i].kind is .reserved or .registration
-        case .owned:
-            let element = c.ownedTypes[i]
-            return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
-        // A `File` held in a struct, list or other value is closed with it; a `File` local is dropped as the spec 027
-        // handles are (`t81Droppable`), as an `Owned<dyn I>` local is. Spec 036 R2: an `Arena` likewise.
-        case .builtin: return semantics.builtinKindOf(i) is .file or .arena
+        // Spec 036 R1: a handle held in a struct, list or other value is dropped with it; a handle local is dropped
+        // through its own cleanup (`t81NoteDrop`).
+        case .builtin or .handle or .owned: return dropsHandle(c, for: type)
         case .structType:
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)
@@ -49,6 +75,10 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
             return false
         case .state: return ownsHeap(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
         case .optional: return ownsHeap(c, for: c.optionalTypes[i])
+        // Spec 036 R1: a `Result` whose value owns storage (unique, so never copied). One whose error payload alone
+        // does is copyable (an error value is), so only a temporary or a local that is only read releases it
+        // (`ldTempOwns`, `ldScanResults` in lowerdrop.byn).
+        case .result: return ownsHeap(c, for: c.resultTypes[i].value)
         case .array: return ownsHeap(c, for: c.arrayTypes[i].element)
         case .tuple:
             for f in c.tupleTypes[i] {
@@ -64,6 +94,30 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
             return false
         default: return false
     }
+}
+
+/// Whether an error value of `type` can hold a payload field that owns storage (`errorOwningVariants` not empty).
+public bool resultErrorOwns(semantics.Ctx c, for Type type) {
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .errorSet: return errorSetOwns(c, for: i)
+        case .errorUnion:
+            for s in c.errorUnionTypes[i].sets {
+                return true if errorSetOwns(c, for: s)
+            }
+            return false
+        default: return false
+    }
+}
+
+/// Whether a variant of error set `s` has a payload field that owns storage.
+bool errorSetOwns(semantics.Ctx c, for semantics.ErrorSetId s) {
+    for v in c.errorSets[s].variants {
+        for f in c.errorVariants[v].fields {
+            return true if ownsHeap(c, for: c.locals[f].type)
+        }
+    }
+    return false
 }
 
 /// Q311: the variants an error value of `type` can hold whose payload has a field that owns storage (`ownsHeap`), one
@@ -412,6 +466,8 @@ public struct LFiber {
     public bool     tasks          = false
     /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
     public bool     explicitShield = false
+    /// Spec 036 R1: on a `release` of a `StrBuf` local, the local takes its block as its own (`byn_strbuf_own`).
+    public bool     own            = false
 }
 
 public struct LVoid {

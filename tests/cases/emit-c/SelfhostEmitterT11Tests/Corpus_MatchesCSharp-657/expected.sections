@@ -1,6 +1,6 @@
 == cases
 1 p_xs.len
-2 byn_strbuf_str(l0_line)
+2 byn_strbuf_view(&l0_line)
 3 bynh_add_list_i64(&l0_xs, ((int64_t)byn_mul_i32(l1_i, ((int32_t)10), byn_file_0, 9)))
 4 ((int64_t)byn_mul_i32(l1_i, ((int32_t)10), byn_file_0, 9))
 5 byn_mul_i32(l1_i, ((int32_t)10), byn_file_0, 9)
@@ -16,5 +16,5 @@
 15 bynh_add_list_str(&l6_words, l8_w)
 16 bynh_remove_range_list_str(&l6_words, INT64_C(1), INT64_C(3), byn_file_0, 39)
 17 byn_w_str(&l10_joined, l11_w)
-18 byn_strbuf_str(l10_joined)
+18 byn_strbuf_view(&l10_joined)
 count 19
