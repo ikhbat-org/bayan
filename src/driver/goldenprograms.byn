@@ -623,7 +623,12 @@ bool goldenProgramLock(string lock, for string prog, at string failed, until i64
         uses alloc, clock, fs, process {
     let start = Io.monotonicNanos()
     while true {
-        return true if Rt.Internal.createExclusive(lock)
+        if Rt.Internal.createExclusive(lock) {
+            // the holder before may have renamed its entry into place and let go just now
+            return true unless Fs.fileExists(prog) || Fs.fileExists(failed)
+            Io.remove(lock) catch {}
+            return false
+        }
         return false if Fs.fileExists(prog) || Fs.fileExists(failed)
         return true if Io.monotonicNanos() - start > 2 * buildMs * 1000000
         // a lock gone meanwhile reads as new: the next turn takes it
@@ -3152,6 +3157,8 @@ test "BAYAN_SCRATCH_DIR set: an exported case's program is kept under it, and th
     let scratch = Path.combine(given, "bayan-scratch")
     var env = goldenEnv()
     env["BAYAN_SCRATCH_DIR"] = given
+    // a host's shared program store (`goldenSharedCache`) would take the program instead
+    env["BAYAN_NO_SHARED_CACHE"] = "1"
     var failure = ""
     let o = goldenChild(
         exe,

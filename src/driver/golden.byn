@@ -2053,11 +2053,10 @@ bool goldenProgress() uses alloc, env {
 
 /// The progress monitor of a `--jobs N` run: `sh` code put before `goldenWorkersScript` (same arguments: $1 exe, $2 n, $3 dir), a detached
 /// background loop (a double fork, so the bare `wait`s of the workers script do not wait for it) that ends when `$3/mon-stop` appears, `$3` is
-/// removed or the shell is gone. Every 5 s it looks at `$3` and says on stderr `golden: run
-/// start, N cases` once the first worker exists (its `err-0`), `golden: i/N done, F failed, elapsed Ts` every 60 s or 500 cases (i: the
+/// removed or the shell is gone. It says on stderr `golden: run start, N cases, J jobs` at once; then every 5 s it looks at `$3` and says `golden: i/N done, F failed, elapsed Ts` every 60 s or 500 cases (i: the
 /// result files `$3/<index>`) and `golden: FAIL <kind>/<case>` for each `fail-<index>` marker a worker wrote (`goldenWorker`). It holds only
 /// counts, in files of `$3`, so nothing grows. `runGroup` captures and drops the shell's own streams, so it writes to its parent's stderr, `/proc/$PPID/fd/2` (Linux; elsewhere nothing is said).
-const string goldenMonitorScript = "d=$3; me=$$; o=/proc/$PPID/fd/2; [ -w \"$o\" ] || o=/dev/null; t0=$(date +%s); tn=$(wc -l <\"$d/cases\" | tr -d ' '); ( ( st=0; last=$t0; lastn=0; : >\"$d/mon-seen\"; while [ -d \"$d\" ] && [ ! -e \"$d/mon-stop\" ] && kill -0 $me 2>/dev/null; do sleep 5; now=$(date +%s); el=$((now - t0)); if [ $st -eq 0 ]; then if [ -e \"$d/err-0\" ]; then st=1; last=$now; echo \"golden: run start, $tn cases\" >>\"$o\"; fi; continue; fi; ls \"$d\" | grep '^fail-' | sort > \"$d/mon-cur\"; nf=$(wc -l <\"$d/mon-cur\" | tr -d ' '); for f in $(comm -13 \"$d/mon-seen\" \"$d/mon-cur\"); do echo \"golden: FAIL $(sed -n \"$((${f#fail-} + 1))p\" \"$d/cases\" | cut -f1,2 | tr '\\t' /)\" >>\"$o\"; done; cp \"$d/mon-cur\" \"$d/mon-seen\"; dn=$(ls \"$d\" | grep -c '^[0-9][0-9]*$'); if [ $((now - last)) -ge 60 ] || [ $((dn - lastn)) -ge 500 ]; then last=$now; lastn=$dn; echo \"golden: $dn/$tn done, $nf failed, elapsed ${el}s\" >>\"$o\"; fi; done ) & ); "
+const string goldenMonitorScript = "d=$3; me=$$; o=/proc/$PPID/fd/2; [ -w \"$o\" ] || o=/dev/null; t0=$(date +%s); tn=$(wc -l <\"$d/cases\" | tr -d ' '); echo \"golden: run start, $tn cases, $2 jobs\" >>\"$o\"; ( ( st=1; last=$t0; lastn=0; : >\"$d/mon-seen\"; while [ -d \"$d\" ] && [ ! -e \"$d/mon-stop\" ] && kill -0 $me 2>/dev/null; do sleep 5; now=$(date +%s); el=$((now - t0)); if [ $st -eq 0 ]; then if [ -e \"$d/err-0\" ]; then st=1; last=$now; echo \"golden: run start, $tn cases\" >>\"$o\"; fi; continue; fi; ls \"$d\" | grep '^fail-' | sort > \"$d/mon-cur\"; nf=$(wc -l <\"$d/mon-cur\" | tr -d ' '); for f in $(comm -13 \"$d/mon-seen\" \"$d/mon-cur\"); do echo \"golden: FAIL $(sed -n \"$((${f#fail-} + 1))p\" \"$d/cases\" | cut -f1,2 | tr '\\t' /)\" >>\"$o\"; done; cp \"$d/mon-cur\" \"$d/mon-seen\"; dn=$(ls \"$d\" | grep -c '^[0-9][0-9]*$'); if [ $((now - last)) -ge 60 ] || [ $((dn - lastn)) -ge 500 ]; then last=$now; lastn=$dn; echo \"golden: $dn/$tn done, $nf failed, elapsed ${el}s\" >>\"$o\"; fi; done ) & ); "
 
 /// `sh` with `args`, waited for; a failure to start leaves every result unwritten, which `goldenJobs` reports per case. It starts through
 /// `Rt.Internal.runGroup` (spec 029 T9, R6), in a process group of its own that the runtime sends SIGTERM when this process is interrupted.
@@ -2604,9 +2603,9 @@ Map<string, string?> goldenChildEnv(string? coverage, string? verified = null) u
 
 test "a --golden-case child does not inherit BAYAN_MAX_MEMORY or BAYAN_GOLDEN_CHECKED_EXE, with and without coverage (plan 036)" {
     let plain = goldenChildEnv(null)
-    assert(plain.length == 2 && plain["BAYAN_MAX_MEMORY"] is null && plain[goldenCheckedVar] is null)
+    assert(plain.length == 3 && plain["BAYAN_MAX_MEMORY"] is null && plain[goldenCheckedVar] is null && plain[goldenNoBuildVar] is null)
     let covered = goldenChildEnv("/c/prefix")
-    assert(covered.length == 3 && covered["BAYAN_COVERAGE"] == "/c/prefix" && covered["BAYAN_MAX_MEMORY"] is null && covered[goldenCheckedVar] is null)
+    assert(covered.length == 4 && covered["BAYAN_COVERAGE"] == "/c/prefix" && covered["BAYAN_MAX_MEMORY"] is null && covered[goldenCheckedVar] is null)
 }
 
 /// The directory tmp/cache, tmp/golden-programs, tmp/p and tmp/cli are kept in (spec 020 T13a): `<$BAYAN_SCRATCH_DIR>/bayan-scratch` when it
@@ -4206,7 +4205,7 @@ test "the listing a class at a time keeps the cases goldenShardCases keeps of go
     assert(all[0].input.endsWith("args") && all[1].input.endsWith("two"))
 }
 
-test "BAYAN_TEST_PROGRESS=1 makes a --jobs 2 run say its prebuild, run and each failure on stderr; unset it says nothing" {
+test "BAYAN_TEST_PROGRESS=1 makes a --jobs 2 run say its run and each failure on stderr; unset it says nothing" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-progress")
     goldenJobsFixture(root)
     var failure = ""
@@ -4221,7 +4220,7 @@ test "BAYAN_TEST_PROGRESS=1 makes a --jobs 2 run say its prebuild, run and each 
     env["BAYAN_TEST_PROGRESS"] = null
     let off = Io.run(exe, args.span, directory: Path.fullPath(Test.tempDir()), env: env) catch return
     deleteWorkDir(root)
-    assert(on.stderr.contains("golden: prebuild start, ") && on.stderr.contains(" programs, 2 jobs\n"))
+    assert(on.stderr.contains("golden: run start, ") && on.stderr.contains(" cases, 2 jobs\n"))
     assert(goldenTestSeconds(goldenLf(off.stdout)) == goldenTestSeconds(goldenLf(on.stdout)))
     assert(!off.stderr.contains("golden: "))
 }
