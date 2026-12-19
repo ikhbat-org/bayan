@@ -1,0 +1,38 @@
+// mode: debug
+// Q1399: a borrowed call result (`let s = bag(n).head()`, `let r = same($"{i}")`) must remain valid until the
+// binding's block ends, even after further allocations in the same block. A premature release at statement end would
+// trigger ASan use-after-free and produce garbage output.
+struct Bag {
+    List<i64> items
+
+    ReadOnlySpan<i64> head() => this.items[0..3]
+}
+
+List<i64> make(i64 n, at i64 base) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(base + i)
+    }
+    return xs
+}
+
+Bag bag(i64 n, at i64 base) => Bag { items: make(n, at: base) }
+
+string same(string s) => s
+
+void main() {
+    var spanSum = 0
+    var strLen = 0
+    for i in 0..50 {
+        let s = bag(200, at: i * 10).head()
+        let r = same($"item-{i}-payload")
+        // Allocate more lists and strings while `s` and `r` are still alive in this block.
+        let noise1 = make(200, at: 9999)
+        let noise2 = make(200, at: 8888)
+        let noiseStr = $"overwrite-{i}-{noise1.length}-{noise2.length}"
+        spanSum += s[0] + s[1] + s[2]
+        strLen += r.length + (noiseStr.length > 0 ? 1 : 0)
+    }
+    print($"span {spanSum}")
+    print($"str {strLen}")
+}
