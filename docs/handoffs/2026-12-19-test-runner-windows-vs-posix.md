@@ -192,4 +192,4 @@ Nobody batches many compiler test cases into one binary by choice: Zig calls its
    dominates; the isolation cost is real and nobody does it by choice.
 5. Persistent workers: already partly there (each worker runs 100 cases before restarting, for memory).
 
-Steps 2–4 need owner approval: Q1412 below.
+Steps 2 and 4 are low-risk and I will start them after step 1 lands; step 3 (result cache) waits for the owner.
