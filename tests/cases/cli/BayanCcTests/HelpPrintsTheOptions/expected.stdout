@@ -1,0 +1,26 @@
+Usage: bayan cc [--target <name>] [--mode <mode>] [--] <compiler args>…
+
+Run the C compiler `bayan build` uses, with the flags it gives for the
+target, so C and Objective-C glue builds for any Bayan target. The compiler
+is BAYAN_CC, else `zig cc`, else cc, clang or gcc on PATH (`bayan doctor`
+checks it). Every other argument goes to the compiler in order; after `--`
+all of them do. Building for another target needs zig.
+
+Options:
+  --target <name>      build for <name>: host (the default), linux-x64,
+                       linux-arm64, macos-x64, macos-arm64, windows-x64,
+                       windows-arm64 or wasm32
+  --mode <mode>        also pass the C flags `bayan build` uses for the
+                       mode: debug, safe or fast
+
+Exit codes:
+  the C compiler's own; 2 usage errors; 4 no C compiler that can build
+  for the target, or one that cannot be started
+
+General options:
+  --color auto|always|never
+                       color for terminals (auto: on unless piped or NO_COLOR
+                       is set; FORCE_COLOR turns it on, TERM=dumb off)
+  --ascii              use ASCII symbols instead of ◆ ✗ │ (also with
+                       TERM=dumb or a non-UTF-8 locale)
+  -h, --help           print this help

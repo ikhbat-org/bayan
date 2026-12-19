@@ -1,0 +1,4 @@
+cc
+-mcpu=baseline
+-c
+x.c

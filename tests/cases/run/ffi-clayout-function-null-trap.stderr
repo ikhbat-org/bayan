@@ -1,0 +1,2 @@
+panic: a `@cLayout` field `hook` read a C NULL function pointer
+  at ffi-clayout-function-null-trap.byn:16

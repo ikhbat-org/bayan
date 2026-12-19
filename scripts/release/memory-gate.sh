@@ -68,7 +68,7 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) ;;
   *) if grep -qE '(^|[^0-9])0 passed' "$log"; then failed+=("the bound: blocks did not run (none passed)"); fi
      for t in "${spec027_bounds[@]}"; do
-       sed $'s/\033\\[[0-9;]*m//g' "$log" | grep -qxF "  ◆ driver: $t" || failed+=("the spec 027 bound did not pass: $t")
+       grep -qxF "  ◆ driver: $t" <<<"$(sed $'s/\033\\[[0-9;]*m//g' "$log")" || failed+=("the spec 027 bound did not pass: $t")
      done ;;
 esac
 run "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks

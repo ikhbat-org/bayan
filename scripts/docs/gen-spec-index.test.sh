@@ -36,9 +36,9 @@ has '# Feature specs'
 has 'Version: 1.2.3-dev (matches `bayan --version`)'
 grep -q 'bash scripts/docs/gen-spec-index.sh --write' "$d" || fail "no generated-file note"
 [ "$(grep -c '^## ' "$d")" = 4 ] || fail "want four sections"
-grep -n '^## ' "$d" | cut -d: -f2 | paste -sd, - | grep -qx '## Built,## In progress,## To be built,## Rejected or superseded' || fail "sections out of order"
-sec Built | grep -q '^| \[001\]' || fail "done not under Built"
-sec 'In progress' | grep -q '^| \[002\]' || fail "in progress not under In progress"
+grep -qx '## Built,## In progress,## To be built,## Rejected or superseded' <<<"$(grep -n '^## ' "$d" | cut -d: -f2 | paste -sd, -)" || fail "sections out of order"
+grep -q '^| \[001\]' <<<"$(sec Built)" || fail "done not under Built"
+grep -q '^| \[002\]' <<<"$(sec 'In progress')" || fail "in progress not under In progress"
 [ "$(sec 'To be built' | cut -c1-8 | paste -sd, -)" = '| [003](,| [004](,| [007](,| [008](' ] || fail "To be built rows: $(sec 'To be built')"
 [ "$(sec 'Rejected or superseded' | cut -c1-8 | paste -sd, -)" = '| [005](,| [006](' ] || fail "Rejected rows"
 has '| [001](001-alpha/001-spec.md) | Title of 001 | done (2026-01-01) | 1.2.2 | Q1 | [plan](001-alpha/001-plan.md), [tasks](001-alpha/001-tasks.md), [api](001-alpha/001-api.md) |'

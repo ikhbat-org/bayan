@@ -49,7 +49,7 @@ out="$(GITHUB_RUN_ID=11 bash $bar "$t/log")" || fail "a log with bar rows exited
 [ "$(git -C "$t/origin.git" rev-parse "$b^")" = "$base" ] || fail "the commit is not on dev's tip"
 [ "$(git -C "$t/origin.git" diff --name-only "$base" "$b")" = scripts/selfhost/result-cache.tsv ] || fail "the commit holds more than the lists file: $(git -C "$t/origin.git" diff --name-only "$base" "$b")"
 [ "$(lists "$b" | grep -c $'^bar\tgolden\t')" = 1 ] || fail "the golden row is not there exactly once"
-lists "$b" | grep -qx $'bar\tbayan\tthe cache would have reused entry 1f2e for a run that ended fail' || fail "the bayan row is missing"
+grep -qx $'bar\tbayan\tthe cache would have reused entry 1f2e for a run that ended fail' <<<"$(lists "$b")" || fail "the bayan row is missing"
 [ "$(lists "$b" | wc -l | tr -d ' ')" = 3 ] || fail "the lists file is not its row plus the two bar rows"
 [ "$(cat other.txt)" = changed ] || fail "the other modified file was touched"
 echo other > other.txt
@@ -68,13 +68,13 @@ printf 'bar\tscripts\tfirst reason\nbar\tscripts\tsecond reason\nbar\tscripts\tt
 base=$(tip)
 out="$(GITHUB_RUN_ID=7 bash $bar "$t/many")" || fail "three rows for one part exited non-zero: $out"
 [ "$(git -C "$t/origin.git" diff "$base" result-cache/bar-7-1 | grep -c $'^+bar\t')" = 1 ] || fail "three rows for one part did not add exactly one row"
-lists result-cache/bar-7-1 | grep -qxF $'bar\tscripts\tfirst reason (and 2 more; nightly run 7)' || fail "the capped row is not 'first reason (and 2 more; nightly run 7)'"
+grep -qxF $'bar\tscripts\tfirst reason (and 2 more; nightly run 7)' <<<"$(lists result-cache/bar-7-1)" || fail "the capped row is not 'first reason (and 2 more; nightly run 7)'"
 grep -q 'nightly run 7' "$t/gh.log" || fail "the PR body does not hold the rows and the run id: $(cat "$t/gh.log")"
 merge 7
 
 printf 'bar\tsingle\tonly reason\n' > "$t/single"
 out="$(GITHUB_RUN_ID=8 bash $bar "$t/single")" || fail "one row exited non-zero: $out"
-lists result-cache/bar-8-1 | grep -qxF $'bar\tsingle\tonly reason' || fail "a single row got a suffix or is missing"
+grep -qxF $'bar\tsingle\tonly reason' <<<"$(lists result-cache/bar-8-1)" || fail "a single row got a suffix or is missing"
 merge 8
 
 printf 'bar\tscripts\tanother reason\n' > "$t/barred"
@@ -86,8 +86,8 @@ grep -q 'already barred.*scripts' <<< "$out" || fail "a part already barred said
 printf 'bar\talpha\ta1\nbar\tbeta\tb1\nbar\talpha\ta2\n' > "$t/two"
 out="$(GITHUB_RUN_ID=9 bash $bar "$t/two")" || fail "two parts exited non-zero: $out"
 [ "$(git -C "$t/origin.git" log -1 --format=%s result-cache/bar-9-1)" = "chore(result-cache): bar alpha, beta" ] || fail "two parts: the commit message is wrong"
-lists result-cache/bar-9-1 | grep -qxF $'bar\talpha\ta1 (and 1 more; nightly run 9)' || fail "two parts: the alpha row is wrong"
-lists result-cache/bar-9-1 | grep -qxF $'bar\tbeta\tb1' || fail "two parts: the beta row is wrong"
+grep -qxF $'bar\talpha\ta1 (and 1 more; nightly run 9)' <<<"$(lists result-cache/bar-9-1)" || fail "two parts: the alpha row is wrong"
+grep -qxF $'bar\tbeta\tb1' <<<"$(lists result-cache/bar-9-1)" || fail "two parts: the beta row is wrong"
 merge 9
 
 printf 'verify golden: 3 reads, every read declared\n' > "$t/clean"
@@ -106,7 +106,7 @@ touch "$t/ghfail"; base=$(tip); rc=0
 out="$(GITHUB_RUN_ID=15 bash $bar "$t/twice" 2>&1)" || rc=$?
 [ $rc = 1 ] || fail "a failing gh exited $rc: $out"
 [ "$(tip)" = "$base" ] || fail "a failing gh still moved dev"
-sed -n '/by hand/,$p' <<< "$out" | grep -qx $'bar\tparity\tused the network (AF_INET)' || fail "a failing gh did not print the row for a human: $out"
+grep -qx $'bar\tparity\tused the network (AF_INET)' <<<"$(sed -n '/by hand/,$p' <<< "$out")" || fail "a failing gh did not print the row for a human: $out"
 grep -q "the rows are on origin/result-cache/bar-15-1; open a PR from it or add them by hand" <<< "$out" || fail "a failing gh did not name the pushed branch: $out"
 rm -f "$t/ghfail"
 

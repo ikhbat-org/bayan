@@ -1,0 +1,3 @@
+T copies<T>(T a) where T : struct => a
+
+T both<T>(T a) where T : struct, IEquatable<T> => a

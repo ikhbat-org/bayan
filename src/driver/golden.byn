@@ -1506,7 +1506,7 @@ void goldenPrint(in GoldenResult r) uses alloc, console {
 // are N processes `exe test --golden-prebuild` and then N `exe test --golden-worker` that one `sh` starts and waits for, as xUnit runs test
 // classes on up to `maxParallelThreads` threads (csharp/tests/Bayan.Tests/xunit.runner.json: 4). The prebuild runs as N processes at once
 // (020 T2), in two phases (`goldenWritePrebuildSlices`), process k with slice `k` of `N` in each, all waited for before the next phase or
-// any worker starts, so a case clock still starts only after every build. Worker k runs the cases whose index is k modulo N, each through
+// any worker starts, so a case clock still starts only after every build. Each worker claims the next case no other worker took (`goldenWorker`), runs it through
 // `goldenResult`, and writes each result to a file named for its index; the parent reads them back in case order. Windows has no `sh`, so there the cases run one at
 // a time, through one worker the driver restarts itself (`goldenWorkerOne`) when there are more than `goldenWorkerBatch`. Each case keeps its own work directory under tmp/ (`goldenFlat`, the style shape, the scaffold and output fact), so two never share one.
 
@@ -1523,8 +1523,9 @@ const string goldenWorkersScript = "for p in prebuild cases; do k=0; while [ \"$
 const i32 goldenWorkerMore  = 75
 const i64 goldenWorkerBatch = 100
 
-/// Writes `lines` (one `<kind>\t<case>\t<input>` per line, empty lines skipped) to `dir`/cases-<k> for k in 0..n,
-/// putting line i in `cases-(i % n)` in a single pass.
+/// Writes `lines` (one `<kind>\t<case>\t<input>` per line, empty lines skipped) to `dir`/cases-<k> for k in 0..n, putting line i in
+/// `cases-(i % n)` (the second prebuild phase's slices, `goldenWritePrebuildSlices`), and to `dir`/chunk-<c>, line i in
+/// `chunk-(i / goldenWorkerBatch)` (the workers' list, `goldenWorker`), in a single pass.
 bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs {
     return true if n <= 0
     // all slices are freed once written (2026-11-23: a worker holding the whole 5.9 MB list of the full tree peaked at 16.8 MB on CI)
@@ -1534,13 +1535,22 @@ bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs 
         for _ in 0..n {
             slices.append(StrBuf())
         }
+        var ok = true
+        var chunk = StrBuf()
         var i64 i = 0
         for line in lines.parts(by: "\n") {
             continue if line.length == 0
             slices[i % n].append($"{line}\n")
+            chunk.append($"{line}\n")
             i += 1
+            if i % goldenWorkerBatch == 0 {
+                ok = ok && goldenWrote(Path.combine(dir, $"chunk-{i / goldenWorkerBatch - 1}"), as: chunk.finish())
+                chunk = StrBuf()
+            }
         }
-        var ok = true
+        if i % goldenWorkerBatch != 0 {
+            ok = ok && goldenWrote(Path.combine(dir, $"chunk-{i / goldenWorkerBatch}"), as: chunk.finish())
+        }
         for k in 0..n {
             ok = ok && goldenWrote(Path.combine(dir, $"cases-{k}"), as: slices[k].finish())
         }
@@ -1661,10 +1671,11 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
 
 /// `cases` run by `jobs` workers through the driver `exe`, each with the time limit `limitMs`, after their programs are built (each within
 /// `buildMs`): one result per case added to `results`, in case order. `listed` is the cases as their `<kind>\t<case>\t<input>` lines when the
-/// caller holds them (`goldenTest`), written as they are to `dir`/cases (the prebuild's list), and to `dir`/cases-<k> for each worker k only
-/// the lines whose index is k modulo the number of workers, so a worker holds its share alone. More than one worker, and the builds run as
+/// caller holds them (`goldenTest`), written as they are to `dir`/cases (the prebuild's list), to `dir`/cases-<k> for each prebuild process
+/// k only the lines whose index is k modulo the number of workers, and in chunks of `goldenWorkerBatch` lines to `dir`/chunk-<c>, from
+/// which the workers claim cases one at a time (`goldenWorker`), so none holds the whole list. More than one worker, and the builds run as
 /// that many prebuild processes at once (020 T2), each reading its own `dir`/prebuild-<k> (`goldenWritePrebuildSlices`), all finished before
-/// any worker starts; one worker keeps the serial `goldenPrebuildWorker` over `dir`/cases. A case whose worker wrote no result (it could not start or stopped) fails with that worker's stderr, or naming the case it stopped on.
+/// any worker starts; one worker keeps the serial `goldenPrebuildWorker` over `dir`/cases. A case with no result (its worker could not start or stopped) fails with the stderr of the worker that claimed it (every worker's when none did), or naming the case that worker stopped on.
 void goldenJobs(
     in List<GoldenCase> cases,
     by string exe,
@@ -1701,9 +1712,11 @@ void goldenJobs(
         }
         goldenWorkers(in args)
     }
-    // the first case without a result of each worker gets that worker's stderr (its panic); its later ones name that case
+    // the first case without a result of each worker (the one in its `claim-<i>`, `goldenWorker`; the only one when there is one) gets
+    // that worker's stderr (its panic); its later ones name that case. Slot n holds the cases no worker claimed: the first gets every
+    // worker's stderr, the later ones name it
     var stopped = List<string>()
-    for _ in 0..n {
+    for _ in 0..n + 1 {
         stopped.append("")
     }
     for i in 0..cases.length {
@@ -1719,11 +1732,26 @@ void goldenJobs(
         let text = copy.finish()
         let at = goldenOffset(text, for: "\n")
         if at < 0 {
-            let k = n > 0 ? i % n : 0
+            var k = n <= 1 ? 0 : n
+            if n > 1 {
+                let claim = (Io.readText(Path.combine(dir, $"claim-{i}")) catch "").trimmed(from: .end)
+                let by = t9Digits(claim, until: 2147483647) ?? n
+                k = by < n ? by : n
+            }
             var detail = $"{cases[i].input}\nits worker (`{exe} test --golden-worker`) did not reach it: it stopped on {stopped[k]}"
-            if stopped[k] == "" {
+            if k == n {
+                detail = $"{cases[i].input}\nno worker (`{exe} test --golden-worker`) claimed it; the first case none claimed was {stopped[k]}"
+            }
+            if stopped[k] == "" && k < n {
                 let err = goldenLf(Io.readText(Path.combine(dir, $"err-{k}")) catch "")
                 detail = $"{cases[i].input}\nits worker (`{exe} test --golden-worker`) stopped on it; its stderr:\n{err}"
+                stopped[k] = name
+            } else if stopped[k] == "" {
+                var err = StrBuf()
+                for w in 0..n {
+                    err.append($"worker {w}:\n{goldenLf(Io.readText(Path.combine(dir, $"err-{w}")) catch "")}")
+                }
+                detail = $"{cases[i].input}\nno worker (`{exe} test --golden-worker`) claimed it; their stderr:\n{err.finish()}"
                 stopped[k] = name
             }
             results.append(GoldenResult { name: name, status: "failed", detail: detail })
@@ -1796,47 +1824,63 @@ void goldenRestarted(string exe, by in List<string> args, to string err) uses al
     let _ = goldenWrote(err, as: text.finish())
 }
 
-/// `bayan test --golden-worker <dir> <k> <n> <limitMs>`: the cases of `dir`/cases-<k> (`<kind>\t<case>\t<input>` lines, those of the run's
-/// list whose index is `k` modulo `n`: its line j is the run's case `k + j * n`), each through `goldenResult` with the time limit `limitMs`, its
-/// status line and detail written to `dir`/<index> (the run's index); at most `goldenWorkerBatch` of them, from the run's index in
-/// `dir`/next-<k> if there is one, then `goldenWorkerMore` when some are left. `exitUsage` on a bad number.
+/// `bayan test --golden-worker <dir> <k> <n> <limitMs>`: worker `k` of `n`. It takes the run's cases (`<kind>\t<case>\t<input>` lines) in
+/// order from `dir`/chunk-<c> (`goldenWriteSlices`: the run's case i is line `i % goldenWorkerBatch` of `chunk-(i / goldenWorkerBatch)`,
+/// so it holds one chunk at a time, not the run's whole list), claiming case i by creating `dir`/claim-<i> exclusively and writing `k` to it
+/// (it moves on when another worker did, as `testWorker`), and runs each it claims through `goldenResult` with the time limit `limitMs`, its
+/// status line and detail written to `dir`/<i>. It claims at most `goldenWorkerBatch` cases, from the index in `dir`/next-<k> if there is
+/// one, then writes the next index there and exits `goldenWorkerMore` when some are left. Claiming instead of the fixed `i % n` slices it
+/// took until 2026-12-19 lets a worker that drew fast cases take more, so no worker runs on alone at the end (Q1411 (d)). `exitUsage` on a
+/// bad number.
 i32 goldenWorker(string dir, at string k, for string n, by string limit) uses alloc, clock, console, env, fs, process {
     let index = t9Digits(k, until: 2147483647) ?? return exitUsage
     let count = t9Digits(n, until: 2147483647) ?? return exitUsage
     let limitMs = t9Digits(limit, until: 9223372036854775807) ?? return exitUsage
     return exitUsage if count == 0
-    let text = Io.readText(Path.combine(dir, $"cases-{index}")) catch return exitFailure
-    var lines = List<string>()
-    for line in text.parts(by: "\n") {
-        lines.append(line)
-    }
     let next = Path.combine(dir, $"next-{index}")
-    let from = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? index
+    var i = t9Digits((Io.readText(next) catch "").trimmed(from: .end), until: 2147483647) ?? 0
     var i64 ran = 0
-    for j in (from > index ? (from - index) / count : 0)..lines.length {
-        let i = index + j * count
-        if ran == goldenWorkerBatch {
-            return goldenWrote(next, as: $"{i}\n") ? goldenWorkerMore : exitFailure
-        }
-        ran += 1
-        // what a case allocates is freed when it ends, so a worker's peak is its largest case, not the sum of its batch (2026-11-20)
-        using let arena = Arena()
-        provide allocator: arena {
-            var fields = List<string>()
-            for f in lines[j].parts(by: "\t") {
-                fields.append(f)
-            }
-            if fields.length == 3 {
-                let t0 = timingsBegin()
-                let r = goldenResult(GoldenCase { kind: fields[0], name: fields[1], input: fields[2] }, for: limitMs)
-                timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "run")
-                let _ = goldenWrote(Path.combine(dir, $"{i}"), as: $"{r.status}\n{r.detail}")
-                // the progress monitor (`goldenMonitorScript`) names each failure as it happens from these markers
-                if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
-                    let _ = goldenWrote(Path.combine(dir, $"fail-{i}"), as: "")
+    var path = Path.combine(dir, $"chunk-{i / goldenWorkerBatch}")
+    while Fs.fileExists(path) {
+        let c = i / goldenWorkerBatch
+        // each chunk is freed once its cases are run, so a worker holds one chunk (about 14 KB) besides the case it runs
+        using let held = Arena()
+        provide allocator: held {
+            let text = Io.readText(path) catch return exitFailure
+            var i64 j = c * goldenWorkerBatch
+            for line in text.parts(by: "\n") {
+                continue if line.length == 0
+                j += 1
+                continue if j - 1 < i
+                // checked before the claim: a claim given back could be skipped by another worker meanwhile, so its case never ran
+                if ran == goldenWorkerBatch {
+                    return goldenWrote(next, as: $"{j - 1}\n") ? goldenWorkerMore : exitFailure
+                }
+                continue unless Rt.Internal.createExclusive(Path.combine(dir, $"claim-{j - 1}"))
+                ran += 1
+                let _ = goldenWrote(Path.combine(dir, $"claim-{j - 1}"), as: $"{index}")
+                // what a case allocates is freed when it ends, so a worker's peak is its largest case, not the sum of its batch (2026-11-20)
+                using let arena = Arena()
+                provide allocator: arena {
+                    var fields = List<string>()
+                    for f in line.parts(by: "\t") {
+                        fields.append(f)
+                    }
+                    if fields.length == 3 {
+                        let t0 = timingsBegin()
+                        let r = goldenResult(GoldenCase { kind: fields[0], name: fields[1], input: fields[2] }, for: limitMs)
+                        timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "run")
+                        let _ = goldenWrote(Path.combine(dir, $"{j - 1}"), as: $"{r.status}\n{r.detail}")
+                        // the progress monitor (`goldenMonitorScript`) names each failure as it happens from these markers
+                        if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
+                            let _ = goldenWrote(Path.combine(dir, $"fail-{j - 1}"), as: "")
+                        }
+                    }
                 }
             }
         }
+        i = (c + 1) * goldenWorkerBatch
+        path = Path.combine(dir, $"chunk-{c + 1}")
     }
     return exitOk
 }
@@ -3988,7 +4032,7 @@ test "a worker resumes at its next-<k> index and stops after a batch with more o
     for _ in 0..goldenWorkerBatch + 3 {
         list.append($"lex\tbad-chars\t{input}\n")
     }
-    goldenWrite(dir, for: "cases-0", as: list.finish())
+    assert(goldenWriteSlices(dir, from: list.finish(), for: 1))
     goldenWrite(dir, for: "next-0", as: "2\n")
     let first = goldenWorker(dir, at: "0", for: "1", by: "60000")
     let skipped = Io.readText(Path.combine(dir, "1")) catch "-"
@@ -4004,35 +4048,43 @@ test "a worker resumes at its next-<k> index and stops after a batch with more o
 }
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
-test "a worker reads only its cases-<k>, its line j the run's case k + j * n, not the run's whole list" {
-    let dir = Path.combine(Path.fullPath("tmp"), "golden-worker-slice")
+test "a worker reads the chunks, not the run's whole list, skipping the cases another worker claimed and naming itself in its claims" {
+    let dir = Path.combine(Path.fullPath("tmp"), "golden-worker-claim")
     deleteWorkDir(dir)
     let input = Path.fullPath("tests/cases/lex/bad-chars.byn")
+    let line = $"lex\tbad-chars\t{input}\n"
+    assert(goldenWriteSlices(dir, from: $"{line}{line}{line}", for: 4))
     // `cases` is a directory, which a worker reading it cannot read
     goldenWrite(dir, for: Path.combine("cases", "unread"), as: "")
-    goldenWrite(dir, for: "cases-1", as: $"lex\tbad-chars\t{input}\nlex\tbad-chars\t{input}\n")
-    let code = goldenWorker(dir, at: "1", for: "4", by: "60000")
-    let first = Io.readText(Path.combine(dir, "1")) catch "-"
-    let second = Io.readText(Path.combine(dir, "5")) catch "-"
-    let local = Io.readText(Path.combine(dir, "0")) catch "-"
+    goldenWrite(dir, for: "claim-1", as: "3")
+    let code = goldenWorker(dir, at: "2", for: "4", by: "60000")
+    let first = Io.readText(Path.combine(dir, "0")) catch "-"
+    let taken = Io.readText(Path.combine(dir, "1")) catch "-"
+    let third = Io.readText(Path.combine(dir, "2")) catch "-"
+    let claims = [
+        Io.readText(Path.combine(dir, "claim-0")) catch "-",
+        Io.readText(Path.combine(dir, "claim-1")) catch "-",
+        Io.readText(Path.combine(dir, "claim-2")) catch "-",
+    ]
     deleteWorkDir(dir)
-    assert(code == exitOk && first.startsWith("passed\n") && second.startsWith("passed\n") && local == "-")
+    assert(code == exitOk && first.startsWith("passed\n") && taken == "-" && third.startsWith("passed\n"))
+    assert(claims[0] == "2" && claims[1] == "3" && claims[2] == "2")
 }
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
-test "a worker resumes in its cases-<k> at the run's index in next-<k>" {
+test "a worker resumes at the run's index in next-<k>" {
     let dir = Path.combine(Path.fullPath("tmp"), "golden-worker-slice-next")
     deleteWorkDir(dir)
     let input = Path.fullPath("tests/cases/lex/bad-chars.byn")
     let line = $"lex\tbad-chars\t{input}\n"
-    goldenWrite(dir, for: "cases-1", as: $"{line}{line}{line}")
-    goldenWrite(dir, for: "next-1", as: "5\n")
+    assert(goldenWriteSlices(dir, from: $"{line}{line}{line}", for: 4))
+    goldenWrite(dir, for: "next-1", as: "1\n")
     let code = goldenWorker(dir, at: "1", for: "4", by: "60000")
-    let skipped = Io.readText(Path.combine(dir, "1")) catch "-"
-    let fifth = Io.readText(Path.combine(dir, "5")) catch "-"
-    let ninth = Io.readText(Path.combine(dir, "9")) catch "-"
+    let skipped = Io.readText(Path.combine(dir, "0")) catch "-"
+    let second = Io.readText(Path.combine(dir, "1")) catch "-"
+    let third = Io.readText(Path.combine(dir, "2")) catch "-"
     deleteWorkDir(dir)
-    assert(code == exitOk && skipped == "-" && fifth.startsWith("passed\n") && ninth.startsWith("passed\n"))
+    assert(code == exitOk && skipped == "-" && second.startsWith("passed\n") && third.startsWith("passed\n"))
 }
 
 test "goldenWriteSlices writes one line per case with no empty line when the cases list ends with a newline" {
@@ -4042,7 +4094,10 @@ test "goldenWriteSlices writes one line per case with no empty line when the cas
     let ok = goldenWriteSlices(dir, from: lines, for: 2)
     let s0 = Io.readText(Path.combine(dir, "cases-0")) catch "-"
     let s1 = Io.readText(Path.combine(dir, "cases-1")) catch "-"
+    let c0 = Io.readText(Path.combine(dir, "chunk-0")) catch "-"
+    let c1 = Io.readText(Path.combine(dir, "chunk-1")) catch "-"
     deleteWorkDir(dir)
+    assert(c0 == lines && c1 == "-")
     var i64 total = 0
     for s in [s0, s1] {
         for b in s.bytes {
@@ -4308,6 +4363,29 @@ test "a worker that panics fails the case it was on with its stderr, and its lat
 }
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
+test "with more than one worker a case with no result fails with the stderr of the worker in its claim, or of every worker when none claimed it" {
+    if Target.os is .windows {
+        todo("the panicking worker is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
+    }
+    let root = Path.combine(Path.fullPath("tmp"), "golden-jobs-claim")
+    deleteWorkDir(root)
+    // worker 0 claims and passes case 0; worker 1 claims case 1 and panics; nobody claims case 2
+    let body = "[ \"$1\" = version ] && { echo 'bayan fake'; exit 0; }\n[ \"$2\" = --golden-prebuild ] && exit 0\n[ \"$2\" = --golden-worker ] || exit 1\nif [ \"$4\" = 0 ]; then echo 0 > \"$3/claim-0\"; printf 'passed\\n' > \"$3/0\"; exit 0; fi\necho 1 > \"$3/claim-1\"\necho 'panic: worker one' >&2\nexit 101"
+    let exe = goldenCliFake(root, for: "bayan", as: body)
+    var cases = List<GoldenCase>()
+    for name in ["a", "b", "c"] {
+        cases.append(GoldenCase { kind: "run", name: name, input: Path.combine(root, $"{name}.byn") })
+    }
+    var results = List<GoldenResult>()
+    goldenJobs(in cases, by: exe, for: 60000, as: 2, to: ref results)
+    deleteWorkDir(root)
+    assert(results.length == 3 && results[0].status == "passed")
+    assert(results[1].detail.contains("stopped on it; its stderr:\npanic: worker one"))
+    assert(results[2].detail.contains("no worker (`") && results[2].detail.contains("claimed it; their stderr:\nworker 0:\n"))
+    assert(results[2].detail.contains("worker 1:\npanic: worker one"))
+}
+
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "one worker runs with no `sh` and is started again while it exits goldenWorkerMore, resuming where it stopped (T17e)" {
     if Target.os is .windows {
         todo("the restarted worker is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
@@ -4453,8 +4531,8 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     let worker = t9Digits(fields[2], until: 9223372036854775807) ?? 0
     let cases = t9Digits(fields[3], until: 9223372036854775807) ?? 0
     let prebuild = t9Digits(fields[4], until: 9223372036854775807) ?? 0
-    // The worker that set the peak and the index its running batch started at (`k:next`): the batch is the cases `next`, `next + 4` ... below
-    // `next + 400` of the run's case list. The names are not read: the list is `tmp/golden-jobs-<n>/cases`, deleted when the run ends, and the
+    // The worker that set the peak and the index its running batch started at (`k:next`): the batch is the next 100 cases it claimed from
+    // `next` on in the run's case list (0 when `next` is `k`, the first batch). The names are not read: the list is `tmp/golden-jobs-<n>/cases`, deleted when the run ends, and the
     // sampled run may be a shard, so the index window is printed alone.
     var window = fields[5]
     var peak = List<string>()

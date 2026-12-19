@@ -24,7 +24,7 @@ edit() {
 
 # every release doc is checked before anything is written, so a refusal leaves the tree as it was
 for doc in $bayan_release_docs; do
-  [ ! -f "$root/$doc" ] || head -n 10 "$root/$doc" | grep -Eq '^Version: [^ ]+ \(matches' \
+  [ ! -f "$root/$doc" ] || grep -Eq '^Version: [^ ]+ \(matches' <<<"$(head -n 10 "$root/$doc")" \
     || die "$doc has no Version: line in its first ten lines"
 done
 printf '%s\n' "$v" > "$tmp"

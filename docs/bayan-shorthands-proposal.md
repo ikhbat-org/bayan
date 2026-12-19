@@ -60,7 +60,7 @@ void main() { … }                 // canonical when arguments are unused
 | Head-first keyword order | Applies to declaration keywords (`struct unique`, `type distinct`, `union error`), not to type modifiers. |
 | Type modifiers precede the type | Like `readonly u8*` and `rest`; the new ones follow suit: `var u8[]`, `some IShape`. |
 | Parameter slot order | particle → mode → modifier → type → name: `to ref var u8[] dst`. |
-| Closed particle set | `from to until through at by for as`; no shorthand adds one. |
+| Closed particle set | `from to until through at by for as with into`; no shorthand adds one. |
 | One form, one meaning | Long forms become input forms with fixes. No style key chooses between forms. |
 | Conversions (§6.2, §6.7) | No new conversions. The existing view borrows at call arguments carry over unchanged. |
 | Allocation stays visible | `List<T>` and `Map<K, V>` keep their names, even through aliases (lint). |

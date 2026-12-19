@@ -18,7 +18,7 @@ error BYN5006: `p` is a required parameter besides the object and needs a partic
   1 │ void f(i64 n, Point p, List<i64> xs, Map<string, i64> prices) fails ReadError {
     │                     ^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN5006: `xs` is a required parameter besides the object and needs a particle
   --> input.byn:1:34
@@ -26,7 +26,7 @@ error BYN5006: `xs` is a required parameter besides the object and needs a parti
   1 │ void f(i64 n, Point p, List<i64> xs, Map<string, i64> prices) fails ReadError {
     │                                  ^^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN5006: `prices` is a required parameter besides the object and needs a particle
   --> input.byn:1:55
@@ -34,7 +34,7 @@ error BYN5006: `prices` is a required parameter besides the object and needs a p
   1 │ void f(i64 n, Point p, List<i64> xs, Map<string, i64> prices) fails ReadError {
     │                                                       ^^^^^^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2002: unknown type `ReadError`
   --> input.byn:1:69

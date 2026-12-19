@@ -4,4 +4,4 @@ BYN5004 5:10 `record` has 2 unlabeled parameters; give each but one a particle
   help keep one unlabeled parameter, the object
 BYN5006 5:43 `fee` is a required parameter besides the object and needs a particle
   label needs a particle
-  help label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`

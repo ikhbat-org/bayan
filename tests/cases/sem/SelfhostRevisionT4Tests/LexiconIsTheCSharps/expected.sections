@@ -902,6 +902,7 @@ verb validate
 verb verify
 verb visit
 verb wait
+verb wake
 verb walk
 verb warn
 verb watch

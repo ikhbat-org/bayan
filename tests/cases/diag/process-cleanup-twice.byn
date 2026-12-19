@@ -1,0 +1,13 @@
+// §7.6: `Process.cleanup` is set at most once (BYN2614); `Panic.handler` between the two keeps the run of leading
+// statements going.
+void onCrash(Panic p) {
+}
+
+void restore() {
+}
+
+void main() {
+    Process.cleanup = restore
+    Panic.handler = onCrash
+    Process.cleanup = restore
+}

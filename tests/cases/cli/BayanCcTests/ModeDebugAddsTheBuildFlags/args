@@ -1,0 +1,5 @@
+cc
+--mode
+debug
+-c
+x.c

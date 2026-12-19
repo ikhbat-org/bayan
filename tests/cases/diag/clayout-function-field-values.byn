@@ -1,0 +1,24 @@
+// Q1379 (spec §18.1 rules 1 and 4): a `@cLayout` function field takes a named function or a lambda that captures
+// nothing, and a table of them an array literal of those (BYN2888 otherwise); a capture is BYN2889. The field holds a
+// C function pointer, so it cannot be passed as `ref` (BYN2887).
+@cLayout
+struct Ops {
+    (c_int) -> c_int step
+    ((c_int) -> c_int)[2] table
+}
+
+c_int same(c_int x) => x
+
+void bump(ref (c_int) -> c_int f) {
+}
+
+void main() {
+    let k = c_int(3)
+    let held = same
+    var ops = Ops { step: (x) => k, table: [same, held] }
+    ops.step = held
+    ops.table = ops.table
+    ops.table[1] = (x) => k
+    bump(ref ops.step)
+    bump(ref ops.table[0])
+}
