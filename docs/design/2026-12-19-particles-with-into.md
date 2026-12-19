@@ -83,7 +83,8 @@ Arabic's everyday set has about ten prepositions: بِ لِ مِن إلى عن �
    Once `through:` means "the last value, included" in one call and "a failure out-parameter" in the next, the label no
    longer catches swapped arguments. A reader cannot tell what it holds.
 
-2. **A `ref c` context takes the one unlabeled slot**, so the real object ends up on `for:` (12,379 uses):
+2. **A `ref c` context takes the one unlabeled slot**, so the real object ends up on `for:`. Of the 12,752 `for:` labels in `src/`, about 3,500 are one-line calls
+   shaped `f(ref c/p/l, … for: …)`; the rest are the real role (the 12-17 digest's "12,379" counted every `for:`):
 
    ```bayan
    lowerExpr(ref c, through: ref l, for: operand)     // src/emitter/lowerchannel.byn
