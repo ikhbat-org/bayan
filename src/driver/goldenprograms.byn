@@ -22,7 +22,7 @@
 import std.encoding
 
 /// A case of an exported class: its directory, class and name, the cases directory over it, its scratch directory, the driver, whether it only
-/// builds its programs (`goldenPrebuild`) and their build limit. With `plan` it names its programs' keys instead: `goldenProgram` returns each
+/// builds its programs (a worker's build before the case runs, `goldenResult`) and their build limit. With `plan` it names its programs' keys instead: `goldenProgram` returns each
 /// one and builds nothing, the prebuild's split (golden.byn) asking for them.
 struct GoldenExportCase {
     string dir
@@ -301,11 +301,12 @@ test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is spli
 /// The program of package `pkg` (spec 019 export runners, "Shared programs"): src/<pkg> and the packages it imports, its `main.byn` kept
 /// (`main` empty), dropped (`-`) or replaced by the file `main`, and the file `add` added as src/<`addAs`>; the build target is src/<pkg>, or
 /// src/<`addAs`> when `file`. Built once through `exe` within `buildMs` and kept (see the head of this file), a build past it kept as a `failed`
-/// file too, so it is not retried; its path, or empty with `failure` set. `goldenPrebuild` builds them before any case runs (T17b2c); a case
-/// that finds its program unbuilt (`--golden-case`, a test block) builds it here. Its file is named for `host` (the host's target when null).
+/// file too, so it is not retried; its path, or empty with `failure` set. One process builds a key at a time (`goldenProgramLock`); the
+/// others wait for its entry. A `--golden-case` child does not build (`goldenNoBuildVar`): its worker builds outside the case's time limit
+/// (T17b2c, `goldenResult`); a test block builds here. Its file is named for `host` (the host's target when null).
 /// With `plan` nothing is built: what comes back is the plan key, the parts of the cache key below that vary between the cases of one run (the
 /// driver's bytes, the package sources and a recording's kept files are the same for all of them), so two cases whose plan keys are equal name
-/// one program — the prebuild's split (`goldenWritePrebuildSlices`, golden.byn) picks one case per shared program by it.
+/// one program.
 string goldenProgram(
     string pkg,
     by string exe,
@@ -370,7 +371,34 @@ string goldenProgram(
     let name = targetExecutableName("prog", for: host ?? t5HostTarget())
     let prog = Path.combine(final, name)
     let failed = Path.combine(final, "failed")
+    var locked = false
+    var lockToken = ""
     if !Fs.fileExists(prog) && !Fs.fileExists(failed) {
+        if (Env.get(goldenNoBuildVar) ?? "") != "" {
+            // a `--golden-case` child: its worker builds the program outside the case's time limit and runs it again (`goldenResult`)
+            failure = goldenUnbuilt
+            return ""
+        }
+        Io.createDirectory(root) catch {}
+        let wait = (Env.get(goldenNoWaitVar) ?? "") == ""
+        var busy = false
+        locked = goldenProgramLock(
+            $"{final}.lock",
+            for: prog,
+            at: failed,
+            until: buildMs,
+            by: exe,
+            through: ref busy,
+            to: ref lockToken,
+            wait: wait,
+        )
+        if busy {
+            // a `--golden-build` child of a worker that runs other cases meanwhile (`goldenWorker`)
+            failure = goldenBusy
+            return ""
+        }
+    }
+    if locked {
         goldenProgramsSweep(root)
         let stage = $"{final}.{Io.monotonicNanos()}"
         let staged = Path.combine(stage, "src")
@@ -397,6 +425,7 @@ string goldenProgram(
         }
         if failure != "" {
             deleteWorkDir(stage)
+            goldenProgramUnlock($"{final}.lock", by: lockToken)
             return ""
         }
         var args = List<string>()
@@ -429,6 +458,7 @@ string goldenProgram(
         if reason != "" && !late {
             // not kept: a driver that cannot start may start the next time
             deleteWorkDir(stage)
+            goldenProgramUnlock($"{final}.lock", by: lockToken)
             failure = $"cannot build the {pkg} program: {reason}"
             return ""
         }
@@ -458,6 +488,7 @@ string goldenProgram(
         Fs.rename(stage, to: final) catch {
             deleteWorkDir(stage)
         }
+        goldenProgramUnlock($"{final}.lock", by: lockToken)
     } else {
         // a reuse: `goldenProgramsSweep` removes a `<key>` entry by this time
         Fs.setModified(final, to: Time.now()) catch {}
@@ -574,19 +605,119 @@ List<string> goldenProgramBuildFlags() uses alloc, env {
 }
 
 /// The entries of `root` (tmp/golden-programs) removed before a build: the staging directories `<key>.<n>` written more than a day ago,
-/// left by a build killed before its rename, and the `<key>` entries unused for more than 3 days (`goldenProgram` sets an entry's
+/// left by a build killed before its rename, the build locks `<key>.lock` older than `goldenBuildLimitMs`, and the `<key>` entries unused for more than 3 days (`goldenProgram` sets an entry's
 /// modification time on each reuse, so one a run or another shard uses stays). Errors are ignored.
 void goldenProgramsSweep(string root) uses alloc, clock, fs {
     let i64 day = 24 * 60 * 60 * 1000000000
     let now = Time.now().nanos
     let listed = Io.listDir(root) catch return
     for name in listed {
-        let cutoff = goldenOffset(name, for: ".") < 0 ? now - 3 * day : now - day
+        var cutoff = goldenOffset(name, for: ".") < 0 ? now - 3 * day : now - day
+        if name.endsWith(".lock") {
+            // a build lock (`goldenProgramLock`) older than the build limit: its builder was killed
+            cutoff = now - goldenBuildLimitMs * 1000000
+        }
         let path = Path.combine(root, name)
         let written = Fs.modified(path) catch continue
         continue if written.nanos >= cutoff
         deleteWorkDir(path)
     }
+}
+
+/// The env variable that tells a `--golden-case` child not to build a missing program (`goldenChildEnv`): `goldenProgram` then fails
+/// with `goldenUnbuilt`, the child exits `goldenUnbuiltExit`, and its worker builds the program and runs the case again (`goldenResult`).
+const string goldenNoBuildVar = "BAYAN_GOLDEN_NO_BUILD"
+
+/// The failure `goldenProgram` sets under `goldenNoBuildVar` for a program not built yet.
+const string goldenUnbuilt = "golden: a program of this case is not built yet"
+
+/// The env variable that tells a `--golden-build` child not to wait for a program another process builds: `goldenProgram` then fails
+/// with `goldenBusy` and the child exits `goldenBusyExit`.
+const string goldenNoWaitVar = "BAYAN_GOLDEN_NO_WAIT"
+
+/// The failure `goldenProgram` sets under `goldenNoWaitVar` for a program another process is building.
+const string goldenBusy = "golden: a program of this case is being built by another process"
+
+/// The exit of a `--golden-build` child under `goldenNoWaitVar` whose case needs a program another process is building.
+const i32 goldenBusyExit = 77
+
+/// The exit of a `--golden-case` child whose case needs a program not built yet (`goldenCaseChild`).
+const i32 goldenUnbuiltExit = 76
+
+/// Removes `lock` only when `token` is non-empty (this process created the lock) and `lock` still holds `token`.
+void goldenProgramUnlock(string lock, by string token) uses alloc, fs {
+    return if token == ""
+    let held = Io.readText(lock) catch return
+    if held == token {
+        Io.remove(lock) catch {}
+    }
+}
+
+/// The build lock `lock` (`<key>.lock` beside the entry) of a program taken: true when this process builds; false once `prog` or `failed`
+/// exists, built by the process that held it. When this process creates `lock`, it writes a unique token into it and returns it in `token`
+/// (`goldenProgramUnlock` removes `lock` only while it still holds that token). A lock older than `buildMs` is a killed builder's and
+/// atomically renamed aside so at most one waiter takes over; after twice `buildMs` of waiting this process builds anyway with `token`
+/// empty (it does not own the lock and must not remove it; the rename into place keeps whichever entry came first). Waits in short pauses
+/// (`goldenProgramPause`); without `wait` it sets `busy` and returns false at once when another process holds a fresh lock.
+bool goldenProgramLock(
+    string lock,
+    for string prog,
+    at string failed,
+    until i64 buildMs,
+    by string exe,
+    through ref bool busy,
+    to ref string token,
+    bool wait = true
+)
+        uses alloc, clock, fs, process {
+    let start = Io.monotonicNanos()
+    let pid = Rt.Internal.processId()
+    while true {
+        if Rt.Internal.createExclusive(lock) {
+            let own = $"{pid}:{Io.monotonicNanos()}"
+            Io.writeFile(lock, own.bytes) catch {}
+            // the holder before may have renamed its entry into place and let go just now
+            if !Fs.fileExists(prog) && !Fs.fileExists(failed) {
+                token = own
+                return true
+            }
+            goldenProgramUnlock(lock, by: own)
+            return false
+        }
+        return false if Fs.fileExists(prog) || Fs.fileExists(failed)
+        // gave up waiting: build anyway, without claiming lock ownership (`token` stays empty)
+        return true if Io.monotonicNanos() - start > 2 * buildMs * 1000000
+        // a lock gone meanwhile reads as new: the next turn takes it
+        let written = (Fs.modified(lock) catch Time.now()).nanos
+        if Time.now().nanos - written > buildMs * 1000000 {
+            let stale = $"{lock}.stale.{pid}.{Io.monotonicNanos()}"
+            var took = true
+            Fs.rename(lock, to: stale) catch {
+                took = false
+            }
+            if took {
+                Io.remove(stale) catch {}
+                continue
+            }
+        }
+        if !wait {
+            busy = true
+            return false
+        }
+        goldenProgramPause(exe)
+    }
+    return true
+}
+
+/// A short pause while another process builds a program: `sh -c 'sleep 0.1'` (there is no non-fiber sleep in `Io`/`Time`; `Fiber.sleep`
+/// panics outside a scheduled fiber); on Windows, which has no `sh` and runs `--jobs 1` anyway, a start of the driver `exe` (`version`)
+/// is used only if two separate processes share a cache.
+void goldenProgramPause(string exe) uses alloc, process {
+    if Target.os is .windows {
+        let _ = Io.run(exe, ["version"]) catch { return }
+        return
+    }
+    let _ = Io.run("sh", ["-c", "sleep 0.1"]) catch { return }
 }
 
 /// The name of the plain input file of case `dir` (`input.byn`, `input.test.byn`; `input.byn` for its T17a2 pointer `input.byn.ref`); empty
@@ -2159,7 +2290,7 @@ string goldenProgramShared(string dir, for string key, at string scratch, by str
 /// The exported case directory `dir` of `kind` through the driver `exe` (spec 019 T17b2b): null when it passes, else the failures, each
 /// naming its expected file and first differing line. With `prebuild` it only builds the programs the case needs, each within `buildMs`.
 /// With `plan` nothing is built or run: what comes back is the case's programs named instead — the plan key of each one (`goldenProgram`),
-/// hashed by `t9Hash`, one per line — for the prebuild's split (`goldenWritePrebuildSlices`, golden.byn); empty when the case names none or
+/// hashed by `t9Hash`, one per line — empty when the case names none or
 /// cannot be planned, its failure reported where it really runs. A hash collision can only name two programs alike, never one program twice.
 string? goldenProgramsCase(
     string kind,
@@ -2232,20 +2363,6 @@ string? goldenProgramsCase(
         text = text == "" ? f : $"{text}\n{f}"
     }
     return text
-}
-
-/// The programs the exported cases of `cases` need, built through `exe` within `buildMs` before any case clock starts (T17b2c): a case never
-/// waits on a build. Under `--jobs N` (020 T2) the builds are not this one process but N `--golden-prebuild` ones, each over its own slice of
-/// the cases, in two phases: one case per shared program, then every case (`goldenWritePrebuildSlices`, golden.byn, which says when a program
-/// can be built twice).
-/// What fails is each case's to report.
-void goldenPrebuild(ref List<GoldenCase> cases, by string exe, i64 buildMs = goldenBuildLimitMs)
-        uses alloc, clock, env, fs, process {
-    for c in cases {
-        if goldenExported(c.kind, at: c.input) {
-            let _ = goldenProgramsCase(c.kind, at: c.input, by: exe, prebuild: true, buildMs: buildMs)
-        }
-    }
 }
 
 /// The `kind` case `<cls>/Case` written under tmp/golden-programs-`tag` from `files` (name, text, name, text, ...) and run through a fake
@@ -3108,6 +3225,8 @@ test "BAYAN_SCRATCH_DIR set: an exported case's program is kept under it, and th
     let scratch = Path.combine(given, "bayan-scratch")
     var env = goldenEnv()
     env["BAYAN_SCRATCH_DIR"] = given
+    // a host's shared program store (`goldenSharedCache`) would take the program instead
+    env["BAYAN_NO_SHARED_CACHE"] = "1"
     var failure = ""
     let o = goldenChild(
         exe,
