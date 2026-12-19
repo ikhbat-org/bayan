@@ -1,0 +1,27 @@
+// BYN5109 (`params.resultStruct`, off by default; this package turns it on): a function that hands results back through
+// more than one `out`, or through a `ref` that is only ever assigned whole, is reported. A container filled through its
+// methods is not. A style lint: `bayan check` only.
+struct StrBuf {
+    string text
+
+    void append(ref this, string more) {
+        text = more
+    }
+}
+
+// Two `out` parameters: reported.
+bool split(string text, out string head, out string tail) {
+    head = text
+    tail = ""
+    return true
+}
+
+// A `ref` that is only assigned whole: reported.
+void flags(ref bool isRef) {
+    isRef = true
+}
+
+// A `ref` container filled through its methods: silent.
+void fill(string text, into ref StrBuf buffer) {
+    buffer.append(text)
+}

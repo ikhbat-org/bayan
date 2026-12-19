@@ -1,0 +1,22 @@
+// BYN5109 (`params.resultStruct`) is off by default: with no `lints` entry, none of these is reported.
+struct StrBuf {
+    string text
+
+    void append(ref this, string more) {
+        text = more
+    }
+}
+
+bool split(string text, out string head, out string tail) {
+    head = text
+    tail = ""
+    return true
+}
+
+void flags(ref bool isRef) {
+    isRef = true
+}
+
+void fill(string text, into ref StrBuf buffer) {
+    buffer.append(text)
+}
