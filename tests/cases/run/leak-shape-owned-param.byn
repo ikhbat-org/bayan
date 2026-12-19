@@ -1,0 +1,44 @@
+// mode: debug
+// Leak shapes (release 0.5.8, spec 036 R1): an `Owned<dyn I>` (its conformer holding an 8 KB `List`) passed by value
+// to a parameter without `move`, from a temporary, a local and a `move` local, to a function that reads it, passes it
+// on by value, or keeps it in a local of its own. 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on
+// any byte LeakSanitizer finds unreachable at exit.
+interface ICount {
+    i64 count()
+}
+
+struct Tally : ICount {
+    List<i64> seen
+
+    i64 count() => seen.length
+}
+
+Owned<dyn ICount> box(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return Owned(Tally { seen: move xs })
+}
+
+i64 total(Owned<dyn ICount> c) => c.count()
+
+i64 forward(Owned<dyn ICount> c) => total(c) + 1
+
+i64 takes(move Owned<dyn ICount> c) => c.count() + 2
+
+i64 relay(move Owned<dyn ICount> c) => total(c) + takes(move c)
+
+void main() {
+    var i64 t = 0
+    for _ in 0..2000 {
+        t += total(box(1000))
+        t += forward(box(1000))
+        let b = box(1000)
+        t += total(b) + forward(b)
+        let m = box(1000)
+        t += takes(move m)
+        t += relay(box(1000))
+    }
+    print($"owned-param {t}")
+}

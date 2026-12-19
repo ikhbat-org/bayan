@@ -103,6 +103,8 @@ void byn_main__main(void) {
     (void)byn_cov[0]++;
 #line 1 "strbuf-append-repeated-negative.byn"
     l0_buf = byn_strbuf_grow(byn_context);
+#line 1 "strbuf-append-repeated-negative.byn"
+    byn_strbuf_own(&l0_buf);
 #line 2 "strbuf-append-repeated-negative.byn"
     (void)byn_cov[1]++;
 #line 2 "strbuf-append-repeated-negative.byn"
@@ -110,7 +112,7 @@ void byn_main__main(void) {
 #line 3 "strbuf-append-repeated-negative.byn"
     (void)byn_cov[2]++;
 #line 3 "strbuf-append-repeated-negative.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_buf));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l0_buf));
 #line 4 "strbuf-append-repeated-negative.byn"
     (void)byn_cov[3]++;
 #line 4 "strbuf-append-repeated-negative.byn"
@@ -119,8 +121,10 @@ void byn_main__main(void) {
     (void)byn_cov[4]++;
 #line 5 "strbuf-append-repeated-negative.byn"
     (void)bynh_strbuf_repeat(&l0_buf, UINT32_C(45), ((int64_t)l1_n), byn_file_0, 5);
+#line 1 "strbuf-append-repeated-negative.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 124 "main.c"
+#line 128 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

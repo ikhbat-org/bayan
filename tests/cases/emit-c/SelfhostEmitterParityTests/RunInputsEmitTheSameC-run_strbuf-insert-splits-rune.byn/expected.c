@@ -74,18 +74,22 @@ void byn_main__main(void) {
     byn_writer l0_buf = {0};
 #line 1 "strbuf-insert-splits-rune.byn"
     l0_buf = byn_strbuf_grow(byn_context);
+#line 1 "strbuf-insert-splits-rune.byn"
+    byn_strbuf_own(&l0_buf);
 #line 2 "strbuf-insert-splits-rune.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("\303\251", 2));
 #line 3 "strbuf-insert-splits-rune.byn"
     (void)bynh_strbuf_insert(&l0_buf, BYN_STR("a", 1), INT64_C(0), byn_file_0, 3);
 #line 4 "strbuf-insert-splits-rune.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_buf));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l0_buf));
 #line 5 "strbuf-insert-splits-rune.byn"
     (void)bynh_strbuf_insert(&l0_buf, BYN_STR("b", 1), INT64_C(2), byn_file_0, 5);
 #line 6 "strbuf-insert-splits-rune.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
+#line 1 "strbuf-insert-splits-rune.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 89 "main.c"
+#line 93 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -988,7 +988,7 @@ break_7:;
 #line 68 "unique-checker-clean.byn"
                 t38 = ((int64_t)l34_i);
 #line 68 "unique-checker-clean.byn"
-                (*bynh_slot_map_str_i64(&(*(byn_own_read(&own_l33_counts, "Map<string, i64>", byn_file_0, 68), &l33_counts)), byn_strbuf_str(t37), ((int64_t){0}))) = t38;
+                (*bynh_slot_map_str_i64(&(*(byn_own_read(&own_l33_counts, "Map<string, i64>", byn_file_0, 68), &l33_counts)), byn_strbuf_view(&t37), ((int64_t){0}))) = t38;
                 bynh_chk_claim_map_str_i64(&l33_counts, byn_file_0, 68);
             }
         }

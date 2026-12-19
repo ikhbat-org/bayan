@@ -89,7 +89,7 @@ byn_str byn_main__show(byn_str p_p) {
             byn_w_str(w, BYN_STR("]", 1));
         }
 #line 5 "path-directory-name.byn"
-        return byn_strbuf_str(t2);
+        return byn_strbuf_view(&t2);
     }
 #line 6 "path-directory-name.byn"
     return BYN_STR("null", 4);

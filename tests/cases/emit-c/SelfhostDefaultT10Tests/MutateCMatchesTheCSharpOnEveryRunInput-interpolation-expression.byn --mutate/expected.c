@@ -130,7 +130,7 @@ byn_str byn_main__describe(bynt_main__Label p_label) {
                 byn_w_i64(w, (int64_t)(p_label.n));
             }
 #line 7 "interpolation-expression.byn"
-            t1 = byn_strbuf_str(t0);
+            t1 = byn_strbuf_view(&t0);
         }
     }
 #line 7 "interpolation-expression.byn"
@@ -175,7 +175,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 16 "interpolation-expression.byn"
-    l1_msg = byn_strbuf_str(t2);
+    l1_msg = byn_strbuf_view(&t2);
 #line 17 "interpolation-expression.byn"
     if (byn_mutant_is(5)) {
     } else {
@@ -207,7 +207,7 @@ void byn_main__main(void) {
                 byn_w_i64(w, (int64_t)(l0_n));
             }
 #line 19 "interpolation-expression.byn"
-            t4 = byn_main__width(byn_strbuf_str(t3));
+            t4 = byn_main__width(byn_strbuf_view(&t3));
 #line 19 "interpolation-expression.byn"
             {
                 uint8_t wb[256];
@@ -233,7 +233,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 20 "interpolation-expression.byn"
-    l5_label = ((bynt_main__Label){byn_strbuf_str(t6), ((int64_t)l0_n)});
+    l5_label = ((bynt_main__Label){byn_strbuf_view(&t6), ((int64_t)l0_n)});
 #line 21 "interpolation-expression.byn"
     if (byn_mutant_is(8)) {
     } else {
@@ -281,7 +281,7 @@ void byn_main__main(void) {
                     byn_w_str(w, BYN_STR(",", 1));
                 }
 #line 24 "interpolation-expression.byn"
-                t12 = byn_strbuf_str(t11);
+                t12 = byn_strbuf_view(&t11);
 #line 24 "interpolation-expression.byn"
                 l7_s = t12;
             }
@@ -315,7 +315,7 @@ break_1:;
         byn_w_i64(w, (int64_t)((byn_mutant_is(15) ? byn_div_i32(l0_n, (byn_mutant_is(16) ? ((int32_t)3) : (byn_mutant_is(17) ? ((int32_t)1) : ((int32_t)2))), byn_file_0, 29) : byn_mul_i32(l0_n, (byn_mutant_is(16) ? ((int32_t)3) : (byn_mutant_is(17) ? ((int32_t)1) : ((int32_t)2))), byn_file_0, 29))));
     }
 #line 29 "interpolation-expression.byn"
-    l14_inner = byn_strbuf_str(t15);
+    l14_inner = byn_strbuf_view(&t15);
 #line 30 "interpolation-expression.byn"
     if (byn_mutant_is(18)) {
     } else {
