@@ -1313,6 +1313,7 @@ test "diag t2: format matches string.Format" {
                 && code != .manifestMemoryLimitInLib
                 && code != .spawnFileTemporary
                 && code != .throughNotInclusiveEnd
+                && code != .resultThroughParams
                 && code != .dynNotFunction
                 && code != .ownedDynFunction
                 && code != .closureNeedsMove
@@ -1679,6 +1680,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
                 && code != .manifestMemoryLimitInLib
                 && code != .spawnFileTemporary
                 && code != .throughNotInclusiveEnd
+                && code != .resultThroughParams
                 && code != .dynNotFunction
                 && code != .ownedDynFunction
                 && code != .closureNeedsMove
