@@ -31,4 +31,15 @@ run on wlt1.
 
 ## Numbers (wlt1, `golden run/ emit-c/ diag/ emit/`, --jobs 8, 12G, --no-shared-cache)
 
-See the worker report of this change; filled in below when measured.
+Test wall time as `bayan test` reports it (the run's own line); wlt1 was shared with other golden runs, load 15-22 throughout,
+so these are rough.
+
+| Run | Commit | Cases | Wall | Note |
+|---|---|---|---|---|
+| speed1 base, cold | 700883d18d | 10,132 | 3,313 s | prebuild passes as before |
+| compile once, cold | 3118d7df42 | 10,133 | 3,301 s | |
+| compile once, warm | 3118d7df42 | 10,133 | 1,185 s | 2,240 served by the result cache |
+
+Each run had the same load-only time-outs (SitesJson, `run/leak-shape-map`) and no other failure. Cold, compile once is not
+faster under this load: the cc work is the same and the host was CPU-bound. A fair comparison (an idle host, base warm vs this
+warm with `--no-cache`) is still to do before this lands.
