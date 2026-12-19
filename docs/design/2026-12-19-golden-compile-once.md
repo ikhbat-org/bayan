@@ -1,5 +1,7 @@
 # Compile once: the golden prebuild merged into the run phase
 
+Snapshot: 2026-12-19, design, the fair test and the landed implementation (`src/driver/golden.byn`, b9qs).
+
 Companion to `2026-12-19-test-time-budget.md` (dev), change 1 ("Do not compute the emit-c cases twice"), option (c).
 
 ## Before
