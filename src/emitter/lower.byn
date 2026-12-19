@@ -166,7 +166,6 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.resumes = 0
     l.releases = Map<LocalId, bool>()
     l.textCandidates = Map<LocalId, bool>()
-    l.bufCandidates = Map<LocalId, bool>()
     l.ownedText = Map<LocalId, LocalId>()
     l.interpTemp = -1
     l.temps = List<LocalId>()

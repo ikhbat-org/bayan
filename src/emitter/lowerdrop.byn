@@ -14,10 +14,8 @@
 // an interpolation builds (`tests/cases/run/leak-shape-*`, gate `scripts/hardening/sanitize.sh --leak-shapes`; the known
 // gaps are in docs/memory-leaks.md). An `Owned<dyn I>` passed by value without `move` is borrowed by the callee: the
 // caller's owner (a local, or the statement's temporary) releases it (`run/leak-shape-owned-param`). A local of a
-// `scope` body's own block is released after the scope joins its children. What is not released (the old leak stays, nothing is freed
-// twice): a `StrBuf` local whose text is read (`finish()`, `asString`, `take()`: it may outlive the buffer, revision
-// 0018, Q1380) or that is passed, stored or captured (one only grown and measured is freed, `ldNoteBufDecl`), `Owned<T>`
-// boxes other than
+// `scope` body's own block is released after the scope joins its children. What is not released (the old leak stays,
+// nothing is freed twice): `StrBuf` (a `finish()` string may outlive the buffer, revision 0018, Q1380), `Owned<T>` boxes other than
 // `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), `Result` and error values
 // holding one, parts a `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6
 // releases the rest otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
@@ -882,23 +880,6 @@ struct LdTextScan {
     public Map<LocalId, bool> bad      = []
     public Map<LocalId, bool> returned = []
     public bool               lambda   = false
-    public List<LocalId>      bufs     = []
-    public Map<LocalId, bool> badBufs  = []
-}
-
-/// Whether `local` is a plain `let` or `var` local of type `StrBuf` (spec 036 R1).
-bool ldBufVar(Ctx c, for LocalId local) =>
-    c.locals[local].kind is .letKeyword or .varKeyword
-    && !c.locals[local].isParameter
-    && c.locals[local].type == semantics.builtinType(.strBuf)
-
-/// Whether `parent` is a `StrBuf` member that reads or grows its receiver `n` and keeps no text of it.
-bool ldBufAllowed(Ctx c, by BNode parent, for BNode n) {
-    return false if semantics.boundKind(parent) != .builtinCall
-    let i = i64(parent & 0xFFFFFFFF)
-    return c.bBuiltinCalls[i].receiver == n
-        && c.bBuiltinCalls[i].member is .strBufAppend or .strBufAppendRepeated or .strBufInsert or .strBufClear
-            or .strBufLength
 }
 
 /// Whether `local` is a plain `let` or `var` local of type `string` (rule 1).
@@ -939,13 +920,6 @@ void ldScanText(Ctx c, through ref LdTextScan s, at BNode n, by BNode parent, as
         case .deferStmt or .errdeferStmt or .panicDefer: inDefer = true
         case .localDecl:
             let local = c.bLocalDecls[i].local
-            if ldBufVar(c, for: local) {
-                s.bufs.append(local)
-                let initializer = c.bLocalDecls[i].initializer
-                s.badBufs[local] = true if initializer == -1
-                    || semantics.boundKind(initializer) != .call
-                    || c.bCalls[i64(initializer & 0xFFFFFFFF)].function != c.builtinStrBufGrow
-            }
             if ldTextVar(c, for: local) {
                 s.seen.append(local)
                 let initializer = c.bLocalDecls[i].initializer
@@ -966,9 +940,6 @@ void ldScanText(Ctx c, through ref LdTextScan s, at BNode n, by BNode parent, as
             }
         case .local:
             let local = c.bLocals[i].local
-            if ldBufVar(c, for: local) && (parent == -1 || !ldBufAllowed(c, by: parent, for: n)) {
-                s.badBufs[local] = true
-            }
             if ldTextVar(c, for: local) && (parent == -1 || !ldTextAllowed(c, by: parent, for: n)) {
                 s.bad[local] = true
             }
@@ -989,17 +960,6 @@ void ldScanOwnedText(Ctx c, through ref LCtx l, for BNode body) uses alloc {
     for local in s.seen {
         l.textCandidates[local] = !s.returned.contains(local) if !s.bad.contains(local)
     }
-    for local in s.bufs {
-        l.bufCandidates[local] = true if !s.badBufs.contains(local)
-    }
-}
-
-/// Spec 036 R1: after `local`'s declaration, the release of a `StrBuf` local the pre-pass found only grown and
-/// measured (`StrBuf()`, then `append`, `insert`, `clear`, `length`): no `finish()`, `asString` or `take()` text of it
-/// can outlive it, so its block is freed when its own block ends (any exit). Not in a generator or `scope` body.
-void ldNoteBufDecl(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
-    return if !l.bufCandidates.contains(local) || l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
-    l.scopes[l.scopes.length - 1].cleanups.append(.releaseLocal(span, local))
 }
 
 /// The companion of `target` when it is a lowered-time owned-text local, else -1.

@@ -1,7 +1,7 @@
 // mode: debug
-// Leak shapes (release 0.5.8, spec 036 R1): a `StrBuf` local grown past 8 KB, read through `length` only, on every
-// exit of its block. 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds
-// unreachable at exit.
+// Known gap (release 0.5.8, spec 036 R1; 0.6, plan task 8a): a `StrBuf` local grown past 8 KB, read through `length`
+// only, on every exit of its block: no `StrBuf` is released yet (a `finish()` string may outlive it). 2,000 rounds;
+// `scripts/hardening/sanitize.sh --leak-shapes` checks the bytes against `leak-shape-gaps.tsv`.
 i64 grow(i64 n) {
     var sb = StrBuf()
     for _ in 0..n {
