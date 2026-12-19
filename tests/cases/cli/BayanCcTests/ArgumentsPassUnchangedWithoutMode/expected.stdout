@@ -1,2 +1,5 @@
+-std=c11
+-fwrapv
+-ffp-contract=off
 -c
 --mode
