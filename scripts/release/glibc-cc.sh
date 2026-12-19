@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the BAYAN_CC value that builds a Linux release binary against glibc 2.28 (decision 033): the pinned zig cc with the
+# Prints the BAYAN_CC value that builds a Linux release binary against glibc 2.28 (decision 034): the pinned zig cc with the
 # target `<arch>-linux-gnu.2.28`. Usage: glibc-cc.sh <linux-x64|linux-arm64> [zig path, default: zig on PATH]
 # release.yml sets BAYAN_CC to it for the stage 2 and bayan-lsp builds only; a user's `bayan build` is unchanged (no -target
 # for the host, src/driver/cc.byn ccFlags). The path is absolute because the driver refuses a relative BAYAN_CC.

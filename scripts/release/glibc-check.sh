@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lists the GLIBC_x.y symbol versions a Linux binary needs and fails when any is above MAX (decision 033: 2.28).
+# Lists the GLIBC_x.y symbol versions a Linux binary needs and fails when any is above MAX (decision 034: 2.28).
 # Usage: glibc-check.sh <binary> [max=2.28]   exit 0 ok, 1 a version is above max, 2 usage or no tool/file.
 # Reads `objdump -T` (else `readelf --dyn-syms`, else `llvm-objdump -T`; none of them: exit 2).
 set -euo pipefail

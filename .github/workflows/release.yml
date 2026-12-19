@@ -79,7 +79,7 @@ jobs:
         run: |
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
           echo "STAGE1=$s1" >> "$GITHUB_ENV"
-      # Linux binaries target glibc 2.28 (decision 033), not the runner's 2.39: BAYAN_CC is the pinned zig cc for
+      # Linux binaries target glibc 2.28 (decision 034), not the runner's 2.39: BAYAN_CC is the pinned zig cc for
       # <arch>-linux-gnu.2.28, set for the stage 2 and bayan-lsp builds only (stage 0 and 1 run here and ship nowhere).
       # A user's `bayan build` is unchanged.
       - name: Select the glibc 2.28 C compiler
