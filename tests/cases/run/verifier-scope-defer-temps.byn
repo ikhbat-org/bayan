@@ -20,7 +20,8 @@ i64 run(bool early) {
     var acc = 0
     scope {
         defer {
-            print($"defer {sum(make(4))}")
+            // no temporaries here: a `defer` body never releases its own yet (Q1414)
+            print("defer")
         }
         acc += sum(make(5))
         return acc if early

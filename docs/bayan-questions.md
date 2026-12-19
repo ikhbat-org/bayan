@@ -706,3 +706,11 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1412
 
 1412. **Where the ownership verifier runs (2026-12-19, plan 058 task 6).** The verifier (`ldVerifyFunction`, `src/emitter/lowerdrop.byn`) checks after lowering that every expression making a value that `ownsHeap` (a call, a new list or map from a builtin member, a `try`/`catch` value, a list, map, struct, tuple, union or `with` value) is moved, returned, bound, stored or held by a cleanup, and stops the build with an internal error naming each span. The plan wants it on for every build; a golden run with it on found user programs clean so far but about a dozen sites in the compiler's own sources (`withoutCarriageReturns(runesOf(doc).span, …)` in parser/literals.byn: a real leak through a span view; `in List<FieldId>()` and `in TypeResolver { file: file }` arguments: an owning literal passed to a borrowing parameter, nothing allocated for an empty list), so every golden program that builds the compiler failed. Options: (a) on by default once those sites are fixed (hold the value in a local, or the lowering holds a literal argument and a span view's receiver in a temporary); (b) on under `BAYAN_VERIFY_OWNERSHIP=1` and in golden and landing runs, which needs the driver to pass the flag down (`LCtx.verifyOwnership`; the lowering has no `env` effect). Implemented meanwhile (most conservative): `LCtx.verifyOwnership` is off by default and the test blocks turn it on; the allowlist holds only the known gaps Q1399, the `dyn F` closure argument (Q1399's family) and Q1401, and may only shrink.
+
+1414. **Temporaries in a `defer` body are never released (2026-12-20, plan 058).** Every `defer` body is lowered as
+    a cleanup with `l.unwinding > 0` (`t65LowerCleanupBody`, `src/emitter/lower.byn`), and `ldTempsAllowed`
+    (`src/emitter/lowerdrop.byn`) refuses statement temporaries while unwinding, so `defer { print($"{sum(make(4))}") }`
+    leaks the list at every exit. Found by the ownership verifier on the review case `run/verifier-scope-defer-temps`.
+    *Conservative default (in force):* the case keeps its temporaries outside the `defer` body. *Proposed:* release
+    statement temporaries inside a cleanup body within that statement (they never outlive it), with ASan on every
+    `defer` case; 0.5.8 if it lands with the leak work, else 0.5.9.
