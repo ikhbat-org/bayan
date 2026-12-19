@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	946
-cases	run	836
+cases	run	837
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -27873,7 +27873,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	14550b5b5e67c612b9779b6d56728bf38fd2b4c3	tests/cases/emit/run-c.sha256
+file	dd70642aff628c075ff52aaff03cb87beb1d6692	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49939,6 +49939,7 @@ file	9e7d265d40ec74121c9f6daa858e2381aa704635	tests/cases/run/leak-shape-gap-bor
 file	a593260ebab21cec32687f7fb3b034ffd686d63f	tests/cases/run/leak-shape-gap-closure.stdout
 file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-gap-moved-receiver.stdout
 file	7808a66b6df34c975a616b5cfb56723e9c1087c8	tests/cases/run/leak-shape-gap-string-result.stdout
+file	682feda20fd6927e55dca720f9abe514378cf3bf	tests/cases/run/leak-shape-handle-containers.stdout
 file	aba8ab19ea9b861398d0e0beb9090d9020f77f7b	tests/cases/run/leak-shape-lawh-probes.stdout
 file	6b802fb5a88d07d9d72b27ed0dc2e7bbca72d734	tests/cases/run/leak-shape-list-argument.stdout
 file	5e806c15eaec91d09b0d9b5ffada34669e8983d0	tests/cases/run/leak-shape-list-control.stdout
