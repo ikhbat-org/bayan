@@ -499,10 +499,11 @@ public bool callMayKeep(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
 
 /// Release 0.5.8: whether the `BCall` `call` may store its operand `operand` (as `callMayKeep`), or a borrow of it, into
 /// another operand (`t41Stores`; what it lends its result is `callMayKeep`'s).
-public bool callMayStore(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
+public bool callMayStore(ref Ctx c, for BExpr call, at i64 operand, bool ignoreThis = false) uses alloc {
     let fn = c.bCalls[boundIndex(call)].function
     return true if c.functions[fn].builtin != .none
     for pair in t41Stores(ref c, for: fn, by: call) {
+        continue if ignoreThis && pair.target == regionThis
         return true if pair.source == operand && pair.target != regionResult
     }
     return false

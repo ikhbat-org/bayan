@@ -676,6 +676,15 @@ static inline byn_str byn_strbuf_view(byn_writer* w) {
     if (w->mode == BYN_WRITE_OWN) w->mode = BYN_WRITE_GROW;
     return (byn_str){w->buf, w->len};
 }
+/* Q1400: frees a fresh string block owned by the caller (e.g. returned by a fresh-text function) through the current
+ * allocator (`byn_release` frees only `General` blocks; under an arena it does nothing) and clears the string. */
+static inline void byn_str_release(byn_str* s) {
+#ifdef BYN_DEBUG
+    if (s->ptr) byn_own_release((void*)s->ptr);
+#endif
+    if (s->ptr) byn_release(byn_context, (void*)s->ptr);
+    *s = (byn_str){NULL, 0};
+}
 
 /* ── Chars ───────────────────────────────────────────────────────────────── */
 
