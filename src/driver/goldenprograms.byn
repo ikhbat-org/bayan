@@ -364,7 +364,7 @@ string goldenProgram(
             key.append($"{f}\0")
         }
     }
-    let root = Path.combine(goldenScratchRoot(), "golden-programs")
+    let root = goldenProgramsRoot()
     let final = Path.combine(root, t9Hash(key.finish()))
     // `prog.exe` on Windows (Targets.cs:30 `ExecutableName`): CreateProcess adds `.exe` to a name without one (T17e)
     let name = targetExecutableName("prog", for: host ?? t5HostTarget())
@@ -400,7 +400,11 @@ string goldenProgram(
             return ""
         }
         var args = List<string>()
-        for a in ["build", "--mode", "fast", "--package", staged, "-o", Path.combine(stage, name)] {
+        args.append("build")
+        for a in goldenProgramBuildFlags() {
+            args.append(a)
+        }
+        for a in ["--package", staged, "-o", Path.combine(stage, name)] {
             args.append(a)
         }
         if snapshot != "" {
@@ -416,7 +420,11 @@ string goldenProgram(
         let none = List<u8>()
         var reason = ""
         let deadline = Io.monotonicNanos() + buildMs * 1000000
-        let o = goldenChild(exe, by: in args, at: stage, from: in none, through: ref reason, deadline: deadline)
+        var buildEnv = goldenEnv()
+        if let shared = goldenSharedCache() {
+            buildEnv["BAYAN_CACHE"] = Path.combine(shared, "cache")
+        }
+        let o = goldenChild(exe, by: in args, at: stage, from: in none, through: ref reason, deadline: deadline, env: buildEnv)
         let late = reason != "" && Io.monotonicNanos() >= deadline
         if reason != "" && !late {
             // not kept: a driver that cannot start may start the next time
@@ -526,6 +534,43 @@ void goldenSnapshotBuild(string dir, for string binary, through ref string failu
     if !goldenWrote(path, as: text.finish()) {
         failure = $"cannot write {path}"
     }
+}
+
+/// `$BAYAN_SHARED_CACHE` (an absolute directory; scripts/hosts/in-clone.sh sets it to ~/code/.hosts/bayan-cache, shared by the clones of a
+/// host, unless `BAYAN_NO_SHARED_CACHE` is set): null when unset, empty, relative or opted out, and under `$BAYAN_SCRATCH_DIR` (a run that asked
+/// for its own scratch keeps its programs and cache there, spec 020 T13a).
+string? goldenSharedCache() uses alloc, env {
+    return null if (Env.get("BAYAN_NO_SHARED_CACHE") ?? "") != ""
+    return null if (Env.get("BAYAN_SCRATCH_DIR") ?? "") != ""
+    let dir = Env.get("BAYAN_SHARED_CACHE") ?? ""
+    return null if dir == "" || !Path.isRooted(dir)
+    return dir
+}
+
+/// Where the built programs are kept: `golden-programs` of the shared cache when there is one, else of the scratch root. Entries are
+/// content-addressed and renamed whole into place, so clones may share it; `goldenProgramsSweep` keeps its age caps.
+string goldenProgramsRoot() uses alloc, env, fs {
+    if let shared = goldenSharedCache() {
+        return Path.combine(shared, "golden-programs")
+    }
+    return Path.combine(goldenScratchRoot(), "golden-programs")
+}
+
+/// The flags after `build` for a golden program: `--mode fast`, or the words of `$BAYAN_GOLDEN_PROGRAM_BUILD` when set.
+List<string> goldenProgramBuildFlags() uses alloc, env {
+    var flags = List<string>()
+    let given = Env.get("BAYAN_GOLDEN_PROGRAM_BUILD") ?? ""
+    for part in given.parts(by: " ") {
+        let w = $"{part.trimmed()}"
+        if w != "" {
+            flags.append(w)
+        }
+    }
+    if flags.length == 0 {
+        flags.append("--mode")
+        flags.append("fast")
+    }
+    return flags
 }
 
 /// The entries of `root` (tmp/golden-programs) removed before a build: the staging directories `<key>.<n>` written more than a day ago,
@@ -3314,7 +3359,7 @@ test "one driver copied to two paths builds a program once, and a build removes 
     let _ = Io.run("chmod", mode.span) catch { panic($"cannot make {copy} executable") }
     goldenPrebuildCase(root, for: "LexGolden-1", as: tokens)
     let dir = Path.combine(root, "cases/lex/SelfhostLexerTests/LexGolden-1")
-    let programs = Path.combine(goldenScratchRoot(), "golden-programs")
+    let programs = goldenProgramsRoot()
     let old = Path.combine(programs, $"{Path.fileName(root)}.1")
     let young = Path.combine(programs, $"{Path.fileName(root)}.2")
     for stage in [old, young] {
@@ -3351,7 +3396,7 @@ test "a build removes the program entries unused for more than 3 days: one reuse
     let first = goldenProgramsCase("lex", at: dir, by: exe, prebuild: true) ?? ""
     let built = goldenPrebuildBuilds(root)
     let used = built.length == 1 ? built[0] : ""
-    let programs = Path.combine(goldenScratchRoot(), "golden-programs")
+    let programs = goldenProgramsRoot()
     let fresh = Path.combine(programs, $"{Path.fileName(root)}-fresh")
     let aged = Path.combine(programs, $"{Path.fileName(root)}-aged")
     let stage = Path.combine(programs, $"{Path.fileName(root)}.1")

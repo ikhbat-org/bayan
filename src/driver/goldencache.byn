@@ -1,0 +1,406 @@
+// The golden result cache (docs/design/2026-12-19-golden-result-cache.md), Go's `go test` model: a golden case that passed is remembered
+// under a key over everything its result depends on, and a later `bayan test <cases dir>` with the same key reports it `passed … (cached)`
+// without running it. Only passes are remembered, never a failure, a skip or a time-out.
+//
+// Storage: `<BAYAN_CACHE>/v1/golden-results/<2 hex>/<sha256>.ok`, written through a temporary file and a rename (`goldenCacheStore`), each
+// bucket trimmed to `goldenCacheBucketMax` entries, oldest first (`t9TrimScripts`, as the program cache; docs/memory-leaks.md rule 3).
+//
+// Key (NUL-joined, sha256): `goldenCacheSchema`, the host target, the run's mode and cpu, the sha256 of the running driver and of `$BAYAN_EXE`
+// when that is another file, runtime/bayan-rt.{h,c} and the lib/std tree (`goldenCacheSources`), the resolved C compiler command and its
+// executable's sha256 (`t5FindCompiler`), and `$BAYAN_SNAPSHOT` (`goldenCacheBase`); then the case's kind and name and the name and sha256 of
+// each of its files (`goldenCacheCaseKey`). Cached kinds: the `.byn` golden kinds (`run`, `diag`, `diag-json`, `lex`, `parse`, `typed`,
+// `manifest`), never an exported case (`goldenExported`), whose result depends on tests/cases/programs and EXPORT.tsv, and never a `run/`
+// case with a `.nocache` marker or external I/O (`goldenCacheRunExternal`).
+//
+// Bypass (`goldenCacheWanted`): `--no-cache`, `--coverage`, `--mutate`, `BAYAN_UPDATE`, a non-empty `CI`, `BAYAN_COVERAGE_CASES` or
+// `BAYAN_SNAPSHOT`, `BAYAN_RESULT_CACHE=off` and `BAYAN_GOLDEN_CACHE=off`. Every test block runs with `BAYAN_GOLDEN_CACHE=off` (test.byn
+// `t11RunChild`) and so does every driver the golden harness starts (`goldenEnv`), so a nested `bayan test` reports the same text each time.
+
+/// The first field of every key; a change to what a key covers changes it.
+const string goldenCacheSchema = "golden-v1"
+
+/// The entries one bucket keeps (256 buckets: about 20,000 entries, a few runs' worth of the cacheable cases).
+const i64 goldenCacheBucketMax = 80
+
+/// The files one case may have; a case directory with more (or nested deeper than `goldenCacheDepth`) is not cached.
+const i64 goldenCacheCaseFiles = 512
+
+/// The files of runtime/ and lib/std hashed at most; past it the sources' fingerprint is unknown and nothing is cached.
+const i64 goldenCacheSourceFiles = 4096
+
+const i64 goldenCacheDepth = 8
+
+/// One run's view of the cache: `keys[i]` is case i's key ("" when it is not cached), `hits[i]` whether a pass is remembered for it.
+struct GoldenCacheRun {
+    bool         on       = false
+    string       dir      = ""
+    List<string> keys     = []
+    List<bool>   hits     = []
+    i64          hitCount = 0
+}
+
+/// The last kind directory listed (flat cases of one kind come one after another, so it is listed once per kind).
+struct GoldenCacheListing {
+    string       dir   = ""
+    List<string> names = []
+}
+
+/// Whether a `bayan test <cases dir>` run may use the cache (see the bypass above).
+bool goldenCacheWanted(bool noCache, bool coverage = false, bool mutate = false) uses alloc, env {
+    return false if noCache || coverage || mutate || goldenUpdate()
+    for name in ["CI", "BAYAN_COVERAGE_CASES", "BAYAN_SNAPSHOT"] {
+        return false if (Env.get(name) ?? "") != ""
+    }
+    return false if (Env.get("BAYAN_RESULT_CACHE") ?? "") == "off" || (Env.get("BAYAN_GOLDEN_CACHE") ?? "") == "off"
+    return true
+}
+
+/// The key fields every case shares, hashed: the schema, the host target, `salt` (mode and cpu), the running driver's sha256 `driver`, the
+/// sha256 `exe` of `$BAYAN_EXE` when it is another file (else ""), the sources' fingerprint `sources`, the resolved C compiler command and
+/// executable hash (`t5FindCompiler`), and `$BAYAN_SNAPSHOT`.
+string goldenCacheBase(string salt, by string driver, for string exe, at string sources) uses alloc, env, fs {
+    let compiler = t5FindCompiler()
+    let ccCmd = ccJoin(in compiler)
+    var ccHash = ""
+    if compiler.length > 0 {
+        let word = compiler[0]
+        var string? ccPath = word
+        unless Path.isRooted(word) {
+            ccPath = ccFindOnPath(word, for: $"{Target.os}")
+        }
+        if let f = ccPath {
+            ccHash = t9HashFile(f) catch ""
+        }
+    }
+    var sb = StrBuf()
+    for f in [
+        goldenCacheSchema,
+        t5HostTarget(),
+        salt,
+        driver,
+        exe,
+        sources,
+        ccCmd,
+        ccHash,
+        Env.get("BAYAN_CC") ?? "",
+        Env.get("PATH") ?? "",
+        Env.get("BAYAN_SNAPSHOT") ?? "",
+    ] {
+        sb.append(f)
+        sb.append("\0")
+    }
+    return t9Hash(sb.finish())
+}
+
+/// The fingerprint of runtime/bayan-rt.h, runtime/bayan-rt.c and every file below lib/std, read from the current directory (a golden run
+/// starts at the checkout's root); a missing file counts as `-`. Null when lib/std has more than `goldenCacheSourceFiles` files.
+string? goldenCacheSources() uses alloc, fs {
+    var files = List<string>()
+    files.append("runtime/bayan-rt.h")
+    files.append("runtime/bayan-rt.c")
+    let std = Path.fullPath("lib/std")
+    if t6DirectoryExists(std) {
+        return null if !goldenCacheWalk(std, as: "lib/std", to: ref files, until: goldenCacheSourceFiles)
+    }
+    return goldenCacheDigest(Path.fullPath("."), from: in files)
+}
+
+/// Adds the files below `dir` to `files`, each as `rel/<path>`, names sorted; false when there are more than `max` in `files` or the tree is
+/// deeper than `goldenCacheDepth` (a link loop ends there), or a directory cannot be listed.
+bool goldenCacheWalk(string dir, as string rel, to ref List<string> files, until i64 max, at i64 depth = 0) uses alloc, fs {
+    return false if depth > goldenCacheDepth
+    var names = Io.listDir(dir) catch return false
+    names.sort()
+    for name in names {
+        let path = Path.combine(dir, name)
+        let sub = rel == "" ? name : $"{rel}/{name}"
+        if t6DirectoryExists(path) {
+            return false if !goldenCacheWalk(path, as: sub, to: ref files, until: max, at: depth + 1)
+        } else {
+            files.append(sub)
+            return false if files.length > max
+        }
+    }
+    return true
+}
+
+/// sha256 over `<name>\0<sha256 of base/name>\0` for each of `files` in order, `-` for a file that cannot be read.
+string goldenCacheDigest(string base, from in List<string> files) uses alloc, fs {
+    var sb = StrBuf()
+    for f in files {
+        sb.append(f)
+        sb.append("\0")
+        sb.append(t9HashFile(Path.combine(base, f)) catch "-")
+        sb.append("\0")
+    }
+    return t9Hash(sb.finish())
+}
+
+/// Case `c`'s key under `base`, or "" when it is not cached. A flat case `<kind>/<stem>.byn` has the files of its kind directory named
+/// `<stem>.*` (input, `.args`, `.stdin`, `.env`, `.pending` and the expected files); a multi-module case `<kind>/<dir>/…/main.byn` the whole
+/// tree of `<kind>/<dir>` (its `package.byn` and `pkgs/` included).
+string goldenCacheCaseKey(string base, for in GoldenCase c, through ref GoldenCacheListing listing) uses alloc, fs {
+    return "" if !(c.kind is "run" or "diag" or "diag-json" or "lex" or "parse" or "typed" or "manifest")
+    return "" if !c.input.endsWith(".byn") || goldenExported(c.kind, at: c.input)
+    let input = goldenSlashed(c.input)
+    let file = Path.fileName(input)
+    var files = List<string>()
+    var at = ""
+    if file == "main.byn" && input.endsWith($"/{c.name}/main.byn") {
+        let kindDir = input[0..input.length - c.name.length - "/main.byn".length - 1]
+        let slash = goldenOffset(c.name, for: "/")
+        let top = slash < 0 ? c.name : c.name[0..slash]
+        at = $"{kindDir}/{top}"
+        return "" if !goldenCacheWalk(at, as: "", to: ref files, until: goldenCacheCaseFiles)
+    } else if goldenOffset(c.name, for: "/") < 0 {
+        at = input[0..input.length - file.length - 1]
+        if listing.dir != at {
+            listing.dir = at
+            listing.names = Io.listDir(at) catch return ""
+            listing.names.sort()
+        }
+        let prefix = $"{goldenStem(file)}."
+        for name in listing.names {
+            files.append(name) if name.startsWith(prefix)
+        }
+    } else {
+        return ""
+    }
+    return "" if c.kind == "run" && goldenCacheRunExternal(at, from: in files)
+    return t9Hash($"{base}\0{c.kind}\0{c.name}\0{goldenCacheDigest(at, from: in files)}")
+}
+
+/// Whether a `run/` case may depend on files, environment, processes or stdin/args outside its own case directory: a `.nocache` file
+/// beside it, any sibling `.env`, `.args`, or `.stdin` file, or a `.byn` file mentioning external I/O APIs.
+bool goldenCacheRunExternal(string base, from in List<string> files) uses alloc, fs {
+    for f in files {
+        return true if f == ".nocache" || f.endsWith(".nocache")
+        return true if f.endsWith(".env") || f.endsWith(".args") || f.endsWith(".stdin")
+        continue if !f.endsWith(".byn")
+        let text = Io.readText(Path.combine(base, f)) catch return true
+        for needle in [
+            "Fs.",
+            "Env.",
+            "Process.",
+            "Path.current",
+            "Io.stdin",
+            "Io.args",
+            "Io.readFile",
+            "Io.readText",
+            "Io.listDir",
+            "Io.run",
+            "Io.start",
+        ] {
+            return true if text.contains(needle)
+        }
+    }
+    return false
+}
+
+/// The entry of `key` under the cache directory `dir`, or "" when `key` is too short to bucket.
+string goldenCacheEntry(string dir, for string key) uses alloc {
+    return "" if key.length < 2
+    return Path.combine(Path.combine(dir, key[0..2]), $"{key}.ok")
+}
+
+/// The cache as this run sees it, for `cases` in order: off (every case runs) when `salt` is null, the running driver cannot be hashed,
+/// `exe` names no readable file or the sources have no fingerprint.
+GoldenCacheRun goldenCacheStart(in List<GoldenCase> cases, by string? salt, for string exe) uses alloc, env, fs {
+    var run = GoldenCacheRun {}
+    let s = salt ?? return run
+    return run if exe == ""
+    let driver = t9ExecutableHash() ?? return run
+    let hasSep = exe.contains("/") || exe.contains("\\")
+    let full = Path.fullPath(exe)
+    let selfPath = Rt.Internal.executablePath() ?? ""
+    let selfFull = selfPath == "" ? "" : Path.fullPath(selfPath)
+    var exeHash = ""
+    if !hasSep || full != selfFull {
+        exeHash = t9HashFile(full) catch return run
+    }
+    let sources = goldenCacheSources() ?? return run
+    let base = goldenCacheBase(s, by: driver, for: exeHash, at: sources)
+    run.dir = Path.combine(cacheData(), "golden-results")
+    var listing = GoldenCacheListing {}
+    for c in cases {
+        let key = goldenCacheCaseKey(base, for: in c, through: ref listing)
+        let entry = key == "" ? "" : goldenCacheEntry(run.dir, for: key)
+        let hit = entry != "" && Fs.fileExists(entry)
+        run.keys.append(key)
+        run.hits.append(hit)
+        if hit {
+            run.hitCount += 1
+        }
+    }
+    run.on = true
+    return run
+}
+
+/// The cases of `cases` to run: those with no remembered pass.
+List<GoldenCase> goldenCacheTodo(in List<GoldenCase> cases, by in GoldenCacheRun run) uses alloc {
+    var todo = List<GoldenCase>()
+    for i in 0..cases.length {
+        if !run.on || !run.hits[i] {
+            todo.append(GoldenCase { kind: cases[i].kind, name: cases[i].name, input: cases[i].input })
+        }
+    }
+    return todo
+}
+
+/// The result of a case with a remembered pass.
+GoldenResult goldenCacheResult(in GoldenCase c) uses alloc =>
+    GoldenResult { name: $"{c.kind}/{c.name}", status: "passed", cached: true }
+
+/// `results` from `base` on held the results of the cases run (`goldenCacheTodo`, in order); afterwards they hold one per case of `cases`
+/// in case order, a remembered pass where `run` has one.
+void goldenCacheMerge(ref List<GoldenResult> results, from i64 base, by in GoldenCacheRun run, for in List<GoldenCase> cases) uses alloc {
+    return if !run.on || run.hitCount == 0
+    var all = List<GoldenResult>()
+    var next = base
+    for i in 0..cases.length {
+        if run.hits[i] {
+            all.append(goldenCacheResult(in cases[i]))
+        } else if next < results.length {
+            let r = results[next]
+            all.append(GoldenResult { name: r.name, status: r.status, detail: r.detail, input: r.input })
+            next += 1
+        }
+    }
+    while results.length > base {
+        let _ = results.removeLast()
+    }
+    for r in all {
+        results.append(GoldenResult { name: r.name, status: r.status, detail: r.detail, input: r.input, cached: r.cached })
+    }
+}
+
+/// Remembers each case of `results` (from `base` on, one per case of `run`) that ran and passed with nothing rewritten, then trims the
+/// buckets it wrote to. Errors are ignored: a pass that is not remembered runs again next time.
+void goldenCacheStore(in GoldenCacheRun run, from in List<GoldenResult> results, at i64 base) uses alloc, clock, env, fs, random {
+    return if !run.on
+    var Map<string, bool> seen = []
+    var touched = List<string>()
+    for i in 0..run.keys.length {
+        break if base + i >= results.length
+        let key = run.keys[i]
+        let r = results[base + i]
+        continue if key.length < 2 || run.hits[i] || r.status != "passed" || r.detail != "" || r.cached
+        let bucket = Path.combine(run.dir, key[0..2])
+        goldenCacheWrite(bucket, for: key, as: r.name) catch continue
+        if !seen.contains(bucket) {
+            seen[bucket] = true
+            touched.append(bucket)
+        }
+    }
+    if touched.length > 0 {
+        var d = DCtx {}
+        tagCacheDirectory(ref d)
+    }
+    for bucket in touched {
+        t9TrimScripts(bucket, by: goldenCacheBucketMax, until: 10000000000)
+    }
+}
+
+/// Writes the entry of `key` in `bucket` through a temporary file and a rename, so a reader sees a whole entry or none.
+void goldenCacheWrite(string bucket, for string key, as string name) uses alloc, clock, fs, random fails IoError {
+    try Io.createDirectory(bucket)
+    let temp = Path.combine(bucket, $"{key}.ok.{Rt.Internal.processId()}-{Time.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}.tmp")
+    defer t9DeleteFile(temp)
+    try Io.writeFile(temp, $"{goldenCacheSchema} {name}\n".bytes)
+    try Fs.rename(temp, to: Path.combine(bucket, $"{key}.ok"))
+}
+
+/// A flat `run` case `stem` in `root`/run: the input and its expected stdout.
+void goldenCacheFixture(string root, for string stem, as string stdout) uses alloc, fs {
+    let dir = Path.combine(root, "run")
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    Io.writeFile(Path.combine(dir, $"{stem}.byn"), $"print(\"{stdout}\")\n".bytes) catch { panic("cannot write the input") }
+    Io.writeFile(Path.combine(dir, $"{stem}.stdout"), $"{stdout}\n".bytes) catch { panic("cannot write the expected file") }
+}
+
+test "golden cache: a case's key changes with its expected file, an args file, the compiler hash and the runtime" {
+    let root = Path.combine(Path.fullPath(Test.tempDir()), "golden-cache-key")
+    deleteWorkDir(root)
+    goldenCacheFixture(root, for: "hello", as: "hi")
+    goldenCacheFixture(root, for: "hello-other", as: "other")
+    let c = GoldenCase { kind: "run", name: "hello", input: Path.combine(Path.combine(root, "run"), "hello.byn") }
+    let base = goldenCacheBase("safe\0baseline", by: "aa", for: "", at: "rt1")
+    var listing = GoldenCacheListing {}
+    let first = goldenCacheCaseKey(base, for: in c, through: ref listing)
+    assert(first.length == 64)
+    var again = GoldenCacheListing {}
+    assert(goldenCacheCaseKey(base, for: in c, through: ref again) == first)
+    // another case's files beside it do not count, only `hello.*`
+    Io.writeFile(Path.combine(Path.combine(root, "run"), "hello-other.stdout"), "changed\n".bytes) catch { panic("write") }
+    var besides = GoldenCacheListing {}
+    assert(goldenCacheCaseKey(base, for: in c, through: ref besides) == first)
+    // a changed expected file
+    Io.writeFile(Path.combine(Path.combine(root, "run"), "hello.stdout"), "ho\n".bytes) catch { panic("write") }
+    var changed = GoldenCacheListing {}
+    let second = goldenCacheCaseKey(base, for: in c, through: ref changed)
+    assert(second != first && second.length == 64)
+    // another compiler, another `$BAYAN_EXE`, another runtime or std, another mode
+    for other in [
+        goldenCacheBase("safe\0baseline", by: "bb", for: "", at: "rt1"),
+        goldenCacheBase("safe\0baseline", by: "aa", for: "cc", at: "rt1"),
+        goldenCacheBase("safe\0baseline", by: "aa", for: "", at: "rt2"),
+        goldenCacheBase("fast\0baseline", by: "aa", for: "", at: "rt1"),
+    ] {
+        var l = GoldenCacheListing {}
+        assert(other != base && goldenCacheCaseKey(other, for: in c, through: ref l) != second)
+    }
+    // a sibling .args/.env/.stdin file makes a run/ case uncached
+    Io.writeFile(Path.combine(Path.combine(root, "run"), "hello.args"), "x\n".bytes) catch { panic("write") }
+    var args = GoldenCacheListing {}
+    assert(goldenCacheCaseKey(base, for: in c, through: ref args) == "")
+    deleteWorkDir(root)
+}
+
+test "golden cache: exported, style and nested non-main cases are never cached" {
+    var listing = GoldenCacheListing {}
+    let exported = GoldenCase { kind: "emit-c", name: "Cls/Case", input: "/r/emit-c/Cls/Case/input.byn" }
+    assert(goldenCacheCaseKey("b", for: in exported, through: ref listing) == "")
+    let style = GoldenCase { kind: "style", name: "shape", input: "/r/style/shape.color" }
+    assert(goldenCacheCaseKey("b", for: in style, through: ref listing) == "")
+    let lexDir = GoldenCase { kind: "lex", name: "Cls/Case", input: "/r/lex/Cls/Case/input" }
+    assert(goldenCacheCaseKey("b", for: in lexDir, through: ref listing) == "")
+}
+
+test "golden cache: a stored pass is found, a failure or a rewrite is not stored, and the merge keeps case order" {
+    let root = Path.combine(Path.fullPath(Test.tempDir()), "golden-cache-store")
+    deleteWorkDir(root)
+    var run = GoldenCacheRun { on: true, dir: root }
+    for k in ["aa11", "bb22", "cc33", ""] {
+        run.keys.append(k)
+        run.hits.append(false)
+    }
+    var results = List<GoldenResult>()
+    results.append(GoldenResult { name: "run/a", status: "passed" })
+    results.append(GoldenResult { name: "run/b", status: "failed", detail: "x" })
+    results.append(GoldenResult { name: "run/c", status: "passed", detail: "rewrote y" })
+    results.append(GoldenResult { name: "run/d", status: "passed" })
+    goldenCacheStore(in run, from: in results, at: 0)
+    assert(Fs.fileExists(goldenCacheEntry(root, for: "aa11")))
+    assert(!Fs.fileExists(goldenCacheEntry(root, for: "bb22")) && !Fs.fileExists(goldenCacheEntry(root, for: "cc33")))
+    // case 0 and 2 remembered, 1 and 3 ran: the merge puts the cached ones back in place
+    var cases = List<GoldenCase>()
+    for n in ["a", "b", "c", "d"] {
+        cases.append(GoldenCase { kind: "run", name: n, input: $"/r/run/{n}.byn" })
+    }
+    var merged = GoldenCacheRun { on: true, dir: root, hitCount: 2 }
+    for h in [true, false, true, false] {
+        merged.hits.append(h)
+        merged.keys.append("k")
+    }
+    let todo = goldenCacheTodo(in cases, by: in merged)
+    assert(todo.length == 2 && todo[0].name == "b" && todo[1].name == "d")
+    var ran = List<GoldenResult>()
+    ran.append(GoldenResult { name: "x/first", status: "passed" })
+    ran.append(GoldenResult { name: "run/b", status: "failed", detail: "x" })
+    ran.append(GoldenResult { name: "run/d", status: "passed" })
+    goldenCacheMerge(ref ran, from: 1, by: in merged, for: in cases)
+    assert(ran.length == 5 && ran[0].name == "x/first")
+    assert(ran[1].name == "run/a" && ran[1].cached && ran[2].name == "run/b" && !ran[2].cached)
+    assert(ran[3].name == "run/c" && ran[3].cached && ran[4].name == "run/d" && ran[4].status == "passed")
+    deleteWorkDir(root)
+}
