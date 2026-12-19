@@ -1105,6 +1105,8 @@ struct GoldenResult {
     string status
     string detail = ""
     string input  = ""
+    /// a pass the golden result cache remembered, not run (goldencache.byn)
+    bool   cached = false
 }
 
 /// `bayan test --golden-case <kind> <name> <input>`: case `c` produced and compared in this process, as the child of `goldenInChild`; its failure
@@ -1291,7 +1293,8 @@ i32 goldenTest(
     bool quiet = false,
     string? driverPath = null,
     i64 buildMs = goldenBuildLimitMs,
-    string? snapshot = null
+    string? snapshot = null,
+    string? cache = null
 )
         uses alloc, clock, console, env, fs, process {
     var exit = 0
@@ -1362,25 +1365,31 @@ i32 goldenTest(
     }
     // the results go straight to `results`, from `base` on, their inputs set in place below
     let base = results.length
+    // the golden result cache (goldencache.byn): with `cache` (mode and cpu) the cases with a remembered pass do not run
+    let remembered = goldenCacheStart(in cases, by: snap == "" ? cache : null, for: exe)
+    var toRun = goldenCacheTodo(in cases, by: in remembered)
     // Workers need a driver that starts (T2c); without one the cases run here, each failing with the T2c text as under `--jobs 1`.
     var unusable = ""
     let driver = goldenExeOf(exe, through: ref unusable)
     let parallel = workers > 1 && Target.os is not .windows
     if driver != ""
-            && (snap != "" && cases.length > 0 || cases.length > 1 && (parallel || cases.length > goldenWorkerBatch)) {
+            && (snap != "" && toRun.length > 0 || toRun.length > 1 && (parallel || toRun.length > goldenWorkerBatch)) {
         // the workers build the programs first, in processes of their own (`goldenPrebuildWorker`): as many at once as `--jobs` asks for, one
         // per prebuild slice (020 T2), or one at a time (`--jobs 1`, Windows); a
         // run of more than `goldenWorkerBatch` cases goes through one worker too, so it restarts as the parallel ones do (T17e), as does a
         // recording, whose builds and runs read BAYAN_SNAPSHOT in the processes that make them
+        // the listing names every case; with remembered passes the workers get the cases to run instead
+        let string? listed = remembered.hitCount > 0 ? null : listing
         goldenJobs(
-            cases,
+            toRun,
             by: exe,
             for: limitMs,
             as: parallel ? workers : 1,
             to: ref results,
             buildMs: buildMs,
-            listed: listing,
+            listed: listed,
         )
+        goldenCacheMerge(ref results, from: base, by: in remembered, for: in cases)
         for i in base..results.length {
             unless quiet {
                 goldenPrint(in results[i])
@@ -1388,10 +1397,15 @@ i32 goldenTest(
         }
     } else {
         if driver != "" {
-            goldenPrebuild(ref cases, by: driver, buildMs: buildMs)
+            goldenPrebuild(ref toRun, by: driver, buildMs: buildMs)
         }
-        for c in cases {
-            let r = goldenResult(c, for: limitMs, by: driverPath)
+        var next = 0
+        for i in 0..cases.length {
+            let ran = !remembered.on || !remembered.hits[i]
+            let r = ran ? goldenResult(toRun[next], for: limitMs, by: driverPath) : goldenCacheResult(in cases[i])
+            if ran {
+                next += 1
+            }
             unless quiet {
                 goldenPrint(in r)
             }
@@ -1413,6 +1427,7 @@ i32 goldenTest(
         failed = failed || status == "failed" || status == "timed out"
         results[base + i].input = cases[i].input
     }
+    goldenCacheStore(in remembered, from: in results, at: base)
     return failed || exit != 0 ? exitTestFailure : exitOk
 }
 
@@ -1491,7 +1506,7 @@ i64 goldenSnapshotJobs(i64 jobs, for string snap) uses alloc, console {
 
 /// The report lines of result `r`: `<status> <kind>/<case>`, then its detail indented.
 void goldenPrint(in GoldenResult r) uses alloc, console {
-    print($"{r.status} {r.name}")
+    print($"{r.status} {r.name}{r.cached ? " (cached)" : ""}")
     if r.detail.length > 0 {
         for line in r.detail.parts(by: "\n") {
             print($"    {line}")
@@ -2319,6 +2334,8 @@ Map<string, string?> goldenEnv() uses alloc, env, fs {
     var Map<string, string?> env = []
     env["BAYAN_CACHE"] = Path.combine(goldenScratchRoot(), "cache")
     env["BAYAN_MAX_MEMORY"] = null
+    // a `bayan test <cases>` the harness starts runs every case (goldencache.byn)
+    env["BAYAN_GOLDEN_CACHE"] = "off"
     return env
 }
 
