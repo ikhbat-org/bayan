@@ -135,7 +135,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
                 byn_w_i64(w, (int64_t)(l5_at));
             }
 #line 5 "utf8-decode.byn"
-            t4 = byn_strbuf_str(t6);
+            t4 = byn_strbuf_view(&t6);
 #line 5 "utf8-decode.byn"
             goto switch_end_1;
         }
@@ -170,7 +170,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
         byn_w_str(w, BYN_STR(" bytes)", 7));
     }
 #line 9 "utf8-decode.byn"
-    return byn_strbuf_str(t10);
+    return byn_strbuf_view(&t10);
 }
 #line 176 "main.c"
 
@@ -227,7 +227,7 @@ byn_err byn_main__main(void) {
                 byn_w_i64(w, (int64_t)(l9_e.p.e15.at));
             }
 #line 22 "utf8-decode.byn"
-            t8 = byn_strbuf_str(t10);
+            t8 = byn_strbuf_view(&t10);
 #line 22 "utf8-decode.byn"
             goto switch_end_1;
         }

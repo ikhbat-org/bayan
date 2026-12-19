@@ -59,8 +59,8 @@ public bool dropsHandle(semantics.Ctx c, for Type type) {
 /// handle (`dropsHandle`: an `Owned<dyn I>`, Q1329 (6b), its box and what the conformer holds; a `File`, its open file;
 /// spec 036 R1, a channel end, lock, guard, `Arc`, `CancelSource`, `Child` or `Arena`), or a struct (or a typestate of
 /// one), optional, tuple, fixed array or union with such a part (Q1380 leftovers). A value cannot hold itself without a
-/// box, so the walk ends; an `Owned<dyn I>` is not walked into, and other `Owned<T>`, `Result` and error values are not
-/// walked.
+/// box, so the walk ends; an `Owned<dyn I>` is not walked into, other `Owned<T>` and error values are not walked; a
+/// `Result` (spec 036 R1) is walked into its value only.
 public bool ownsHeap(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
@@ -75,6 +75,10 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
             return false
         case .state: return ownsHeap(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
         case .optional: return ownsHeap(c, for: c.optionalTypes[i])
+        // Spec 036 R1: a `Result` whose value owns storage (unique, so never copied). One whose error payload alone
+        // does is copyable (an error value is), so only a temporary or a local that is only read releases it
+        // (`ldTempOwns`, `ldScanResults` in lowerdrop.byn).
+        case .result: return ownsHeap(c, for: c.resultTypes[i].value)
         case .array: return ownsHeap(c, for: c.arrayTypes[i].element)
         case .tuple:
             for f in c.tupleTypes[i] {
@@ -90,6 +94,30 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
             return false
         default: return false
     }
+}
+
+/// Whether an error value of `type` can hold a payload field that owns storage (`errorOwningVariants` not empty).
+public bool resultErrorOwns(semantics.Ctx c, for Type type) {
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .errorSet: return errorSetOwns(c, for: i)
+        case .errorUnion:
+            for s in c.errorUnionTypes[i].sets {
+                return true if errorSetOwns(c, for: s)
+            }
+            return false
+        default: return false
+    }
+}
+
+/// Whether a variant of error set `s` has a payload field that owns storage.
+bool errorSetOwns(semantics.Ctx c, for semantics.ErrorSetId s) {
+    for v in c.errorSets[s].variants {
+        for f in c.errorVariants[v].fields {
+            return true if ownsHeap(c, for: c.locals[f].type)
+        }
+    }
+    return false
 }
 
 /// Q311: the variants an error value of `type` can hold whose payload has a field that owns storage (`ownsHeap`), one
@@ -438,6 +466,8 @@ public struct LFiber {
     public bool     tasks          = false
     /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
     public bool     explicitShield = false
+    /// Spec 036 R1: on a `release` of a `StrBuf` local, the local takes its block as its own (`byn_strbuf_own`).
+    public bool     own            = false
 }
 
 public struct LVoid {

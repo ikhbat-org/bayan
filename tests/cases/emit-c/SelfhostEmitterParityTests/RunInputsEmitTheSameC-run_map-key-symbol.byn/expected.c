@@ -221,12 +221,14 @@ void byn_main__main(void) {
 break_1:;
 #line 11 "map-key-symbol.byn"
     l7_buf = bynh_strbuf_capacity(INT64_C(16));
+#line 11 "map-key-symbol.byn"
+    byn_strbuf_own(&l7_buf);
 #line 12 "map-key-symbol.byn"
     (void)byn_w_str(&l7_buf, BYN_STR("al", 2));
 #line 13 "map-key-symbol.byn"
     (void)byn_w_str(&l7_buf, BYN_STR("pha", 3));
 #line 14 "map-key-symbol.byn"
-    l8_alpha = byn_sym_intern(byn_strbuf_str(l7_buf));
+    l8_alpha = byn_sym_intern(byn_strbuf_view(&l7_buf));
 #line 15 "map-key-symbol.byn"
     t9 = bynh_has_map_sym_i32(l0_m, l8_alpha);
 #line 15 "map-key-symbol.byn"
@@ -294,10 +296,12 @@ break_1:;
 #line 20 "map-key-symbol.byn"
     bynh_arena_drop(l11_arena);
     l11_arena = NULL;
+#line 11 "map-key-symbol.byn"
+    byn_strbuf_release(&l7_buf);
 #line 7 "map-key-symbol.byn"
     bynh_rel_map_sym_i32(&l0_m);
 }
-#line 301 "main.c"
+#line 305 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

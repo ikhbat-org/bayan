@@ -285,7 +285,7 @@ byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
         byn_w_i64(w, (int64_t)((*bynh_at_span_i64(p_xs, (int64_t)INT64_C(0), false, byn_file_0, 14))));
     }
 #line 14 "input.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
 #line 291 "main.c"
 
@@ -306,7 +306,7 @@ byn_str byn_main__first__str(bynt_span_str p_xs) {
         byn_w_str(w, (*bynh_at_span_str(p_xs, (int64_t)INT64_C(0), false, byn_file_0, 14)));
     }
 #line 14 "input.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
 #line 312 "main.c"
 

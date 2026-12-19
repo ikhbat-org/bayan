@@ -20,7 +20,7 @@
 18 bynh_slice_str(l0_s, 0, 2, (int64_t)l3_m, 0, false, byn_file_0, 32)
 19 ((uint32_t)l4_ch)
 20 l5_w.len
-21 byn_strbuf_str(l5_w)
+21 byn_strbuf_view(&l5_w)
 22 byn_str_starts_with(l0_s, l1_t)
 23 byn_str_ends_with(l0_s, l1_t)
 24 byn_str_contains(l0_s, l1_t)

@@ -1,5 +1,5 @@
 == cases
-1 byn_strbuf_str(l1_buf)
+1 byn_strbuf_view(&l1_buf)
 2 p_spec.digits
 3 (l0_digits < INT64_C(0))
 4 p_spec.debug
@@ -19,8 +19,8 @@
 21 p_spec.align
 22 bynh_strbuf_repeat(&(*p_output), p_spec.fill, l3_gap, byn_file_0, 24)
 23 p_spec.fill
-24 byn_w_str(&(*p_output), byn_strbuf_str(l1_text))
-25 byn_strbuf_str(l1_text)
+24 byn_w_str(&(*p_output), byn_strbuf_view(&l1_text))
+25 byn_strbuf_view(&l1_text)
 26 ((l3_gap > INT64_C(0)) && (p_spec.align == ((byn_builtin_Align)0)))
 27 (l3_gap > INT64_C(0))
 28 (p_spec.align == ((byn_builtin_Align)0))
