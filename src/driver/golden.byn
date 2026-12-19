@@ -1111,6 +1111,9 @@ i64 goldenCaseDeadline(string name) uses clock {
 /// `ms` as `N s` when it is whole seconds, else `N ms`.
 string goldenLimitText(i64 ms) uses alloc => ms % 1000 == 0 ? $"{ms / 1000} s" : $"{ms} ms"
 
+/// The status of a case `goldenResult` put off (without `wait`) because another process builds its program.
+const string goldenDeferred = "deferred"
+
 /// One case's result (R2): `name` is `<kind>/<case>`, `status` one of `passed`, `failed`, `skipped` and `timed out`, `detail` the failure, skip
 /// or time-out text (empty when it passed), `input` the case's input path (set by `goldenTest`).
 struct GoldenResult {
@@ -1176,13 +1179,18 @@ string? goldenInChild(
 /// The programs of the exported case `c` built through `exe` in a child `exe test --golden-build <kind> <name> <input> <buildMs>`
 /// (`goldenBuildChild`), each within `buildMs`, so a worker does not hold what a build reads (the 3 MB of src/ a program key hashes). What
 /// fails is the case's to report when it runs again; the child is killed after twice `buildMs` (a build waits for another's at most that).
-void goldenBuildInChild(in GoldenCase c, by string exe, until i64 buildMs) uses alloc, clock, process {
+/// Without `wait` it does not wait for a program another process is building (`goldenNoWaitVar`): false then, true otherwise.
+bool goldenBuildInChild(in GoldenCase c, by string exe, until i64 buildMs, bool wait = true) uses alloc, clock, process {
     var args = List<string>()
     for a in ["test", "--golden-build", c.kind, c.name, c.input, $"{buildMs}"] {
         args.append(a)
     }
-    let env = goldenChildEnv(null, verified: exe)
-    let _ = Io.run(exe, args.span, env: env, timeout: Milliseconds(2 * buildMs + 60000)) catch { return }
+    var env = goldenChildEnv(null, verified: exe)
+    if !wait {
+        env[goldenNoWaitVar] = "1"
+    }
+    let r = Io.run(exe, args.span, env: env, timeout: Milliseconds(2 * buildMs + 60000)) catch { return true }
+    return wait || r.exitCode != goldenBusyExit
 }
 
 /// `bayan test --golden-build <kind> <name> <input> <buildMs>`: the programs of the exported case at `input` built through `$BAYAN_EXE`,
@@ -1193,8 +1201,8 @@ i32 goldenBuildChild(string kind, at string input, by string limit) uses alloc, 
     var failure = ""
     let exe = goldenExe(through: ref failure)
     return exitFailure if exe == ""
-    let _ = goldenProgramsCase(kind, at: input, by: exe, prebuild: true, buildMs: buildMs)
-    return exitOk
+    let failed = goldenProgramsCase(kind, at: input, by: exe, prebuild: true, buildMs: buildMs) ?? ""
+    return failed.contains(goldenBusy) ? goldenBusyExit : exitOk
 }
 
 /// `prefix`.`<kind>/<name>` with each byte other than a letter, digit or `-` written as `_` and two hex digits: a counter file
@@ -1221,13 +1229,16 @@ string goldenCoveragePrefix(string prefix, for string kind, at string name) uses
 /// a driver fails the case). With a `cases` prefix (`$BAYAN_COVERAGE_CASES` when null; spec 019 T29) every kind runs through
 /// `goldenInChild` with `BAYAN_COVERAGE` set to `goldenCoveragePrefix`, so a coverage build of the driver and the drivers it starts
 /// write each case's counters under a prefix of its own. `verified` is `$BAYAN_EXE` when the caller already checked it (`goldenWorker`).
+/// An exported case's programs not built yet are built first (`goldenBuildInChild`), outside its limit; without `wait`, when another
+/// process is building one, the case does not run and its status is `goldenDeferred`.
 GoldenResult goldenResult(
     GoldenCase c,
     for i64 limitMs,
     by string? exe = null,
     string? cases = null,
     string? verified = null,
-    i64 buildMs = goldenBuildLimitMs
+    i64 buildMs = goldenBuildLimitMs,
+    bool wait = true
 )
         uses alloc, clock, console, env, fs, process {
     let name = $"{c.kind}/{c.name}"
@@ -1266,7 +1277,10 @@ GoldenResult goldenResult(
         )
         if exported && (failure ?? "") == goldenUnbuilt {
             let started = Io.monotonicNanos()
-            goldenBuildInChild(in c, by: driver, until: buildMs)
+            if !goldenBuildInChild(in c, by: driver, until: buildMs, wait: wait) {
+                // another worker builds its program: this one runs other cases and comes back to it (`goldenWorker`)
+                return GoldenResult { name: name, status: goldenDeferred }
+            }
             built = (Io.monotonicNanos() - started) / 1000000
             deadline = Io.monotonicNanos() + caseMs * 1000000
             failure = goldenInChild(
@@ -2112,6 +2126,9 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit, string 
     var unusable = ""
     let driver = goldenExeOf(Env.get("BAYAN_EXE"), through: ref unusable)
     let string? verified = driver == "" ? null : driver
+    // `<index>\t<kind>\t<case>\t<input>` per case put off while another worker builds its program, run before this process exits
+    // (`goldenWorkerDeferred`): a batch's cases at most, in a file so no list outlives the chunk arenas
+    let deferred = Path.combine(dir, $"deferred-{index}")
     var path = Path.combine(dir, $"chunk-{i / goldenWorkerBatch}")
     while Fs.fileExists(path) {
         let c = i / goldenWorkerBatch
@@ -2132,12 +2149,14 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit, string 
                 if ran == goldenWorkerBatch {
                     goldenAppended(Path.combine(dir, $"ms-{index}"), as: times.finish())
                     goldenAppended(Path.combine(dir, $"built-{index}"), as: builds.finish())
+                    goldenWorkerDeferred(dir, for: deferred, at: index, by: limitMs, as: buildMs, verified: verified)
                     return goldenWrote(next, as: $"{j - 1}\n") ? goldenWorkerMore : exitFailure
                 }
                 continue unless Rt.Internal.createExclusive(Path.combine(dir, $"claim-{j - 1}"))
                 ran += 1
                 let _ = goldenWrote(Path.combine(dir, $"claim-{j - 1}"), as: $"{index}")
                 var i64 elapsed = -1
+                var i64 built = -1
                 {
                     // what a case allocates is freed when it ends, so a worker's peak is its largest case, not the sum of its batch (2026-11-20)
                     using let arena = Arena()
@@ -2153,21 +2172,28 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit, string 
                                 for: limitMs,
                                 verified: verified,
                                 buildMs: buildMs,
+                                wait: false,
                             )
-                            elapsed = (Io.monotonicNanos() - started) / 1000000
-                            if r.buildMs >= 0 {
-                                builds.append($"{goldenHistoryKey(fields[0], for: fields[1], at: fields[2])}\t{r.buildMs}\n")
-                            }
-                            let _ = goldenWrote(Path.combine(dir, $"{j - 1}"), as: $"{r.status}\n{r.detail}")
-                            // the progress monitor (`goldenMonitorScript`) names each failure as it happens from these markers
-                            if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
-                                let _ = goldenWrote(Path.combine(dir, $"fail-{j - 1}"), as: "")
+                            if r.status == goldenDeferred {
+                                goldenAppended(deferred, as: $"{j - 1}\t{line}\n")
+                            } else {
+                                elapsed = (Io.monotonicNanos() - started) / 1000000
+                                built = r.buildMs
+                                let _ = goldenWrote(Path.combine(dir, $"{j - 1}"), as: $"{r.status}\n{r.detail}")
+                                // the progress monitor (`goldenMonitorScript`) names each failure as it happens from these markers
+                                if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
+                                    let _ = goldenWrote(Path.combine(dir, $"fail-{j - 1}"), as: "")
+                                }
                             }
                         }
                     }
                 }
+                // appended here, not under the case's arena, which is freed
                 if elapsed >= 0 {
                     times.append($"{j - 1}\t{elapsed}\n")
+                }
+                if built >= 0 {
+                    builds.append($"{goldenWorkerKey(line)}\t{built}\n")
                 }
             }
             goldenAppended(Path.combine(dir, $"ms-{index}"), as: times.finish())
@@ -2176,7 +2202,65 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit, string 
         i = (c + 1) * goldenWorkerBatch
         path = Path.combine(dir, $"chunk-{c + 1}")
     }
+    goldenWorkerDeferred(dir, for: deferred, at: index, by: limitMs, as: buildMs, verified: verified)
     return exitOk
+}
+
+/// The history key (`goldenHistoryKey`) of the case line `line` (`<kind>\t<case>\t<input>`).
+string goldenWorkerKey(string line) uses alloc {
+    let tab = goldenOffset(line, for: "\t")
+    return tab < 0 ? line : $"{line[0..tab]}/{line[tab + 1..line.length]}"
+}
+
+/// The cases worker `k` put off (`goldenWorker`; the file `list` holds `<index>\t<kind>\t<case>\t<input>` lines, removed here), each run now through
+/// `goldenResult`, waiting for its program, with the time limit `limitMs` and the build limit `buildMs`: results, failure markers, ms-<k>
+/// and built-<k> as `goldenWorker` writes them.
+void goldenWorkerDeferred(string dir, for string list, at i64 k, by i64 limitMs, as i64 buildMs, string? verified = null)
+        uses alloc, clock, console, env, fs, process {
+    let text = Io.readText(list) catch return
+    Io.remove(list) catch {}
+    var times = StrBuf()
+    var builds = StrBuf()
+    for line in text.parts(by: "\n") {
+        let tab = goldenOffset(line, for: "\t")
+        continue if tab < 0
+        let rest = line[tab + 1..line.length]
+        var i64 elapsed = -1
+        var i64 built = -1
+        {
+            // freed per case, as in `goldenWorker`
+            using let arena = Arena()
+            provide allocator: arena {
+                var fields = List<string>()
+                for f in line.parts(by: "\t") {
+                    fields.append(f)
+                }
+                if fields.length == 4 {
+                    let started = Io.monotonicNanos()
+                    let r = goldenResult(
+                        GoldenCase { kind: fields[1], name: fields[2], input: fields[3] },
+                        for: limitMs,
+                        verified: verified,
+                        buildMs: buildMs,
+                    )
+                    elapsed = (Io.monotonicNanos() - started) / 1000000
+                    built = r.buildMs
+                    let _ = goldenWrote(Path.combine(dir, fields[0]), as: $"{r.status}\n{r.detail}")
+                    if goldenProgress() && (r.status == "failed" || r.status == "timed out") {
+                        let _ = goldenWrote(Path.combine(dir, $"fail-{fields[0]}"), as: "")
+                    }
+                }
+            }
+        }
+        if elapsed >= 0 {
+            times.append($"{line[0..tab]}\t{elapsed}\n")
+        }
+        if built >= 0 {
+            builds.append($"{goldenWorkerKey(rest)}\t{built}\n")
+        }
+    }
+    goldenAppended(Path.combine(dir, $"ms-{k}"), as: times.finish())
+    goldenAppended(Path.combine(dir, $"built-{k}"), as: builds.finish())
 }
 
 /// Adds `text` at the end of the file `path` (created when missing): read and written again, as the runtime has no append. A worker's

@@ -379,7 +379,14 @@ string goldenProgram(
             return ""
         }
         Io.createDirectory(root) catch {}
-        locked = goldenProgramLock($"{final}.lock", for: prog, at: failed, until: buildMs, by: exe)
+        let wait = (Env.get(goldenNoWaitVar) ?? "") == ""
+        var busy = false
+        locked = goldenProgramLock($"{final}.lock", for: prog, at: failed, until: buildMs, by: exe, through: ref busy, wait: wait)
+        if busy {
+            // a `--golden-build` child of a worker that runs other cases meanwhile (`goldenWorker`)
+            failure = goldenBusy
+            return ""
+        }
     }
     if locked {
         goldenProgramsSweep(root)
@@ -612,14 +619,32 @@ const string goldenNoBuildVar = "BAYAN_GOLDEN_NO_BUILD"
 /// The failure `goldenProgram` sets under `goldenNoBuildVar` for a program not built yet.
 const string goldenUnbuilt = "golden: a program of this case is not built yet"
 
+/// The env variable that tells a `--golden-build` child not to wait for a program another process builds: `goldenProgram` then fails
+/// with `goldenBusy` and the child exits `goldenBusyExit`.
+const string goldenNoWaitVar = "BAYAN_GOLDEN_NO_WAIT"
+
+/// The failure `goldenProgram` sets under `goldenNoWaitVar` for a program another process is building.
+const string goldenBusy = "golden: a program of this case is being built by another process"
+
+/// The exit of a `--golden-build` child under `goldenNoWaitVar` whose case needs a program another process is building.
+const i32 goldenBusyExit = 77
+
 /// The exit of a `--golden-case` child whose case needs a program not built yet (`goldenCaseChild`).
 const i32 goldenUnbuiltExit = 76
 
 /// The build lock `lock` (`<key>.lock` beside the entry) of a program taken: true when this process created it and builds; false once
 /// `prog` or `failed` exists, built by the process that held it. A lock older than `buildMs` is a killed builder's and taken over; after
 /// twice `buildMs` of waiting this process builds anyway (the rename into place keeps whichever entry came first). Waits in short
-/// pauses (`goldenProgramPause`).
-bool goldenProgramLock(string lock, for string prog, at string failed, until i64 buildMs, by string exe)
+/// pauses (`goldenProgramPause`); without `wait` it sets `busy` and returns false at once when another process holds a fresh lock.
+bool goldenProgramLock(
+    string lock,
+    for string prog,
+    at string failed,
+    until i64 buildMs,
+    by string exe,
+    through ref bool busy,
+    bool wait = true
+)
         uses alloc, clock, fs, process {
     let start = Io.monotonicNanos()
     while true {
@@ -636,6 +661,10 @@ bool goldenProgramLock(string lock, for string prog, at string failed, until i64
         if Time.now().nanos - written > buildMs * 1000000 {
             Io.remove(lock) catch {}
             continue
+        }
+        if !wait {
+            busy = true
+            return false
         }
         goldenProgramPause(exe)
     }
