@@ -1,0 +1,15 @@
+public List<i64> squares(i64 n) uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i * i)
+    }
+    return xs
+}
+
+public i64 total(in List<i64> xs) {
+    var i64 sum = 0
+    for x in xs {
+        sum += x
+    }
+    return sum
+}
