@@ -272,19 +272,32 @@ The dictionary is merged with the built-in word list. It adds words; it cannot s
 
 A role in a call is marked by a particle from a closed set (Arabic مِن/إلى/بِ/مع/في):
 
-| Particle | Role |
-|---|---|
-| (none) | The object being acted on |
-| `from` | Source or start |
-| `to` | Destination or recipient |
-| `until` | Exclusive end |
-| `through` | Inclusive end |
-| `at` | Position or time |
-| `by` | Means or replacement |
-| `for` | Beneficiary or purpose |
-| `as` | Role |
-| `with` | Companion, configuration or replacement value |
-| `into` | Destination container, filled in place |
+Go down the table and take the first row whose question the parameter answers. To choose between `by` and `with`, ask who does the work: the argument (`by`) or the callee, using the argument alongside (`with`) (decision 033, P4).
+
+| Label | Question | Use for | Not for |
+|---|---|---|---|
+| (none) | What does the call act on? | the one object | a context or service (receiver or `with`) |
+| `into` | What does the call fill in place? | `ref List`, `ref Map`, `ref StrBuf`, a parent node | a recipient that receives a value (`to`) |
+| `from` | Where does it come from, or start? | source, start of a range | |
+| `to` | Who or where receives it? | destination, recipient, new value of a setter | a container filled in place (`into`) |
+| `until` | Where does it stop, last one excluded? | exclusive end | |
+| `through` | Where does it stop, last one included? | inclusive end; an ordered value | `ref`/`out`, unordered types |
+| `at` | Where or when? | position, index, time | a size, a count |
+| `by` | By what means, or exchanged for what? | instrument, key, separator, strategy; a replacement or fill value | a count, a flag, a service or configuration (`with`) |
+| `for` | For whom, or to what end? | beneficiary, purpose, the action a control triggers | the real object pushed out by a context |
+| `as` | In what form or role? | format, role, mode (`as: .hex`) | a settings struct (`with`) |
+| `with` | What does the callee use alongside, unconsumed and unfilled? | service, context, scratch state, configuration, partner | a replacement or fill value (`by`), a filled container (`into`) |
+| own name (from the release with Q1312) | none of the above | counts, sizes, flags, keys, policies | `source`/`src`, `destination`/`dest`, `via`/`using` |
+
+| Before | After | Row |
+|---|---|---|
+| `search(text, from: 0, whole: true, through: ref vm)` | `search(text, from: 0, whole: true, with: ref vm)` | `with`: scratch state |
+| `render(page, for: options)` | `render(page, with: options)` | `with`: configuration |
+| `replace(at: r, with: text)` | `replace(at: r, by: text)` | `by`: replacement |
+| `fill(text, to: ref diags)` | `fill(text, into: ref diags)` | `into` |
+| `sb.appendRepeated(' ', by: n)` | `sb.appendRepeated(' ', count: n)` | own name (from the release with Q1312) |
+| `buildSchema(ref c, for: schema)` | `buildSchema(schema, with: ref c)` | `with`: a context the module does not own |
+| `continues(bytes, at: p, from: 0x80, through: 0xBF)` | unchanged | `through`: inclusive end |
 
 ```csharp
 public void copy(from Path src, to Path dst) uses fs fails FsError
@@ -304,7 +317,7 @@ xs.remove(from: 2, until: 5)
 - Particle words are not member names (§1).
 - The particles are part of the function's name: `copy(from:to:)`.
 - `for` is allowed as a particle; it only appears in label position (`for:`), where it cannot be the loop.
-- The set is closed for user code and grows only through spec revisions (`with` and `into` came in 0.5.8). Pick the particle by role: `replace(at: r, by: text)` (replacement), `log(msg, as: .debug)` (role), `render(page, with: options)` (companion or configuration), `format(value, into: ref buffer)` (the container filled in place). `until` and `through` name the two ends of a range; `through` is for the inclusive end only, never for `ref`/`out` scratch state or a result ([BYN5108](diagnostics/BYN5108.md), a lint). `xInto(ref dst)` keeps its own form (tree 5).
+- The set is closed for user code and grows only through spec revisions (`with` and `into` came in 0.5.8). Pick the particle by role: `replace(at: r, by: text)` (replacement), `log(msg, as: .debug)` (role), `render(page, with: options)` (companion, configuration, service or context; never a replacement), `format(value, into: ref buffer)` (the container filled in place). `until` and `through` name the two ends of a range; `through` is for the inclusive end only, never for `ref`/`out` scratch state or a result ([BYN5108](diagnostics/BYN5108.md), a lint). `xInto(ref dst)` keeps its own form (tree 5).
 - `with` is a keyword elsewhere (`x with { … }`); as a particle it appears only in label position (`with:`) or before a parameter's type.
 
 Enforced by [BYN5004](diagnostics/BYN5004.md) (more than one unlabeled parameter), [BYN5005](diagnostics/BYN5005.md) (call site without the particle), [BYN5006](diagnostics/BYN5006.md) (required parameter without a particle), [BYN5008](diagnostics/BYN5008.md) (not a particle) and [BYN5013](diagnostics/BYN5013.md) (particle repeated); the lint [BYN5108](diagnostics/BYN5108.md) keeps `through` for an inclusive end.
