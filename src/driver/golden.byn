@@ -1296,7 +1296,7 @@ i32 goldenTest(
     string? snapshot = null,
     string? cache = null
 )
-        uses alloc, clock, console, env, fs, process {
+        uses alloc, clock, console, env, fs, process, random {
     var exit = 0
     let shard = Env.get("BAYAN_TEST_SHARD") ?? ""
     var i64 index = 0
@@ -1365,12 +1365,12 @@ i32 goldenTest(
     }
     // the results go straight to `results`, from `base` on, their inputs set in place below
     let base = results.length
-    // the golden result cache (goldencache.byn): with `cache` (mode and cpu) the cases with a remembered pass do not run
-    let remembered = goldenCacheStart(in cases, by: snap == "" ? cache : null, for: exe)
-    var toRun = goldenCacheTodo(in cases, by: in remembered)
     // Workers need a driver that starts (T2c); without one the cases run here, each failing with the T2c text as under `--jobs 1`.
     var unusable = ""
     let driver = goldenExeOf(exe, through: ref unusable)
+    // the golden result cache (goldencache.byn): with `cache` (mode and cpu) and a usable driver, cases with a remembered pass do not run
+    let remembered = goldenCacheStart(in cases, by: snap == "" && driver != "" ? cache : null, for: driver)
+    var toRun = goldenCacheTodo(in cases, by: in remembered)
     let parallel = workers > 1 && Target.os is not .windows
     if driver != ""
             && (snap != "" && toRun.length > 0 || toRun.length > 1 && (parallel || toRun.length > goldenWorkerBatch)) {

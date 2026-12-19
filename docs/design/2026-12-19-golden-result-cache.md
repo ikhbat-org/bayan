@@ -31,7 +31,7 @@ sha256 of NUL-joined fields. The run's part (`goldenCacheBase`):
   them as the driver uses them;
 - the fingerprint of runtime/bayan-rt.h, runtime/bayan-rt.c and every file under lib/std, read from the current directory
   (names and sha256s), so an edit not yet regenerated into the driver still misses;
-- `$BAYAN_CC` and `$BAYAN_SNAPSHOT`.
+- the resolved C compiler command (`t5FindCompiler` / `ccJoin`) and the sha256 of its resolved executable (`t9HashFile`), and `$BAYAN_SNAPSHOT`.
 
 The case's part (`goldenCacheCaseKey`): kind, name, and the name and sha256 of each of its files:
 
@@ -61,10 +61,8 @@ case order before the report lines are printed, and `goldenCacheStore` remembers
 
 ## Limits
 
-- A case that reads a file outside its own files (a run case reading lib/ or the repo, a path test reading `/`) is cached on
-  its own files only; Go tracks opened files and environment reads, this does not. Such a case is rare under `run/` (the
-  `fs-*` and `path-*` ones); `--no-cache` runs it.
-- The C compiler is keyed by `$BAYAN_CC` only, not by its version: a system compiler upgrade under the same command keeps old
-  passes. `--no-cache` after one.
-- Other environment variables a case reads are not in the key.
+- `run/` cases that may depend on files, environment, processes or stdin/args outside their own case directory are excluded from
+  the cache by a conservative text scan of their `.byn` files (`Fs.`, `Env.`, `Process.`, `Path.current`, `Io.stdin`, `Io.args`,
+  `Io.readFile`, `Io.readText`, `Io.listDir`, `Io.run`, `Io.start`) as well as any case with a `.nocache` marker file beside it.
+- Other environment variables a case reads (without mentioning `Env.` in a `run/` case) are not in the key.
 - `bayan test --rerun-failed` is out of scope.
