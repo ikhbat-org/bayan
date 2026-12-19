@@ -107,6 +107,44 @@ declarations a module references (the emitter knows its references).
 - **Default path**: with the flag off, `t5Source`, `t9Key` and `t9BuildCached` run exactly as today, so `emit-c/` and `emit/`
   expected output does not change. A golden test checks one `emit-c` case byte-identical with the flag off.
 
+## Phase 1 as built (2026-12-19)
+
+- Emitter: `emit(..., split: true)` (`cprint/program.byn` `t6SplitUnits`) returns the units joined, each after a
+  `/*@bayan-unit:<name>*/` line: `bayan-prog.h`, `prog-data.c`, `prog-helpers.c`, `m-<module cName>.c` (in the order of
+  their first body), `prog-main.c` (tests, generic instances, `@exportC` wrappers, `main`). `cc.statics` is split by text
+  (finding 2): `typedef`/`extern … __asm__` go to the header, `static const` data to `prog-data.c` with an `extern`
+  declaration; `byn_symtab_len` (finding 3); `byn_errors`, `byn_exit_codes`, `byn_w_error` external (finding 5); helpers and
+  vtables external in `prog-helpers.c`, `static inline` helpers and extern wrappers stay in the header (finding 5);
+  `#line generated` names the unit (finding 6). Mutant and coverage builds stay one unit.
+- Not built yet: content-named literals, `byn_file_<hash>` and `BYN_ERR_*` (literal indexes stay integers, so finding 4
+  does not arise yet); a new literal or file anywhere still misses every unit that uses a later index. `--emit-c --split-c`
+  prints the joined text instead of writing `c/`. `bayan cache stats`/`clean` do not count `objects/` yet; no `bound:` test.
+- Driver: `--split-c` (build, run) or `BAYAN_SPLIT_C=1`; each unit compiles as `unit.c` → `unit.o` in its own staging dir
+  with `-ffile-prefix-map=<work>=.` into `<cache>/objects/<okey>/` (key as above); the zig trim covers `unit.c`/`unit.o`
+  (finding 1); `objects/` is evicted with its own 20,000-entry cap and the bytes programs and runtime objects leave under
+  `$BAYAN_CACHE_MAX_MB`; a failed link with a vanished object or runtime object looks every unit up again (finding 8).
+  `-v` prints `objects: N compiled, M reused`. Test: cli `ASplitBuildRecompilesOneUnit-split{,-2,-3}`.
+
+### Measured (bayan-test01, 12 cores, one run each, serial compiles, `safe`)
+
+`build --mode safe --package src src/driver` with this commit's stage 1, empty cache per mode (`scripts/bench/split-c-measure.sh`):
+
+| | cold | edit in `lexer` body | then edit in `semantics` body | binary |
+|---|---|---|---|---|
+| whole TU | 84.7 s | 77.0 s | 74.5 s | 39.2 MB |
+| `--split-c` (13 units) | 71.6 s | 13.0 s (1 of 13 compiled) | 35.9 s (1 of 13 compiled) | 27.9 MB |
+
+Times include parse, check and emit (~10 s). The split-built compiler emits the same C as the whole-built one for
+`run/arc-share-drop.byn`. Runtime speed of the split-built compiler (plan item 5) is not measured yet; the smaller binary
+suggests less inlining, which item 5 has to price before any default change.
+
+### Follow-ups (phase 2, before any default change)
+
+1. Content-named literals (`byn_sym_<hash>`), `byn_file_<hash>` and `BYN_ERR_*` codes, with finding 4's if/else chain for a
+   `Symbol` `switch`; then the "one body changed, other units byte-identical" acceptance test over `src/`.
+2. `bayan cache stats` / `clean` counting `objects/`, and a `bound:` test for `objects/` eviction.
+3. Runtime speed of the split-built compiler (plan item 5) against the whole-built one; `--emit-c --split-c` writing `c/`.
+
 ## Performance measurement plan
 
 On wp1 and mb1, `bayan build --package src` with the stage-0 compiler, cache cleared, three runs each, median:
@@ -144,3 +182,36 @@ b. Helpers external in `prog-helpers.c` vs `static inline` in the header (inlini
 c. Whether split mode is limited to `debug` builds until LTO/inlining loss is measured.
 d. Separate object entry cap (20,000) vs counting objects in the 4000-entry cap.
 e. Whether `--split-c` should also be a `package.byn` setting, or flag/env only.
+
+## Review (Neon, 2026-12-19)
+
+Verdict: **go with changes**. Each finding was checked against the code; the design changes as follows.
+
+1. HIGH, zig cache leak: `zigDriverObject` / `zigTrimManifests` (`src/driver/cache.byn:1103`, :1139) trim only the
+   entries of `main.o`/`bayan-rt.o` and `main.c`/`bayan-rt.c`. Change: every unit is compiled as `unit.c` → `unit.o` in its
+   own staging dir, so zig's cache sees one file name, and the trim includes `unit.o`/`unit.c`.
+2. HIGH, `cc.statics` is mixed: typedefs, `extern … __asm__` declarations and `static const` data (`fiber.byn:243`, :608,
+   :639, :794, :837; `channel.byn:120`; `data.byn:82`). Change: statics carry a kind; declarations (typedefs, asm externs) go
+   to `bayan-prog.h`, data definitions to `prog-data.c` with an `extern` declaration in the header.
+3. HIGH, `sizeof byn_symtab` (`program.byn:406`, :579) is invalid on an incomplete `extern const byn_str byn_symtab[]`.
+   Change: `prog-data.c` defines `const uint32_t byn_symtab_len`, the header declares it, split mode uses it.
+4. MED, `byn_sym_<hash>` externs are not integer constant expressions. Change: if a `Symbol` `switch` emits `case` labels,
+   split mode emits an if/else chain for it (to check in `cprint/expr.byn` when built).
+5. MED, `static inline` helpers (`builtin.byn:38`, `common.byn:282`, :356) and `byn_w_error` (`program.byn:53`): dropping
+   `static` from `static inline` leaves a C99 inline with no external definition. Change: `static inline` helpers stay
+   `static inline` in `bayan-prog.h` (they are tiny); plain `static` helpers and `byn_w_error` become external in
+   `prog-helpers.c` / `prog-data.c`.
+6. MED, `t6ResolveResets` hardcodes `"main.c"` (`program.byn:464`). Change: it takes the unit's file name.
+7. MED, `t9EvictOldest` sorts by insertion, O(N²) (`cache.byn:1268-1277`), too slow at 24,000 entries. Change: a stable
+   bottom-up merge sort of the indices (done first, standalone); flat object dirs are sized without the recursive
+   `t9TreeSize`.
+8. LOW: debug objects use `-ffile-prefix-map=<work>=.`; the 037-fix-0 eviction retry in `t9Compile` (`cache.byn:784`) covers
+   every cached `unit.o`, not only `bayan-rt.o`.
+
+Answers to Q1410 (Neon's recommendation; the owner decides):
+
+a. Module units first, then measure.
+b. Helpers external in `prog-helpers.c`; hot tiny ones promoted to `static inline` only if the benchmark regresses by more than 3%.
+c. `--split-c` is allowed in every mode while opt-in; default-on later only for `debug`, unless `safe` stays within 3%.
+d. A separate 20,000-entry cap for `objects/`, sharing `$BAYAN_CACHE_MAX_MB`, once the sort fix (7) is in.
+e. Flag and env only (`--split-c`, `BAYAN_SPLIT_C`), no `package.byn` setting.
