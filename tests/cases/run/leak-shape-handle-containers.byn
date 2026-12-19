@@ -1,0 +1,113 @@
+// mode: debug
+// Leak shapes (release 0.5.8, spec 036 R1): a runtime handle held in a struct field, a `List` element, a `Map` value or
+// an optional is dropped when the value that holds it is. A `Receiver` in a struct closes its channel, so the next
+// `send` fails `closed`; `Sender`s in a list, a map or an optional end the channel, so `receive` gets the buffered items
+// and then nothing (left alive, the receive would wait forever); `Arc` handles in a list and a `Mutex` in a struct free
+// their blocks (`scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable).
+struct Inbox {
+    string name
+    Receiver<i64> source
+}
+
+struct Guarded {
+    i64 id
+    Mutex<i64> count
+}
+
+const i64 rounds = 2000
+
+string attempt(ref Sender<i64> sink, by i64 item) fails ChannelError {
+    try sink.send(item)
+    return "sent"
+}
+
+string sendOne(ref Sender<i64> sink, by i64 item) => attempt(ref sink, by: item) catch switch {
+    .closed => "closed",
+}
+
+i64 hold(move Receiver<i64> rx) {
+    let inbox = Inbox { name: "inbox", source: move rx }
+    return inbox.name.length
+}
+
+void spreadList(move Sender<i64> tx, by i64 n) fails ChannelError {
+    try tx.send(n)
+    var outs = List<Sender<i64>>()
+    outs.append(tx.share())
+    outs.append(move tx)
+}
+
+void spreadMap(move Sender<i64> tx, by i64 n) fails ChannelError {
+    try tx.send(n)
+    var routes = Map<string, Sender<i64>>()
+    routes["copy"] = tx.share()
+    routes["main"] = move tx
+}
+
+void spreadOptional(move Sender<i64> tx, by i64 n) fails ChannelError {
+    try tx.send(n)
+    let Sender<i64>? spare = move tx
+}
+
+i64 drain(ref Receiver<i64> rx) {
+    var got = 0
+    while let item = rx.receive() {
+        got += item >= 0 ? 1 : 0
+    }
+    return got
+}
+
+void main() fails ChannelError {
+    var closed = 0
+    for i in 0..rounds {
+        let ends = Channel<i64>.open(capacity: 2)
+        switch move ends {
+            case (var tx, let rx):
+                let _ = sendOne(ref tx, by: i)
+                let _ = hold(move rx)
+                closed += 1 if sendOne(ref tx, by: i) == "closed"
+        }
+    }
+    print($"struct field: {closed} of {rounds} sends closed")
+    var got = 0
+    for i in 0..rounds {
+        let ends = Channel<i64>.open(capacity: 2)
+        switch move ends {
+            case (let tx, var rx):
+                try spreadList(move tx, by: i)
+                got += drain(ref rx)
+        }
+    }
+    print($"list element: {got} of {rounds} received, channel ended")
+    got = 0
+    for i in 0..rounds {
+        let ends = Channel<i64>.open(capacity: 2)
+        switch move ends {
+            case (let tx, var rx):
+                try spreadMap(move tx, by: i)
+                got += drain(ref rx)
+        }
+    }
+    print($"map value: {got} of {rounds} received, channel ended")
+    got = 0
+    for i in 0..rounds {
+        let ends = Channel<i64>.open(capacity: 2)
+        switch move ends {
+            case (let tx, var rx):
+                try spreadOptional(move tx, by: i)
+                got += drain(ref rx)
+        }
+    }
+    print($"optional: {got} of {rounds} received, channel ended")
+    var total = 0
+    for i in 0..rounds {
+        let Arc<i64> a = Arc(i)
+        var arcs = List<Arc<i64>>()
+        arcs.append(a.share())
+        arcs.append(a.share())
+        total += arcs[1].value - i
+        let g = Guarded { id: i, count: Mutex(i) }
+        total += g.id - i
+    }
+    print($"arc list, mutex field: {total}")
+}
