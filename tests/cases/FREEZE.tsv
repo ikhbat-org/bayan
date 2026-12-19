@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	868
+cases	run	869
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49628,6 +49628,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/dec-trap-to-int-ra
 file	1a948a0c1434929b6aa98799d5086f11cec0222e	tests/cases/run/dec-trap-to-int-range.stderr
 file	98280ef6a0577f4f428cc29b6157e371d81c5100	tests/cases/run/dec-trap-to-int-range.stdout
 file	3512d739c838c5c229d27997e6b8bf0118234173	tests/cases/run/dec-values.stdout
+file	7e93f0de3ee4f919e222448643f7e452f6ef8086	tests/cases/run/defer-body-temps.stdout
 file	681fcdf0ab3123625ba4c8cc6ac4f01ee7a1bb4b	tests/cases/run/defer-call-named-failing.stdout
 file	f982cf711b50ad16ae6f4c043152f1bde028ed99	tests/cases/run/defer-modifier-errdefer.stdout
 file	eee688ec9be51a3548dd7ed697af19a6169a4bfa	tests/cases/run/defer-modifier-registration.stdout
