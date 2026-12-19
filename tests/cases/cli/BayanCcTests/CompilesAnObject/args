@@ -1,0 +1,7 @@
+cc
+--mode
+safe
+-c
+<repo>/tmp/bayan-cc/object/glue.c
+-o
+<repo>/tmp/bayan-cc/object/glue.o

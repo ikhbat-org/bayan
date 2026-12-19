@@ -1,0 +1,1 @@
+bayan: BAYAN_CC is a relative path (`scripts/hardening/cc-wrap.sh`); give an absolute path or a command name found on PATH
