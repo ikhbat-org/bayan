@@ -1450,8 +1450,8 @@ void ldVerifyReport(in LCtx l) uses alloc {
     var text = StrBuf()
     text.append("internal error: the ownership verifier (plan 058 task 6) found values that leak:")
     for k in 0..l.verifyHits.length {
-        if k == 20 {
-            text.append($"\n  … and {l.verifyHits.length - 20} more")
+        if k == 200 {
+            text.append($"\n  … and {l.verifyHits.length - 200} more")
             break
         }
         text.append($"\n  {l.verifyHits[k]}")

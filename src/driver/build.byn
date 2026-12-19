@@ -376,6 +376,9 @@ semantics.Ctx t5FromPath(string path, by in T5CompilationOptions options, from i
 /// CliApp.cs:409 `EmitC`: the C translation unit for an error-free compilation.
 string t5EmitC(ref semantics.Ctx c, by string mode) uses alloc => emitter.t12Emit(ref c, by: mode)
 
+/// Plan 058 task 6 (Q1412): whether `BAYAN_VERIFY_OWNERSHIP=1` turns the lowering's ownership verifier on.
+bool t5VerifyOwnership() uses alloc, env => (Env.get("BAYAN_VERIFY_OWNERSHIP") ?? "") == "1"
+
 /// The C a `build` compiles: `t5EmitC` without `--schemata-files` (L020); with it a schemata build (SelfhostSemanticsHarness.cs:84-86)
 /// with sites only in the listed files, its site map appended to `sites`. Null after reporting a listed file that is neither
 /// compiled nor on disk.
@@ -663,6 +666,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
         }
         return exitUsage if refuseLibrary(compiled, by: "build")
+        compiled.verifyOwnership = t5VerifyOwnership()
         Io.stdout.write(t5EmitC(ref compiled, by: o.mode))
         return exitOk
     }
@@ -724,6 +728,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
                 return t5CoverageReport(ref compiled, by: o.path, for: prefix)
             }
             let emit = Io.monotonicNanos()
+            compiled.verifyOwnership = t5VerifyOwnership()
             let source = t5Source(ref compiled, by: in o, to: ref sitesBuf) ?? return exitUsage
             emitTime = Io.monotonicNanos() - emit
             var output = ""
@@ -939,6 +944,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
             }
             // Spec 027 P9 (T221): `bayan run` runs `main` on one I/O worker; the compute pool keeps the manifest's size.
             compiled.oneIoWorker = true
+            compiled.verifyOwnership = t5VerifyOwnership()
             let source = t5EmitC(ref compiled, by: o.mode)
             if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
                 // Plan 026: as in `buildCommand`, a project's hit holds only beside the C it was built from.

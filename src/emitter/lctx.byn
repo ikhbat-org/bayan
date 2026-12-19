@@ -184,9 +184,8 @@ public struct LCtx {
     public Map<semantics.BNode, bool> verifyHeld     = []
     public Map<semantics.BNode, semantics.BNode> verifyFrom = []
     public List<string>               verifyHits     = []
-    /// Whether the verifier runs (off by default until the compiler's own findings are fixed and the driver passes
-    /// `BAYAN_VERIFY_OWNERSHIP=1` here, Q-see docs/bayan-questions.md), and whether its findings stop the build (a test
-    /// reads `verifyHits` instead).
+    /// Whether the verifier runs (`semantics.Ctx.verifyOwnership`, set by the driver under `BAYAN_VERIFY_OWNERSHIP=1`,
+    /// Q1412), and whether its findings stop the build (a test reads `verifyHits` instead).
     public bool                       verifyOwnership = false
     public bool                       verifyPanics   = true
     /// Whether the statement being lowered holds a `File` operand no place holds (`ldHoldFile`) until its end: every

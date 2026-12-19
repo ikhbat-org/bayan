@@ -31,6 +31,7 @@ type LocalSymbol      = semantics.LocalSymbol
 /// Lowerer.cs:18 `Lowerer.Lower`. The arenas of the lowered nodes are on `l`; C#'s `mutants`/`coverage` arguments are
 /// `l.mutating`/`l.mutants` and `l.covering`/`l.coverage`, set by the caller.
 public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
+    l.verifyOwnership = true if c.verifyOwnership
     for d in c.diagnostics {
         // coverage-exempt: Q1286 through `cannot lower a compilation with errors` leads only to the panic
         if !d.isWarning {
