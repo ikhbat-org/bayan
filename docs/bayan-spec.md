@@ -1602,10 +1602,10 @@ Modifiers precede the parameter's type: `ref StrBuf buffer`, `move File file`.
 | `until` | Exclusive end |
 | `through` | Inclusive end |
 | `at` | Position or time |
-| `by` | Means or replacement |
+| `by` | Means, or a replacement or fill value |
 | `for` | Beneficiary or purpose |
 | `as` | Role |
-| `with` | Companion, configuration or replacement value |
+| `with` | Companion, configuration, service or context (never a replacement) |
 | `into` | Destination container, filled in place |
 
 ```csharp
@@ -1627,7 +1627,7 @@ xs.remove(from: 2, until: 5)
 - Particle words are not member names (§5.2).
 - The particles are part of the function's name (`copy(from:to:)`).
 - The set is closed for user code and grows only through spec revisions (`until` and `through` were added in round 3, `with` and `into` in 0.5.8). `for`, `as` and `with` are keywords elsewhere; as particles they appear only in label position (`for:`, `with:`) or before a parameter's type, which is unambiguous.
-- `through` is for an inclusive end only: the parameter it labels is a value with an order (an integer, `rune`, enum, unit, …), never `ref` or `out` scratch state or a result. The style lint `particles.through` (BYN5108, `bayan check` only, never a build; off by default for now) reports the rest. `with` carries a companion or configuration value (`render(page, with: options)`, `replace(at: r, with: text)`); `into` names the container a call fills in place (`format(value, into: ref buffer)`), as the `xInto` derived names do (§5.2).
+- `through` is for an inclusive end only: the parameter it labels is a value with an order (an integer, `rune`, enum, unit, …), never `ref` or `out` scratch state or a result. The style lint `particles.through` (BYN5108, `bayan check` only, never a build; off by default for now) reports the rest. `with` carries a companion or configuration value (`render(page, with: options)`, `search(text, from: 0, with: ref vm)`; a replacement goes on `by`: `replace(at: r, by: text)`); `into` names the container a call fills in place (`format(value, into: ref buffer)`), as the `xInto` derived names do (§5.2).
 - `bool` parameters must be passed by name.
 - Particles supersede the same-type naming rule and its exemptions for required parameters; BYN2305 and BYN2307 retire when particles are implemented.
 - Overloads may not differ only by `ref`/`out`. Default parameters as in C#.
