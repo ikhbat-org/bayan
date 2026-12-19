@@ -7,7 +7,7 @@ struct StrBuf {
     }
 }
 
-bool split(string text, out string head, out string tail) {
+bool split(string text, to out string head, for out string tail) {
     head = text
     tail = ""
     return true
@@ -20,3 +20,5 @@ void flags(ref bool isRef) {
 void fill(string text, into ref StrBuf buffer) {
     buffer.append(text)
 }
+
+print("ok")
