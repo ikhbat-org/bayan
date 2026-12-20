@@ -604,15 +604,29 @@ public struct LexResult {
                     single(.dot)
                 }
             case '?':
-                if peek(1) == '?' {
+                var count = 1
+                while peek(count) == '?' {
+                    count += 1
+                }
+                if count == 1 {
+                    if peek(1) == '.' && !isDigit(peek(2)) {
+                        addFixed(.questionDot, 2)
+                    } else {
+                        single(.question)
+                    }
+                } else if count == 2 {
                     addFixed(
                         peek(2) == '=' ? TokenKind.questionQuestionEquals : TokenKind.questionQuestion,
                         peek(2) == '=' ? 3 : 2,
                     )
-                } else if peek(1) == '.' && !isDigit(peek(2)) {
-                    addFixed(.questionDot, 2)
+                } else if count == 3 {
+                    addFixed(.hole, 3)
                 } else {
-                    single(.question)
+                    let span = TextSpan { start: pos, length: count }
+                    let raw = source.getText(span)
+                    report(.unexpectedCharacter, at: span, arg0: raw)
+                    pos += count
+                    tokenFlags |= triviaBefore
                 }
             case '+':
                 addFixed(peek(1) switch {

@@ -2,6 +2,10 @@
 BYN3004 34:9 `digits` is modified while the `for` loop still borrows it
   label the loop over `digits` is still running
   help collect the changes in another list and apply them to `digits` after the loop
+  related 30:5-30:5 the `for` loop borrows `digits` here
+  related 35:6-35:6 the `for` loop over `digits` ends here
 BYN3004 38:17 `steps` is modified while the `for` loop still borrows it
   label the loop over `steps` is still running
   help collect the changes in another list and apply them to `steps` after the loop
+  related 37:5-37:5 the `for` loop borrows `steps` here
+  related 40:6-40:6 the `for` loop over `steps` ends here

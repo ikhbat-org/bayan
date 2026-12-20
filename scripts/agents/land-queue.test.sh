@@ -38,6 +38,7 @@ while [ $# -gt 0 ]; do
 done
 echo "$step" >> "$STUB_LOG"
 echo "start $step $host" >> "$STUB_LOG.h"
+if [ "$step" = leakshapes ]; then shift; echo "$*" >> "$STUB_LOG.lsargs"; fi
 trap 'echo "end $step $host" >> "$STUB_LOG.h"' EXIT
 case "$step" in (golden|leakshapes) sleep "${STUB_SLEEP:-0}" ;; esac
 if [ "$step" = prune ]; then
@@ -255,11 +256,12 @@ bash "$lq" add sf wp1 warm abc1234 "merge: sf" > /dev/null
 STUB_MODE=suitefail env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
 check "a failing docs check fails the entry (got $(resw sf))" '[ "$(resw sf)" = "failed|DOCS CHECK FAILED" ]'
 worker sm docs/m.md 'm'
-(cd "$t/wts/sm" && printf 'm\n' > tests/cases/run/m.stdout && git add -A && git commit -qm "sm case")
+(cd "$t/wts/sm" && printf 'm\n' > tests/cases/run/m.stdout && printf 'fn main() {}\n' > tests/cases/run/m.byn && git add -A && git commit -qm "sm case")
 bash "$lq" add sm wp1 warm abc1234 "merge: sm" > /dev/null
-: > "$STUB_LOG"
+: > "$STUB_LOG"; : > "$STUB_LOG.lsargs"
 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
-check "a branch touching tests/ runs the full landing (got $(resw sm))" 'resw sm | grep -q "^landed|" && [ "$(sort "$STUB_LOG" | tr "\n" " ")" = "golden leakshapes regen suite " ] && grep -q "^scope: full: tests/cases/run/m.stdout" "$Q"/logs/*-sm.log'
+check "a branch touching tests/ runs the full landing (got $(resw sm))" 'resw sm | grep -q "^landed|" && [ "$(sort "$STUB_LOG" | tr "\n" " ")" = "golden leakshapes regen suite " ] && grep -q "^scope: full: tests/cases/run/m\\." "$Q"/logs/*-sm.log'
+check "changed run/*.byn cases are passed to leakshapes" 'grep -qx "run/m" "$STUB_LOG.lsargs"'
 
 # --- overlap: leak shapes run on the side host while golden runs; a side host that cannot run it falls back to the golden host
 worker ov src/ov.txt 'ov'

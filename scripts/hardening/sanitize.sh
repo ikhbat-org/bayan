@@ -21,18 +21,20 @@
 # missing, no program ran, a report holds `LeakSanitizer has encountered a fatal error`, or a ratchet row is not `<key>\t<bytes>`.
 # Without a complete run (--only, or a failure) a row with no report is not printed as lower.
 # The parsing and the comparison are in lsan-lib.sh, which sanitize.test.sh sources.
-# --leak-shapes (release 0.5.8; Linux only, elsewhere `leak-shapes: skipped`, also when $HARDEN_CC cannot link an ASan program):
-# the lsan cell over the leak-shape group only (golden cases run/leak-shape-*, no runtime tests), against
-# scripts/hardening/leak-shape-gaps.tsv ($HARDEN_LEAK_SHAPE_GAPS) instead of the ratchet: a case with no row must leak 0 bytes,
-# a row (a documented known gap, docs/memory-leaks.md) must match exactly, so a gap that leaks more or less fails too and its row
-# is a hand edit. Exit 3 on any such difference or an ASan finding, 1 when the harness could not run. It cannot be combined with
-# another mode or --only. Every cell prints a progress line each 60 s ($HARDEN_PROGRESS_S) while its golden run goes on.
+# --leak-shapes [--also <file>] (release 0.5.8; Linux only, elsewhere `leak-shapes: skipped`, also when $HARDEN_CC cannot link an ASan program):
+# builds and runs the leak-shape group (golden cases run/leak-shape-*, no runtime tests) under ASan + LSan, failing on any
+# ASan report or any leaked byte not matching scripts/hardening/leak-shape-gaps.tsv ($HARDEN_LEAK_SHAPE_GAPS): a case with no
+# row must leak 0 bytes, a row (a documented known gap, docs/memory-leaks.md) must match exactly (more or less fails).
+# With --also <file> (one `run/<name>` per line), those extra cases are also run under ASan + LSan; each must leak 0 bytes
+# unless listed in scripts/hardening/lsan-ratchet.tsv ($HARDEN_LSAN_RATCHET), which sets its byte allowance (lower is allowed).
+# Exit 3 on any ASan finding or leak over allowance (or a lower leak-shape gap), 1 when the harness could not run. It cannot be
+# combined with another mode or --only. Every cell prints a progress line each 60 s ($HARDEN_PROGRESS_S) while its golden run goes on.
 # The real compiler is $HARDEN_CC (default cc). On Linux both runners start under `setarch <arch> -R` (address randomization
 # off, $HARDEN_SETARCH, default setarch, skipped when it cannot run): on wp1 WSL (kernel 6.18, gcc 12) 4 of 30 ASan starts of
 # path-relative-cases.exe looped on `AddressSanitizer:DEADLYSIGNAL` and wrote 25 GB in 68 min; 0 of 30 with -R (2026-11-27). Each runner
 # also runs under `ulimit -f` ($HARDEN_FSIZE blocks of 512 bytes, default 2000000, about 1 GB), so a loop stops at SIGXFSZ. Overrides
 # for the tests: $HARDEN_DIR (default tmp/hardening), $HARDEN_RUNSH (default runtime/tests/run.sh).
-usage() { echo "usage: BAYAN_EXE=<driver> $0 --ubsan|--asan|--lsan [--lsan-update|--lsan-seed]|--all [--only <case filter>] (default filter run/) | --leak-shapes" >&2; exit 2; }
+usage() { echo "usage: BAYAN_EXE=<driver> $0 --ubsan|--asan|--lsan [--lsan-update|--lsan-seed]|--all [--only <case filter>] (default filter run/) | --leak-shapes [--also <file>]" >&2; exit 2; }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Plan 033: these cells run with the process memory ceiling off (a run/ case's own env file still sets one).
@@ -48,7 +50,7 @@ norand=()
 sa="${HARDEN_SETARCH:-setarch}"
 if "$sa" "$(uname -m)" -R true >/dev/null 2>&1; then norand=("$sa" "$(uname -m)" -R); fi
 [ -n "$BAYAN_EXE" ] || usage
-modes=""; only="run/"; update=0; shapes=0; onlyset=0
+modes=""; only="run/"; update=0; shapes=0; onlyset=0; also=""
 progress="${HARDEN_PROGRESS_S:-60}"
 addmode() { case " $modes " in *" $1 "*) ;; *) modes="$modes $1" ;; esac; }
 while [ $# -gt 0 ]; do
@@ -60,11 +62,14 @@ while [ $# -gt 0 ]; do
         --lsan-seed) update=2 ;;
         --all) addmode ubsan; addmode asan ;;
         --leak-shapes) shapes=1 ;;
+        --also) [ $# -ge 2 ] || usage; also=$2; shift ;;
         --only) [ $# -ge 2 ] || usage; only=$2; onlyset=1; shift ;;
         *) usage ;;
     esac
     shift
 done
+[ -z "$also" ] || [ $shapes = 1 ] || usage
+only_args=(--only "$only")
 if [ $shapes = 1 ]; then
     [ -z "$modes" ] && [ $update = 0 ] && [ $onlyset = 0 ] || usage
     if [ "$(uname -s)" != Linux ]; then echo "leak-shapes: skipped (LeakSanitizer needs Linux)"; exit 0; fi
@@ -79,8 +84,28 @@ if [ $shapes = 1 ]; then
         rm -rf "$probe"; echo "leak-shapes: skipped (${HARDEN_CC:-cc} cannot build or run an ASan program)"; exit 0
     fi
     rm -rf "$probe"
-    modes=" lsan"; only="run/leak-shape-"
+    modes=" lsan"; only="run/leak-shape-"; only_args=(--only "run/leak-shape-")
+    lsan_ratchet="$ratchet"
     ratchet="${HARDEN_LEAK_SHAPE_GAPS:-$root/scripts/hardening/leak-shape-gaps.tsv}"
+    if [ -n "$also" ]; then
+        [ -f "$also" ] || { echo "sanitize: --also file not found: $also" >&2; exit 2; }
+        mkdir -p "$base"
+        merged="$base/leak-shapes-ratchet.tsv"
+        if [ -f "$ratchet" ]; then cp "$ratchet" "$merged"; else : > "$merged"; fi
+        while IFS= read -r line; do
+            case "$line" in (""|\#*) continue ;; (run/leak-shape-*) continue ;; esac
+            # `--only` matches by substring, so run/<name> also selects run/<name>-*: their ratchet rows come along
+            only_args+=(--only "$line")
+            key=${line#run/}
+            if [ -f "$lsan_ratchet" ]; then
+                awk -F'\t' -v k="$key" '
+                    index($0, "# skip " k) == 1 { print; next }
+                    !/^#/ && NF >= 2 && index($1, k) == 1 { print; next }
+                ' "$lsan_ratchet" >> "$merged"
+            fi
+        done < "$also"
+        ratchet="$merged"
+    fi
     measured="$base/leak-shapes-measured.tsv"
     runsh=""
 fi
@@ -101,7 +126,7 @@ cell() {
     rm -rf "$dir"; mkdir -p "$dir/log" "$dir/cache"
     local opts="$5:log_path=$dir/log/san:log_exe_name=1"
     (cd "$dir" && ulimit -f "$fsize" && exec ${norand[@]+"${norand[@]}"} env BAYAN_CC="$wrap" HARDEN_CFLAGS="$2" HARDEN_STRIP="$3" BAYAN_CACHE="$dir/cache" "$4=$opts" ${6:+"$6"} \
-        "$BAYAN_EXE" test "$root/tests/cases" --only "$only" --jobs 4) >"$dir/log/golden.txt" 2>&1 &
+        "$BAYAN_EXE" test "$root/tests/cases" "${only_args[@]}" --jobs 4) >"$dir/log/golden.txt" 2>&1 &
     local job=$! started=$SECONDS
     # a progress line every $progress seconds while the golden run goes on (it can take an hour over run/)
     while kill -0 "$job" 2>/dev/null; do
@@ -137,7 +162,7 @@ cell() {
         [ ! -f "$dir/log/leaks.tsv" ] || { mkdir -p "$(dirname "$measured")"; cp "$dir/log/leaks.tsv" "$measured"; }
         [ $rc2 = 0 ] || { [ $rc2 = 1 ] && harness=1 || lsan_rc=3; }
         # a known gap leaks exactly its row: one under it (fixed, or leaking less) fails too, so the row and the doc follow
-        if [ $shapes = 1 ] && printf '%s\n' "$out" | grep -q '^  lower '; then lsan_rc=3; fi
+        if [ $shapes = 1 ] && printf '%s\n' "$out" | grep -q '^  lower leak-shape-'; then lsan_rc=3; fi
         echo "$name: golden $gp passed, $gf failed; $rt; $(printf '%s\n' "$out" | head -n 1)"
         [ -z "$hz" ] || printf '%s\n' "$hz"
         printf '%s\n' "$out" | tail -n +2

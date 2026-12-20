@@ -265,12 +265,8 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 from: $"static void {name}({lt}* l, {et} v)",
                 as: $"{{\n    if (!l->alloc) l->alloc = byn_context;\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof({et}), l->alloc);\n    l->ptr[l->len++] = v;\n}}\n",
             )
-            // P13 (T246): an item appended to a list in a lock's `T` is relocated into `byn_general` first.
-            let item = t246InShared(
-                in c,
-                through: in t,
-                for: r,
-            ) ? t246Shared(ref cc, from: ref c, for: c.listTypes[ri], as: arg) : arg
+            // P13 (T246): an item appended to a list in a lock's `T` is moved or relocated into `byn_general` first.
+            let item = t246InShared(in c, through: in t, for: r) ? t246Store(ref cc, from: ref c, for: c.listTypes[ri], as: arg, by: args[0]) : arg
             let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {item})"
             return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
         // One growth to `length + items.length`, then one bulk copy; items read from the list itself are found by
@@ -505,9 +501,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             for a in args {
                 cargs.append(t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: a))
             }
-            // P13 (T246): a key a slot of a map in a lock's `T` may insert is relocated into `byn_general` first.
+            // P13 (T246): a key a slot of a map in a lock's `T` may insert is moved or relocated into `byn_general` first.
             if member is .mapIndexSet or .mapSlot && cargs.length > 0 && t246InShared(in c, through: in t, for: r) {
-                cargs[0] = t246Shared(ref cc, from: ref c, for: c.mapTypes[ri].key, as: cargs[0])
+                cargs[0] = t246Store(ref cc, from: ref c, for: c.mapTypes[ri].key, as: cargs[0], by: args[0])
             }
             return mapMethod(
                 ref cc,

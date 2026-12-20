@@ -53,7 +53,15 @@ string t13Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[
 Diag t13CloneDiag(in Diag d) {
     var rel = List<Related>()
     for r in d.related {
-        rel.append(Related { span: r.span, label: r.label })
+        rel.append(Related { span: r.span, label: r.label, role: r.role, step: r.step, file: r.file, jsonOnly: r.jsonOnly })
+    }
+    var extra = List<string>()
+    for s in d.mismatchExtra {
+        extra.append(s)
+    }
+    var missing = List<string>()
+    for s in d.mismatchMissing {
+        missing.append(s)
     }
     return Diag {
         code: d.code,
@@ -67,6 +75,11 @@ Diag t13CloneDiag(in Diag d) {
         fixSpan: d.fixSpan,
         fixReplacement: d.fixReplacement,
         related: move rel,
+        mismatchKind: d.mismatchKind,
+        mismatchExpected: d.mismatchExpected,
+        mismatchActual: d.mismatchActual,
+        mismatchExtra: move extra,
+        mismatchMissing: move missing,
     }
 }
 

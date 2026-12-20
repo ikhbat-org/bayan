@@ -22,6 +22,7 @@ void report(
     TextSpan? fixSpan = null,
     string fixReplacement = ""
 ) {
+    let isTypeMismatch = code == .typeMismatch
     addDiag(ref c, by: Diag {
         code: codeText(code),
         file: f,
@@ -34,6 +35,9 @@ void report(
         fixSpan: fixSpan ?? TextSpan { start: 0, length: 0 },
         fixReplacement: fixReplacement,
         related: List<Related>(),
+        mismatchKind: isTypeMismatch ? "type" : "",
+        mismatchExpected: isTypeMismatch ? args.a1 : "",
+        mismatchActual: isTypeMismatch ? args.a0 : "",
     })
 }
 
@@ -51,6 +55,39 @@ void addDiag(ref Ctx c, by move Diag d) {
         c.bags[c.sink].items.append(move m)
     } else {
         c.diagnostics.append(move m)
+    }
+}
+
+/// Appends a related span to the diagnostic just added to the active sink.
+void addRelatedLast(ref Ctx c, by Related note) {
+    return if c.quiet
+    var n = note
+    n.span = t40RealSpan(in c, for: n.span)
+    if c.sink >= 0 {
+        let count = c.bags[c.sink].items.length
+        if count > 0 {
+            c.bags[c.sink].items[count - 1].related.append(n)
+        }
+    } else if c.diagnostics.length > 0 {
+        c.diagnostics[c.diagnostics.length - 1].related.append(n)
+    }
+}
+
+/// Sets a set-valued mismatch (`effects`, `error-set`) on the diagnostic just added to the active sink.
+void setMismatchSetsLast(ref Ctx c, for string kind, by move List<string> missing, with move List<string> extra) {
+    return if c.quiet
+    if c.sink >= 0 {
+        let count = c.bags[c.sink].items.length
+        if count > 0 {
+            c.bags[c.sink].items[count - 1].mismatchKind = kind
+            c.bags[c.sink].items[count - 1].mismatchExtra = move extra
+            c.bags[c.sink].items[count - 1].mismatchMissing = move missing
+        }
+    } else if c.diagnostics.length > 0 {
+        let idx = c.diagnostics.length - 1
+        c.diagnostics[idx].mismatchKind = kind
+        c.diagnostics[idx].mismatchExtra = move extra
+        c.diagnostics[idx].mismatchMissing = move missing
     }
 }
 
@@ -147,6 +184,7 @@ string render(in Ctx c, for in Diag d, by bool includePath, through in T26Symbol
         Mark { line: lineIndex(c.files[f].text.span, at: d.span.start), span: d.span, label: d.label, primary: true },
     )
     for r in d.related {
+        continue if r.jsonOnly
         spans.append(
             Mark {
                 line: lineIndex(c.files[f].text.span, at: r.span.start),

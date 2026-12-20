@@ -4,6 +4,16 @@ Version: 0.5.8-dev (matches `bayan --version`)
 
 Tools that sit beside the compiler. Plan 021 (`docs/plans/2026-11-27-021-tooling.md`) is where they are planned.
 
+## The agent loop
+
+An agent (an LLM or a script) that edits Bayān code runs one loop after each edit:
+
+```sh
+bayan format <path> && bayan check --diagnostics json <path>
+```
+
+`format` settles the layout first, so the spans in the diagnostics point at the text the agent reads next. `check` prints one JSON object per diagnostic on stderr (spec §21.2) and exits 0 when there are none. The agent fixes the first error, preferring a `fixes` entry when one is given, and runs the loop again. `mismatch` and `related` (when present) name the expected and actual types or effects and the other places involved, such as where a borrow starts or where a narrowing ends. A `???` typed hole (spec §3.6a) asks the compiler for the type expected at a position: BYN2249 names it. The `check` tool of `bayan-mcp` (below) runs the same `check`.
+
 ## MCP server (`bayan-mcp`)
 
 **Experimental.** Its tools, arguments and results may change in any release. `bayan-mcp` is a Model Context Protocol server written in
