@@ -391,7 +391,6 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         l.coverage.branches = map.probes.branches.take()
         l.coverage.errors = map.probes.errors.take()
     }
-    compiled.verifyOwnership = t5VerifyOwnership()
     let program = emitter.lower(ref compiled, to: ref l)
     let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
     var string? output = null

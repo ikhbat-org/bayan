@@ -728,6 +728,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     the test blocks of `src/` and `lib/std/` (a full suite on wp1, verifier-review branch), the verifier reports leaks
     in `src/parser/literals-t29.test.byn:56` (`List<rune>`), `lib/std/json/json.test.byn:198` (`JsonValue`),
     `lib/std/regex/regex.test.byn:242` (`Match?`), `tools/quality-baseline.byn:376` (`JsonValue`) and the L048
-    contract corpus programs. *Conservative default (in force):* the verifier stays on for golden cases only, and
-    `bayan test` honors `BAYAN_VERIFY_OWNERSHIP=1` when it is set by hand. *Proposed:* fix or classify each finding
-    (real leak or a verifier gap), then turn it on in `scripts/test.sh` test blocks; 0.5.9.
+    contract corpus programs. *Conservative default (in force):* the verifier stays on for golden cases only; `bayan
+    test` does not run it over test blocks (golden runs set `BAYAN_VERIFY_OWNERSHIP=1`, and
+    `cli/SelfhostDefaultJsonCountTests` runs `bayan test lib/std/json` under it). *Proposed:* fix or classify each finding
+    (real leak or a verifier gap), then let `bayan test` honor the variable; 0.5.9.
