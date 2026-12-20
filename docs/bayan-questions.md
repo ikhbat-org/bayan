@@ -733,7 +733,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     `cli/SelfhostDefaultJsonCountTests` runs `bayan test lib/std/json` under it). *Proposed:* fix or classify each finding
     (real leak or a verifier gap), then let `bayan test` honor the variable; 0.5.9.
 
-1416. **Building an `Arc` or `Mutex` leaks its moved-in value (2026-12-20, plan 058 task 3).** `Arc(move v)`,
+1416. **Fixed (2026-12-20, branch `worker/shared-move`: `t246MoveToGeneral` takes `byn_general` buffers in place, `t291ReleaseHelper` releases relocated strings; LeakSanitizer 0 bytes on `run/arc-mutex-payload-drop`, ASan clean on the 12 `Arc`/`Mutex` cases).** **Building an `Arc` or `Mutex` leaks its moved-in value (2026-12-20, plan 058 task 3).** `Arc(move v)`,
     `Mutex(move v)` and `AsyncMutex(move v)` relocate `v` into `byn_general` with `t246Shared`
     (`src/emitter/cprint/lock.byn`), which copies every list and map buffer and every string, even when they are
     already on `byn_general`, and never releases the originals. LeakSanitizer on `run/arc-mutex-payload-drop`
