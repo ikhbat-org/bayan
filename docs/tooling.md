@@ -12,7 +12,7 @@ An agent (an LLM or a script) that edits Bayān code runs one loop after each ed
 bayan format <path> && bayan check --diagnostics json <path>
 ```
 
-`format` settles the layout first, so the spans in the diagnostics point at the text the agent reads next. `check` prints one JSON object per diagnostic on stderr (spec §21.2) and exits 0 when there are none. The agent fixes the first error, preferring a `fixes` entry when one is given, and runs the loop again. `mismatch` and `related` (when present) name the expected and actual types or effects and the other places involved, such as where a borrow starts or where a narrowing ends. The `check` tool of `bayan-mcp` (below) runs the same `check`.
+`format` settles the layout first, so the spans in the diagnostics point at the text the agent reads next. `check` prints one JSON object per diagnostic on stderr (spec §21.2) and exits 0 when there are none. The agent fixes the first error, preferring a `fixes` entry when one is given, and runs the loop again. `mismatch` and `related` (when present) name the expected and actual types or effects and the other places involved, such as where a borrow starts or where a narrowing ends. A `???` typed hole (spec §3.6a) asks the compiler for the type expected at a position: BYN2249 names it. The `check` tool of `bayan-mcp` (below) runs the same `check`.
 
 ## MCP server (`bayan-mcp`)
 
