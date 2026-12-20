@@ -1,5 +1,5 @@
 5a5a43a18fd8da64256f2aeab763d669e4111d53cd0b8484a2c247affb102263  run/alias-field-default-import/main.byn
-4b37bc36ef41c2fcf255a027cbe3cba38926f4d9b5489ef6c6e0bea8ee3976c5  run/arc-mutex-payload-drop.byn
+5d65b97de5e63e102e58fd567253fed8897c6226917d8fdd75f649aa18c72f51  run/arc-mutex-payload-drop.byn
 bdf126f17b8eaff1b44b94dcde8fd15c0797a304dc6c660a6fc2127036ee1071  run/arc-share-drop.byn
 9e6b2034d1ad53a97c324d401cfe984fc1c3dd10f38c95b0f1cd99622c4a3bc5  run/arena-scope-child.byn
 802ad94826ba8eec673e136d006c18c37731cb121c20260a2471e01e16b884e4  run/arena-unique-drop.byn
