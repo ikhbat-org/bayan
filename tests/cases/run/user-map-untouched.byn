@@ -1,0 +1,11 @@
+// A user-defined `map` method is untouched by BYN2230.
+struct Box {
+    i64 value
+
+    i64 map(i64 delta) => value + delta
+}
+
+void main() {
+    let b = Box { value: 40 }
+    print($"{b.map(2)}")
+}

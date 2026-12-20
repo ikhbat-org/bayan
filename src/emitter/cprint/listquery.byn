@@ -47,6 +47,17 @@ string t057Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
                 as: $"{{\n    {lt} r = {{NULL, 0, 0, byn_context}};\n    for (int64_t i = 0; i < l.len; i++) {{\n        if (!p.fn(p.env, {item})) continue;\n        byn_list_reserve((void**)&r.ptr, &r.cap, r.len + 1, (int64_t)sizeof(*r.ptr), r.alloc);\n        r.ptr[r.len++] = l.ptr[i];\n    }}\n    return r;\n}}\n",
             )
             return $"{name}({rv}, {arg})"
+        case .listSelect:
+            let outList = c.functions[fn].returnType
+            let rlt = cType(ref cc, from: ref c, for: outList)
+            let rlk = key(ref c, for: outList)
+            let name = helper(
+                ref cc,
+                for: $"bynh_select_{lk}_{rlk}",
+                from: $"static {rlt} bynh_select_{lk}_{rlk}({lt} l, {pt} p)",
+                as: $"{{\n    {rlt} r = {{NULL, 0, 0, byn_context}};\n    if (l.len > 0) byn_list_reserve((void**)&r.ptr, &r.cap, l.len, (int64_t)sizeof(*r.ptr), r.alloc);\n    for (int64_t i = 0; i < l.len; i++) {{\n        r.ptr[r.len++] = p.fn(p.env, {item});\n    }}\n    return r;\n}}\n",
+            )
+            return $"{name}({rv}, {arg})"
         case .listFirstWhere:
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             let name = helper(

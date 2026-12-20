@@ -1,0 +1,27 @@
+// `List<T>.select<U>((T) -> U) -> List<U>`: mapping i64 to string, string to i64 with `it.length`,
+// a capturing lambda, an empty list, and chaining after `where`.
+void main() {
+    var xs = List<i64>()
+    for i in 1..5 { xs.append(i) }
+
+    let labels = xs.select(x => $"n={x}")
+    print($"labels: {labels.length} {labels[0]} {labels[3]}")
+
+    var words = List<string>()
+    words.append("pear")
+    words.append("fig")
+    words.append("apple")
+    let lens = words.select(it.length)
+    print($"lens: {lens.length} {lens[0]} {lens[1]} {lens[2]}")
+
+    let offset = 10
+    let shifted = xs.select(x => x + offset)
+    print($"shifted: {shifted[0]} {shifted[1]} {shifted[2]} {shifted[3]}")
+
+    let empty = List<i64>()
+    let mappedEmpty = empty.select(it * 2)
+    print($"empty: {mappedEmpty.length}")
+
+    let chained = xs.where(it % 2 == 0).select(it * 10)
+    print($"chained: {chained.length} {chained[0]} {chained[1]}")
+}

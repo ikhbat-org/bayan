@@ -1,0 +1,6 @@
+void main() {
+    var xs = List<i64>()
+    xs.append(1)
+    let ys = xs.map(it + 1)
+    print($"{ys.length}")
+}

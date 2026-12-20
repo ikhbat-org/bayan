@@ -775,13 +775,28 @@ BExpr bindLambda(
             )
         }
     }
+    var actualExpected = expected
+    if c.functionTypes[fi].ret == -1 {
+        var inferred = c.functions[lambda].returnType
+        if inferred == -1 {
+            inferred = prim(.void)
+            c.functions[lambda].returnType = inferred
+        }
+        var infParams = List<Type>()
+        for p in c.functionTypes[fi].parameters {
+            infParams.append(p)
+        }
+        let infErrors = copyIds(in c.functionTypes[fi].errorSets)
+        let infEffects = copyStrings(in c.functionTypes[fi].effects)
+        actualExpected = internFunction(ref c, for: in infParams, to: inferred, by: in infErrors, as: in infEffects)
+    }
     return addLambda(
         ref c,
         from: BLambda {
             span: span,
             lambda: lambda,
             captures: move captures,
-            functionType: expected,
+            functionType: actualExpected,
             closure: closureType,
             moves: move moves,
         },
