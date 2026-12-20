@@ -74,6 +74,8 @@ string t2ExprName(semantics.ExprSyntaxKind kind) {
         case .stackallocExpr: return "StackallocExpr"
         // coverage-exempt: Q1078 a named pattern is BYN2022 in v0.1, so the compile fails before the walk (tried)
         case .patternExpr: return "PatternExpr"
+        // coverage-exempt: Q1078 a typed hole reports BYN2249, so the compile fails before the walk
+        case .holeExpr: return "HoleExpr"
         // coverage-exempt: Q1078 a parse error stops the compile before the walk, so the C# never sees an error node here
         case .errorExpr: return "ErrorExpr"
     }

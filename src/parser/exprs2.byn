@@ -50,6 +50,9 @@ Expr parsePrimary(ref Parser p) {
         case .thisKeyword:
             let _ = p.advance()
             return Expr.thisExpr(Owned(ThisExpr { span: spanOf(token) }))
+        case .hole:
+            let _ = p.advance()
+            return Expr.holeExpr(Owned(HoleExpr { span: spanOf(token) }))
         case .interpolatedStringStart:
             return parseInterpolated(ref p)
         default:
