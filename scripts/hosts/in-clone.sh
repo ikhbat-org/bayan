@@ -23,9 +23,10 @@
 #   regen [base]              bootstrap/ regenerated as scripts/selfhost/land.sh does, stage 0 from <base> (default dev)
 #   script <path> [args]      bash <path> <args> under the cap, its output streamed line by line (and to tmp/hosts-script.log); no stage 1 built here
 #   prepush                   scripts/ci/pre-push.sh <sha> after fetching origin dev and main (public repo)
-#   leakshapes                scripts/hardening/sanitize.sh --leak-shapes with stage 1 (the leak-shape gate, release 0.5.8): LeakSanitizer
-#                             over run/leak-shape-*, failing on any byte not in leak-shape-gaps.tsv; prints `leak-shapes: skipped ...`
-#                             and passes where LeakSanitizer cannot run; its progress lines stream at least every 60 s
+#   leakshapes [run/<case>...] scripts/hardening/sanitize.sh --leak-shapes [--also ...] with stage 1 (the leak-shape gate, release 0.5.8):
+#                             ASan + LSan over run/leak-shape-* and any extra run/<case> selectors, failing on any ASan report or leak
+#                             over allowance (leak-shape-gaps.tsv for leak-shape-*, lsan-ratchet.tsv or 0 for extra cases); prints
+#                             `leak-shapes: skipped ...` and passes where ASan/LSan cannot run; progress lines stream every 60 s
 # After golden and regen, the tracked files they changed and the new ones are packed to ~/code/.hosts/<clone>-changes.tar
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
 set -u
@@ -194,7 +195,12 @@ case "$step" in
       pack || rc=1
     else tail -20 "$log"; fi ;;
   (leakshapes)
-    "${cap[@]}" bash scripts/hardening/sanitize.sh --leak-shapes 2>&1 | tee "$log"
+    also=()
+    if [ $# -gt 0 ]; then
+      printf '%s\n' "$@" > tmp/hosts-leakshapes-also.txt
+      also=(--also tmp/hosts-leakshapes-also.txt)
+    fi
+    "${cap[@]}" bash scripts/hardening/sanitize.sh --leak-shapes ${also[@]+"${also[@]}"} 2>&1 | tee "$log"
     rc=${PIPESTATUS[0]} ;;
   (prepush)
     git fetch -q https://github.com/ikhbat-org/bayan '+refs/heads/dev:refs/remotes/origin/dev' '+refs/heads/main:refs/remotes/origin/main' \
