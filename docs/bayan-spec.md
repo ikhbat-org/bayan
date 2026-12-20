@@ -574,7 +574,7 @@ type OrderFilter = Order -> bool
 - `.member` has one meaning: a member of the **expected type** (`return .notFound`, `color: .red`). It is never lambda shorthand.
 - **One function-type syntax** replaces `Func`/`Action`/`delegate`: `i32 -> i32`, `(i32, i32) -> i32`, `User -> void`, `() -> void`, `() -> T fails DbError`, `Order -> void uses net`, `() -> T uses alloc fails DbError`. Aliases use `type`. A function type followed by a name is parenthesized, in fields and parameters: `(Line -> Money uses net) pricer`, `by (Token -> bool) p`; an alias avoids the parentheses (`type Pricer = Line -> Money uses net`, then `Pricer pricer`). `delegate` is a teaching error pointing to a function type.
 - `->` marks the return in a function type; a declaration puts its return type first (§3.10), so `->` after a declaration's parameters is an input form (BYN1043). `=>` means "evaluates to" (lambdas, expression bodies, switch arms).
-- A stored function type's `uses` clause is an upper bound (§14). A closure parameter's effects flow to the caller: `map` inherits its closure's effects, so there is no `tryMap` or `mapAsync`.
+- A stored function type's `uses` clause is an upper bound (§14). A closure parameter's effects flow to the caller: `select` inherits its closure's effects, `suspend` included (§13), so there is no `trySelect` and no variant for effectful closures.
 - Lambdas passed as parameters are monomorphized and inlined; captures borrow; zero allocation.
 - A stored lambda is non-capturing (a function pointer) or an explicit `dyn (A -> B)` allocated from `context.allocator`.
 - `move () => …` moves captures in; it needs an expected `dyn (A -> B)` (below). Capturing a `var` follows the borrow rules (§9.4).
@@ -1019,7 +1019,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | User types | `T(x)` calls `IFrom<T, U>.from` (infallible). A fallible conversion (`ITryFrom`, or a type with `requires`) is `try T(x)`; `T.tryFrom(x)` returns `T?` (like `u8.tryFrom`); `T.tryParse(text)` reads text |
 | `List<T>` → `Span<T>` | Implicit **only as a function argument**; otherwise the view `xs.span` (read-only, allowed on a `let`) or `xs.mutableSpan()` (needs `ref this`, so only on a `var`) |
 | Owned copy | `xs.copy()` returns an owned `List<T>` from a span or list (`uses alloc`); a conversion from a sequence is `List(seq)` |
-| Text | `string(x)` or `$"{x}"` formats through `Display`, for every type, including byte spans (`[104, 105]`); there is no `x.toString()` (§6.6, §16.4) |
+| Text | `string(x)` or `$"{x}"` formats through `IDisplay`, for every type, including byte spans (`[104, 105]`); there is no `x.toString()` (§6.6, §16.4) |
 | Integer → text in a radix | `string(n, as: .hex)`; `as:` takes a `Radix` and defaults to `.decimal`; output is lowercase with no prefix (§3.2). Integers only |
 | Text → integer | `u64.tryParse(text)` returns `u64?`; `tryParse(text, as: .hex)` accepts the same `Radix` |
 | Text → float | `f64.tryParse(text)` returns `f64?` (`f32.tryParse` likewise; no `as:`): the float literal form without `_`, an optional leading `-`, no spaces, no `inf`/`nan`/hex; correctly rounded; out of range gives `±∞` (revision 0015) |
@@ -1046,7 +1046,7 @@ union Radix {
 
 > Round 3 §27, O13: `tryParse` takes the same `Radix` as `string(n, as:)`, so formatting and parsing a number name the base the same way, and bytes become text through the constructor forms every type uses. Codes: BYN2230.
 
-> Revision 0003 §1 (amends revision 0002 item 24): in generic code only the `Display` bound is known, so `string(x)` always formats and every binary-to-text conversion is a codec. Codes: BYN2230.
+> Revision 0003 §1 (amends revision 0002 item 24): in generic code only the `IDisplay` bound is known, so `string(x)` always formats and every binary-to-text conversion is a codec. Codes: BYN2230.
 
 ### 6.3 Target-typed literals
 `[…]`, `["k": v]`, `{ f: v }` and `.member` take their type from context (variable type, parameter type, return type). If more than one overload accepts a target-typed literal, it is an error, never a silent pick. A ternary inside a collection literal must be parenthesized. `{` at the start of a statement is a block.
@@ -1103,7 +1103,7 @@ for line in order.lines except inactive { … }
 
 **Floats with `digits:`** (revision 0030): `{x, digits: n}` on `f64` and `f32` prints the exact decimal value of the binary float, rounded once to `n` fractional digits, ties to even on that exact value. Only exact binary fractions tie (`{2.5, digits: 0}` → `2`, `{0.125, digits: 2}` → `0.12`); decimal-looking halves are not ties (`0.15` is `0.1499999999999999944…`, so `{0.15, digits: 1}` → `0.1`). The notation is always fixed (`{1e20, digits: 2}` → `100000000000000000000.00`); the cutoffs above apply to the shortest form only. The sign is kept when a negative value rounds to zero and for `-0.0`: `{-0.001, digits: 2}` and `{-0.0, digits: 2}` are both `-0.00`. `digits: 0` prints no point (`{1.5, digits: 0}` → `2`). `nan`, `inf` and `-inf` ignore `digits:`. An `f32` is rounded from its own exact value. `n` has no limit in the language: digits past fractional place 1074 (`f64`) or 149 (`f32`) are zeros. (partial in 0.5: `n` is a constant from 0 to 15, BYN2203)
 
-**`format()` replaces `toString()`.** There is no `toString()`. A type displays through `Display.formatInto(ref StrBuf buffer, as FormatSpec spec)` (§16.4); the allocating `format()` is derived from it (§5.2). Interpolation calls `formatInto` directly. Calling `toString()` / `ToString()` is a teaching error pointing to `format()`. The conversion spelling is `string(x)` (or `$"{x}"`): a conversion is `T(x)`, never an instance `toX` member (§5.2).
+**`format()` replaces `toString()`.** There is no `toString()`. A type displays through `IDisplay.formatInto(ref StrBuf buffer, as FormatSpec spec)` (§16.4); the allocating `format()` is derived from it (§5.2). Interpolation calls `formatInto` directly. Calling `toString()` / `ToString()` is a teaching error pointing to `format()`. The conversion spelling is `string(x)` (or `$"{x}"`): a conversion is `T(x)`, never an instance `toX` member (§5.2).
 
 - **Specs** are named arguments inside the hole, replacing the C#-style specifiers: `{n, as: .hex}`, `{x, digits: 2}`, `{id, width: 6, fill: '0'}`, `align:`, `grouping:`, `case:`, `as: .debug`; `for: culture` exists only in `kit.intl` (§16.4). The compact forms `{n:hex}`, `{x:.2}`, `{d:iso}`, `{x:debug}` are input forms (BYN1068).
 - Distinct types format as their underlying value; payload-free union cases as their name; error unions as their doc comment; `Secret<T>` as `***`.
@@ -1650,7 +1650,7 @@ public void remove(ref this, at Range<Index> r)        // ok: no conversion betw
 **Variadic parameters: `rest`.**
 
 ```csharp
-public void print(rest ReadOnlySpan<Display> items, to Stream stream = .stdout) uses console
+public void print(rest ReadOnlySpan<IDisplay> items, to Stream stream = .stdout) uses console
 
 print("total", total, "for", order.id)
 let p = Path.join(root, "orders", $"{id}.json")        // rest ReadOnlySpan<PathSegment>
@@ -1710,10 +1710,10 @@ interface IRepository<T, K = T.Id> where T : IEntity<T> { … }
 - Constraints are **checked at definition**.
 - **No variance.**
 - **Specialization: the specific overrides the general** (Pāṇini). Hand-written beats derived; instance beats extension; concrete beats generic; more specific constraint beats less specific.
-- **Generics are monomorphized** in every build mode: each instantiation is compiled for its concrete types (one C function per instantiation, named by its mangled type arguments), so a call through a type parameter is a direct, inlinable call. Interface values (`Display` as a type, `rest ReadOnlySpan<Display>`) are the explicit way to ask for dynamic dispatch, as `{data, vtable}` pairs.
+- **Generics are monomorphized** in every build mode: each instantiation is compiled for its concrete types (one C function per instantiation, named by its mangled type arguments), so a call through a type parameter is a direct, inlinable call. Interface values (`IDisplay` as a type, `rest ReadOnlySpan<IDisplay>`) are the explicit way to ask for dynamic dispatch, as `{data, vtable}` pairs.
   ```csharp
   public T max<T>(ReadOnlySpan<T> xs) where T : IOrder<T> { … }   // static: one copy per T
-  public void print(rest ReadOnlySpan<Display> items, to Stream stream = .stdout) uses console  // dynamic: one copy, vtable calls
+  public void print(rest ReadOnlySpan<IDisplay> items, to Stream stream = .stdout) uses console  // dynamic: one copy, vtable calls
   ```
 - Inference from arguments; explicit type arguments only when nothing can be inferred.
 - `List<T, I>` takes an optional second type argument, the index type (`List<Money, RowId>`); plain `List<T>` indexes with `Index` (§3.5) (not in 0.5).
@@ -2037,12 +2037,12 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
 - **Public functions declare their effects; private functions infer them,** as for error sets. Tests are private, so they infer. `main` and scripts infer too, bounded by the package capabilities. The entry function is exempt from BYN6002 whatever its visibility. There is no file-level or struct-level `uses`: a public signature is a contract, and an inherited effect would be invisible at the declaration. A function that uses an effect its signature does not declare is BYN6002.
 - `panic` is **not** an effect.
 - `fails` stays a separate clause because it carries a type.
-- **Function-typed parameters with no `uses` are effect-polymorphic:** the call inherits the effects of the function passed. `map` inherits its closure's effects; there is no `tryMap` or `mapAsync`.
+- **Function-typed parameters with no `uses` are effect-polymorphic:** the call inherits the effects of the function passed. `select` inherits its closure's effects; there is no `trySelect`, and waiting in a closure is `suspend`, not a different function (§13).
 - **A parameter's function type with `uses E` is a bound the callee must carry:** a `public` function that takes `i64 -> i64 uses console f` declares `uses console` itself (BYN6014 otherwise), since it can call `f` (Q1318). (revised 2026-12-04)
 
   ```csharp
-  public List<U> map<U>((T -> U) f) uses alloc
-  let names = users.map(it.fetchName())      // this call also uses net
+  public List<U> select<U>((T -> U) f) uses alloc
+  let names = users.select(it.fetchName())   // this call also uses net, suspend
   ```
 
   A function-typed parameter that the callee stores (it escapes the call) is not polymorphic: it takes the bound of the place it is stored in (`Event<T>.subscribe`, §16).
@@ -2128,7 +2128,7 @@ Only parameterized `sql"…"` literals with `$n` placeholders are in scope now; 
 | `expects` | Never reads an `Untrusted` value (BYN8006, §7.9) |
 
 - **Sources** return `Untrusted<T>` in their signatures: request query, body, headers, cookies, route parameters, uploaded files, third-party API responses, files from user-chosen paths, stdin, command-line arguments, text from C. Startup environment and config, literals, constants and the program's own database rows are trusted.
-- Operations on an `Untrusted` value return `Untrusted` (strings and structs derived from it). Facts like `isEmpty`, `length` and comparisons are clean, so branching on untrusted data is allowed.
+- Operations on an `Untrusted` value return `Untrusted` (strings and structs derived from it). Facts like `isEmpty`, `length` and `equals` are clean, so branching on untrusted data is allowed.
 - Filtering (`except`, `where`, patterns) preserves taint. **Only construction of a type with `requires` removes it.**
 - `T.fromJson(untrusted)` returns a trusted `T` only if every field's type is either a type with `requires` or a non-text scalar (numbers, bools, units, plain unions); any free `string` or byte field makes the result `Untrusted<T>`.
 - Explicit escape: `x.trustUnchecked() because "…"` (§4.4). `trust(x, reason: …)` is an input form (BYN1062).
@@ -2264,7 +2264,7 @@ Cross-process pub/sub is not an `Event`: it is a stream iterated on its own fibe
 - `rounded()` means nearest, ties away from zero; `rounded(ties: .even)` and `rounded(digits: 2)` are the options. `floor`, `ceiling` and `truncated` name a direction.
 - Aggregates have verb and copy pairs: `v.normalize()` / `v.normalized()`, `v.scale(by: 2.0)` / `v.scaled(by: 2.0)`, `xs.sort()` / `xs.sorted()`.
 - Collection queries: `sum`, `product`, `average`, `min`, `max` trap on an empty collection; `tryAverage`, `tryMin`, `tryMax` return `T?`; `min(by: key)`, `max(by: key)`; `percentile(at: 95%)`.
-- Free functions: `min(rest …)`, `max(rest …)`; `min(..xs)` is a paraphrase of `xs.min`. Also `print(rest ReadOnlySpan<Display> items, to Stream stream = .stdout) uses console` and `Path.join(rest ReadOnlySpan<PathSegment> parts)`.
+- Free functions: `min(rest …)`, `max(rest …)`; `min(..xs)` is a paraphrase of `xs.min`. Also `print(rest ReadOnlySpan<IDisplay> items, to Stream stream = .stdout) uses console` and `Path.join(rest ReadOnlySpan<PathSegment> parts)`.
 - **Paths (spec 014, implemented slice):** `bool Path.isRooted(string path)`, `string Path.fileName(string path) uses alloc` and `string Path.relative(string from, to string path) uses alloc` need no import and give what .NET's `Path.IsPathRooted`, `Path.GetFileName` and `Path.GetRelativePath` give on the same OS. On Windows `\` and `/` both separate and drive letters (`C:\x`, `C:x`) and UNC paths (`\\server\share\x`) are understood; elsewhere only `/` separates. `relative` makes both paths full against the working directory first, compares case-insensitively on Windows and macOS (case-sensitively elsewhere, as .NET does), returns a `..`-prefixed path for a target outside `from` and the target itself when the roots differ, and panics on an empty path. Both string results are fresh copies from `context.allocator`; none of the three takes an `io`, `fs` or `process` effect.
 - **Imports:** members of the numeric and collection types live in `core` and need no import; `min` and `max` are in the `core` prelude. Vectors, matrices, statistics and geo live in `std.math` and need an import.
 
@@ -2382,13 +2382,13 @@ Prefix and suffix views (`prefix(through:)`, `dropped(first:)`) are not named ye
 ```csharp
 var buf = StrBuf(capacity: 256)
 buf.append($"order {order.id}: ")       // formats straight into the buffer
-buf.append(total)                        // any Display value
+buf.append(total)                        // any IDisplay value
 buf.insert("!", at: 0)
 buf.clear()
 let text = buf.finish()                  // a loan on the buffer, no copy (revision 0018)
 ```
 
-**Conversions:** `string(x)` (`Display`), `string(n, as: .hex / .binary / .octal / .decimal)`, `T.parse(text)` / `T.tryParse(text)` with the same `as:`, `f32.tryParse(text)` / `f64.tryParse(text)` (§6.2; revision 0015), and the codecs. Every binary-to-text conversion is a codec, like `Hex` and `Base64`; `string(x)` is only the `Display` conversion, for every type, including byte spans (`[104, 105]`):
+**Conversions:** `string(x)` (`IDisplay`), `string(n, as: .hex / .binary / .octal / .decimal)`, `T.parse(text)` / `T.tryParse(text)` with the same `as:`, `f32.tryParse(text)` / `f64.tryParse(text)` (§6.2; revision 0015), and the codecs. Every binary-to-text conversion is a codec, like `Hex` and `Base64`; `string(x)` is only the `Display` conversion, for every type, including byte spans (`[104, 105]`):
 
 ```csharp
 let s = try Utf8.decode(bytes)                   // fails Utf8Error with the position of the bad byte
@@ -2416,10 +2416,10 @@ let raw = try Base64.decode(text)
   ```
   `titlecased()` exists only in `kit.intl`, because title case is culture-dependent.
 
-**Formatting.** `Display` has one required member, in the `xInto` pattern:
+**Formatting.** `IDisplay` has one required member, in the `xInto` pattern:
 
 ```csharp
-public interface Display {
+public interface IDisplay {
     void formatInto(ref StrBuf buffer, as FormatSpec spec)
 }
 ```
@@ -2440,7 +2440,7 @@ public interface Display {
 Compact input forms, expanded by `bayan format` (BYN1068): `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` (§21.5).
 
 **Scope.**
-- 0.3: the model; `length`, `isEmpty`, `isAscii`, `runeCount`, `bytes`, `runes`, `utf16`, `lines`, `parts`, slices, `position`, `lastPosition`, `count`; the assertions (`equals(as: .caseless)` ASCII-only until `std.text`); `trimmed`, `lowercased`/`uppercased` (Unicode simple case mapping; U+0130 and U+0131 map to themselves, as .NET's invariant casing; revision 0015), `replaced` (literal), `joined`, `repeated`; `StrBuf`; `string(x)`, `string(n, as:)`, `parse`/`tryParse`; `Utf8` and `Hex`; `Display.formatInto` and the specs `as`, `width`, `fill`, `align`, `digits`, `debug`; BYN1068.
+- 0.3: the model; `length`, `isEmpty`, `isAscii`, `runeCount`, `bytes`, `runes`, `utf16`, `lines`, `parts`, slices, `position`, `lastPosition`, `count`; the assertions (`equals(as: .caseless)` ASCII-only until `std.text`); `trimmed`, `lowercased`/`uppercased` (Unicode simple case mapping; U+0130 and U+0131 map to themselves, as .NET's invariant casing; revision 0015), `replaced` (literal), `joined`, `repeated`; `StrBuf`; `string(x)`, `string(n, as:)`, `parse`/`tryParse`; `Utf8` and `Hex`; `IDisplay.formatInto` and the specs `as`, `width`, `fill`, `align`, `digits`, `debug`; BYN1068.
 - (not in 0.5) `std.text`: `words`, `graphemes`, full Unicode case mapping and folding, `normalized`, `truncated` (needs graphemes), `wrapped`, the identifier-case members, `slugged`, `escaped`, `Utf16.decode`, regex `replaced`, `grouping`, date specs.
 - `kit`: `kit.intl` (`Culture`, `Collator`, `for:` on case, formatting and sorting, `titlecased`), `Latin1` and other encodings.
 
@@ -2563,7 +2563,7 @@ Calling a mutating verb on a `let` raises [BYN2104](diagnostics/BYN2104.md); for
 - **Effects:** readings use the `clock` effect: `Instant.now()`, `Uptime.now()`, `ZonedDateTime.now(at: zone)`, `Date.today(at: zone)`. A caller without `uses clock` is BYN6002. `Uptime.now()` never allocates, and a later reading in one process run is never less than an earlier one.
 - **No ambient zone:** `Date.now()` is a compile error (`DateHasNoNow`).
 - **Durations and serialization:** time elapsed since an `Uptime` reading is `Uptime.now() - start`, a `Duration`. `Uptime` does not mix with `Instant`, and deriving a serializer for `Uptime` is a compile error (`UptimeSerialized`).
-- **`Uptime` values:** `Uptime` is a built-in type of `std.time`, not a struct, so its operators are built in. It supports `==`, `!=`, `<`, `<=`, `>` and `>=`; `Uptime - Uptime` gives a signed `Duration`, and `Uptime ± Duration`, or a coarser time unit by implicit finer conversion (`start + 5s`), gives an `Uptime`; `t += d` and `t -= d` on an `Uptime` place take the same right sides and evaluate `t` once. It converts implicitly to and from neither integers nor `Duration`: `Duration + Uptime`, `Uptime + Uptime` (`t += start` included) and `Uptime` with a non-time unit are BYN2208, and a bare literal beside it (`start + 1`) is BYN3203, with no fix-it where the error names `Uptime` itself (`start == 0`, `0 + start`), since `Uptime` has no literal or constructor. It has no `Display`: `string(t)` and `$"{t}"` are BYN2225; debug output prints `Uptime(81234567 ns)`. Every `Uptime` operation is pure, needs neither `clock` nor `alloc`, and traps on overflow in every build mode (§0, §17).
+- **`Uptime` values:** `Uptime` is a built-in type of `std.time`, not a struct, so its operators are built in. It supports `==`, `!=`, `<`, `<=`, `>` and `>=`; `Uptime - Uptime` gives a signed `Duration`, and `Uptime ± Duration`, or a coarser time unit by implicit finer conversion (`start + 5s`), gives an `Uptime`; `t += d` and `t -= d` on an `Uptime` place take the same right sides and evaluate `t` once. It converts implicitly to and from neither integers nor `Duration`: `Duration + Uptime`, `Uptime + Uptime` (`t += start` included) and `Uptime` with a non-time unit are BYN2208, and a bare literal beside it (`start + 1`) is BYN3203, with no fix-it where the error names `Uptime` itself (`start == 0`, `0 + start`), since `Uptime` has no literal or constructor. It has no `IDisplay`: `string(t)` and `$"{t}"` are BYN2225; debug output prints `Uptime(81234567 ns)`. Every `Uptime` operation is pure, needs neither `clock` nor `alloc`, and traps on overflow in every build mode (§0, §17).
 - **Platform clocks:** `Uptime` monotonic readings include suspend on every platform (Linux `CLOCK_BOOTTIME`, macOS `mach_continuous_time`, Windows `QueryInterruptTimePrecise`). No `AwakeTime` clock exists. A compilation target lacking such a clock is BYN4003; there is no fallback to another clock.
 - **Fakes:** `provide clock: FakeClock(at: t) { }` and `ManualClock` with `advance(by:)`.
 - **Smearing:** `Instant.now()` may be smeared or stepped across leap seconds.
@@ -2592,7 +2592,7 @@ let meeting = ZonedDateTime(local, at: kl) catch switch {
 
 #### Format and parse
 
-- **Standards:** `Display` and `.iso` follow RFC 3339 and RFC 9557. `.rfc3339` is strict and fails for years outside 0000–9999; `.iso` uses expanded `±YYYYYY` representation for those years.
+- **Standards:** `IDisplay` and `.iso` follow RFC 3339 and RFC 9557. `.rfc3339` is strict and fails for years outside 0000–9999; `.iso` uses expanded `±YYYYYY` representation for those years.
 - **Durations and periods:** a `Duration` displays in unit form (`1500000000 ns`, §3.4); ISO units (`PT1H30M`, `-PT5S`) come from an explicit formatter; `Period` formats as `P1Y2M3D`.
 - **Custom output:** formatted via interpolation specs, `$"{d.year}-{d.month, as: .digits(2)}"`, written into the caller's buffer.
 - **Custom input:**
