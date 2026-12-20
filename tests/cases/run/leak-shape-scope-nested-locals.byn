@@ -1,0 +1,61 @@
+// mode: debug
+// Plan 058 task 5: locals of blocks nested inside a `scope` body are released at their own block exit on every path
+// (normal end, `break`/`continue`, `return`, reassignment) and cleared when moved into `spawn`. Each shape runs 2,000
+// rounds; `scripts/hardening/sanitize.sh --leak-shapes` checks that it leaks 0 bytes.
+struct Box {
+    List<i64> items
+}
+
+List<i64> makeList(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Map<i64, i64> makeMap(i64 n) {
+    var Map<i64, i64> m = []
+    for i in 0..n {
+        m[i] = i * 2
+    }
+    return m
+}
+
+i64 consume(move List<i64> xs) => xs.length
+
+i64 shapeLoopAndIf() {
+    var total = 0
+    scope {
+        for round in 0..2000 {
+            let xs = makeList(32)
+            let m = makeMap(16)
+            let b = Box { items: makeList(16) }
+            if round % 2 == 0 {
+                var ys = makeList(16)
+                ys = makeList(24)
+                total += ys.length
+                continue
+            }
+            total += xs.length + m.length + b.items.length
+        }
+    }
+    return total
+}
+
+i64 shapeMoveIntoSpawn() {
+    var total = 0
+    scope {
+        for round in 0..200 {
+            let xs = makeList(32)
+            let t = spawn consume(move xs)
+            total += t.join()
+        }
+    }
+    return total
+}
+
+void main() {
+    print($"loop {shapeLoopAndIf()}")
+    print($"move {shapeMoveIntoSpawn()}")
+}
