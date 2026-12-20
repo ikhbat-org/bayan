@@ -3341,7 +3341,7 @@ string? goldenOut(in GoldenCase c, by string exe, i64 deadline = 0) uses alloc, 
 /// MutantSchemataTests.cs:292 `PlainBuildEmitsTheSameC` over the `run` cases of the cases root `root`: a `<sha256>  run/<path>` line each,
 /// the digest of the C `CliApp.EmitC` emits in the case's `// mode:` (:20 `ModeOf`), a `.test.byn` compiled with its tests as a library
 /// (:29 `CompileCase`), in path order. A case that does not compile gives `did not compile` for its digest.
-string goldenEmit(string root) uses alloc, clock, console, fs {
+string goldenEmit(string root) uses alloc, clock, console, env, fs {
     var exit = 0
     var cases = List<GoldenCase>()
     goldenBynCases(root, for: "run", to: ref cases, through: ref exit)
@@ -3360,6 +3360,7 @@ string goldenEmit(string root) uses alloc, clock, console, fs {
         var stopped = false
         var c = goldenDepCompile(input, for: "run", to: ref deps, through: ref stopped)
             ?? goldenCompile(input, by: in options)
+        c.verifyOwnership = t5VerifyOwnership()
         let digest = stopped || t5HasErrors(in c) ? "did not compile" : t9Hash(t5EmitC(ref c, by: goldenMode(input)))
         sb.append($"{digest}  {path}\n")
     }
