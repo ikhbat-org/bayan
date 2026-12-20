@@ -29,9 +29,10 @@ public type LNode = i64
 /// Spec 036 R1: whether a value of `type` is a runtime handle its owner drops (the one drop table): a `CancelSource`,
 /// `Child`, `ChildReader`, `ChildStdin`, `File` or `Arena` (spec 036 R2, unique, Q1317); a `Sender<T>`, `Receiver<T>`,
 /// `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`, its guard, an `Arc<T>` (spec 027 T246, T291), a `Reserved<K>` or a
-/// `Registration<U>` (spec §18.1); or an `Owned<dyn I>` (callbacks task 2). A local of such a type is dropped
-/// through a `.dropHandle` cleanup (`t81NoteDrop`); held in a struct, `List`, `Map`, optional or other value, through the
-/// value's `release` (`ownsHeap`). A `Task<T>` is not: its scope frees it (`byn_task_free_all`).
+/// `Registration<U>` (spec §18.1); or an `Owned<T>` (callbacks task 2 for `Owned<dyn I>`; plan 058 task 5 for
+/// non-`dyn` `Owned<T>`). A local of such a type is dropped through a `.dropHandle` cleanup (`t81NoteDrop`); held in a
+/// struct, `List`, `Map`, optional or other value, through the value's `release` (`ownsHeap`). A `Task<T>` is not: its
+/// scope frees it (`byn_task_free_all`).
 public bool dropsHandle(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
@@ -48,19 +49,17 @@ public bool dropsHandle(semantics.Ctx c, for Type type) {
                 or .arc
                 or .reserved
                 or .registration
-        case .owned:
-            let element = c.ownedTypes[i]
-            return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
+        case .owned: return true
         default: return false
     }
 }
 
 /// Q1229: whether a value of `type` owns storage or a resource that a `release` frees: a `List`, a `Map`, a runtime
-/// handle (`dropsHandle`: an `Owned<dyn I>`, Q1329 (6b), its box and what the conformer holds; a `File`, its open file;
-/// spec 036 R1, a channel end, lock, guard, `Arc`, `CancelSource`, `Child` or `Arena`), or a struct (or a typestate of
-/// one), optional, tuple, fixed array or union with such a part (Q1380 leftovers). A value cannot hold itself without a
-/// box, so the walk ends; an `Owned<dyn I>` is not walked into, other `Owned<T>` and error values are not walked; a
-/// `Result` (spec 036 R1) is walked into its value only.
+/// handle (`dropsHandle`: an `Owned<T>`, Q1329 (6b) / plan 058 task 5, its box and what its payload or conformer holds;
+/// a `File`, its open file; spec 036 R1, a channel end, lock, guard, `Arc`, `CancelSource`, `Child` or `Arena`), or a
+/// struct (or a typestate of one), optional, tuple, fixed array or union with such a part (Q1380 leftovers). A value
+/// cannot hold itself without a box, so the walk ends; `Owned<T>` stops the walk here (its drop releases its payload)
+/// and error values are not walked; a `Result` (spec 036 R1) is walked into its value only.
 public bool ownsHeap(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
