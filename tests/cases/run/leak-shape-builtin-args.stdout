@@ -1,0 +1,6 @@
+mapRemove 1
+mapTryGet 18000
+mapIndex 8000
+intTryParse 1999000
+storeListAdd 6000
+storeMapIndexSet 4000
