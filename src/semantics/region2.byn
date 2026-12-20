@@ -2032,6 +2032,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             } else if holder == -1 {
                 help = $"collect the changes in another list and apply them to `{targetName}` after the loop"
             }
+            let before = r.reported.length
             regionReport(
                 ref r,
                 through: ref c,
@@ -2041,6 +2042,26 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 label: label,
                 help: help,
             )
+            if r.reported.length > before && !moved {
+                addRelatedLast(
+                    ref c,
+                    by: Related {
+                        span: TextSpan { start: created, length: 0 },
+                        label: holder == -1 ? $"the `for` loop borrows `{targetName}` here" : $"`{c.locals[holder].name}` borrows `{targetName}` here",
+                        role: "origin",
+                        jsonOnly: true,
+                    },
+                )
+                addRelatedLast(
+                    ref c,
+                    by: Related {
+                        span: TextSpan { start: end, length: 0 },
+                        label: holder == -1 ? $"the `for` loop over `{targetName}` ends here" : $"`{c.locals[holder].name}` is used again here",
+                        role: "use",
+                        jsonOnly: true,
+                    },
+                )
+            }
             break
         }
     }

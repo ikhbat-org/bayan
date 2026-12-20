@@ -697,7 +697,22 @@ string? goldenDeterministic(GoldenCase c) uses alloc, clock, fs {
 semantics.Diag goldenCopyDiag(in semantics.Diag d) uses alloc {
     var related = List<semantics.Related>()
     for r in d.related {
-        related.append(GoldenRelated { span: r.span, label: r.label })
+        related.append(GoldenRelated {
+            span: r.span,
+            label: r.label,
+            role: r.role,
+            step: r.step,
+            file: r.file,
+            jsonOnly: r.jsonOnly,
+        })
+    }
+    var extra = List<string>()
+    for s in d.mismatchExtra {
+        extra.append(s)
+    }
+    var missing = List<string>()
+    for s in d.mismatchMissing {
+        missing.append(s)
     }
     return GoldenDiag {
         code: d.code,
@@ -712,6 +727,11 @@ semantics.Diag goldenCopyDiag(in semantics.Diag d) uses alloc {
         fixSpan: d.fixSpan,
         fixReplacement: d.fixReplacement,
         related: move related,
+        mismatchKind: d.mismatchKind,
+        mismatchExpected: d.mismatchExpected,
+        mismatchActual: d.mismatchActual,
+        mismatchExtra: move extra,
+        mismatchMissing: move missing,
     }
 }
 

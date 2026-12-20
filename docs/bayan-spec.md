@@ -3211,7 +3211,7 @@ Every command takes `--color auto|always|never` (before any `--`). `auto` colors
 
 `bayan fmt` is not a command; its message names `bayan format` (HANDOFF §29).
 
-`check`, `build`, `run` and `test` take `--diagnostics json`: each diagnostic goes to stderr as one JSON object per line, with `code`, `severity`, `file`, `span` (byte offsets `start`/`end` plus one-based `line`/`column`/`endLine`/`endColumn` counted in Unicode scalars), `message`, `label`, `help` and `fixes` (each a `span` and a `replacement`). `file` and `span` are null for diagnostics without a location.
+`check`, `build`, `run` and `test` take `--diagnostics json`: each diagnostic goes to stderr as one JSON object per line, with `code`, `severity`, `file`, `span` (byte offsets `start`/`end` plus one-based `line`/`column`/`endLine`/`endColumn` counted in Unicode scalars), `message`, `label`, `help` and `fixes` (each a `span` and a `replacement`). `file` and `span` are null for diagnostics without a location. When present, `mismatch` adds a structured comparison (`kind` in `type|state|effects|error-set|label`, with `expected`/`actual` and, for `effects` and `error-set`, `extra`/`missing` arrays) and `related` adds up to 16 secondary locations (`file`, `span`, `message`, optional `role` in `origin|use|ends|moved|call|declaration|limit`, and optional `step`). Both `mismatch` and `related` are additive and omitted when empty.
 
 Exit codes, documented in `bayan --help`:
 

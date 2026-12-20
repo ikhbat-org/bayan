@@ -516,7 +516,10 @@ void t26CheckSpans(ref Ctx c) {
         let path = c.files[d.file].displayPath
         t26CheckSpan(d.span, until: size, for: d.code, at: path)
         for r in d.related {
-            t26CheckSpan(r.span, until: size, for: d.code, at: path)
+            let rf = r.file >= 0 ? r.file : d.file
+            let rSize = c.files[rf].text.length
+            let rPath = c.files[rf].displayPath
+            t26CheckSpan(r.span, until: rSize, for: d.code, at: rPath)
         }
         if d.hasFix {
             t26CheckSpan(d.fixSpan, until: size, for: d.code, at: path)

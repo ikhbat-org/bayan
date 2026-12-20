@@ -351,6 +351,21 @@ void analyzeEffects(ref Ctx c) {
                     fixSpan: fix.span,
                     fixReplacement: fix.text,
                 )
+                var missList = List<string>()
+                missList.append(u.effect)
+                setMismatchSetsLast(ref c, for: "effects", by: move missList, with: List<string>())
+                if decl.found {
+                    addRelatedLast(
+                        ref c,
+                        by: Related {
+                            span: decl.hasUses ? decl.usesSpan : decl.name,
+                            label: $"function `{name}` lacks `uses {u.effect}`",
+                            role: "declaration",
+                            file: decl.file,
+                            jsonOnly: true,
+                        },
+                    )
+                }
             }
         }
         var bounded = false
