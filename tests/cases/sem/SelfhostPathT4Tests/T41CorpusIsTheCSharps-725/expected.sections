@@ -2,12 +2,20 @@
 BYN3004 5:5 `xs` is modified while `view` still borrows it
   label `view` is used again on line 6
   help finish using `view` first, or copy what it needs before changing `xs`
+  related 4:23-4:23 `view` borrows `xs` here
+  related 6:14-6:14 `view` is used again here
 BYN3004 8:5 `xs` is modified while `again` still borrows it
   label `again` is used again on line 9
   help finish using `again` first, or copy what it needs before changing `xs`
+  related 7:24-7:24 `again` borrows `xs` here
+  related 9:14-9:14 `again` is used again here
 BYN3004 11:9 `xs` is modified while the `for` loop still borrows it
   label the loop over `xs` is still running
   help collect the changes in another list and apply them to `xs` after the loop
+  related 10:5-10:5 the `for` loop borrows `xs` here
+  related 12:6-12:6 the `for` loop over `xs` ends here
 BYN3004 15:5 `arena` is modified while `name` still borrows it
   label `name` is used again on line 16
   help finish using `name` first, or copy what it needs before changing `arena`
+  related 14:37-14:37 `name` borrows `arena` here
+  related 16:11-16:11 `name` is used again here

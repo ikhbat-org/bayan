@@ -2,4 +2,6 @@
 BYN3004 11:13 `items` is modified while the `for` loop still borrows it
   label the loop over `items` is still running
   help collect the changes in another list and apply them to `items` after the loop
+  related 10:9-10:9 the `for` loop borrows `items` here
+  related 12:10-12:10 the `for` loop over `items` ends here
 returns run

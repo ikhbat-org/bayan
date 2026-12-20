@@ -24,8 +24,7 @@
 // owning only its error's payload, which is copyable, as a temporary or as a local only read, `ldScanResults`), error
 // values held outside a `catch` handler, parts a `switch move` arm does not bind when a binding is not a place of the
 // subject (release 0.5.6 releases the rest otherwise), a temporary the region summaries say a bound, stored or returned
-// result may borrow (Q1399), the text a call returns (Q1400, spec 033), and entries of a map in a lock's content
-// assigned over. A generator cannot hold such a local (R7, BYN2844). A `File` operand no place holds closes at the end
+// result may borrow (Q1399), and the text a call returns (Q1400, spec 033). A generator cannot hold such a local (R7, BYN2844). A `File` operand no place holds closes at the end
 // of its statement in any statement (including a `scope` body), or once the loop condition or switch subject that made it
 // has its value (`ldLowerReleasing`).
 
@@ -320,31 +319,21 @@ BExpr ldStablePlace(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 },
             )
         case .builtinCall:
+            if c.bBuiltinCalls[i].member == .guardValue {
+                let receiver = c.bBuiltinCalls[i].receiver
+                let stable = ldStablePlace(ref c, through: ref l, for: receiver)
+                return -1 if stable == -1
+                return e if stable == receiver
+                return t5Builtin(ref c, from: e, as: .guardValue, to: stable, by: List<BExpr>())
+            }
             // `m[k] = v`: the map and key are held (`hoistLvalue`), so the release finds the entry the store then
-            // writes (inserting the key first, with an empty value, when it was missing). Not in a lock's content,
-            // whose slot relocates the key each time it is found (T246).
-            return -1 if c.bBuiltinCalls[i].member != .mapIndexSet || ldInShared(in c, for: c.bBuiltinCalls[i].receiver)
+            // writes (inserting the key first, with an empty value, when it was missing). The new value is evaluated
+            // before `ldBeforeAssign` runs (`lowerstmt.byn` spills `parts[1]`), so releasing the old entry first avoids
+            // freeing the new one; when the key was missing, `bynh_slot_*` inserted `{0}`, so releasing it is a no-op.
+            return -1 if c.bBuiltinCalls[i].member != .mapIndexSet
             return hoistLvalue(ref c, through: ref l, for: e, reads: false, slots: false)
         default: return -1
     }
-}
-
-/// Whether the place `e` is inside a lock's or an `Arc`'s content (`.guardValue`, `.arcValue`).
-bool ldInShared(in Ctx c, for BExpr e) {
-    var core = e
-    while core != -1 && !ltree.isLowered(core) {
-        let i = i64(core & 0xFFFFFFFF)
-        switch semantics.boundKind(core) {
-            case .field: core = c.bFields[i].receiver
-            case .tupleElement: core = c.bTupleElements[i].receiver
-            case .index: core = c.bIndexes[i].target
-            case .builtinCall:
-                return true if c.bBuiltinCalls[i].member is .guardValue or .arcValue
-                core = c.bBuiltinCalls[i].receiver
-            default: return false
-        }
-    }
-    return false
 }
 
 /// Before `target = value` (both lowered; `source` is the bound value): a place that owns `List` or `Map` storage
