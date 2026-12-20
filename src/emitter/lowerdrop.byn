@@ -581,7 +581,10 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
             case .call:
                 l.readCalls[core] = true if !keepForBlock
                 let fn = c.bCalls[i].function
+                // `.listWhere` and `.listSelect` return a fresh list buffer that aliases no live place.
                 return if !(c.functions[fn].builtin is .none
+                    or .listWhere
+                    or .listSelect
                     or .taskJoin
                     or .childTakeStdin
                     or .childTakeStdout
@@ -899,6 +902,13 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     let i = i64(e & 0xFFFFFFFF)
     let fn = c.bCalls[i].function
     let builtin = c.functions[fn].builtin
+    // Read-only list query builtins only borrow their receiver's buffer for the call; release a temporary receiver.
+    if builtin is .listWhere or .listSelect or .listFirst or .listFirstWhere or .listAny or .listCount {
+        if c.bCalls[i].receiver != -1 {
+            ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver)
+        }
+        return
+    }
     return if !ldDetached(ref c, for: c.bCalls[i].type)
     return if !(builtin is .print
         or .log

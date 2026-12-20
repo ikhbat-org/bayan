@@ -99,13 +99,6 @@
 8:3 Identifier `각`
 8:6 EndOfFile
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  2 │ macrBo select become
-    │        ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0016: interpolated strings are nested too deeply
 
   6 │  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"

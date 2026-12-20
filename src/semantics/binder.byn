@@ -1213,6 +1213,21 @@ BExpr t15BindDefault(ref Binder b, through ref Ctx c, for in parser.Expr d, as T
 BStmt bindExpressionBody(ref Binder b, through ref Ctx c, for in parser.Expr e) {
     t15CaptureTypes(ref b, through: ref c)
     let span = parser.exprSpan(in e)
+    if c.functions[b.fn].returnType == -1 {
+        let v = built(ref b, through: ref c, for: bindExpr(ref b, through: ref c, for: in e), from: in e)
+        let inferred = exprType(in c, for: v)
+        c.functions[b.fn].returnType = inferred
+        return recordSyntax(
+            ref c,
+            for: addExprStmt(ref c, from: BExprStmt { span: span, expr: v }),
+            from: in e,
+        ) if isVoid(inferred)
+        return recordSyntax(
+            ref c,
+            for: addReturn(ref c, from: BReturn { span: span, value: v }),
+            from: in e,
+        )
+    }
     return recordSyntax(
         ref c,
         for: addExprStmt(

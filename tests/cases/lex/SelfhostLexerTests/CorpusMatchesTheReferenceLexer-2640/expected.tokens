@@ -54,13 +54,6 @@ error BYN0012: `macro` is reserved and cannot be used as an identifier
     │
   help: choose another name
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  5 │ macro select belcome� 
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0002: unexpected character `\u{15}`
 
   5 │ macro select belcome� 

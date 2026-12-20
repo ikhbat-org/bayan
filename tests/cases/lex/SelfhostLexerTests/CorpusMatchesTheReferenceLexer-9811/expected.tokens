@@ -139,10 +139,3 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
   help: use the composed (NFC) form; identifiers that look the same must be byte-identical
     │ 5 │ ‏ Å ro select become
     │   │   +
-
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  5 │ ‏ Å ro select become
-    │        ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name

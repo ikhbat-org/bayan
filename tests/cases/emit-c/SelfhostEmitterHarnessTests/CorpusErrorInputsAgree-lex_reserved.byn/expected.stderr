@@ -33,13 +33,5 @@ error BYN1005: expected a line break after the statement
     │ 3 │ macro
     │ 4 │ select become
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-  --> input.byn:3:7
-
-  3 │ macro select become
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
-✗ build failed: 5 errors, 0 warnings
+✗ build failed: 4 errors, 0 warnings
   explain: bayan explain BYN0012

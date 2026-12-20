@@ -96,13 +96,6 @@ error BYN0012: `macro` is reserved and cannot be used as an identifier
     │
   help: choose another name
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  6 │ macro select b�
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0002: unexpected character `\u{0}`
 
   6 │ macro select b�

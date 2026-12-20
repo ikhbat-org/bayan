@@ -7,10 +7,3 @@
 2:9 Identifier `k`
 2:11 IntegerLiteral `3`
 4:1 EndOfFile
-
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │ o select becoDme
-    │   ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name

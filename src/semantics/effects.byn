@@ -197,10 +197,10 @@ void analyzeEffects(ref Ctx c) {
                         // function it was armed with: both charge the caller as any function passed to a call (R16).
                         sources = t23PassedEffects(ref c, by: in e, for: i)
                     } else if calleeKind == .builtin
-                            && c.functions[callee].builtin is .listWhere or .listFirstWhere or .listAny or .listCount or .listSortBy {
-                        // The `List<T>` queries run their function here (R16); `where` allocates its new list.
+                            && c.functions[callee].builtin is .listWhere or .listSelect or .listFirstWhere or .listAny or .listCount or .listSortBy {
+                        // The `List<T>` queries run their function here (R16); `where` and `select` allocate their new list.
                         sources = t23PassedEffects(ref c, by: in e, for: i)
-                        if c.functions[callee].builtin == .listWhere {
+                        if c.functions[callee].builtin is .listWhere or .listSelect {
                             sources.append("alloc")
                             direct = true
                         }

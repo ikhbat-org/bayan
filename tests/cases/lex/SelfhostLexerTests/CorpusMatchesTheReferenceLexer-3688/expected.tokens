@@ -9,13 +9,6 @@
 4:6 Equals `=`
 5:1 EndOfFile
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │ o select become
-    │   ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0015: source is not valid UTF-8 (byte 0xFF)
 
   4 │ �ect = 

@@ -11,10 +11,3 @@
 4:4 InterpolationEnd `}`
 4:5 InterpolatedStringEnd `"`
 4:6 EndOfFile
-
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  2 │ Yacro select beome  2
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name

@@ -71,13 +71,6 @@ error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  3 │  select become
-    │  ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0015: source is not valid UTF-8 (byte 0x94)
 
   6 │ �50dec 1..2 1..=3 5e comment �l hidden

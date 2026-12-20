@@ -6,13 +6,6 @@
 3:26 RawStringLiteral `"""\n 1__\n\n" \\ \n\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$��{x}" '\u{110000}'\n_`
 8:2 EndOfFile
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │ select become
-    │ ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0003: unterminated string literal
 
   3 │ "text" "esc \"q\" \\ \n" """

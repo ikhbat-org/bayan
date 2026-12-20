@@ -1865,6 +1865,8 @@ bool reportRenamed(ref Binder b, through ref Ctx c, for Type type, at TextSpan m
 
     if isList && name == "add" {
         renamed = "append"
+    } else if isList && name == "map" {
+        renamed = "select"
     } else if isStrBuf && name == "asString" {
         renamed = "finish"
     } else if isStr && name == "offset" {
