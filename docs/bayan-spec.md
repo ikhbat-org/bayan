@@ -331,6 +331,21 @@ type distinct UserId = i64       // a unit without arithmetic
 
 > Round 2 §4: one null-check spelling; `x == null` is an input form. Codes: BYN2027.
 
+**Optional chaining `?.`** (not in 0.5; specified for a later release, LLM-oracle handoff B1):
+
+```csharp
+let label = order?.coupon?.code ?? "none"     // string? flattens; `??` yields string
+let total = order?.discounted(try loadRate()) // loadRate() runs only if `order` is non-null
+cart?.add(item)                               // error: `add` takes `ref this`
+let c = order?.coupon                         // BYN2248 if `order` is known non-null
+```
+
+1. `a?.m` evaluates `a` once. If it is null, the rest of the postfix chain and its arguments are skipped and the result is null.
+2. The result is `U?`; a member of type `V?` yields `V?`, not `V??` (flatten).
+3. `?.` through a `ref this` member is an error: mutation stays visible (`if a is not null { a.add(x) }`). A `void` member without `ref this` is allowed as a statement.
+4. `try` covers the whole postfix chain including `?.` (§8). `?.` is a waṣl token (§2.5): no whitespace around it.
+5. A `?.` on a receiver that is provably non-null is BYN2248 (warning, fix-it to `.`).
+
 ### 3.6a Typed holes
 `???` is a primary expression that stands in for an unfinished expression. The lexer reads a maximal run of `?`: one is `?` (or `?.` when not before a digit), two is `??` (or `??=`), three is the `???` hole token, and four or more is a lexer error (BYN0002).
 

@@ -33,6 +33,33 @@ import emitter.ltree
 string t246Shared(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc =>
     t68Relocate(ref cc, from: ref c, for: type, as: v, to: "&byn_general")
 
+/// Whether `e` is an owned rvalue (a fresh temporary, a literal, a call result, or a `move x`) whose storage can be
+/// taken in place by `t246MoveToGeneral` when stored into a lock's `T`, rather than copied by `t246Shared`.
+bool t246IsOwned(in Ctx c, for BExpr e) {
+    return false if e == -1 || ltree.isLowered(e)
+    let i = i64(e & 0xFFFFFFFF)
+    switch semantics.boundKind(e) {
+        case .local:
+            let l = c.bLocals[i].local
+            return c.locals[l].kind == .temp && c.locals[l].modifier != .refKeyword
+        // Only forms that always make a new value: a conditional, `??`, `switch`, block or `catch` may yield a place
+        // something else still owns, so those keep the copy.
+        case .moveExpr or .literal or .call or .structLiteral or .collection or .interpolated:
+            return true
+        case .conversion:
+            return t246IsOwned(in c, for: c.bConversions[i].operand)
+        case .builtinCall:
+            return c.bBuiltinCalls[i].member is .listCopy or .mapCopy or .spanCopy or .strBufCopy or .listRemoveLast
+        default:
+            return false
+    }
+}
+
+/// P13: the C expression of `v` (from `e`, of `type`) prepared for storage into a lock's `T` (`byn_general`).
+/// Owned rvalues are taken in place when already on `byn_general`; borrowed places are copied.
+string t246Store(ref CCtx cc, from ref Ctx c, for Type type, as string v, by BExpr e) uses alloc =>
+    t246IsOwned(in c, for: e) ? t246MoveToGeneral(ref cc, from: ref c, for: type, as: v) : t246Shared(ref cc, from: ref c, for: type, as: v)
+
 /// Whether the place `e` is a lock's `T` or a place inside it, where a stored value must live in `byn_general` (P13).
 bool t246InShared(in Ctx c, through in ltree.LTree t, for BExpr e) {
     return false if e == -1 || ltree.isLowered(e)

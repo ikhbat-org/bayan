@@ -1,0 +1,28 @@
+// mode: debug
+// Plan 058 task 5: assigning over entries of a map or elements of a list inside a lock's content releases the old
+// value without double-freeing the relocated new value or releasing on missing keys.
+
+const i64 rounds = 2000
+
+void main() {
+    let lockMap = Mutex(Map<i64, List<i64>>())
+    var mapSum = 0
+    for i in 0..rounds {
+        let g = lockMap.lock()
+        let k = i % 8
+        g.value[k] = [i, i + 1, i + 2]
+        mapSum += g.value[k].length
+    }
+
+    let Mutex<List<List<i64>>> lockList = Mutex([[0], [1], [2], [3]])
+    var listSum = 0
+    for i in 0..rounds {
+        let g = lockList.lock()
+        let idx = i % 4
+        g.value[idx] = [i, i * 2]
+        listSum += g.value[idx].length
+    }
+
+    print($"map rounds: {rounds}, sum: {mapSum}")
+    print($"list rounds: {rounds}, sum: {listSum}")
+}

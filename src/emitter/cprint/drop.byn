@@ -41,7 +41,9 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
         line(ref sb, by: in f, for: $"{place} = ({cType(ref cc, from: ref c, for: n.type)}){{0}};")
         return
     }
-    line(ref sb, by: in f, for: $"{ldReleaseHelper(ref cc, from: ref c, for: n.type)}(&{place});")
+    let shared = n.local == -1 && t246InShared(in c, through: in t, for: n.value)
+    let rel = shared ? t291ReleaseHelper(ref cc, from: ref c, for: n.type) : ldReleaseHelper(ref cc, from: ref c, for: n.type)
+    line(ref sb, by: in f, for: $"{rel}(&{place});")
 }
 
 /// The name of the helper that frees what a `*p` of `type` owns and clears it, registering it.
