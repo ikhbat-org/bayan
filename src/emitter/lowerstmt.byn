@@ -858,16 +858,17 @@ void lowerUserFor(ref Ctx c, through ref LCtx l, for BStmt s, at BExpr variable,
         return if isNeverExpr(value)
         subject = localExpr(ref c, at: span, for: user.spill)
         emitAssign(ref c, through: ref l, to: subject, as: value)
+        ldHoldSpill(ref c, through: ref l, at: span, for: iterableExpr, as: subject)
     } else {
-        subject = isLvalueShape(
-            ref c,
-            through: ref l,
-            for: iterableExpr,
-        ) ? lowerLvalue(ref c, through: ref l, for: iterableExpr) : lowerExpr(ref c, through: ref l, for: iterableExpr)
+        let inPlace = isLvalueShape(ref c, through: ref l, for: iterableExpr)
+        subject = inPlace ? lowerLvalue(ref c, through: ref l, for: iterableExpr) : lowerExpr(ref c, through: ref l, for: iterableExpr)
         return if isNeverExpr(subject)
         subject = lowerStable(ref c, through: ref l, for: subject)
         if !isLvalue(in c, through: in l, for: subject) {
             subject = spill(ref c, through: ref l, for: subject)
+        }
+        if !inPlace {
+            ldHoldSpill(ref c, through: ref l, at: span, for: iterableExpr, as: subject)
         }
     }
     if user.kind == .indexable {
