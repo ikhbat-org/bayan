@@ -225,6 +225,12 @@ EOF
       [ -f scripts/ci/freeze-check.sh ] && bash scripts/ci/freeze-check.sh --write > /dev/null 2>&1
       git add tests/cases && G commit -q -m "test: expected output after $([ $train = 1 ] && echo "the merge train" || echo "merging dev") (cause: $cause)" || fail "EXPECTED COMMIT FAILED"
     fi
+    # the script tests (which carry the docs check) catch generated files that golden cannot see, such as
+    # src/semantics/stdsource.byn after a lib/std edit (train 65..66 landed with it stale, 2026-12-20)
+    if ! onhost suite tmp/land-scripts.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only scripts; then
+      grep -av "post-quantum\|^\*\*" tmp/land-scripts.txt | tail -7
+      fail "SCRIPT TESTS FAILED"
+    fi
     if [ $srun = 1 ]; then side_wait leakshapes tmp/land-leakshapes.txt; src=$?; else src=2; fi
     # the side ran before golden's expected-file commit: a failure then may be an expected output that commit fixes
     if [ $src = 1 ] && [ "$(git rev-parse HEAD)" != "$before" ]; then

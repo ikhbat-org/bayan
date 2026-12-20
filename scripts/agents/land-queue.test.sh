@@ -244,7 +244,7 @@ rm -f "$t/origin.git/hooks/pre-receive"
 worker sd docs/guide.md 'guide'
 (cd "$t/wts/sd" && mkdir -p changelog.d scripts && printf 'section: Added\n- x\n' > changelog.d/x.md && printf 'echo\n' > scripts/y.sh && git add -A && git commit -qm "sd more")
 bash "$lq" add sd wp1 warm abc1234 "merge: sd" > /dev/null
-: > "$STUB_LOG"
+: > "$STUB_LOG"; : > "$STUB_LOG.h"
 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
 sdlog=$(ls "$Q"/logs/*-sd.log)
 check "a docs-and-scripts branch lands (got $(resw sd))" '[ "$(resw sd)" = "landed|not pushed (LANDQ_PUSH=0)" ]'
@@ -259,7 +259,7 @@ worker sm docs/m.md 'm'
 bash "$lq" add sm wp1 warm abc1234 "merge: sm" > /dev/null
 : > "$STUB_LOG"
 env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
-check "a branch touching tests/ runs the full landing (got $(resw sm))" 'resw sm | grep -q "^landed|" && [ "$(sort "$STUB_LOG" | tr "\n" " ")" = "golden leakshapes regen " ] && grep -q "^scope: full: tests/cases/run/m.stdout" "$Q"/logs/*-sm.log'
+check "a branch touching tests/ runs the full landing (got $(resw sm))" 'resw sm | grep -q "^landed|" && [ "$(sort "$STUB_LOG" | tr "\n" " ")" = "golden leakshapes regen suite " ] && grep -q "^scope: full: tests/cases/run/m.stdout" "$Q"/logs/*-sm.log'
 
 # --- overlap: leak shapes run on the side host while golden runs; a side host that cannot run it falls back to the golden host
 worker ov src/ov.txt 'ov'
@@ -279,7 +279,7 @@ worker on src/on.txt 'on'
 bash "$lq" add on wp1 warm abc1234 "merge: on" > /dev/null
 : > "$STUB_LOG.h"
 LANDQ_SIDE_HOSTS="" env -u LANDQ_LAND_BRANCH bash "$lq" run > /dev/null 2>&1
-check "LANDQ_SIDE_HOSTS empty runs leak shapes after golden on the golden host" 'resw on | grep -q "^landed|" && [ "$(grep "^start" "$STUB_LOG.h" | tr "\n" " ")" = "start golden wp1 start leakshapes wp1 start regen wp1 " ]'
+check "LANDQ_SIDE_HOSTS empty runs leak shapes after golden on the golden host" 'resw on | grep -q "^landed|" && [ "$(grep "^start" "$STUB_LOG.h" | tr "\n" " ")" = "start golden wp1 start suite wp1 start leakshapes wp1 start regen wp1 " ]'
 
 # --- merge train: two pending entries land together, each with its own --no-ff merge, tested once, one push
 worker t1 src/t1.txt 't1'; (cd "$t/wts/t1" && printf '# Changelog\n\n- t1 entry\n- base\n' > CHANGELOG.md && git commit -qam "t1 log")
@@ -289,7 +289,7 @@ bash "$lq" add t2 wp1 warm def5678 "merge: t2 (worker/t2)" > /dev/null
 : > "$STUB_LOG"; before=$(git -C "$t/main" rev-parse dev)
 env -u LANDQ_TRAIN -u LANDQ_LAND_BRANCH LANDQ_PUSH=1 bash "$lq" run > "$t/train.log" 2>&1  # the train is on by default
 check "train: both entries landed in one train (got $(resw t1), $(resw t2))" 'resw t1 | grep -q "^landed|pushed (train [0-9]*\.\.[0-9]*)$" && [ "$(resw t1 | cut -d"|" -f2)" = "$(resw t2 | cut -d"|" -f2)" ]'
-check "train: golden, leak shapes and regen ran once" '[ "$(sort "$STUB_LOG" | tr "\n" " ")" = "golden leakshapes regen " ]'
+check "train: golden, script tests, leak shapes and regen ran once" '[ "$(sort "$STUB_LOG" | tr "\n" " ")" = "golden leakshapes regen suite " ]'
 check "train: each branch has its own --no-ff merge, in queue order" '[ "$(git -C "$t/main" log --first-parent --merges --reverse --format=%s "$before"..dev | tr "\n" "/")" = "merge: t1 (worker/t1)/merge: t2 (worker/t2)/" ]'
 check "train: each result names its merge commit" '[ "$(git -C "$t/main" log -1 --format=%s "$(awk -F"\t" "\$3 == \"t2\"" "$Q/results.tsv" | cut -f6)")" = "merge: t2 (worker/t2)" ]'
 check "train: CHANGELOG keeps both branches' entries" 'grep -q "t1 entry" "$t/main/CHANGELOG.md" && grep -q "t2 entry" "$t/main/CHANGELOG.md" && ! grep -q "^[<=>]\{7\}" "$t/main/CHANGELOG.md"'

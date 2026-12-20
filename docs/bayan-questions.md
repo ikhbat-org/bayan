@@ -707,6 +707,15 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 1412. **Where the ownership verifier runs (2026-12-19, plan 058 task 6).** The verifier (`ldVerifyFunction`, `src/emitter/lowerdrop.byn`) checks after lowering that every expression making a value that `ownsHeap` (a call, a new list or map from a builtin member, a `try`/`catch` value, a list, map, struct, tuple, union or `with` value) is moved, returned, bound, stored or held by a cleanup, and stops the build with an internal error naming each span. The plan wants it on for every build; a golden run with it on found user programs clean so far but about a dozen sites in the compiler's own sources (`withoutCarriageReturns(runesOf(doc).span, …)` in parser/literals.byn: a real leak through a span view; `in List<FieldId>()` and `in TypeResolver { file: file }` arguments: an owning literal passed to a borrowing parameter, nothing allocated for an empty list), so every golden program that builds the compiler failed. Options: (a) on by default once those sites are fixed (hold the value in a local, or the lowering holds a literal argument and a span view's receiver in a temporary); (b) on under `BAYAN_VERIFY_OWNERSHIP=1` and in golden and landing runs, which needs the driver to pass the flag down (`LCtx.verifyOwnership`; the lowering has no `env` effect). Implemented meanwhile (most conservative): `LCtx.verifyOwnership` is off by default and the test blocks turn it on; the allowlist holds only the known gaps Q1399, the `dyn F` closure argument (Q1399's family) and Q1401, and may only shrink.
 
+1413. **Releasing a deeply nested value overflows the stack (2026-12-20, plan 058).** Since the ownership verifier
+    landing (62), temporaries of an `assert` are released, and `assert encodeErrorOf(nested(1000000)) == …` in
+    `lib/std/json/json.test.byn` crashed: the generated release helper of a recursive type (`JsonValue` holding
+    `List<JsonValue>`) recurses once per level, so a million levels overflow an 8 MB stack. The same happens to any
+    bound value of that depth at scope exit, before and after 62. *Conservative default (in force):* the test uses
+    10,000 levels. *Options:* (a) release recursive types iteratively (a work list in the generated helper, or
+    pointer reversal), the fix Lawh's trees need; (b) a documented depth limit. Proposed: (a) in 0.5.9, with a
+    `run/` case releasing a 1,000,000-level tree.
+
 1414. **Temporaries in a `defer` body are never released (2026-12-20, plan 058).** Every `defer` body is lowered as
     a cleanup with `l.unwinding > 0` (`t65LowerCleanupBody`, `src/emitter/lower.byn`), and `ldTempsAllowed`
     (`src/emitter/lowerdrop.byn`) refuses statement temporaries while unwinding, so `defer { print($"{sum(make(4))}") }`
@@ -714,3 +723,11 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     *Conservative default (in force):* the case keeps its temporaries outside the `defer` body. *Proposed:* release
     statement temporaries inside a cleanup body within that statement (they never outlive it), with ASan on every
     `defer` case; 0.5.8 if it lands with the leak work, else 0.5.9.
+
+1415. **The ownership verifier in Bayān `test` blocks (2026-12-20, plan 058).** With `BAYAN_VERIFY_OWNERSHIP=1` over
+    the test blocks of `src/` and `lib/std/` (a full suite on wp1, verifier-review branch), the verifier reports leaks
+    in `src/parser/literals-t29.test.byn:56` (`List<rune>`), `lib/std/json/json.test.byn:198` (`JsonValue`),
+    `lib/std/regex/regex.test.byn:242` (`Match?`), `tools/quality-baseline.byn:376` (`JsonValue`) and the L048
+    contract corpus programs. *Conservative default (in force):* the verifier stays on for golden cases only, and
+    `bayan test` honors `BAYAN_VERIFY_OWNERSHIP=1` when it is set by hand. *Proposed:* fix or classify each finding
+    (real leak or a verifier gap), then turn it on in `scripts/test.sh` test blocks; 0.5.9.
