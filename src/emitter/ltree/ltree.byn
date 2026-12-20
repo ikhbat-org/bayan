@@ -95,6 +95,42 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
     }
 }
 
+/// Plan 058 task 5: `ownsHeap` as the ownership verifier follows it: a non-`dyn` `Owned<T>` box is released with its
+/// owner, but the verifier does not follow one yet (its temporaries in comparisons and `in` arguments are still held by
+/// no one; listed in the verifier's exemptions, docs/memory-leaks.md).
+public bool verifyOwns(semantics.Ctx c, for Type type) {
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .list or .map: return true
+        case .owned:
+            let element = c.ownedTypes[i]
+            return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
+        case .builtin or .handle: return dropsHandle(c, for: type)
+        case .structType:
+            for f in c.structs[i].fields {
+                return true if verifyOwns(c, for: c.fields[f].type)
+            }
+            return false
+        case .state: return verifyOwns(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+        case .optional: return verifyOwns(c, for: c.optionalTypes[i])
+        case .result: return verifyOwns(c, for: c.resultTypes[i].value)
+        case .array: return verifyOwns(c, for: c.arrayTypes[i].element)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                return true if verifyOwns(c, for: f.type)
+            }
+            return false
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    return true if verifyOwns(c, for: c.locals[f].type)
+                }
+            }
+            return false
+        default: return false
+    }
+}
+
 /// Whether an error value of `type` can hold a payload field that owns storage (`errorOwningVariants` not empty).
 public bool resultErrorOwns(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
