@@ -22,12 +22,14 @@
 // until viewed, `ldNoteBufDecl`), a `Result` whose error payload alone owns storage when it is held in a field or
 // element, or is a local copied or passed (spec 036 R1, R3: a `Result` owning its value is released as a struct is; one
 // owning only its error's payload, which is copyable, as a temporary or as a local only read, `ldScanResults`), error
-// values held outside a `catch` handler, parts a `switch move` arm does not bind when an owning binding sits under
-// `not`, `or`, or a builtin member step (release 0.5.6 releases the rest for places; plan 058 task 5 also releases for
-// `and`, getters and error patterns), a temporary the region summaries say a bound, stored or returned result may
-// borrow (Q1399), and the text a call returns (Q1400, spec 033). A generator cannot hold such a local (R7, BYN2844). A
-// `File` operand no place holds closes at the end of its statement in any statement (including a `scope` body), or once
-// the loop condition or switch subject that made it has its value (`ldLowerReleasing`).
+// values held outside a `catch` handler when copied, passed, stored or initialized from a non-fresh source (fresh
+// read-only error locals and temporary error call results are released via `ldScanResults` and `ldTempOwns`), parts a
+// `switch move` arm does not bind when an owning binding sits under `not`, `or`, or a builtin member step (release
+// 0.5.6 releases the rest for places; plan 058 task 5 also releases for `and`, getters and error patterns), a temporary
+// the region summaries say a bound, stored or returned result may borrow (Q1399), and the text a call returns (Q1400,
+// spec 033). A generator cannot hold such a local (R7, BYN2844). A `File` operand no place holds closes at the end of
+// its statement in any statement (including a `scope` body), or once the loop condition or switch subject that made it
+// has its value (`ldLowerReleasing`).
 
 import semantics
 import emitter.ltree
@@ -57,7 +59,9 @@ bool ldOwnedLocal(Ctx c, through in LCtx l, for LocalId local) {
 bool ldReleases(Ctx c, through in LCtx l, for LocalId local) {
     return false if !ldOwnedLocal(c, through: in l, for: local)
     let type = c.locals[local].type
-    return l.resultLocals.contains(local) if ldResultErrorOwns(c, for: type) && !ldOwnsHeap(c, for: type)
+    if (ldResultErrorOwns(c, for: type) || ltree.resultErrorOwns(c, for: type)) && !ldOwnsHeap(c, for: type) {
+        return l.resultLocals.contains(local)
+    }
     return ldOwnsHeap(c, for: type) && !t81Droppable(c, for: type)
 }
 
@@ -66,9 +70,40 @@ bool ldReleases(Ctx c, through in LCtx l, for LocalId local) {
 bool ldResultErrorOwns(Ctx c, for Type type) =>
     semantics.kindOf(type) == .result && ltree.resultErrorOwns(c, for: c.resultTypes[i64(type & 0xFFFFFFFF)].error)
 
-/// Whether a call result of `type` owns storage its statement temporary releases: `ldOwnsHeap`, or a `Result` whose
-/// error payload may (a fresh one: no other place holds its payload).
-bool ldTempOwns(Ctx c, for Type type) => ldOwnsHeap(c, for: type) || ldResultErrorOwns(c, for: type)
+/// Whether a call result of `type` owns storage its statement temporary releases: `ldOwnsHeap`, a `Result` whose
+/// error payload may, or an error value whose payload may (a fresh one: no other place holds its payload).
+bool ldTempOwns(Ctx c, for Type type) =>
+    ldOwnsHeap(c, for: type) || ldResultErrorOwns(c, for: type) || ltree.resultErrorOwns(c, for: type)
+
+/// Spec 036 R3: whether `e` produces a fresh error value (not a copy of another local, field, or `r.err`).
+bool ldFreshError(Ctx c, for BExpr e) {
+    let core = ldStrip(in c, for: e)
+    return false if core == -1 || ltree.isLowered(core)
+    let i = i64(core & 0xFFFFFFFF)
+    switch semantics.boundKind(core) {
+        case .errorVariant: return true
+        case .call:
+            let fn = c.bCalls[i].function
+            return c.functions[fn].builtin == .none && c.functions[fn].kind != .invoke && !c.functions[fn].hasFails
+        default: return false
+    }
+}
+
+/// Spec 036 R3: whether `n`, a read of an error-typed local under `parent`, keeps no copy of it.
+bool ldErrorReadOnly(Ctx c, by BNode parent, for BNode n) uses alloc {
+    return false if parent == -1
+    let i = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .returnStmt or .failStmt or .moveExpr: return true
+        case .assign:
+            return c.bAssigns[i].target == n && c.bAssigns[i].op is null && ldFreshError(c, for: c.bAssigns[i].value)
+        default:
+            return false if !ldCatchReadOnly(c, by: parent, for: n)
+            let pkind = semantics.boundKind(parent)
+            return !ldSwitchEscapes(c, at: parent) if pkind is .switchExpr or .switchStmt
+            return true
+    }
+}
 
 /// Whether `n`, a read of a `Result` local under `parent` (whose parent is `grand`), keeps nothing of it: `isOk`,
 /// `value` (unique when it owns storage, BYN2780), `err` only read (`ldCatchReadOnly`), `return` or `move` (the owner
@@ -120,12 +155,21 @@ void ldScanResult(Ctx c, through ref LdResultScan s, at BNode n, by BNode parent
         case .lambda: s.lambda = true
         case .localDecl:
             let local = c.bLocalDecls[i].local
-            s.seen.append(local) if ldResultErrorOwns(c, for: c.locals[local].type)
+            let type = c.locals[local].type
+            if ldResultErrorOwns(c, for: type) {
+                s.seen.append(local)
+            } else if ltree.resultErrorOwns(c, for: type) {
+                s.seen.append(local)
+                let initExpr = c.bLocalDecls[i].initializer
+                s.bad[local] = true if initExpr != -1 && !ldFreshError(c, for: initExpr)
+            }
         case .local:
             let local = c.bLocals[i].local
             let type = c.locals[local].type
             if ldResultErrorOwns(c, for: type) {
                 s.bad[local] = true if !ldResultReadOnly(c, by: parent, from: grand, for: n)
+            } else if ltree.resultErrorOwns(c, for: type) {
+                s.bad[local] = true if !ldErrorReadOnly(c, by: parent, for: n)
             }
         default: break
     }
@@ -349,9 +393,10 @@ BExpr ldBeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, from BExpr 
         return target
     }
     let held = t2Type(in c, through: in l, for: target)
-    // Spec 036 R1, R3: a `Result` local whose error payload may own storage is released when registered.
+    // Spec 036 R1, R3: a `Result` or error local whose payload may own storage is released when registered.
     return target if !ldOwnsHeap(c, for: held)
-        && !(ldResultErrorOwns(c, for: held) && semantics.boundKind(target) == .local)
+        && !((ldResultErrorOwns(c, for: held) || ltree.resultErrorOwns(c, for: held))
+            && semantics.boundKind(target) == .local)
     let core = ldStrip(in c, for: source)
     return target if !ltree.isLowered(core) && semantics.boundKind(core) == .withExpr
     if semantics.boundKind(target) == .local {
