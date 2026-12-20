@@ -618,14 +618,6 @@ error BYN1005: expected a line break after the statement
     │ 3 │ macro
     │ 4 │ select become
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-  --> <repo>/tests/cases/lex/reserved.byn:3:7
-
-  3 │ macro select become
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN1082: `#:io threaded` is now `#:io evented`
   --> <repo>/tests/cases/lex/shebang.byn:2:1
 
@@ -727,5 +719,5 @@ error BYN0004: unterminated block comment
     │
   help: close it with `*/`
 
-✗ build failed: 87 errors, 1 warning
+✗ build failed: 86 errors, 1 warning
   explain: bayan explain BYN0007
