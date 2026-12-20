@@ -715,3 +715,20 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     10,000 levels. *Options:* (a) release recursive types iteratively (a work list in the generated helper, or
     pointer reversal), the fix Lawh's trees need; (b) a documented depth limit. Proposed: (a) in 0.5.9, with a
     `run/` case releasing a 1,000,000-level tree.
+
+1414. **Fixed (2026-12-20, fb0ba400de: `lowerOutside` gives a cleanup body its own scope; case `run/defer-body-temps`).** **Temporaries in a `defer` body are never released (2026-12-20, plan 058).** Every `defer` body is lowered as
+    a cleanup with `l.unwinding > 0` (`t65LowerCleanupBody`, `src/emitter/lower.byn`), and `ldTempsAllowed`
+    (`src/emitter/lowerdrop.byn`) refuses statement temporaries while unwinding, so `defer { print($"{sum(make(4))}") }`
+    leaks the list at every exit. Found by the ownership verifier on the review case `run/verifier-scope-defer-temps`.
+    *Conservative default (in force):* the case keeps its temporaries outside the `defer` body. *Proposed:* release
+    statement temporaries inside a cleanup body within that statement (they never outlive it), with ASan on every
+    `defer` case; 0.5.8 if it lands with the leak work, else 0.5.9.
+
+1415. **The ownership verifier in Bayān `test` blocks (2026-12-20, plan 058).** With `BAYAN_VERIFY_OWNERSHIP=1` over
+    the test blocks of `src/` and `lib/std/` (a full suite on wp1, verifier-review branch), the verifier reports leaks
+    in `src/parser/literals-t29.test.byn:56` (`List<rune>`), `lib/std/json/json.test.byn:198` (`JsonValue`),
+    `lib/std/regex/regex.test.byn:242` (`Match?`), `tools/quality-baseline.byn:376` (`JsonValue`) and the L048
+    contract corpus programs. *Conservative default (in force):* the verifier stays on for golden cases only; `bayan
+    test` does not run it over test blocks (golden runs set `BAYAN_VERIFY_OWNERSHIP=1`, and
+    `cli/SelfhostDefaultJsonCountTests` runs `bayan test lib/std/json` under it). *Proposed:* fix or classify each finding
+    (real leak or a verifier gap), then let `bayan test` honor the variable; 0.5.9.
