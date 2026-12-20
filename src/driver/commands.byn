@@ -237,7 +237,7 @@ i32 typesCommand(in List<string> kept, by in DCtx d) {
 i32 checkCommand(in List<string> kept, by in DCtx d) {
     let clock = Io.monotonicNanos()
     let args = t2Rest(kept)
-    let o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
+    let o = t5ParseBuildOptions(in args, by: false, for: false, allowHolesFlag: true) ?? return exitUsage
     let symbols = t19Symbols(in d.styleErr)
     // Spec §19.2: a failed `rev` check is an error at the `Dep` here, and the compile goes on.
     let deps = t5Deps(
@@ -264,6 +264,21 @@ i32 checkCommand(in List<string> kept, by in DCtx d) {
         styleLints: true,
         deps: in deps.graph,
     )
+    if !ok && o.allowHoles {
+        var hasHoleError = false
+        var hasOtherError = false
+        for r in reported {
+            continue if r.isWarning || r.isNote
+            if r.code == "BYN2249" {
+                hasHoleError = true
+            } else {
+                hasOtherError = true
+            }
+        }
+        if hasHoleError && !hasOtherError {
+            ok = true
+        }
+    }
     unless ok {
         return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
     }
