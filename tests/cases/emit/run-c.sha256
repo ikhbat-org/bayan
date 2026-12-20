@@ -476,6 +476,7 @@ b7202b76a3cd2b0497659b0b2c699795f35ea98a309af719bcb8cd01a4e49ecb  run/leak-shape
 5051ee78395bc712963d81cf45e8de1eaf7f32fe554471ce9a8a23cbc9443bf4  run/leak-shape-string-result-live.byn
 5b66dbceb04693c36af4adfa1f8a1d4c681c4f695188f37d9111e0042952d042  run/leak-shape-string-result.byn
 61c4d82f2eeac6303da5d21e1098e6cb254c3ca1d8edbcebaee0a1b519f9d694  run/leak-shape-string.byn
+768778189d43be11ecb5ed957af99300555069079c845c8cd6216930f90f5d92  run/leak-shape-switch-move-parts.byn
 3fde8c65526a93628707b50081664241e6b9a10e83e8dd8dbf52395dc2983415  run/lines-trailing-cr.byn
 906049cddeb82af7c545071dff2c60b3b87ede362e42b8e16f2b0826277745a0  run/list-append-all-drop.byn
 eef6032dd344b95f5ba505319cfa9e93ef80b6fa2252eb3791d861590cb29844  run/list-append-all-mutex.byn
