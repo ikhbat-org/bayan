@@ -1,0 +1,44 @@
+// mode: debug
+// Leak shapes (release 0.5.8, plan 058 task 5): a non-`dyn` `Owned<T>` (holding a struct with an 8 KB `List`) as a
+// local, in a struct field, in a `List`, assigned over, and moved out. 2,000 rounds;
+// `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+struct Bag {
+    List<i64> items
+}
+
+struct Holder {
+    Owned<Bag> bag
+}
+
+Owned<Bag> makeBag(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return Owned(Bag { items: move xs })
+}
+
+i64 consume(move Owned<Bag> b) => b.value.items.length
+
+void main() {
+    var i64 total = 0
+    for _ in 0..2000 {
+        let local = makeBag(1000)
+        total += local.value.items.length
+
+        let holder = Holder { bag: makeBag(1000) }
+        total += holder.bag.value.items.length
+
+        var list = List<Owned<Bag>>()
+        list.append(makeBag(1000))
+        total += list[0].value.items.length
+
+        var slot = makeBag(1000)
+        slot = makeBag(1000)
+        total += slot.value.items.length
+
+        let moved = makeBag(1000)
+        total += consume(move moved)
+    }
+    print($"owned-box {total}")
+}

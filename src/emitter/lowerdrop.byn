@@ -19,8 +19,7 @@
 // body releases its old value (no task can borrow a place assigned over, BYN3004). What is not released (the old leak
 // stays, nothing is freed twice): a `StrBuf` local copied, passed, taken, returned or captured, and one viewed
 // (`finish()`, `asString`: the text may outlive the buffer, revision 0018, Q1380; one only used in place owns its block
-// until viewed, `ldNoteBufDecl`), `Owned<T>` boxes other than `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself
-// is dropped by lowerchannel.byn), a `Result` whose error payload alone owns storage when it is held in a field or
+// until viewed, `ldNoteBufDecl`), a `Result` whose error payload alone owns storage when it is held in a field or
 // element, or is a local copied or passed (spec 036 R1, R3: a `Result` owning its value is released as a struct is; one
 // owning only its error's payload, which is copyable, as a temporary or as a local only read, `ldScanResults`), error
 // values held outside a `catch` handler, parts a `switch move` arm does not bind when a binding is not a place of the
@@ -1625,9 +1624,11 @@ bool ldCatchReleases(Ctx c, through in LCtx l, for i64 i, as LocalId owner) uses
 // assignment, a `return`, `fail`, `yield` or `become`, a `move`, a part of a value made around it, a `move` argument or
 // `move this` receiver, or an item a list or map stores; else the lowering held it in a temporary a statement releases
 // (`ldTemporary`, `ldHoldTemporary`, `ldHoldFile`) or a local a cleanup releases. Any other such value is a leak the
-// lowering would emit, and the build stops with an internal error naming its span. Not checked: `string`, `StrBuf`,
-// `Owned<T>` other than `Owned<dyn I>` and error payloads, which `ownsHeap` leaves out (Q1400, spec 033; plan 058 task
-// 5), generator bodies (R7 keeps owning locals out of them), and locals a cleanup does not release (task 5's holes).
+// lowering would emit, and the build stops with an internal error naming its span. Not checked: `string`, `StrBuf` and
+// error payloads, which `ownsHeap` leaves out (Q1400, spec 033; plan 058 task 5), a non-`dyn` `Owned<T>` box
+// (released with its owner, but its temporaries in comparisons and `in` arguments are not held yet: `ltree.verifyOwns`,
+// run/owned-list, semantics/binder2.byn `in parser.Expr.none`), generator bodies (R7 keeps owning
+// locals out of them), and locals a cleanup does not release (task 5's holes).
 // The known gaps are an allowlist that may only shrink (`ldVerifyGap`, scripts/hardening/leak-shape-gaps.tsv).
 
 /// Whether `e` makes a value that owns storage (`ldOwnsHeap`) the verifier follows.
@@ -1653,7 +1654,7 @@ bool ldVerifyProducer(ref Ctx c, for BExpr e) {
                 or .mapRemove)
         default: return false
     }
-    return ldOwnsHeap(c, for: semantics.exprType(in c, for: e)) && !ldVerifyEmpty(in c, for: e, at: 0)
+    return ltree.verifyOwns(c, for: semantics.exprType(in c, for: e)) && !ldVerifyEmpty(in c, for: e, at: 0)
 }
 
 /// Whether `e` makes a value that holds no storage yet: an empty list or map literal (lowered to a zero value, no block),
