@@ -1044,6 +1044,7 @@ void keepNarrowingEnd(ref Binder b, through in Ctx c, for BExpr read, by LocalId
     b.narrowingEnds[read] = Related {
         span: b.nonNullPaths[gone].end,
         label: $"{b.nonNullPaths[gone].endedBy}, which ends the narrowing{repeats}",
+        role: "ends",
     }
     if b.nonNullPaths[gone].atLoop {
         let x = t15Text(in c, from: b.file, at: nodeSpan(in c, for: read))
@@ -1224,6 +1225,7 @@ void checkBackEdge(ref Binder b, through ref Ctx c, by in List<i64> live, from i
             b.narrowingEnds[operand] = Related {
                 span: b.nonNullPaths[i].end,
                 label: $"{b.nonNullPaths[i].endedBy}, which ends the narrowing before the loop repeats",
+                role: "ends",
             }
             noteNarrowingEnd(ref b, through: ref c, for: operand)
         }

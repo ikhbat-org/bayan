@@ -2,6 +2,8 @@
 BYN3004 6:5 `sb` is modified while `s` still borrows it
   label `s` is used again on line 7
   help finish using `s` first, or copy what it needs before changing `sb`
+  related 5:24-5:24 `s` borrows `sb` here
+  related 7:11-7:11 `s` is used again here
 BYN3006 14:13 `sb` is moved while `s` still borrows it
   label `s` is used again on line 15
   help finish using `s` first, or copy what it needs before moving `sb`

@@ -17,6 +17,14 @@ Diag t15CloneDiag(in Diag d) {
     for r in d.related {
         rel.append(r)
     }
+    var extra = List<string>()
+    for s in d.mismatchExtra {
+        extra.append(s)
+    }
+    var missing = List<string>()
+    for s in d.mismatchMissing {
+        missing.append(s)
+    }
     return Diag {
         code: d.code,
         message: d.message,
@@ -29,6 +37,11 @@ Diag t15CloneDiag(in Diag d) {
         fixReplacement: d.fixReplacement,
         isWarning: d.isWarning,
         related: move rel,
+        mismatchKind: d.mismatchKind,
+        mismatchExpected: d.mismatchExpected,
+        mismatchActual: d.mismatchActual,
+        mismatchExtra: move extra,
+        mismatchMissing: move missing,
     }
 }
 

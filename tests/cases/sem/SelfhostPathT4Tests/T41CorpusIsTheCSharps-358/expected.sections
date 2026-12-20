@@ -2,4 +2,6 @@
 BYN3004 17:5 `expenses` is modified while `shares` still borrows it
   label `shares` is used again on line 18
   help finish using `shares` first, or copy what it needs before changing `expenses`
+  related 15:42-15:42 `shares` borrows `expenses` here
+  related 18:13-18:13 `shares` is used again here
 returns pass 0
