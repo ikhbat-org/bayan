@@ -69,14 +69,23 @@ static byn_writer bynh_strbuf_capacity(int64_t n) {
 
 byn_sym byn_main__read(byn_str p_text) {
     byn_writer l0_buf = {0};
+    byn_sym t1 = {0};
 #line 3 "symbol-order.byn"
     l0_buf = bynh_strbuf_capacity(INT64_C(4));
+#line 3 "symbol-order.byn"
+    byn_strbuf_own(&l0_buf);
 #line 4 "symbol-order.byn"
     (void)byn_w_str(&l0_buf, p_text);
 #line 5 "symbol-order.byn"
-    return byn_sym_intern(byn_strbuf_str(l0_buf));
+    t1 = byn_sym_intern(byn_strbuf_view(&l0_buf));
+#line 3 "symbol-order.byn"
+    byn_strbuf_release(&l0_buf);
+#line 5 "symbol-order.byn"
+    return t1;
+#line 3 "symbol-order.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 80 "main.c"
+#line 89 "main.c"
 
 void byn_main__main(void) {
     byn_sym l0_x = {0};
@@ -166,7 +175,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 170 "main.c"
+#line 179 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

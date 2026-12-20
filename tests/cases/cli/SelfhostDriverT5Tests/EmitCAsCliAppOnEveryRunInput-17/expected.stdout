@@ -275,6 +275,8 @@ void byn_main__show(bynt_span_i32 p_xs, byn_str p_name) {
     byn_str t4 = {0};
 #line 2 "collection-literals.byn"
     l0_sb = byn_strbuf_grow(byn_context);
+#line 2 "collection-literals.byn"
+    byn_strbuf_own(&l0_sb);
 #line 3 "collection-literals.byn"
     t2 = p_xs;
 #line 3 "collection-literals.byn"
@@ -302,7 +304,7 @@ void byn_main__show(bynt_span_i32 p_xs, byn_str p_name) {
     }
 break_1:;
 #line 4 "collection-literals.byn"
-    t4 = byn_strbuf_str(l0_sb);
+    t4 = byn_strbuf_view(&l0_sb);
 #line 4 "collection-literals.byn"
     {
         uint8_t wb[256];
@@ -316,8 +318,10 @@ break_1:;
         byn_w_str(w, BYN_STR(")", 1));
         byn_w_println(w);
     }
+#line 2 "collection-literals.byn"
+    byn_strbuf_release(&l0_sb);
 }
-#line 321 "main.c"
+#line 325 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i32 l0_stock = {0};
@@ -518,7 +522,7 @@ break_2:;
 #line 8 "collection-literals.byn"
     bynh_rel_map_str_i32(&l0_stock);
 }
-#line 522 "main.c"
+#line 526 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

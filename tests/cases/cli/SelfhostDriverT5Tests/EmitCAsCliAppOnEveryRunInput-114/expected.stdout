@@ -69,30 +69,40 @@ byn_str byn_main__Circle__get_kind(bynt_main__Circle* self);
 void byn_main__main(void) {
     bynt_main__Square l0_s = {0};
     bynt_main__Circle l1_c = {0};
+    byn_str t2 = {0};
+    byn_str t3 = {0};
 #line 21 "interface-default-method.byn"
     l0_s = ((bynt_main__Square){INT64_C(3)});
 #line 22 "interface-default-method.byn"
     l1_c = ((bynt_main__Circle){INT64_C(2)});
 #line 23 "interface-default-method.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Square__describe(&l0_s));
+    t2 = byn_main__Square__describe(&l0_s);
+#line 23 "interface-default-method.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t2);
+#line 23 "interface-default-method.byn"
+    byn_str_release(&t2);
 #line 24 "interface-default-method.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Circle__describe(&l1_c));
+    t3 = byn_main__Circle__describe(&l1_c);
+#line 24 "interface-default-method.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t3);
+#line 24 "interface-default-method.byn"
+    byn_str_release(&t3);
 #line 25 "interface-default-method.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__Square__get_kind(&l0_s));
 }
-#line 84 "main.c"
+#line 94 "main.c"
 
 int64_t byn_main__Square__area(bynt_main__Square* self) {
 #line 10 "interface-default-method.byn"
     return byn_mul_i64((*self).side, (*self).side, byn_file_0, 10);
 }
-#line 90 "main.c"
+#line 100 "main.c"
 
 int64_t byn_main__Circle__area(bynt_main__Circle* self) {
 #line 16 "interface-default-method.byn"
     return byn_mul_i64(byn_mul_i64(INT64_C(3), (*self).r, byn_file_0, 16), (*self).r, byn_file_0, 16);
 }
-#line 96 "main.c"
+#line 106 "main.c"
 
 byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
     byn_writer t0 = {0};
@@ -107,9 +117,9 @@ byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
         byn_w_i64(w, (int64_t)(byn_main__Circle__area(&(*self))));
     }
 #line 18 "interface-default-method.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
-#line 113 "main.c"
+#line 123 "main.c"
 
 byn_str byn_main__Square__describe(bynt_main__Square* self) {
     byn_writer t0 = {0};
@@ -124,21 +134,21 @@ byn_str byn_main__Square__describe(bynt_main__Square* self) {
         byn_w_i64(w, (int64_t)(byn_main__Square__area(&(*self))));
     }
 #line 3 "interface-default-method.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
-#line 130 "main.c"
+#line 140 "main.c"
 
 byn_str byn_main__Square__get_kind(bynt_main__Square* self) {
 #line 4 "interface-default-method.byn"
     return BYN_STR("shape", 5);
 }
-#line 136 "main.c"
+#line 146 "main.c"
 
 byn_str byn_main__Circle__get_kind(bynt_main__Circle* self) {
 #line 4 "interface-default-method.byn"
     return BYN_STR("shape", 5);
 }
-#line 142 "main.c"
+#line 152 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

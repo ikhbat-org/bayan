@@ -124,8 +124,11 @@ byn_str byn_main__show(bynt_list_i64 p_xs) {
     int64_t t3 = {0};
     byn_writer t4 = {0};
     int64_t t5 = {0};
+    byn_str t6 = {0};
 #line 2 "list-remove-range.byn"
     l0_line = byn_strbuf_grow(byn_context);
+#line 2 "list-remove-range.byn"
+    byn_strbuf_own(&l0_line);
 #line 3 "list-remove-range.byn"
     t2 = p_xs;
 #line 3 "list-remove-range.byn"
@@ -163,12 +166,18 @@ break_1:;
         w->line = 4;
         byn_w_i64(w, (int64_t)(t5));
         byn_w_str(w, BYN_STR(":", 1));
-        byn_w_str(w, byn_strbuf_str(l0_line));
+        byn_w_str(w, byn_strbuf_view(&l0_line));
     }
 #line 4 "list-remove-range.byn"
-    return byn_strbuf_str(t4);
+    t6 = byn_strbuf_view(&t4);
+#line 2 "list-remove-range.byn"
+    byn_strbuf_release(&l0_line);
+#line 4 "list-remove-range.byn"
+    return t6;
+#line 2 "list-remove-range.byn"
+    byn_strbuf_release(&l0_line);
 }
-#line 172 "main.c"
+#line 181 "main.c"
 
 bynt_list_i64 byn_main__make(void) {
     bynt_list_i64 l0_xs = {0};
@@ -212,7 +221,7 @@ break_1:;
 #line 8 "list-remove-range.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 216 "main.c"
+#line 225 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_middle = {0};
@@ -337,6 +346,8 @@ break_1:;
     (void)bynh_remove_range_list_str(&l6_words, INT64_C(1), INT64_C(3), byn_file_0, 39);
 #line 40 "list-remove-range.byn"
     l10_joined = byn_strbuf_grow(byn_context);
+#line 40 "list-remove-range.byn"
+    byn_strbuf_own(&l10_joined);
 #line 41 "list-remove-range.byn"
     t12 = l6_words;
 #line 41 "list-remove-range.byn"
@@ -363,9 +374,11 @@ break_3:;
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 42};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("order ", 6));
-        byn_w_str(w, byn_strbuf_str(l10_joined));
+        byn_w_str(w, byn_strbuf_view(&l10_joined));
         byn_w_println(w);
     }
+#line 40 "list-remove-range.byn"
+    byn_strbuf_release(&l10_joined);
 #line 36 "list-remove-range.byn"
     bynh_rel_list_str(&l6_words);
 #line 30 "list-remove-range.byn"
@@ -379,7 +392,7 @@ break_3:;
 #line 13 "list-remove-range.byn"
     bynh_rel_list_i64(&l0_middle);
 }
-#line 383 "main.c"
+#line 396 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
