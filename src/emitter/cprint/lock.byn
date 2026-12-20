@@ -67,10 +67,10 @@ string t246DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) use
             let waits = kind == .asyncMutex
             let lt = waits ? "byn_async_mutex" : "byn_mutex"
             let item = c.handleTypes[i64(type & 0xFFFFFFFF)].item
-            return $"{lt}_free({v})" if !t291PayloadDrops(in c, for: item)
+            return $"{lt}_free({v})" if !t291PayloadDrops(ref c, for: item)
             let it = cType(ref cc, from: ref c, for: item)
             let name = $"bynh_{waits ? "amutex" : "mutex"}_free_{key(ref c, for: item)}"
-            let inner = ldReleaseHelper(ref cc, from: ref c, for: item)
+            let inner = t291ReleaseHelper(ref cc, from: ref c, for: item)
             let _ = helper(
                 ref cc,
                 for: name,
@@ -79,14 +79,14 @@ string t246DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) use
             )
             return $"{name}({v})"
         // T291 (P16): the last handle's drop releases what the `T` owns (plan 058 task 3: a handle such as an
-        // `Arc<Mutex<T>>`'s mutex, a `Sender` in a struct, a list's buffer; `ldReleaseHelper`), then frees the block.
-        // Strings are not freed (Q31).
+        // `Arc<Mutex<T>>`'s mutex, a `Sender` in a struct, a list's buffer, or strings relocated into `byn_general`),
+        // then frees the block.
         case .arc:
             let item = c.handleTypes[i64(type & 0xFFFFFFFF)].item
-            return $"byn_arc_drop({v}, NULL)" if !t291PayloadDrops(in c, for: item)
+            return $"byn_arc_drop({v}, NULL)" if !t291PayloadDrops(ref c, for: item)
             let it = cType(ref cc, from: ref c, for: item)
             let name = $"bynh_arc_drop_{key(ref c, for: item)}"
-            let inner = ldReleaseHelper(ref cc, from: ref c, for: item)
+            let inner = t291ReleaseHelper(ref cc, from: ref c, for: item)
             let body = $"{{\n    {inner}(({it}*)v);\n}}\n"
             let _ = helper(ref cc, for: name, from: $"static void {name}(void* v)", as: body)
             return $"byn_arc_drop({v}, {name})"
@@ -109,10 +109,256 @@ string t246DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) use
     }
 }
 
-/// Whether a lock's or an `Arc`'s `T` of `type` owns something its drop releases: the one drop table
-/// (`ltree.ownsHeap`), so a handle (a lock, another `Arc`, a `Sender`, a `CancelSource`), a `List` or `Map`, or a
-/// struct, optional, tuple or union holding one (plan 058 task 3).
-bool t291PayloadDrops(in Ctx c, for Type type) => ltree.ownsHeap(c, for: type)
+/// Whether a lock's or an `Arc`'s `T` of `type` owns something its drop releases: anything in the one drop table
+/// (`ltree.ownsHeap`) or any value containing strings relocated into `byn_general` (`t68Shape > 0`).
+bool t291PayloadDrops(ref Ctx c, for Type type) uses alloc =>
+    ltree.ownsHeap(c, for: type) || semantics.t68Shape(ref c, for: type, at: 0) > 0
+
+/// Releases what a lock's or `Arc`'s `*p` of `type` owns, including strings relocated into `byn_general` by
+/// `t246Shared` / `t246MoveToGeneral`. Delegates to `ldReleaseHelper` when no string relocation is present.
+string t291ReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    return ldReleaseHelper(ref cc, from: ref c, for: type) if semantics.t68Shape(ref c, for: type, at: 0) <= 0
+    let i = i64(type & 0xFFFFFFFF)
+    let kind = semantics.kindOf(type)
+    if type == semantics.prim(.string) {
+        return helper(
+            ref cc,
+            for: "bynh_shared_str_release",
+            from: "static void bynh_shared_str_release(byn_str* p)",
+            as: "{\n    if (p->ptr) byn_release(&byn_general, (void*)p->ptr);\n    *p = (byn_str){NULL, 0};\n}\n",
+        )
+    }
+    if kind == .unitType {
+        return t291ReleaseHelper(ref cc, from: ref c, for: c.units[i].storage)
+    }
+    if kind == .untrusted {
+        return t291ReleaseHelper(ref cc, from: ref c, for: c.untrustedTypes[i])
+    }
+    if kind == .state {
+        return t291ReleaseHelper(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+    }
+    let ct = cType(ref cc, from: ref c, for: type)
+    let name = $"bynh_srel_{key(ref c, for: type)}"
+    let proto = $"static void {name}({ct}* p)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append("{\n")
+    switch kind {
+        case .list:
+            let element = c.listTypes[i]
+            body.append("    if (p->ptr) {\n")
+            if t291PayloadDrops(ref c, for: element) {
+                let inner = t291ReleaseHelper(ref cc, from: ref c, for: element)
+                body.append($"        for (int64_t k = 0; k < p->len; k++) {inner}(&p->ptr[k]);\n")
+            }
+            if cc.ownershipChecks {
+                body.append("        byn_own_release(p->ptr);\n")
+            }
+            body.append("        byn_release(p->alloc, p->ptr);\n    }\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .map:
+            let entry = c.mapTypes[i]
+            let keys = t291PayloadDrops(ref c, for: entry.key)
+            let values = t291PayloadDrops(ref c, for: entry.value)
+            if keys || values {
+                body.append("    for (int64_t k = 0; k < p->h.len; k++) {\n        if (p->h.dead[k]) continue;\n")
+                if keys {
+                    body.append($"        {t291ReleaseHelper(ref cc, from: ref c, for: entry.key)}(&p->keys[k]);\n")
+                }
+                if values {
+                    body.append($"        {t291ReleaseHelper(ref cc, from: ref c, for: entry.value)}(&p->vals[k]);\n")
+                }
+                body.append("    }\n")
+            }
+            if cc.ownershipChecks {
+                body.append("    byn_own_release(p->keys);\n")
+            }
+            body.append("    byn_release(p->h.alloc, p->keys);\n    byn_release(p->h.alloc, p->vals);\n")
+            body.append("    byn_release(p->h.alloc, p->h.hashes);\n    byn_release(p->h.alloc, p->h.dead);\n")
+            body.append("    byn_release(p->h.alloc, p->h.index);\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .optional:
+            body.append(
+                $"    if (p->has) {t291ReleaseHelper(ref cc, from: ref c, for: c.optionalTypes[i])}(&p->value);\n",
+            )
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .array:
+            let element = c.arrayTypes[i].element
+            let inner = t291ReleaseHelper(ref cc, from: ref c, for: element)
+            if c.arrayTypes[i].length == 0 {
+                body.append("    (void)p;\n")
+            } else {
+                body.append($"    for (int64_t k = {c.arrayTypes[i].length} - 1; k >= 0; k--) {inner}(&p->v[k]);\n")
+                body.append($"    *p = ({ct}){{0}};\n")
+            }
+        case .tuple:
+            var k = c.tupleTypes[i].length - 1
+            while k >= 0 {
+                let item = c.tupleTypes[i][k].type
+                if t291PayloadDrops(ref c, for: item) {
+                    body.append($"    {t291ReleaseHelper(ref cc, from: ref c, for: item)}(&p->item{k + 1});\n")
+                }
+                k -= 1
+            }
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .unionType:
+            body.append("    switch (p->tag) {\n")
+            for j in 0..c.unions[i].variants.length {
+                let v = c.unions[i].variants[j]
+                var held = List<string>()
+                var k = c.unionVariants[v].fields.length - 1
+                while k >= 0 {
+                    let field = c.unionVariants[v].fields[k]
+                    if t291PayloadDrops(ref c, for: c.locals[field].type) {
+                        let inner = t291ReleaseHelper(ref cc, from: ref c, for: c.locals[field].type)
+                        held.append(
+                            $"{inner}(&p->u.{fieldName(c.unionVariants[v].name)}.{fieldName(c.locals[field].name)});",
+                        )
+                    }
+                    k -= 1
+                }
+                continue if held.length == 0
+                body.append($"    case {c.unionVariants[v].tag}:\n")
+                for h in held {
+                    body.append($"        {h}\n")
+                }
+                body.append("        break;\n")
+            }
+            body.append("    default: break;\n    }\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        default:
+            var k = c.structs[i].fields.length - 1
+            while k >= 0 {
+                let field = c.structs[i].fields[k]
+                if t291PayloadDrops(ref c, for: c.fields[field].type) {
+                    let inner = t291ReleaseHelper(ref cc, from: ref c, for: c.fields[field].type)
+                    body.append($"    {inner}(&p->{fieldName(c.fields[field].name)});\n")
+                }
+                k -= 1
+            }
+    }
+    body.append("}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return name
+}
+
+/// Moves a value `v` of `type` into `&byn_general` for `Arc(move v)` / `Mutex(move v)` / `AsyncMutex(move v)`:
+/// takes ownership of `List` and `Map` buffers already on `&byn_general` without copying (avoiding leaking the moved
+/// source buffers), while copying arena-backed buffers and strings into `&byn_general`.
+string t246MoveToGeneral(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
+    return v if semantics.t68Shape(ref c, for: type, at: 0) == 0
+    let i = i64(type & 0xFFFFFFFF)
+    let kind = semantics.kindOf(type)
+    return $"byn_str_copy({v}, &byn_general)" if kind == .primitive
+    return t246MoveToGeneral(ref cc, from: ref c, for: c.units[i].storage, as: v) if kind == .unitType
+    return t246MoveToGeneral(ref cc, from: ref c, for: c.untrustedTypes[i], as: v) if kind == .untrusted
+    let ct = cType(ref cc, from: ref c, for: type)
+    let name = $"bynh_shared_move_{key(ref c, for: type)}"
+    let proto = $"static {ct} {name}({ct} v)"
+    return $"{name}({v})" if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append($"{{\n    {ct} r = v;\n")
+    switch kind {
+        case .optional:
+            let inner = c.optionalTypes[i]
+            body.append(
+                $"    if (v.has) r.value = {t246MoveToGeneral(ref cc, from: ref c, for: inner, as: "v.value")};\n",
+            )
+        case .array:
+            let element = c.arrayTypes[i].element
+            let one = t246MoveToGeneral(ref cc, from: ref c, for: element, as: "v.v[k]")
+            body.append($"    for (int64_t k = 0; k < {c.arrayTypes[i].length}; k++) r.v[k] = {one};\n")
+        case .list:
+            let element = c.listTypes[i]
+            let et = cType(ref cc, from: ref c, for: element)
+            let relocElem = semantics.t68Shape(ref c, for: element, at: 0) > 0
+            body.append("    if (v.alloc == &byn_general) {\n")
+            if relocElem {
+                let one = t246MoveToGeneral(ref cc, from: ref c, for: element, as: "r.ptr[k]")
+                body.append($"        for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
+            }
+            body.append("    } else {\n")
+            body.append("        r.alloc = &byn_general;\n        r.cap = v.len;\n        r.ptr = NULL;\n")
+            body.append("        if (v.len > 0) {\n")
+            body.append($"            r.ptr = ({et}*)byn_copy_bytes(v.ptr, v.len * (int64_t)sizeof({et}), &byn_general);\n")
+            if relocElem {
+                let one = t246MoveToGeneral(ref cc, from: ref c, for: element, as: "v.ptr[k]")
+                body.append($"            for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
+            }
+            body.append("        }\n    }\n")
+        case .map:
+            let kt = c.mapTypes[i].key
+            let vt = c.mapTypes[i].value
+            let kct = cType(ref cc, from: ref c, for: kt)
+            let vct = cType(ref cc, from: ref c, for: vt)
+            let relocK = semantics.t68Shape(ref c, for: kt, at: 0) > 0
+            let relocV = semantics.t68Shape(ref c, for: vt, at: 0) > 0
+            body.append("    if (v.h.alloc != &byn_general) {\n")
+            body.append(
+                $"        byn_map_copy(&v.h, v.keys, (int64_t)sizeof({kct}), (void**)&r.keys, v.vals, (int64_t)sizeof({vct}), (void**)&r.vals, &r.h, &byn_general);\n",
+            )
+            body.append("    }\n")
+            if relocK || relocV {
+                body.append("    for (int64_t k = 0; k < r.h.len; k++) {\n        if (r.h.dead[k]) continue;\n")
+                if relocK {
+                    let one = t246MoveToGeneral(ref cc, from: ref c, for: kt, as: "r.keys[k]")
+                    body.append($"        r.keys[k] = {one};\n")
+                }
+                if relocV {
+                    let one = t246MoveToGeneral(ref cc, from: ref c, for: vt, as: "r.vals[k]")
+                    body.append($"        r.vals[k] = {one};\n")
+                }
+                body.append("    }\n")
+            }
+        case .unionType:
+            body.append("    switch (v.tag) {\n")
+            let variants = t9Copy(c.unions[i].variants)
+            for variant in variants {
+                let vname = fieldName(c.unionVariants[variant].name)
+                var moves = StrBuf()
+                let fields = t9Copy(c.unionVariants[variant].fields)
+                for f in fields {
+                    let ft = c.locals[f].type
+                    if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
+                        let place = $"u.{vname}.{fieldName(c.locals[f].name)}"
+                        moves.append(
+                            $"            r.{place} = {t246MoveToGeneral(ref cc, from: ref c, for: ft, as: $"v.{place}")};\n",
+                        )
+                    }
+                }
+                let text = moves.finish()
+                if text.length > 0 {
+                    body.append($"        case {c.unionVariants[variant].tag}:\n{text}            break;\n")
+                }
+            }
+            body.append("        default:\n            break;\n    }\n")
+        case .structType:
+            let fields = t9Copy(c.structs[i].fields)
+            for f in fields {
+                let ft = c.fields[f].type
+                if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
+                    let n = fieldName(c.fields[f].name)
+                    body.append($"    r.{n} = {t246MoveToGeneral(ref cc, from: ref c, for: ft, as: $"v.{n}")};\n")
+                }
+            }
+        default:
+            var types = List<Type>()
+            for f in c.tupleTypes[i] {
+                types.append(f.type)
+            }
+            for k in 0..types.length {
+                if semantics.t68Shape(ref c, for: types[k], at: 0) > 0 {
+                    let n = $"item{k + 1}"
+                    body.append(
+                        $"    r.{n} = {t246MoveToGeneral(ref cc, from: ref c, for: types[k], as: $"v.{n}")};\n",
+                    )
+                }
+            }
+    }
+    body.append("    return r;\n}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return $"{name}({v})"
+}
 
 /// `g.value`: the `T` in the lock's block, a place.
 string t246Value(ref CCtx cc, from ref Ctx c, for Type guard, as Type item, by string g) uses alloc {
@@ -127,13 +373,13 @@ string t246Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
     let fn = c.bCalls[n].function
     let builtin = c.functions[fn].builtin
     let at = loc(c, by: f, at: c.bCalls[n].span)
-    // T291 (P16): `Arc(move value)` relocates `value` into its counted block, as the lock constructors do (P13).
+    // T291 (P16): `Arc(move value)` moves `value` into its counted block on `byn_general`, as the lock constructors do (P13).
     if builtin == .arcNew {
         let handle = c.functions[fn].returnType
         let item = c.handleTypes[i64(handle & 0xFFFFFFFF)].item
         let it = cType(ref cc, from: ref c, for: item)
         let name = $"bynh_arc_new_{key(ref c, for: item)}"
-        let stored = t246Shared(ref cc, from: ref c, for: item, as: "v")
+        let stored = t246MoveToGeneral(ref cc, from: ref c, for: item, as: "v")
         let _ = helper(
             ref cc,
             for: name,
@@ -156,7 +402,7 @@ string t246Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
         let waits = builtin == .asyncMutexNew
         let lt = waits ? "byn_async_mutex" : "byn_mutex"
         let name = $"bynh_{waits ? "amutex" : "mutex"}_new_{key(ref c, for: item)}"
-        let stored = t246Shared(ref cc, from: ref c, for: item, as: "v")
+        let stored = t246MoveToGeneral(ref cc, from: ref c, for: item, as: "v")
         let _ = helper(
             ref cc,
             for: name,
