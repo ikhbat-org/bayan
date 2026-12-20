@@ -1,6 +1,8 @@
 // DiagJsonTests.cs:21 `ADiagnosticWithoutALocationHasNullFileAndSpan` (019 T30f part 4): a diagnostic with no file renders
 // `file` and `span` as JSON null; the expected line is the C# test's literal.
 
+import lexer
+
 test "diag json: a diagnostic without a location has null file and span" {
     let c = Ctx { files: List<SourceFile>(), modules: List<Mod>(), diagnostics: List<Diag>(), bags: List<DiagBag>() }
     let d = Diag {
