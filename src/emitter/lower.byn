@@ -1253,7 +1253,12 @@ void lowerOutside(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for BStmt bo
     while l.scopes.length > scopeIndex {
         saved.append(l.scopes.removeLast())
     }
+    // Q1414: give the cleanup body its own scope so statement temporaries (and any single-statement defer body's
+    // cleanups) never register on an enclosing scope being unwound, and are released before leaving the body.
+    l.scopes.append(LScope {})
     lowerStatement(ref c, through: ref l, for: body)
+    emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+    let _ = l.scopes.removeLast()
     while saved.length > 0 {
         l.scopes.append(saved.removeLast())
     }

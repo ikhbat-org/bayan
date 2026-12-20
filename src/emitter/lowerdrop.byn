@@ -466,7 +466,6 @@ bool ldHasSpawn(in Ctx c, through in LCtx l, at BNode n) uses alloc {
 
 /// Whether statement `s` holds its call results in temporaries released at its end.
 bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) uses alloc {
-    return false if l.unwinding > 0
     let kind = semantics.boundKind(s)
     return kind is .localDecl or .exprStmt or .assign or .yieldStmt if l.generator >= 0
     // A child started in this statement may still read its temporaries (`spawn child($"name {i}")`), so a statement
@@ -1049,7 +1048,7 @@ void ldEndTemporaries(ref Ctx c, through ref LCtx l, for BStmt s, from i64 mark)
 BExpr ldLowerReleasing(ref Ctx c, through ref LCtx l, for BExpr e, bool subject = false) uses alloc {
     let mark = l.temps.length
     let outer = l.tempsOn
-    l.tempsOn = l.fiberScopes.length == 0 && l.unwinding == 0 && l.generator < 0
+    l.tempsOn = l.fiberScopes.length == 0 && l.generator < 0
     ldMarkTemporary(ref c, through: ref l, for: e) if subject
     let value = lowerExpr(ref c, through: ref l, for: e)
     l.tempsOn = outer

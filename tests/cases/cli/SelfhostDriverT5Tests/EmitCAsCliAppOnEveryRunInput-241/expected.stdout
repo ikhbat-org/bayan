@@ -58,12 +58,17 @@ void byn_main__keep(byn_str p_s, byn_str* p_g, byn_arena* p_a);
 void byn_main__main(void);
 void byn_main__Box__put(bynt_main__Box* self, byn_str p_v);
 
+static void bynh_arena_drop(byn_arena* a);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 void byn_main__put(byn_str p_s, byn_writer* p_sb) {
 #line 2 "ref-out-copy-only.byn"
     (void)byn_w_str(&(*p_sb), p_s);
 }
-#line 67 "main.c"
+#line 72 "main.c"
 
 void byn_main__keep(byn_str p_s, byn_str* p_g, byn_arena* p_a) {
     byn_str t0 = {0};
@@ -72,7 +77,7 @@ void byn_main__keep(byn_str p_s, byn_str* p_g, byn_arena* p_a) {
 #line 6 "ref-out-copy-only.byn"
     (*p_g) = t0;
 }
-#line 76 "main.c"
+#line 81 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_outer = {0};
@@ -100,9 +105,10 @@ void byn_main__main(void) {
 #line 27 "ref-out-copy-only.byn"
     (void)byn_main__Box__put(&l3_b, l5_name);
 #line 23 "ref-out-copy-only.byn"
-    byn_arena_free(l4_arena);
+    bynh_arena_drop(l4_arena);
+    l4_arena = NULL;
 #line 29 "ref-out-copy-only.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_sb));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l1_sb));
 #line 30 "ref-out-copy-only.byn"
     (void)byn_print(((byn_builtin_Stream)0), l2_kept);
 #line 31 "ref-out-copy-only.byn"
@@ -114,9 +120,10 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 18 "ref-out-copy-only.byn"
-    byn_arena_free(l0_outer);
+    bynh_arena_drop(l0_outer);
+    l0_outer = NULL;
 }
-#line 120 "main.c"
+#line 127 "main.c"
 
 void byn_main__Box__put(bynt_main__Box* self, byn_str p_v) {
     int64_t t0 = {0};
@@ -125,7 +132,7 @@ void byn_main__Box__put(bynt_main__Box* self, byn_str p_v) {
 #line 14 "ref-out-copy-only.byn"
     (*self).n = t0;
 }
-#line 129 "main.c"
+#line 136 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
