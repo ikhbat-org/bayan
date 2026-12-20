@@ -8,19 +8,11 @@ struct Pair {
     List<i64> a
     List<i64> b
 
-    List<i64> freshA {
-        get {
-            var copy = List<i64>()
-            for x in a {
-                copy.append(x)
-            }
-            return copy
-        }
-    }
+    List<i64> freshA => a.copy()
 }
 
 union Box {
-    pair(Pair)
+    pair(Pair value)
     empty
 }
 
