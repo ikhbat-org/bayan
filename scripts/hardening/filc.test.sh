@@ -66,6 +66,9 @@ grep -qx '  excluded run/workers-percore (no Fil-C fiber backend)' <<<"$out"; ch
 grep -q 'excluded 1 (no Fil-C fiber backend:' <<<"$out"; check "the marked cases are counted on the excluded line" $?
 grep -q 'golden 0 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0$' <<<"$out"; check "a marked case is in no total and is not built" $?
 [ $rc = 0 ]; check "a marked case does not fail the gate" $?
+out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/leak-shape-map 2>&1); rc=$?
+grep -qx '  excluded run/leak-shape-map (too slow under Fil-C: 2,000-iteration leak shape; covered by the ASan/LSan leak-shape gate)' <<<"$out"; check "a case marked .filc-slow is named as excluded with its reason" $?
+grep -q 'golden 0 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0$' <<<"$out"; check "a .filc-slow case is in no total and is not built" $?
 out=$(FAKE_GOLDEN='passed run/stdin-ok
 failed run/stdin-two-readers
 timed out run/stdin-readline-then-readall' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/stdin- 2>&1)
