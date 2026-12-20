@@ -125,8 +125,9 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             lowerReturn(ref c, through: ref l, for: s)
         case .failStmt:
             let errorExpr = c.bFails[i].error
-            let code = lowerExpr(ref c, through: ref l, for: errorExpr)
+            var code = lowerExpr(ref c, through: ref l, for: errorExpr)
             break if isNeverExpr(code)
+            code = ldHandOver(ref c, through: ref l, for: errorExpr, as: code, at: span)
             let error = newTemp(ref c, through: ref l, for: t2Type(in c, through: in l, for: errorExpr))
             let target = localExpr(ref c, at: span, for: error)
             emitAssign(ref c, through: ref l, to: target, as: code)

@@ -2,7 +2,7 @@ tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4547
 cases	diag	1518
-cases	diag-json	2
+cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
 cases	lex	20101
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	881
+cases	run	882
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -8678,16 +8678,16 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT1Te
 file	d388ef03d6a48da3325795c16bd148eb7c332c06	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonArgumentsAsCliAppDoes/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonArgumentsAsCliAppDoes/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-2/expected.exitcode
-file	138bd4d1b54872c54e3ecdd1de0beaba2ec7ba47	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-2/expected.stderr
+file	0cc5548ffcd228af9c6ac0acf0c198f737ec5ea0	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-2/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-2/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-3/expected.exitcode
-file	138bd4d1b54872c54e3ecdd1de0beaba2ec7ba47	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-3/expected.stderr
+file	0cc5548ffcd228af9c6ac0acf0c198f737ec5ea0	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-3/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-3/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-4/expected.exitcode
-file	138bd4d1b54872c54e3ecdd1de0beaba2ec7ba47	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-4/expected.stderr
+file	0cc5548ffcd228af9c6ac0acf0c198f737ec5ea0	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-4/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes-4/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes/expected.exitcode
-file	138bd4d1b54872c54e3ecdd1de0beaba2ec7ba47	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes/expected.stderr
+file	0cc5548ffcd228af9c6ac0acf0c198f737ec5ea0	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT1Tests/DiagnosticsJsonAsCliAppDoes/expected.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/SelfhostDriverT1Tests/DispatchesBuildAndRun-2/expected.exitcode
 file	d3c13a7933ca6ec9f8f1a5d4066434d21e80cd61	tests/cases/cli/SelfhostDriverT1Tests/DispatchesBuildAndRun-2/expected.stderr
@@ -14359,7 +14359,8 @@ file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/WorkersManifestTes
 file	41d7cfbfa1192e4308760748d0b18176d405324e	tests/cases/cli/WorkersManifestTests/BayanRunUsesOneIoWorker/expected.stderr
 file	6376e80b9c8b68dd85731ff94a1b497ddab989ed	tests/cases/cli/WorkersManifestTests/BayanRunUsesOneIoWorker/expected.stdout
 file	b78842a09384e0f11e4b3cb8c2e1fd165da7875d	tests/cases/diag-json/fix-and-help.jsonl
-file	bba32ccf401e45836e4cc68693c57e00a1b02072	tests/cases/diag-json/unicode-columns.jsonl
+file	14a00056db6aa02f274773408b19ae3b861113a9	tests/cases/diag-json/typed-hole.jsonl
+file	b9f44fc2c0b1be0943b27412ae3804411c670a17	tests/cases/diag-json/unicode-columns.jsonl
 file	09c5a9fe7d69361d5317ce2ce29a3b6785b62de1	tests/cases/diag/ambiguous-variant.diag
 file	702d24f88b28713b06f2c49d8f3706ea8100e388	tests/cases/diag/arc-not-shareable.diag
 file	4dff7adef9d6cd451121cc5684d17f4864513e55	tests/cases/diag/arena-copy.diag
@@ -15966,7 +15967,7 @@ file	177fbd812b8fbcc7c263257c412d81e0b781458a	tests/cases/emit-c/SelfhostDefault
 file	51444ecb978f0c5e5cc3524dd3b83d62f1ba165b	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-ensures-identifier.byn --coverage/expected.c
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-enums.byn --coverage/expected.c
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-env-get.byn --coverage/expected.c
-file	f151d0e0b1c798a3d0277edca8cb07868ac04560	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-error-equality-other-set.byn --coverage/expected.c
+file	4f6ae81d90a38b00a7b3af8fbc43083452ad42af	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-error-equality-other-set.byn --coverage/expected.c
 file	26bc0bb71150bec36cab9aa8dc66991b4714496a	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-error-equality-payload.byn --coverage/expected.c
 file	c7876a705be13352491716b7b731709ac2b8650e	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-errors-catch-block-assign.byn --coverage/expected.c
 file	48ab8be5e08625572707d046a3aac3ea1bc3a610	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-errors-catch-block.byn --coverage/expected.c
@@ -16331,7 +16332,7 @@ file	ba4e303b01c0796a25269c963291d3c13914fe2d	tests/cases/emit-c/SelfhostDefault
 file	97da45a624e08132e3ed17738cd82015e7ff720e	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-ensures-identifier.byn --mutate/expected.c
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-enums.byn --mutate/expected.c
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-env-get.byn --mutate/expected.c
-file	62efbcc4719b091af22323ec9567dbdefb15f032	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-error-equality-other-set.byn --mutate/expected.c
+file	46add3dab4f9830f04e9bbf8f5c8c039b78788f6	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-error-equality-other-set.byn --mutate/expected.c
 file	d35e56567a06ff2d27ced193fd62ffc16a0d5bf3	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-error-equality-payload.byn --mutate/expected.c
 file	226c4803138d2a5b664e5a759016e40a50e80161	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-errors-catch-block-assign.byn --mutate/expected.c
 file	4c00c07e475d3f70a873ff327cd2b69a991b3acd	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-errors-catch-block.byn --mutate/expected.c
@@ -22989,7 +22990,7 @@ file	62d264a9bfeaa5a53ee0aaf9bb6009ddec63baec	tests/cases/emit-c/SelfhostEmitter
 file	a67d5c78d237bd9fce767a7649c3e4fa4934cd44	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_ensures-identifier.byn/expected.c
 file	b92f1a0e4d0484dfe5bddda754086b94ae6890d7	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_enums.byn/expected.c
 file	4a8090cc160db86eeb4fed0c1847edab0fbdc4e4	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_env-get.byn/expected.c
-file	52d47520e472f5590f7421c2999bad2de62303f3	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_error-equality-other-set.byn/expected.c
+file	169ca69cf686495d0d60fa10e33c66ab82131ca4	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_error-equality-other-set.byn/expected.c
 file	5eadc5c4e6001b975f28e40dcb76c93cad2c39f3	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_error-equality-payload.byn/expected.c
 file	33a38d9e12147b00b698eeddc866eb397c224e3b	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_errors-catch-block-assign.byn/expected.c
 file	9c4fb121f433845aef68e8c359d66d60527f84fc	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_errors-catch-block.byn/expected.c
@@ -27946,7 +27947,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	d0988980092fcc360bb3b50c6fe694ad0e1d8276	tests/cases/emit/run-c.sha256
+file	bfffd33e9e20ef7f391f4fc8b1cf575ed952c239	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50029,6 +50030,7 @@ file	6fb85804d12e7371a798fd0b4b4342a575b5de25	tests/cases/run/leak-shape-borrowe
 file	9e7d265d40ec74121c9f6daa858e2381aa704635	tests/cases/run/leak-shape-borrowed-result.stdout
 file	a593260ebab21cec32687f7fb3b034ffd686d63f	tests/cases/run/leak-shape-closure.stdout
 file	36d4815d2bccbac1c4de4de85a4b41c9dc253e23	tests/cases/run/leak-shape-edges.stdout
+file	a4ea9b532a2fd8d9a03d31ac913f5ceb30a4860e	tests/cases/run/leak-shape-error-payloads.stdout
 file	592ab31dbe565907ef78b7b92b77c60c6e85004d	tests/cases/run/leak-shape-error-value.stdout
 file	682feda20fd6927e55dca720f9abe514378cf3bf	tests/cases/run/leak-shape-handle-containers.stdout
 file	aba8ab19ea9b861398d0e0beb9090d9020f77f7b	tests/cases/run/leak-shape-lawh-probes.stdout
