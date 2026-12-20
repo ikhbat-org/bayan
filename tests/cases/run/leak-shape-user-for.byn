@@ -1,0 +1,67 @@
+// mode: debug
+// Leak shapes (plan 058 task 5): a `for` over a user iterator (`IIndexable` and `IEnumerator`) returned from a call
+// releases its spilled iterable when the loop ends, both on normal exit and on `break`. 2,000 rounds of an 8 KB list
+// each; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+
+struct Bag : IIndexable {
+    type Item = i64
+
+    List<i64> items
+
+    i64 count => items.length
+
+    i64 get(i64 index) => items[index]
+}
+
+struct Cursor : IEnumerator {
+    type Item = i64
+
+    List<i64> items
+    i64       pos
+
+    bool moveNext(ref this) {
+        pos += 1
+        return pos < items.length
+    }
+
+    i64 current => items[pos]
+}
+
+List<i64> makeList(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Bag makeBag(i64 n) => Bag { items: makeList(n) }
+
+Cursor makeCursor(i64 n) => Cursor { items: makeList(n), pos: -1 }
+
+const i64 n = 1000
+const i64 rounds = 2000
+
+void main() {
+    var indexableFull = 0
+    var indexableBreak = 0
+    var enumeratorFull = 0
+    var enumeratorBreak = 0
+    for _ in 0..rounds {
+        for x in makeBag(n) {
+            indexableFull += x
+        }
+        for x in makeBag(n) {
+            indexableBreak += x
+            break if x == 9
+        }
+        for x in makeCursor(n) {
+            enumeratorFull += x
+        }
+        for x in makeCursor(n) {
+            enumeratorBreak += x
+            break if x == 9
+        }
+    }
+    print($"{indexableFull} {indexableBreak} {enumeratorFull} {enumeratorBreak}")
+}
