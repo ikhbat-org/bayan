@@ -66,6 +66,9 @@ void byn_main__main(void);
 static byn_main_Expr* bynh_own_main__Expr(byn_main_Expr v);
 static void bynh_fmt_main__Expr(byn_writer* w, byn_main_Expr v);
 static bool bynh_eq_main__Expr(byn_main_Expr a, byn_main_Expr b);
+static void bynh_rel_main__Expr(byn_main_Expr* p);
+static void bynh_rel_own_main__Expr(byn_main_Expr** p);
+static void bynh_own_drop_own_main__Expr(byn_main_Expr* v);
 static void bynh_arena_drop(byn_arena* a);
 
 static byn_main_Expr* bynh_own_main__Expr(byn_main_Expr v) {
@@ -109,6 +112,32 @@ static bool bynh_eq_main__Expr(byn_main_Expr a, byn_main_Expr b) {
         && bynh_eq_main__Expr((*a.u.mul.r), (*b.u.mul.r));
     default: return true;
     }
+}
+
+static void bynh_rel_main__Expr(byn_main_Expr* p) {
+    switch (p->tag) {
+    case 1:
+        bynh_rel_own_main__Expr(&p->u.add.r);
+        bynh_rel_own_main__Expr(&p->u.add.l);
+        break;
+    case 2:
+        bynh_rel_own_main__Expr(&p->u.mul.r);
+        bynh_rel_own_main__Expr(&p->u.mul.l);
+        break;
+    default: break;
+    }
+    *p = (byn_main_Expr){0};
+}
+
+static void bynh_rel_own_main__Expr(byn_main_Expr** p) {
+    bynh_own_drop_own_main__Expr(*p);
+    *p = (byn_main_Expr*){0};
+}
+
+static void bynh_own_drop_own_main__Expr(byn_main_Expr* v) {
+    if (!v) return;
+    bynh_rel_main__Expr(v);
+    byn_owned_release(v);
 }
 
 static void bynh_arena_drop(byn_arena* a) {
@@ -155,7 +184,7 @@ switch_end_1:;
 #line 7 "owned-expr.byn"
     return t0;
 }
-#line 159 "main.c"
+#line 188 "main.c"
 
 byn_main_Expr byn_main__sum(int64_t p_n) {
     byn_main_Expr* t0 = {0};
@@ -169,7 +198,7 @@ byn_main_Expr byn_main__sum(int64_t p_n) {
 #line 18 "owned-expr.byn"
     return ((byn_main_Expr){.tag = 1, .u.add = {t0, bynh_own_main__Expr(byn_main__sum(byn_sub_i64(p_n, INT64_C(1), byn_file_0, 18)))}});
 }
-#line 173 "main.c"
+#line 202 "main.c"
 
 byn_main_Expr byn_main__sample(void) {
     byn_main_Expr* t0 = {0};
@@ -181,7 +210,7 @@ byn_main_Expr byn_main__sample(void) {
 #line 22 "owned-expr.byn"
     return ((byn_main_Expr){.tag = 2, .u.mul = {t1, bynh_own_main__Expr(byn_main__sum(INT64_C(4)))}});
 }
-#line 185 "main.c"
+#line 214 "main.c"
 
 int64_t byn_main__depth(byn_main_Expr p_e) {
     int64_t l0_a = {0};
@@ -223,7 +252,7 @@ int64_t byn_main__depth(byn_main_Expr p_e) {
     }
 switch_end_1:;
 }
-#line 227 "main.c"
+#line 256 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -235,6 +264,7 @@ void byn_main__main(void) {
     byn_main_Expr* l6_copy = {0};
     bool t7 = {0};
     byn_main_Expr l8_again = {0};
+    byn_main_Expr t9 = {0};
     byn_alloc* ctx0 = byn_context;
 #line 40 "owned-expr.byn"
     l0_arena = byn_arena_new();
@@ -298,20 +328,36 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 51 "owned-expr.byn"
+    t9 = byn_main__sum(INT64_C(1000));
+#line 51 "owned-expr.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 51};
         byn_writer* w = &wv;
-        byn_w_i64(w, (int64_t)(byn_main__eval(byn_main__sum(INT64_C(1000)))));
+        byn_w_i64(w, (int64_t)(byn_main__eval(t9)));
         byn_w_println(w);
     }
+#line 51 "owned-expr.byn"
+    bynh_rel_main__Expr(&t9);
+#line 49 "owned-expr.byn"
+    bynh_rel_main__Expr(&l8_again);
+#line 47 "owned-expr.byn"
+    bynh_own_drop_own_main__Expr(l6_copy);
+    l6_copy = NULL;
+#line 46 "owned-expr.byn"
+    bynh_own_drop_own_main__Expr(l5_shared);
+    l5_shared = NULL;
+#line 43 "owned-expr.byn"
+    bynh_rel_main__Expr(&l3_e);
+#line 42 "owned-expr.byn"
+    bynh_rel_main__Expr(&l1_left);
 #line 41 "owned-expr.byn"
     byn_context = ctx0;
 #line 40 "owned-expr.byn"
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 315 "main.c"
+#line 361 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
