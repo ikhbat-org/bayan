@@ -1,0 +1,85 @@
+// mode: debug
+// Leak shapes (release 0.5.8, plan 058 task 4 step 3): fresh owning values passed as arguments to read-only builtin
+// members outside the old allowlist (`mapRemove`, `mapTryGet`, `mapIndex`, `intTryParse`), plus
+// negative shapes where the builtin stores the fresh value (`listAdd`, `mapIndexSet`) so it must not double free.
+// Each shape runs 2,000 iterations and prints one checksum line.
+
+List<i64> makeList(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+const i64 rounds = 2000
+
+i64 shapeMapRemove() {
+    var t = 0
+    for i in 0..rounds {
+        var m = Map<string, i64>()
+        m["k-0"] = i
+        t += 1 if m.remove($"k-{i}")
+    }
+    return t
+}
+
+i64 shapeMapTryGet() {
+    var m = Map<string, i64>()
+    m["k-0"] = 7
+    m["k-1"] = 11
+    var t = 0
+    for i in 0..rounds {
+        let v = m.tryGet(at: $"k-{i % 2}") ?? 0
+        t += v
+    }
+    return t
+}
+
+i64 shapeMapIndex() {
+    var m = Map<string, i64>()
+    m["k-0"] = 3
+    m["k-1"] = 5
+    var t = 0
+    for i in 0..rounds {
+        t += m[$"k-{i % 2}"]
+    }
+    return t
+}
+
+i64 shapeIntTryParse() {
+    var t = 0
+    for i in 0..rounds {
+        t += i64.tryParse($"{i}") ?? 0
+    }
+    return t
+}
+
+i64 shapeStoreListAdd() {
+    var t = 0
+    for _ in 0..rounds {
+        var outer = List<List<i64>>()
+        outer.append(makeList(3))
+        t += outer[0].length
+    }
+    return t
+}
+
+i64 shapeStoreMapIndexSet() {
+    var t = 0
+    for i in 0..rounds {
+        var m = Map<i64, List<i64>>()
+        m[i % 4] = makeList(2)
+        t += m[i % 4].length
+    }
+    return t
+}
+
+void main() {
+    print($"mapRemove {shapeMapRemove()}")
+    print($"mapTryGet {shapeMapTryGet()}")
+    print($"mapIndex {shapeMapIndex()}")
+    print($"intTryParse {shapeIntTryParse()}")
+    print($"storeListAdd {shapeStoreListAdd()}")
+    print($"storeMapIndexSet {shapeStoreMapIndexSet()}")
+}
