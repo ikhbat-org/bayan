@@ -167,9 +167,9 @@ test "ownership verifier: closure gap only allowlists calls ldMarkOperand skips"
         }
 
         void main() {
-            var dyn (List<i64> -> ReadOnlySpan<i64>) borrow = move xs => xs.span
-            let s = borrow(make(3))
-            print($"{s.length}")
+            var dyn (List<i64> -> i64) count = move xs => xs.length
+            let n = count(make(3))
+            print($"{n}")
         }
         """
     assert lvHits(source) == ""

@@ -91,6 +91,49 @@ void setMismatchSetsLast(ref Ctx c, for string kind, by move List<string> missin
     }
 }
 
+/// Payload for a typed hole (`???`, BYN2249), attached via `setHoleLast`.
+struct HolePayload {
+    string          expectedType  = ""
+    string          expectedState = ""
+    string          role          = ""
+    List<string>    usesAllowed   = []
+    bool            usesDeclared  = false
+    List<string>    failsAllowed  = []
+    bool            failsDeclared = false
+    List<HoleLocal> scope         = []
+}
+
+/// Attaches a typed-hole payload to the diagnostic just added to the active sink.
+void setHoleLast(ref Ctx c, by move HolePayload h) {
+    return if c.quiet
+    if c.sink >= 0 {
+        let count = c.bags[c.sink].items.length
+        if count > 0 {
+            let idx = count - 1
+            c.bags[c.sink].items[idx].hasHole = true
+            c.bags[c.sink].items[idx].holeType = h.expectedType
+            c.bags[c.sink].items[idx].holeState = h.expectedState
+            c.bags[c.sink].items[idx].holeRole = h.role
+            c.bags[c.sink].items[idx].holeUses = h.usesAllowed.copy()
+            c.bags[c.sink].items[idx].holeUsesDeclared = h.usesDeclared
+            c.bags[c.sink].items[idx].holeFails = h.failsAllowed.copy()
+            c.bags[c.sink].items[idx].holeFailsDeclared = h.failsDeclared
+            c.bags[c.sink].items[idx].holeScope = h.scope.copy()
+        }
+    } else if c.diagnostics.length > 0 {
+        let idx = c.diagnostics.length - 1
+        c.diagnostics[idx].hasHole = true
+        c.diagnostics[idx].holeType = h.expectedType
+        c.diagnostics[idx].holeState = h.expectedState
+        c.diagnostics[idx].holeRole = h.role
+        c.diagnostics[idx].holeUses = h.usesAllowed.copy()
+        c.diagnostics[idx].holeUsesDeclared = h.usesDeclared
+        c.diagnostics[idx].holeFails = h.failsAllowed.copy()
+        c.diagnostics[idx].holeFailsDeclared = h.failsDeclared
+        c.diagnostics[idx].holeScope = h.scope.copy()
+    }
+}
+
 /// Opens a nested bag and makes it the sink; returns the sink to restore (the C# `ReportInto`).
 i64 pushBag(ref Ctx c) {
     let previous = c.sink

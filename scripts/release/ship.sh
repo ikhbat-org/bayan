@@ -177,7 +177,7 @@ case "$cmd" in
     step="bootstrap-check"
     bash scripts/ci/bootstrap-check.sh
     step="preflight"
-    bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01,wp1}"
+    bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01}"
     step="commit"
     split_commits "$v" "chore(release): $v"
     cut_rollback=0

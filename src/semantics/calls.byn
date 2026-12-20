@@ -2250,7 +2250,10 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             let _ = b.prebound.remove(arg.span.start)
             place = early
         } else {
+            let savedRole = b.holeRole
+            b.holeRole = "argument"
             place = bindExpr(ref b, through: ref c, for: in arg.value, to: ptype)
+            b.holeRole = savedRole
         }
         return place if isError(exprType(in c, for: place))
         // A narrowed path goes as its declared type when the parameter's is that, or to `out`; either way the narrowing ends
@@ -2590,7 +2593,10 @@ BExpr t20BindArgumentValue(
     } else if let it = mentioned {
         value = t20BindIt(ref b, through: ref c, for: arg.value, by: it, as: type)
     } else {
+        let savedRole = b.holeRole
+        b.holeRole = "argument"
         let bound = bindExprFor(ref b, through: ref c, for: in arg.value, to: type)
+        b.holeRole = savedRole
         value = built(ref b, through: ref c, for: bound, from: in arg.value)
     }
     if arg.modifier == .moveKeyword {

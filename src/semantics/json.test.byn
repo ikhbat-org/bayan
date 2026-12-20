@@ -122,3 +122,34 @@ test "diag json: jsonOnly related entry is omitted in text render" {
     let rendered = t27Render("let x = 1\n", for: move d, by: 80)
     assert !rendered.contains("hidden in text")
 }
+
+test "diag json: typed hole payload on BYN2249" {
+    let c = t26EmptyCtx()
+    var holeUses = List<string>()
+    holeUses.append("net")
+    holeUses.append("alloc")
+    var holeFails = List<string>()
+    holeFails.append("CarrierError")
+    var holeScope = List<HoleLocal>()
+    holeScope.append(HoleLocal { name: "order", type: "Order", state: "paid", binding: "param" })
+    holeScope.append(HoleLocal { name: "count", type: "i64", binding: "let" })
+    let d = Diag {
+        code: "BYN2249",
+        span: TextSpan { start: 0, length: 0 },
+        message: "typed hole expects `ParcelId`",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: List<Related>(),
+        hasHole: true,
+        holeType: "ParcelId",
+        holeRole: "return",
+        holeUses: move holeUses,
+        holeUsesDeclared: true,
+        holeFails: move holeFails,
+        holeFailsDeclared: true,
+        holeScope: move holeScope,
+    }
+    let expected = """
+        {"code":"BYN2249","severity":"error","file":null,"span":null,"message":"typed hole expects `ParcelId`","label":null,"help":null,"fixes":[],"hole":{"expected":{"type":"ParcelId","state":null,"role":"return"},"uses":{"allowed":["net","alloc"],"declared":true},"fails":{"allowed":["CarrierError"],"declared":true},"scope":[{"name":"order","type":"Order","state":"paid","binding":"param"},{"name":"count","type":"i64","state":null,"binding":"let"}],"fits":[]}}
+        """
+    assert t26DiagnosticJson(in c, for: in d) == expected
+}
