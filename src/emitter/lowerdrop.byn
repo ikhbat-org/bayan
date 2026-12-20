@@ -571,8 +571,8 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
             case .index:
                 core = c.bIndexes[i].target
             case .builtinCall:
-                // Release 0.5.6: `x.take()` moved the value out of `x`, so it is the only owner, as a call result is.
-                if c.bBuiltinCalls[i].member is .listTake or .mapTake or .optionalTake {
+                // Release 0.5.6/0.5.8: fresh-owning builtin members (`take`, `copy`, `removeLast`) own their result.
+                if ldFreshMember(c.bBuiltinCalls[i].member) {
                     if ldOwnsHeap(c, for: c.bBuiltinCalls[i].type) {
                         l.tempCalls[core] = true
                         l.scopeTempCalls[core] = true if keepForBlock
@@ -626,14 +626,8 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
             case .call:
                 l.readCalls[core] = true if !keepForBlock
                 let fn = c.bCalls[i].function
-                // `.listWhere` and `.listSelect` return a fresh list buffer that aliases no live place.
-                return if !(c.functions[fn].builtin is .none
-                    or .listWhere
-                    or .listSelect
-                    or .taskJoin
-                    or .childTakeStdin
-                    or .childTakeStdout
-                    or .childTakeStderr)
+                // Fresh-owning call builtins return newly allocated storage that aliases no live place.
+                return if !(c.functions[fn].builtin is .none || ldFreshBuiltin(c.functions[fn].builtin))
                     || c.functions[fn].kind == .invoke
                     || c.functions[fn].hasFails
                 return if !ldTempOwns(c, for: c.bCalls[i].type) && !l.freshText.contains(fn)
@@ -801,18 +795,39 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     }
 }
 
+/// Release 0.5.8: whether `b` is a builtin function whose result owns freshly allocated storage with no alias into a
+/// live place (and whose lowering creates a statement-scoped temporary via `ldTemporary`).
+bool ldFreshBuiltin(semantics.BuiltinFunction b) =>
+    b is .listWhere
+        or .listSelect
+        or .taskJoin
+        or .childTakeStdin
+        or .childTakeStdout
+        or .childTakeStderr
+        or .ioListDir
+        or .fsEntries
+        or .ioReadFile
+        or .ioStdinReadAllBytes
+        or .hexDecode
+
+/// Release 0.5.8: whether `m` is a builtin member whose result owns freshly allocated or moved-out storage with no
+/// alias into a live place.
+bool ldFreshMember(semantics.BuiltinMember m) =>
+    m is .listTake
+        or .mapTake
+        or .optionalTake
+        or .listCopy
+        or .mapCopy
+        or .spanCopy
+        or .listRemoveLast
+
 /// Release 0.5.8: whether `e` is a call of a Bayān function (not a function value) or a fresh-allocating builtin,
 /// whose result is new.
 bool ldFreshCall(Ctx c, for BExpr e) {
     return false if ltree.isLowered(e) || semantics.boundKind(e) != .call
     let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
     return false if c.functions[fn].kind == .invoke
-    return c.functions[fn].builtin is .none
-        or .ioListDir
-        or .fsEntries
-        or .ioReadFile
-        or .ioStdinReadAllBytes
-        or .hexDecode
+    return c.functions[fn].builtin is .none || ldFreshBuiltin(c.functions[fn].builtin)
 }
 
 /// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,
@@ -1014,7 +1029,7 @@ bool ldBindsNothing(in Ctx c, for BPattern p) {
 BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) uses alloc {
     return value if !l.tempsOn || !l.tempCalls.contains(e) || isNeverExpr(value) || isVoidExpr(value)
     let span = semantics.nodeSpan(in c, for: e)
-    let temp = newTemp(ref c, through: ref l, for: c.bCalls[i64(e & 0xFFFFFFFF)].type)
+    let temp = newTemp(ref c, through: ref l, for: semantics.exprType(in c, for: e))
     emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: value)
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(span, temp))
@@ -1722,20 +1737,7 @@ bool ldVerifyProducer(ref Ctx c, for BExpr e) {
     switch semantics.boundKind(e) {
         case .call or .collection or .tryExpr or .catchExpr or .structLiteral or .tuple or .unionNew or .withExpr: break
         case .builtinCall:
-            return false if !(c.bBuiltinCalls[i].member is .listCopy
-                or .mapCopy
-                or .spanCopy
-                or .listTake
-                or .mapTake
-                or .optionalTake
-                or .stringParts
-                or .stringPartsRune
-                or .stringLines
-                or .stringRunes
-                or .stringUtf16
-                or .listRemoveLast
-                or .listRemoveAt
-                or .mapRemove)
+            return false if !ldFreshMember(c.bBuiltinCalls[i].member)
         default: return false
     }
     return ltree.verifyOwns(c, for: semantics.exprType(in c, for: e)) && !ldVerifyEmpty(in c, for: e, at: 0)

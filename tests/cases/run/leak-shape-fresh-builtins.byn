@@ -1,0 +1,151 @@
+// mode: debug
+// Leak shapes (release 0.5.8): fresh-owning builtin results used as temporaries (argument, receiver, discarded).
+// Each shape runs 2,000 iterations and prints one checksum line.
+
+List<i64> makeList(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Map<i64, i64> makeMap(i64 n) {
+    var m = Map<i64, i64>()
+    for i in 0..n {
+        m[i] = i
+    }
+    return m
+}
+
+List<List<i64>> makeNested(i64 n) {
+    var outer = List<List<i64>>()
+    for i in 0..n {
+        var inner = List<i64>()
+        inner.append(i)
+        inner.append(i + 1)
+        outer.append(move inner)
+    }
+    return outer
+}
+
+i64 sumBorrowed(List<i64> xs) {
+    var s = 0
+    for x in xs {
+        s += x
+    }
+    return s
+}
+
+const i64 n = 16
+const i64 rounds = 2000
+
+i64 shapeListCopyReceiver() {
+    var t = 0
+    for _ in 0..rounds {
+        t += makeList(n).copy().length
+    }
+    return t
+}
+
+i64 shapeListCopyArg() {
+    var t = 0
+    for _ in 0..rounds {
+        t += sumBorrowed(makeList(n).copy())
+    }
+    return t
+}
+
+i64 shapeSpanCopy() {
+    var t = 0
+    for _ in 0..rounds {
+        let xs = makeList(n)
+        t += xs.span.copy().length
+    }
+    return t
+}
+
+i64 shapeMapCopy() {
+    var t = 0
+    for _ in 0..rounds {
+        using var arena = Arena()
+        t += makeMap(n).copy(to: arena).length
+    }
+    return t
+}
+
+i64 shapeHexDecode() {
+    var t = 0
+    for _ in 0..rounds {
+        t += (Hex.decode("68690aFF") catch List<u8>()).length
+    }
+    return t
+}
+
+i64 shapePartsCount() {
+    var t = 0
+    for _ in 0..rounds {
+        var count = 0
+        for _ in "a,b,c".parts(by: ",") {
+            count += 1
+        }
+        t += count
+    }
+    return t
+}
+
+i64 shapeLinesCount() {
+    var t = 0
+    for _ in 0..rounds {
+        var count = 0
+        for _ in "a\nb\nc".lines {
+            count += 1
+        }
+        t += count
+    }
+    return t
+}
+
+i64 shapeRunesCount() {
+    var t = 0
+    for _ in 0..rounds {
+        var count = 0
+        for _ in "abc".runes {
+            count += 1
+        }
+        t += count
+    }
+    return t
+}
+
+i64 shapeRemoveLastPass() {
+    var t = 0
+    for _ in 0..rounds {
+        var xs = makeNested(4)
+        t += sumBorrowed(xs.removeLast())
+    }
+    return t
+}
+
+i64 shapeRemoveLastDiscard() {
+    var t = 0
+    for _ in 0..rounds {
+        var xs = makeNested(4)
+        let _ = xs.removeLast()
+        t += xs.length
+    }
+    return t
+}
+
+void main() {
+    print($"listCopyReceiver {shapeListCopyReceiver()}")
+    print($"listCopyArg {shapeListCopyArg()}")
+    print($"spanCopy {shapeSpanCopy()}")
+    print($"mapCopy {shapeMapCopy()}")
+    print($"hexDecode {shapeHexDecode()}")
+    print($"parts {shapePartsCount()}")
+    print($"lines {shapeLinesCount()}")
+    print($"runes {shapeRunesCount()}")
+    print($"removeLastPass {shapeRemoveLastPass()}")
+    print($"removeLastDiscard {shapeRemoveLastDiscard()}")
+}
