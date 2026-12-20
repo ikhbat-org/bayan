@@ -605,22 +605,41 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
                 }
                 return
             case .collection:
-                // Release 0.5.6: a list or map literal of items that own no storage is a new buffer nothing else
-                // holds (an item that owns storage may share it with the place it was read from: not marked).
+                // Release 0.5.6/0.5.8: a list or map literal of plain items is a new buffer nothing else holds;
+                // one with owning items is owned when every owning item is itself fresh (`ldFreshComposite`).
                 let type = c.bCollections[i].type
                 let t = i64(type & 0xFFFFFFFF)
                 switch semantics.kindOf(type) {
                     case .list:
-                        if !ldOwnsHeap(c, for: c.listTypes[t]) {
+                        if !ldOwnsHeap(c, for: c.listTypes[t]) || ldFreshComposite(c, for: core) {
                             l.tempCalls[core] = true
                             l.scopeTempCalls[core] = true if keepForBlock
                         }
                     case .map:
-                        if !ldOwnsHeap(c, for: c.mapTypes[t].key) && !ldOwnsHeap(c, for: c.mapTypes[t].value) {
+                        let plain = !ldOwnsHeap(c, for: c.mapTypes[t].key) && !ldOwnsHeap(c, for: c.mapTypes[t].value)
+                        if plain || ldFreshComposite(c, for: core) {
                             l.tempCalls[core] = true
                             l.scopeTempCalls[core] = true if keepForBlock
                         }
                     default: break
+                }
+                return
+            case .structLiteral:
+                if ldTempOwns(c, for: c.bStructLiterals[i].type) && ldFreshComposite(c, for: core) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                }
+                return
+            case .tuple:
+                if ldTempOwns(c, for: c.bTuples[i].tupleType) && ldFreshComposite(c, for: core) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                }
+                return
+            case .unionNew:
+                if ldTempOwns(c, for: c.bUnionNews[i].type) && ldFreshComposite(c, for: core) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
                 }
                 return
             case .call:
@@ -828,6 +847,61 @@ bool ldFreshCall(Ctx c, for BExpr e) {
     let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
     return false if c.functions[fn].kind == .invoke
     return c.functions[fn].builtin is .none || ldFreshBuiltin(c.functions[fn].builtin)
+}
+
+/// Release 0.5.8: whether `e` is a composite rvalue whose every owning part is fresh (a fresh call, fresh builtin
+/// member, interpolation, `move` of a local, or nested fresh composite), so owning it as a temporary cannot double free.
+bool ldFreshComposite(Ctx c, for BExpr e) => ldFreshPart(c, for: e, at: 0)
+
+bool ldFreshPart(Ctx c, for BExpr e, at i64 depth) {
+    return false if depth >= 16 || e == -1
+    let core = ldStrip(in c, for: e)
+    return false if core == -1 || ltree.isLowered(core)
+    return true if !ldOwnsHeap(c, for: semantics.exprType(in c, for: core))
+    let i = i64(core & 0xFFFFFFFF)
+    switch semantics.boundKind(core) {
+        case .call:
+            return ldFreshCall(c, for: core)
+        case .builtinCall:
+            return ldFreshMember(c.bBuiltinCalls[i].member)
+        case .interpolated:
+            return true
+        case .tryExpr:
+            return ldFreshCall(c, for: c.bTries[i].operand)
+        case .catchExpr:
+            return ldFreshCall(c, for: c.bCatches[i].operand)
+        case .moveExpr:
+            let op = ldStrip(in c, for: c.bMoves[i].operand)
+            return !ltree.isLowered(op) && semantics.boundKind(op) == .local
+        case .structLiteral:
+            for f in c.bStructLiterals[i].fields {
+                return false if !ldFreshPart(c, for: f, at: depth + 1)
+            }
+            for p in c.bStructLiterals[i].payload {
+                return false if !ldFreshPart(c, for: p, at: depth + 1)
+            }
+            return true
+        case .tuple:
+            for el in c.bTuples[i].elements {
+                return false if !ldFreshPart(c, for: el, at: depth + 1)
+            }
+            return true
+        case .unionNew:
+            for p in c.bUnionNews[i].payload {
+                return false if !ldFreshPart(c, for: p, at: depth + 1)
+            }
+            return true
+        case .collection:
+            let kind = semantics.kindOf(c.bCollections[i].type)
+            return false if !(kind is .list or .map)
+            for el in c.bCollections[i].elements {
+                return false if semantics.boundKind(el) == .spread
+                return false if !ldFreshPart(c, for: el, at: depth + 1)
+            }
+            return true
+        default:
+            return false
+    }
 }
 
 /// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,

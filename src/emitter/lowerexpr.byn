@@ -324,7 +324,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     type: c.bStructLiterals[i].type,
                 },
             )
-            return t4Keep(ref c, from: e, to: n)
+            return ldTemporary(ref c, through: ref l, for: e, as: t4Keep(ref c, from: e, to: n))
         case .unionNew:
             let ops = t4Copy(in c.bUnionNews[i].payload)
             var payload = List<BExpr>()
@@ -348,7 +348,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     type: c.bUnionNews[i].type,
                 },
             )
-            return t4Keep(ref c, from: e, to: n)
+            return ldTemporary(ref c, through: ref l, for: e, as: t4Keep(ref c, from: e, to: n))
         case .withExpr:
             let target = lowerExpr(ref c, through: ref l, for: c.bWiths[i].target)
             return target if isNeverExpr(target)
@@ -376,7 +376,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             unless operands(ref c, through: ref l, for: in ops, as: in List<bool>(), to: ref elements) {
                 return t4Never(ref c, through: ref l, for: e)
             }
-            return t4Keep(
+            let n = t4Keep(
                 ref c,
                 from: e,
                 to: semantics.addTuple(
@@ -384,6 +384,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     from: BTuple { span: span, tupleType: c.bTuples[i].tupleType, elements: move elements },
                 ),
             )
+            return ldTemporary(ref c, through: ref l, for: e, as: n)
         case .range:
             // A range held as a value is its layout tuple; `for` over a range literal does not come here.
             var ops = List<BExpr>()
