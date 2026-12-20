@@ -14,20 +14,20 @@
 // an interpolation builds (`tests/cases/run/leak-shape-*`, gate `scripts/hardening/sanitize.sh --leak-shapes`; the known
 // gaps are in docs/memory-leaks.md). An `Owned<dyn I>` passed by value without `move` is borrowed by the callee: the
 // caller's owner (a local, or the statement's temporary) releases it (`run/leak-shape-owned-param`). A local of a
-// `scope` body's own block is released after the scope joins its children. What is not released (the old leak stays,
-// nothing is freed twice): a `StrBuf` local copied, passed, taken, returned or captured, and one viewed (`finish()`,
-// `asString`: the text may outlive the buffer, revision 0018, Q1380; one only used in place owns its block until
-// viewed, `ldNoteBufDecl`), `Owned<T>` boxes other than
-// `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), a `Result` whose
-// error payload alone owns storage when it is held in a field or element, or is a local copied or passed (spec 036 R1,
-// R3: a `Result` owning its value is released as a struct is; one owning only its error's payload, which is copyable,
-// as a temporary or as a local only read, `ldScanResults`), error values held outside a `catch` handler, parts a
-// `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6 releases the rest
-// otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
-// (Q1399), the text a call returns (Q1400, spec 033), and locals of blocks nested inside a `scope` body. A generator cannot hold such a local (R7, BYN2844). A value holding a `File` is the
-// exception in a `scope` body: no task can borrow a local of a nested block (BYN3002) or one assigned over (BYN3004),
-// so its file closes there as anywhere else, and a `File` operand no place holds closes at the end of its statement in
-// any statement, or once the loop condition or switch subject that made it has its value (`ldLowerReleasing`).
+// `scope` body's own block is released after the scope joins its children; a local of a block nested inside a `scope`
+// body is released at its own block's exit (no task can borrow it, BYN3002), and a place assigned over in a `scope`
+// body releases its old value (no task can borrow a place assigned over, BYN3004). What is not released (the old leak
+// stays, nothing is freed twice): a `StrBuf` local copied, passed, taken, returned or captured, and one viewed
+// (`finish()`, `asString`: the text may outlive the buffer, revision 0018, Q1380; one only used in place owns its block
+// until viewed, `ldNoteBufDecl`), `Owned<T>` boxes other than `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself
+// is dropped by lowerchannel.byn), a `Result` whose error payload alone owns storage when it is held in a field or
+// element, or is a local copied or passed (spec 036 R1, R3: a `Result` owning its value is released as a struct is; one
+// owning only its error's payload, which is copyable, as a temporary or as a local only read, `ldScanResults`), error
+// values held outside a `catch` handler, parts a `switch move` arm does not bind when a binding is not a place of the
+// subject (release 0.5.6 releases the rest otherwise), a temporary the region summaries say a bound, stored or returned
+// result may borrow (Q1399), and the text a call returns (Q1400, spec 033). A generator cannot hold such a local (R7, BYN2844). A `File` operand no place holds closes at the end
+// of its statement in any statement (including a `scope` body), or once the loop condition or switch subject that made it
+// has its value (`ldLowerReleasing`).
 
 import semantics
 import emitter.ltree
@@ -148,19 +148,14 @@ void ldScanResults(Ctx c, through ref LCtx l, for BNode body) uses alloc {
 
 /// Registers the release of `local` at the end of the innermost block, when it owns `List` or `Map` storage. A local
 /// of a `scope` body's own block is released once the scope has joined its children (the scope level `t56LowerScope`
-/// keeps below its exit); one of a block nested inside a `scope` body is not released (the old leak stays: a child may
-/// borrow it, and the block may end, or run again, before the join).
+/// keeps below its exit); one of a block nested inside a `scope` body is released at its own block's exit (no task can
+/// borrow it, BYN3002).
 void ldNoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
     return if !ldReleases(c, through: in l, for: local)
     var at = l.scopes.length - 1
     if l.fiberScopes.length > 0 {
         let depth = l.fiberScopes[l.fiberScopes.length - 1].depth
-        if at == depth {
-            at = depth - 2
-        } else {
-            // A value holding a `File` is released at the end of its nested block: no task borrows it (BYN3002).
-            return if !ldHoldsFile(c, for: c.locals[local].type, at: 0)
-        }
+        at = depth - 2 if at == depth
     }
     l.scopes[at].cleanups.append(.releaseLocal(span, local))
     l.releases[local] = true
@@ -348,9 +343,6 @@ BExpr ldStablePlace(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
 /// stays allocated, as before). Returns the place to store into: `target`, or the same place with its index held.
 BExpr ldBeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, from BExpr source, at TextSpan span) uses alloc {
     return target if ltree.isLowered(target) || l.generator >= 0
-    // In a `scope` body only a place holding a `File` releases its old value: no task borrows a place assigned over
-    // (BYN3004).
-    return target if l.fiberScopes.length > 0 && !ldHoldsFile(c, for: t2Type(in c, through: in l, for: target), at: 0)
     let text = ldTextCompanion(c, through: in l, for: target)
     if text != -1 {
         ldRelease(ref c, through: ref l, at: span, for: text) if l.unwinding == 0
