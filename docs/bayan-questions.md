@@ -716,7 +716,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     pointer reversal), the fix Lawh's trees need; (b) a documented depth limit. Proposed: (a) in 0.5.9, with a
     `run/` case releasing a 1,000,000-level tree.
 
-1414. **Temporaries in a `defer` body are never released (2026-12-20, plan 058).** Every `defer` body is lowered as
+1414. **Fixed (2026-12-20, fb0ba400de: `lowerOutside` gives a cleanup body its own scope; case `run/defer-body-temps`).** **Temporaries in a `defer` body are never released (2026-12-20, plan 058).** Every `defer` body is lowered as
     a cleanup with `l.unwinding > 0` (`t65LowerCleanupBody`, `src/emitter/lower.byn`), and `ldTempsAllowed`
     (`src/emitter/lowerdrop.byn`) refuses statement temporaries while unwinding, so `defer { print($"{sum(make(4))}") }`
     leaks the list at every exit. Found by the ownership verifier on the review case `run/verifier-scope-defer-temps`.
