@@ -200,6 +200,7 @@ Usage: bayan check [<path>] [options]
 Report diagnostics for a program (a file or directory).
 
 Options:
+  --allow-holes        exit 0 when typed holes (BYN2249) are the only errors
 """
         case "types":
             compile = true

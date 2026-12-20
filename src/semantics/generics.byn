@@ -80,6 +80,15 @@ Diag t13CloneDiag(in Diag d) {
         mismatchActual: d.mismatchActual,
         mismatchExtra: move extra,
         mismatchMissing: move missing,
+        hasHole: d.hasHole,
+        holeType: d.holeType,
+        holeState: d.holeState,
+        holeRole: d.holeRole,
+        holeUses: d.holeUses.copy(),
+        holeUsesDeclared: d.holeUsesDeclared,
+        holeFails: d.holeFails.copy(),
+        holeFailsDeclared: d.holeFailsDeclared,
+        holeScope: d.holeScope.copy(),
     }
 }
 

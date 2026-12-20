@@ -349,7 +349,7 @@ let c = order?.coupon                         // BYN2248 if `order` is known non
 ### 3.6a Typed holes
 `???` is a primary expression that stands in for an unfinished expression. The lexer reads a maximal run of `?`: one is `?` (or `?.` when not before a digit), two is `??` (or `??=`), three is the `???` hole token, and four or more is a lexer error (BYN0002).
 
-A hole takes the type expected by its context (return type, parameter type, declared initializer type, `bool` for a condition, or the target's type for an assignment), or the error/unknown type when none is known, suppressing cascading errors downstream. Every hole reports error BYN2249 with the expected type (or `a value` when none is known), so `check`, `build`, `run`, `test` and `dist` all fail. `bayan check --allow-holes` exits 0 when holes are the only errors (D4; not in 0.5.8: `--allow-holes`). A typed hole is distinct from `todo(…)`, which is a test's pending marker (§20).
+A hole takes the type expected by its context (return type, parameter type, declared initializer type, `bool` for a condition, or the target's type for an assignment), or the error/unknown type when none is known, suppressing cascading errors downstream. Every hole reports error BYN2249 with the expected type (or `a value` when none is known), so `check`, `build`, `run`, `test` and `dist` all fail. `bayan check --allow-holes` exits 0 when holes are the only errors (D4). A typed hole is distinct from `todo(…)`, which is a test's pending marker (§20).
 
 ### 3.7 Tuples
 C# value tuples with named elements and deconstruction: `(Cents share, i32 extra)`.
@@ -3207,6 +3207,7 @@ Every diagnostic states **what**, **where**, **why** and a **fix** (machine-appl
 | Command | Purpose |
 |---|---|
 | `bayan new X`, `bayan init` | Create an app (`--lib` library, `--script` script) in a new or existing directory (§21.4) |
+| `bayan check` | Report a program's diagnostics (`--allow-holes` exits 0 when BYN2249 typed holes are the only errors) |
 | `bayan run` | Build and run a program or script |
 | `bayan build` | Build (`--mode debug\|safe\|fast`, `small` (not in 0.5), `--target`, `--cpu baseline\|native`). `--cpu` (also on `run`, `test` and `dist`) picks the CPU the C compiler builds for: `baseline` (the default) runs on any CPU of the target's architecture, `native` is tuned for the build machine (with `zig cc`; other C compilers get no `-mcpu` flag) and is an error with a `--target` other than the host. It is part of the build cache key |
 | `bayan test` | Tests (`--json`, `--changed [--base <ref>]` (`--since <ref>` is the same as `--base <ref>`), `--jobs N` (default: the CPU count, at most 8, for test blocks; 4 for a directory of golden cases; serial on Windows and with `--mutate`, §20), `--tier`, `--mutate` (`--no-cache`: do not reuse cached mutant results), `--explore`, `--sanitize`, `--update`, `--triage`; `--tier`, `--explore`, `--sanitize`, `--update` and `--triage` not in 0.5) |
@@ -3231,7 +3232,7 @@ Every command takes `--color auto|always|never` (before any `--`). `auto` colors
 
 `bayan fmt` is not a command; its message names `bayan format` (HANDOFF §29).
 
-`check`, `build`, `run` and `test` take `--diagnostics json`: each diagnostic goes to stderr as one JSON object per line, with `code`, `severity`, `file`, `span` (byte offsets `start`/`end` plus one-based `line`/`column`/`endLine`/`endColumn` counted in Unicode scalars), `message`, `label`, `help` and `fixes` (each a `span` and a `replacement`). `file` and `span` are null for diagnostics without a location. When present, `mismatch` adds a structured comparison (`kind` in `type|state|effects|error-set|label`, with `expected`/`actual` and, for `effects` and `error-set`, `extra`/`missing` arrays) and `related` adds up to 16 secondary locations (`file`, `span`, `message`, optional `role` in `origin|use|ends|moved|call|declaration|limit`, and optional `step`). Both `mismatch` and `related` are additive and omitted when empty.
+`check`, `build`, `run` and `test` take `--diagnostics json`: each diagnostic goes to stderr as one JSON object per line, with `code`, `severity`, `file`, `span` (byte offsets `start`/`end` plus one-based `line`/`column`/`endLine`/`endColumn` counted in Unicode scalars), `message`, `label`, `help` and `fixes` (each a `span` and a `replacement`). `file` and `span` are null for diagnostics without a location. When present, `mismatch` adds a structured comparison (`kind` in `type|state|effects|error-set|label`, with `expected`/`actual` and, for `effects` and `error-set`, `extra`/`missing` arrays) and `related` adds up to 16 secondary locations (`file`, `span`, `message`, optional `role` in `origin|use|ends|moved|call|declaration|limit`, and optional `step`). On BYN2249 typed holes only, `hole` adds `expected` (`type`, `state`, `role`), `uses` (`allowed`, `declared`), `fails` (`allowed`, `declared`), `scope` (up to 64 visible locals/parameters, nearest first, with `name`, `type`, `state`, `binding`), and `fits` (reserved, empty). `mismatch`, `related` and `hole` are additive and omitted when empty.
 
 Exit codes, documented in `bayan --help`:
 

@@ -586,15 +586,13 @@ BStmt bindReturn(ref Binder b, through ref Ctx c, for in parser.ReturnStmt r) {
         }
         return recordReturnSyntax(ref c, for: addReturn(ref c, from: BReturn { span: r.span }), from: in r)
     }
+    let savedRole = b.holeRole
+    b.holeRole = "return"
+    let retVal = bindConverted(ref b, through: ref c, for: in r.value, to: returnType)
+    b.holeRole = savedRole
     return recordReturnSyntax(
         ref c,
-        for: addReturn(
-            ref c,
-            from: BReturn {
-                span: r.span,
-                value: bindConverted(ref b, through: ref c, for: in r.value, to: returnType),
-            },
-        ),
+        for: addReturn(ref c, from: BReturn { span: r.span, value: retVal }),
         from: in r,
     )
 }

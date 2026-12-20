@@ -135,6 +135,30 @@ string t26DiagnosticJson(in Ctx c, for in Diag d) {
         }
         sb.append("]")
     }
+    if d.hasHole && d.code == "BYN2249" {
+        sb.append(",\"hole\":{\"expected\":{\"type\":")
+        sb.append(t26JsonOptional(d.holeType))
+        sb.append(",\"state\":")
+        sb.append(t26JsonOptional(d.holeState))
+        sb.append(",\"role\":")
+        sb.append(t26JsonOptional(d.holeRole))
+        sb.append("},\"uses\":{\"allowed\":")
+        t26JsonStringList(ref sb, from: in d.holeUses)
+        sb.append($",\"declared\":{d.holeUsesDeclared ? "true" : "false"}}},\"fails\":{{\"allowed\":")
+        t26JsonStringList(ref sb, from: in d.holeFails)
+        sb.append($",\"declared\":{d.holeFailsDeclared ? "true" : "false"}}},\"scope\":[")
+        let scopeLimit = d.holeScope.length < 64 ? d.holeScope.length : 64
+        for i in 0..scopeLimit {
+            if i > 0 {
+                sb.append(",")
+            }
+            let loc = d.holeScope[i]
+            sb.append(
+                $"{{\"name\":{t26JsonString(loc.name)},\"type\":{t26JsonOptional(loc.type)},\"state\":{t26JsonOptional(loc.state)},\"binding\":{t26JsonString(loc.binding)}}}",
+            )
+        }
+        sb.append("],\"fits\":[]}")
+    }
     sb.append("}")
     return $"{sb.finish()}"
 }

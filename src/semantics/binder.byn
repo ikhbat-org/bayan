@@ -25,6 +25,18 @@ Diag t15CloneDiag(in Diag d) {
     for s in d.mismatchMissing {
         missing.append(s)
     }
+    var holeUses = List<string>()
+    for s in d.holeUses {
+        holeUses.append(s)
+    }
+    var holeFails = List<string>()
+    for s in d.holeFails {
+        holeFails.append(s)
+    }
+    var holeScope = List<HoleLocal>()
+    for loc in d.holeScope {
+        holeScope.append(loc)
+    }
     return Diag {
         code: d.code,
         message: d.message,
@@ -42,6 +54,15 @@ Diag t15CloneDiag(in Diag d) {
         mismatchActual: d.mismatchActual,
         mismatchExtra: move extra,
         mismatchMissing: move missing,
+        hasHole: d.hasHole,
+        holeType: d.holeType,
+        holeState: d.holeState,
+        holeRole: d.holeRole,
+        holeUses: move holeUses,
+        holeUsesDeclared: d.holeUsesDeclared,
+        holeFails: move holeFails,
+        holeFailsDeclared: d.holeFailsDeclared,
+        holeScope: move holeScope,
     }
 }
 
