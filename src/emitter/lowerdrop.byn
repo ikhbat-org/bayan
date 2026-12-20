@@ -1013,6 +1013,24 @@ void ldHoldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr held) 
     }
 }
 
+/// Plan 058 task 5: holds the spilled iterable `held` of a `for` over a user iterator (`user.spill` or `spill(...)`)
+/// so the `for` statement releases it on every exit path (normal, `break`, `return`, `fail`, cancel) when its type
+/// owns storage (`ldOwnsHeap`) and is not a generator frame.
+void ldHoldSpill(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr e, as BExpr held) uses alloc {
+    return if !l.tempsOn
+    return if ltree.isLowered(held) || semantics.boundKind(held) != .local
+    let local = c.bLocals[i64(held & 0xFFFFFFFF)].local
+    return if ldHeld(in l, for: local)
+    let type = c.locals[local].type
+    return if !ldOwnsHeap(c, for: type)
+    return if semantics.kindOf(type) == .structType && semantics.generatorStructIndex(in c, for: i64(type & 0xFFFFFFFF)) >= 0
+    let at = l.scopes.length - 1
+    l.scopes[at].cleanups.append(.releaseLocal(span, local))
+    l.temps.append(local)
+    l.tempScopes.append(at)
+    l.verifyHeld[e] = true if l.verifyOwnership
+}
+
 /// The end of statement `s`: the temporaries it held from `mark` on are released (unless it never falls through:
 /// `return` and `fail` ran them in their cleanups) and leave their scopes' cleanups.
 void ldEndTemporaries(ref Ctx c, through ref LCtx l, for BStmt s, from i64 mark) uses alloc {
