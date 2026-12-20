@@ -225,7 +225,7 @@ There are no semicolons. Statements end at newlines, following the stop marks (w
 ```csharp
 let total = lines
     .where(it.isActive)
-    .map(it.price)
+    .select(it.price)
 let label = carrier.name ??
     "unknown"
 ```
@@ -312,7 +312,7 @@ xs.remove(from: 2, until: 5)
 ```
 
 - A function has at most one unlabeled parameter: the object. The receiver does not count. Every other required parameter takes a particle, and call sites write it. Optional settings are named parameters with defaults; one may take a particle that fits its role (`log(m, as: .debug)`, `FakeClock(at: …)`), otherwise it uses its name (`void run(Path program, List<Arg> args = [])`, `timeout: 5s`).
-- **Exempt:** a `rest` tail (`print(rest ReadOnlySpan<Display> items)`); the generated constructor of a struct marked `@positional` (every field in declaration order, revision 0008), whose components are the same kind and universally ordered (`Point(3, 4)`, not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations; operator declarations; union and state payloads; laws.
+- **Exempt:** a `rest` tail (`print(rest ReadOnlySpan<IDisplay> items)`); the generated constructor of a struct marked `@positional` (every field in declaration order, revision 0008), whose components are the same kind and universally ordered (`Point(3, 4)`, not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations; operator declarations; union and state payloads; laws.
 - **A particle appears at most once per signature.** Group the values in a struct or choose another particle ([BYN5013](diagnostics/BYN5013.md)).
 - Particle words are not member names (§1).
 - The particles are part of the function's name: `copy(from:to:)`.
@@ -344,7 +344,7 @@ type OrderPlaced = Event<Order.placed> uses net, alloc, suspend
 - `panic` is not an effect.
 - `->` marks the return in a function type; a declaration puts its return type first (§5). `=>` means "evaluates to" (lambdas, expression bodies, switch arms).
 - Lambdas are `x => …`, `(a, b) => …` or `() => …` with an expression or block body; parameters are names only and take their types from the function type expected. `it` names the parameter of a one-parameter lambda written as a bare argument (`any(ts, by: it.start > 0)`); `it` inside such a lambda is [BYN2029](diagnostics/BYN2029.md), and `.member` is never a lambda ([BYN2823](diagnostics/BYN2823.md), fix `it.member`). A lambda reads `let` values and plain parameters by copy; a `var` is [BYN2821](diagnostics/BYN2821.md) (SPEC §3.16).
-- A function-typed parameter with no `uses` is polymorphic: the call inherits the effects of the function passed, so there is no `tryMap` or `mapAsync`: `map` covers both. One that the callee stores takes the bound of the place it is stored in.
+- A function-typed parameter with no `uses` is polymorphic: the call inherits the effects of the function passed, so there is no `trySelect` and no variant for a closure that suspends: `select` covers both. One that the callee stores takes the bound of the place it is stored in.
 - A function-typed local's `uses` is an upper bound, like a stored type's: `let (string -> string uses fs) hook = …`.
 - Stored function types, interface methods and event types declare an upper bound (no `uses` there means pure); implementations may use fewer.
 - Derived forms compute their effects: the `-ed` copy adds `alloc` for heap-owning types, the allocating form of `xInto` adds `alloc`, and `tryX` keeps `x`'s effects. `bayan expand` will show them (deferred).
