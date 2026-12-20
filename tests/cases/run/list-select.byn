@@ -1,11 +1,11 @@
-// `List<T>.select<U>((T) -> U) -> List<U>`: mapping i64 to string, string to i64 with `it.length`,
+// `List<T>.select<U>((T) -> U) -> List<U>`: mapping i64 to bool, string to i64 with `it.length`,
 // a capturing lambda, an empty list, and chaining after `where`.
 void main() {
     var xs = List<i64>()
     for i in 1..5 { xs.append(i) }
 
-    let labels = xs.select(x => $"n={x}")
-    print($"labels: {labels.length} {labels[0]} {labels[3]}")
+    let big = xs.select(x => x > 2)
+    print($"big: {big.length} {big[0]} {big[3]}")
 
     var words = List<string>()
     words.append("pear")
