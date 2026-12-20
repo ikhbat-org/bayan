@@ -66,7 +66,9 @@ byn_str byn_main__Empty__show(bynt_main__Empty* self);
 
 void byn_main__main(void) {
     bynt_main__Box l0_b = {0};
-    bynt_main__Empty t1 = {0};
+    byn_str t1 = {0};
+    bynt_main__Empty t2 = {0};
+    byn_str t3 = {0};
 #line 20 "interface-field-witness.byn"
     l0_b = ((bynt_main__Box){INT64_C(3), INT64_C(4)});
 #line 21 "interface-field-witness.byn"
@@ -78,13 +80,21 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "interface-field-witness.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Box__show(&l0_b));
+    t1 = byn_main__Box__show(&l0_b);
+#line 22 "interface-field-witness.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 22 "interface-field-witness.byn"
+    byn_str_release(&t1);
 #line 23 "interface-field-witness.byn"
-    t1 = ((bynt_main__Empty){INT64_C(1)});
+    t2 = ((bynt_main__Empty){INT64_C(1)});
 #line 23 "interface-field-witness.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__Empty__show(&t1));
+    t3 = byn_main__Empty__show(&t2);
+#line 23 "interface-field-witness.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t3);
+#line 23 "interface-field-witness.byn"
+    byn_str_release(&t3);
 }
-#line 88 "main.c"
+#line 98 "main.c"
 
 byn_str byn_main__Box__show(bynt_main__Box* self) {
     byn_writer t0 = {0};
@@ -98,15 +108,15 @@ byn_str byn_main__Box__show(bynt_main__Box* self) {
         byn_w_i64(w, (int64_t)((*self).size));
     }
 #line 8 "interface-field-witness.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
-#line 104 "main.c"
+#line 114 "main.c"
 
 int64_t byn_main__Empty__get_size(bynt_main__Empty* self) {
 #line 7 "interface-field-witness.byn"
     return INT64_C(5);
 }
-#line 110 "main.c"
+#line 120 "main.c"
 
 byn_str byn_main__Empty__show(bynt_main__Empty* self) {
     byn_writer t0 = {0};
@@ -120,9 +130,9 @@ byn_str byn_main__Empty__show(bynt_main__Empty* self) {
         byn_w_i64(w, (int64_t)(byn_main__Empty__get_size(&(*self))));
     }
 #line 8 "interface-field-witness.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_view(&t0);
 }
-#line 126 "main.c"
+#line 136 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

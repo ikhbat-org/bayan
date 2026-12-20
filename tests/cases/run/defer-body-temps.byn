@@ -1,0 +1,88 @@
+// Q1414: statement temporaries inside `defer` / `defer failing` bodies are released at the end of their statement
+// on every exit path (normal exit, early return, `try` failure, loop break/continue, a loop inside the body, nested defers).
+
+union error StepError {
+    told
+}
+
+List<i64> make(i64 n) uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return xs
+}
+
+i64 sum(List<i64> xs) {
+    var total = 0
+    for x in xs {
+        total += x
+    }
+    return total
+}
+
+i64 withEarly(bool early) uses console, alloc {
+    defer {
+        print($"defer {sum(make(4))}")
+    }
+    return 10 if early
+    return 20
+}
+
+i64 mayFail(bool shouldFail) fails StepError {
+    fail .told if shouldFail
+    return 7
+}
+
+i64 withTry(bool shouldFail) uses console, alloc fails StepError {
+    defer {
+        print($"try-defer {sum(make(3))}")
+    }
+    defer failing {
+        print($"try-errdefer {sum(make(2))}")
+    }
+    let v = try mayFail(shouldFail: shouldFail)
+    return v
+}
+
+void withLoop() uses console, alloc {
+    for i in 0..3 {
+        defer {
+            print($"loop-defer {i} {sum(make(i + 1))}")
+        }
+        continue if i == 0
+        break if i == 2
+        print($"loop-body {i}")
+    }
+}
+
+void deferWithInnerLoop() uses console, alloc {
+    defer {
+        for i in 0..3 {
+            if i != 1 {
+                print($"inner-loop {i} {sum(make(i + 1))}")
+            }
+        }
+    }
+    print("before-inner-loop")
+}
+
+void withNested() uses console, alloc {
+    defer {
+        defer {
+            print($"nested-inner {sum(make(5))}")
+        }
+        print($"nested-outer {sum(make(2))}")
+    }
+    print("nested-body")
+}
+
+void main() uses console, alloc {
+    print($"normal {withEarly(early: false)}")
+    print($"early {withEarly(early: true)}")
+    print($"try-ok {withTry(shouldFail: false) catch -1}")
+    print($"try-fail {withTry(shouldFail: true) catch -1}")
+    withLoop()
+    deferWithInnerLoop()
+    withNested()
+}
