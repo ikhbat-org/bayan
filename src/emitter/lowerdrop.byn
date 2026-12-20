@@ -22,8 +22,9 @@
 // error payload alone owns storage when it is held in a field or element, or is a local copied or passed (spec 036 R1,
 // R3: a `Result` owning its value is released as a struct is; one owning only its error's payload, which is copyable,
 // as a temporary or as a local only read, `ldScanResults`), error values held outside a `catch` handler, parts a
-// `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6 releases the rest
-// otherwise), a temporary the region summaries say a bound, stored or returned result may borrow
+// `switch move` arm does not bind when an owning binding sits under `not`, `or`, or a builtin member step (release
+// 0.5.6 releases the rest for places; plan 058 task 5 also releases for `and`, getters and error patterns), a
+// temporary the region summaries say a bound, stored or returned result may borrow
 // (Q1399), the text a call returns (Q1400, spec 033), locals of blocks nested inside a `scope` body, and entries of a map in a
 // lock's content assigned over. A generator cannot hold such a local (R7, BYN2844). A value holding a `File` is the
 // exception in a `scope` body: no task can borrow a local of a nested block (BYN3002) or one assigned over (BYN3004),
@@ -1089,13 +1090,16 @@ void ldReleaseTemporaries(ref Ctx c, through ref LCtx l, at TextSpan span, from 
     }
 }
 
-// ── Switch subjects (release 0.5.6) ──────────────────────────────────────────
+// ── Switch subjects (release 0.5.6; plan 058 task 5) ─────────────────────────
 //
 // `switch move x` holds `x`'s value in a temporary (`ldLowerMove`); an arm's owning bindings copy their parts out of it
-// and release them. The arm then clears those parts in the temporary and releases the rest at its exit, and a value no
-// section matched is released after the switch. Only when every owning binding names a place of the subject (a field,
-// tuple item, optional value or union payload, through no `not`, `and`/`or`, error pattern, getter or builtin member):
-// else the temporary keeps its value, as before.
+// and release them. The arm then clears the bound places in the temporary and releases the rest at its exit, and a value
+// no section matched is released after the switch. Places include fields, tuple items, optional values, union payloads
+// and both sides of an `and` pattern (both matched). A getter step returns an independent value (its `this` is borrowed,
+// BYN2780), and an error pattern's payload is not walked by the subject's release (`ltree.ownsHeap`), so neither aliases
+// storage the subject frees; `ldClearBound` leaves the subject untouched for them and releases it whole. Owning bindings
+// under `not`, `or` (disallowed by the binder) or a builtin member (`.resultValue`, `.ownedValue`, `.guardValue`,
+// `.arcValue` alias subject storage without an lvalue) keep the old behavior: the temporary is not released.
 
 /// Whether pattern `p` binds `local` as an owner of `List` or `Map` storage.
 bool ldOwningBind(Ctx c, for LocalId local) =>
@@ -1104,20 +1108,22 @@ bool ldOwningBind(Ctx c, for LocalId local) =>
 /// Whether member `step` reads a place of its receiver (a field or a tuple item, not a getter or a builtin member).
 bool ldPlaceStep(in BMemberStep step) => step.field != -1 || (step.propertyId == -1 && step.builtin is null)
 
-/// Whether every owning binding of `p` names a place of the subject (`blocked`: `p` is under a pattern where it cannot).
+/// Whether every owning binding of `p` either names a clearable place of the subject or owns an independent value
+/// (`blocked`: `p` is under a pattern whose owning bindings cannot be cleared or treated as independent).
 bool ldClearable(Ctx c, for BPattern p, as bool blocked) {
     let i = i64(p & 0xFFFFFFFF)
     switch semantics.boundKind(p) {
         case .bindPattern: return !blocked || !ldOwningBind(c, for: c.bBindPatterns[i].local)
         case .notPattern: return ldClearable(c, for: c.bNotPatterns[i].operand, as: true)
         case .binaryPattern:
-            return ldClearable(c, for: c.bBinaryPatterns[i].left, as: true)
-                && ldClearable(c, for: c.bBinaryPatterns[i].right, as: true)
+            let next = c.bBinaryPatterns[i].isAnd ? blocked : true
+            return ldClearable(c, for: c.bBinaryPatterns[i].left, as: next)
+                && ldClearable(c, for: c.bBinaryPatterns[i].right, as: next)
         case .propertyPattern:
             for sub in c.bPropertyPatterns[i].subpatterns {
                 var through = blocked
                 for step in sub.path {
-                    through = true if !ldPlaceStep(in step)
+                    through = true if step.builtin is not null
                 }
                 return false if !ldClearable(c, for: sub.pattern, as: through)
             }
@@ -1129,7 +1135,7 @@ bool ldClearable(Ctx c, for BPattern p, as bool blocked) {
             return !blocked || !ldOwningBind(c, for: c.bUnionPatterns[i].designation)
         case .errorPattern:
             for sub in c.bErrorPatterns[i].subpatterns {
-                return false if !ldClearable(c, for: sub, as: true)
+                return false if !ldClearable(c, for: sub, as: blocked)
             }
             return true
         default: return true
@@ -1176,6 +1182,11 @@ void ldClearBound(ref Ctx c, through ref LCtx l, for BPattern p, at BExpr value)
         case .bindPattern:
             if ldOwningBind(c, for: c.bBindPatterns[i].local) {
                 ldClearPlace(ref c, through: ref l, at: c.bBindPatterns[i].span, for: value)
+            }
+        case .binaryPattern:
+            if c.bBinaryPatterns[i].isAnd {
+                ldClearBound(ref c, through: ref l, for: c.bBinaryPatterns[i].left, at: value)
+                ldClearBound(ref c, through: ref l, for: c.bBinaryPatterns[i].right, at: value)
             }
         case .propertyPattern:
             let span = c.bPropertyPatterns[i].span
