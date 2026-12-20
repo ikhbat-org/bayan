@@ -2,8 +2,9 @@
 // their `T` owns, through the same release as any other value (`ldReleaseHelper`): a `Sender` in a struct in an `Arc`
 // ends its channel when the last `Arc` handle drops, so `receive` gets the buffered item and then nothing (left alive,
 // the receive would wait forever); a `Sender` in a list in a `Mutex` ends its channel when the mutex drops; the list
-// buffers in a `Mutex<List<i64>>` and an `Arc<Map<i64, List<i64>>>` are freed (`scripts/hardening/sanitize.sh --lsan`
-// reports any block left).
+// buffers in a `Mutex<List<i64>>` and an `Arc<Map<i64, List<i64>>>` are released when the handle drops. LeakSanitizer
+// still reports 111,400 bytes here: building the `Arc` or `Mutex` copies a moved-in list, map or string and leaks the
+// original (Q1416).
 struct Route {
     string name
     Sender<i64> sink

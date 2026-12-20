@@ -715,3 +715,14 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     10,000 levels. *Options:* (a) release recursive types iteratively (a work list in the generated helper, or
     pointer reversal), the fix Lawh's trees need; (b) a documented depth limit. Proposed: (a) in 0.5.9, with a
     `run/` case releasing a 1,000,000-level tree.
+
+1416. **Building an `Arc` or `Mutex` leaks its moved-in value (2026-12-20, plan 058 task 3).** `Arc(move v)`,
+    `Mutex(move v)` and `AsyncMutex(move v)` relocate `v` into `byn_general` with `t246Shared`
+    (`src/emitter/cprint/lock.byn`), which copies every list and map buffer and every string, even when they are
+    already on `byn_general`, and never releases the originals. LeakSanitizer on `run/arc-mutex-payload-drop`
+    (Linux, 2026-12-20): 1,000 B for `Arc<Route>` (the `name` string), 6,400 B each for a `Mutex<List<Sender>>` and a
+    `Mutex<List<i64>>`, 97,568 B for an `Arc<Map<i64, List<i64>>>`, over 200 rounds each. *Conservative default (in
+    force):* the leak stays and is listed in `docs/bayan-guarantees.md` terms as a known hole. *Proposed:* take
+    buffers already on `byn_general` in place and release the originals of what is copied; an untested draft by Neon is
+    on branch `worker/shared-move` (needs a build, golden, ASan and LSan); 0.5.8 if it passes, else 0.5.9.
+
