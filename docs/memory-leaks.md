@@ -165,12 +165,14 @@ each operand position (argument, receiver, `while` condition, `for` iterable, `s
 comparison) under each kind of outer call (returning `i64`, `string`, a `List`, an `Owned<dyn I>`, a type parameter; one
 that `fails`; a closure; a builtin), Q31's `let s = $"{i}"` in a loop, and Lawh's three probes. Each shape loops 10,000
 rounds of 8 KB or more (80 MB if it leaked, over the 64 MB bounds of `src/driver/bounds.byn`).
-`bash scripts/hardening/sanitize.sh --leak-shapes` (Linux; elsewhere, or with no ASan in the C compiler, it prints
-`leak-shapes: skipped …` and passes) runs the group under LeakSanitizer and fails on any byte, except a known gap leaking
-exactly its row of `scripts/hardening/leak-shape-gaps.tsv` (a gap that leaks less fails too, so the row and this table
-follow a fix). It prints a progress line every 60 s. `scripts/agents/land-branch.sh` runs it on the landing host after the
-golden run (`scripts/hosts/run.sh … leakshapes`), and it is in the *Release gate* below. A new temporary shape adds a case
-to the group in the same branch.
+`bash scripts/hardening/sanitize.sh --leak-shapes [--also <file>]` (Linux; elsewhere, or with no ASan in the C compiler,
+it prints `leak-shapes: skipped …` and passes) runs the group under ASan + LeakSanitizer and fails on any ASan finding or
+any leaked byte, except a known gap leaking exactly its row of `scripts/hardening/leak-shape-gaps.tsv` (a gap that leaks
+less fails too, so the row and this table follow a fix). With `--also <file>` (one `run/<case>` per line), it also runs
+those extra cases under ASan + LSan, requiring 0 bytes unless listed in `scripts/hardening/lsan-ratchet.tsv` (lower is
+allowed). It prints a progress line every 60 s. `scripts/agents/land-branch.sh` runs it with the branch's new/changed
+`tests/cases/run/*.byn` cases (`scripts/hosts/run.sh … leakshapes [run/<case>...]`), and it is in the *Release gate* below.
+A new temporary shape adds a case to the group in the same branch.
 
 ### Known gaps
 
@@ -194,7 +196,7 @@ these fail:
 bash scripts/pinned-bayan.test.sh                                  # pinned build cache eviction
 "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'  # test result store: size cap, per-part cap, staging sweep
 bash tests/tooling/mcp/bound.sh                                  # bayan-mcp: 2,000 requests under its peak RSS bound
-bash scripts/hardening/sanitize.sh --leak-shapes                 # leak shapes: LeakSanitizer over run/leak-shape-*, 0 bytes but the known gaps
+bash scripts/hardening/sanitize.sh --leak-shapes                 # leak shapes: ASan + LSan over run/leak-shape-* (plus --also for changed run/ cases), 0 bytes but the known gaps
 env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 30 min
 ```
 
