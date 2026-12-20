@@ -50,10 +50,15 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 void byn_main__main(void);
 
 static void bynh_strbuf_repeat(byn_writer* w, uint32_t c, int64_t n, const char* file, int line);
+static void bynh_arena_drop(byn_arena* a);
 
 static void bynh_strbuf_repeat(byn_writer* w, uint32_t c, int64_t n, const char* file, int line) {
     if (n < 0) byn_panic("repeated a negative number of times", file, line);
     for (int64_t i = 0; i < n; i++) byn_w_char(w, c);
+}
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
 }
 
 void byn_main__main(void) {
@@ -71,7 +76,7 @@ void byn_main__main(void) {
 #line 4 "strbuf-loan-safe-members.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("ab", 2));
 #line 5 "strbuf-loan-safe-members.byn"
-    l2_s = byn_strbuf_str(l1_sb);
+    l2_s = byn_strbuf_view(&l1_sb);
 #line 6 "strbuf-loan-safe-members.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("c", 1));
 #line 7 "strbuf-loan-safe-members.byn"
@@ -81,7 +86,7 @@ void byn_main__main(void) {
 #line 9 "strbuf-loan-safe-members.byn"
     t4 = l1_sb.len;
 #line 9 "strbuf-loan-safe-members.byn"
-    t5 = byn_strbuf_str(l1_sb);
+    t5 = byn_strbuf_view(&l1_sb);
 #line 9 "strbuf-loan-safe-members.byn"
     {
         uint8_t wb[256];
@@ -93,7 +98,7 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR(" ", 1));
         byn_w_str(w, t5);
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_str(w, byn_strbuf_str(l3_copy));
+        byn_w_str(w, byn_strbuf_view(&l3_copy));
         byn_w_println(w);
     }
 #line 10 "strbuf-loan-safe-members.byn"
@@ -110,8 +115,11 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l1_sb.len));
         byn_w_println(w);
     }
+#line 2 "strbuf-loan-safe-members.byn"
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 115 "main.c"
+#line 123 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

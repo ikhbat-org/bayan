@@ -51,11 +51,16 @@ int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n);
 void byn_main__main(void);
 
 static byn_str bynh_slice_str(byn_str s, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
+static void bynh_arena_drop(byn_arena* a);
 
 static byn_str bynh_slice_str(byn_str s, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line) {
     int64_t from, to;
     byn_slice_range(s.len, a, am, b, bm, incl, file, line, &from, &to);
     return byn_str_slice(s, from, to, file, line);
+}
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
 }
 
 int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n) {
@@ -103,7 +108,7 @@ break_1:;
 #line 12 "strbuf-grow.byn"
     return l0_sum;
 }
-#line 107 "main.c"
+#line 112 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -139,7 +144,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "strbuf-grow.byn"
-    t4 = byn_strbuf_str(l1_sb);
+    t4 = byn_strbuf_view(&l1_sb);
 #line 22 "strbuf-grow.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(t4, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(12), 0, false, byn_file_0, 22));
 #line 23 "strbuf-grow.byn"
@@ -147,7 +152,7 @@ void byn_main__main(void) {
 #line 24 "strbuf-grow.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("again", 5));
 #line 25 "strbuf-grow.byn"
-    t5 = byn_strbuf_str(l1_sb);
+    t5 = byn_strbuf_view(&l1_sb);
 #line 25 "strbuf-grow.byn"
     {
         uint8_t wb[256];
@@ -161,7 +166,8 @@ void byn_main__main(void) {
 #line 18 "strbuf-grow.byn"
     byn_context = ctx0;
 #line 17 "strbuf-grow.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 #line 28 "strbuf-grow.byn"
     l6_general = byn_strbuf_grow(byn_context);
 #line 29 "strbuf-grow.byn"
@@ -177,7 +183,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 181 "main.c"
+#line 187 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
