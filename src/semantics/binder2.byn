@@ -769,8 +769,13 @@ BExpr negate(ref Ctx c, from in parser.Expr syntax, by BExpr cond) {
     }), from: in syntax)
 }
 
-BExpr bindCondition(ref Binder b, through ref Ctx c, for in parser.Expr e) =>
-    bindConverted(ref b, through: ref c, for: in e, to: prim(.bool))
+BExpr bindCondition(ref Binder b, through ref Ctx c, for in parser.Expr e) {
+    let savedRole = b.holeRole
+    b.holeRole = "condition"
+    let cond = bindConverted(ref b, through: ref c, for: in e, to: prim(.bool))
+    b.holeRole = savedRole
+    return cond
+}
 
 BStmt bindAssert(ref Binder b, through ref Ctx c, for in parser.AssertStmt a) {
     switch a.failsKeyword {
@@ -2186,12 +2191,15 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
                 )
             }
         default:
+            let savedRole = b.holeRole
+            b.holeRole = "initializer"
             init = declared == -1 ? built(
                 ref b,
                 through: ref c,
                 for: bindExpr(ref b, through: ref c, for: in d.init),
                 from: in d.init,
             ) : bindConverted(ref b, through: ref c, for: in d.init, to: declared)
+            b.holeRole = savedRole
     }
 
     var Type type = -1

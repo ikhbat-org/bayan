@@ -1,0 +1,11 @@
+union error DispatchError { rejected }
+
+i64 dispatch(string order) uses alloc fails DispatchError {
+    let base = 10
+    var retries = 0
+    retries += 1
+    return ???
+}
+
+void main() {
+}

@@ -38,6 +38,8 @@ struct T5Options {
     /// `--split-c` or `BAYAN_SPLIT_C=1` (design 2026-12-19-per-module-c-cache, not in `usageText`): one C unit per module,
     /// each object cached under `objects/`.
     bool         split         = false
+    /// `--allow-holes` (`bayan check` only, D4): exit 0 when typed holes (BYN2249) are the only errors.
+    bool         allowHoles    = false
 }
 
 /// The C# `Directory.Exists`: `path` lists.
@@ -49,8 +51,12 @@ bool t5DirectoryExists(string path) {
 /// CliApp.cs:151 `ParseBuildOptions` with `allowTestJson: false` (the `--changed`, `--base`, `--json`, `--mutate`, `--run`,
 /// `--only` arms are then the `default` arm's); `--coverage` and `--counters` are `build`'s (spec 019 T30h item 2). Null after
 /// reporting.
-T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bool allowVerbose)
-        uses alloc, console, fs {
+T5Options? t5ParseBuildOptions(
+    in List<string> args,
+    by bool allowOutput,
+    for bool allowVerbose,
+    bool allowHolesFlag = false
+) uses alloc, console, fs {
     var string? path = null
     var string? output = null
     var string? target = null
@@ -65,6 +71,7 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
     var coverage = false
     var string? counters = null
     var split = false
+    var allowHoles = false
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
@@ -133,6 +140,8 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
             counters = args[i]
         } else if a == "--all" {
             all = true
+        } else if a == "--allow-holes" && allowHolesFlag {
+            allowHoles = true
         } else if (a is "-v" or "--verbose") && allowVerbose {
             verbose = true
         } else if a == "--package" && i + 1 < args.length {
@@ -196,6 +205,7 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
         deps: move deps,
         unpinned: move unpinned,
         split: split,
+        allowHoles: allowHoles,
     }
 }
 

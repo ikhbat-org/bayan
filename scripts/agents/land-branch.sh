@@ -12,6 +12,7 @@
 #      leak-shape byte not in scripts/hardening/leak-shape-gaps.tsv or a changed case leaking over its lsan-ratchet.tsv row
 #      (0 without one) fails the landing; where LeakSanitizer cannot run (not Linux, no ASan in the C compiler) it prints
 #      `leak-shapes: skipped ...` and the landing goes on.
+#   2c. the script tests and the Bayan test blocks (run.sh suite --only scripts, --only bayan; LANDQ_BLOCKS=0 skips the blocks).
 #   3. bootstrap regen on REGEN_HOST/REGEN_CLONE (default <host>/<clone>). Only a landing regenerates; workers never do.
 #   4. if dev moved meanwhile: merge it again and regen again (the --no-ff merge must be treesame to the branch).
 #   Scope (step 2 to 3): a branch whose diff against dev touches only docs/, changelog.d/, site/, .github/, scripts/ or *.md
@@ -239,6 +240,12 @@ EOF
     if ! onhost suite tmp/land-scripts.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only scripts; then
       grep -av "post-quantum\|^\*\*" tmp/land-scripts.txt | tail -7
       fail "SCRIPT TESTS FAILED"
+    fi
+    # the Bayan test blocks (src/ and lib/): golden runs only LANDQ_SELECTORS, and three blocks fell behind dev unseen
+    # (2026-12-20: a lint count, a released temporary, a lambda the checker now rejects), one of them the diag-json cases
+    if [ "${LANDQ_BLOCKS:-1}" = 1 ] && ! onhost suite tmp/land-blocks.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only bayan; then
+      grep -av "post-quantum\|^\*\*" tmp/land-blocks.txt | grep -a "✗\|FAIL\|log:" | tail -12
+      fail "TEST BLOCKS FAILED"
     fi
     if [ $srun = 1 ]; then side_wait leakshapes tmp/land-leakshapes.txt; src=$?; else src=2; fi
     # the side ran before golden's expected-file commit: a failure then may be an expected output that commit fixes
