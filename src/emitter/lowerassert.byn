@@ -649,8 +649,9 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         return taken
     }
     let mutating = t5Mutating(member)
-    // Q1380 leftovers: a call result read only by this member is released at the end of the statement.
-    if ldDetached(ref c, for: type) || member == .stringJoined {
+    // Q1380 leftovers: a call result read only by this member is released at the end of the statement; `copy` keeps
+    // nothing of its receiver either (plan 058 task 4).
+    if ldDetached(ref c, for: type) || member == .stringJoined || member is .listCopy or .mapCopy {
         ldMarkTemporary(ref c, through: ref l, for: receiver)
     }
     ldMarkMemberArguments(ref c, through: ref l, for: e, as: member)
@@ -715,7 +716,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         emit(ref l, for: semantics.addExprStmt(ref c, from: BExprStmt { span: span, expr: copy }))
         return ltree.addLVoid(ref l.tree, from: T5LVoid { span: span })
     }
-    return copy
+    return ldTemporary(ref c, through: ref l, for: e, as: copy)
 }
 
 /// Whether `e` can be evaluated on both sides of `place op= rhs` (or across a loop body) without changing value.

@@ -571,8 +571,8 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
             case .index:
                 core = c.bIndexes[i].target
             case .builtinCall:
-                // Release 0.5.6: `x.take()` moved the value out of `x`, so it is the only owner, as a call result is.
-                if c.bBuiltinCalls[i].member is .listTake or .mapTake or .optionalTake {
+                // Release 0.5.6/0.5.8: fresh-owning builtin members (`take`, `copy`, `removeLast`) own their result.
+                if ldFreshMember(c.bBuiltinCalls[i].member) {
                     if ldOwnsHeap(c, for: c.bBuiltinCalls[i].type) {
                         l.tempCalls[core] = true
                         l.scopeTempCalls[core] = true if keepForBlock
@@ -605,35 +605,48 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
                 }
                 return
             case .collection:
-                // Release 0.5.6: a list or map literal of items that own no storage is a new buffer nothing else
-                // holds (an item that owns storage may share it with the place it was read from: not marked).
+                // Release 0.5.6/0.5.8: a list or map literal of plain items is a new buffer nothing else holds;
+                // one with owning items is owned when every owning item is itself fresh (`ldFreshComposite`).
                 let type = c.bCollections[i].type
                 let t = i64(type & 0xFFFFFFFF)
                 switch semantics.kindOf(type) {
                     case .list:
-                        if !ldOwnsHeap(c, for: c.listTypes[t]) {
+                        if !ldOwnsHeap(c, for: c.listTypes[t]) || ldFreshComposite(c, for: core) {
                             l.tempCalls[core] = true
                             l.scopeTempCalls[core] = true if keepForBlock
                         }
                     case .map:
-                        if !ldOwnsHeap(c, for: c.mapTypes[t].key) && !ldOwnsHeap(c, for: c.mapTypes[t].value) {
+                        let plain = !ldOwnsHeap(c, for: c.mapTypes[t].key) && !ldOwnsHeap(c, for: c.mapTypes[t].value)
+                        if plain || ldFreshComposite(c, for: core) {
                             l.tempCalls[core] = true
                             l.scopeTempCalls[core] = true if keepForBlock
                         }
                     default: break
                 }
                 return
+            case .structLiteral:
+                if ldTempOwns(c, for: c.bStructLiterals[i].type) && ldFreshComposite(c, for: core) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                }
+                return
+            case .tuple:
+                if ldTempOwns(c, for: c.bTuples[i].tupleType) && ldFreshComposite(c, for: core) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                }
+                return
+            case .unionNew:
+                if ldTempOwns(c, for: c.bUnionNews[i].type) && ldFreshComposite(c, for: core) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                }
+                return
             case .call:
                 l.readCalls[core] = true if !keepForBlock
                 let fn = c.bCalls[i].function
-                // `.listWhere` and `.listSelect` return a fresh list buffer that aliases no live place.
-                return if !(c.functions[fn].builtin is .none
-                    or .listWhere
-                    or .listSelect
-                    or .taskJoin
-                    or .childTakeStdin
-                    or .childTakeStdout
-                    or .childTakeStderr)
+                // Fresh-owning call builtins return newly allocated storage that aliases no live place.
+                return if !(c.functions[fn].builtin is .none || ldFreshBuiltin(c.functions[fn].builtin))
                     || c.functions[fn].kind == .invoke
                     || c.functions[fn].hasFails
                 return if !ldTempOwns(c, for: c.bCalls[i].type) && !l.freshText.contains(fn)
@@ -801,18 +814,94 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     }
 }
 
+/// Release 0.5.8: whether `b` is a builtin function whose result owns freshly allocated storage with no alias into a
+/// live place (and whose lowering creates a statement-scoped temporary via `ldTemporary`).
+bool ldFreshBuiltin(semantics.BuiltinFunction b) =>
+    b is .listWhere
+        or .listSelect
+        or .taskJoin
+        or .childTakeStdin
+        or .childTakeStdout
+        or .childTakeStderr
+        or .ioListDir
+        or .fsEntries
+        or .ioReadFile
+        or .ioStdinReadAllBytes
+        or .hexDecode
+
+/// Release 0.5.8: whether `m` is a builtin member whose result owns freshly allocated or moved-out storage with no
+/// alias into a live place.
+bool ldFreshMember(semantics.BuiltinMember m) =>
+    m is .listTake
+        or .mapTake
+        or .optionalTake
+        or .listCopy
+        or .mapCopy
+        or .spanCopy
+        or .listRemoveLast
+
 /// Release 0.5.8: whether `e` is a call of a Bayān function (not a function value) or a fresh-allocating builtin,
 /// whose result is new.
 bool ldFreshCall(Ctx c, for BExpr e) {
     return false if ltree.isLowered(e) || semantics.boundKind(e) != .call
     let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
     return false if c.functions[fn].kind == .invoke
-    return c.functions[fn].builtin is .none
-        or .ioListDir
-        or .fsEntries
-        or .ioReadFile
-        or .ioStdinReadAllBytes
-        or .hexDecode
+    return c.functions[fn].builtin is .none || ldFreshBuiltin(c.functions[fn].builtin)
+}
+
+/// Release 0.5.8: whether `e` is a composite rvalue whose every owning part is fresh (a fresh call, fresh builtin
+/// member, interpolation, `move` of a local, or nested fresh composite), so owning it as a temporary cannot double free.
+bool ldFreshComposite(Ctx c, for BExpr e) => ldFreshPart(c, for: e, at: 0)
+
+bool ldFreshPart(Ctx c, for BExpr e, at i64 depth) {
+    return false if depth >= 16 || e == -1
+    let core = ldStrip(in c, for: e)
+    return false if core == -1 || ltree.isLowered(core)
+    return true if !ldOwnsHeap(c, for: semantics.exprType(in c, for: core))
+    let i = i64(core & 0xFFFFFFFF)
+    switch semantics.boundKind(core) {
+        case .call:
+            return ldFreshCall(c, for: core)
+        case .builtinCall:
+            return ldFreshMember(c.bBuiltinCalls[i].member)
+        case .interpolated:
+            return true
+        case .tryExpr:
+            return ldFreshCall(c, for: c.bTries[i].operand)
+        case .catchExpr:
+            return ldFreshCall(c, for: c.bCatches[i].operand)
+        case .moveExpr:
+            let op = ldStrip(in c, for: c.bMoves[i].operand)
+            return !ltree.isLowered(op) && semantics.boundKind(op) == .local
+        case .structLiteral:
+            for f in c.bStructLiterals[i].fields {
+                return false if !ldFreshPart(c, for: f, at: depth + 1)
+            }
+            for p in c.bStructLiterals[i].payload {
+                return false if !ldFreshPart(c, for: p, at: depth + 1)
+            }
+            return true
+        case .tuple:
+            for el in c.bTuples[i].elements {
+                return false if !ldFreshPart(c, for: el, at: depth + 1)
+            }
+            return true
+        case .unionNew:
+            for p in c.bUnionNews[i].payload {
+                return false if !ldFreshPart(c, for: p, at: depth + 1)
+            }
+            return true
+        case .collection:
+            let kind = semantics.kindOf(c.bCollections[i].type)
+            return false if !(kind is .list or .map)
+            for el in c.bCollections[i].elements {
+                return false if semantics.boundKind(el) == .spread
+                return false if !ldFreshPart(c, for: el, at: depth + 1)
+            }
+            return true
+        default:
+            return false
+    }
 }
 
 /// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,
@@ -1014,7 +1103,7 @@ bool ldBindsNothing(in Ctx c, for BPattern p) {
 BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) uses alloc {
     return value if !l.tempsOn || !l.tempCalls.contains(e) || isNeverExpr(value) || isVoidExpr(value)
     let span = semantics.nodeSpan(in c, for: e)
-    let temp = newTemp(ref c, through: ref l, for: c.bCalls[i64(e & 0xFFFFFFFF)].type)
+    let temp = newTemp(ref c, through: ref l, for: semantics.exprType(in c, for: e))
     emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: value)
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(span, temp))
@@ -1722,20 +1811,7 @@ bool ldVerifyProducer(ref Ctx c, for BExpr e) {
     switch semantics.boundKind(e) {
         case .call or .collection or .tryExpr or .catchExpr or .structLiteral or .tuple or .unionNew or .withExpr: break
         case .builtinCall:
-            return false if !(c.bBuiltinCalls[i].member is .listCopy
-                or .mapCopy
-                or .spanCopy
-                or .listTake
-                or .mapTake
-                or .optionalTake
-                or .stringParts
-                or .stringPartsRune
-                or .stringLines
-                or .stringRunes
-                or .stringUtf16
-                or .listRemoveLast
-                or .listRemoveAt
-                or .mapRemove)
+            return false if !ldFreshMember(c.bBuiltinCalls[i].member)
         default: return false
     }
     return ltree.verifyOwns(c, for: semantics.exprType(in c, for: e)) && !ldVerifyEmpty(in c, for: e, at: 0)

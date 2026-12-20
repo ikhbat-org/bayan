@@ -1,0 +1,111 @@
+// mode: debug
+// Leak shapes (release 0.5.8): fresh composite rvalues (struct literal, tuple, union variant, owning-element list)
+// used as temporaries, plus copy/move negative shapes that must not double free.
+// Each shape runs 2,000 iterations and prints one checksum line.
+
+struct Box {
+    List<i64> xs
+}
+
+union Shape {
+    empty
+    poly(List<i64> points)
+}
+
+List<i64> makeList(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 sumList(List<i64> xs) {
+    var s = 0
+    for x in xs {
+        s += x
+    }
+    return s
+}
+
+i64 sumBox(Box b) => sumList(b.xs)
+
+i64 useTuple((List<i64> xs, i64 extra) pair) => sumList(pair.xs) + pair.extra
+
+i64 useShape(Shape s) {
+    switch s {
+        case .empty: return 0
+        case .poly(let pts): return sumList(pts)
+    }
+}
+
+i64 countNested(List<List<i64>> xss) {
+    var total = 0
+    for xs in xss {
+        total += xs.length
+    }
+    return total
+}
+
+const i64 n = 16
+const i64 rounds = 2000
+
+i64 shapeStructArg() {
+    var t = 0
+    for _ in 0..rounds {
+        t += sumBox(Box { xs: makeList(n) })
+    }
+    return t
+}
+
+i64 shapeStructDiscard() {
+    var t = 0
+    for _ in 0..rounds {
+        let _ = Box { xs: makeList(n) }
+        t += 1
+    }
+    return t
+}
+
+i64 shapeTupleArg() {
+    var t = 0
+    for _ in 0..rounds {
+        t += useTuple((makeList(n), 5))
+    }
+    return t
+}
+
+i64 shapeUnionArg() {
+    var t = 0
+    for _ in 0..rounds {
+        t += useShape(Shape.poly(points: makeList(n)))
+    }
+    return t
+}
+
+i64 shapeNestedListArg() {
+    var t = 0
+    for _ in 0..rounds {
+        t += countNested([makeList(4), makeList(6)])
+    }
+    return t
+}
+
+i64 shapeCopyAndMove() {
+    var t = 0
+    for _ in 0..rounds {
+        let a = makeList(n)
+        t += sumBox(Box { xs: a.copy() })
+        t += sumBox(Box { xs: move a })
+    }
+    return t
+}
+
+void main() {
+    print($"structArg {shapeStructArg()}")
+    print($"structDiscard {shapeStructDiscard()}")
+    print($"tupleArg {shapeTupleArg()}")
+    print($"unionArg {shapeUnionArg()}")
+    print($"nestedListArg {shapeNestedListArg()}")
+    print($"copyAndMove {shapeCopyAndMove()}")
+}

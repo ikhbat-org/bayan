@@ -1,0 +1,10 @@
+listCopyReceiver 32000
+listCopyArg 240000
+spanCopy 32000
+mapCopy 32000
+hexDecode 8000
+parts 6000
+lines 6000
+runes 6000
+removeLastPass 14000
+removeLastDiscard 6000
