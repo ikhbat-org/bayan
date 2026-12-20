@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	874
+cases	run	875
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50041,6 +50041,7 @@ file	6e7bfcd1b2453c21d3aa904288773cf88f550d15	tests/cases/run/leak-shape-strbuf.
 file	03b568ef314a3d69a37e9835f34e88fef87aeeea	tests/cases/run/leak-shape-string-result-live.stdout
 file	7808a66b6df34c975a616b5cfb56723e9c1087c8	tests/cases/run/leak-shape-string-result.stdout
 file	fbe35bb528d0551fda31bc335b57d0ecc313bdae	tests/cases/run/leak-shape-string.stdout
+file	06485932f3c26c99c9418008879c44767c99834d	tests/cases/run/leak-shape-user-for.stdout
 file	33afe38760e26a6cb96c61db1f05aa1450103426	tests/cases/run/lines-trailing-cr.stdout
 file	25dbda3ee8629c391fc27872157b4c8a0e5842e7	tests/cases/run/list-append-all-drop.stdout
 file	26d8a7dc0c77aff37484749080368190141249ee	tests/cases/run/list-append-all-mutex.stdout
