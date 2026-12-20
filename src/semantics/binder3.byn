@@ -527,6 +527,19 @@ BStmt bindReturn(ref Binder b, through ref Ctx c, for in parser.ReturnStmt r) {
         return recordReturnSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: r.span }), from: in r)
     }
     let returnType = c.functions[fn].returnType
+    if returnType == -1 {
+        if r.value is .none {
+            c.functions[fn].returnType = prim(.void)
+            return recordReturnSyntax(ref c, for: addReturn(ref c, from: BReturn { span: r.span }), from: in r)
+        }
+        let v = built(ref b, through: ref c, for: bindExpr(ref b, through: ref c, for: in r.value), from: in r.value)
+        c.functions[fn].returnType = exprType(in c, for: v)
+        return recordReturnSyntax(
+            ref c,
+            for: addReturn(ref c, from: BReturn { span: r.span, value: v }),
+            from: in r,
+        )
+    }
     if r.value is .none {
         if !isVoid(returnType) && !isError(returnType) {
             report(

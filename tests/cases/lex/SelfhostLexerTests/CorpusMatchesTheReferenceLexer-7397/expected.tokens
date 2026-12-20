@@ -38,13 +38,6 @@ error BYN0012: `macro` is reserved and cannot be used as an identifier
     │
   help: choose another name
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  3 │  macro select become
-    │        ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
 
   4 │ let x� = 1

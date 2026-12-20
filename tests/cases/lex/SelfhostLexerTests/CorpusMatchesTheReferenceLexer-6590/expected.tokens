@@ -103,13 +103,6 @@ error BYN0005: identifier `ạ̇macro` is not in Unicode normalization form C
     │ 3 │ ạ̇macro select become
     │   │ ++
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  3 │ ạ̇macro select become
-    │          ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0011: unit suffix `uE0b` is not allowed on a hexadecimal literal
 
   6 │ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFuE0b�1ul 7l

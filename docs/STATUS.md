@@ -227,7 +227,6 @@ Every word in `Keywords.cs`. `contextual` is `TokenKindFacts.IsContextualKeyword
 | `required` | keyword | `Keywords.cs:18` |
 | `requires` | keyword | `Keywords.cs:40` |
 | `return` | keyword | `Keywords.cs:24` |
-| `select` | reserved | `Keywords.cs:38` |
 | `set` | contextual | `Keywords.cs:14` |
 | `static` | keyword | `Keywords.cs:17` |
 | `struct` | keyword | `Keywords.cs:9` |

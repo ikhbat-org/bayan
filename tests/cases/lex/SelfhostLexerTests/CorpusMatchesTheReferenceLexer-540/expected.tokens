@@ -38,13 +38,6 @@ error BYN0002: unexpected character `\u{7}`
   1 │ let c = � 3
     │         ^
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  4 │ acro select become
-    │      ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0002: unexpected character `$`
 
   6 │  let a = $ 1

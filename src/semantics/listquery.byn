@@ -10,7 +10,24 @@ import parser
 
 /// Whether `name` is one of these members of `type` (so `hasMethod` finds them on any element type).
 bool t057IsListQuery(in Ctx c, for Type type, by string name) =>
-    kindOf(type) == .list && (name == "where" || name == "first" || name == "any" || name == "count" || name == "sort")
+    kindOf(type) == .list
+        && (name == "where" || name == "select" || name == "first" || name == "any" || name == "count" || name == "sort")
+
+/// The builtin function of `select` on `list` returning `List<result>`, made once per `(list, result)`.
+FuncId t057ListSelect(ref Ctx c, for Type list, to Type result) {
+    let key = $"select@{list}->{result}"
+    let found = t9Function(ref c, for: key)
+    return found if found >= 0
+    let e = c.listTypes[typeIndex(list)]
+    let none = List<ErrorSetId>()
+    let effects = List<string>()
+    var one = List<Type>()
+    one.append(e)
+    let fnType = internFunction(ref c, for: in one, to: result, by: in none, as: in effects)
+    let outList = internList(ref c, by: result)
+    let m = t9Module(ref c)
+    return t9Make(ref c, by: m, for: "select", as: .listSelect, to: outList, from: t9One("f", as: fnType), at: key)
+}
 
 /// The builtin function of `name` on list type `list` called with `arity` arguments, or -1 (`sort()` with none is the
 /// `method` table's).
@@ -71,6 +88,31 @@ BExpr t057BindListQuery(
     at parser.Expr syntax
 ) {
     let list = exprType(in c, for: receiver)
+    if name == "select" {
+        let e = c.listTypes[typeIndex(list)]
+        if call.args.length != 1 {
+            let fn = t057ListSelect(ref c, for: list, to: e)
+            return bindFunctionCall(ref b, through: ref c, for: in call, by: fn, from: receiver, at: syntax)
+        }
+        let none = List<ErrorSetId>()
+        let effects = List<string>()
+        var one = List<Type>()
+        one.append(e)
+        let templateFn = internFunction(ref c, for: in one, to: -1, by: in none, as: in effects)
+        var BExpr boundArg = -1
+        if t20IsLambda(call.args[0].value) {
+            boundArg = bindExprFor(ref b, through: ref c, for: in call.args[0].value, to: templateFn)
+        } else if let it = t20MentionedIt(c, from: b.file, for: call.args[0].value) {
+            boundArg = t20BindIt(ref b, through: ref c, for: call.args[0].value, by: it, as: templateFn)
+        } else {
+            boundArg = bindExprFor(ref b, through: ref c, for: in call.args[0].value, to: -1)
+        }
+        let argType = exprType(in c, for: boundArg)
+        let resultType = kindOf(argType) == .function ? c.functionTypes[typeIndex(argType)].ret : errorType()
+        let fn = t057ListSelect(ref c, for: list, to: resultType)
+        b.prebound[call.args[0].span.start] = boundArg
+        return bindFunctionCall(ref b, through: ref c, for: in call, by: fn, from: receiver, at: syntax)
+    }
     // `sort()` without a function needs `<` on the element (the `method` table); other elements name the order.
     if name == "sort" && call.args.length == 0 {
         return -1 if method(ref c, for: list, by: name) is not null

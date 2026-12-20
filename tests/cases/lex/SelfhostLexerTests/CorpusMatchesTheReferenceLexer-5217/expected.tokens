@@ -25,13 +25,6 @@ error BYN0002: unexpected character `\u{1C}`
   1 │ m�cro select become
     │  ^
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │ m�cro select become
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0002: unexpected character `\u{0}`
 
   3 │  �

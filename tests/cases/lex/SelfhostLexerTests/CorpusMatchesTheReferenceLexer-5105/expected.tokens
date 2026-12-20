@@ -29,13 +29,6 @@
 6:69 NumericSuffix `l`
 7:2 EndOfFile
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │ 	maco select become
-    │ 	     ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0010: invalid numeric literal: expected digits after `0b`
 
   5 │ 0b__

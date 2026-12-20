@@ -7,10 +7,3 @@ error BYN0002: unexpected character `\u{5}`
 
   1 │ �maYcro select becoe
     │ ^
-
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │ �maYcro select becoe
-    │         ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
