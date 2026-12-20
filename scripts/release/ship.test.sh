@@ -234,7 +234,7 @@ g branch -D release/0.5.6 >/dev/null
 
 # Valid cut succeeds, runs preflight --host wp1, and commits chore(release): 0.5.6
 out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || fail "valid cut failed: $out"
-grep -qx -- '--host bt01,wp1' "$r/preflight.args" || fail "cut did not invoke preflight --host bt01,wp1: $(cat "$r/preflight.args")"
+grep -qx -- '--host bt01' "$r/preflight.args" || fail "cut did not invoke preflight --host bt01: $(cat "$r/preflight.args")"
 [ "$(g rev-parse --abbrev-ref HEAD)" = "release/0.5.6" ] || fail "not on release/0.5.6 after cut"
 
 # B1. preview: runs the local gates, pushes release/0.5.6 without a PR, dispatches ci.yml and release.yml, prints both URLs
