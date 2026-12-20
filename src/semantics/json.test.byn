@@ -1,6 +1,8 @@
 // DiagJsonTests.cs:21 `ADiagnosticWithoutALocationHasNullFileAndSpan` (019 T30f part 4): a diagnostic with no file renders
 // `file` and `span` as JSON null; the expected line is the C# test's literal.
 
+import lexer
+
 test "diag json: a diagnostic without a location has null file and span" {
     let c = Ctx { files: List<SourceFile>(), modules: List<Mod>(), diagnostics: List<Diag>(), bags: List<DiagBag>() }
     let d = Diag {
@@ -15,4 +17,108 @@ test "diag json: a diagnostic without a location has null file and span" {
         {"code":"BYN0000","severity":"note","file":null,"span":null,"message":"m","label":null,"help":null,"fixes":[]}
         """
     assert t26DiagnosticJson(in c, for: in d) == expected
+}
+
+Ctx t26TestCtx(string path, by string text) uses alloc, clock, fs {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    var sources = List<lexer.SourceText>()
+    sources.append(lexer.SourceText.create(path, from: move bytes))
+    return create(from: move sources, at: ".", by: CompilationOptions {})
+}
+
+test "diag json: type mismatch" {
+    let c = t26EmptyCtx()
+    let d = Diag {
+        code: "BYN2202",
+        span: TextSpan { start: 0, length: 0 },
+        message: "expected `Guest`, found `Guest?`",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: List<Related>(),
+        mismatchKind: "type",
+        mismatchExpected: "Guest",
+        mismatchActual: "Guest?",
+    }
+    let expected = """
+        {"code":"BYN2202","severity":"error","file":null,"span":null,"message":"expected `Guest`, found `Guest?`","label":null,"help":null,"fixes":[],"mismatch":{"kind":"type","expected":"Guest","actual":"Guest?"}}
+        """
+    assert t26DiagnosticJson(in c, for: in d) == expected
+}
+
+test "diag json: effects mismatch with extra and missing" {
+    let c = t26EmptyCtx()
+    var extra = List<string>()
+    extra.append("fs")
+    var missing = List<string>()
+    missing.append("alloc")
+    let d = Diag {
+        code: "BYN6002",
+        span: TextSpan { start: 0, length: 0 },
+        message: "missing effect",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: List<Related>(),
+        mismatchKind: "effects",
+        mismatchExtra: move extra,
+        mismatchMissing: move missing,
+    }
+    let expected = """
+        {"code":"BYN6002","severity":"error","file":null,"span":null,"message":"missing effect","label":null,"help":null,"fixes":[],"mismatch":{"kind":"effects","extra":["fs"],"missing":["alloc"]}}
+        """
+    assert t26DiagnosticJson(in c, for: in d) == expected
+}
+
+test "diag json: related with role, step and file" {
+    let c = t26TestCtx("a.byn", by: "let x = 1\n")
+    var i64 f = -1
+    for i in 0..c.files.length {
+        f = i if c.files[i].path == "a.byn"
+    }
+    var rel = List<Related>()
+    rel.append(Related { span: TextSpan { start: 4, length: 1 }, label: "ends here", role: "ends", step: 1, file: f, jsonOnly: true })
+    let d = Diag {
+        code: "BYN2202",
+        file: f,
+        span: TextSpan { start: 0, length: 3 },
+        message: "m",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: move rel,
+    }
+    let expected = """
+        {"code":"BYN2202","severity":"error","file":"a.byn","span":{"start":0,"end":3,"line":1,"column":1,"endLine":1,"endColumn":4},"message":"m","label":null,"help":null,"fixes":[],"related":[{"role":"ends","file":"a.byn","span":{"start":4,"end":5,"line":1,"column":5,"endLine":1,"endColumn":6},"message":"ends here","step":1}]}
+        """
+    assert t26DiagnosticJson(in c, for: in d) == expected
+}
+
+test "diag json: related is capped at 16" {
+    let c = t26EmptyCtx()
+    var rel = List<Related>()
+    for i in 0..20 {
+        rel.append(Related { span: TextSpan { start: 0, length: 0 }, label: $"n{i}", role: "use", step: i + 1 })
+    }
+    let d = Diag {
+        code: "BYN3004",
+        span: TextSpan { start: 0, length: 0 },
+        message: "m",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: move rel,
+    }
+    let outJson = t26DiagnosticJson(in c, for: in d)
+    assert outJson.contains("\"n15\"")
+    assert !outJson.contains("\"n16\"")
+}
+
+test "diag json: jsonOnly related entry is omitted in text render" {
+    var rel = List<Related>()
+    rel.append(Related { span: TextSpan { start: 4, length: 1 }, label: "hidden in text", role: "origin", jsonOnly: true })
+    let d = Diag {
+        code: "BYN3004",
+        span: TextSpan { start: 0, length: 3 },
+        message: "m",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: move rel,
+    }
+    let rendered = t27Render("let x = 1\n", for: move d, by: 80)
+    assert !rendered.contains("hidden in text")
 }

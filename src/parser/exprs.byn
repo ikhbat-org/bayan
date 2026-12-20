@@ -30,7 +30,7 @@ bool canStartExpression(TokenKind kind) => isContextualKeyword(kind) || kind swi
         .interpolatedStringStart or .openParen or .openBracket or .openBrace or
         .dot or .dotDot or .dotDotEquals or .plus or .minus or .bang or
         .notKeyword or .tilde or .caret or .trueKeyword or .falseKeyword or .nullKeyword or
-        .thisKeyword or .tryKeyword or .newKeyword or .moveKeyword or .returnKeyword or
+        .thisKeyword or .hole or .tryKeyword or .newKeyword or .moveKeyword or .returnKeyword or
         .failKeyword or .breakKeyword or .continueKeyword => true,
     _ => false,
 }
@@ -476,7 +476,7 @@ bool isCast(ref Parser p) {
         .identifier or .integerLiteral or .floatLiteral or .charLiteral or
             .stringLiteral or .rawStringLiteral or .interpolatedStringStart or
             .openParen or .bang or .tilde or .thisKeyword or
-            .trueKeyword or .falseKeyword or .nullKeyword or .tryKeyword or .newKeyword => true,
+            .trueKeyword or .falseKeyword or .nullKeyword or .hole or .tryKeyword or .newKeyword => true,
         _ => false,
     }
 }
@@ -718,6 +718,7 @@ public TextSpan exprSpan(in Expr e) => e switch {
     .lambdaExpr(let n)        => n.value.span,
     .stackallocExpr(let n)    => n.value.span,
     .patternExpr(let n)       => n.value.span,
+    .holeExpr(let n)          => n.value.span,
     .errorExpr(let n)         => n.value.span,
     .none                     => TextSpan { start: 0, length: 0 },
 }

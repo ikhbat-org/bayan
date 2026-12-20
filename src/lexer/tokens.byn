@@ -41,6 +41,7 @@ public enum TokenKind {
     questionQuestion
     questionQuestionEquals
     questionDot
+    hole
     fatArrow
     arrow
     at
@@ -233,6 +234,7 @@ public string kindText(TokenKind kind) uses alloc {
         .questionQuestion        => "??",
         .questionQuestionEquals  => "??=",
         .questionDot             => "?.",
+        .hole                    => "???",
         .fatArrow                => "=>",
         .arrow                   => "->",
         .at                      => "@",
