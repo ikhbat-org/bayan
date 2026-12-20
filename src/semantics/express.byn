@@ -1043,6 +1043,11 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                         at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.value.span),
                     )
             }
+        case .holeExpr(let h):
+            // B2 part 1: typed hole. Part 2 (`hole` JSON payload and `check --allow-holes`) attaches here.
+            let expectedText = expected != -1 && expected != errorType() ? typeDisplay(ref c, by: expected) : "a value"
+            report(ref b, through: ref c, for: .typedHole, at: h.value.span, by: (expectedText, "", "", "", ""))
+            return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: h.value.span }), from: in e)
         case .errorExpr(let eNode):
             // coverage-exempt: Q853
             return recordSyntax(

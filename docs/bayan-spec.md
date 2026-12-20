@@ -346,6 +346,11 @@ let c = order?.coupon                         // BYN2248 if `order` is known non
 4. `try` covers the whole postfix chain including `?.` (§8). `?.` is a waṣl token (§2.5): no whitespace around it.
 5. A `?.` on a receiver that is provably non-null is BYN2248 (warning, fix-it to `.`).
 
+### 3.6a Typed holes
+`???` is a primary expression that stands in for an unfinished expression. The lexer reads a maximal run of `?`: one is `?` (or `?.` when not before a digit), two is `??` (or `??=`), three is the `???` hole token, and four or more is a lexer error (BYN0002).
+
+A hole takes the type expected by its context (return type, parameter type, declared initializer type, `bool` for a condition, or the target's type for an assignment), or the error/unknown type when none is known, suppressing cascading errors downstream. Every hole reports error BYN2249 with the expected type (or `a value` when none is known), so `check`, `build`, `run`, `test` and `dist` all fail. `bayan check --allow-holes` exits 0 when holes are the only errors (D4; not in 0.5.8: `--allow-holes`). A typed hole is distinct from `todo(…)`, which is a test's pending marker (§20).
+
 ### 3.7 Tuples
 C# value tuples with named elements and deconstruction: `(Cents share, i32 extra)`.
 
@@ -3418,7 +3423,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 
 - No `!` shorthand for `fails` in source; `User!E` is an editor input form only (§21.5).
 - No symbol for effects; `noalloc` / `nosuspend` are gone (§14).
-- No Ruby-style `?` suffix on boolean members; `?` means only `T?`, `?.`, `??`, ternary.
+- No Ruby-style `?` suffix on boolean members; `?` means only `T?`, `?.`, `??`, ternary, and the `???` typed hole (§3.6a; owner default D3, 2026-12-20).
 - No angle-bracket unit syntax (`5<s>`, `int<Bytes>`).
 - No inheritance; there is no GC tier (revision 0019, round-4 batch 1).
 - No language-level JSON; JSON is a first-class standard-library feature.

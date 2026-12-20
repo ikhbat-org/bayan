@@ -217,3 +217,12 @@ test "lexer low041: a doc span drops the CR and stops at a plain comment" {
     let s = lex(SourceText.create("t.byn", from: t29Bytes("/// doc1\n// regular\n/// doc2\nx")), by: Keywords.build())
     assert s.tokens[0].docStart == 20 && s.tokens[0].docLength == 8
 }
+
+test "lexer: question runs ?, ??, ???, ????" {
+    assert t29Is("?", as: "Question 0+1;EndOfFile 1+0;")
+    assert t29Is("??", as: "QuestionQuestion 0+2;EndOfFile 2+0;")
+    assert t29Is("??=", as: "QuestionQuestionEquals 0+3;EndOfFile 3+0;")
+    assert t29Is("?.", as: "QuestionDot 0+2;EndOfFile 2+0;")
+    assert t29Is("???", as: "Hole 0+3;EndOfFile 3+0;")
+    assert t29Is("????", as: "EndOfFile 4+0; BYN0002 0+4 unexpected character `????`;")
+}
