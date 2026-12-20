@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	882
+cases	run	883
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50031,6 +50031,7 @@ file	a593260ebab21cec32687f7fb3b034ffd686d63f	tests/cases/run/leak-shape-closure
 file	36d4815d2bccbac1c4de4de85a4b41c9dc253e23	tests/cases/run/leak-shape-edges.stdout
 file	a4ea9b532a2fd8d9a03d31ac913f5ceb30a4860e	tests/cases/run/leak-shape-error-payloads.stdout
 file	592ab31dbe565907ef78b7b92b77c60c6e85004d	tests/cases/run/leak-shape-error-value.stdout
+file	533cf7b9d6cb0602c671dbc3f09a479229acbb60	tests/cases/run/leak-shape-fresh-builtins.stdout
 file	682feda20fd6927e55dca720f9abe514378cf3bf	tests/cases/run/leak-shape-handle-containers.stdout
 file	aba8ab19ea9b861398d0e0beb9090d9020f77f7b	tests/cases/run/leak-shape-lawh-probes.stdout
 file	6b802fb5a88d07d9d72b27ed0dc2e7bbca72d734	tests/cases/run/leak-shape-list-argument.stdout
