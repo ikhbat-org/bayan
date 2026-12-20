@@ -7,9 +7,11 @@
 #      CHANGELOG.md, docs/bayan-progress-log.md and docs/bayan-questions.md keep both sides. Anything else aborts the merge.
 #   2. golden with --update on <host> (scripts/hosts/run.sh), then a commit of the changed expected files naming <cause-sha>.
 #   2b. the leak-shape gate, on a side host at the same time as golden (side_host below; on <host> after golden when no side
-#      host can run it) (run.sh step leakshapes, scripts/hardening/sanitize.sh --leak-shapes): LeakSanitizer over
-#      run/leak-shape-*, any byte not in scripts/hardening/leak-shape-gaps.tsv fails the landing; where LeakSanitizer cannot
-#      run (not Linux, no ASan in the C compiler) it prints `leak-shapes: skipped ...` and the landing goes on.
+#      host can run it) (run.sh step leakshapes, scripts/hardening/sanitize.sh --leak-shapes --also): ASan + LeakSanitizer
+#      over run/leak-shape-* and the branch's new or changed tests/cases/run/*.byn (changed_run_cases); any ASan report, a
+#      leak-shape byte not in scripts/hardening/leak-shape-gaps.tsv or a changed case leaking over its lsan-ratchet.tsv row
+#      (0 without one) fails the landing; where LeakSanitizer cannot run (not Linux, no ASan in the C compiler) it prints
+#      `leak-shapes: skipped ...` and the landing goes on.
 #   3. bootstrap regen on REGEN_HOST/REGEN_CLONE (default <host>/<clone>). Only a landing regenerates; workers never do.
 #   4. if dev moved meanwhile: merge it again and regen again (the --no-ff merge must be treesame to the branch).
 #   Scope (step 2 to 3): a branch whose diff against dev touches only docs/, changelog.d/, site/, .github/, scripts/ or *.md
@@ -209,12 +211,19 @@ EOF
     echo "side: the side host could not run $step ($(sed -n 's/^FAIL: //p' "$out.side" | tail -1 | cut -c1-100)); running it on $host"
     return 2
   }
+  # changed_run_cases: the run/<name> selectors of the tests/cases/run/*.byn this landing adds or changes against dev
+  changed_run_cases() {
+    git diff --name-only --diff-filter=AM dev...HEAD -- 'tests/cases/run/*.byn' 2>/dev/null \
+      | sed -n 's|^tests/cases/run/\(.*\)\.byn$|run/\1|p'
+  }
   leakshapes_here() {
-    onhost leakshapes tmp/land-leakshapes.txt --host "$host" --clone "$clone" leakshapes
+    # shellcheck disable=SC2046
+    onhost leakshapes tmp/land-leakshapes.txt --host "$host" --clone "$clone" leakshapes $(changed_run_cases)
   }
   test_full() {
     local srun=0 src=0 before; before=$(git rev-parse HEAD)
-    side_start leakshapes tmp/land-leakshapes.txt && srun=1
+    # shellcheck disable=SC2046
+    side_start leakshapes tmp/land-leakshapes.txt $(changed_run_cases) && srun=1
     # shellcheck disable=SC2086
     if ! onhost golden tmp/land-golden.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" --update --worktree "$PWD" golden ${LANDQ_SELECTORS:-run/ diag/ emit/ emit-c/}; then
       grep -av "post-quantum\|^\*\*\|^passed" tmp/land-golden.txt | tail -7

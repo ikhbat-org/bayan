@@ -7,12 +7,18 @@ BYN3002 35:16 `inner` does not live as long as `kept`, which borrows it
 BYN3004 26:5 `lexer` is modified while `all` still borrows it
   label `all` is used again on line 28
   help finish using `all` first, or copy what it needs before changing `lexer`
+  related 25:29-25:29 `all` borrows `lexer` here
+  related 28:14-28:14 `all` is used again here
 BYN3004 27:5 `lexer` is modified while `all` still borrows it
   label `all` is used again on line 28
   help finish using `all` first, or copy what it needs before changing `lexer`
+  related 25:29-25:29 `all` borrows `lexer` here
+  related 28:14-28:14 `all` is used again here
 BYN3004 30:9 `lexer` is modified while the `for` loop still borrows it
   label the loop over `lexer` is still running
   help collect the changes in another list and apply them to `lexer` after the loop
+  related 29:5-29:5 the `for` loop borrows `lexer` here
+  related 31:6-31:6 the `for` loop over `lexer` ends here
 BYN3003 14:50 cannot return a borrow of the temporary on line 14, which is freed when `spanAndCount` returns
   help let the caller pass the buffer or allocator in, and borrow or allocate from that
 BYN3003 19:16 cannot return a borrow of `local`, which is freed when `scratch` returns

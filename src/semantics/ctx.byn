@@ -150,24 +150,33 @@ public Type? unitBySymbol(ref Ctx c, from FileId file, for string symbol) uses a
 public struct Related {
     public TextSpan span
     public string   label
+    public string   role     = ""
+    public i64      step     = 0
+    public FileId   file     = -1
+    public bool     jsonOnly = false
 }
 
 /// A compiler diagnostic (the C# `Diagnostic`): a code, a place, an optional fix and related spans.
 /// An empty `label` or `help` is C#'s `null`; `file` is -1 for a diagnostic with no location.
 public struct Diag {
-    public string        code           = ""
-    public FileId        file           = -1
+    public string        code             = ""
+    public FileId        file             = -1
     public TextSpan      span
     public string        message
-    public string        label          = ""
-    public string        help           = ""
-    public bool          isWarning      = false
+    public string        label            = ""
+    public string        help             = ""
+    public bool          isWarning        = false
     /// A style lint at `.suggestion` (the C# `Severity.Note`, compile.byn `styleLintsAt`); neither an error nor a warning.
-    public bool          isNote         = false
-    public bool          hasFix         = false
+    public bool          isNote           = false
+    public bool          hasFix           = false
     public TextSpan      fixSpan
-    public string        fixReplacement = ""
+    public string        fixReplacement   = ""
     public List<Related> related
+    public string        mismatchKind     = ""
+    public string        mismatchExpected = ""
+    public string        mismatchActual   = ""
+    public List<string>  mismatchExtra    = []
+    public List<string>  mismatchMissing  = []
 }
 
 /// A nested diagnostic sink (the C# `PushBag`): its items and the bag it was pushed over.

@@ -1,8 +1,9 @@
 // Q1229 (plan docs/plans/2026-12-11-031-list-drop.md), Q1380 leftovers (plan docs/plans/2026-12-12-032-drop-leftovers.md):
 // the C of `LFiber` `release`, the freeing of `List` and `Map` storage the lowering emits (emitter/lowerdrop.byn).
 //
-// Each type gets one helper `bynh_rel_<key>(T* p)`: an `Owned<dyn I>` runs its vtable `drop` and frees its box with
-// the allocator that made it (Q1329 (6b)); a runtime handle (spec 036 R1, `ltree.dropsHandle`) is dropped as a local
+// Each type gets one helper `bynh_rel_<key>(T* p)`: an `Owned<T>` releases its payload (or runs its vtable `drop` for
+// `Owned<dyn I>`) and frees its box with the allocator that made it (Q1329 (6b), plan 058 task 5); a runtime handle
+// (spec 036 R1, `ltree.dropsHandle`) is dropped as a local
 // of it is (`t86DropCall`); a `List` releases its elements that own storage, then its buffer
 // through its own allocator (`l->alloc`; `byn_release` frees only `General` blocks, so under an arena it does
 // nothing); a `Map` its keys and values that own storage, then its five arrays; a struct its fields that own storage,
@@ -40,7 +41,9 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
         line(ref sb, by: in f, for: $"{place} = ({cType(ref cc, from: ref c, for: n.type)}){{0}};")
         return
     }
-    line(ref sb, by: in f, for: $"{ldReleaseHelper(ref cc, from: ref c, for: n.type)}(&{place});")
+    let shared = n.local == -1 && t246InShared(in c, through: in t, for: n.value)
+    let rel = shared ? t291ReleaseHelper(ref cc, from: ref c, for: n.type) : ldReleaseHelper(ref cc, from: ref c, for: n.type)
+    line(ref sb, by: in f, for: $"{rel}(&{place});")
 }
 
 /// The name of the helper that frees what a `*p` of `type` owns and clears it, registering it.
@@ -104,7 +107,8 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             body.append($"    {t86DropCall(ref cc, from: ref c, for: type, as: "*p")};\n")
             body.append("    *p = NULL;\n")
         case .owned:
-            // Q1329 (6b): the conformer's drop, then its box (`t86DropCall`; an empty one does nothing).
+            // Q1329 (6b), plan 058 task 5: the conformer's drop or payload's release, then its box (`t86DropCall`; an
+            // empty one does nothing).
             let drop = t86DropCall(ref cc, from: ref c, for: type, as: "*p")
             body.append($"    {drop};\n")
             body.append($"    *p = ({ct}){{0}};\n")
