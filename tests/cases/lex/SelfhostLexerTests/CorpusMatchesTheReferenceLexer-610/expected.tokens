@@ -105,10 +105,3 @@ error BYN0016: interpolated strings are nested too deeply
 
   1 │ let s�= $"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$2{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                 ^^
-
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  2 │ ro select become
-    │    ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name

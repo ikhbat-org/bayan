@@ -15,13 +15,6 @@
 5:16 IntegerLiteral `0xF__`
 7:1 EndOfFile
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │  select bcome
-    │  ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0015: source is not valid UTF-8 (byte 0x89)
 
   2 │ let law �= 3

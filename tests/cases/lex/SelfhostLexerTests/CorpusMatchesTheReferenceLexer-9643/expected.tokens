@@ -23,13 +23,6 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │  f� Iacro select becom�
     │   │   -
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  2 │  f� Iacro select becom�
-    │           ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0002: unexpected character `\u{5}`
 
   2 │  f� Iacro select becom�

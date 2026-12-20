@@ -24,13 +24,6 @@ error BYN0012: `macro` is reserved and cannot be used as an identifier
     │
   help: choose another name
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  3 │ macro select become
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
 
   4 │ 0b102

@@ -1,0 +1,8 @@
+error BYN2230: `map` is now `select`
+
+  4 │     let ys = xs.map(it + 1)
+    │                 ^^^ the old name
+    │
+  help: rename it `select`
+    │ 4 │     let ys = xs.select(it + 1)
+    │   │                 ++++++

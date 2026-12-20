@@ -39,13 +39,6 @@ error BYN0012: `macro` is reserved and cannot be used as an identifier
     │
   help: choose another name
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  5 │ ̈́ macro select become
-    │         ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0015: source is not valid UTF-8 (byte 0x81)
 
   7 │ �� = 1

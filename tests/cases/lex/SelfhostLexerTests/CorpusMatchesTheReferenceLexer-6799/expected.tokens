@@ -18,13 +18,6 @@
 6:11 Slash `/`
 6:13 EndOfFile
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  3 │ acro select blet b = "bad \q escape"
-    │      ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0006: invalid escape sequence `\q`
 
   3 │ acro select blet b = "bad \q escape"

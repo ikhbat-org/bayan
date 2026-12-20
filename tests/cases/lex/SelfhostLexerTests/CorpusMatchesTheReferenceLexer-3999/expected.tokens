@@ -48,13 +48,6 @@ error BYN0002: unexpected character `\u{7}`
   2 │  각let c = � 3
     │             ^
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  4 │ macr1 select become
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
 
   9 │ let x� = 1

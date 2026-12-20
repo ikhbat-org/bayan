@@ -16,13 +16,6 @@ error BYN0002: unexpected character ```
   1 │ let b = ` 2
     │         ^
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  2 │  acro select become
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0002: unexpected character `﻿`
 
   4 │ ﻿
