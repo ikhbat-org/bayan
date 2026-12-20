@@ -2,9 +2,13 @@
 BYN3004 7:18 `items` is modified while `s` still borrows it
   label `s` is used again on line 8
   help finish using `s` first, or copy what it needs before changing `items`
+  related 6:27-6:27 `s` borrows `items` here
+  related 8:18-8:18 `s` is used again here
 BYN3004 18:9 `items` is modified while `s` still borrows it
   label `s` is used again on line 19
   help finish using `s` first, or copy what it needs before changing `items`
+  related 17:27-17:27 `s` borrows `items` here
+  related 19:18-19:18 `s` is used again here
 returns outer
 returns reset
 returns run

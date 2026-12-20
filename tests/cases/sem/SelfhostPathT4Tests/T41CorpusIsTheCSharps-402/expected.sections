@@ -3,7 +3,9 @@ BYN6002 3:5 `run` uses `console` but does not declare it
   label uses `console`
   help add `console` to the `uses` clause, or remove the call
   fix 1:18-1:18  uses console
+  related 1:13-1:16 function `run` lacks `uses console`
 BYN6002 7:5 `inner` uses `console` but does not declare it
   label uses `console`
   help add `console` to the `uses` clause, or remove the call
   fix 6:45-6:45  uses console
+  related 6:13-6:18 function `inner` lacks `uses console`
