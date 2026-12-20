@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	884
+cases	run	885
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -12611,7 +12611,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Te
 file	ac6451a38b7062c49796acae5ccf11b77b55e601	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-315/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-316/expected.exitcode
 file	4e5e01fd05baca0d24fd051fb432af5ce85c0dfb	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-316/expected.stderr
-file	1b7b3acd34e12c8d974fb2e13a1576f2f8ece750	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-316/expected.stdout
+file	3527d5d64f3c0f5d2671ec8bd739566b1a4b828b	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-316/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-317/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-317/expected.stderr
 file	7317a8969e7b2aeb18a8d7656e6d12cc7193625c	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-317/expected.stdout
@@ -16246,7 +16246,7 @@ file	2ede6763b7105936b976c694f489acf4968f0871	tests/cases/emit-c/SelfhostDefault
 file	55d6a9033f59e03cc36ffa8c5c00ff3bd7964129	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-time-from-nanos.byn --coverage/expected.c
 file	cfc818b17f6dcc93d2940e116f9f88654cb49b8e	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-time-now.byn --coverage/expected.c
 file	8822bdb1e8abd129c48beeae90f676ef2de6b71d	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-to-hex.byn --coverage/expected.c
-file	ba0ab4b6cc3f10d39c4f53229dc315298148d73d	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-todo.byn --coverage/expected.c
+file	8da5f6a60a2b40c23ba6bf45fa0c5b3114d52766	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-todo.byn --coverage/expected.c
 file	a030a36b6f4047720f2d5b122fed9c769524043d	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-tryfrom-float-bounds.byn --coverage/expected.c
 file	6f7e1fcc6805a6b937d5b0dae209138d2dd16801	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-type-alias-static-call.byn --coverage/expected.c
 file	9fa6ef51dc761583d92114632ff2d2df55e21aad	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-typestate-order.byn --coverage/expected.c
@@ -16611,7 +16611,7 @@ file	0e41d6b5429726263c15d0d39af00d91381e6591	tests/cases/emit-c/SelfhostDefault
 file	4e5d781e727bcc2b7687dd784b74ccd22232e2d6	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-time-from-nanos.byn --mutate/expected.c
 file	bdca6a7af32d326b44eb32efaf5895df30c728c7	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-time-now.byn --mutate/expected.c
 file	5a802a5ecace42ce2394982375f2e05c0eb1b892	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-to-hex.byn --mutate/expected.c
-file	3725868fe0ed4d0c32b91fff9781bf459d3d54f3	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-todo.byn --mutate/expected.c
+file	9add0e9f5008befeabfe0cafedf7c091bb60f2b9	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-todo.byn --mutate/expected.c
 file	2c0c83b00383a9b096951fa4533cf9a6c2e0809d	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-tryfrom-float-bounds.byn --mutate/expected.c
 file	3b997f40721c784c512c680b8bb29e5632f06780	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-type-alias-static-call.byn --mutate/expected.c
 file	6ac3b37899d70a581e1d0ec4157257e8a093ff60	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-typestate-order.byn --mutate/expected.c
@@ -23279,7 +23279,7 @@ file	beb42e0393b90395e38b581b2771e130746deed4	tests/cases/emit-c/SelfhostEmitter
 file	d03dc699877b0c639d68cd1bc9c189aeb037cd3e	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_time-from-nanos.byn/expected.c
 file	5a9cdc02110b63bd45d0f99f1f829c86795ea0cc	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_time-now.byn/expected.c
 file	ac6451a38b7062c49796acae5ccf11b77b55e601	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_to-hex.byn/expected.c
-file	1b7b3acd34e12c8d974fb2e13a1576f2f8ece750	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_todo.byn/expected.c
+file	3527d5d64f3c0f5d2671ec8bd739566b1a4b828b	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_todo.byn/expected.c
 file	7317a8969e7b2aeb18a8d7656e6d12cc7193625c	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_tryfrom-float-bounds.byn/expected.c
 file	aa7d3910317a2396e8e41880584500ec7f8204da	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_type-alias-static-call.byn/expected.c
 file	447835a6d76ef4986867eb0372058a5772b067af	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_typestate-order.byn/expected.c
@@ -27947,7 +27947,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	305fd147e65797c2da07dc50b397b417cee23723	tests/cases/emit/run-c.sha256
+file	62a3208e2bb89e5d948b403cab14f0cbb7b70066	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50028,6 +50028,7 @@ file	dc7ace3f51a1c664ff6faaae309e0e625446ea02	tests/cases/run/lambda-non-capturi
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/lambda-uses-provide.stdout
 file	6fb85804d12e7371a798fd0b4b4342a575b5de25	tests/cases/run/leak-shape-borrowed-result-live.stdout
 file	9e7d265d40ec74121c9f6daa858e2381aa704635	tests/cases/run/leak-shape-borrowed-result.stdout
+file	6bbea5361fcfa0aa577551d81ee3527cf7d09ee8	tests/cases/run/leak-shape-builtin-args.stdout
 file	a593260ebab21cec32687f7fb3b034ffd686d63f	tests/cases/run/leak-shape-closure.stdout
 file	2d46bb73c3a82ed02e6016415d3163bef7ca732c	tests/cases/run/leak-shape-composites.stdout
 file	36d4815d2bccbac1c4de4de85a4b41c9dc253e23	tests/cases/run/leak-shape-edges.stdout

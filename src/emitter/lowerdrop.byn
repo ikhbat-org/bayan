@@ -1029,9 +1029,13 @@ void ldMarkOperand(ref Ctx c, through ref LCtx l, for BExpr e, at i64 k, as BExp
     ldMarkTemporary(ref c, through: ref l, for: operand)
 }
 
-/// Release 0.5.8: marks the arguments of a call `e` of a builtin function that only reads them (an allowlist: output,
-/// file and path operations that copy what they are given) and whose result is a plain value or nothing; a `move`
-/// parameter is never marked.
+/// Release 0.5.8 (plan 058 task 4 step 3): marks the arguments of a call `e` of a builtin function by default when its
+/// result is detached (`ldDetached`: plain value or nothing, so the result cannot alias an argument) and the parameter
+/// is not `move`. Denylist: constructors/wrappers (`ownedNew`, `untrustedNew`, `trust`, `mutexNew`, `asyncMutexNew`,
+/// `arcNew`, `atomicNew`, `strBufNew`, `strBufOver`, `ioHosted`, `ioStart`, `ioEvented`, `ioBlocking`, `ioSimulated`),
+/// channel/atomic/callback stores (`senderSend`, `senderTrySend`, `reservedArm`, `reservedPermanent`,
+/// `callbacksReserve`, `callbacksCall`, `callbacksCallShared`, `atomicStore`, `atomicExchange`,
+/// `atomicCompareExchange`), and `listSortBy`.
 void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let i = i64(e & 0xFFFFFFFF)
     let fn = c.bCalls[i].function
@@ -1044,16 +1048,31 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         return
     }
     return if !ldDetached(ref c, for: c.bCalls[i].type)
-    return if !(builtin is .print
-        or .log
-        or .ioWriteFile
-        or .ioRemove
-        or .ioCreateDirectory
-        or .ioRemoveDirectory
-        or .fsFileExists
-        or .fsRename
-        or .fsCopy
-        or .pathIsRooted)
+    return if builtin is .ownedNew
+        or .untrustedNew
+        or .trust
+        or .mutexNew
+        or .asyncMutexNew
+        or .arcNew
+        or .atomicNew
+        or .strBufNew
+        or .strBufOver
+        or .ioHosted
+        or .ioStart
+        or .ioEvented
+        or .ioBlocking
+        or .ioSimulated
+        or .senderSend
+        or .senderTrySend
+        or .reservedArm
+        or .reservedPermanent
+        or .callbacksReserve
+        or .callbacksCall
+        or .callbacksCallShared
+        or .atomicStore
+        or .atomicExchange
+        or .atomicCompareExchange
+        or .listSortBy
     let parameters = c.functions[fn].parameters.length
     for k in 0..c.bCalls[i].arguments.length {
         continue if k < parameters && c.locals[c.functions[fn].parameters[k]].modifier == .moveKeyword
@@ -1061,25 +1080,18 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     }
 }
 
-/// Release 0.5.8: marks the arguments of the call `e` of builtin member `member` that only reads or copies them (an
-/// allowlist: string searches and comparisons, `m.contains(k)`, `xs.appendAll(ys)`, which copies items that own no
-/// storage (BYN2781), and `StrBuf` appends, which copy the text) and whose result is a plain value or nothing.
+/// Release 0.5.8 (plan 058 task 4 step 3): marks the arguments of the call `e` of builtin member `member` by default
+/// when its result is detached (`ldDetached`: plain value or nothing, so the result cannot alias an argument).
+/// Denylist: members that store or move an argument into the receiver (`listAdd`, `mapIndexSet`, `mapSlot`).
+/// `listAppendAll` and `listReplace` only accept non-unique elements (BYN2784 / `t9IsUnique`) and copy them in, so a
+/// fresh list argument passed as the source span is safe to release.
 void ldMarkMemberArguments(ref Ctx c, through ref LCtx l, for BExpr e, as semantics.BuiltinMember member) uses alloc {
     return if !l.tempsOn
     let i = i64(e & 0xFFFFFFFF)
     return if !ldDetached(ref c, for: c.bBuiltinCalls[i].type)
-    return if !(member is .stringStartsWith
-        or .stringEndsWith
-        or .stringContains
-        or .stringPosition
-        or .stringLastPosition
-        or .stringCount
-        or .stringEquals
-        or .mapContains
-        or .listAppendAll
-        or .strBufAppend
-        or .strBufAppendRepeated
-        or .strBufInsert)
+    return if member is .listAdd
+        or .mapIndexSet
+        or .mapSlot
     for k in 0..c.bBuiltinCalls[i].arguments.length {
         ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].arguments[k])
     }
