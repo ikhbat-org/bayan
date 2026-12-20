@@ -1,0 +1,4 @@
+arc of a struct: 200 of 200 items, channels ended
+mutex of a list: 200 of 200 items, channels ended
+mutex list buffers: 600
+arc map buffers: 200
