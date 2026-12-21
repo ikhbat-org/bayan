@@ -3,6 +3,9 @@
  * (b) a fiber sleeping 50 ms, each wake the host through the runtime's helper thread, and no turn runs before a wake;
  * (c) a turn with nothing ready returns at once and does not panic although fibers stay parked (rule 24); (d) the
  * host's drop runs once, at the block's exit. Prints "ok", else one line per failed check; "skip" on Windows. */
+#if defined(__linux__) && !defined(_XOPEN_SOURCE)
+#define _XOPEN_SOURCE 700 /* nanosleep under -std=c11: glibc hides it without a feature macro */
+#endif
 #include "bayan-rt.h"
 #include <stdio.h>
 #ifdef _WIN32
@@ -13,6 +16,7 @@ int main(void) {
 #else
 #include <poll.h>
 #include <pthread.h>
+#include <time.h>
 #include <unistd.h>
 
 static int failed;
@@ -62,7 +66,7 @@ static uint32_t sleeper(void* arg, void** payload) {
 
 static void* writer(void* arg) {
     (void)arg;
-    usleep(100 * 1000);
+    nanosleep(&(struct timespec){0, 100000000L}, NULL);
     char b = 'x';
     if (write(data_pipe[1], &b, 1) != 1) fail("writer");
     return NULL;
