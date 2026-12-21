@@ -1,2 +1,0 @@
-section: Fixed
-- A `StrBuf()` local only grown, measured or cleared frees its block when its block ends, on any exit (release 0.5.8, spec 036 R1; runtime version 33: `BYN_WRITE_OWN`, `byn_strbuf_own`, `byn_strbuf_view`). A view (`finish()`, `view`) hands the block to the text, and a buffer copied, passed, moved, returned or stored is left alone; `run/leak-shape-strbuf` leaks 0 bytes under LeakSanitizer (65.5 MB before).
