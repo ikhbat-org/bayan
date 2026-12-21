@@ -1,0 +1,34 @@
+// Release 0.5.8: a `for` over a call's fresh list result keeps the call's operands alive past the statement when the
+// items hold views of them. `findAll(joined(...))` returns matches that view the joined text, and the body stores a
+// group (a view) in `q`; the joined text was freed at the end of the `for` statement, and `q` read freed memory
+// (wave-brief printed `Q   –Q   `). Run under ASan by the leak-shape gate.
+import std.regex
+
+string joined(List<string> xs, by string sep) uses alloc {
+    var sb = StrBuf()
+    var first = true
+    for x in xs {
+        if !first { sb.append(sep) }
+        sb.append(x)
+        first = false
+    }
+    return sb.finish()
+}
+
+void main() {
+    let range = Regex.parse("Q(\\d{3,4})-Q(\\d{3,4})") catch panic("bad pattern")
+    var block = List<string>()
+    block.append("- [ ] T12 owns questions Q575-Q579 in number order")
+    block.append("and nothing more")
+    var q = List<string>()
+    for m in range.findAll(joined(block, by: " ")) {
+        q.append(m.group(1) ?? "")
+        q.append(m.group(2) ?? "")
+        break
+    }
+    var noise = List<string>()
+    for k in 0..64 {
+        noise.append(joined(block, by: $"{k}{k}{k}{k}{k}{k}{k}{k}"))
+    }
+    print($"Q{q[0]}-Q{q[1]} {noise.length}")
+}

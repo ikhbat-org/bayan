@@ -123,6 +123,24 @@ bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
     return false
 }
 
+/// Release 0.5.8: whether a pattern under `n` binds a copyable local whose value is not plain (a `string` or a value
+/// holding one is a view of the subject): an arm can store it past the switch (`case let s: got.append(s)`), so the subject
+/// is not held and released at the end of the switch statement.
+bool ldSwitchBindsView(ref Ctx c, at BNode n) uses alloc {
+    if semantics.boundKind(n) == .bindPattern {
+        let local = c.bBindPatterns[i64(n & 0xFFFFFFFF)].local
+        // An owning binding (`let xs` of a `List`) cannot be copied out (BYN2780), so only a copyable view counts.
+        if local != -1 {
+            let type = c.locals[local].type
+            return true if !plainValue(ref c, for: type, at: 0) && !ldOwnsHeap(c, for: type)
+        }
+    }
+    for child in semantics.children(in c, for: n) {
+        return true if ldSwitchBindsView(ref c, at: child)
+    }
+    return false
+}
+
 bool ldResultReadOnly(Ctx c, by BNode parent, from BNode grand, for BNode n) uses alloc {
     return false if parent == -1
     let i = i64(parent & 0xFFFFFFFF)
@@ -502,7 +520,8 @@ bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) uses alloc {
 
 /// Release 0.5.6: marks the call that the iterable `e` of a `for` over a list reads: the loop variable is a
 /// `.forVariable` that borrows each item (never dropped itself), so nothing of the call's result outlives the loop,
-/// after which (or at an exit from it) the statement releases the list and its elements.
+/// after which (or at an exit from it) the statement releases the list and its elements. The call's own operands are
+/// not released with it: the items can hold views of them that the body stores (`ldMarkTemporary` `readOnly`).
 void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let type = semantics.exprType(in c, for: e)
     // Release 0.5.8: the bytes of a string or the span of a list (`$"{x}".bytes`, `make().asSpan()`) borrow their
@@ -516,7 +535,7 @@ void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         return
     }
     return if semantics.kindOf(type) != .list
-    ldMarkTemporary(ref c, through: ref l, for: e)
+    ldMarkTemporary(ref c, through: ref l, for: e, readOnly: false)
 }
 
 /// Whether the temporary `local` is held already (`ldTemporary`, `ldHoldFile`), so released at its statement's end.
@@ -555,7 +574,11 @@ bool ldDetached(ref Ctx c, for Type type) =>
 /// Marks the call that `e` reads through field, tuple item, index and map index reads (conversions aside), when it is
 /// a call of a Bayān function whose result owns `List` or `Map` storage: the call's lowering holds it in a temporary.
 /// With `keepForBlock`, the temporary is released when the binding's block ends rather than the statement (Q1399).
-void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlock = false) uses alloc {
+/// With `readOnly` false the call is not recorded as only read within its statement (`l.readCalls`): a `for` loop's
+/// body runs inside its statement and can store views of the items (`q.append(m.group(1))`), so the call's operands
+/// must outlive the statement.
+void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlock = false, bool readOnly = true)
+        uses alloc {
     return if !l.tempsOn
     var core = e
     while true {
@@ -643,7 +666,7 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
                 }
                 return
             case .call:
-                l.readCalls[core] = true if !keepForBlock
+                l.readCalls[core] = true if !keepForBlock && readOnly
                 let fn = c.bCalls[i].function
                 // Fresh-owning call builtins return newly allocated storage that aliases no live place.
                 return if !(c.functions[fn].builtin is .none || ldFreshBuiltin(c.functions[fn].builtin))
@@ -1040,9 +1063,12 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     let fn = c.bCalls[i].function
     let builtin = c.functions[fn].builtin
     // Read-only list query builtins only borrow their receiver's buffer for the call; release a temporary receiver.
+    // Release 0.5.8: `where`, `select`, `first` and `firstWhere` give items of it (views), so the receiver call is not
+    // only read within the statement (`readOnly: false`): its own operands outlive the statement.
     if builtin is .listWhere or .listSelect or .listFirst or .listFirstWhere or .listAny or .listCount {
         if c.bCalls[i].receiver != -1 {
-            ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver)
+            let detached = builtin is .listAny or .listCount
+            ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver, readOnly: detached)
         }
         return
     }
@@ -1203,7 +1229,8 @@ BExpr ldLowerReleasing(ref Ctx c, through ref LCtx l, for BExpr e, bool subject 
     let mark = l.temps.length
     let outer = l.tempsOn
     l.tempsOn = l.fiberScopes.length == 0 && l.generator < 0
-    ldMarkTemporary(ref c, through: ref l, for: e) if subject
+    // `readOnly: false`: the arms run inside the statement and can store views of the subject's parts.
+    ldMarkTemporary(ref c, through: ref l, for: e, readOnly: false) if subject
     let value = lowerExpr(ref c, through: ref l, for: e)
     l.tempsOn = outer
     return value if l.temps.length <= mark || isNeverExpr(value)
