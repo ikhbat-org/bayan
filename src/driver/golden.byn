@@ -1431,7 +1431,7 @@ i32 goldenTest(
     bool coverage = false,
     bool mutate = false
 )
-        uses alloc, clock, console, env, fs, process, random {
+        uses alloc, clock, console, env, fs, process, random, suspend {
     var exit = 0
     let shard = Env.get("BAYAN_TEST_SHARD") ?? ""
     var i64 index = 0
@@ -1507,11 +1507,11 @@ i32 goldenTest(
     let useCache = snap == "" && driver != "" && goldenCacheWanted(noCache: false, coverage: coverage, mutate: mutate)
     var remembered = goldenCacheStart(in cases, by: useCache ? cache : null, for: driver)
     var toRun = goldenCacheTodo(in cases, by: in remembered)
-    let parallel = workers > 1 && Target.os is not .windows
+    let parallel = workers > 1
     if driver != ""
             && (snap != "" && toRun.length > 0 || toRun.length > 1 && (parallel || toRun.length > goldenWorkerBatch)) {
         // the workers build each program when a case first needs it (`goldenResult`): as many at once as `--jobs` asks for (020 T2), or
-        // one at a time (`--jobs 1`, Windows); a
+        // one at a time (`--jobs 1`); a
         // run of more than `goldenWorkerBatch` cases goes through one worker too, so it restarts as the parallel ones do (T17e), as does a
         // recording, whose builds and runs read BAYAN_SNAPSHOT in the processes that make them
         // the listing names every case; with remembered passes the workers get the cases to run instead
@@ -1692,8 +1692,9 @@ void goldenPrint(in GoldenResult r) uses alloc, console {
 // threads (csharp/tests/Bayan.Tests/xunit.runner.json: 4). Each worker claims the next case no other worker took (`goldenWorker`), runs it
 // through `goldenResult`, which builds a program the case needs the first time one does, outside the case's time limit and one process per
 // program (`goldenProgramLock`; until 2026-12-19 two prebuild passes built every program before any case ran, planning each exported case
-// twice), and writes each result to a file named for its index; the parent reads them back in case order. Windows has no `sh`, so there the
-// cases run one at a time, through one worker the driver restarts itself (`goldenWorkerOne`) when there are more than `goldenWorkerBatch`.
+// twice), and writes each result to a file named for its index; the parent reads them back in case order. Windows has no `sh`, so there
+// `goldenWorkersWindows` starts the same N worker processes in a fiber pool (`Io.start`, Q1411 b), and a single worker still restarts
+// itself through `goldenWorkerOne` when there are more than `goldenWorkerBatch`.
 // Each case keeps its own work directory under tmp/ (`goldenFlat`, the style shape, the scaffold and output fact), so two never share one.
 
 /// `sh -c` text: starts `$1 test --golden-worker $3 <k> $2 $4 $5` for k from 0 to `$2 - 1`, in the background, stdout dropped and stderr in
@@ -1746,7 +1747,7 @@ void goldenJobs(
     string? listed = null,
     string? history = null
 )
-        uses alloc, clock, env, fs, process {
+        uses alloc, clock, env, fs, process, suspend {
     let dir = Path.combine(Path.fullPath("tmp"), $"golden-jobs-{Io.monotonicNanos()}")
     deleteWorkDir(dir)
     var list = StrBuf()
@@ -1810,6 +1811,8 @@ void goldenJobs(
     }
     if wrote && n == 1 {
         goldenWorkerOne(exe, at: dir, for: $"{limitMs}", by: $"{buildMs}")
+    } else if wrote && Target.os is .windows {
+        goldenWorkersWindows(exe, at: dir, as: n, for: $"{limitMs}", by: $"{buildMs}")
     } else if wrote {
         var args = List<string>()
         let script = goldenProgress() ? $"{goldenMonitorScript}{goldenWorkersScript}; : > \"$3/mon-stop\"" : goldenWorkersScript
@@ -2124,6 +2127,46 @@ const string goldenMonitorScript = "d=$3; me=$$; o=/proc/$PPID/fd/2; [ -w \"$o\"
 /// `Rt.Internal.runGroup` (spec 029 T9, R6), in a process group of its own that the runtime sends SIGTERM when this process is interrupted.
 void goldenWorkers(in List<string> args) uses alloc, process {
     let _ = Rt.Internal.runGroup("sh", args.span)
+}
+
+/// Q1411 (b), Windows: runs one golden worker process via `Io.start` (no `sh` there), draining stdout and capturing stderr into
+/// `dir`/err-<k> with bounded buffers, and restarting it while it exits `goldenWorkerMore`.
+void goldenRunWorker(string exe, at string dir, by i64 k, to i64 n, for string limit, as string buildMs)
+        uses alloc, fs, process, suspend {
+    var args = List<string>()
+    for a in ["test", "--golden-worker", dir, $"{k}", $"{n}", limit, buildMs] {
+        args.append(a)
+    }
+    let errPath = Path.combine(dir, $"err-{k}")
+    var more = true
+    while more {
+        more = false
+        let child = Io.start(exe, args: args.span) catch {
+            Io.writeFile(errPath, $"cannot start worker {exe}\n".bytes) catch {}
+            return
+        }
+        if let sin = child.takeStdin() {
+            sin.close()
+        }
+        let stdoutPipe = child.takeStdout() ?? return
+        let stderrPipe = child.takeStderr() ?? return
+        scope {
+            spawn t13DrainStdout(move stdoutPipe)
+            spawn t13CaptureStderr(move stderrPipe, to: errPath)
+        }
+        let code = child.wait() catch return
+        more = code == goldenWorkerMore
+    }
+}
+
+/// Q1411 (b), Windows: runs `n` golden workers in a fiber pool (`goldenRunWorker`), mirroring `t13Workers`.
+void goldenWorkersWindows(string exe, at string dir, as i64 n, for string limit, by string buildMs)
+        uses alloc, fs, process, suspend {
+    scope {
+        for k in 0..n {
+            spawn goldenRunWorker(exe, at: dir, by: k, to: n, for: limit, as: buildMs)
+        }
+    }
 }
 
 /// `goldenWorkersScript` for one worker, run from here with no `sh` (Windows has none, T17e): `exe test --golden-worker <dir> 0 1 <limit>
