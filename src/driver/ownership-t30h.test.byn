@@ -131,7 +131,9 @@ test "ownership t30h: DebugCCompilesStandalone" {
         args.append(a)
     }
     var failure = ""
-    let cc = goldenChild(compiler[0], by: in args, at: dir, from: in List<u8>(), through: ref failure)
+    // the 10 minutes of one compile, as a `dist` case has: zig on a cold Windows runner passed 120 s here
+    let cap = Io.monotonicNanos() + 600 * 1000000000
+    let cc = goldenChild(compiler[0], by: in args, at: dir, from: in List<u8>(), through: ref failure, deadline: cap)
     print($"{failure}{cc.stdout}{cc.stderr}") if failure != "" || cc.exitCode != 0
     assert(failure == "" && cc.exitCode == 0)
     let r = t30hOwnRun(exe)
