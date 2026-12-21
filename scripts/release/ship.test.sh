@@ -72,13 +72,21 @@ case "$sub" in
     esac
     ;;
   workflow)
-    # gh workflow run ...
+    # gh workflow run ... (recorded in calls.log)
     exit 0
     ;;
   run)
     act="${1:-}"; shift || true
     case "$act" in
       list)
+        wf=""
+        for ((j = 0; j < $#; j++)); do
+          [ "${args[$((j + 1))]}" = "--workflow" ] && wf="${args[$((j + 2))]}"
+        done
+        if [ -n "$wf" ] && [ -f "$state/runs-wf.$wf.json" ]; then
+          emit_json "$(cat "$state/runs-wf.$wf.json")"
+          exit 0
+        fi
         for a in "$@"; do
           if [ "$a" = "--branch" ]; then
             emit_json "$(cat "$state/runs-branch.json" 2>/dev/null || echo '[{"url":"https://github.com/example/bayan/actions/runs/7"}]')"
@@ -197,6 +205,45 @@ g push -q -u origin dev
 
 ship="$r/scripts/release/ship.sh"
 
+gh_runs() { printf '%s' "$2" > "$t/gh-state/runs-wf.$1.json"; }
+dsha="$(g rev-parse dev)"
+green_rel="[{\"headSha\":\"$dsha\",\"conclusion\":\"success\",\"url\":\"u1\"}]"
+other="[{\"headSha\":\"deadbeef\",\"conclusion\":\"success\",\"url\":\"u2\"}]"
+g checkout -q dev
+
+# A0. cut requires green release.yml + ci.yml runs on dev's exact sha, and fails before any branching
+no_branch() { [ "$(g rev-parse --abbrev-ref HEAD)" = dev ] && ! g rev-parse --verify -q release/0.5.6 >/dev/null; }
+rm -f "$t"/gh-state/runs-wf.*
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "cut succeeded with no gate runs"
+grep -q 'ship: FAILED cut at release-gates' <<<"$out" || fail "missing release-gates failure: $out"
+grep -q 'ship.sh gates 0.5.6' <<<"$out" || fail "no hint to run gates: $out"
+no_branch || fail "cut branched despite missing gates"
+gh_runs release.yml "$green_rel"; gh_runs ci.yml "[]"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] && grep -q 'no green ci.yml run' <<<"$out" || fail "cut passed with only release.yml green: $out"
+no_branch || fail "cut branched with only release.yml green"
+gh_runs ci.yml "$other"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] && grep -q 'FAILED cut at release-gates' <<<"$out" || fail "cut accepted a green run of another commit: $out"
+gh_runs ci.yml "$green_rel"; gh_runs release.yml "$other"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] && grep -q 'no green release.yml dry run' <<<"$out" || fail "cut accepted release.yml of another commit: $out"
+gh_runs release.yml "$green_rel"
+
+# A1. gates dispatches both workflows on dev and refuses when dev != origin/dev
+: > "$t/gh-state/calls.log"
+out="$(cd "$r" && bash "$ship" gates 0.5.6 --rc 2 2>&1)" || fail "gates failed: $out"
+grep -qx 'workflow run release.yml --ref dev -f dry_run=true -f version=0.5.6-rc.2' "$t/gh-state/calls.log" || fail "gates release.yml args: $(cat "$t/gh-state/calls.log")"
+grep -qx 'workflow run ci.yml --ref dev' "$t/gh-state/calls.log" || fail "gates ci.yml args"
+grep -q "next: once both runs are green on $(g rev-parse --short dev), run: bash scripts/release/ship.sh cut 0.5.6" <<<"$out" || fail "gates next line: $out"
+g commit -q --allow-empty -m "local only"
+: > "$t/gh-state/calls.log"
+rc=0; out="$(cd "$r" && bash "$ship" gates 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "gates ran with dev != origin/dev"
+! grep -q workflow "$t/gh-state/calls.log" || fail "gates dispatched with dev != origin/dev"
+g reset -q --hard origin/dev
+
 # A. cut refuses BEFORE branching when prerequisites fail, prints ship: FAILED, and leaves user on dev with no release branch
 rc=0; out="$(cd "$r" && STUB_CUT_FAIL=1 bash "$ship" cut 0.5.6 2>&1)" || rc=$?
 [ "$rc" -ne 0 ] || fail "cut succeeded despite failing prereqs"
@@ -237,6 +284,7 @@ out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || fail "valid cut failed: $out"
 grep -qx -- '--host bt01' "$r/preflight.args" || fail "cut did not invoke preflight --host bt01: $(cat "$r/preflight.args")"
 [ "$(g rev-parse --abbrev-ref HEAD)" = "release/0.5.6" ] || fail "not on release/0.5.6 after cut"
 
+rm -f "$t"/gh-state/runs-wf.*
 # B1. preview: runs the local gates, pushes release/0.5.6 without a PR, dispatches ci.yml and release.yml, prints both URLs
 for s in check-authors:ci package:release bootstrap-fresh:ci; do
   n="${s%%:*}"; d="${s##*:}"
