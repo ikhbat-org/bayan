@@ -4434,7 +4434,10 @@ test "BAYAN_TEST_PROGRESS=1 makes a --jobs 2 run say its run and each failure on
     env["BAYAN_TEST_PROGRESS"] = null
     let off = Io.run(exe, args.span, directory: Path.fullPath(Test.tempDir()), env: env) catch return
     deleteWorkDir(root)
-    assert(on.stderr.contains("golden: run start, ") && on.stderr.contains(" cases, 2 jobs\n"))
+    // the monitor writes to its runner's stderr through /proc/$PPID/fd/2, Linux only (`goldenMonitorScript`); macOS says nothing
+    if Target.os is .linux {
+        assert(on.stderr.contains("golden: run start, ") && on.stderr.contains(" cases, 2 jobs\n"))
+    }
     assert(goldenTestSeconds(goldenLf(off.stdout)) == goldenTestSeconds(goldenLf(on.stdout)))
     assert(!off.stderr.contains("golden: "))
 }
