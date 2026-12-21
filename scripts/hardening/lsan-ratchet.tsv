@@ -48,7 +48,7 @@ error-payload-drop	64
 errors-except-narrowing	32
 errors-extensible-fallback	16
 float-try-parse	250
-for-iterable-item-views	4100
+for-iterable-item-views	4000
 for-temp-list-kept-items	112
 format-into-both-forms	16
 format-spec-struct	16
@@ -161,7 +161,7 @@ string-views	8
 suq-money	16
 suq-packing	720
 suq-quote	528
-switch-and-query-item-views	3440
+switch-and-query-item-views	3406
 symbol-intern-workers	6400
 symbol-literal-runtime	16
 symbol-order	16
