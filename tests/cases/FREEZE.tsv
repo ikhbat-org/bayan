@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	885
+cases	run	887
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49840,6 +49840,7 @@ file	b2d0af9d8d70f2d8a02a7a035a1a2aabad025917	tests/cases/run/for-in.stdout
 file	766b9fdcc64c9fca561a2fbdee0577243f0cca25	tests/cases/run/for-indexable-count-once.stdout
 file	928641fb5a85c6a7a3fafe1975031e3cb08d09fb	tests/cases/run/for-indexable-field-count.stdout
 file	79c344ef072fc444a7238d3b41b545e2332cf947	tests/cases/run/for-indexable-nested.stdout
+file	8e221cdd14f9782cf20dab4549e955b0fe8f80f0	tests/cases/run/for-iterable-item-views.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/for-paren-single-variable.stdout
 file	f43325a0756864db78a1402a75e843aa22642ac6	tests/cases/run/for-paren-type.stdout
 file	41a5df0527931e4616041a36b6ff37c7e47cdbc4	tests/cases/run/for-temp-list-kept-items.stdout
@@ -50500,6 +50501,7 @@ file	6fdd69548ce216e4ad6164d844b6c686db85ba85	tests/cases/run/suq-money.test.std
 file	05b05be93e8704fc2f7e1f75e8a0aa3643738e78	tests/cases/run/suq-order.stdout
 file	9dcab16a135ac16999d0d7fcd91618211a2cd81b	tests/cases/run/suq-packing.stdout
 file	cf835b790323a22d3178e3ce426814aa4638116b	tests/cases/run/suq-quote.stdout
+file	75cb3db769b625a38647e5a0ec8b0179c22609af	tests/cases/run/switch-and-query-item-views.stdout
 file	65524ca199b0d00b6e0a056bd4fab78cb9ce449a	tests/cases/run/switch-move-guard.stdout
 file	ba02337ebcd5663b842bb5e0e160c19535c201b7	tests/cases/run/switch-move-loop.stdout
 file	725f61aa4e27060288b08420b4d5db41297668cb	tests/cases/run/switch-move.stdout
