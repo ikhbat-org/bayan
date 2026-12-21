@@ -104,9 +104,8 @@ both, since Windows runs serially today.
 ## Recommendation
 
 - **No-go** for replacing the POSIX `sh` pools in 0.5.8: no speedup to win, and it reopens the spec 029 interrupt guarantees.
-- **Go (follow-up, not 0.5.8 step 2 here)** for a Windows-only fiber pool mirroring `t13RunWorker`, gated like mutate's
-  `Target.os is .windows` arm, with a run on a Windows host and a bound block. It is not testable from wp1/wlt1, so it is not
-  "contained" for this item.
+- **Go (landed in 0.5.8)** for a Windows-only fiber pool mirroring `t13RunWorker`, gated like mutate's
+  `Target.os is .windows` arm (`goldenWorkersWindows` and `testPoolRunWindows`), proven on the `windows-latest` CI job.
 - **Cheap POSIX win instead:** make golden workers claim cases (`createExclusive(claim-<i>)`, as `testWorker` does) rather
   than take k mod N, removing the tail. Separate change, no fibers.
 - Update plan row 4: "Windows: ~N x; POSIX: tail only".

@@ -700,7 +700,20 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 ### Q1411
 
-1411. **Fiber-scheduled `bayan test` (2026-12-19, release 0.5.8, decision 032).** Design: `docs/design/2026-12-19-fiber-test-runner.md`. Both pools already run `--jobs` N child processes on POSIX (test blocks claim work dynamically; golden takes k mod N slices), so a fiber pool gives no POSIX speedup; Windows runs serially today and would gain ~N x. Open: (a) agree the POSIX rewrite is no-go; (b) a Windows-only fiber pool (as `mutate`'s `t13RunWorker`) for golden and test blocks, and which Windows host proves it; (c) revise spec §13's "the compiler's own source uses none of this section", which `mutate.byn` already contradicts; (d) golden claim files instead of mod-N slices, as a separate perf item. Conservative choice until decided: keep the `sh` pools unchanged. *Answered (Neon review, owner agreed 2026-12-19):* (a) no-go on POSIX, agreed by the owner; (b) go for 0.5.9, modeled on `mutate`'s Windows pool, proven on the windows-latest CI job; (c) revise §13 to say the front end and code generation use no fibers, while OS-specific driver pools may; (d) go: golden workers claim cases (lead-api-y2mk, 35.7 s → 25.7–30.7 s on 836 `run/` cases at `--jobs 8`). The owner also approved ordering (last-failed first, then slowest first in parallel and fastest first serially) and a per-phase time budget; a result cache keyed on the compiler hash waits for the owner.
+1411. **Fiber-scheduled `bayan test` (2026-12-19, release 0.5.8, decision 032).** Design:
+      `docs/design/2026-12-19-fiber-test-runner.md`. Both pools already run `--jobs` N child processes on POSIX (test
+      blocks claim work dynamically; golden takes k mod N slices), so a fiber pool gives no POSIX speedup; Windows runs
+      serially today and would gain ~N x. Open: (a) agree the POSIX rewrite is no-go; (b) a Windows-only fiber pool (as
+      `mutate`'s `t13RunWorker`) for golden and test blocks, and which Windows host proves it; (c) revise spec §13's
+      "the compiler's own source uses none of this section", which `mutate.byn` already contradicts; (d) golden claim
+      files instead of mod-N slices, as a separate perf item. Conservative choice until decided: keep the `sh` pools
+      unchanged. *Answered (Neon review, owner agreed 2026-12-19):* (a) no-go on POSIX, agreed by the owner; (b) moved
+      to 0.5.8 and implemented (`goldenWorkersWindows`, `testPoolRunWindows`), modeled on `mutate`'s Windows pool,
+      proven on the windows-latest CI job; (c) implemented in §13 (front end and code generation use no fibers;
+      OS-specific driver pools may); (d) go: golden workers claim cases (lead-api-y2mk, 35.7 s → 25.7–30.7 s on 836
+      `run/` cases at `--jobs 8`). The owner also approved ordering (last-failed first, then slowest first in parallel
+      and fastest first serially) and a per-phase time budget; a result cache keyed on the compiler hash waits for the
+      owner.
 
 ### Q1412
 

@@ -1,0 +1,3 @@
+## 2026-12-21: Windows fiber pool for `bayan test` (Q1411 b, c)
+
+Implemented the Windows-only fiber pool for `bayan test` in 0.5.8: `goldenWorkersWindows` / `goldenRunWorker` (`src/driver/golden.byn`) and `testPoolRunWindows` / `testRunWorker` (`src/driver/test.byn`), mirroring `mutate.byn`'s `t13Workers` / `t13RunWorker` (`scope` + `spawn`, `Io.start`, bounded stdout drain and stderr capture via `t13DrainStdout` / `t13CaptureStderr`, and golden exit-75 restarts). POSIX `sh` pools are unchanged; `@serial` blocks still run alone after the pool and `--test-watch` stays off on Windows. Updated `docs/bayan-spec.md` §13, `docs/bayan-questions.md` (Q1411), and `docs/design/2026-12-19-fiber-test-runner.md`.
