@@ -260,8 +260,9 @@ program_case() {
     [ "$want" = "$got" ] || { echo "$at: exit code '${got}', $kind/${name%.byn}.exitcode says '${want}'"; return; }
   done
   # a panic writes them too (bayan-rt.c `byn_cov_flush`); a case that expects 137 is SIGKILLed (run/io-stdin-flush,
-  # run/io-stdin-bytes-flush), so nothing can write them
-  if [ "$mode" = coverage ] && [ "$want" != 137 ] && ! ls "$d/counters" | grep '^cov\.' >/dev/null; then
+  # run/io-stdin-bytes-flush) and one that expects 143 ends by an unclaimed SIGTERM (run/process-cleanup-sigterm,
+  # run/signals-drop-restores), so nothing can write them
+  if [ "$mode" = coverage ] && [ "$want" != 137 ] && [ "$want" != 143 ] && ! ls "$d/counters" | grep '^cov\.' >/dev/null; then
     echo "BAYAN_COVERAGE set: no counter file cov.<pid>"
   fi
 }
