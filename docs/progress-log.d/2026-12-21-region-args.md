@@ -1,0 +1,3 @@
+## 2026-12-21: leak plan 058 task 4 step 4
+
+Neon replaced the emitter's `ldSelfContained` test for call temporaries with the borrow checker's answer (`semantics.typeMayBorrow`, and `callMayKeep` now looks at the call's own result type) in `ldMarkCallOperands`, `ldMarkBoundCall` and `ldVerifyGap`. New case `run/leak-shape-region-args` (six shapes, 2,000 iterations each). bt01: stage 1 builds, `sanitize.sh --leak-shapes` 29 passed, 0 bytes, over ratchet 0. A view of a fresh list passed to a function returning a view of it (`viewOf(makeList(16).span)`) still trips the ownership verifier; the case uses a string view instead, and that shape is left for 0.5.9. The owner kept the step in 0.5.8 (no trims).
