@@ -564,7 +564,8 @@ string t1379Declarator(ref CCtx cc, from ref Ctx c, for Type t, as string name) 
 /// Q1379: the function value (`{fn, env}`) of function type `f` that calls the C function pointer in its environment:
 /// `bynh_cfpv_K(p, msg, file, line)` traps with `msg` when `p` is NULL (as a plain `T*` field read does, Q1341) and
 /// otherwise pairs `bynh_cfpcall_K` with `p`. The call passes C NULL for a `null` `T*?`/`cstr?` argument; a NULL result
-/// is `null` in a `T*?`/`cstr?` result and traps in a plain `T*`/`cstr` one.
+/// is `null` in a `T*?`/`cstr?` result and traps in a plain `T*`/`cstr` one. The pointer goes into `env` and back by a
+/// direct cast, not through `uintptr_t`, so Fil-C keeps its capability (an integer round trip drops it and traps).
 string t1379ValueHelper(ref CCtx cc, from ref Ctx c, for Type f) uses alloc {
     let k = key(ref c, for: f)
     let i = i64(f & 0xFFFFFFFF)
@@ -584,7 +585,7 @@ string t1379ValueHelper(ref CCtx cc, from ref Ctx c, for Type f) uses alloc {
     let pointer = t7CallbackDeclarator(ref cc, from: ref c, for: f, as: "p")
     let cast = t7CallbackDeclarator(ref cc, from: ref c, for: f, as: "")
     let invoke = $"p({t7Join(in args)})"
-    var body = $"    {pointer} = ({cast})(uintptr_t)env;\n"
+    var body = $"    {pointer} = ({cast})env;\n"
     let nullable = t6NullablePointee(in c, for: ret)
     if semantics.isVoid(ret) {
         body = $"{body}    {invoke};\n"
@@ -604,7 +605,7 @@ string t1379ValueHelper(ref CCtx cc, from ref Ctx c, for Type f) uses alloc {
         ref cc,
         for: name,
         from: $"static {fv} {name}({t7CallbackDeclarator(ref cc, from: ref c, for: f, as: "p")}, const char* msg, const char* file, int line)",
-        as: $"{{\n    if (BYN_UNLIKELY(p == NULL)) byn_panic(msg, file, line);\n    return ({fv}){{{call}, (void*)(uintptr_t)p}};\n}}\n",
+        as: $"{{\n    if (BYN_UNLIKELY(p == NULL)) byn_panic(msg, file, line);\n    return ({fv}){{{call}, (void*)p}};\n}}\n",
     )
 }
 
