@@ -891,4 +891,11 @@ jobs:
       - name: Fil-C memory-safety gate
         shell: bash
         run: BAYAN_EXE="$BAYAN_EXE" FILC_CC="${{ steps.filc.outputs.cc }}" bash scripts/hardening/filc.sh
+      - name: Upload Fil-C logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: filc-logs-linux-x64
+          path: tmp/hardening/filc-cell/log/
+          if-no-files-found: ignore
 
