@@ -305,9 +305,12 @@ EOF
     bash scripts/ci/golden-commit-check.sh dev..HEAD > tmp/land-gcc.txt 2>&1 || { tail -3 tmp/land-gcc.txt; fail "GOLDEN-COMMIT-CHECK FAILED"; }
   fi
   # The CI's static index checks (ci.yml "other parts"): under a second, and a changed signature fails them on dev otherwise.
-  if [ -f scripts/ci/api-index-check.sh ]; then
-    bash scripts/ci/api-index-check.sh > tmp/land-api.txt 2>&1 || { tail -3 tmp/land-api.txt; fail "API-INDEX-CHECK FAILED"; }
-  fi
+  local chk
+  for chk in api-index-check printer-boundary-check libc-inventory-check inventory-check; do
+    [ -f scripts/ci/$chk.sh ] || continue
+    bash scripts/ci/$chk.sh > tmp/land-$chk.txt 2>&1 \
+      || { tail -3 tmp/land-$chk.txt; fail "$(echo "$chk" | tr a-z A-Z) FAILED"; }
+  done
   cd "$main" || fail "NO MAIN CHECKOUT"
   if [ $train = 1 ]; then
     # dev is an ancestor of the train (checked above): dev moves to it, so each branch's --no-ff merge lands as made
