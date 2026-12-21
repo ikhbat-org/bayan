@@ -474,6 +474,7 @@ f837a01ee4578a7df5e184fcff137e5b3831b228fecdd6c688b0093eeb000c9c  run/leak-shape
 8e2cf6250c485abc5c9f6d7b75c26ca55899c6f93d451730804c9a6ba3b27b3b  run/leak-shape-owned-box.byn
 0a8f4b4e3ecd48273daff3b09322e6036352d8ddd68732716dff5506aed4ffee  run/leak-shape-owned-param.byn
 8afc5f2112553cc25ac4c949bfc3c4f4c38a35da34d86a05587ac6039690df43  run/leak-shape-owned.byn
+bbb6ca648e993ed320fe864244962dfbc58fd91f48f5ecc0c9f6373f29ee4bce  run/leak-shape-region-args.byn
 9d556d70650d186a49f905d33e29f9ff2f70272cb78ca846c176d38e8b21f4bd  run/leak-shape-result.byn
 955cda115f3aac50eb8d863ac844e0760126e48b35a4fd5692afd4e05ec210c9  run/leak-shape-scope-nested-locals.byn
 b7202b76a3cd2b0497659b0b2c699795f35ea98a309af719bcb8cd01a4e49ecb  run/leak-shape-strbuf.byn
