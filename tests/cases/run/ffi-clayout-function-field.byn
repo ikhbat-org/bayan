@@ -3,8 +3,9 @@
 // a C array of them, set from named functions or lambdas that capture nothing, as an `extern` callback argument is.
 // Bayān calls through them, reads one or a whole table as a function value, and assigns them; a copy of the struct holds
 // the same pointers. A function with a pointer parameter is an `@exportC` function or a lambda, since only those may
-// spell one. On Linux, glibc's `fopencookie` takes a table of four by value and C calls `write` and `close` through it;
-// elsewhere the same two are called from Bayān, so the output is the same on every host.
+// spell one. Bayān calls `write` and `close` of a table shaped like glibc's `fopencookie` one. No `comptime if` on
+// the OS: the `emit/run-c` digest of this case must not depend on the host (a glibc-only `fopencookie` arm made it
+// differ on macOS, and Fil-C's libc did not call the table's `close`).
 @cLayout
 struct Ops {
     (c_int, c_int) -> c_int combine
@@ -18,12 +19,6 @@ struct CookieIo {
     (c_void*?, u8*, c_size) -> c_long uses console write
     (c_void*?, i64*, c_int) -> c_int seek
     (c_void*?) -> c_int uses console close
-}
-
-extern c {
-    c_void*? fopencookie(c_void*? cookie, cstr mode, CookieIo io)
-    c_int fputs(cstr s, c_void* stream)
-    c_int fclose(c_void* stream)
 }
 
 c_int twice(c_int x) => c_int(i64(x) * 2)
@@ -70,19 +65,9 @@ void main() uses console {
             return c_int(0)
         },
     }
-    comptime if Target.os is .linux {
-        unsafe because "fopencookie copies the table; the stream is closed before main returns" {
-            let stream = fopencookie(null, c"w", io)
-            if stream is not null {
-                let _ = fputs(c"hi", stream)
-                let _ = fclose(stream)
-            }
-        }
-    } else {
-        let text = [u8(104), u8(105)]
-        unsafe because "the two bytes outlive the call, which only reads them" {
-            let _ = io.write(null, bitcast<u8*>(text.span.pointer), c_size(2))
-        }
-        let _ = io.close(null)
+    let text = [u8(104), u8(105)]
+    unsafe because "the two bytes outlive the call, which only reads them" {
+        let _ = io.write(null, bitcast<u8*>(text.span.pointer), c_size(2))
     }
+    let _ = io.close(null)
 }
