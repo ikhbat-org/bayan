@@ -123,13 +123,17 @@ bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
     return false
 }
 
-/// Release 0.5.8: whether a pattern under `n` binds a local whose value is not plain (a `string` or a value holding
-/// one is a view of the subject): an arm can store it past the switch (`case let s: got.append(s)`), so the subject
+/// Release 0.5.8: whether a pattern under `n` binds a copyable local whose value is not plain (a `string` or a value
+/// holding one is a view of the subject): an arm can store it past the switch (`case let s: got.append(s)`), so the subject
 /// is not held and released at the end of the switch statement.
 bool ldSwitchBindsView(ref Ctx c, at BNode n) uses alloc {
     if semantics.boundKind(n) == .bindPattern {
         let local = c.bBindPatterns[i64(n & 0xFFFFFFFF)].local
-        return true if local != -1 && !plainValue(ref c, for: c.locals[local].type, at: 0)
+        // An owning binding (`let xs` of a `List`) cannot be copied out (BYN2780), so only a copyable view counts.
+        if local != -1 {
+            let type = c.locals[local].type
+            return true if !plainValue(ref c, for: type, at: 0) && !ldOwnsHeap(c, for: type)
+        }
     }
     for child in semantics.children(in c, for: n) {
         return true if ldSwitchBindsView(ref c, at: child)
