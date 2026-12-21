@@ -1751,6 +1751,15 @@ List<string> testRunning(string dir, by in Map<i64, string> names) uses alloc, f
     return running
 }
 
+/// An exit status written by `testWorker`: decimal digits with an optional leading `-` (a negative i32 on Windows), or `null`.
+i64? testSignedStatus(string text) {
+    if text.startsWith("-") {
+        let n = t9Digits(text[1..text.length], until: 2147483648) ?? return null
+        return -n
+    }
+    return t9Digits(text, until: 2147483647)
+}
+
 /// The outcome of block `index` of a pooled run in `dir` (`testWorker`'s `result-<index>`). A block with no result is a failed one (exit 1)
 /// whose output says why: the worker that claimed it stopped (its `done-<k>` status and its stderr), or no worker reached it.
 T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc, fs {
@@ -1763,13 +1772,14 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         }
         let bytes = fields.length == 3 ? t9Digits(fields[2], until: 9223372036854775807) ?? -1 : -1
         let nanos = fields.length == 3 ? t9Digits(fields[1], until: 9223372036854775807) ?? -1 : -1
-        let code = fields.length == 3 ? (fields[0] == "timeout"
-            ? -1
-            : t9Digits(fields[0], until: 2147483647) ?? -2) : -2
-        if bytes >= 0 && nanos >= 0 && code != -2 && end + 1 + bytes <= text.length {
+        // Windows: a test that aborts (`assert`, `panic`) ends with an NTSTATUS such as 0xC0000409, which is negative as
+        // an i32, so the status is signed; `timeout` is its own word.
+        let timedOut = fields.length == 3 && fields[0] == "timeout"
+        let code = fields.length == 3 && !timedOut ? testSignedStatus(fields[0]) : null
+        if bytes >= 0 && nanos >= 0 && (timedOut || code is not null) && end + 1 + bytes <= text.length {
             return T11Outcome {
-                exitCode: i32(code),
-                timedOut: code == -1,
+                exitCode: timedOut ? -1 : i32(code ?? 0),
+                timedOut: timedOut,
                 stdout: text[end + 1..end + 1 + bytes],
                 elapsedNanos: nanos,
             }
