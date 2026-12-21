@@ -1,9 +1,24 @@
-title: What's new in 0.5.7
+title: What's new in 0.5.8
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.7 is the current release, a prerelease. This page covers 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.7/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.8 is the current release, a prerelease. This page covers 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.8/CHANGELOG.md">CHANGELOG</a>.</p>
+
+<h2 id="memory-058">Memory that is freed (0.5.8)</h2>
+<p>An <code>Arena</code> is now a <code>unique</code> handle, freed when its scope ends on every path. Runtime handles and arenas inside structs, lists and maps are freed with their owner. The temporaries a statement makes for a call are freed at the end of the statement unless something keeps them, and <code>Owned&lt;T&gt;</code>, <code>Result</code> values and error payloads have owners. An ownership check over the compiler's lowering runs in the test suite, and every landing runs the leak-shape cases and each new or changed <code>run/</code> case under AddressSanitizer and LeakSanitizer, with every remaining leak named and capped. What a build checks, what leaks by design and what is trusted is written down in <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.8/docs/bayan-guarantees.md">the guarantees</a>. Still leaking: strings in containers and string results that are not fresh (0.6), and a few call results that a <code>for</code> loop, a <code>switch</code> arm or a list query keeps (0.5.9).</p>
+
+<h2 id="particles-058">Two new particles and typed holes (0.5.8)</h2>
+<p>The argument particles gain <code>with</code>, for a companion or configuration value, and <code>into</code>, for the container a call fills in place:</p>
+<pre><code>render(page, with: options)
+format(value, into: ref buffer)</code></pre>
+<p><code>???</code> marks a hole in an expression: the compiler reports BYN2249 with the type the hole needs, and nothing else cascades from it. <code>where T : struct</code> asks for a type that copies; <code>List.select</code> maps a list to a new one.</p>
+
+<h2 id="hosts-058">Hosting, signals and cleanup (0.5.8)</h2>
+<p><code>Io.Hosted(by:)</code> runs a block's fibers only inside <code>Io.turn()</code>, so a host's own loop (a GUI or a game) drives them (POSIX). <code>Signals.open([.resize, .terminate])</code> receives claimed signals as values, and <code>Process.cleanup</code> sets a restore hook that runs once when the program ends, panics or is interrupted.</p>
+
+<h2 id="tools-058">Tools (0.5.8)</h2>
+<p><code>bayan cc</code> runs the C compiler <code>bayan build</code> uses, with Bayan's target and mode flags. <code>bayan test</code> runs test blocks in a pool of worker processes on every system, Windows included, remembers passing golden cases, and shows live progress. <code>--diagnostics json</code> carries the hole, mismatch and related fields. Linux release binaries run on glibc 2.28 and later.</p>
 
 <h2 id="closures">Closures (0.5.7)</h2>
 <p>A field or variable of type <code>dyn (A -&gt; B)</code> holds a closure: a lambda that captures its variables with <code>move</code>, a named function, or a lambda that captures nothing. A closure is owned and <code>unique</code>, and is freed with its owner.</p>
