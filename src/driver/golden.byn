@@ -4235,7 +4235,11 @@ test "--jobs 1 and --jobs 4 print the same report in case order, times masked, a
     let four = goldenJobsRun(root, as: "4")
     var results = List<GoldenResult>()
     let none = List<string>()
-    let exit = goldenTest(root, by: none, for: 60000, to: ref results, jobs: 4)
+    var exit = 0
+    // a test block runs on the simulated scheduler, which starts no child (`Io.start`), and Windows starts the workers that way
+    provide io: Io.Evented(workers: 1) {
+        exit = goldenTest(root, by: none, for: 60000, to: ref results, jobs: 4)
+    }
     deleteWorkDir(root)
     assert(one.exitCode == exitTestFailure && four.exitCode == one.exitCode && exit == exitTestFailure)
     assert(four.stdout == one.stdout)
