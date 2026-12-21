@@ -797,7 +797,7 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     let i = i64(core & 0xFFFFFFFF)
     let fn = c.bCalls[i].function
     return if c.functions[fn].builtin != .none || (c.functions[fn].modifiers & 128) != 0
-    return if ldDetached(ref c, for: c.bCalls[i].type) || ldSelfContained(ref c, for: c.bCalls[i].type, at: 0)
+    return if !semantics.typeMayBorrow(ref c, for: c.bCalls[i].type)
     if c.bCalls[i].receiver != -1 && c.functions[fn].moveThis is null && c.functions[fn].kind != .invoke {
         if semantics.callMayKeep(ref c, for: core, at: -1) && !semantics.callMayStore(ref c, for: core, at: -1) {
             ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver, keepForBlock: true)
@@ -968,13 +968,13 @@ bool ldErrorSetSelfContained(ref Ctx c, for semantics.ErrorSetId s, at i64 depth
 }
 
 /// Marks the operands of call `e` that it only borrows: arguments to plain or `in` parameters and a receiver it does
-/// not take with `move this`. Default-drop (release 0.5.8), with these exceptions: an operand the call may keep, by the
-/// region summaries the borrow check trusts (`semantics.callMayKeep`: its result may borrow it, or it may store it, a
-/// borrow of it or a part of it into another operand), is not released. A `List`, `Map` or `Owned` operand is unique, so
-/// a callee cannot store it (BYN2780): when the result keeps nothing by its type (`ldDetached`, or `ldSelfContained`,
-/// release 0.5.7) only a stored borrow of it keeps it, which also covers a function value, interface method or `extern`
-/// function, whose result the summaries say borrows everything. An interpolation's text is a copyable `string`, so it
-/// needs the summaries to say the call keeps nothing of it. A builtin function's arguments: `ldMarkBuiltinArguments`.
+/// not take with `move this`. Default-drop (release 0.5.8, plan 058 task 4 step 4): "may borrow" comes from the borrow
+/// checker's region summaries (`semantics.callMayKeep`, `semantics.callMayStore`, `semantics.typeMayBorrow`), not
+/// emitter `ldSelfContained` heuristics. When the borrow checker proves the result cannot borrow an operand (its type
+/// has no borrow capability or the callee's return summary omits that operand) and the call cannot store it, a fresh
+/// owning temporary is released at statement end; when the result may borrow it, it is released at statement end only if
+/// the call result is read within the statement (`l.readCalls`), or at the end of the enclosing binding's block via
+/// `ldMarkBoundCall` (never past one loop iteration). A builtin function's arguments: `ldMarkBuiltinArguments`.
 /// A function value (`.invoke`) is its own receiver, never released here.
 void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     return if !l.tempsOn
@@ -984,10 +984,9 @@ void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         ldMarkBuiltinArguments(ref c, through: ref l, for: e)
         return
     }
-    // Release 0.5.8: a result only read within the statement (`same(t()).length`) keeps a borrow no longer than the
-    // statement holds its temporaries.
-    let keepsNothing = ldDetached(ref c, for: c.bCalls[i].type) || ldSelfContained(ref c, for: c.bCalls[i].type, at: 0)
-        || l.readCalls.contains(e)
+    // Release 0.5.8 (plan 058 task 4 step 4): a result with no borrow capability (`!semantics.typeMayBorrow`) or only
+    // read within the statement (`same(t()).length`) keeps no borrow past the statement.
+    let keepsNothing = !semantics.typeMayBorrow(ref c, for: c.bCalls[i].type) || l.readCalls.contains(e)
     if c.bCalls[i].receiver != -1 && c.functions[fn].moveThis is null && c.functions[fn].kind != .invoke {
         ldMarkOperand(ref c, through: ref l, for: e, at: -1, as: c.bCalls[i].receiver, by: keepsNothing)
     }
@@ -1958,8 +1957,7 @@ string ldVerifyGap(ref Ctx c, at BNode slot, by BNode parent) uses alloc {
             }
             if c.functions[fn].kind == .invoke && k >= 0 && receiver != -1
                     && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: receiver)) {
-                let keepsNothing = ldDetached(ref c, for: c.bCalls[i].type)
-                    || ldSelfContained(ref c, for: c.bCalls[i].type, at: 0)
+                let keepsNothing = !semantics.typeMayBorrow(ref c, for: c.bCalls[i].type)
                 let dynClosureOwning = ldOwnsHeap(c, for: semantics.exprType(in c, for: slot))
                 let reads = keepsNothing
                     && !semantics.callMayStore(ref c, for: parent, at: k, ignoreThis: dynClosureOwning)
