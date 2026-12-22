@@ -533,15 +533,92 @@ bool ldScopeHasDefer(in LCtx l) {
     return false
 }
 
-/// Release 0.5.9: whether function `fn` can return, fail with, or store out (via `ref`/`out` parameters or `ref this`)
-/// a borrowed view past its top-level block.
+/// Whether the place `e` roots in a local declared inside the current function (`fnLocals`).
+bool ldTargetIsFnLocal(in Ctx c, for BExpr e, by Map<LocalId, bool> fnLocals) {
+    return false if e == -1 || ltree.isLowered(e)
+    let i = i64(e & 0xFFFFFFFF)
+    switch semantics.boundKind(e) {
+        case .local: return fnLocals.contains(c.bLocals[i].local)
+        case .field: return ldTargetIsFnLocal(in c, for: c.bFields[i].receiver, by: fnLocals)
+        case .tupleElement: return ldTargetIsFnLocal(in c, for: c.bTupleElements[i].receiver, by: fnLocals)
+        case .index: return ldTargetIsFnLocal(in c, for: c.bIndexes[i].target, by: fnLocals)
+        case .conversion: return ldTargetIsFnLocal(in c, for: c.bConversions[i].operand, by: fnLocals)
+        case .builtinCall: return ldTargetIsFnLocal(in c, for: c.bBuiltinCalls[i].receiver, by: fnLocals)
+        default: return false
+    }
+}
+
+/// Release 0.5.9: single body walk for `ldFnMayEscapeBorrow`. Returns true (conservative: keep) if the subtree `n`
+/// contains an assignment or mutating builtin call targeting a non-local (e.g. module-level `var`), a lambda/closure,
+/// a `move` expression, a `spawn` call or `scope` block, or a call that `callMayStore` / `extern` says may store a
+/// borrowed argument.
+bool ldBodyMayEscapeBorrow(
+    ref Ctx c,
+    at BNode n,
+    for semantics.FileId file,
+    by ref Map<LocalId, bool> fnLocals
+)
+        uses alloc {
+    return false if n == -1 || ltree.isLowered(n)
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .localDecl:
+            fnLocals[c.bLocalDecls[i].local] = true
+        case .lambda:
+            return true
+        case .moveExpr:
+            return true
+        case .assign:
+            return true if !ldTargetIsFnLocal(in c, for: c.bAssigns[i].target, by: fnLocals)
+        case .builtinCall:
+            let recv = c.bBuiltinCalls[i].receiver
+            if recv != -1 && !ltree.isLowered(recv) && semantics.boundKind(recv) == .local {
+                return true if !fnLocals.contains(c.bLocals[i64(recv & 0xFFFFFFFF)].local)
+            }
+        case .block:
+            if c.scopeBodies.length > 0
+                    && c.scopeBodies.contains(t56Key(file, at: semantics.nodeSpan(in c, for: n).start)) {
+                return true
+            }
+        case .call:
+            if c.spawnCalls.length > 0
+                    && c.spawnCalls.contains(t56Key(file, at: semantics.nodeSpan(in c, for: n).start)) {
+                return true
+            }
+            let callee = c.bCalls[i].function
+            return true if (c.functions[callee].modifiers & 128) != 0
+            let builtin = c.functions[callee].builtin
+            let isSafeChannelOrPrint = builtin is .print or .log or .senderSend or .senderTrySend
+            if !isSafeChannelOrPrint {
+                if c.bCalls[i].receiver != -1 && semantics.callMayStore(ref c, for: n, at: -1) {
+                    return true
+                }
+                for k in 0..c.bCalls[i].arguments.length {
+                    return true if semantics.callMayStore(ref c, for: n, at: k)
+                }
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        return true if ldBodyMayEscapeBorrow(ref c, at: child, for: file, by: ref fnLocals)
+    }
+    return false
+}
+
+/// Release 0.5.9: whether function `fn` can return, fail with, or store out (via `ref`/`out` parameters, `ref this`,
+/// module-level variables, closures, `move`, `spawn`/`scope`, or storing calls) a borrowed view past its top-level
+/// block.
 bool ldFnMayEscapeBorrow(ref Ctx c, for FuncId fn) uses alloc {
     return true if semantics.typeMayBorrow(ref c, for: c.functions[fn].returnType)
     return true if c.functions[fn].hasFails || c.functions[fn].isMutating
+    var fnLocals = Map<LocalId, bool>()
     for p in c.functions[fn].parameters {
         return true if c.locals[p].modifier is .refKeyword or .outKeyword
+        fnLocals[p] = true
     }
-    return false
+    let body = c.functions[fn].body
+    return false if body == -1
+    return ldBodyMayEscapeBorrow(ref c, at: body, for: c.functions[fn].file, by: ref fnLocals)
 }
 
 /// Release 0.5.9: whether views kept in locals of the enclosing block cannot outlive that block, so a temporary
