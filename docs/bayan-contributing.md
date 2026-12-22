@@ -66,8 +66,8 @@ Spec 019b removed `csharp/`, `src/tests/*.cs`, `Bayan.slnx`, the C# language ser
 
 ### Diagnostics
 
-- Every diagnostic: a `BYN####` code, span, message, optional **help** and optional **fix** (replacement text plus span). Code ranges: `AGENTS.md`.
-- Rendered (snapshot-tested):
+- Every diagnostic: a `BYN####` code, span, message, optional **help** and optional **fix** (replacement text plus span). Code ranges in use: `AGENTS.md`; `docs/revisions/0017-addendum-a2-diagnostic-codes.md` assigns target areas that differ for 0xxx (project and CLI), 4xxx (control flow and failure) and 9xxx (build, C backend and runtime traps), and the codes have not been renumbered to them yet.
+- Rendered (fixed by the renderer tests in `src/semantics/diag.test.byn` and `src/lexer/diagnostics-t29.test.byn`):
 
 ```
 error BYN2104: `total` is immutable
