@@ -682,15 +682,16 @@ static inline byn_writer byn_strbuf_temp(byn_alloc* alloc) {
 static inline bool byn_strbuf_viewed(const byn_writer* w) {
     return w->buf && __atomic_load_n(&w->buf[w->cap], __ATOMIC_RELAXED) != 0;
 }
-/* The block a StrBuf owns alone, or NULL (the ownership verifier's storage). */
+/* The block a StrBuf owns alone and must free, or NULL (the ownership verifier's storage). The allocator is tested before
+ * the block is read: an arena's block may be gone already (reset or freed), and the arena frees it anyway. */
 static inline const void* byn_strbuf_block(const byn_writer* w) {
-    return w->mode == BYN_WRITE_OWN && !byn_strbuf_viewed(w) ? w->buf : NULL;
+    return w->mode == BYN_WRITE_OWN && w->alloc == &byn_general && !byn_strbuf_viewed(w) ? w->buf : NULL;
 }
 /* Frees the block of a writer that owns it alone (BYN_WRITE_TEMP, or BYN_WRITE_OWN nothing viewed) through the allocator
  * it grew from and clears the writer. Any other writer is left as it is: its bytes are the caller's (StrBuf(buf), an
  * unspilled StrBuf.over(span)) or belong to text viewed from it (Q745). */
 static inline void byn_strbuf_release(byn_writer* w) {
-    if (w->mode != BYN_WRITE_TEMP && (w->mode != BYN_WRITE_OWN || byn_strbuf_viewed(w))) return;
+    if (w->mode != BYN_WRITE_TEMP && !byn_strbuf_block(w)) return;
 #ifdef BYN_DEBUG
     byn_own_release(w->buf);
 #endif
