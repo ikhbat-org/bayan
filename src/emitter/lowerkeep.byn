@@ -1,0 +1,211 @@
+// Release 0.5.8: what a call may keep of an operand, for the release of call temporaries (lowerdrop.byn).
+//
+// A miss here is a leak; a wrong "keeps nothing" is a use after free, so the rule fails closed. A call may keep operand
+// `k` when it can reach a place with room for a view (`semantics.typeHasRoom`): a `ref this` receiver, another `ref` or
+// `out` argument, storage behind another plain operand (`semantics.callLendsWritable`), the error it fails with, or its
+// result. Only a proof from the callee's own body turns that into a no: every use of the parameter there is on a list of
+// uses that read it (`ldReadsOnly`). The borrow checker's store and return summaries (`t41Stores`, `returnSummaries`) are not
+// asked: they exist to report errors, and a store they cannot follow (through a local span, a narrowed optional, an error
+// payload, a type parameter) is simply missing from them.
+
+import semantics
+import emitter.ltree
+
+/// The operand index of a call's receiver, and of `this` in `ldReadsOnly`.
+const i64 ldReceiver = -1
+
+/// Whether the `BCall` `e` may keep anything of its operand `k` (an argument index or `ldReceiver`) past the call.
+bool ldCallKeeps(ref Ctx c, for BExpr e, at i64 k) uses alloc {
+    let i = i64(e & 0xFFFFFFFF)
+    let fn = c.bCalls[i].function
+    let builtin = c.functions[fn].builtin
+    return !semantics.t41BuiltinFresh(builtin) if builtin != .none
+    let reaches = ldCallReaches(ref c, for: e, at: k) || ldResultReaches(ref c, for: e, at: k)
+    return reaches && !ldReadsOnly(ref c, for: fn, at: k)
+}
+
+/// Whether the `BCall` `e` may store its operand `k`, or a view of it, in a place other than its result. `ignoreThis`
+/// leaves out what the receiver itself can hold, `ignoreError` the error it fails with (the caller holds that one itself).
+bool ldCallStores(ref Ctx c, for BExpr e, at i64 k, bool ignoreThis = false, bool ignoreError = false)
+        uses alloc {
+    let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
+    return true if c.functions[fn].builtin != .none
+    let reaches = ldCallReaches(ref c, for: e, at: k, ignoreThis: ignoreThis, ignoreError: ignoreError)
+    return reaches && !ldReadsOnly(ref c, for: fn, at: k)
+}
+
+/// Whether the call can write a view to a place that outlives it, by the types of its operands and errors.
+bool ldCallReaches(ref Ctx c, for BExpr e, at i64 k, bool ignoreThis = false, bool ignoreError = false)
+        uses alloc {
+    let i = i64(e & 0xFFFFFFFF)
+    let fn = c.bCalls[i].function
+    return true if (c.functions[fn].modifiers & 128) != 0 || semantics.isGenerator(in c, for: fn)
+    let receiver = c.bCalls[i].receiver
+    if receiver != -1 && k != ldReceiver && !ignoreThis && c.functions[fn].isMutating {
+        return true if semantics.typeHasRoom(ref c, for: semantics.exprType(in c, for: receiver))
+    }
+    let parameters = c.functions[fn].parameters.length
+    for j in 0..c.bCalls[i].arguments.length {
+        continue if j == k
+        return true if j >= parameters
+        let modifier = c.locals[c.functions[fn].parameters[j]].modifier
+        continue if !(modifier is .refKeyword or .outKeyword)
+        return true if semantics.typeHasRoom(ref c, for: semantics.exprType(in c, for: c.bCalls[i].arguments[j]))
+    }
+    if c.functions[fn].hasFails && !ignoreError {
+        return true if c.functions[fn].errorSets.length == 0
+        for set in 0..c.functions[fn].errorSets.length {
+            let error = semantics.errorSetTypeOf(c.functions[fn].errorSets[set])
+            return true if semantics.typeHasRoom(ref c, for: error)
+        }
+    }
+    return semantics.callLendsWritable(ref c, for: e, at: k, ignoreThis: ignoreThis)
+}
+
+/// Whether the call's result has room for a view of operand `k`. Text has no storage to share, so a result that can only
+/// share storage (`List<i64>`) counts for the other operands alone.
+bool ldResultReaches(ref Ctx c, for BExpr e, at i64 k) uses alloc {
+    let i = i64(e & 0xFFFFFFFF)
+    let type = c.bCalls[i].type
+    return false if ldDetached(ref c, for: type)
+    return true if semantics.typeHasRoom(ref c, for: type)
+    let operand = k == ldReceiver ? c.bCalls[i].receiver : c.bCalls[i].arguments[k]
+    return semantics.exprType(in c, for: operand) != semantics.prim(.string)
+        && semantics.typeMayBorrow(ref c, for: type)
+}
+
+/// Whether every call of `fn` only reads its parameter `k` (or `this`): the proof fails for any use not known to read, and
+/// for a call cycle. An interface method needs it of every conforming struct's.
+bool ldReadsOnly(ref Ctx c, for FuncId fn, at i64 k) uses alloc {
+    let key = i64(fn) * 1024 + k + 1
+    return false if k >= 1000
+    return c.readsOnlyOf[key] if c.readsOnlyOf.contains(key)
+    // The answer while the proof runs, so recursion ends.
+    c.readsOnlyOf[key] = false
+    let reads = ldProveReads(ref c, for: fn, at: k)
+    c.readsOnlyOf[key] = reads
+    return reads
+}
+
+bool ldProveReads(ref Ctx c, for FuncId fn, at i64 k) uses alloc {
+    return false if c.functions[fn].builtin != .none
+        || (c.functions[fn].modifiers & 128) != 0
+        || c.functions[fn].kind == .invoke
+        || semantics.isGenerator(in c, for: fn)
+    if k == ldReceiver {
+        return false if c.functions[fn].isMutating || c.functions[fn].moveThis is not null
+    } else {
+        return false if k >= c.functions[fn].parameters.length
+        return false if !(c.locals[c.functions[fn].parameters[k]].modifier is .none or .inKeyword)
+    }
+    if c.functions[fn].iface != -1 || c.functions[fn].isAbstract {
+        var witnesses = List<FuncId>()
+        for i in 0..c.conformances.length {
+            let iface = c.conformances[i].iface
+            continue if iface < 0
+            for (member, witness) in c.conformances[i].witnesses {
+                continue if member != fn || witness == fn
+                return false if c.interfaces[iface].closureFunction >= 0
+                witnesses.append(witness)
+            }
+        }
+        return false if witnesses.length == 0 && c.functions[fn].body == -1
+        for witness in witnesses {
+            return false if !ldReadsOnly(ref c, for: witness, at: k)
+        }
+        return true if c.functions[fn].body == -1
+    }
+    return false if c.functions[fn].body == -1
+    var s = LdReadScan { ofThis: k == ldReceiver }
+    if k != ldReceiver {
+        s.tracked[c.functions[fn].parameters[k]] = true
+    }
+    // An item of a `for` over the parameter is held to the same rule; one found late needs the walk again.
+    var known = -1
+    while known != s.tracked.length && !s.keeps {
+        known = s.tracked.length
+        s.path.clear()
+        ldScanReads(ref c, through: ref s, at: c.functions[fn].body, for: c.functions[fn].file)
+    }
+    return !s.keeps
+}
+
+struct LdReadScan {
+    /// The parameter and the items of each `for` over it.
+    public Map<LocalId, bool> tracked = []
+    /// Whether `this` is tracked.
+    public bool               ofThis  = false
+    /// The nodes from the body down to the current one.
+    public List<BNode>        path    = []
+    /// A use that may keep it was found.
+    public bool               keeps   = false
+}
+
+void ldScanReads(ref Ctx c, through ref LdReadScan s, at BNode n, for semantics.FileId file) uses alloc {
+    return if s.keeps || n == -1
+    if ltree.isLowered(n) {
+        s.keeps = true
+        return
+    }
+    s.path.append(n)
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        // A lambda may run later, a spawned call beside this one.
+        case .lambda: s.keeps = true
+        case .call:
+            if c.spawnCalls.length > 0
+                    && c.spawnCalls.contains(t56Key(file, at: semantics.nodeSpan(in c, for: n).start)) {
+                s.keeps = true
+            }
+        case .local:
+            if s.tracked.contains(c.bLocals[i].local) && !ldUseReads(ref c, through: ref s, at: s.path.length - 1) {
+                s.keeps = true
+            }
+        case .thisRef:
+            if s.ofThis && !ldUseReads(ref c, through: ref s, at: s.path.length - 1) {
+                s.keeps = true
+            }
+        default: break
+    }
+    if !s.keeps {
+        for child in semantics.children(in c, for: n) {
+            ldScanReads(ref c, through: ref s, at: child, for: file)
+        }
+    }
+    s.path.remove(at: s.path.length - 1)
+}
+
+/// Whether the use of a tracked value at `s.path[at]` only reads it: a part of it that is a plain value, a part whose own
+/// use reads, an item of a `for`, or a use `ldTextRead` or `ldBorrowReadOnly` allows.
+bool ldUseReads(ref Ctx c, through ref LdReadScan s, at i64 at) uses alloc {
+    return false if at < 1
+    let n = s.path[at]
+    let parent = s.path[at - 1]
+    let i = i64(parent & 0xFFFFFFFF)
+    var part = false
+    switch semantics.boundKind(parent) {
+        case .field: part = c.bFields[i].receiver == n
+        case .tupleElement: part = c.bTupleElements[i].receiver == n
+        case .index: part = c.bIndexes[i].target == n
+        case .conversion: part = c.bConversions[i].operand == n
+        case .builtinCall:
+            return true if c.bBuiltinCalls[i].member == .stringJoined && c.bBuiltinCalls[i].receiver == n
+        case .forStmt:
+            let item = c.bFors[i].variable
+            return false if c.bFors[i].iterable != n
+                || c.bFors[i].userIteration is not null
+                || c.locals[item].modifier != .none
+                || !(semantics.kindOf(semantics.exprType(in c, for: n)) is .list or .array or .span)
+            s.tracked[item] = true
+            return true
+        default: break
+    }
+    if part {
+        return ldDetached(ref c, for: semantics.exprType(in c, for: parent))
+            || ldUseReads(ref c, through: ref s, at: at - 1)
+    }
+    if semantics.exprType(in c, for: n) == semantics.prim(.string) {
+        return true if ldTextRead(c, by: parent, for: n)
+    }
+    return ldBorrowReadOnly(ref c, by: parent, for: n)
+}
