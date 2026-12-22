@@ -542,17 +542,26 @@ bool ldScopeHasDefer(in LCtx l) {
     return false
 }
 
+/// Whether a write into a part of the place `e` stays in the storage of a local declared inside the current function
+/// (`ldTargetIsFnLocal`). A span, `dyn ref`, pointer, handle or builtin value reaches storage that can belong to a caller,
+/// whatever local holds it.
+bool ldPartIsFnLocal(in Ctx c, for BExpr e, by Map<LocalId, bool> fnLocals) {
+    return false if e == -1 || ltree.isLowered(e)
+    return false if semantics.kindOf(semantics.exprType(in c, for: e)) is .span or .dynRef or .pointer or .handle or .builtin
+    return ldTargetIsFnLocal(in c, for: e, by: fnLocals)
+}
+
 /// Whether the place `e` roots in a local declared inside the current function (`fnLocals`).
 bool ldTargetIsFnLocal(in Ctx c, for BExpr e, by Map<LocalId, bool> fnLocals) {
     return false if e == -1 || ltree.isLowered(e)
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .local: return fnLocals.contains(c.bLocals[i].local)
-        case .field: return ldTargetIsFnLocal(in c, for: c.bFields[i].receiver, by: fnLocals)
-        case .tupleElement: return ldTargetIsFnLocal(in c, for: c.bTupleElements[i].receiver, by: fnLocals)
-        case .index: return ldTargetIsFnLocal(in c, for: c.bIndexes[i].target, by: fnLocals)
+        case .field: return ldPartIsFnLocal(in c, for: c.bFields[i].receiver, by: fnLocals)
+        case .tupleElement: return ldPartIsFnLocal(in c, for: c.bTupleElements[i].receiver, by: fnLocals)
+        case .index: return ldPartIsFnLocal(in c, for: c.bIndexes[i].target, by: fnLocals)
         case .conversion: return ldTargetIsFnLocal(in c, for: c.bConversions[i].operand, by: fnLocals)
-        case .builtinCall: return ldTargetIsFnLocal(in c, for: c.bBuiltinCalls[i].receiver, by: fnLocals)
+        case .builtinCall: return ldPartIsFnLocal(in c, for: c.bBuiltinCalls[i].receiver, by: fnLocals)
         default: return false
     }
 }
@@ -577,6 +586,9 @@ bool ldBodyMayEscapeBorrow(
             return true
         case .moveExpr:
             return true
+        case .thisRef:
+            // A plain `this` that holds a writable span writes into its owner's storage.
+            return true if semantics.typeLendsWritable(ref c, for: semantics.exprType(in c, for: n))
         case .assign:
             return true if !ldTargetIsFnLocal(in c, for: c.bAssigns[i].target, by: fnLocals)
         case .builtinCall:
@@ -669,12 +681,14 @@ bool ldFnMayEscapeBorrow(ref Ctx c, for FuncId fn) uses alloc {
     return true if semantics.typeMayBorrow(ref c, for: c.functions[fn].returnType)
     return true if c.functions[fn].hasFails || c.functions[fn].isMutating
     var fnLocals = Map<LocalId, bool>()
+    var parameters = List<LocalId>()
     for p in c.functions[fn].parameters {
+        parameters.append(p)
+    }
+    for p in parameters {
         return true if c.locals[p].modifier is .refKeyword or .outKeyword
-        // A by-value `Span<string>` or `dyn ref I` writes into the caller's storage.
-        let type = c.locals[p].type
-        return true if semantics.kindOf(type) == .dynRef
-        return true if semantics.kindOf(type) == .span && !c.spanTypes[i64(type & 0xFFFFFFFF)].readOnly
+        // A by-value `Span<string>` or `dyn ref I`, at any depth, writes into the caller's storage.
+        return true if semantics.typeLendsWritable(ref c, for: c.locals[p].type)
         fnLocals[p] = true
     }
     let body = c.functions[fn].body
