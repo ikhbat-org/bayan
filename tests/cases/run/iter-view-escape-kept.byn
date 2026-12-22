@@ -23,14 +23,14 @@ void collectInto(ref List<string> saved, with Regex range, from List<string> blo
 }
 
 string collectWithLambda(Regex range, from List<string> block) uses alloc {
-    var out = ""
+    var res = ""
     for m in range.findAll(joined(block, by: " ")) {
         let g = m.group(1) ?? ""
         var dyn (i64 -> string) cb = move n => g
-        out = $"{cb(0)}"
+        res = $"{cb(0)}"
         break
     }
-    return out
+    return res
 }
 
 void main() {
