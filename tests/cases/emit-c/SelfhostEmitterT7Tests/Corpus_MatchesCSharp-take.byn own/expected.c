@@ -112,6 +112,9 @@ helper bynh_chk_move_main__Ledger
 static bynt_main__Ledger* bynh_chk_move_main__Ledger(bynt_main__Ledger* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "Ledger", file, line);
     byn_own_release((*p).items.ptr);
+    if ((*p).pending.has) {
+        byn_own_release((*p).pending.value.ptr);
+    }
     if (s) {
         s->file = file;
         s->line = line;
@@ -121,6 +124,9 @@ static bynt_main__Ledger* bynh_chk_move_main__Ledger(bynt_main__Ledger* p, byn_o
 helper bynh_chk_ret_main__Ledger
 static bynt_main__Ledger bynh_chk_ret_main__Ledger(bynt_main__Ledger v) {
     byn_own_release(v.items.ptr);
+    if (v.pending.has) {
+        byn_own_release(v.pending.value.ptr);
+    }
     return v;
 }
 helper bynh_chk_claim_map_str_i64
@@ -152,11 +158,11 @@ static bynt_map_str_i64 bynh_chk_ret_map_str_i64(bynt_map_str_i64 v) {
 }
 helper bynh_chk_claim_strbuf
 static void bynh_chk_claim_strbuf(byn_writer* p, const char* file, int line) {
-    byn_own_claim(((*p).mode == BYN_WRITE_GROW ? (*p).buf : NULL), &(*p), "StrBuf", file, line);
+    byn_own_claim(byn_strbuf_block(&(*p)), &(*p), "StrBuf", file, line);
 }
 helper bynh_chk_set_strbuf
 static byn_writer bynh_chk_set_strbuf(byn_writer* p, byn_writer v, byn_own_slot* s, bool claim, const char* file, int line) {
-    byn_own_drop(((*p).mode == BYN_WRITE_GROW ? (*p).buf : NULL), &(*p));
+    byn_own_drop(byn_strbuf_block(&(*p)), &(*p));
     *p = v;
     if (s) s->line = 0;
     if (claim) bynh_chk_claim_strbuf(p, file, line);
@@ -165,7 +171,7 @@ static byn_writer bynh_chk_set_strbuf(byn_writer* p, byn_writer v, byn_own_slot*
 helper bynh_chk_move_strbuf
 static byn_writer* bynh_chk_move_strbuf(byn_writer* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "StrBuf", file, line);
-    byn_own_release(((*p).mode == BYN_WRITE_GROW ? (*p).buf : NULL));
+    byn_own_release(byn_strbuf_block(&(*p)));
     if (s) {
         s->file = file;
         s->line = line;
@@ -174,7 +180,7 @@ static byn_writer* bynh_chk_move_strbuf(byn_writer* p, byn_own_slot* s, const ch
 }
 helper bynh_chk_ret_strbuf
 static byn_writer bynh_chk_ret_strbuf(byn_writer v) {
-    byn_own_release((v.mode == BYN_WRITE_GROW ? v.buf : NULL));
+    byn_own_release(byn_strbuf_block(&v));
     return v;
 }
 helper bynh_chk_claim_opt_list_i64
@@ -190,6 +196,9 @@ static bynt_opt_list_i64 bynh_chk_set_opt_list_i64(bynt_opt_list_i64* p, bynt_op
 helper bynh_chk_move_opt_list_i64
 static bynt_opt_list_i64* bynh_chk_move_opt_list_i64(bynt_opt_list_i64* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "List<i64>\077", file, line);
+    if ((*p).has) {
+        byn_own_release((*p).value.ptr);
+    }
     if (s) {
         s->file = file;
         s->line = line;
@@ -198,6 +207,9 @@ static bynt_opt_list_i64* bynh_chk_move_opt_list_i64(bynt_opt_list_i64* p, byn_o
 }
 helper bynh_chk_ret_opt_list_i64
 static bynt_opt_list_i64 bynh_chk_ret_opt_list_i64(bynt_opt_list_i64 v) {
+    if (v.has) {
+        byn_own_release(v.value.ptr);
+    }
     return v;
 }
 helper bynh_chk_claim_list_list_i64

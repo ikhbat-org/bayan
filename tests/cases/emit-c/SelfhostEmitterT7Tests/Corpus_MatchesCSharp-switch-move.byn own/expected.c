@@ -74,6 +74,12 @@ static byn_main_Slot bynh_chk_set_main__Slot(byn_main_Slot* p, byn_main_Slot v, 
 helper bynh_chk_move_main__Slot
 static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "Slot", file, line);
+    switch ((*p).tag) {
+    case 1:
+        byn_own_release((*p).u.full.items.ptr);
+        break;
+    default: break;
+    }
     if (s) {
         s->file = file;
         s->line = line;
@@ -82,6 +88,12 @@ static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s
 }
 helper bynh_chk_ret_main__Slot
 static byn_main_Slot bynh_chk_ret_main__Slot(byn_main_Slot v) {
+    switch (v.tag) {
+    case 1:
+        byn_own_release(v.u.full.items.ptr);
+        break;
+    default: break;
+    }
     return v;
 }
 helper bynh_chk_claim_void

@@ -26,11 +26,11 @@ static void bynh_chk_ret_void(void v) {
 }
 helper bynh_chk_claim_strbuf
 static void bynh_chk_claim_strbuf(byn_writer* p, const char* file, int line) {
-    byn_own_claim(((*p).mode == BYN_WRITE_GROW ? (*p).buf : NULL), &(*p), "StrBuf", file, line);
+    byn_own_claim(byn_strbuf_block(&(*p)), &(*p), "StrBuf", file, line);
 }
 helper bynh_chk_set_strbuf
 static byn_writer bynh_chk_set_strbuf(byn_writer* p, byn_writer v, byn_own_slot* s, bool claim, const char* file, int line) {
-    byn_own_drop(((*p).mode == BYN_WRITE_GROW ? (*p).buf : NULL), &(*p));
+    byn_own_drop(byn_strbuf_block(&(*p)), &(*p));
     *p = v;
     if (s) s->line = 0;
     if (claim) bynh_chk_claim_strbuf(p, file, line);
@@ -39,7 +39,7 @@ static byn_writer bynh_chk_set_strbuf(byn_writer* p, byn_writer v, byn_own_slot*
 helper bynh_chk_move_strbuf
 static byn_writer* bynh_chk_move_strbuf(byn_writer* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "StrBuf", file, line);
-    byn_own_release(((*p).mode == BYN_WRITE_GROW ? (*p).buf : NULL));
+    byn_own_release(byn_strbuf_block(&(*p)));
     if (s) {
         s->file = file;
         s->line = line;
@@ -48,7 +48,7 @@ static byn_writer* bynh_chk_move_strbuf(byn_writer* p, byn_own_slot* s, const ch
 }
 helper bynh_chk_ret_strbuf
 static byn_writer bynh_chk_ret_strbuf(byn_writer v) {
-    byn_own_release((v.mode == BYN_WRITE_GROW ? v.buf : NULL));
+    byn_own_release(byn_strbuf_block(&v));
     return v;
 }
 helper bynh_chk_claim_sym

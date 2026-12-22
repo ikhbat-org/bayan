@@ -20,6 +20,17 @@ static byn_main_Expr bynh_chk_set_main__Expr(byn_main_Expr* p, byn_main_Expr v, 
 helper bynh_chk_move_main__Expr
 static byn_main_Expr* bynh_chk_move_main__Expr(byn_main_Expr* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "Expr", file, line);
+    switch ((*p).tag) {
+    case 1:
+        byn_own_release((*p).u.add.l);
+        byn_own_release((*p).u.add.r);
+        break;
+    case 2:
+        byn_own_release((*p).u.mul.l);
+        byn_own_release((*p).u.mul.r);
+        break;
+    default: break;
+    }
     if (s) {
         s->file = file;
         s->line = line;
@@ -28,6 +39,17 @@ static byn_main_Expr* bynh_chk_move_main__Expr(byn_main_Expr* p, byn_own_slot* s
 }
 helper bynh_chk_ret_main__Expr
 static byn_main_Expr bynh_chk_ret_main__Expr(byn_main_Expr v) {
+    switch (v.tag) {
+    case 1:
+        byn_own_release(v.u.add.l);
+        byn_own_release(v.u.add.r);
+        break;
+    case 2:
+        byn_own_release(v.u.mul.l);
+        byn_own_release(v.u.mul.r);
+        break;
+    default: break;
+    }
     return v;
 }
 helper bynh_chk_claim_i64
