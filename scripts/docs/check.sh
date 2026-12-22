@@ -153,7 +153,7 @@ while IFS= read -r doc; do
     |docs/design/2026-12-13-safe-c-study.md|docs/design/2026-12-17-std-file-handle.md \
     |docs/design/2026-12-17-std-dir-entries.md|docs/design/2026-12-19-plain-function-params-escape.md \
     |docs/design/2026-12-19-process-cleanup-and-signals.md|docs/design/2026-12-19-per-module-c-cache.md \
-    |docs/design/2026-12-19-fiber-test-runner.md|docs/design/2026-12-19-test-time-budget.md|docs/design/2026-12-19-faster-landings.md|docs/design/2026-12-19-golden-result-cache.md|docs/design/2026-12-19-golden-compile-once.md|docs/design/2026-12-19-particles-with-into.md|docs/bayan-lambdas-and-closures.md|docs/research/*)
+    |docs/design/2026-12-19-fiber-test-runner.md|docs/design/2026-12-19-test-time-budget.md|docs/design/2026-12-19-faster-landings.md|docs/design/2026-12-19-golden-result-cache.md|docs/design/2026-12-19-golden-compile-once.md|docs/design/2026-12-19-particles-with-into.md|docs/design/2026-12-22-text-memory-before-after.md|docs/bayan-lambdas-and-closures.md|docs/research/*)
       grep -q '^Snapshot: ' <<<"$(head -n 10 "$root/$doc")" || fail "$doc: no Snapshot: line in the first ten lines (snapshot doc)" ;;
     docs/progress-log.d/*) ;;   # fragments folded into the progress log at release (scripts/docs/assemble-fragments.sh)
     docs/assets/*) ;;   # brand kit and images: assets, not docs

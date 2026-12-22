@@ -754,3 +754,10 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     force):* the leak stays and is listed in `docs/bayan-guarantees.md` terms as a known hole. *Proposed:* take
     buffers already on `byn_general` in place and release the originals of what is copied; an untested draft by Neon is
     on branch `worker/shared-move` (needs a build, golden, ASan and LSan); 0.5.8 if it passes, else 0.5.9.
+
+1417. **`if let` over a call that returns an owned optional never frees it (2026-12-22, 0.5.8 leak work).** `if let ys =
+    maybe(n) { … }`, where `maybe` returns `List<i64>?`, leaks the list: `ys` is a view of the condition's temporary and
+    nothing releases that. 0.5.8 did not add this leak. It was hidden in debug builds, where the ownership verifier's record
+    still pointed to the list, until the record was corrected (`handsOverStorage`). `run/list-drop-return` leaks 2,112 B.
+    *Conservative default (in force):* the leak stays, with a row in `scripts/hardening/lsan-ratchet.tsv`. *Proposed:* the
+    `if let` owns the optional and releases it when the statement ends, unless the body moves the binding; 0.5.9.
