@@ -1,70 +1,48 @@
 // mode: debug
-// Shows views through a struct field, List<StrBuf> element, and ref parameter before growth, plus moved/returned/unviewed StrBuf release.
-
+// Q1380: a `StrBuf` frees its storage in every place one can live (field, list element, result, `ref` parameter, grown
+// over a caller's span, sized up front, copied). `run/strbuf-view-aliases` holds the shapes whose text must stay.
 struct Holder {
     StrBuf buf
+    i64 id
 }
 
-void appendMany(ref StrBuf b, by i64 n) {
+void fill(ref StrBuf b, with string s, by i64 n) {
     for _ in 0..n {
-        b.append("xy")
+        b.append(s)
     }
 }
 
-string viewRef(ref StrBuf b) => b.finish()
-
-StrBuf makeUnviewed(i64 n) {
+StrBuf made(i64 n) {
     var sb = StrBuf()
-    for _ in 0..n {
-        sb.append("ab")
-    }
+    fill(ref sb, with: "ab", by: n)
     return sb
 }
 
+i64 early(i64 n) {
+    var sb = made(n)
+    if n > 100 { return sb.length }
+    sb.append("x")
+    return sb.length
+}
+
 void main() {
-    var h = Holder { buf: StrBuf() }
-    for _ in 0..200 {
-        h.buf.append("f0")
-    }
-    let fv = h.buf.view
-    for _ in 0..200 {
-        h.buf.append("f1")
-    }
+    var h = Holder { buf: StrBuf(), id: 1 }
+    fill(ref h.buf, with: "f", by: 300)
+    h.buf = made(50)
 
     var list = List<StrBuf>()
-    var elem = StrBuf()
-    for _ in 0..200 {
-        elem.append("l0")
-    }
-    list.append(move elem)
-    let lv = list[0].view
-    for _ in 0..200 {
-        list[0].append("l1")
-    }
-
-    var rbuf = StrBuf()
-    appendMany(ref rbuf, by: 200)
-    let rv = viewRef(ref rbuf)
-    appendMany(ref rbuf, by: 200)
-
-    var movedList = List<StrBuf>()
-    for _ in 0..3 {
+    for i in 0..3 {
         var m = StrBuf()
-        for _ in 0..200 {
-            m.append("mv")
-        }
-        movedList.append(move m)
+        fill(ref m, with: "mv", by: 100 + i)
+        list.append(move m)
     }
+    fill(ref list[1], with: "z", by: 500)
 
-    let retBuf = makeUnviewed(200)
-
-    var unviewed = StrBuf()
-    for _ in 0..200 {
-        unviewed.append("uv")
-    }
-
-    print($"{fv.length} {fv[0..2]} {h.buf.length}")
-    print($"{lv.length} {lv[0..2]} {list[0].length}")
-    print($"{rv.length} {rv[0..2]} {rbuf.length}")
-    print($"{movedList.length} {retBuf.length} {unviewed.length}")
+    var over = StrBuf.over(stackalloc u8[16])
+    fill(ref over, with: "op", by: 100)
+    var sized = StrBuf(capacity: 64)
+    sized.append("s")
+    let copied = sized.copy()
+    print($"{h.buf.length} {list[0].length} {list[1].length} {over.length} {sized.length} {copied.length}")
+    print($"{early(200)} {early(20)}")
 }

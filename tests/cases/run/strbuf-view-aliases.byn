@@ -1,0 +1,71 @@
+// mode: debug
+// Q1380, Q745: text viewed from a `StrBuf` stays valid after the buffer grows, is moved or ends, also when the view was
+// taken through an alias of the buffer: a by-value parameter, a loop item, a field, a list element, a `ref` parameter.
+struct Holder {
+    StrBuf buf
+
+    string text() => this.buf.view
+}
+
+string head(StrBuf b) => b.view
+
+void fill(ref StrBuf b, with string s, by i64 n) {
+    for _ in 0..n {
+        b.append(s)
+    }
+}
+
+string viaParameter() {
+    var sb = StrBuf()
+    fill(ref sb, with: "p", by: 40)
+    let v = head(sb)
+    fill(ref sb, with: "P", by: 4000)
+    return v
+}
+
+string viaField() {
+    var h = Holder { buf: StrBuf() }
+    fill(ref h.buf, with: "f", by: 40)
+    let v = h.text()
+    fill(ref h.buf, with: "F", by: 4000)
+    return v
+}
+
+string viaRef(ref StrBuf b) => b.finish()
+
+void main() {
+    let p = viaParameter()
+    let f = viaField()
+
+    var kept = List<string>()
+    if p.length > 0 {
+        var bufs = List<StrBuf>()
+        for i in 0..3 {
+            var sb = StrBuf()
+            fill(ref sb, with: $"{i}", by: 20)
+            bufs.append(move sb)
+        }
+        for b in bufs {
+            kept.append(b.view)
+        }
+        kept.append(bufs[0].view)
+        fill(ref bufs[0], with: "X", by: 4000)
+    }
+
+    var r = StrBuf()
+    fill(ref r, with: "r", by: 20)
+    let rv = viaRef(ref r)
+    fill(ref r, with: "R", by: 4000)
+    let moved = move r
+
+    var noise = List<i64>()
+    for i in 0..5000 {
+        noise.append(i)
+    }
+    print(p)
+    print(f)
+    for k in kept {
+        print(k)
+    }
+    print($"{rv} {moved.length} {noise.length}")
+}
