@@ -1,0 +1,1 @@
+- **2026-12-22 — Fixed the API index mismatch that stopped 0.5.8 recovery queue 126.** The T7 index now lists `ownsStorage` with its by-value `Ctx` parameter and includes the cross-file helper `handsOverStorage`. No implementation changes were needed.
