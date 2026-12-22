@@ -218,6 +218,9 @@ void ldNoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) 
         let depth = l.fiberScopes[l.fiberScopes.length - 1].depth
         at = depth - 2 if at == depth
     }
+    if l.textListCandidates.contains(local) && l.generator < 0 && l.fiberScopes.length == 0 && l.unwinding == 0 {
+        l.ownedTextLists[local] = true
+    }
     l.scopes[at].cleanups.append(.releaseLocal(span, local))
     l.releases[local] = true
 }
@@ -243,7 +246,14 @@ void ldNoteParameterDrops(Ctx c, through ref LCtx l, at TextSpan span) uses allo
 /// Emits the release of what `local` owns; the helper clears it, so a second release does nothing.
 void ldRelease(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
     let type = c.locals[local].type
-    emit(ref l, for: ltree.addLFiber(ref l.tree, from: LdLFiber { span: span, op: .release, local: local, type: type }))
+    let ownedText = l.ownedTextLists.contains(local)
+    emit(
+        ref l,
+        for: ltree.addLFiber(
+            ref l.tree,
+            from: LdLFiber { span: span, op: .release, local: local, type: type, ownedText: ownedText },
+        ),
+    )
 }
 
 /// Emits the release of a `move this` receiver; the helper clears it, so a second release does nothing.
@@ -1732,6 +1742,131 @@ void ldScanOwnedText(Ctx c, through ref LCtx l, for BNode body) uses alloc {
         } else {
             l.textCandidates[local] = !s.returned.contains(local)
         }
+    }
+}
+
+// ── Owned-text lists (Q1400 G2) ──────────────────────────────────────────────
+//
+// A plain `let` or `var` `List<string>` local (not a parameter) in a function with no lambda and no `context`
+// statement owns its string elements when: (1) its initializer is an empty list (`List<string>()` or `[]`), (2) the
+// only stores are `xs.append(e)` where `e` is an interpolation with at least one hole or a `freshText` / `joined`
+// call (outside `defer`), and (3) every other use is `xs.length` or `xs[i]` whose parent use copies or compares it
+// (`ldTextAllowed`, never an assignment target or `return`).
+
+struct LdTextListScan {
+    public List<LocalId>      seen       = []
+    public Map<LocalId, bool> bad        = []
+    public bool               lambda     = false
+    public bool               hasContext = false
+}
+
+/// Whether `local` is a plain `let` or `var` local of type `List<string>`.
+bool ldTextListVar(Ctx c, for LocalId local) {
+    return false if !(c.locals[local].kind is .letKeyword or .varKeyword) || c.locals[local].isParameter
+    let type = c.locals[local].type
+    return semantics.kindOf(type) == .list && c.listTypes[i64(type & 0xFFFFFFFF)] == semantics.prim(.string)
+}
+
+/// Whether `initializer` constructs an empty `List<string>` (`[]` or `List<string>(...)`).
+bool ldTextListEmptyInit(Ctx c, for BExpr initializer) {
+    return false if initializer == -1
+    let core = ldStrip(in c, for: initializer)
+    return false if core == -1 || ltree.isLowered(core)
+    let i = i64(core & 0xFFFFFFFF)
+    switch semantics.boundKind(core) {
+        case .collection: return c.bCollections[i].elements.length == 0
+        case .call: return c.functions[c.bCalls[i].function].builtin == .listNew
+        default: return false
+    }
+}
+
+/// Whether `value` is an interpolation with at least one hole (guaranteed to allocate a new block).
+bool ldTextSourceInterpolatedWithHole(Ctx c, for BExpr value) {
+    return false if !ldTextSourceInterpolated(c, for: value)
+    let core = ldStrip(in c, for: value)
+    let i = i64(core & 0xFFFFFFFF)
+    for part in c.bInterpolateds[i].parts {
+        return true if part.value != -1
+    }
+    return false
+}
+
+/// Whether `parent` (inside `grandParent`) uses its child `List<string>` local `n` in a way that keeps all elements
+/// owned by `n` alone.
+bool ldTextListUseAllowed(
+    Ctx c,
+    through in LCtx l,
+    by BNode parent,
+    from BNode grandParent,
+    for BNode n,
+    as bool inDefer
+) {
+    return false if parent == -1
+    let pi = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .builtinCall:
+            return false if c.bBuiltinCalls[pi].receiver != n
+            let member = c.bBuiltinCalls[pi].member
+            return true if member == .listLength
+            if member == .listAdd && !inDefer && c.bBuiltinCalls[pi].arguments.length == 1 {
+                let arg = c.bBuiltinCalls[pi].arguments[0]
+                return ldTextSourceInterpolatedWithHole(c, for: arg)
+                    || ldTextSourceFreshCall(c, through: in l, for: arg)
+            }
+            return false
+        case .index:
+            return false if c.bIndexes[pi].target != n || grandParent == -1
+            let gk = semantics.boundKind(grandParent)
+            return false if gk is .assign or .returnStmt
+            return ldTextAllowed(c, by: grandParent, for: parent)
+        default:
+            return false
+    }
+}
+
+void ldScanTextList(
+    Ctx c,
+    through in LCtx l,
+    by ref LdTextListScan s,
+    at BNode n,
+    from BNode parent,
+    under BNode grandParent,
+    as bool deferred
+)
+        uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    var inDefer = deferred
+    switch semantics.boundKind(n) {
+        case .lambda: s.lambda = true
+        case .contextStmt: s.hasContext = true
+        case .deferStmt or .errdeferStmt or .panicDefer: inDefer = true
+        case .localDecl:
+            let local = c.bLocalDecls[i].local
+            if ldTextListVar(c, for: local) {
+                s.seen.append(local)
+                s.bad[local] = true if inDefer || !ldTextListEmptyInit(c, for: c.bLocalDecls[i].initializer)
+            }
+        case .local:
+            let local = c.bLocals[i].local
+            if ldTextListVar(c, for: local)
+                    && !ldTextListUseAllowed(c, through: in l, by: parent, from: grandParent, for: n, as: inDefer) {
+                s.bad[local] = true
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanTextList(c, through: in l, by: ref s, at: child, from: n, under: parent, as: inDefer)
+    }
+}
+
+/// Q1400 (G2): pre-pass finding `List<string>` locals that own their string elements.
+void ldScanOwnedTextLists(Ctx c, through ref LCtx l, for BNode body) uses alloc {
+    return if body == -1
+    var s = LdTextListScan {}
+    ldScanTextList(c, through: in l, by: ref s, at: body, from: -1, under: -1, as: false)
+    return if s.lambda || s.hasContext
+    for local in s.seen {
+        l.textListCandidates[local] = true if !s.bad.contains(local)
     }
 }
 

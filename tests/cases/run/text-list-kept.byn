@@ -1,0 +1,37 @@
+// mode: debug
+// Q1400 (G2): `List<string>` locals whose elements can escape (`let s = xs[0]` assigned to an outer var, list passed
+// to a function returning an element, or list returned from a function) stay kept and do not use-after-free.
+
+string firstOf(List<string> xs) => xs[0]
+
+List<string> buildList() uses alloc {
+    var xs = List<string>()
+    for i in 0..3 {
+        xs.append($"ret-{i}")
+    }
+    return xs
+}
+
+void main() {
+    var escaped = ""
+    {
+        var xs = List<string>()
+        for i in 0..3 {
+            xs.append($"blk-{i}")
+        }
+        let s = xs[1]
+        escaped = s
+    }
+
+    var passed = ""
+    {
+        var ys = List<string>()
+        for i in 0..3 {
+            ys.append($"arg-{i}")
+        }
+        passed = firstOf(ys)
+    }
+
+    let ret = buildList()
+    print($"{escaped} {passed} {ret.length} {ret[2]}")
+}
