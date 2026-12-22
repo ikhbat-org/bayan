@@ -50465,7 +50465,7 @@ file	4586e4ab9b222037e18e3405f6ee7674f0ed3dda	tests/cases/run/strbuf-over-debug.
 file	dfe304b90f71abce772649d36c8f5f0006f964fb	tests/cases/run/strbuf-over.stdout
 file	52e199f14c5428437870366be468b8689f2bafa1	tests/cases/run/strbuf-own-views.stdout
 file	604fbb05b2ea80339cc49639312a0c9653687ec6	tests/cases/run/strbuf-temp-grow.stdout
-file	717baf6cf3f3aa81693214814f1dd266a4a96091	tests/cases/run/strbuf-view-aliases.stdout
+file	2b79a1be5ca5289b7367780ce909c71478dd096d	tests/cases/run/strbuf-view-aliases.stdout
 file	5ca8a9769134d51c597a31f7476eed34e1ec989a	tests/cases/run/string-case.stdout
 file	ff3f24ecfcd968c13c65b74b8cee188c215caabd	tests/cases/run/string-copies.stdout
 file	f949ff4fef7fe525bf9577819ba8c5f56caf9ffb	tests/cases/run/string-copy-default.stdout
