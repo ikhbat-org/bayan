@@ -288,7 +288,7 @@ byn_err byn_main__listIn(byn_str p_dir, byn_str* byn_out) {
                 byn_w_str(w, BYN_STR("]", 1));
             }
 #line 6 "io-run-directory.byn"
-            t6 = byn_strbuf_str(t4);
+            t6 = byn_strbuf_text(t4);
         }
     }
 #line 6 "io-run-directory.byn"

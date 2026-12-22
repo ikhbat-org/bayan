@@ -696,7 +696,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
                         byn_w_str(w, BYN_STR(": overweight", 12));
                     }
 #line 178 "suq-quote.byn"
-                    t6 = byn_strbuf_str(t5);
+                    t6 = byn_strbuf_text(t5);
                 }
             }
 #line 178 "suq-quote.byn"
@@ -723,7 +723,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
                         byn_w_str(w, BYN_STR(": pricing error", 15));
                     }
 #line 179 "suq-quote.byn"
-                    t8 = byn_strbuf_str(t7);
+                    t8 = byn_strbuf_text(t7);
                 }
             }
 #line 179 "suq-quote.byn"
@@ -760,7 +760,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
                     byn_w_str(w, BYN_STR(": pricing error", 15));
                 }
 #line 181 "suq-quote.byn"
-                t13 = byn_strbuf_str(t12);
+                t13 = byn_strbuf_text(t12);
             }
         }
 #line 181 "suq-quote.byn"
@@ -794,7 +794,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
                 bynh_fmt_main__Money(w, l9_total);
             }
 #line 182 "suq-quote.byn"
-            t15 = byn_strbuf_str(t14);
+            t15 = byn_strbuf_text(t14);
         }
     }
 #line 182 "suq-quote.byn"

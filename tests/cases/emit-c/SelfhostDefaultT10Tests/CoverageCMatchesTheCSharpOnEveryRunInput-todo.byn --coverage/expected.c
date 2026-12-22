@@ -139,7 +139,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l1_n));
     }
 #line 5 "todo.byn"
-    (void)byn_todo_str(byn_strbuf_str(t4), byn_file_0, 5);
+    (void)byn_todo_str(byn_strbuf_text(t4), byn_file_0, 5);
 #line 5 "todo.byn"
     byn_strbuf_release(&t4);
 #line 6 "todo.byn"

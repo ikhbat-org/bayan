@@ -226,7 +226,7 @@ break_1:;
                 byn_w_str(w, byn_strbuf_str(l0_line));
             }
 #line 4 "list-remove-range.byn"
-            t6 = byn_strbuf_str(t4);
+            t6 = byn_strbuf_text(t4);
         }
     }
 #line 4 "list-remove-range.byn"
