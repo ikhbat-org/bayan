@@ -169,12 +169,10 @@ void byn_main__main(void) {
     l2_m = ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL});
 #line 6 "round2-names.byn"
     l3_sb = byn_strbuf_grow(byn_context);
-#line 6 "round2-names.byn"
-    byn_strbuf_own(&l3_sb);
 #line 7 "round2-names.byn"
     (void)byn_w_str(&l3_sb, BYN_STR("h\303\251llo", 6));
 #line 8 "round2-names.byn"
-    l4_view = byn_strbuf_view(&l3_sb);
+    l4_view = byn_strbuf_str(l3_sb);
 #line 9 "round2-names.byn"
     t5 = l0_xs.len;
 #line 9 "round2-names.byn"
@@ -219,7 +217,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 12 "round2-names.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l3_sb));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l3_sb));
 #line 6 "round2-names.byn"
     byn_strbuf_release(&l3_sb);
 #line 5 "round2-names.byn"
@@ -227,7 +225,7 @@ void byn_main__main(void) {
 #line 1 "round2-names.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 231 "main.c"
+#line 229 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

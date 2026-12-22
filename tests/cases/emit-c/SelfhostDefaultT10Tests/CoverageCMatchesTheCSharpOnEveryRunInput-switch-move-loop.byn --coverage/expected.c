@@ -167,6 +167,12 @@ static void bynh_chk_claim_main__Slot(byn_main_Slot* p, const char* file, int li
 
 static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "Slot", file, line);
+    switch ((*p).tag) {
+    case 1:
+        byn_own_release((*p).u.full.items.ptr);
+        break;
+    default: break;
+    }
     if (s) {
         s->file = file;
         s->line = line;
@@ -199,7 +205,7 @@ void byn_main__consume(bynt_list_i64 p_xs) {
 #line 8 "switch-move-loop.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 203 "main.c"
+#line 209 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_i = {0};
@@ -383,7 +389,7 @@ break_1:;
     }
 break_6:;
 }
-#line 387 "main.c"
+#line 393 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

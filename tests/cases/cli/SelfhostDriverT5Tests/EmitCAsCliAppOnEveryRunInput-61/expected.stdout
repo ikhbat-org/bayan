@@ -110,7 +110,7 @@ byn_str byn_main__show(bynt_opt_f64 p_v) {
         byn_w_f64(w, p_v.value);
     }
 #line 5 "float-try-parse.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_str(t0);
 }
 #line 116 "main.c"
 
@@ -131,7 +131,7 @@ byn_str byn_main__showSingle(bynt_opt_f32 p_v) {
         byn_w_f32(w, p_v.value);
     }
 #line 10 "float-try-parse.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_str(t0);
 }
 #line 137 "main.c"
 

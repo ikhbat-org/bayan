@@ -185,7 +185,7 @@ byn_str byn_main__describe(int64_t p_n) {
                 byn_w_i64(w, (int64_t)(l0_q));
             }
 #line 26 "errors-except-narrowing.byn"
-            t6 = byn_strbuf_view(&t5);
+            t6 = byn_strbuf_str(t5);
         }
 #line 26 "errors-except-narrowing.byn"
         t7 = t6;

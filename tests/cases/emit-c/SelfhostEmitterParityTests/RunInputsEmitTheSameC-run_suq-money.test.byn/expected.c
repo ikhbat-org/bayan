@@ -232,7 +232,7 @@ void byn_test_0(void) {
         bynh_fmt_main__Money(w, ((bynt_main__Money){l0_cents, ((byn_main_Currency)0)}));
     }
 #line 62 "suq-money.test.byn"
-    t3 = byn_strbuf_view(&t2);
+    t3 = byn_strbuf_str(t2);
 #line 62 "suq-money.test.byn"
     t4 = l1_text;
 #line 62 "suq-money.test.byn"
@@ -281,7 +281,7 @@ void byn_test_1(void) {
         bynh_fmt_main__Money(w, ((bynt_main__Money){l0_cents, ((byn_main_Currency)0)}));
     }
 #line 62 "suq-money.test.byn"
-    t3 = byn_strbuf_view(&t2);
+    t3 = byn_strbuf_str(t2);
 #line 62 "suq-money.test.byn"
     t4 = l1_text;
 #line 62 "suq-money.test.byn"
@@ -330,7 +330,7 @@ void byn_test_2(void) {
         bynh_fmt_main__Money(w, ((bynt_main__Money){l0_cents, ((byn_main_Currency)0)}));
     }
 #line 62 "suq-money.test.byn"
-    t3 = byn_strbuf_view(&t2);
+    t3 = byn_strbuf_str(t2);
 #line 62 "suq-money.test.byn"
     t4 = l1_text;
 #line 62 "suq-money.test.byn"
@@ -379,7 +379,7 @@ void byn_test_3(void) {
         bynh_fmt_main__Money(w, ((bynt_main__Money){l0_cents, ((byn_main_Currency)0)}));
     }
 #line 62 "suq-money.test.byn"
-    t3 = byn_strbuf_view(&t2);
+    t3 = byn_strbuf_str(t2);
 #line 62 "suq-money.test.byn"
     t4 = l1_text;
 #line 62 "suq-money.test.byn"

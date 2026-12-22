@@ -154,7 +154,7 @@ byn_str byn_main__Box__show(bynt_main__Box* self) {
         byn_w_i64(w, (int64_t)((*self).size));
     }
 #line 8 "interface-field-witness.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_str(t0);
 }
 #line 160 "main.c"
 
@@ -176,7 +176,7 @@ byn_str byn_main__Empty__show(bynt_main__Empty* self) {
         byn_w_i64(w, (int64_t)(byn_main__Empty__get_size(&(*self))));
     }
 #line 8 "interface-field-witness.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_str(t0);
 }
 #line 182 "main.c"
 

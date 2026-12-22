@@ -177,7 +177,7 @@ byn_str byn_main__main__lambda2(void* env, byn_str p_s) {
         byn_w_str(w, BYN_STR("b", 1));
     }
 #line 7 "lambda-generic.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_str(t0);
 }
 #line 183 "main.c"
 

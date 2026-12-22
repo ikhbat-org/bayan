@@ -398,7 +398,7 @@ byn_err byn_main__upper(byn_str p_s, byn_str* byn_out) {
         byn_w_str(w, BYN_STR(">", 1));
     }
 #line 67 "self-hosting-lambdas.byn"
-    *byn_out = byn_strbuf_view(&t1);
+    *byn_out = byn_strbuf_str(t1);
     return (byn_err){0};
 }
 #line 405 "main.c"
@@ -598,7 +598,7 @@ void byn_main__main(void) {
                 byn_w_str(w, l20_e.p.e20.why);
             }
 #line 90 "self-hosting-lambdas.byn"
-            t19 = byn_strbuf_view(&t21);
+            t19 = byn_strbuf_str(t21);
 #line 90 "self-hosting-lambdas.byn"
             goto switch_end_1;
         }
@@ -709,7 +709,7 @@ byn_err byn_main__main__lambda10(void* env, byn_str p_s, byn_str* byn_out) {
         byn_w_str(w, p_s);
     }
 #line 94 "self-hosting-lambdas.byn"
-    *byn_out = byn_strbuf_view(&t0);
+    *byn_out = byn_strbuf_str(t0);
     return (byn_err){0};
 }
 #line 716 "main.c"

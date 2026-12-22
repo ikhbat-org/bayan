@@ -99,24 +99,12 @@ static void byn_mutant_read(void) {
 
 void byn_main__main(void);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 void byn_main__main(void) {
     byn_writer l0_buf = {0};
     byn_sym l1_s = {0};
 #line 3 "symbol-text-outlives.byn"
-    l0_buf = bynh_strbuf_capacity((byn_mutant_is(1) ? INT64_C(17) : (byn_mutant_is(2) ? INT64_C(15) : INT64_C(16))));
-#line 3 "symbol-text-outlives.byn"
-    byn_strbuf_own(&l0_buf);
+    l0_buf = byn_strbuf_sized((byn_mutant_is(1) ? INT64_C(17) : (byn_mutant_is(2) ? INT64_C(15) : INT64_C(16))), byn_context);
 #line 4 "symbol-text-outlives.byn"
     if (byn_mutant_is(3)) {
     } else {
@@ -126,7 +114,7 @@ void byn_main__main(void) {
         }
     }
 #line 5 "symbol-text-outlives.byn"
-    l1_s = byn_sym_intern(byn_strbuf_view(&l0_buf));
+    l1_s = byn_sym_intern(byn_strbuf_str(l0_buf));
 #line 6 "symbol-text-outlives.byn"
     if (byn_mutant_is(4)) {
     } else {
@@ -154,7 +142,7 @@ void byn_main__main(void) {
 #line 3 "symbol-text-outlives.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 158 "main.c"
+#line 146 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

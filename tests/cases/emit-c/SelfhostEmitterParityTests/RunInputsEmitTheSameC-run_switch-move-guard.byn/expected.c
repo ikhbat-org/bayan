@@ -128,6 +128,12 @@ static void bynh_chk_claim_main__Slot(byn_main_Slot* p, const char* file, int li
 
 static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "Slot", file, line);
+    switch ((*p).tag) {
+    case 0:
+        byn_own_release((*p).u.full.items.ptr);
+        break;
+    default: break;
+    }
     if (s) {
         s->file = file;
         s->line = line;
@@ -411,7 +417,7 @@ switch_end_3:;
 #line 15 "switch-move-guard.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 415 "main.c"
+#line 421 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

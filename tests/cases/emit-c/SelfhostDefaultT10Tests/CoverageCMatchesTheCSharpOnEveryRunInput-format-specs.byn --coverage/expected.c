@@ -280,8 +280,6 @@ void byn_main__main(void) {
     (void)byn_cov[11]++;
 #line 12 "format-specs.byn"
     l5_buf = byn_strbuf_grow(byn_context);
-#line 12 "format-specs.byn"
-    byn_strbuf_own(&l5_buf);
 #line 13 "format-specs.byn"
     (void)byn_cov[12]++;
 #line 13 "format-specs.byn"
@@ -294,7 +292,7 @@ void byn_main__main(void) {
 #line 14 "format-specs.byn"
     (void)byn_cov[13]++;
 #line 14 "format-specs.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l5_buf));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l5_buf));
 #line 15 "format-specs.byn"
     (void)byn_cov[14]++;
 #line 15 "format-specs.byn"
@@ -307,7 +305,7 @@ void byn_main__main(void) {
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 15}; byn_writer* sw = &sv; bynh_w_digits(sw, (double)(l3_x), false, 1); bynh_w_padded(w, (byn_str){sb, sv.len}, 6, 32u, 1); }
     }
 #line 15 "format-specs.byn"
-    l6_s = byn_strbuf_view(&t7);
+    l6_s = byn_strbuf_str(t7);
 #line 15 "format-specs.byn"
     t8 = (byn_writer){0};
 #line 15 "format-specs.byn"
@@ -329,7 +327,7 @@ void byn_main__main(void) {
 #line 12 "format-specs.byn"
     byn_strbuf_release(&l5_buf);
 }
-#line 333 "main.c"
+#line 331 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

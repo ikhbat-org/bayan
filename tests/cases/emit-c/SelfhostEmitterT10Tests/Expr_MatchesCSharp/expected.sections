@@ -18,9 +18,9 @@
 12 ((bynt_main__P){0})
 13 ((bynt_list_i64){NULL, 0, 0, byn_context})
 14 p_flag
-15 bynh_strbuf_capacity(p_k)
-15 call bynh_strbuf_capacity(p_k)
-15 call-result bynh_strbuf_capacity(p_k)
+15 byn_strbuf_sized(p_k, byn_context)
+15 call byn_strbuf_sized(p_k, byn_context)
+15 call-result byn_strbuf_sized(p_k, byn_context)
 16 bynh_own_i64(l0_a)
 16 call bynh_own_i64(l0_a)
 16 call-result bynh_own_i64(l0_a)
