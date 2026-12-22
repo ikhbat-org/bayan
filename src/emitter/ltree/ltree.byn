@@ -504,6 +504,8 @@ public struct LFiber {
     public bool     tasks          = false
     /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
     public bool     explicitShield = false
+    /// Q1400 (G2): on a `release`, a `List<string>` local that owns its string elements (`bynh_rel_text_*`).
+    public bool     ownedText      = false
 }
 
 public struct LVoid {

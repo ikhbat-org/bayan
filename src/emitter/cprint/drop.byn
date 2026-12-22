@@ -37,8 +37,33 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
         return
     }
     let shared = n.local == -1 && t246InShared(in c, through: in t, for: n.value)
-    let rel = shared ? t291ReleaseHelper(ref cc, from: ref c, for: n.type) : ldReleaseHelper(ref cc, from: ref c, for: n.type)
+    var rel = ""
+    if n.ownedText {
+        rel = ldTextListReleaseHelper(ref cc, from: ref c, for: n.type)
+    } else if shared {
+        rel = t291ReleaseHelper(ref cc, from: ref c, for: n.type)
+    } else {
+        rel = ldReleaseHelper(ref cc, from: ref c, for: n.type)
+    }
     line(ref sb, by: in f, for: $"{rel}(&{place});")
+}
+
+/// Q1400 (G2): releases each owned string element with `byn_str_release`, then the list buffer and clears it.
+string ldTextListReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let ct = cType(ref cc, from: ref c, for: type)
+    let name = $"bynh_rel_text_{key(ref c, for: type)}"
+    let proto = $"static void {name}({ct}* p)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append("{\n    if (p->ptr) {\n")
+    body.append("        for (int64_t k = 0; k < p->len; k++) byn_str_release(&p->ptr[k]);\n")
+    if cc.ownershipChecks {
+        body.append("        byn_own_release(p->ptr);\n")
+    }
+    body.append("        byn_release(p->alloc, p->ptr);\n    }\n")
+    body.append($"    *p = ({ct}){{0}};\n}}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return name
 }
 
 /// The name of the helper that frees what a `*p` of `type` owns and clears it, registering it.
