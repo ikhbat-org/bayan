@@ -1,0 +1,68 @@
+// Fresh text a statement builds must outlive it when the statement stores a view of it in a way no parameter shows:
+// through a list copied by `appendAll` or `replace`, a span a function value returns, or a function an object holds.
+interface IPut {
+    void put(string s)
+}
+
+struct Holder : IPut {
+    (string -> void) sink
+
+    public void put(string s) {
+        this.sink(s)
+    }
+}
+
+struct Source {
+    (() -> Span<string>) get
+}
+
+string text(i64 n) uses alloc => $"item-{n} with a tail long enough to take a block of its own"
+
+List<string> split(string s) uses alloc {
+    var parts = List<string>()
+    parts.append(s)
+    return parts
+}
+
+void putFrom((() -> Span<string>) get, by string s) {
+    let spot = get()
+    spot[0] = s
+}
+
+void putInto(Source source, by string s) {
+    let spot = source.get()
+    spot[1] = s
+}
+
+void send(dyn ref readonly IPut p, by string s) {
+    p.put(s)
+}
+
+// Reuses freed blocks of the same size, so a text freed too early prints something else.
+i64 noise() uses alloc {
+    var noise = List<string>()
+    for i in 100..164 {
+        noise.append(text(i))
+    }
+    return noise.length
+}
+
+void main() {
+    var xs = List<string>()
+    xs.appendAll(split(text(1)))
+    xs.appendAll(split($"built {text(2)}"))
+    xs.append("replaced")
+    xs.replace(at: 2..3, by: split(text(3)))
+    var a = ["", "", ""]
+    let slots = a.mutableSpan()
+    putFrom(() => slots, by: text(4))
+    putInto(Source { get: () => slots }, by: text(5))
+    send(Holder { sink: (s) => { slots[2] = s } }, by: text(6))
+    print($"{noise()}")
+    for x in xs {
+        print(x)
+    }
+    for x in a {
+        print(x)
+    }
+}

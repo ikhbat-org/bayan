@@ -1362,7 +1362,8 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
 /// when its result is detached (`ldDetached`: plain value or nothing, so the result cannot alias an argument).
 /// Denylist: members that store or move an argument into the receiver (`listAdd`, `mapIndexSet`, `mapSlot`).
 /// `listAppendAll` and `listReplace` only accept non-unique elements (BYN2784 / `t9IsUnique`) and copy them in, so a
-/// fresh list argument passed as the source span is safe to release.
+/// fresh list argument passed as the source span is safe to release. The text its items view is not: the receiver holds
+/// the copied items, so the call that made the list is not one that is only read (`readOnly`).
 void ldMarkMemberArguments(ref Ctx c, through ref LCtx l, for BExpr e, as semantics.BuiltinMember member) uses alloc {
     return if !l.tempsOn
     let i = i64(e & 0xFFFFFFFF)
@@ -1370,8 +1371,9 @@ void ldMarkMemberArguments(ref Ctx c, through ref LCtx l, for BExpr e, as semant
     return if member is .listAdd
         or .mapIndexSet
         or .mapSlot
+    let copiesItems = member is .listAppendAll or .listReplace
     for k in 0..c.bBuiltinCalls[i].arguments.length {
-        ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].arguments[k])
+        ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].arguments[k], readOnly: !copiesItems)
     }
 }
 
