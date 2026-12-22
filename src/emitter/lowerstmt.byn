@@ -978,9 +978,19 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let span = c.bSwitches[si].span
     // Release 0.5.8 / Q1401: a switch subject whose arms only borrow it (no owning binding and no `move` in an arm)
     // is held in a temporary and released at the end of the switch statement.
-    // A binding that is a view of the subject (`case let s` of a string) can escape too (`ldSwitchBindsView`).
-    let readOnly = !ldSwitchEscapes(c, at: s) && !ldSwitchBindsView(ref c, at: s)
-    var value = ldLowerReleasing(ref c, through: ref l, for: c.bSwitches[si].value, subject: readOnly)
+    // A binding that is a view of the subject (`case let s` of a string) can escape too (`ldSwitchBindsView`);
+    // release 0.5.9: when views cannot outlive the enclosing block, give the subject and its operands block lifetime.
+    let escapes = ldSwitchEscapes(c, at: s)
+    let bindsView = ldSwitchBindsView(ref c, at: s)
+    let readOnly = !escapes && !bindsView
+    let blockKeep = !escapes && bindsView && ldBlockKeepsBorrows(ref c, through: in l)
+    var value = ldLowerReleasing(
+        ref c,
+        through: ref l,
+        for: c.bSwitches[si].value,
+        subject: readOnly || blockKeep,
+        keepForBlock: blockKeep,
+    )
     return if isNeverExpr(value)
     if !isRepeatable(in c, through: in l, for: value) {
         value = spill(ref c, through: ref l, for: value)

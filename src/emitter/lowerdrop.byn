@@ -518,10 +518,45 @@ bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) uses alloc {
     return kind is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt or .forStmt or .assertStmt
 }
 
+/// Release 0.5.9: whether the current scope already has a `defer`/`errdefer` cleanup (which runs after a later
+/// temporary's release, so a block-scoped temporary could be freed before the `defer` reads a view of it).
+bool ldScopeHasDefer(in LCtx l) {
+    return true if l.scopes.length == 0
+    for cleanup in l.scopes[l.scopes.length - 1].cleanups {
+        switch cleanup {
+            case .deferCleanup(_): return true
+            case .cancelCleanup(_): return true
+            case .errdeferCleanup(_, _): return true
+            default: break
+        }
+    }
+    return false
+}
+
+/// Release 0.5.9: whether function `fn` can return, fail with, or store out (via `ref`/`out` parameters or `ref this`)
+/// a borrowed view past its top-level block.
+bool ldFnMayEscapeBorrow(ref Ctx c, for FuncId fn) uses alloc {
+    return true if semantics.typeMayBorrow(ref c, for: c.functions[fn].returnType)
+    return true if c.functions[fn].hasFails || c.functions[fn].isMutating
+    for p in c.functions[fn].parameters {
+        return true if c.locals[p].modifier is .refKeyword or .outKeyword
+    }
+    return false
+}
+
+/// Release 0.5.9: whether views kept in locals of the enclosing block cannot outlive that block, so a temporary
+/// backing them (a `for` iterable's operand, a `switch` subject or a list-query receiver's operand) can be released
+/// when the enclosing block ends instead of leaking.
+bool ldBlockKeepsBorrows(ref Ctx c, through in LCtx l) uses alloc {
+    return false if l.scopes.length != 1 || l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
+    return false if ldScopeHasDefer(in l)
+    return !ldFnMayEscapeBorrow(ref c, for: l.fn)
+}
+
 /// Release 0.5.6: marks the call that the iterable `e` of a `for` over a list reads: the loop variable is a
 /// `.forVariable` that borrows each item (never dropped itself), so nothing of the call's result outlives the loop,
 /// after which (or at an exit from it) the statement releases the list and its elements. The call's own operands are
-/// not released with it: the items can hold views of them that the body stores (`ldMarkTemporary` `readOnly`).
+/// released when the enclosing block ends if views cannot escape it (`blockRead`), else kept.
 void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let type = semantics.exprType(in c, for: e)
     // Release 0.5.8: the bytes of a string or the span of a list (`$"{x}".bytes`, `make().asSpan()`) borrow their
@@ -535,7 +570,8 @@ void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         return
     }
     return if semantics.kindOf(type) != .list
-    ldMarkTemporary(ref c, through: ref l, for: e, readOnly: false)
+    let blockKeep = ldBlockKeepsBorrows(ref c, through: in l)
+    ldMarkTemporary(ref c, through: ref l, for: e, readOnly: false, blockRead: blockKeep)
 }
 
 /// Whether the temporary `local` is held already (`ldTemporary`, `ldHoldFile`), so released at its statement's end.
@@ -577,7 +613,14 @@ bool ldDetached(ref Ctx c, for Type type) =>
 /// With `readOnly` false the call is not recorded as only read within its statement (`l.readCalls`): a `for` loop's
 /// body runs inside its statement and can store views of the items (`q.append(m.group(1))`), so the call's operands
 /// must outlive the statement.
-void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlock = false, bool readOnly = true)
+void ldMarkTemporary(
+    ref Ctx c,
+    through ref LCtx l,
+    for BExpr e,
+    bool keepForBlock = false,
+    bool readOnly = true,
+    bool blockRead = false
+)
         uses alloc {
     return if !l.tempsOn
     var core = e
@@ -666,7 +709,11 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e, bool keepForBlo
                 }
                 return
             case .call:
-                l.readCalls[core] = true if !keepForBlock && readOnly
+                if !keepForBlock && readOnly {
+                    l.readCalls[core] = true
+                } else if blockRead {
+                    l.blockReadCalls[core] = true
+                }
                 let fn = c.bCalls[i].function
                 // Fresh-owning call builtins return newly allocated storage that aliases no live place.
                 return if !(c.functions[fn].builtin is .none || ldFreshBuiltin(c.functions[fn].builtin))
@@ -1008,17 +1055,35 @@ void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         return
     }
     // Release 0.5.8 (plan 058 task 4 step 4): a result with no borrow capability (`!semantics.typeMayBorrow`) or only
-    // read within the statement (`same(t()).length`) keeps no borrow past the statement.
-    let keepsNothing = !semantics.typeMayBorrow(ref c, for: c.bCalls[i].type) || l.readCalls.contains(e)
+    // read within the statement (`same(t()).length`) keeps no borrow past the statement. Release 0.5.9: a call in
+    // `l.blockReadCalls` may lend views kept in the enclosing block, so its operands get block lifetime.
+    let blockRead = !l.readCalls.contains(e) && l.blockReadCalls.contains(e)
+    let keepsNothing = !semantics.typeMayBorrow(ref c, for: c.bCalls[i].type) || l.readCalls.contains(e) || blockRead
     if c.bCalls[i].receiver != -1 && c.functions[fn].moveThis is null && c.functions[fn].kind != .invoke {
-        ldMarkOperand(ref c, through: ref l, for: e, at: -1, as: c.bCalls[i].receiver, by: keepsNothing)
+        ldMarkOperand(
+            ref c,
+            through: ref l,
+            for: e,
+            at: -1,
+            as: c.bCalls[i].receiver,
+            by: keepsNothing,
+            keepForBlock: blockRead,
+        )
     }
     let parameters = c.functions[fn].parameters.length
     for k in 0..c.bCalls[i].arguments.length {
         continue if k >= parameters
         let modifier = c.locals[c.functions[fn].parameters[k]].modifier
         continue if !(modifier is .none or .inKeyword)
-        ldMarkOperand(ref c, through: ref l, for: e, at: k, as: c.bCalls[i].arguments[k], by: keepsNothing)
+        ldMarkOperand(
+            ref c,
+            through: ref l,
+            for: e,
+            at: k,
+            as: c.bCalls[i].arguments[k],
+            by: keepsNothing,
+            keepForBlock: blockRead,
+        )
     }
 }
 
@@ -1027,7 +1092,15 @@ void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
 /// (non-`move`) operand through a store, which its `ref`/`out` parameters and a `ref this` receiver show (`callMayStore`):
 /// by parameter rules, a plain parameter is borrowed for the call and a closure cannot keep it beyond the call unless it
 /// copies it. An `extern` function stays conservative (`callMayKeep` is always true for it).
-void ldMarkOperand(ref Ctx c, through ref LCtx l, for BExpr e, at i64 k, as BExpr operand, by bool keepsNothing)
+void ldMarkOperand(
+    ref Ctx c,
+    through ref LCtx l,
+    for BExpr e,
+    at i64 k,
+    as BExpr operand,
+    by bool keepsNothing,
+    bool keepForBlock = false
+)
         uses alloc {
     let ci = i64(e & 0xFFFFFFFF)
     let fn = c.bCalls[ci].function
@@ -1045,10 +1118,10 @@ void ldMarkOperand(ref Ctx c, through ref LCtx l, for BExpr e, at i64 k, as BExp
     return if !reads && semantics.callMayKeep(ref c, for: e, at: k)
     let core = ldStrip(in c, for: operand)
     if !ltree.isLowered(core) && semantics.boundKind(core) == .interpolated {
-        ldMarkTemporary(ref c, through: ref l, for: core)
+        ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: keepForBlock)
         return
     }
-    ldMarkTemporary(ref c, through: ref l, for: operand)
+    ldMarkTemporary(ref c, through: ref l, for: operand, keepForBlock: keepForBlock)
 }
 
 /// Release 0.5.8 (plan 058 task 4 step 3): marks the arguments of a call `e` of a builtin function by default when its
@@ -1068,7 +1141,14 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     if builtin is .listWhere or .listSelect or .listFirst or .listFirstWhere or .listAny or .listCount {
         if c.bCalls[i].receiver != -1 {
             let detached = builtin is .listAny or .listCount
-            ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver, readOnly: detached)
+            let blockKeep = !detached && ldBlockKeepsBorrows(ref c, through: in l)
+            ldMarkTemporary(
+                ref c,
+                through: ref l,
+                for: c.bCalls[i].receiver,
+                readOnly: detached,
+                blockRead: blockKeep,
+            )
         }
         return
     }
@@ -1225,12 +1305,21 @@ void ldEndTemporaries(ref Ctx c, through ref LCtx l, for BStmt s, from i64 mark)
 /// its statement would close only the last. Release 0.5.8: the call results and interpolations it holds
 /// (`ldMarkTemporary`) too, where a statement may hold them (`ldTempsAllowed`); with `subject`, `e` itself (a switch
 /// whose patterns bind nothing only reads its subject) is held to the end of the switch statement.
-BExpr ldLowerReleasing(ref Ctx c, through ref LCtx l, for BExpr e, bool subject = false) uses alloc {
+BExpr ldLowerReleasing(ref Ctx c, through ref LCtx l, for BExpr e, bool subject = false, bool keepForBlock = false)
+        uses alloc {
     let mark = l.temps.length
     let outer = l.tempsOn
     l.tempsOn = l.fiberScopes.length == 0 && l.generator < 0
     // `readOnly: false`: the arms run inside the statement and can store views of the subject's parts.
-    ldMarkTemporary(ref c, through: ref l, for: e, readOnly: false) if subject
+    // Release 0.5.9: with `keepForBlock`, the subject and its call operands are released when the enclosing block ends.
+    ldMarkTemporary(
+        ref c,
+        through: ref l,
+        for: e,
+        keepForBlock: keepForBlock,
+        readOnly: false,
+        blockRead: keepForBlock,
+    ) if subject
     let value = lowerExpr(ref c, through: ref l, for: e)
     l.tempsOn = outer
     return value if l.temps.length <= mark || isNeverExpr(value)
