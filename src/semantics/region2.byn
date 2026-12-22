@@ -540,7 +540,10 @@ bool hasRoom(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
                 or .ioInput
                 or .childChunk
         case .handle:
-            return true if c.handleTypes[i].kind is .mutexGuard or .asyncMutexGuard
+            // A channel copies the text it is given, and takes no other view.
+            let kind = c.handleTypes[i].kind
+            return false if kind is .channel or .sender or .receiver
+            return true if kind != .atomic
             types.append(c.handleTypes[i].item)
         case .untrusted:
             types.append(c.untrustedTypes[i])
@@ -748,9 +751,7 @@ bool lendsWritable(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
             for set in c.errorUnionTypes[i].sets {
                 types.append(errorSetTypeOf(set))
             }
-        // A channel, mutex or `Arc` is shared: what is put in it outlives the call.
-        case .handle:
-            return typeHasRoom(ref c, for: t)
+        // A channel, or a mutex reached through its lock, copies the text it is given.
         default:
             return false
     }
