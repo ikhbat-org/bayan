@@ -1,2 +1,2 @@
 == locals
-main: t xs
+main: t xs t t

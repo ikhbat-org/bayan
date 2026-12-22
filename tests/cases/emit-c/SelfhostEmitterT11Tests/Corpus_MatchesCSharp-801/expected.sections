@@ -7,5 +7,5 @@
 5 l0_buf.len
 6 (*bynh_at_span_i64(l0_buf, (int64_t)INT64_C(1), true, byn_file_0, 9))
 7 byn_w_str(&l12_sb, BYN_STR("total=", 6))
-9 byn_strbuf_view(&l12_sb)
+9 byn_strbuf_str(l12_sb)
 count 10

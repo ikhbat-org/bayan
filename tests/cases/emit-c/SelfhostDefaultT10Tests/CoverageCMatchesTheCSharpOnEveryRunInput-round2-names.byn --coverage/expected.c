@@ -175,8 +175,6 @@ void byn_main__main(void) {
     (void)byn_cov[5]++;
 #line 6 "round2-names.byn"
     l3_sb = byn_strbuf_grow(byn_context);
-#line 6 "round2-names.byn"
-    byn_strbuf_own(&l3_sb);
 #line 7 "round2-names.byn"
     (void)byn_cov[6]++;
 #line 7 "round2-names.byn"
@@ -184,7 +182,7 @@ void byn_main__main(void) {
 #line 8 "round2-names.byn"
     (void)byn_cov[7]++;
 #line 8 "round2-names.byn"
-    l4_view = byn_strbuf_view(&l3_sb);
+    l4_view = byn_strbuf_str(l3_sb);
 #line 9 "round2-names.byn"
     (void)byn_cov[8]++;
 #line 9 "round2-names.byn"
@@ -237,7 +235,7 @@ void byn_main__main(void) {
 #line 12 "round2-names.byn"
     (void)byn_cov[11]++;
 #line 12 "round2-names.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l3_sb));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l3_sb));
 #line 6 "round2-names.byn"
     byn_strbuf_release(&l3_sb);
 #line 5 "round2-names.byn"
@@ -245,7 +243,7 @@ void byn_main__main(void) {
 #line 1 "round2-names.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 249 "main.c"
+#line 247 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

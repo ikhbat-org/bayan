@@ -1452,8 +1452,6 @@ byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, by
     (*self).pos = byn_add_i64((*self).pos, INT64_C(1), byn_file_0, 261);
 #line 262 "<std>/json/reader.byn"
     l1_sb = byn_strbuf_grow(byn_context);
-#line 262 "<std>/json/reader.byn"
-    byn_strbuf_own(&l1_sb);
 #line 263 "<std>/json/reader.byn"
     l2_escaped = false;
 #line 264 "<std>/json/reader.byn"
@@ -1499,10 +1497,10 @@ byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, by
                 byn_writer* w = &t7;
                 w->file = byn_file_0;
                 w->line = 277;
-                byn_w_str(w, byn_strbuf_view(&l1_sb));
+                byn_w_str(w, byn_strbuf_str(l1_sb));
             }
 #line 277 "<std>/json/reader.byn"
-            t8 = byn_strbuf_view(&t7);
+            t8 = byn_strbuf_str(t7);
 #line 262 "<std>/json/reader.byn"
             byn_strbuf_release(&l1_sb);
 #line 277 "<std>/json/reader.byn"
@@ -1671,7 +1669,7 @@ break_1:;
 #line 262 "<std>/json/reader.byn"
     byn_strbuf_release(&l1_sb);
 }
-#line 1675 "main.c"
+#line 1673 "main.c"
 
 byn_err byn_std_json__JsonReader__hex4(bynt_std_json__JsonReader* self, int64_t p_escapeAt, uint32_t* byn_out) {
     uint32_t l0_value = {0};
@@ -1747,7 +1745,7 @@ break_1:;
     *byn_out = l0_value;
     return (byn_err){0};
 }
-#line 1751 "main.c"
+#line 1749 "main.c"
 
 byn_err byn_std_json__Json__parse(byn_str p_text, byn_std_json_JsonValue* byn_out) {
     bynt_std_json__JsonReader l0_reader = {0};
@@ -1826,18 +1824,21 @@ byn_err byn_std_json__Json__parse(byn_str p_text, byn_std_json_JsonValue* byn_ou
 #line 24 "<std>/json/value.byn"
     bynh_rel_std_json__JsonReader(&l0_reader);
 }
-#line 1830 "main.c"
+#line 1828 "main.c"
 
 byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent, byn_str* byn_out) {
     byn_writer l0_sb = {0};
     byn_err t1 = {0};
     byn_writer t2 = {0};
+    byn_str t3 = {0};
 #line 37 "<std>/json/value.byn"
     l0_sb = byn_strbuf_grow(byn_context);
 #line 38 "<std>/json/value.byn"
     t1 = byn_std_json__encodeInto(&l0_sb, p_v, ((int64_t)p_indent), INT64_C(0));
 #line 38 "<std>/json/value.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
+#line 37 "<std>/json/value.byn"
+        byn_strbuf_release(&l0_sb);
 #line 38 "<std>/json/value.byn"
         return t1;
     }
@@ -1848,13 +1849,19 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
         byn_writer* w = &t2;
         w->file = byn_file_1;
         w->line = 39;
-        byn_w_str(w, byn_strbuf_view(&l0_sb));
+        byn_w_str(w, byn_strbuf_str(l0_sb));
     }
 #line 39 "<std>/json/value.byn"
-    *byn_out = byn_strbuf_view(&t2);
+    t3 = byn_strbuf_str(t2);
+#line 37 "<std>/json/value.byn"
+    byn_strbuf_release(&l0_sb);
+#line 39 "<std>/json/value.byn"
+    *byn_out = t3;
     return (byn_err){0};
+#line 37 "<std>/json/value.byn"
+    byn_strbuf_release(&l0_sb);
 }
-#line 1858 "main.c"
+#line 1865 "main.c"
 
 void byn_main__show(byn_str p_text) {
     byn_std_json_JsonValue l0_parsed = {0};
@@ -1987,7 +1994,7 @@ void byn_main__show(byn_str p_text) {
 #line 16 "std-json.byn"
     bynh_rel_std_json__JsonValue(&l7_v);
 }
-#line 1991 "main.c"
+#line 1998 "main.c"
 
 void byn_main__main(void) {
 #line 27 "std-json.byn"
@@ -1997,7 +2004,7 @@ void byn_main__main(void) {
 #line 29 "std-json.byn"
     (void)byn_main__show(byn_str_repeated(BYN_STR("[", 1), INT64_C(200), byn_context, byn_file_2, 29));
 }
-#line 2001 "main.c"
+#line 2008 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

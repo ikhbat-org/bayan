@@ -108,7 +108,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l4_arena);
     l4_arena = NULL;
 #line 29 "ref-out-copy-only.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l1_sb));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_sb));
 #line 30 "ref-out-copy-only.byn"
     (void)byn_print(((byn_builtin_Stream)0), l2_kept);
 #line 31 "ref-out-copy-only.byn"
@@ -119,11 +119,13 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l3_b.n));
         byn_w_println(w);
     }
+#line 19 "ref-out-copy-only.byn"
+    byn_strbuf_release(&l1_sb);
 #line 18 "ref-out-copy-only.byn"
     bynh_arena_drop(l0_outer);
     l0_outer = NULL;
 }
-#line 127 "main.c"
+#line 129 "main.c"
 
 void byn_main__Box__put(bynt_main__Box* self, byn_str p_v) {
     int64_t t0 = {0};
@@ -132,7 +134,7 @@ void byn_main__Box__put(bynt_main__Box* self, byn_str p_v) {
 #line 14 "ref-out-copy-only.byn"
     (*self).n = t0;
 }
-#line 136 "main.c"
+#line 138 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

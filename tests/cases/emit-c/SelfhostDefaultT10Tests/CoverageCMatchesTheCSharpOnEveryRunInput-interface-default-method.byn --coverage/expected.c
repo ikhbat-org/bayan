@@ -167,7 +167,7 @@ byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
         byn_w_i64(w, (int64_t)(byn_main__Circle__area(&(*self))));
     }
 #line 18 "interface-default-method.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_str(t0);
 }
 #line 173 "main.c"
 
@@ -184,7 +184,7 @@ byn_str byn_main__Square__describe(bynt_main__Square* self) {
         byn_w_i64(w, (int64_t)(byn_main__Square__area(&(*self))));
     }
 #line 3 "interface-default-method.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_str(t0);
 }
 #line 190 "main.c"
 

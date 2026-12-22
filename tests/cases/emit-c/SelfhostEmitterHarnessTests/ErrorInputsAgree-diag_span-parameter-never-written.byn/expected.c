@@ -150,20 +150,22 @@ void byn_main__write(bynt_span_u8 p_buffer) {
     l0_sb = bynh_strbuf(p_buffer, byn_file_0, 26);
 #line 27 "span-parameter-never-written.byn"
     (void)byn_w_str(&l0_sb, BYN_STR("x", 1));
+#line 26 "span-parameter-never-written.byn"
+    byn_strbuf_release(&l0_sb);
 }
-#line 155 "main.c"
+#line 157 "main.c"
 
 int64_t byn_main__viaReadOnly(bynt_span_i64 p_values) {
 #line 30 "span-parameter-never-written.byn"
     return byn_main__sum(p_values);
 }
-#line 161 "main.c"
+#line 163 "main.c"
 
 int64_t byn_main__sum(bynt_span_i64 p_values) {
 #line 32 "span-parameter-never-written.byn"
     return p_values.len;
 }
-#line 167 "main.c"
+#line 169 "main.c"
 
 void byn_main__main(void) {
 }

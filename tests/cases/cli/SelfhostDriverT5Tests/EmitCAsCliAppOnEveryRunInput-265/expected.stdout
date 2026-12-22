@@ -56,19 +56,9 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 void byn_main__main(void);
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
 static void bynh_reverse(uint8_t* p, int64_t n);
 static void bynh_strbuf_insert(byn_writer* w, byn_str s, int64_t at, const char* file, int line);
 static void bynh_fmt_main__Point(byn_writer* w, bynt_main__Point v);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 static void bynh_reverse(uint8_t* p, int64_t n) {
     for (int64_t i = 0, j = n - 1; i < j; i++, j--) {
@@ -98,9 +88,7 @@ void byn_main__main(void) {
     byn_writer l2_runes = {0};
     byn_str t3 = {0};
 #line 10 "strbuf-insert.byn"
-    l0_buf = bynh_strbuf_capacity(INT64_C(4));
-#line 10 "strbuf-insert.byn"
-    byn_strbuf_own(&l0_buf);
+    l0_buf = byn_strbuf_sized(INT64_C(4), byn_context);
 #line 11 "strbuf-insert.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("world", 5));
 #line 12 "strbuf-insert.byn"
@@ -108,15 +96,13 @@ void byn_main__main(void) {
 #line 13 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l0_buf, BYN_STR("!", 1), l0_buf.len, byn_file_0, 13);
 #line 14 "strbuf-insert.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l0_buf));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_buf));
 #line 15 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l0_buf, BYN_STR(", dear", 6), INT64_C(5), byn_file_0, 15);
 #line 16 "strbuf-insert.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l0_buf));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_buf));
 #line 18 "strbuf-insert.byn"
     l1_numbers = byn_strbuf_grow(byn_context);
-#line 18 "strbuf-insert.byn"
-    byn_strbuf_own(&l1_numbers);
 #line 19 "strbuf-insert.byn"
     {
         byn_writer* w = &l1_numbers;
@@ -167,19 +153,17 @@ void byn_main__main(void) {
         bynh_fmt_main__Point(w, ((bynt_main__Point){INT64_C(1), INT64_C(2)}));
     }
 #line 26 "strbuf-insert.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l1_numbers));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_numbers));
 #line 28 "strbuf-insert.byn"
     l2_runes = byn_strbuf_grow(byn_context);
-#line 28 "strbuf-insert.byn"
-    byn_strbuf_own(&l2_runes);
 #line 29 "strbuf-insert.byn"
     (void)byn_w_str(&l2_runes, BYN_STR("\303\251", 2));
 #line 30 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l2_runes, BYN_STR("ab", 2), INT64_C(2), byn_file_0, 30);
 #line 31 "strbuf-insert.byn"
-    (void)bynh_strbuf_insert(&l2_runes, byn_strbuf_view(&l2_runes), INT64_C(0), byn_file_0, 31);
+    (void)bynh_strbuf_insert(&l2_runes, byn_strbuf_str(l2_runes), INT64_C(0), byn_file_0, 31);
 #line 32 "strbuf-insert.byn"
-    t3 = byn_strbuf_view(&l2_runes);
+    t3 = byn_strbuf_str(l2_runes);
 #line 32 "strbuf-insert.byn"
     {
         uint8_t wb[256];
@@ -195,7 +179,7 @@ void byn_main__main(void) {
 #line 34 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l2_runes, BYN_STR("x", 1), INT64_C(0), byn_file_0, 34);
 #line 35 "strbuf-insert.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l2_runes));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l2_runes));
 #line 28 "strbuf-insert.byn"
     byn_strbuf_release(&l2_runes);
 #line 18 "strbuf-insert.byn"
@@ -203,7 +187,7 @@ void byn_main__main(void) {
 #line 10 "strbuf-insert.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 207 "main.c"
+#line 191 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
 #line 6 "strbuf-insert.byn"
@@ -218,7 +202,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 222 "main.c"
+#line 206 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

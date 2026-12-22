@@ -250,7 +250,7 @@ byn_err byn_main__count(byn_str p_path, byn_str* byn_out) {
         byn_w_str(w, BYN_STR(" entries", 8));
     }
 #line 4 "io-list-dir.byn"
-    t4 = byn_strbuf_view(&t3);
+    t4 = byn_strbuf_str(t3);
 #line 3 "io-list-dir.byn"
     bynh_rel_list_str(&l0_names);
 #line 4 "io-list-dir.byn"
