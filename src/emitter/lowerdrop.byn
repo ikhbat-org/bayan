@@ -599,8 +599,9 @@ bool ldBodyMayEscapeBorrow(
             let callee = c.bCalls[i].function
             return true if (c.functions[callee].modifiers & 128) != 0
             let builtin = c.functions[callee].builtin
-            let isSafeChannelOrPrint = builtin is .print or .log or .senderSend or .senderTrySend
-            if !isSafeChannelOrPrint {
+            // `panic` and `todo` never return, so `catch panic("…")` keeps no view past the block.
+            let storesNothing = builtin is .print or .log or .panic or .todo or .senderSend or .senderTrySend
+            if !storesNothing {
                 if c.bCalls[i].receiver != -1 && semantics.callMayStore(ref c, for: n, at: -1) {
                     return true
                 }

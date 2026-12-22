@@ -1,2 +1,3 @@
 section: Fixed
 - Memory: hardened `ldFnMayEscapeBorrow` in the C emitter so block-lifetime release of kept `for`-iterable / `switch` / list-query operands stays conservative (keeps the temporary) when the function body assigns to or mutates a non-local (module-level `var`), creates a lambda/closure, uses `move`, contains a `spawn` or `scope`, or calls a function that `callMayStore` / `extern` marks as potentially storing a borrowed argument.
+- Memory: a function that only says `catch panic("…")` no longer keeps the text a `for` loop's items view; a loop that stores an item through a mutable `Span<string>` parameter now does keep it (it could have been freed too early).
