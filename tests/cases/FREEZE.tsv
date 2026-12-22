@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	904
+cases	run	905
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49610,6 +49610,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ctor-panic-handler
 file	c20e98e37013655be3870b3bbb6fa05d7667fef9	tests/cases/run/ctor-panic-handler-this.stderr
 file	d81cc0710eb6cf9efd5b920a8453e1e07157b6cd	tests/cases/run/ctor-panic-handler-this.stdout
 file	cc9c7704c8842c5e121f03626ce57c674c173da8	tests/cases/run/data-enums.stdout
+file	a7fbdf2be4850a6d226439fd6cd2fc7c3c5d7cb4	tests/cases/run/debug-state-payload-return.stdout
 file	6e496973a13f8c36d7be601a30b565c247158f69	tests/cases/run/dec-arithmetic.stdout
 file	063d4462c3b5342e552b1d7e67ff0a87bc455947	tests/cases/run/dec-conversions.stdout
 file	585aa1e4ff2f66072eb576b801864e529555bb9c	tests/cases/run/dec-literals.stdout
