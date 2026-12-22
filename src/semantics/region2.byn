@@ -690,7 +690,8 @@ bool lendsWritable(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
             return true if !c.spanTypes[i].readOnly && t41MayHold(ref c, for: c.spanTypes[i].element)
             types.append(c.spanTypes[i].element)
         case .pointer:
-            return !c.pointerTypes[i].readOnly && t41MayHold(ref c, for: c.pointerTypes[i].element)
+            return true if !c.pointerTypes[i].readOnly && t41MayHold(ref c, for: c.pointerTypes[i].element)
+            types.append(c.pointerTypes[i].element)
         case .function:
             let parameters = copyIds(c.functionTypes[i].parameters)
             for p in parameters {

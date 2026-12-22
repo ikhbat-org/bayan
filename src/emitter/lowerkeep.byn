@@ -35,6 +35,8 @@ bool ldCallStores(ref Ctx c, for BExpr e, at i64 k, bool ignoreThis = false, boo
 }
 
 /// Whether the call can write a view to a place that outlives it, by the types of its operands and errors.
+/// Module storage (spec §4.2: `Mutex<T>` and `Atomic<T>` module variables, `@threadLocal`) is not implemented; the day it
+/// is, a callee can store without any such operand, and this must also ask whether it writes there.
 bool ldCallReaches(ref Ctx c, for BExpr e, at i64 k, bool ignoreThis = false, bool ignoreError = false)
         uses alloc {
     let i = i64(e & 0xFFFFFFFF)
@@ -190,6 +192,7 @@ bool ldUseReads(ref Ctx c, through ref LdReadScan s, at i64 at) uses alloc {
         case .conversion: part = c.bConversions[i].operand == n
         case .builtinCall:
             return true if c.bBuiltinCalls[i].member == .stringJoined && c.bBuiltinCalls[i].receiver == n
+            part = c.bBuiltinCalls[i].member == .ownedValue && c.bBuiltinCalls[i].receiver == n
         case .forStmt:
             let item = c.bFors[i].variable
             return false if c.bFors[i].iterable != n
