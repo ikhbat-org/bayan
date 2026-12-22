@@ -4,7 +4,8 @@
 #
 # Commands:
 #   merge-dev <branch>                      Clean --no-ff merge of <branch> into dev and push origin/dev
-#   cut <X.Y.Z>                             Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap)
+#   gates <X.Y.Z> [--rc N]                  Dispatch the release-only CI gates (release.yml dry run <X.Y.Z>-rc.N, ci.yml) on dev; needs dev == origin/dev
+#   cut <X.Y.Z>                             Needs green gates (release.yml dry run + ci.yml) on dev's exact commit. Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap)
 #   preview <X.Y.Z>                         Run the local fast CI gates on release/<X.Y.Z> (checked out), push it (no PR), dispatch ci.yml and a release.yml dry run, print the run URLs
 #   dry-run <X.Y.Z> [--dispatch] [--rc N]   Push release/<X.Y.Z> and open/reuse PR into main (optional workflow dispatch)
 #   merge-release <X.Y.Z> [--pr N]          Verify PR checks are green, merge the PR into main (head release/<X.Y.Z>, else chore/release-<X.Y.Z>, or --pr N), fast-forward local main if it is not checked out elsewhere
@@ -154,6 +155,15 @@ case "$cmd" in
     git rev-parse --verify -q "dev^{commit}" >/dev/null || die "branch 'dev' not found"
     start_b="$(git rev-parse --abbrev-ref HEAD)"
     dev_sha="$(git rev-parse "dev^{commit}")"
+    step="release-gates"
+    short="$(git rev-parse --short "$dev_sha")"
+    for spec in "release.yml:--event workflow_dispatch:release.yml dry run" "ci.yml::ci.yml run"; do
+      wf="${spec%%:*}"; rest="${spec#*:}"; ev="${rest%%:*}"; label="${rest#*:}"
+      # shellcheck disable=SC2086
+      runs="$(gh run list --workflow "$wf" --branch dev $ev --limit 30 --json headSha,conclusion,url 2>/dev/null || true)"
+      green="$(printf '%s' "$runs" | jq -r --arg s "$dev_sha" '[.[]? | select(.headSha == $s and .conclusion == "success")] | length' 2>/dev/null || echo 0)"
+      [ "${green:-0}" -gt 0 ] || die "no green $label of dev $short: run 'bash scripts/release/ship.sh gates $v' and wait for it"
+    done
     step="cut-check"
     git checkout -q "$dev_sha"
     cut_start_branch="$start_b"
@@ -183,6 +193,40 @@ case "$cmd" in
     cut_rollback=0
     echo "ship: release/$v cut and verified at $(git rev-parse --short HEAD)"
     echo "next: bash scripts/release/ship.sh dry-run $v"
+    ;;
+
+  gates)
+    step="args"
+    v="${1:?usage: ship.sh gates <X.Y.Z> [--rc N]}"
+    shift
+    require_semver "$v"
+    rcn=1
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --rc) rcn="${2:?--rc requires a number}"; shift ;;
+        *) die "unknown option '$1'" ;;
+      esac
+      shift
+    done
+    step="verify-dev"
+    git fetch -q origin dev
+    [ "$(git rev-parse "dev^{commit}")" = "$(git rev-parse "origin/dev^{commit}")" ] \
+      || die "local dev differs from origin/dev; push or pull so the gates run on the commit you will cut"
+    short="$(git rev-parse --short dev)"
+    step="dispatch"
+    gh workflow run release.yml --ref dev -f dry_run=true -f "version=$v-rc.$rcn"
+    gh workflow run ci.yml --ref dev
+    step="run-urls"
+    for wf in release.yml ci.yml; do
+      url=""
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        url="$(gh run list --workflow "$wf" --branch dev --event workflow_dispatch --limit 1 --json url --jq '.[0].url // ""' 2>/dev/null || true)"
+        [ -z "$url" ] || break
+        sleep 2
+      done
+      echo "ship: $wf run: ${url:-(not listed yet: gh run list --workflow $wf --branch dev)}"
+    done
+    echo "next: once both runs are green on $short, run: bash scripts/release/ship.sh cut $v"
     ;;
 
   preview)
