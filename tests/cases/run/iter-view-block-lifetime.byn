@@ -1,0 +1,31 @@
+// Release 0.5.9: kept call operands and switch subjects get enclosing-block lifetime when views stored in locals
+// cannot escape that block (for-iterable, switch view binding, list query receiver).
+struct Wrap { public string text }
+
+Wrap wrap(string s) => Wrap { text: s }
+
+List<string> listOf(string s) uses alloc {
+    var xs = List<string>()
+    xs.append(s)
+    return xs
+}
+
+void main() {
+    var kept = List<string>()
+    let n = 42
+    for s in listOf($"for {n} block lifetime") {
+        kept.append(s)
+    }
+    switch wrap($"wrap {n} block lifetime") {
+        case Wrap { text: let s }: kept.append(s)
+    }
+    switch $"plain {n} block lifetime" {
+        case "none": kept.append("none")
+        case let s: kept.append(s)
+    }
+    let queried = listOf($"query {n} block lifetime").where((s) => s.length > 0)
+    for s in kept {
+        print(s)
+    }
+    print(queried[0])
+}
