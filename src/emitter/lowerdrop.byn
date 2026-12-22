@@ -738,6 +738,12 @@ void ldMarkTemporary(
                     }
                     return
                 }
+                // Release 0.5.8 (G5): `joined` always builds new text, as a `freshText` call does.
+                if c.bBuiltinCalls[i].member == .stringJoined {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                    return
+                }
                 // Release 0.5.8: an `Owned` value read for a member (`box().count()`) borrows the box.
                 // Spec 036 R1: a `Result`'s value or error read for a member borrows the `Result`.
                 return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue or .resultValue or .resultError)

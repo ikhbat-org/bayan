@@ -1,0 +1,26 @@
+// mode: debug
+// Release 0.5.8 (G5): a call result in an interpolation hole is copied into the text around it, so it is released at
+// the end of the statement; `joined` text that is only measured or compared is too.
+struct Person { public string name }
+
+string label(i64 n) uses alloc => $"<{n}>"
+
+string first(string s) => s
+
+Person person(i64 n) uses alloc => Person { name: $"person-{n}" }
+
+i64 joinedLength(List<string> xs) uses alloc => xs.joined(by: ", ").length
+
+string line(i64 n) uses alloc {
+    return $"{label(n)} {first(label(n + 1))}"
+}
+
+void main() {
+    let words = ["alpha", "beta"]
+    for i in 0..3 {
+        print($"{label(i)}{label(i + 10)} {first($"in-{i}")} {words.joined(by: "+")} {line(i)}")
+        let same = words.joined(by: "-") == "alpha-beta"
+        print($"{i % 2 == 0 ? label(i) : "odd"} {same} {joinedLength(words)}")
+    }
+    print($"{person(4).name}")
+}
