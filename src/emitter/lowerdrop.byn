@@ -1786,18 +1786,21 @@ void ldComputeFreshText(ref Ctx c, to ref LCtx l) uses alloc {
     // G5: collect all witnesses per non-closure interface method so an interface call is marked fresh only when
     // at least one witness exists and every witness is fresh.
     var ifaceMembers = List<FuncId>()
-    var ifaceWitnesses = Map<FuncId, List<FuncId>>()
+    var pairMember = List<FuncId>()
+    var pairWitness = List<FuncId>()
+    var listed = Map<FuncId, bool>()
     for cid in 0..c.conformances.length {
         let iface = c.conformances[cid].iface
         continue if iface < 0 || c.interfaces[iface].closureFunction >= 0
         for (member, witness) in c.conformances[cid].witnesses {
             continue if c.functions[member].hasFails
                 || c.functions[member].returnType != semantics.prim(.string)
-            if !ifaceWitnesses.contains(member) {
+            if !listed.contains(member) {
                 ifaceMembers.append(member)
-                ifaceWitnesses[member] = List<FuncId>()
+                listed[member] = true
             }
-            ifaceWitnesses[member].append(witness)
+            pairMember.append(member)
+            pairWitness.append(witness)
         }
     }
     var changed = true
@@ -1812,11 +1815,10 @@ void ldComputeFreshText(ref Ctx c, to ref LCtx l) uses alloc {
         }
         for member in ifaceMembers {
             continue if l.freshText.contains(member)
-            let witnesses = ifaceWitnesses[member]
-            continue if witnesses.length == 0
             var allFresh = true
-            for w in witnesses {
-                if !l.freshText.contains(w) {
+            for k in 0..pairMember.length {
+                continue if pairMember[k] != member
+                if !l.freshText.contains(pairWitness[k]) {
                     allFresh = false
                     break
                 }
