@@ -4,16 +4,20 @@
 # Text that outlives its statement and has no owner in the type `string` (owner decision 2026-12-22, option 1): these rows go when
 # spec 033 (`Text`, planned for 0.6) lands: borrowed-result-escapes, fresh-text-locals-kept, iter-view-escape-kept,
 # iter-view-query-lambda-kept, iter-view-span-param-kept, lambda-builder-ref-this-loop, lambda-into-ref-this-builder, strbuf-own-views,
-# strbuf-view-aliases, temp-stored-through-span, text-list-kept; for-temp-list-kept-items and ide-p3-cancel in part.
+# strbuf-view-aliases, temp-stored-out-of-sight, temp-stored-through-result, temp-stored-through-span, text-list-kept; for-temp-list-kept-items and ide-p3-cancel in part.
 # list-drop-return: `if let` over a call returning an owned optional (Q1417, 0.5.9); 0.5.7 leaks it too, in safe builds.
 # Rows of 2026-12-22 that rose by one to six bytes: a viewed `StrBuf` block now holds one more byte, its "viewed" mark (Q1380).
+# Q1418: LeakSanitizer misses a leaked block while its old address lies in a dead stack frame, so a count can differ between
+# runs. These rows hold the highest CI count of 2026-12-22 (runs 50992434544, 51004851234); 51011384496 measured less:
+# channel-map-arena-reset, child-unique-result, for-temp-list-kept-items, io-run, l072-order-ref-slot-rehash, list-remove-owned,
+# suq-packing.
 # skip memory-set-limit-off
 # skip memory-limit-env-over-baked_main
 arc-share-drop	16
 bare-imported-error-cases_main	16
 bare-imported-types	34
 borrowed-result-escapes	144
-channel-map-arena-reset	202
+channel-map-arena-reset	266
 channel-map-from-child	136
 channel-send-handle-with-move	136
 channel-sender-close	3
@@ -35,7 +39,7 @@ child-stdin-closed	6
 child-stream	304
 child-stream-fixed-size	59
 child-stream-lines	80
-child-unique-result	186
+child-unique-result	195
 child-wait-grandchild-holds-pipe	7
 collection-copy	803
 collection-literals	102
@@ -48,7 +52,7 @@ error-payload-drop	64
 errors-except-narrowing	32
 errors-extensible-fallback	16
 float-try-parse	250
-for-temp-list-kept-items	112
+for-temp-list-kept-items	176
 format-into-both-forms	17
 format-spec-struct	17
 format-specs	17
@@ -70,7 +74,7 @@ int-try-parse	2
 interpolation-expression	80
 io-create-directory	1
 io-list-dir	15
-io-run	600010
+io-run	600014
 io-run-directory	50
 io-run-env	33
 io-run-env-path	18
@@ -86,7 +90,7 @@ io-stdin-read	33
 iter-view-escape-kept	110
 iter-view-query-lambda-kept	228
 iter-view-span-param-kept	57
-l072-order-ref-slot-rehash	192
+l072-order-ref-slot-rehash	256
 lambda-builder-ref-this-loop	96
 lambda-captures	16
 lambda-generic	32
@@ -95,7 +99,7 @@ lambda-named-function	48
 list-append-all	68
 list-drop-return	2112
 list-remove-forms	102
-list-remove-owned	80
+list-remove-owned	112
 list-remove-range	118
 list-replace	84
 list-sort	162
@@ -151,7 +155,7 @@ string-padded	18
 string-radix	66
 string-views	8
 suq-money	16
-suq-packing	673
+suq-packing	705
 switch-and-query-item-views	3406
 symbol-intern-workers	6400
 symbol-literal-runtime	17
@@ -159,6 +163,8 @@ symbol-order	20
 symbol-text-interpolated	16
 symbol-text-outlives	17
 take	34
+temp-stored-out-of-sight	645
+temp-stored-through-result	348
 temp-stored-through-span	4353
 text-list-kept	192
 to-hex	148

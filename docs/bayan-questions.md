@@ -765,6 +765,6 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      and registers, so a leaked block whose old address still lies in a dead frame counts as reachable, and a row moves
      when only the frame layout does. Measured with `use_stacks=0:use_registers=0`: `list-remove-owned` leaks 128 bytes in
      0.5.7 and now (its row said 80, CI measured 112), `suq-packing` 752 then and 705 now (673), `for-temp-list-kept-items`
-     560 and 176 (112), `channel-map-arena-reset` 266 (202), `l072-order-ref-slot-rehash` 256 (192). For 0.5.8 the rows take
-     CI's higher numbers. Should `sanitize.sh --lsan` turn the scan off? Rows would then follow the program alone, but a
+     560 and 176 (112), `channel-map-arena-reset` 266 (202), `l072-order-ref-slot-rehash` 256 (192). The count also
+     differs between CI runs of code that did not change for these cases. For 0.5.8 the rows hold the highest CI count seen. Should `sanitize.sh --lsan` turn the scan off? Rows would then follow the program alone, but a
      case that exits while a frame still holds a block would count it. Proposed: yes, in 0.5.9, with new rows from CI.
