@@ -10,41 +10,65 @@ enum T7OwnLine {
     release
 }
 
-/// CEmitter.cs:717 `OwnsStorage`: whether a value of `t` owns heap storage the ownership checker tracks, including
-/// through optionals, arrays, unions, `Result`s, and error payloads.
-public bool ownsStorage(ref Ctx c, for Type t) uses alloc {
+/// CEmitter.cs:717 `OwnsStorage`: whether a place of type `t` claims storage: a List's elements, a Map's keys, a growable
+/// StrBuf's bytes or an Owned box, by value, through struct fields and tuple items (not optionals, unions or arrays).
+public bool ownsStorage(Ctx c, for Type t) uses alloc {
     let i = i64(t & 0xFFFFFFFF)
     switch semantics.kindOf(t) {
         case .list or .map or .owned: return true
         case .builtin: return semantics.builtinKindOf(i) == .strBuf
-        case .untrusted: return ownsStorage(ref c, for: c.untrustedTypes[i])
-        case .optional: return ownsStorage(ref c, for: c.optionalTypes[i])
-        case .array: return c.arrayTypes[i].length > 0 && ownsStorage(ref c, for: c.arrayTypes[i].element)
+        case .untrusted: return ownsStorage(c, for: c.untrustedTypes[i])
         case .tuple:
             for f in c.tupleTypes[i] {
-                return true if ownsStorage(ref c, for: f.type)
+                return true if ownsStorage(c, for: f.type)
             }
             return false
         case .structType:
             for f in c.structs[i].fields {
-                return true if ownsStorage(ref c, for: c.fields[f].type)
+                return true if ownsStorage(c, for: c.fields[f].type)
             }
             return false
-        case .state: return ownsStorage(ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+        case .state: return ownsStorage(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+        default: return false
+    }
+}
+
+/// Whether a value of `t` holds storage the ownership checker may have a record of, also inside an optional, array, union,
+/// `Result` or error payload. Only the release of a value handed over (`returned`) looks there: a place claims what it
+/// owns by value alone (`ownsStorage`), since an error value copies and an optional's payload moves out without a mark.
+public bool handsOverStorage(Ctx c, for Type t) uses alloc {
+    let i = i64(t & 0xFFFFFFFF)
+    switch semantics.kindOf(t) {
+        case .list or .map or .owned: return true
+        case .builtin: return semantics.builtinKindOf(i) == .strBuf
+        case .untrusted: return handsOverStorage(c, for: c.untrustedTypes[i])
+        case .optional: return handsOverStorage(c, for: c.optionalTypes[i])
+        case .array: return c.arrayTypes[i].length > 0 && handsOverStorage(c, for: c.arrayTypes[i].element)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                return true if handsOverStorage(c, for: f.type)
+            }
+            return false
+        case .structType:
+            for f in c.structs[i].fields {
+                return true if handsOverStorage(c, for: c.fields[f].type)
+            }
+            return false
+        case .state: return handsOverStorage(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
         case .unionType:
             for v in c.unions[i].variants {
                 for f in c.unionVariants[v].fields {
-                    return true if ownsStorage(ref c, for: c.locals[f].type)
+                    return true if handsOverStorage(c, for: c.locals[f].type)
                 }
             }
             return false
         case .result:
-            return ownsStorage(ref c, for: c.resultTypes[i].value)
-                || ownsStorage(ref c, for: c.resultTypes[i].error)
+            return handsOverStorage(c, for: c.resultTypes[i].value)
+                || handsOverStorage(c, for: c.resultTypes[i].error)
         case .errorSet or .errorUnion:
             for v in ltree.errorOwningVariants(c, for: t) {
                 for f in c.errorVariants[v].fields {
-                    return true if ownsStorage(ref c, for: c.locals[f].type)
+                    return true if handsOverStorage(c, for: c.locals[f].type)
                 }
             }
             return false
@@ -66,7 +90,15 @@ string t7OwnKey(ref Ctx c, for Type t) uses alloc {
     return key(ref c, for: t)
 }
 
-void t7EmitOwnLeaf(string storage, string place, string type, T7OwnLine line, string indent, to ref StrBuf sb) uses alloc {
+void t7EmitOwnLeaf(
+    string storage,
+    at string place,
+    for string type,
+    as T7OwnLine line,
+    by string indent,
+    to ref StrBuf sb
+)
+        uses alloc {
     switch line {
         case .claim: sb.append($"{indent}byn_own_claim({storage}, {place}, {cString(type)}, file, line);\n")
         case .drop: sb.append($"{indent}byn_own_drop({storage}, {place});\n")
@@ -74,51 +106,83 @@ void t7EmitOwnLeaf(string storage, string place, string type, T7OwnLine line, st
     }
 }
 
-/// Appends the ownership-checker statements (`line`) for each tracked storage part of `t` at `at`, guarding optionals,
-/// unions, `Result`s, and error payloads by their active tag/flag.
+/// Appends the ownership-checker statement `line` for each storage part of `t` at `at`. A part inside an optional, array,
+/// union, `Result` or error is only released (`handsOverStorage`), behind the test that it is there.
 void t7AppendOwnStatements(
     ref Ctx c,
     for Type t,
     at string at,
     as T7OwnLine line,
-    string indent,
-    i64 depth,
+    by string indent,
+    into i64 depth,
     to ref StrBuf sb
-) uses alloc {
+)
+        uses alloc {
     let i = i64(t & 0xFFFFFFFF)
+    return if line != .release
+        && semantics.kindOf(t) is .optional or .array or .unionType or .result or .errorSet or .errorUnion
     switch semantics.kindOf(t) {
         case .list:
-            t7EmitOwnLeaf($"{at}.ptr", $"&{at}", semantics.typeDisplay(ref c, by: t), line, indent, to: ref sb)
+            t7EmitOwnLeaf(
+                $"{at}.ptr",
+                at: $"&{at}",
+                for: semantics.typeDisplay(ref c, by: t),
+                as: line,
+                by: indent,
+                to: ref sb,
+            )
         case .map:
-            t7EmitOwnLeaf($"{at}.keys", $"&{at}", semantics.typeDisplay(ref c, by: t), line, indent, to: ref sb)
+            t7EmitOwnLeaf(
+                $"{at}.keys",
+                at: $"&{at}",
+                for: semantics.typeDisplay(ref c, by: t),
+                as: line,
+                by: indent,
+                to: ref sb,
+            )
         case .builtin:
             if semantics.builtinKindOf(i) == .strBuf {
                 t7EmitOwnLeaf(
                     $"byn_strbuf_block(&{at})",
-                    $"&{at}",
-                    semantics.typeDisplay(ref c, by: t),
-                    line,
-                    indent,
+                    at: $"&{at}",
+                    for: semantics.typeDisplay(ref c, by: t),
+                    as: line,
+                    by: indent,
                     to: ref sb,
                 )
             }
         // Callbacks task 2: an `Owned<dyn I>` is a fat pointer; its box is the `data` half.
         case .owned:
             let storage = semantics.isOwnedDyn(ref c, for: t) ? $"{at}.data" : at
-            t7EmitOwnLeaf(storage, $"&{at}", semantics.typeDisplay(ref c, by: t), line, indent, to: ref sb)
+            t7EmitOwnLeaf(
+                storage,
+                at: $"&{at}",
+                for: semantics.typeDisplay(ref c, by: t),
+                as: line,
+                by: indent,
+                to: ref sb,
+            )
         case .untrusted:
-            t7AppendOwnStatements(ref c, for: c.untrustedTypes[i], at: at, as: line, indent: indent, depth: depth, to: ref sb)
+            t7AppendOwnStatements(
+                ref c,
+                for: c.untrustedTypes[i],
+                at: at,
+                as: line,
+                by: indent,
+                into: depth,
+                to: ref sb,
+            )
         case .optional:
             let inner = c.optionalTypes[i]
-            if ownsStorage(ref c, for: inner) {
+            if handsOverStorage(c, for: inner) {
                 sb.append($"{indent}if ({at}.has) {{\n")
                 t7AppendOwnStatements(
                     ref c,
                     for: inner,
                     at: $"{at}.value",
                     as: line,
-                    indent: $"{indent}    ",
-                    depth: depth + 1,
+                    by: $"{indent}    ",
+                    into: depth + 1,
                     to: ref sb,
                 )
                 sb.append($"{indent}}}\n")
@@ -126,7 +190,7 @@ void t7AppendOwnStatements(
         case .array:
             let elem = c.arrayTypes[i].element
             let len = c.arrayTypes[i].length
-            if len > 0 && ownsStorage(ref c, for: elem) {
+            if len > 0 && handsOverStorage(c, for: elem) {
                 let idx = $"k{depth}"
                 sb.append($"{indent}for (int64_t {idx} = 0; {idx} < {len}; {idx}++) {{\n")
                 t7AppendOwnStatements(
@@ -134,8 +198,8 @@ void t7AppendOwnStatements(
                     for: elem,
                     at: $"{at}.v[{idx}]",
                     as: line,
-                    indent: $"{indent}    ",
-                    depth: depth + 1,
+                    by: $"{indent}    ",
+                    into: depth + 1,
                     to: ref sb,
                 )
                 sb.append($"{indent}}}\n")
@@ -151,8 +215,8 @@ void t7AppendOwnStatements(
                     for: types[k],
                     at: $"{at}.item{k + 1}",
                     as: line,
-                    indent: indent,
-                    depth: depth,
+                    by: indent,
+                    into: depth,
                     to: ref sb,
                 )
             }
@@ -167,8 +231,8 @@ void t7AppendOwnStatements(
                     for: c.fields[f].type,
                     at: $"{at}.{fieldName(c.fields[f].name)}",
                     as: line,
-                    indent: indent,
-                    depth: depth,
+                    by: indent,
+                    into: depth,
                     to: ref sb,
                 )
             }
@@ -178,34 +242,34 @@ void t7AppendOwnStatements(
                 for: semantics.makeType(.structType, at: c.stateTypes[i].s),
                 at: at,
                 as: line,
-                indent: indent,
-                depth: depth,
+                by: indent,
+                into: depth,
                 to: ref sb,
             )
         case .unionType:
-            return if !ownsStorage(ref c, for: t)
+            return if !handsOverStorage(c, for: t)
             sb.append($"{indent}switch ({at}.tag) {{\n")
+            var variants = List<semantics.VariantId>()
             for v in c.unions[i].variants {
-                var hasAny = false
+                variants.append(v)
+            }
+            for v in variants {
+                var fields = List<semantics.LocalId>()
                 for f in c.unionVariants[v].fields {
-                    if ownsStorage(ref c, for: c.locals[f].type) {
-                        hasAny = true
-                        break
-                    }
+                    fields.append(f) if handsOverStorage(c, for: c.locals[f].type)
                 }
-                continue if !hasAny
+                continue if fields.length == 0
                 sb.append($"{indent}case {c.unionVariants[v].tag}:\n")
                 let vname = fieldName(c.unionVariants[v].name)
-                for f in c.unionVariants[v].fields {
+                for f in fields {
                     let ft = c.locals[f].type
-                    continue if !ownsStorage(ref c, for: ft)
                     t7AppendOwnStatements(
                         ref c,
                         for: ft,
                         at: $"{at}.u.{vname}.{fieldName(c.locals[f].name)}",
                         as: line,
-                        indent: $"{indent}    ",
-                        depth: depth + 1,
+                        by: $"{indent}    ",
+                        into: depth + 1,
                         to: ref sb,
                     )
                 }
@@ -215,28 +279,28 @@ void t7AppendOwnStatements(
         case .result:
             let valType = c.resultTypes[i].value
             let errType = c.resultTypes[i].error
-            if ownsStorage(ref c, for: valType) {
+            if handsOverStorage(c, for: valType) {
                 sb.append($"{indent}if (!{at}.err.code) {{\n")
                 t7AppendOwnStatements(
                     ref c,
                     for: valType,
                     at: $"{at}.value",
                     as: line,
-                    indent: $"{indent}    ",
-                    depth: depth + 1,
+                    by: $"{indent}    ",
+                    into: depth + 1,
                     to: ref sb,
                 )
                 sb.append($"{indent}}}\n")
             }
-            if ownsStorage(ref c, for: errType) {
+            if handsOverStorage(c, for: errType) {
                 sb.append($"{indent}if ({at}.err.code) {{\n")
                 t7AppendOwnStatements(
                     ref c,
                     for: errType,
                     at: $"{at}.err",
                     as: line,
-                    indent: $"{indent}    ",
-                    depth: depth + 1,
+                    by: $"{indent}    ",
+                    into: depth + 1,
                     to: ref sb,
                 )
                 sb.append($"{indent}}}\n")
@@ -246,26 +310,22 @@ void t7AppendOwnStatements(
             return if variants.length == 0
             sb.append($"{indent}switch ({at}.code) {{\n")
             for v in variants {
-                var hasAny = false
+                var fields = List<semantics.LocalId>()
                 for f in c.errorVariants[v].fields {
-                    if ownsStorage(ref c, for: c.locals[f].type) {
-                        hasAny = true
-                        break
-                    }
+                    fields.append(f) if handsOverStorage(c, for: c.locals[f].type)
                 }
-                continue if !hasAny
+                continue if fields.length == 0
                 let code = c.errorVariants[v].code
                 sb.append($"{indent}case UINT32_C({code}):\n")
-                for f in c.errorVariants[v].fields {
+                for f in fields {
                     let ft = c.locals[f].type
-                    continue if !ownsStorage(ref c, for: ft)
                     t7AppendOwnStatements(
                         ref c,
                         for: ft,
                         at: $"{at}.p.e{code}.{fieldName(c.locals[f].name)}",
                         as: line,
-                        indent: $"{indent}    ",
-                        depth: depth + 1,
+                        by: $"{indent}    ",
+                        into: depth + 1,
                         to: ref sb,
                     )
                 }
@@ -279,8 +339,8 @@ void t7AppendOwnStatements(
 /// CEmitter.cs:724 `OwnStatements`: `line` of each of the storage parts of `t` at `at`, one statement each.
 string t7OwnStatements(ref Ctx c, for Type t, at string at, as T7OwnLine line) uses alloc {
     var sb = StrBuf()
-    t7AppendOwnStatements(ref c, for: t, at: at, as: line, indent: "    ", depth: 0, to: ref sb)
-    return $"{sb.finish()}"
+    t7AppendOwnStatements(ref c, for: t, at: at, as: line, by: "    ", into: 0, to: ref sb)
+    return sb.finish()
 }
 
 /// CEmitter.cs:732 `OwnClaim`: the name of the helper by which `*p` of type `t` claims its storage, registering it.

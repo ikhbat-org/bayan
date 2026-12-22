@@ -29,7 +29,7 @@ test "cprint t29: own statements of owned, untrusted and state types" {
     let owned = semantics.internOwned(ref c, by: semantics.prim(.i64))
     let untrusted = semantics.internUntrusted(ref c, by: owned)
     let state = semantics.internState(ref c, by: p, for: in List<semantics.VariantId>())
-    assert ownsStorage(ref c, for: owned)
+    assert ownsStorage(c, for: owned)
     assert t7OwnStatements(
         ref c,
         for: owned,
@@ -38,5 +38,5 @@ test "cprint t29: own statements of owned, untrusted and state types" {
     ) == "    byn_own_claim(v, &v, \"Owned<i64>\", file, line);\n"
     assert t7OwnStatements(ref c, for: untrusted, at: "u", as: .drop) == "    byn_own_drop(u, &u);\n"
     assert t7OwnStatements(ref c, for: state, at: "s", as: .release) == "    byn_own_release(s.xs.ptr);\n"
-    assert !ownsStorage(ref c, for: semantics.internUntrusted(ref c, by: semantics.prim(.i64)))
+    assert !ownsStorage(c, for: semantics.internUntrusted(ref c, by: semantics.prim(.i64)))
 }

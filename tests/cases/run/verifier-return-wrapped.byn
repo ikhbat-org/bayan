@@ -38,12 +38,20 @@ Boxed returnStruct(i64 n) uses alloc {
     return Boxed { items: move xs }
 }
 
-List<i64> returnFails(i64 n, bool failNow) fails WrapErr uses alloc {
+List<i64> returnFails(i64 n, as bool failNow) uses alloc fails WrapErr {
     var xs = List<i64>()
     for i in 0..n {
         xs.append(i + 10)
     }
     fail .bad(xs) if failNow
+    return xs
+}
+
+List<i64> counted(i64 n) uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
     return xs
 }
 
@@ -68,29 +76,23 @@ void main() uses alloc {
 
     var okSum = 0
     for _ in 0..2 {
-        let xs = returnFails(2, failNow: false) catch List<i64>()
+        let xs = returnFails(2, as: false) catch List<i64>()
         okSum += xs.length
     }
 
     var errSum = 0
     for _ in 0..2 {
-        let _ = returnFails(2, failNow: true) catch e {
-            switch e {
-                case .bad(let xs): errSum += xs.length
-            }
-            List<i64>()
-        }
+        let xs = returnFails(2, as: true) catch switch { .bad(let kept) => counted(kept.length) }
+        errSum += xs.length
     }
 
     let range = Regex.parse("Q[0-9]+") catch panic("bad regex")
     var regexCount = 0
     for m in range.findAll("owns Q575-Q579 in order") {
-        let _ = m
-        regexCount += 1
+        regexCount += (m.group(0) ?? "").length > 0 ? 1 : 0
     }
     for m in range.findAll("owns Q575-Q579 in order") {
-        let _ = m
-        regexCount += 1
+        regexCount += (m.group(0) ?? "").length > 0 ? 1 : 0
     }
 
     print($"{optSum} {tupSum} {structSum} {okSum} {errSum} {regexCount}")
