@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	901
+cases	run	902
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49992,7 +49992,7 @@ file	9390f772cb9a5b99e2c04a999f140cbc67553e1e	tests/cases/run/io-stdout-stderr.s
 file	b7bb35467b77581c02e308952dc05e2a234e4d92	tests/cases/run/io-stdout-stderr.stdout
 file	6fb6094d56088c368f0b07ec14ba90d4cbb3b209	tests/cases/run/iter-view-block-lifetime.stdout
 file	efeb6313ddf23e63dccbb87b470a2a8596b29077	tests/cases/run/iter-view-escape-kept.stdout
-file	28068fcc5f19e061b5b316348705bc6b85b57aff	tests/cases/run/iter-view-query-lambda-kept.stdout
+file	8583360b2185f4824a2e2da63686886f4b9b8246	tests/cases/run/iter-view-query-lambda-kept.stdout
 file	8e566a2a2bedbc19f112058f29a0955b4574c70d	tests/cases/run/iter-view-span-param-kept.stdout
 file	e25fb2167a568077b6f72ece4e0f88a865702f93	tests/cases/run/join-failing-canceled-zero.stdout
 file	dbf97266aa0ce773c153c1d914f94f0b3f5e6761	tests/cases/run/l053-unit-round-trip.stdout
@@ -50530,6 +50530,7 @@ file	f121bdbff4df6ff03e927c8d84e230da55fb1c0b	tests/cases/run/symbol-text-outliv
 file	093d2d7df1c8a3c4c4708e9c406e0f6c53cd272f	tests/cases/run/take.stdout
 file	b692f80917a38273eeeb2fa561e9426946fa6abf	tests/cases/run/target-enums.stdout
 file	6b8d042dada4a010667e736fb3537db66cf04c52	tests/cases/run/target-host.stdout
+file	8297d6c064a42ca780c5a6d8b85a170c879d8367	tests/cases/run/temp-stored-through-span.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-cases-const-list.test.exitcode
 file	1c9e00e56b2920a0a69ec4d597ea638d10728a78	tests/cases/run/test-cases-const-list.test.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-cases.test.exitcode
