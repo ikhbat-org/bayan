@@ -1,0 +1,101 @@
+// mode: debug
+// Release 0.5.8: a call or loop that stores a view of a temporary through a plain parameter keeps the temporary. A
+// `Span<string>` writes into its owner's storage wherever it sits: alone, in a tuple, an optional, a list, a generic
+// struct, a lambda's capture or behind a `dyn ref`.
+struct Box<T> {
+    public T item
+}
+
+interface IStore {
+    void put(ref this, string s)
+}
+
+struct Shelf : IStore {
+    public string last = ""
+
+    public void put(ref this, string s) {
+        this.last = s
+    }
+}
+
+string text(i64 n) => $"item-{n} with a tail long enough to take a block of its own"
+
+List<string> split(string text) {
+    var parts = List<string>()
+    parts.append(text)
+    return parts
+}
+
+void put(Span<string> spot, by string s) {
+    spot[0] = s
+}
+
+void putPair((Span<string>, i64) pair, by string s) {
+    pair.item1[0] = s
+}
+
+void give((string -> void) sink, by string s) {
+    sink(s)
+}
+
+void shelve(dyn ref IStore store, by string s) {
+    store.put(s)
+}
+
+void fillPair((Span<string>, i64) pair, by i64 n) {
+    for s in split(text(n)) {
+        pair.item1[0] = s
+    }
+}
+
+void fillOptional(Span<string>? spot, by i64 n) {
+    let slots = spot ?? panic("none")
+    for s in split(text(n)) {
+        slots[0] = s
+    }
+}
+
+void fillList(List<Span<string>> spots, by i64 n) {
+    for s in split(text(n)) {
+        spots[0][0] = s
+    }
+}
+
+void fillBox(Box<Span<string>> box, by i64 n) {
+    for s in split(text(n)) {
+        box.item[0] = s
+    }
+}
+
+void fillByCall((Span<string>, i64) pair, by i64 n) {
+    for s in split(text(n)) {
+        put(pair.item1, by: s)
+    }
+}
+
+void main() {
+    var a = ["", "", "", "", "", "", "", "", ""]
+    let slots = a.mutableSpan()
+    put(slots[0..], by: text(1))
+    putPair((slots[1..], 0), by: $"built {text(2)}")
+    give((s) => { slots[2] = s }, by: text(3))
+    let (string -> void) sink = (s) => { slots[3] = s }
+    sink(text(4))
+    fillPair((slots[4..], 0), by: 5)
+    fillOptional(slots[5..], by: 6)
+    var spots = List<Span<string>>()
+    spots.append(slots[6..])
+    fillList(spots, by: 7)
+    fillBox(Box<Span<string>> { item: slots[7..] }, by: 8)
+    fillByCall((slots[8..], 0), by: 9)
+    var shelf = Shelf {}
+    shelve(shelf, by: text(10))
+    var noise = List<string>()
+    for i in 100..164 {
+        noise.append(text(i))
+    }
+    for s in a {
+        print(s)
+    }
+    print($"{shelf.last} {noise.length}")
+}

@@ -529,7 +529,7 @@ public bool callMayKeep(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
     for pair in t41Stores(ref c, for: fn, by: call) {
         return true if pair.source == operand
     }
-    return false
+    return callLendsWritable(ref c, for: call, at: operand)
 }
 
 /// Release 0.5.8: whether the `BCall` `call` may store its operand `operand` (as `callMayKeep`), or a borrow of it, into
@@ -540,6 +540,100 @@ public bool callMayStore(ref Ctx c, for BExpr call, at i64 operand, bool ignoreT
     for pair in t41Stores(ref c, for: fn, by: call) {
         continue if ignoreThis && pair.target == regionThis
         return true if pair.source == operand && pair.target != regionResult
+    }
+    return callLendsWritable(ref c, for: call, at: operand)
+}
+
+/// Release 0.5.8: whether an operand of the `BCall` `call` other than `operand` lets the call write a view into storage
+/// it does not own (`lendsWritable`). The store summaries have no pair for it: a plain parameter is no written one, yet
+/// `spot[0] = s` through a `Span<string> spot` stores `s` in the caller's array.
+bool callLendsWritable(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
+    let ci = boundIndex(call)
+    let receiver = c.bCalls[ci].receiver
+    if receiver != -1 && operand != regionThis && operand != -1 {
+        return true if typeLendsWritable(ref c, for: exprType(c, for: receiver))
+    }
+    let arguments = copyIds(c.bCalls[ci].arguments)
+    for k in 0..arguments.length {
+        continue if k == operand
+        return true if typeLendsWritable(ref c, for: exprType(c, for: arguments[k]))
+    }
+    return false
+}
+
+/// Release 0.5.8: whether a plain value of type `t` lets its holder store a view into storage it does not own: a
+/// writable span or pointer to items that may borrow, a writable `dyn ref`, or a function that takes a value that may
+/// borrow (its captures can hold such a span), at any depth.
+public bool typeLendsWritable(ref Ctx c, for Type t) uses alloc {
+    var seen = List<Type>()
+    return lendsWritable(ref c, for: t, by: ref seen)
+}
+
+bool lendsWritable(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
+    let i = typeIndex(t)
+    var types = List<Type>()
+    switch kindOf(t) {
+        case .typeParam:
+            return true
+        case .dynRef:
+            return !c.dynRefTypes[i].readOnly
+        case .span:
+            return true if !c.spanTypes[i].readOnly && t41MayHold(ref c, for: c.spanTypes[i].element)
+            types.append(c.spanTypes[i].element)
+        case .pointer:
+            return !c.pointerTypes[i].readOnly && t41MayHold(ref c, for: c.pointerTypes[i].element)
+        case .function:
+            let parameters = copyIds(c.functionTypes[i].parameters)
+            for p in parameters {
+                return true if t41MayHold(ref c, for: p)
+            }
+            return false
+        case .untrusted:
+            types.append(c.untrustedTypes[i])
+        case .optional:
+            types.append(c.optionalTypes[i])
+        case .list:
+            types.append(c.listTypes[i])
+        case .map:
+            types.append(c.mapTypes[i].key)
+            types.append(c.mapTypes[i].value)
+        case .owned:
+            types.append(c.ownedTypes[i])
+        case .array:
+            types.append(c.arrayTypes[i].element)
+        case .result:
+            types.append(c.resultTypes[i].value)
+            types.append(c.resultTypes[i].error)
+        case .state:
+            types.append(structTypeOf(c.stateTypes[i].s))
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                types.append(f.type)
+            }
+        case .structType:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            for f in c.structs[i].fields {
+                types.append(c.fields[f].type)
+            }
+            // A struct's state payloads live in it too.
+            let states = statesOf(ref c, for: i)
+            if states != -1 {
+                types.append(unionTypeOf(states))
+            }
+        case .unionType:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    types.append(c.locals[f].type)
+                }
+            }
+        default:
+            return false
+    }
+    for ft in types {
+        return true if lendsWritable(ref c, for: ft, by: ref seen)
     }
     return false
 }
