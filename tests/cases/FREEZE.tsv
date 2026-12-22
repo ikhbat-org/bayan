@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	902
+cases	run	903
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50530,6 +50530,7 @@ file	f121bdbff4df6ff03e927c8d84e230da55fb1c0b	tests/cases/run/symbol-text-outliv
 file	093d2d7df1c8a3c4c4708e9c406e0f6c53cd272f	tests/cases/run/take.stdout
 file	b692f80917a38273eeeb2fa561e9426946fa6abf	tests/cases/run/target-enums.stdout
 file	6b8d042dada4a010667e736fb3537db66cf04c52	tests/cases/run/target-host.stdout
+file	f7b3b9adc26203cbd2ada08f7630a9c2720c5aeb	tests/cases/run/temp-stored-through-result.stdout
 file	8297d6c064a42ca780c5a6d8b85a170c879d8367	tests/cases/run/temp-stored-through-span.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-cases-const-list.test.exitcode
 file	1c9e00e56b2920a0a69ec4d597ea638d10728a78	tests/cases/run/test-cases-const-list.test.stdout
