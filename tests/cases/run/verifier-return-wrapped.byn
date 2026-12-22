@@ -1,0 +1,97 @@
+// mode: debug
+// Ownership verifier coverage: returning an owning local wrapped in an optional,
+// tuple, struct literal, and Result/fails (ok and error payload), each called twice,
+// plus std.regex findAll called twice.
+
+import std.regex
+
+union error WrapErr {
+    bad(List<i64> items)
+}
+
+struct Boxed {
+    List<i64> items
+}
+
+List<i64>? returnOptional(i64 n) uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return null if n == 0
+    return xs
+}
+
+(i64, List<i64>) returnTuple(i64 n) uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i * 2)
+    }
+    return (n, move xs)
+}
+
+Boxed returnStruct(i64 n) uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return Boxed { items: move xs }
+}
+
+List<i64> returnFails(i64 n, bool failNow) fails WrapErr uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 10)
+    }
+    fail .bad(xs) if failNow
+    return xs
+}
+
+void main() uses alloc {
+    var optSum = 0
+    for _ in 0..2 {
+        let xs = returnOptional(3) ?? break
+        optSum += xs.length
+    }
+
+    var tupSum = 0
+    for _ in 0..2 {
+        let pair = returnTuple(3)
+        tupSum += pair.item1 + pair.item2.length
+    }
+
+    var structSum = 0
+    for _ in 0..2 {
+        let b = returnStruct(4)
+        structSum += b.items.length
+    }
+
+    var okSum = 0
+    for _ in 0..2 {
+        let xs = returnFails(2, failNow: false) catch List<i64>()
+        okSum += xs.length
+    }
+
+    var errSum = 0
+    for _ in 0..2 {
+        let _ = returnFails(2, failNow: true) catch e {
+            switch e {
+                case .bad(let xs): errSum += xs.length
+            }
+            List<i64>()
+        }
+    }
+
+    let range = Regex.parse("Q[0-9]+") catch panic("bad regex")
+    var regexCount = 0
+    for m in range.findAll("owns Q575-Q579 in order") {
+        let _ = m
+        regexCount += 1
+    }
+    for m in range.findAll("owns Q575-Q579 in order") {
+        let _ = m
+        regexCount += 1
+    }
+
+    print($"{optSum} {tupSum} {structSum} {okSum} {errSum} {regexCount}")
+}
