@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	889
+cases	run	893
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49990,6 +49990,7 @@ file	86ec0f85ad25b45b7f169e2355e3027641a95823	tests/cases/run/io-stdin.stdout
 file	9390f772cb9a5b99e2c04a999f140cbc67553e1e	tests/cases/run/io-stdout-stderr.stderr
 file	b7bb35467b77581c02e308952dc05e2a234e4d92	tests/cases/run/io-stdout-stderr.stdout
 file	6fb6094d56088c368f0b07ec14ba90d4cbb3b209	tests/cases/run/iter-view-block-lifetime.stdout
+file	efeb6313ddf23e63dccbb87b470a2a8596b29077	tests/cases/run/iter-view-escape-kept.stdout
 file	e25fb2167a568077b6f72ece4e0f88a865702f93	tests/cases/run/join-failing-canceled-zero.stdout
 file	dbf97266aa0ce773c153c1d914f94f0b3f5e6761	tests/cases/run/l053-unit-round-trip.stdout
 file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-bracket.stdout
@@ -50037,6 +50038,7 @@ file	36d4815d2bccbac1c4de4de85a4b41c9dc253e23	tests/cases/run/leak-shape-edges.s
 file	a4ea9b532a2fd8d9a03d31ac913f5ceb30a4860e	tests/cases/run/leak-shape-error-payloads.stdout
 file	592ab31dbe565907ef78b7b92b77c60c6e85004d	tests/cases/run/leak-shape-error-value.stdout
 file	533cf7b9d6cb0602c671dbc3f09a479229acbb60	tests/cases/run/leak-shape-fresh-builtins.stdout
+file	ffc213bec3829e6315e5bd5429123abe53d300ea	tests/cases/run/leak-shape-fresh-text-locals.stdout
 file	682feda20fd6927e55dca720f9abe514378cf3bf	tests/cases/run/leak-shape-handle-containers.stdout
 file	aba8ab19ea9b861398d0e0beb9090d9020f77f7b	tests/cases/run/leak-shape-lawh-probes.stdout
 file	6b802fb5a88d07d9d72b27ed0dc2e7bbca72d734	tests/cases/run/leak-shape-list-argument.stdout
@@ -50051,6 +50053,7 @@ file	a4fd279efd8249288cf255ad1c54cc2d5473e5e8	tests/cases/run/leak-shape-owned.s
 file	47d6b9a961b91d99db1c719020a62e38ad37d96b	tests/cases/run/leak-shape-region-args.stdout
 file	89aaa266be6caa668af6a06fe3332b08212d3978	tests/cases/run/leak-shape-result.stdout
 file	9140210917a331c6ac1cc437e4a92f66e68620b7	tests/cases/run/leak-shape-scope-nested-locals.stdout
+file	6bea041c8cf058e76bcc69f814fde93f79be3d09	tests/cases/run/leak-shape-strbuf-places.stdout
 file	6e7bfcd1b2453c21d3aa904288773cf88f550d15	tests/cases/run/leak-shape-strbuf.stdout
 file	03b568ef314a3d69a37e9835f34e88fef87aeeea	tests/cases/run/leak-shape-string-result-live.stdout
 file	7808a66b6df34c975a616b5cfb56723e9c1087c8	tests/cases/run/leak-shape-string-result.stdout
@@ -50462,6 +50465,7 @@ file	4586e4ab9b222037e18e3405f6ee7674f0ed3dda	tests/cases/run/strbuf-over-debug.
 file	dfe304b90f71abce772649d36c8f5f0006f964fb	tests/cases/run/strbuf-over.stdout
 file	52e199f14c5428437870366be468b8689f2bafa1	tests/cases/run/strbuf-own-views.stdout
 file	604fbb05b2ea80339cc49639312a0c9653687ec6	tests/cases/run/strbuf-temp-grow.stdout
+file	2b79a1be5ca5289b7367780ce909c71478dd096d	tests/cases/run/strbuf-view-aliases.stdout
 file	5ca8a9769134d51c597a31f7476eed34e1ec989a	tests/cases/run/string-case.stdout
 file	ff3f24ecfcd968c13c65b74b8cee188c215caabd	tests/cases/run/string-copies.stdout
 file	f949ff4fef7fe525bf9577819ba8c5f56caf9ffb	tests/cases/run/string-copy-default.stdout
