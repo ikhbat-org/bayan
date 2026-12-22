@@ -594,6 +594,10 @@ public struct Ctx {
     public Map<i64, i64>            invokeSymbols       = []
     public Map<i64, i64>            validationErrors    = []
     public Map<i64, i64>            conformancesChecked = []
+    /// `typeLendsWritable`'s answers by type, for the program with `lendsWritableAt` lambdas and conformances: a new one of
+    /// either can turn a no into a yes, so the answers are dropped then.
+    public Map<Type, bool>          lendsWritableOf     = []
+    public i64                      lendsWritableAt     = -1
 
     // ── Bound arenas (T4): one per node struct of bound.byn, in `BoundKind` order ──
     public List<BLiteral>           bLiterals           = []

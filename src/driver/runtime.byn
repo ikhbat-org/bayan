@@ -680,6 +680,9 @@ static inline byn_writer byn_strbuf_grow(byn_alloc* alloc) {
 static inline byn_writer byn_strbuf_temp(byn_alloc* alloc) {
     return (byn_writer){NULL, 0, 0, BYN_WRITE_TEMP, NULL, 0, alloc};
 }
+/* The text of a byn_strbuf_temp writer. No mark: the writer is never BYN_WRITE_OWN, and the extra branch and store of
+ * byn_strbuf_str keep clang from inlining small functions that build text. */
+static inline byn_str byn_strbuf_text(byn_writer w) { return (byn_str){w.buf, w.len}; }
 /* Whether text was viewed from the block of a BYN_WRITE_OWN writer. */
 static inline bool byn_strbuf_viewed(const byn_writer* w) {
     return w->buf && __atomic_load_n(&w->buf[w->cap], __ATOMIC_RELAXED) != 0;

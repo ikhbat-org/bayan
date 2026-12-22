@@ -3843,7 +3843,7 @@ void t11RunWhere(ref Ctx c, for in Work work) {
 // ── Helpers: text, paths and files ───────────────────────────────────────────
 
 /// The source text at `span` of `f` (the C# `Name.Text` / `SourceText.GetText`).
-string t11Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[f].text.span, at: span)}"
+string t11Text(in Ctx c, from FileId f, at TextSpan span) => getText(c.files[f].text.span, at: span)
 
 /// The C# `File.ReadAllBytes`; an unreadable file is an exception out of the C# compiler, a panic here (Q571).
 List<u8> t11ReadAllBytes(string path) {

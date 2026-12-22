@@ -48,7 +48,7 @@ struct RequiresCheck {
 /// C# `InstantiationLabel`.
 const string instantiationLabel = "the generic code needs this of its type arguments"
 
-string t13Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[f].text.span, at: span)}"
+string t13Text(in Ctx c, from FileId f, at TextSpan span) => getText(c.files[f].text.span, at: span)
 
 Diag t13CloneDiag(in Diag d) {
     var rel = List<Related>()

@@ -565,6 +565,8 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .strBufAsString:
             // The mark that keeps a viewed block is in the block (`byn_strbuf_str`), so any receiver will do.
             return $"byn_strbuf_str({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .strBufTempText:
+            return $"byn_strbuf_text({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .panicMessage:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.message"
         case .processExitCode:

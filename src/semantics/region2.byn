@@ -553,10 +553,9 @@ bool callLendsWritable(ref Ctx c, for BExpr call, at i64 operand, bool ignoreThi
     if receiver != -1 && operand != regionThis && !ignoreThis {
         return true if typeLendsWritable(ref c, for: exprType(c, for: receiver))
     }
-    let arguments = copyIds(c.bCalls[ci].arguments)
-    for k in 0..arguments.length {
+    for k in 0..c.bCalls[ci].arguments.length {
         continue if k == operand
-        return true if typeLendsWritable(ref c, for: exprType(c, for: arguments[k]))
+        return true if typeLendsWritable(ref c, for: exprType(c, for: c.bCalls[ci].arguments[k]))
     }
     return false
 }
@@ -579,12 +578,38 @@ bool lambdaLendsWritable(ref Ctx c, by ref List<Type> seen) uses alloc {
 /// The entry `lambdaLendsWritable` leaves in `seen`; no `Type` is negative but -1.
 const Type anyLambda = -2
 
+/// Release 0.5.8: whether any struct of the program that conforms to an interface `lendsWritable`: an interface type does
+/// not say which struct is behind it. A template counts with its type parameters, so an instance made later is covered.
+bool conformerLendsWritable(ref Ctx c, by ref List<Type> seen) uses alloc {
+    return false if t37HasId(in seen, for: anyConformer)
+    seen.append(anyConformer)
+    for i in 0..c.conformances.length {
+        return true if lendsWritable(ref c, for: structTypeOf(c.conformances[i].type), by: ref seen)
+    }
+    return false
+}
+
+/// The entry `conformerLendsWritable` leaves in `seen`.
+const Type anyConformer = -3
+
 /// Release 0.5.8: whether a plain value of type `t` lets its holder store a view into storage it does not own: a
 /// writable span or pointer to items that may borrow, a writable `dyn ref`, or a function that takes a value that may
 /// borrow when some lambda of the program captures such a value, at any depth.
+///
+/// The answers are kept (`lendsWritableOf`): the emitter asks at every call, and the lists below stay in the compile's arena.
+/// Only this outermost answer is kept, since one inside a cycle of types leaves out what `seen` holds.
 public bool typeLendsWritable(ref Ctx c, for Type t) uses alloc {
+    // Both only grow, so an equal sum means neither changed.
+    let at = c.bLambdas.length + c.conformances.length
+    if c.lendsWritableAt != at {
+        c.lendsWritableOf.clear()
+        c.lendsWritableAt = at
+    }
+    return c.lendsWritableOf[t] if c.lendsWritableOf.contains(t)
     var seen = List<Type>()
-    return lendsWritable(ref c, for: t, by: ref seen)
+    let lends = lendsWritable(ref c, for: t, by: ref seen)
+    c.lendsWritableOf[t] = lends
+    return lends
 }
 
 bool lendsWritable(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
@@ -594,7 +619,10 @@ bool lendsWritable(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
         case .typeParam:
             return true
         case .dynRef:
-            return !c.dynRefTypes[i].readOnly
+            // A read-only one still reaches what the object behind it holds, such as a function that stores.
+            return !c.dynRefTypes[i].readOnly || conformerLendsWritable(ref c, by: ref seen)
+        case .interfaceType:
+            return conformerLendsWritable(ref c, by: ref seen)
         case .span:
             return true if !c.spanTypes[i].readOnly && t41MayHold(ref c, for: c.spanTypes[i].element)
             types.append(c.spanTypes[i].element)
@@ -603,9 +631,10 @@ bool lendsWritable(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
         case .function:
             let parameters = copyIds(c.functionTypes[i].parameters)
             for p in parameters {
-                return lambdaLendsWritable(ref c, by: ref seen) if t41MayHold(ref c, for: p)
+                return true if t41MayHold(ref c, for: p) && lambdaLendsWritable(ref c, by: ref seen)
             }
-            return false
+            // Its result can be the span itself (`() -> Span<string>`).
+            types.append(c.functionTypes[i].ret)
         case .untrusted:
             types.append(c.untrustedTypes[i])
         case .optional:
