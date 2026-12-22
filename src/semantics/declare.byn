@@ -1169,4 +1169,4 @@ string t12ModifierName(parser.ParamModifier m) {
 /// C# `Location.Line`.
 i64 t12Line(in Ctx c, by Location l) => lineIndex(c.files[l.file].text.span, at: l.span.start) + 1
 
-string t12Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[f].text.span, at: span)}"
+string t12Text(in Ctx c, from FileId f, at TextSpan span) => getText(c.files[f].text.span, at: span)
