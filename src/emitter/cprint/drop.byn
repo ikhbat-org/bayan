@@ -25,11 +25,6 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
     } else {
         place = $"({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)})"
     }
-    if n.own {
-        // Spec 036 R1: a `StrBuf` local only grown, measured and viewed owns its block (`ldNoteBufDecl`).
-        line(ref sb, by: in f, for: $"byn_strbuf_own(&{place});")
-        return
-    }
     if n.early && n.local != -1 && n.value != -1 {
         // Plan 034: keep an interpolation's block only when it came from the `General` allocator.
         let from = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)

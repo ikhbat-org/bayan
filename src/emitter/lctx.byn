@@ -168,8 +168,9 @@ public struct LCtx {
     /// each one declared so far, and the temp writer of the interpolation lowered last (-1 when none). A candidate maps to
     /// true when its last block is also released at the end of its block (it is never returned).
     public Map<LocalId, bool>         textCandidates = []
-    /// Spec 036 R1: the `StrBuf` locals the pre-pass found only used in place (`ldNoteBufDecl`).
-    public Map<LocalId, bool>         bufCandidates  = []
+    /// Q1400 (G4): read-only `let string` locals initialized from a fresh-text call or `joined`, released with
+    /// `byn_str_release` when their block ends (`ldScanOwnedText`, `ldNoteTextDecl`).
+    public Map<LocalId, bool>         freshTextLocals = []
     /// Spec 036 R1, R3: the `Result` locals whose error payload may own storage that `ldScanResults` found only read.
     public Map<LocalId, bool>         resultLocals   = []
     public Map<LocalId, LocalId>      ownedText      = []

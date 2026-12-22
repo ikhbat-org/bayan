@@ -1,0 +1,44 @@
+// mode: debug
+// Q1380: a `StrBuf` frees its storage in every place one can live (list element, result, `ref` parameter, grown
+// over a caller's span, sized up front, copied). `run/strbuf-view-aliases` holds the shapes whose text must stay.
+void fill(ref StrBuf b, with string s, by i64 n) {
+    for _ in 0..n {
+        b.append(s)
+    }
+}
+
+StrBuf made(i64 n) {
+    var sb = StrBuf()
+    fill(ref sb, with: "ab", by: n)
+    return sb
+}
+
+i64 early(i64 n) {
+    var sb = made(n)
+    if n > 100 { return sb.length }
+    sb.append("x")
+    return sb.length
+}
+
+void main() {
+    var h = StrBuf()
+    fill(ref h, with: "f", by: 300)
+    h = made(50)
+
+    var list = List<StrBuf>()
+    for i in 0..3 {
+        var m = StrBuf()
+        fill(ref m, with: "mv", by: 100 + i)
+        list.append(move m)
+    }
+    fill(ref list[1], with: "z", by: 500)
+
+    var over = StrBuf.over(stackalloc u8[16])
+    fill(ref over, with: "op", by: 100)
+    var sized = StrBuf(capacity: 64)
+    sized.append("s")
+    let arena = Arena()
+    let copied = sized.copy(to: arena)
+    print($"{h.length} {list[0].length} {list[1].length} {over.length} {sized.length} {copied.length}")
+    print($"{early(200)} {early(20)}")
+}

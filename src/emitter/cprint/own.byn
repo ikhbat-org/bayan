@@ -31,7 +31,7 @@ void t7StorageParts(ref Ctx c, for Type t, at string at, to ref List<T7Part> par
             if semantics.builtinKindOf(i) == .strBuf {
                 parts.append(
                     T7Part {
-                        storage: $"({at}.mode == BYN_WRITE_GROW ? {at}.buf : NULL)",
+                        storage: $"byn_strbuf_block(&{at})",
                         place: $"&{at}",
                         type: semantics.typeDisplay(ref c, by: t),
                     },
