@@ -1,10 +1,8 @@
 // mode: debug
-// Release 0.5.9: `ldFnMayEscapeBorrow` keeps `for`-iterable operands alive when a view can escape the function
-// through a module-level `var` or a captured lambda.
+// Release 0.5.8 (G3): a kept `for`-iterable operand is released at the end of the function's block only when no view
+// of it can leave the function. Through a `ref` parameter, and in a function that makes a lambda, it stays kept, and
+// the stored views still read the right text after the function returns and the heap is reused.
 import std.regex
-
-var List<string> saved = []
-var List<dyn (i64 -> string)> callbacks = []
 
 string joined(List<string> xs, by string sep) uses alloc {
     var sb = StrBuf()
@@ -17,20 +15,22 @@ string joined(List<string> xs, by string sep) uses alloc {
     return sb.finish()
 }
 
-void collectToModule(Regex range, List<string> block) uses alloc {
+void collectInto(ref List<string> saved, with Regex range, from List<string> block) uses alloc {
     for m in range.findAll(joined(block, by: " ")) {
         saved.append(m.group(1) ?? "")
         break
     }
 }
 
-void collectToLambda(Regex range, List<string> block) uses alloc {
+string collectWithLambda(Regex range, from List<string> block) uses alloc {
+    var out = ""
     for m in range.findAll(joined(block, by: " ")) {
         let g = m.group(1) ?? ""
         var dyn (i64 -> string) cb = move n => g
-        callbacks.append(move cb)
+        out = $"{cb(0)}"
         break
     }
+    return out
 }
 
 void main() {
@@ -38,11 +38,12 @@ void main() {
     var block = List<string>()
     block.append("owns Q575-Q579 in order")
     block.append("and nothing more")
-    collectToModule(range, block)
-    collectToLambda(range, block)
+    var saved = List<string>()
+    collectInto(ref saved, with: range, from: block)
+    let lam = collectWithLambda(range, from: block)
     var noise = List<string>()
     for k in 0..64 {
         noise.append(joined(block, by: $"{k}{k}{k}{k}{k}{k}{k}{k}"))
     }
-    print($"mod:Q{saved[0]} lam:Q{callbacks[0](0)} {noise.length}")
+    print($"ref:Q{saved[0]} lam:Q{lam} {noise.length}")
 }
