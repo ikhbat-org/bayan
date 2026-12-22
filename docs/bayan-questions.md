@@ -757,7 +757,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 1417. **`if let` over a call that returns an owned optional never frees it (2026-12-22, 0.5.8 leak work).** `if let ys =
     maybe(n) { … }`, where `maybe` returns `List<i64>?`, leaks the list: `ys` is a view of the condition's temporary and
-    nothing releases that. 0.5.8 did not add this leak. It was hidden in debug builds, where the ownership verifier's record
+    nothing releases that. 0.5.8 did not add this leak: 0.5.7 leaks the same bytes in safe builds. It was hidden in debug builds, where the ownership verifier's record
     still pointed to the list, until the record was corrected (`handsOverStorage`). `run/list-drop-return` leaks 2,112 B.
     *Conservative default (in force):* the leak stays, with a row in `scripts/hardening/lsan-ratchet.tsv`. *Proposed:* the
     `if let` owns the optional and releases it when the statement ends, unless the body moves the binding; 0.5.9.
