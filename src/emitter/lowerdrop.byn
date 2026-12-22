@@ -1756,14 +1756,22 @@ void ldScanOwnedText(Ctx c, through ref LCtx l, for BNode body) uses alloc {
 // A plain `let` or `var` `List<string>` local (not a parameter) in a function with no lambda and no `context`
 // statement owns its string elements when: (1) its initializer is an empty list (`List<string>()` or `[]`), (2) the
 // only stores are `xs.append(e)` where `e` is an interpolation with at least one hole or a `freshText` / `joined`
-// call (outside `defer`), and (3) every other use is `xs.length` or `xs[i]` whose parent use copies or compares it
-// (`ldTextAllowed`, never an assignment target or `return`).
+// call (outside `defer`), and (3) every other use is `xs.length`, `xs.joined(by:)` (always a new block), `xs[i]`, or
+// `for x in xs`, where the parent of `xs[i]` and of every read of `x` copies or compares it (`ldTextRead`).
 
 struct LdTextListScan {
-    public List<LocalId>      seen       = []
-    public Map<LocalId, bool> bad        = []
-    public bool               lambda     = false
-    public bool               hasContext = false
+    public List<LocalId>         seen       = []
+    public Map<LocalId, bool>    bad        = []
+    /// The item of each `for x in xs` to its list.
+    public Map<LocalId, LocalId> items      = []
+    public bool                  lambda     = false
+    public bool                  hasContext = false
+}
+
+/// Whether `parent` copies or compares the text `n`, a part of a list that owns it: never a `return` or an assignment.
+bool ldTextRead(Ctx c, by BNode parent, for BNode n) {
+    return false if parent == -1 || semantics.boundKind(parent) is .assign or .returnStmt
+    return ldTextAllowed(c, by: parent, for: n)
 }
 
 /// Whether `local` is a plain `let` or `var` local of type `List<string>`.
@@ -1813,7 +1821,7 @@ bool ldTextListUseAllowed(
         case .builtinCall:
             return false if c.bBuiltinCalls[pi].receiver != n
             let member = c.bBuiltinCalls[pi].member
-            return true if member == .listLength
+            return true if member is .listLength or .stringJoined
             if member == .listAdd && !inDefer && c.bBuiltinCalls[pi].arguments.length == 1 {
                 let arg = c.bBuiltinCalls[pi].arguments[0]
                 return ldTextSourceInterpolatedWithHole(c, for: arg)
@@ -1821,10 +1829,14 @@ bool ldTextListUseAllowed(
             }
             return false
         case .index:
-            return false if c.bIndexes[pi].target != n || grandParent == -1
-            let gk = semantics.boundKind(grandParent)
-            return false if gk is .assign or .returnStmt
-            return ldTextAllowed(c, by: grandParent, for: parent)
+            return c.bIndexes[pi].target == n && ldTextRead(c, by: grandParent, for: parent)
+        case .forStmt:
+            // The scan holds the item to `ldTextRead`.
+            let item = c.bFors[pi].variable
+            return c.bFors[pi].iterable == n
+                && c.bFors[pi].userIteration is null
+                && c.locals[item].modifier == .none
+                && c.locals[item].type == semantics.prim(.string)
         default:
             return false
     }
@@ -1836,7 +1848,7 @@ void ldScanTextList(
     by ref LdTextListScan s,
     at BNode n,
     from BNode parent,
-    under BNode grandParent,
+    until BNode grandParent,
     as bool deferred
 )
         uses alloc {
@@ -1852,8 +1864,17 @@ void ldScanTextList(
                 s.seen.append(local)
                 s.bad[local] = true if inDefer || !ldTextListEmptyInit(c, for: c.bLocalDecls[i].initializer)
             }
+        case .forStmt:
+            let over = c.bFors[i].iterable
+            if !ltree.isLowered(over) && semantics.boundKind(over) == .local {
+                let list = c.bLocals[i64(over & 0xFFFFFFFF)].local
+                s.items[c.bFors[i].variable] = list if ldTextListVar(c, for: list)
+            }
         case .local:
             let local = c.bLocals[i].local
+            if s.items.contains(local) && !ldTextRead(c, by: parent, for: n) {
+                s.bad[s.items[local]] = true
+            }
             if ldTextListVar(c, for: local)
                     && !ldTextListUseAllowed(c, through: in l, by: parent, from: grandParent, for: n, as: inDefer) {
                 s.bad[local] = true
@@ -1861,7 +1882,7 @@ void ldScanTextList(
         default: break
     }
     for child in semantics.children(in c, for: n) {
-        ldScanTextList(c, through: in l, by: ref s, at: child, from: n, under: parent, as: inDefer)
+        ldScanTextList(c, through: in l, by: ref s, at: child, from: n, until: parent, as: inDefer)
     }
 }
 
@@ -1869,7 +1890,7 @@ void ldScanTextList(
 void ldScanOwnedTextLists(Ctx c, through ref LCtx l, for BNode body) uses alloc {
     return if body == -1
     var s = LdTextListScan {}
-    ldScanTextList(c, through: in l, by: ref s, at: body, from: -1, under: -1, as: false)
+    ldScanTextList(c, through: in l, by: ref s, at: body, from: -1, until: -1, as: false)
     return if s.lambda || s.hasContext
     for local in s.seen {
         l.textListCandidates[local] = true if !s.bad.contains(local)

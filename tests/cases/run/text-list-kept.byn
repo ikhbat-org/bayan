@@ -32,6 +32,24 @@ void main() {
         passed = firstOf(ys)
     }
 
+    // An item of a `for` stored outside the list keeps the list's text.
+    var last = ""
+    {
+        var zs = List<string>()
+        for i in 0..3 {
+            zs.append($"item-{i}")
+        }
+        for z in zs {
+            last = z
+        }
+    }
+
+    // The reused blocks would overwrite a text freed by mistake.
+    var noise = List<string>()
+    for i in 0..32 {
+        noise.append($"xxx-{i % 10}")
+    }
+
     let ret = buildList()
-    print($"{escaped} {passed} {ret.length} {ret[2]}")
+    print($"{escaped} {passed} {last} {noise.length} {ret.length} {ret[2]}")
 }
