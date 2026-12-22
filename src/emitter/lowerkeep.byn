@@ -199,7 +199,8 @@ bool ldUseReads(ref Ctx c, through ref LdReadScan s, at i64 at) uses alloc {
                 || c.bFors[i].userIteration is not null
                 || c.locals[item].modifier != .none
                 || !(semantics.kindOf(semantics.exprType(in c, for: n)) is .list or .array or .span)
-            s.tracked[item] = true
+            // A plain item is a copy that holds no view.
+            s.tracked[item] = true if !ldDetached(ref c, for: c.locals[item].type)
             return true
         default: break
     }
