@@ -185,5 +185,6 @@ s.status = $"seen {i} times"    // frees the old status, then stores the new one
   owner: the check did not see that `return best`, a list returned as an optional list, hands the list over. The check is
   fixed. Safe and fast builds do not run it.
 - **Text freed too early.** 0.5.8 development builds freed the text in `put(slots, by: money(5))` while the caller's array
-  still pointed to it. 0.5.7 never did, and no release has the fault. The test `run/temp-stored-through-span` covers each
-  form of it.
+  still pointed to it. The same happened through a list copied by `appendAll` or `replace`, a span returned by a function
+  value, and a storing function held by an object behind an interface. 0.5.7 never did, and no release has the fault. The
+  tests `run/temp-stored-through-span` and `run/temp-stored-through-result` cover the forms found.
