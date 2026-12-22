@@ -599,6 +599,27 @@ bool ldBodyMayEscapeBorrow(
             let callee = c.bCalls[i].function
             return true if (c.functions[callee].modifiers & 128) != 0
             let builtin = c.functions[callee].builtin
+            // A list query reads its receiver into a local result. A lambda with no captures, passed straight to it,
+            // reaches only its own parameters and locals, which its body is walked for.
+            if builtin is .listWhere or .listSelect or .listFirstWhere or .listFirst or .listAny or .listCount {
+                if c.bCalls[i].receiver != -1 {
+                    return true if ldBodyMayEscapeBorrow(
+                        ref c,
+                        at: c.bCalls[i].receiver,
+                        for: file,
+                        by: ref fnLocals,
+                    )
+                }
+                for k in 0..c.bCalls[i].arguments.length {
+                    return true if ldQueryPartMayEscape(
+                        ref c,
+                        for: c.bCalls[i].arguments[k],
+                        at: file,
+                        by: ref fnLocals,
+                    )
+                }
+                return false
+            }
             // `panic` and `todo` never return, so `catch panic("…")` keeps no view past the block.
             let storesNothing = builtin is .print or .log or .panic or .todo or .senderSend or .senderTrySend
             if !storesNothing {
@@ -615,6 +636,30 @@ bool ldBodyMayEscapeBorrow(
         return true if ldBodyMayEscapeBorrow(ref c, at: child, for: file, by: ref fnLocals)
     }
     return false
+}
+
+/// Release 0.5.8: whether the argument `e` of a list query may store a borrowed view out of the function: a lambda with
+/// no captures when its body may, any other function value always (a function's body is not walked).
+bool ldQueryPartMayEscape(
+    ref Ctx c,
+    for BExpr e,
+    at semantics.FileId file,
+    by ref Map<LocalId, bool> fnLocals
+)
+        uses alloc {
+    let core = ldStrip(in c, for: e)
+    return true if core == -1 || ltree.isLowered(core)
+    return true if semantics.boundKind(core) == .functionRef
+    return ldBodyMayEscapeBorrow(ref c, at: e, for: file, by: ref fnLocals) if semantics.boundKind(core) != .lambda
+    let i = i64(core & 0xFFFFFFFF)
+    return true if c.bLambdas[i].captures.length > 0 || c.bLambdas[i].closure >= 0
+    let fn = c.bLambdas[i].lambda
+    return true if c.functions[fn].body == -1
+    for p in c.functions[fn].parameters {
+        return true if c.locals[p].modifier is .refKeyword or .outKeyword
+        fnLocals[p] = true
+    }
+    return ldBodyMayEscapeBorrow(ref c, at: c.functions[fn].body, for: c.functions[fn].file, by: ref fnLocals)
 }
 
 /// Release 0.5.9: whether function `fn` can return, fail with, or store out (via `ref`/`out` parameters, `ref this`,
@@ -748,6 +793,21 @@ void ldMarkTemporary(
                 // Spec 036 R1: a `Result`'s value or error read for a member borrows the `Result`.
                 return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue or .resultValue or .resultError)
                 core = c.bBuiltinCalls[i].receiver
+            case .conditional:
+                // Release 0.5.8 (G5): the arm that ran may have built its text; the other arm's temporary stays empty,
+                // which a release leaves alone.
+                return if c.bConditionals[i].type != semantics.prim(.string)
+                for arm in [c.bConditionals[i].whenTrue, c.bConditionals[i].whenFalse] {
+                    ldMarkTemporary(
+                        ref c,
+                        through: ref l,
+                        for: arm,
+                        keepForBlock: keepForBlock,
+                        readOnly: readOnly,
+                        blockRead: blockRead,
+                    )
+                }
+                return
             case .interpolated:
                 // Release 0.5.8: the text an interpolation built, which no place holds (`ldHoldTemporary`).
                 l.tempCalls[core] = true
