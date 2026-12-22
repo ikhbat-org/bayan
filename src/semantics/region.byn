@@ -398,7 +398,7 @@ void summarizeRegions(ref Ctx c) {
                 changed = true
             } else if !c.returnSummaries.contains(fn) {
                 // Release 0.5.8: an empty summary is recorded too, so a missing one means "not summarised"
-                // (`callMayKeep` fails closed on it).
+                // (a release rule can fail closed on it).
                 c.returnSummaries[fn] = List<i64>()
             }
         }

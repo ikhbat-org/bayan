@@ -1,6 +1,6 @@
 == cases
 1 p_xs.len
-2 byn_strbuf_view(&l0_line)
+2 byn_strbuf_str(l0_line)
 3 bynh_add_list_i64(&l0_xs, INT64_C(1))
 4 bynh_add_list_i64(&l0_xs, INT64_C(2))
 5 bynh_add_list_i64(&l0_xs, INT64_C(3))

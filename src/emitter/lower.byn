@@ -99,6 +99,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
     ldNoteParameterDrops(c, through: ref l, at: bodySpan)
     ldScanOwnedText(c, through: ref l, for: body)
+    ldScanOwnedTextLists(c, through: ref l, for: body)
     ldScanBoundBorrows(ref c, through: ref l, for: body)
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
@@ -173,7 +174,9 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.releases = Map<LocalId, bool>()
     l.releasesThis = false
     l.textCandidates = Map<LocalId, bool>()
-    l.bufCandidates = Map<LocalId, bool>()
+    l.freshTextLocals = Map<LocalId, bool>()
+    l.textListCandidates = Map<LocalId, bool>()
+    l.ownedTextLists = Map<LocalId, bool>()
     l.resultLocals = Map<LocalId, bool>()
     l.ownedText = Map<LocalId, LocalId>()
     l.interpTemp = -1

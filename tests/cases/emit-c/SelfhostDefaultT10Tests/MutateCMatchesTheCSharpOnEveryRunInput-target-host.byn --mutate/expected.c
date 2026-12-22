@@ -157,7 +157,7 @@ void byn_main__main(void) {
             byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
         }
 #line 6 "target-host.byn"
-        if (byn_str_eq(byn_strbuf_view(&t5), l3_name)) {
+        if (byn_str_eq(byn_strbuf_text(t5), l3_name)) {
 #line 6 "target-host.byn"
             l2_osKnown = true;
         }
@@ -191,7 +191,7 @@ break_1:;
             byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
         }
 #line 10 "target-host.byn"
-        if (byn_str_eq(byn_strbuf_view(&t9), l7_name)) {
+        if (byn_str_eq(byn_strbuf_text(t9), l7_name)) {
 #line 10 "target-host.byn"
             l6_archKnown = true;
         }

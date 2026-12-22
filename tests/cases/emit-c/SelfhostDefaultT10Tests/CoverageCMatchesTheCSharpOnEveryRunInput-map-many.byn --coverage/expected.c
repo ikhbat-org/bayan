@@ -572,7 +572,7 @@ break_11:;
             byn_w_i64(w, (int64_t)(byn_rem_i32(l29_i, ((int32_t)500), byn_file_0, 39)));
         }
 #line 39 "map-many.byn"
-        l32_key = byn_strbuf_view(&t33);
+        l32_key = byn_strbuf_text(t33);
 #line 40 "map-many.byn"
         (void)byn_cov[43]++;
 #line 40 "map-many.byn"

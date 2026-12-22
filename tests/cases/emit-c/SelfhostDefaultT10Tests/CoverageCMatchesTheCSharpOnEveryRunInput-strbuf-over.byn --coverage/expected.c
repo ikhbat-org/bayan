@@ -138,7 +138,7 @@ void byn_main__main(void) {
 #line 3 "strbuf-over.byn"
     (void)byn_cov[2]++;
 #line 3 "strbuf-over.byn"
-    t2 = byn_strbuf_view(&l0_small);
+    t2 = byn_strbuf_str(l0_small);
 #line 3 "strbuf-over.byn"
     {
         uint8_t wb[256];
@@ -170,7 +170,7 @@ void byn_main__main(void) {
 #line 7 "strbuf-over.byn"
     (void)byn_cov[6]++;
 #line 7 "strbuf-over.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l0_small));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_small));
 #line 9 "strbuf-over.byn"
     (void)byn_cov[7]++;
 #line 9 "strbuf-over.byn"
@@ -192,7 +192,7 @@ void byn_main__main(void) {
 #line 13 "strbuf-over.byn"
     (void)byn_cov[11]++;
 #line 13 "strbuf-over.byn"
-    t6 = byn_strbuf_view(&l4_line);
+    t6 = byn_strbuf_str(l4_line);
 #line 13 "strbuf-over.byn"
     {
         uint8_t wb[256];
@@ -203,8 +203,12 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l4_line.len));
         byn_w_println(w);
     }
+#line 9 "strbuf-over.byn"
+    byn_strbuf_release(&l4_line);
+#line 1 "strbuf-over.byn"
+    byn_strbuf_release(&l0_small);
 }
-#line 208 "main.c"
+#line 212 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

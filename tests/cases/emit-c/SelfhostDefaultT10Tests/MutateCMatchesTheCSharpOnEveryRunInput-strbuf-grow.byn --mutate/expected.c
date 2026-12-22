@@ -248,7 +248,7 @@ void byn_main__main(void) {
     } else {
         {
 #line 22 "strbuf-grow.byn"
-            t4 = byn_strbuf_view(&l1_sb);
+            t4 = byn_strbuf_str(l1_sb);
 #line 22 "strbuf-grow.byn"
             (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(t4, (int64_t)(byn_mutant_is(31) ? INT64_C(1) : (byn_mutant_is(32) ? INT64_C(-1) : INT64_C(0))), 0, (int64_t)(byn_mutant_is(33) ? INT64_C(13) : (byn_mutant_is(34) ? INT64_C(11) : INT64_C(12))), 0, false, byn_file_0, 22));
         }
@@ -274,7 +274,7 @@ void byn_main__main(void) {
     } else {
         {
 #line 25 "strbuf-grow.byn"
-            t5 = byn_strbuf_view(&l1_sb);
+            t5 = byn_strbuf_str(l1_sb);
 #line 25 "strbuf-grow.byn"
             {
                 uint8_t wb[256];
@@ -287,6 +287,8 @@ void byn_main__main(void) {
             }
         }
     }
+#line 19 "strbuf-grow.byn"
+    byn_strbuf_release(&l1_sb);
 #line 18 "strbuf-grow.byn"
     byn_context = ctx0;
 #line 17 "strbuf-grow.byn"
@@ -312,8 +314,10 @@ void byn_main__main(void) {
             }
         }
     }
+#line 28 "strbuf-grow.byn"
+    byn_strbuf_release(&l6_general);
 }
-#line 317 "main.c"
+#line 321 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -90,7 +90,6 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             // An initializer that never returns ends the flow at its panic: no companion block to release after it.
             if !neverReturns {
                 ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
-                ldNoteBufDecl(c, through: ref l, at: span, for: local)
             }
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)

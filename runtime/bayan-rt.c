@@ -580,35 +580,35 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
             return;
         case BYN_WRITE_STRICT:
             byn_panic("StrBuf is full", w->file, w->line);
-        case BYN_WRITE_TEMP:
-        case BYN_WRITE_OWN: {
+        case BYN_WRITE_TEMP: {
             int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
             if (grown < w->len + n) grown = w->len + n;
-#ifdef BYN_DEBUG
-            uint8_t* old = w->buf;
-#endif
             w->buf = (uint8_t*)w->alloc->resize(w->alloc, w->buf, w->cap, grown);
-#ifdef BYN_DEBUG
-            /* Spec 036 R1: an owned StrBuf's claim follows its block. */
-            if (w->mode == BYN_WRITE_OWN) byn_own_rekey(old, w->buf);
-#endif
             w->cap = grown;
             break;
         }
+        case BYN_WRITE_OWN:
         case BYN_WRITE_OVER:
         case BYN_WRITE_GROW: {
             int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
             if (grown < w->len + n) grown = w->len + n;
-            /* A fresh block, not a resize: text already taken with asString() keeps pointing at the old one.
-             * The checker relies on this (Q745): append after finish() or view is allowed (runtime/tests/strbuf-grow.c). */
-            uint8_t* p = (uint8_t*)w->alloc->resize(w->alloc, NULL, 0, grown);
-            if (w->len > 0) memcpy(p, w->buf, (size_t)w->len);
+            uint8_t* old = w->buf;
+            uint8_t* fresh;
+            if (w->mode == BYN_WRITE_OWN && !byn_strbuf_viewed(w)) {
+                fresh = (uint8_t*)w->alloc->resize(w->alloc, old, old ? w->cap + 1 : 0, grown + 1);
+            } else {
+                /* A fresh block, not a resize: text already taken with asString() keeps pointing at the old one. The
+                 * checker relies on this (Q745): append after finish() or view is allowed (runtime/tests/strbuf-grow.c). */
+                fresh = (uint8_t*)w->alloc->resize(w->alloc, NULL, 0, grown + 1);
+                if (w->len > 0) memcpy(fresh, old, (size_t)w->len);
+            }
+            fresh[grown] = 0;
 #ifdef BYN_DEBUG
-            /* Borrowed bytes belong to their owner, which keeps its claim. */
-            if (w->mode == BYN_WRITE_GROW) byn_own_rekey(w->buf, p);
+            /* The StrBuf's claim follows its block. Borrowed bytes belong to their owner, which keeps its claim. */
+            if (w->mode != BYN_WRITE_OVER) byn_own_rekey(old, fresh);
 #endif
-            w->mode = BYN_WRITE_GROW;
-            w->buf = p;
+            w->mode = BYN_WRITE_OWN;
+            w->buf = fresh;
             w->cap = grown;
             break;
         }
@@ -4773,10 +4773,21 @@ void byn_map_copy(const byn_map_hdr* src, const void* keys, int64_t ksize, void*
     for (int64_t i = 0; i < j; i++) byn_map_place(dst, i);
 }
 
+byn_writer byn_strbuf_sized(int64_t n, byn_alloc* alloc) {
+    byn_writer w = byn_strbuf_grow(alloc);
+    if (n <= 0) return w;
+    if (n == INT64_MAX) byn_panic("out of memory", NULL, 0);
+    w.buf = (uint8_t*)alloc->resize(alloc, NULL, 0, n + 1);
+    w.buf[n] = 0;
+    w.cap = n;
+    w.mode = BYN_WRITE_OWN;
+    return w;
+}
+
 byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to) {
-    byn_writer r = byn_strbuf_grow(to);
-    r.buf = (uint8_t*)byn_copy_bytes(w.buf, w.len, to);
-    r.cap = r.len = w.len;
+    byn_writer r = byn_strbuf_sized(w.len, to);
+    if (w.len > 0) memcpy(r.buf, w.buf, (size_t)w.len);
+    r.len = w.len;
     return r;
 }
 

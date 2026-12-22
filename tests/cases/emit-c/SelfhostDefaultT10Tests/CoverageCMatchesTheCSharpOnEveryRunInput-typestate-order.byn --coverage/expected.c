@@ -140,7 +140,7 @@ byn_str byn_main__describe(bynt_main__Order p_o) {
             byn_w_i64(w, (int64_t)(l1_p.u.paid.payment));
         }
 #line 33 "typestate-order.byn"
-        t0 = byn_strbuf_view(&t2);
+        t0 = byn_strbuf_text(t2);
 #line 33 "typestate-order.byn"
         goto switch_end_1;
     }
@@ -159,7 +159,7 @@ byn_str byn_main__describe(bynt_main__Order p_o) {
             byn_w_i64(w, (int64_t)(l4_tracking));
         }
 #line 34 "typestate-order.byn"
-        t0 = byn_strbuf_view(&t5);
+        t0 = byn_strbuf_text(t5);
 #line 34 "typestate-order.byn"
         goto switch_end_1;
     }

@@ -40,6 +40,9 @@ static bynt_opt_list_i64 bynh_chk_set_opt_list_i64(bynt_opt_list_i64* p, bynt_op
 helper bynh_chk_move_opt_list_i64
 static bynt_opt_list_i64* bynh_chk_move_opt_list_i64(bynt_opt_list_i64* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "List<i64>\077", file, line);
+    if ((*p).has) {
+        byn_own_release((*p).value.ptr);
+    }
     if (s) {
         s->file = file;
         s->line = line;
@@ -48,6 +51,9 @@ static bynt_opt_list_i64* bynh_chk_move_opt_list_i64(bynt_opt_list_i64* p, byn_o
 }
 helper bynh_chk_ret_opt_list_i64
 static bynt_opt_list_i64 bynh_chk_ret_opt_list_i64(bynt_opt_list_i64 v) {
+    if (v.has) {
+        byn_own_release(v.value.ptr);
+    }
     return v;
 }
 helper bynh_chk_claim_list_i64

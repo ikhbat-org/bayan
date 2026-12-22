@@ -233,6 +233,8 @@ public enum BuiltinMember {
     reservedKey
     /// Spec §18 (owner 2026-12-13, decision 2b (a)): `p.value`, the pointee of a `T*` as a place, in `unsafe` only.
     pointerValue
+    /// The text of an interpolation's own buffer (`strBufTemp`), which nothing else can view: `strBufAsString` without the mark.
+    strBufTempText
 }
 
 /// C# `ConversionKind`, in C# order.

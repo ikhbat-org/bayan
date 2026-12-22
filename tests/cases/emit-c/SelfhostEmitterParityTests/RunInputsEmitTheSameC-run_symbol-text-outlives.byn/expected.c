@@ -53,28 +53,16 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 
 void byn_main__main(void);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 void byn_main__main(void) {
     byn_writer l0_buf = {0};
     byn_sym l1_s = {0};
 #line 3 "symbol-text-outlives.byn"
-    l0_buf = bynh_strbuf_capacity(INT64_C(16));
-#line 3 "symbol-text-outlives.byn"
-    byn_strbuf_own(&l0_buf);
+    l0_buf = byn_strbuf_sized(INT64_C(16), byn_context);
 #line 4 "symbol-text-outlives.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("name", 4));
 #line 5 "symbol-text-outlives.byn"
-    l1_s = byn_sym_intern(byn_strbuf_view(&l0_buf));
+    l1_s = byn_sym_intern(byn_strbuf_str(l0_buf));
 #line 6 "symbol-text-outlives.byn"
     (void)(l0_buf.len = 0);
 #line 7 "symbol-text-outlives.byn"
@@ -84,7 +72,7 @@ void byn_main__main(void) {
 #line 3 "symbol-text-outlives.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 88 "main.c"
+#line 76 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

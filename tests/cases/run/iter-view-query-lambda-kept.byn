@@ -1,0 +1,35 @@
+// mode: debug
+// Release 0.5.8 (G3): a list query's lambda that captures a place may store a view in it, so a loop's operand in the
+// same function is kept; a lambda with no captures does not keep it.
+import std.regex
+
+string text(i64 n) uses alloc => $"Q{n}{n}{n}-Q{n + 1} and a tail long enough to take a block of its own"
+
+i64 firstLong(i64 n) uses alloc {
+    let range = Regex.parse("Q(\\d+)") catch panic("bad pattern")
+    var List<string> seen = []
+    for m in range.findAll(text(n)) {
+        seen.append(m.group(1) ?? "")
+    }
+    let wide = seen.where((s) => s.length > 1)
+    return wide.length * 100 + wide[0].length
+}
+
+i64 longer(i64 n) uses alloc {
+    let range = Regex.parse("Q(\\d+)") catch panic("bad pattern")
+    let min = n - 4
+    var List<string> seen = []
+    for m in range.findAll(text(n)) {
+        seen.append(m.group(1) ?? "")
+    }
+    return seen.where((s) => s.length > min).length
+}
+
+void main() {
+    var i64 width = 0
+    for i in 4..8 {
+        print($"{firstLong(i)} {longer(i)}")
+        width += text(i).length
+    }
+    print($"{width}")
+}

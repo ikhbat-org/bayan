@@ -162,8 +162,6 @@ void byn_main__show(bynt_span_i64 p_xs) {
     int64_t t4 = {0};
 #line 2 "list-replace.byn"
     l0_line = byn_strbuf_grow(byn_context);
-#line 2 "list-replace.byn"
-    byn_strbuf_own(&l0_line);
 #line 3 "list-replace.byn"
     t2 = p_xs;
 #line 3 "list-replace.byn"
@@ -209,7 +207,7 @@ break_1:;
                 byn_writer* w = &wv;
                 byn_w_i64(w, (int64_t)(t4));
                 byn_w_str(w, BYN_STR(":", 1));
-                byn_w_str(w, byn_strbuf_view(&l0_line));
+                byn_w_str(w, byn_strbuf_str(l0_line));
                 byn_w_println(w);
             }
         }
@@ -217,7 +215,7 @@ break_1:;
 #line 2 "list-replace.byn"
     byn_strbuf_release(&l0_line);
 }
-#line 221 "main.c"
+#line 219 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -274,7 +272,7 @@ void byn_main__main(void) {
 #line 7 "list-replace.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 278 "main.c"
+#line 276 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

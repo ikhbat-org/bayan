@@ -184,7 +184,7 @@ byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
         byn_w_i64(w, (int64_t)(byn_main__Tile__area(&(*self))));
     }
 #line 4 "interface-constraint-unique.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_text(t0);
 }
 #line 190 "main.c"
 

@@ -1,0 +1,25 @@
+// mode: debug
+// Release 0.5.8 (G3): a `for` over a call's fresh list keeps the operand its items view until the function's block ends,
+// but not when the body stores a view through a `Span<string>` parameter, which is the caller's storage.
+import std.regex
+
+string joined(i64 n) => $"Q{n}{n}{n}-Q{n + 1} and a tail long enough to take a block of its own"
+
+void collect(Span<string> found, with i64 n) {
+    let range = Regex.parse("Q(\\d+)") catch panic("bad pattern")
+    var i64 k = 0
+    for m in range.findAll(joined(n)) {
+        found[k] = m.group(1) ?? ""
+        k += 1
+    }
+}
+
+void main() {
+    var found = ["", ""]
+    collect(found.mutableSpan(), with: 5)
+    var noise = List<string>()
+    for i in 0..64 {
+        noise.append(joined(i))
+    }
+    print($"{found[0]} {found[1]} {noise.length}")
+}

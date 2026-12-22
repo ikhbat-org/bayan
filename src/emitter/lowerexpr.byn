@@ -636,7 +636,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ref c,
                 from: BBuiltinCall {
                     span: span,
-                    member: .strBufAsString,
+                    member: .strBufTempText,
                     receiver: localExpr(ref c, at: span, for: buf),
                     arguments: List<BExpr>(),
                     type: semantics.prim(.string),

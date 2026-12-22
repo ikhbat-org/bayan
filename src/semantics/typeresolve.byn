@@ -26,7 +26,7 @@ bool t8IsAlias(Type t) => (t >> 32) == t8AliasKind
 
 // ── Syntax helpers ───────────────────────────────────────────────────────────
 
-string t8Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[f].text.span, at: span)}"
+string t8Text(in Ctx c, from FileId f, at TextSpan span) => getText(c.files[f].text.span, at: span)
 
 /// The span of a type syntax node (the C# `TypeSyntax.Span`; the parser's `typeSpan` is private).
 TextSpan t8TypeSpan(in parser.TypeSyntax t) {

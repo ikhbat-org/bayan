@@ -54,6 +54,8 @@ public bool dropsHandle(semantics.Ctx c, for Type type) {
     }
 }
 
+bool isStrBuf(Type type) => type == semantics.builtinType(.strBuf)
+
 /// Q1229: whether a value of `type` owns storage or a resource that a `release` frees: a `List`, a `Map`, a runtime
 /// handle (`dropsHandle`: an `Owned<T>`, Q1329 (6b) / plan 058 task 5, its box and what its payload or conformer holds;
 /// a `File`, its open file; spec 036 R1, a channel end, lock, guard, `Arc`, `CancelSource`, `Child` or `Arena`), or a
@@ -66,7 +68,8 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
         case .list or .map: return true
         // Spec 036 R1: a handle held in a struct, list or other value is dropped with it; a handle local is dropped
         // through its own cleanup (`t81NoteDrop`).
-        case .builtin or .handle or .owned: return dropsHandle(c, for: type)
+        // Q1380: a `StrBuf` is storage, as a `List` is, not a handle: its block is released with it.
+        case .builtin or .handle or .owned: return dropsHandle(c, for: type) || isStrBuf(type)
         case .structType:
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)
@@ -105,7 +108,7 @@ public bool verifyOwns(semantics.Ctx c, for Type type) {
         case .owned:
             let element = c.ownedTypes[i]
             return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
-        case .builtin or .handle: return dropsHandle(c, for: type)
+        case .builtin or .handle: return dropsHandle(c, for: type) || isStrBuf(type)
         case .structType:
             for f in c.structs[i].fields {
                 return true if verifyOwns(c, for: c.fields[f].type)
@@ -501,8 +504,8 @@ public struct LFiber {
     public bool     tasks          = false
     /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
     public bool     explicitShield = false
-    /// Spec 036 R1: on a `release` of a `StrBuf` local, the local takes its block as its own (`byn_strbuf_own`).
-    public bool     own            = false
+    /// Q1400 (G2): on a `release`, a `List<string>` local that owns its string elements (`bynh_rel_text_*`).
+    public bool     ownedText      = false
 }
 
 public struct LVoid {

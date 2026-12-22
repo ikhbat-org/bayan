@@ -224,7 +224,7 @@ byn_str byn_main__addText(bynt_main__Money p_a, bynt_main__Money p_b) {
         bynh_fmt_main__Money(w, l0_sum);
     }
 #line 64 "suq-money.byn"
-    return byn_strbuf_view(&t7);
+    return byn_strbuf_text(t7);
 }
 #line 230 "main.c"
 

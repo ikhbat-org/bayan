@@ -1,5 +1,5 @@
 // mode: debug
-// Plan 058 task 4 step 4: call temporaries use the borrow checker's lend/escape summaries (`callMayKeep`,
+// Plan 058 task 4 step 4: call temporaries use the borrow checker's lend/escape summaries (`ldCallKeeps`,
 // `typeMayBorrow`) rather than emitter `ldSelfContained` heuristics. Each shape runs 2,000 iterations:
 // fresh List/Map/struct-with-list to i64, fresh unrelated List result, may-borrow string view of an interpolation
 // used in-statement, and nested `f(g(make(n)))`.

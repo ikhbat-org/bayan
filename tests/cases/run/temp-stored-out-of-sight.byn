@@ -1,0 +1,168 @@
+// mode: debug
+// Release 0.5.8: a call may keep text made for it whenever its types leave room, unless its body proves it only reads
+// it (`src/emitter/lowerkeep.byn`). In each group below the callee stores the text where the borrow checker's store
+// summaries do not look, and `noise` reuses freed blocks before the text is read.
+
+string text(i64 n) uses alloc => $"item-{n} with a tail long enough to take a block of its own"
+
+i64 noise() uses alloc {
+    var noise = List<string>()
+    for i in 100..164 {
+        noise.append(text(i))
+    }
+    return noise.length
+}
+
+List<string> split(string s) uses alloc {
+    var parts = List<string>()
+    parts.append(s)
+    return parts
+}
+
+// An error payload carries it out.
+union error Bad {
+    held(string s)
+    spot(Span<string> slots)
+}
+
+void check(string s) fails Bad {
+    fail Bad.held(s)
+}
+
+void pass(string s) fails Bad {
+    try check(s)
+}
+
+Bad mark(string s) => Bad.held(s)
+
+string heldBy(Bad b) => b switch {
+    .held(let s) => s,
+    .spot(let slots) => slots[0],
+}
+
+// Through a span inside an error value.
+void fill(Bad b, by string s) {
+    switch b {
+        case .spot(let slots): slots[0] = s
+        case .held(let other): print(other)
+    }
+}
+
+// Through a local span of a `ref` list.
+void put(ref List<string> xs, by string s) {
+    let slots = xs.mutableSpan()
+    slots[0] = s
+}
+
+interface IKeep {
+    void take(ref this, string s)
+    void twice(ref this, string s) {
+        this.take(s)
+    }
+}
+
+struct Keeper : IKeep {
+    public string name = ""
+
+    public void take(ref this, string s) {
+        this.name = s
+    }
+}
+
+// Through a local `dyn ref`, a type parameter, and an interface's default method.
+void lend(ref Keeper k, by string s) {
+    let dyn ref IKeep x = k
+    x.take(s)
+}
+
+void give<K>(ref K k, by string s) where K : IKeep => k.take(s)
+
+// Through a narrowed optional.
+struct Outer {
+    public Keeper? inner = null
+}
+
+void putInner(ref Outer o, by string s) {
+    if o.inner is not null {
+        o.inner.name = s
+    }
+}
+
+// Into the state payload of `this`.
+struct Conn {
+    i64 id
+    states {
+        idle
+        open(string name)
+    }
+
+    void dial(ref this is .idle, string name) becomes .open {
+        become .open(name)
+    }
+}
+
+// Callees that only read their parameters: the text is freed when the statement ends.
+i64 sizeOf(string s) => s.length
+
+i64 total(List<string> xs) {
+    var i64 sum = 0
+    for x in xs {
+        sum += x.length
+    }
+    return sum
+}
+
+void measure(ref Keeper k, by string s) uses alloc {
+    k.name = $"{s.length + sizeOf(s)}"
+}
+
+void main() {
+    var got = ""
+    pass(text(1)) catch switch {
+        .held(let s) => { got = s },
+        .spot(let slots) => { got = slots[0] },
+    }
+    let marked = mark(text(2))
+    var i64 n = noise()
+    print($"{got} {heldBy(marked)} {n}")
+
+    var a = [""]
+    fill(Bad.spot(a.mutableSpan()), by: text(3))
+    var List<string> xs = [""]
+    put(ref xs, by: text(4))
+    n = noise()
+    print($"{a[0]} {xs[0]} {n}")
+
+    var lent = Keeper {}
+    lend(ref lent, by: text(5))
+    var given = Keeper {}
+    give(ref given, by: text(6))
+    var twice = Keeper {}
+    twice.twice(text(7))
+    n = noise()
+    print($"{lent.name} {given.name} {twice.name} {n}")
+
+    var outer = Outer { inner: Keeper {} }
+    putInner(ref outer, by: text(8))
+    var conn = Conn.idle { id: 1 }
+    conn.dial(text(9))
+    n = noise()
+    let inner = outer.inner ?? Keeper {}
+    print($"{inner.name} {conn.name} {n}")
+
+    // A closure may keep the items of the list it is passed, and a query's lambda the item.
+    var b = ["", ""]
+    let slots = b.mutableSpan()
+    var dyn (List<string> -> void) keep = move parts => { slots[0] = parts[0] }
+    keep(split(text(10)))
+    let any = split(text(11)).any((s) => {
+        slots[1] = s
+        return true
+    })
+    n = noise()
+    print($"{b[0]} {b[1]} {any} {n}")
+
+    var read = Keeper {}
+    measure(ref read, by: text(12))
+    print($"{read.name} {sizeOf(text(13))} {total(split(text(14)))}")
+}

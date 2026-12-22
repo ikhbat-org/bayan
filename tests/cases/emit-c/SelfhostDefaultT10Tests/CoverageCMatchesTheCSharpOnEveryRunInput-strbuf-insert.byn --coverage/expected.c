@@ -96,19 +96,9 @@ static void byn_cov_start(const char* test) {
 void byn_main__main(void);
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
 static void bynh_reverse(uint8_t* p, int64_t n);
 static void bynh_strbuf_insert(byn_writer* w, byn_str s, int64_t at, const char* file, int line);
 static void bynh_fmt_main__Point(byn_writer* w, bynt_main__Point v);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 static void bynh_reverse(uint8_t* p, int64_t n) {
     for (int64_t i = 0, j = n - 1; i < j; i++, j--) {
@@ -140,9 +130,7 @@ void byn_main__main(void) {
 #line 10 "strbuf-insert.byn"
     (void)byn_cov[0]++;
 #line 10 "strbuf-insert.byn"
-    l0_buf = bynh_strbuf_capacity(INT64_C(4));
-#line 10 "strbuf-insert.byn"
-    byn_strbuf_own(&l0_buf);
+    l0_buf = byn_strbuf_sized(INT64_C(4), byn_context);
 #line 11 "strbuf-insert.byn"
     (void)byn_cov[1]++;
 #line 11 "strbuf-insert.byn"
@@ -158,7 +146,7 @@ void byn_main__main(void) {
 #line 14 "strbuf-insert.byn"
     (void)byn_cov[4]++;
 #line 14 "strbuf-insert.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l0_buf));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_buf));
 #line 15 "strbuf-insert.byn"
     (void)byn_cov[5]++;
 #line 15 "strbuf-insert.byn"
@@ -166,13 +154,11 @@ void byn_main__main(void) {
 #line 16 "strbuf-insert.byn"
     (void)byn_cov[6]++;
 #line 16 "strbuf-insert.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l0_buf));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_buf));
 #line 18 "strbuf-insert.byn"
     (void)byn_cov[7]++;
 #line 18 "strbuf-insert.byn"
     l1_numbers = byn_strbuf_grow(byn_context);
-#line 18 "strbuf-insert.byn"
-    byn_strbuf_own(&l1_numbers);
 #line 19 "strbuf-insert.byn"
     (void)byn_cov[8]++;
 #line 19 "strbuf-insert.byn"
@@ -239,13 +225,11 @@ void byn_main__main(void) {
 #line 26 "strbuf-insert.byn"
     (void)byn_cov[15]++;
 #line 26 "strbuf-insert.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l1_numbers));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_numbers));
 #line 28 "strbuf-insert.byn"
     (void)byn_cov[16]++;
 #line 28 "strbuf-insert.byn"
     l2_runes = byn_strbuf_grow(byn_context);
-#line 28 "strbuf-insert.byn"
-    byn_strbuf_own(&l2_runes);
 #line 29 "strbuf-insert.byn"
     (void)byn_cov[17]++;
 #line 29 "strbuf-insert.byn"
@@ -257,11 +241,11 @@ void byn_main__main(void) {
 #line 31 "strbuf-insert.byn"
     (void)byn_cov[19]++;
 #line 31 "strbuf-insert.byn"
-    (void)bynh_strbuf_insert(&l2_runes, byn_strbuf_view(&l2_runes), INT64_C(0), byn_file_0, 31);
+    (void)bynh_strbuf_insert(&l2_runes, byn_strbuf_str(l2_runes), INT64_C(0), byn_file_0, 31);
 #line 32 "strbuf-insert.byn"
     (void)byn_cov[20]++;
 #line 32 "strbuf-insert.byn"
-    t3 = byn_strbuf_view(&l2_runes);
+    t3 = byn_strbuf_str(l2_runes);
 #line 32 "strbuf-insert.byn"
     {
         uint8_t wb[256];
@@ -283,7 +267,7 @@ void byn_main__main(void) {
 #line 35 "strbuf-insert.byn"
     (void)byn_cov[23]++;
 #line 35 "strbuf-insert.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_view(&l2_runes));
+    (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l2_runes));
 #line 28 "strbuf-insert.byn"
     byn_strbuf_release(&l2_runes);
 #line 18 "strbuf-insert.byn"
@@ -291,7 +275,7 @@ void byn_main__main(void) {
 #line 10 "strbuf-insert.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 295 "main.c"
+#line 279 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
 #line 6 "strbuf-insert.byn"
@@ -308,7 +292,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 312 "main.c"
+#line 296 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
