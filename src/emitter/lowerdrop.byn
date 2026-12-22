@@ -1213,11 +1213,9 @@ bool ldErrorSetSelfContained(ref Ctx c, for semantics.ErrorSetId s, at i64 depth
 }
 
 /// Marks the operands of call `e` that it only borrows: arguments to plain or `in` parameters and a receiver it does
-/// not take with `move this`. Default-drop (release 0.5.8, plan 058 task 4 step 4): "may borrow" comes from the borrow
-/// checker's region summaries (`semantics.callMayKeep`, `semantics.callMayStore`, `semantics.typeMayBorrow`), not
-/// emitter `ldSelfContained` heuristics. When the borrow checker proves the result cannot borrow an operand (its type
-/// has no borrow capability or the callee's return summary omits that operand) and the call cannot store it, a fresh
-/// owning temporary is released at statement end; when the result may borrow it, it is released at statement end only if
+/// not take with `move this`. Default-drop (release 0.5.8, plan 058 task 4 step 4): what a call may keep comes
+/// from lowerkeep.byn (`ldCallKeeps`, `ldCallStores`), which fails closed. When neither the result nor a store can keep
+/// an operand, a fresh owning temporary is released at statement end; when the result may borrow it, it is released at statement end only if
 /// the call result is read within the statement (`l.readCalls`), or at the end of the enclosing binding's block via
 /// `ldMarkBoundCall` (never past one loop iteration). A builtin function's arguments: `ldMarkBuiltinArguments`.
 /// A function value (`.invoke`) is its own receiver, never released here.
