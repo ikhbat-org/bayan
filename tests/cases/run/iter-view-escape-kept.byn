@@ -1,7 +1,7 @@
-// mode: debug
 // Release 0.5.8 (G3): a kept `for`-iterable operand is released at the end of the function's block only when no view
 // of it can leave the function. Through a `ref` parameter, and in a function that makes a lambda, it stays kept, and
 // the stored views still read the right text after the function returns and the heap is reused.
+// Not `// mode: debug`: the ownership verifier panics in std.regex `findAll` on dev (tmp/regex-verifier-panic.md).
 import std.regex
 
 string joined(List<string> xs, by string sep) uses alloc {
