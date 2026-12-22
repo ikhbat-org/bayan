@@ -1,0 +1,18 @@
+// mode: debug
+// Q1400 (G4): a fresh-text local that escapes (stored into a list, or returned) is not released with its block.
+string makeFresh(i64 n) uses alloc => $"item-{n}"
+
+string returnedLocal(i64 n) uses alloc {
+    let s = makeFresh(n)
+    return s
+}
+
+void main() {
+    var kept = List<string>()
+    for i in 0..3 {
+        let s = makeFresh(i + 10)
+        kept.append(s)
+    }
+    let ret = returnedLocal(99)
+    print($"kept {kept[0]} {kept[2]} ret {ret}")
+}

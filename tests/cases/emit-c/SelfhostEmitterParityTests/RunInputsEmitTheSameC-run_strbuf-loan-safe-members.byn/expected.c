@@ -76,7 +76,7 @@ void byn_main__main(void) {
 #line 4 "strbuf-loan-safe-members.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("ab", 2));
 #line 5 "strbuf-loan-safe-members.byn"
-    l2_s = byn_strbuf_view(&l1_sb);
+    l2_s = byn_strbuf_str(l1_sb);
 #line 6 "strbuf-loan-safe-members.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("c", 1));
 #line 7 "strbuf-loan-safe-members.byn"
@@ -86,7 +86,7 @@ void byn_main__main(void) {
 #line 9 "strbuf-loan-safe-members.byn"
     t4 = l1_sb.len;
 #line 9 "strbuf-loan-safe-members.byn"
-    t5 = byn_strbuf_view(&l1_sb);
+    t5 = byn_strbuf_str(l1_sb);
 #line 9 "strbuf-loan-safe-members.byn"
     {
         uint8_t wb[256];
@@ -98,11 +98,13 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR(" ", 1));
         byn_w_str(w, t5);
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_str(w, byn_strbuf_view(&l3_copy));
+        byn_w_str(w, byn_strbuf_str(l3_copy));
         byn_w_println(w);
     }
 #line 10 "strbuf-loan-safe-members.byn"
     t6 = byn_strbuf_grow(byn_context);
+#line 10 "strbuf-loan-safe-members.byn"
+    byn_strbuf_release(&l1_sb);
 #line 10 "strbuf-loan-safe-members.byn"
     l1_sb = t6;
 #line 11 "strbuf-loan-safe-members.byn"
@@ -115,11 +117,15 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l1_sb.len));
         byn_w_println(w);
     }
+#line 8 "strbuf-loan-safe-members.byn"
+    byn_strbuf_release(&l3_copy);
+#line 3 "strbuf-loan-safe-members.byn"
+    byn_strbuf_release(&l1_sb);
 #line 2 "strbuf-loan-safe-members.byn"
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 123 "main.c"
+#line 129 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

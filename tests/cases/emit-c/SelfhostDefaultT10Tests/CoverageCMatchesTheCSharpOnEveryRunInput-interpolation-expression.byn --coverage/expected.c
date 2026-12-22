@@ -119,7 +119,7 @@ byn_str byn_main__describe(bynt_main__Label p_label) {
         byn_w_i64(w, (int64_t)(p_label.n));
     }
 #line 7 "interpolation-expression.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_text(t0);
 }
 #line 125 "main.c"
 
@@ -167,7 +167,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 16 "interpolation-expression.byn"
-    l1_msg = byn_strbuf_view(&t2);
+    l1_msg = byn_strbuf_text(t2);
 #line 17 "interpolation-expression.byn"
     (void)byn_cov[4]++;
 #line 17 "interpolation-expression.byn"
@@ -193,7 +193,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 19 "interpolation-expression.byn"
-    t5 = byn_main__width(byn_strbuf_view(&t4));
+    t5 = byn_main__width(byn_strbuf_text(t4));
 #line 19 "interpolation-expression.byn"
     {
         uint8_t wb[256];
@@ -219,7 +219,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 20 "interpolation-expression.byn"
-    l6_label = ((bynt_main__Label){byn_strbuf_view(&t7), ((int64_t)l0_n)});
+    l6_label = ((bynt_main__Label){byn_strbuf_text(t7), ((int64_t)l0_n)});
 #line 21 "interpolation-expression.byn"
     (void)byn_cov[8]++;
 #line 21 "interpolation-expression.byn"
@@ -265,7 +265,7 @@ void byn_main__main(void) {
             byn_w_str(w, BYN_STR(",", 1));
         }
 #line 24 "interpolation-expression.byn"
-        t13 = byn_strbuf_view(&t12);
+        t13 = byn_strbuf_text(t12);
 #line 24 "interpolation-expression.byn"
         l8_s = t13;
     continue_2:;
@@ -299,7 +299,7 @@ break_1:;
         byn_w_i64(w, (int64_t)(byn_mul_i32(l0_n, ((int32_t)2), byn_file_0, 29)));
     }
 #line 29 "interpolation-expression.byn"
-    l15_inner = byn_strbuf_view(&t16);
+    l15_inner = byn_strbuf_text(t16);
 #line 30 "interpolation-expression.byn"
     (void)byn_cov[16]++;
 #line 30 "interpolation-expression.byn"

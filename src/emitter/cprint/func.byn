@@ -338,7 +338,7 @@ public string? checkedStore(
     }
     let hasLocalSlot = local != -1 && hasSlot(ref cc, for: ref f, from: ref c, at: local)
     let type = ltree.typeOf(in c, through: in t, for: target)
-    return null if (r != -1 && c.locals[r].kind == .temp) || (!hasLocalSlot && !ownsStorage(ref c, for: type))
+    return null if (r != -1 && c.locals[r].kind == .temp) || (!hasLocalSlot && !ownsStorage(c, for: type))
     let claims = claim && r != -1 && isOwner(c, for: r) ? "true" : "false"
     let set = ownSet(ref cc, from: ref c, for: type)
     let p = placeOf(ref cc, for: ref f, from: ref c, through: t, at: target)
@@ -382,7 +382,7 @@ public void claimAfterCall(
     let r = ownerRoot(c, for: place)
     return if r == -1 || f.moved.contains(r)
     let type = ltree.typeOf(in c, through: in t, for: place)
-    unless ownsStorage(ref c, for: type) {
+    unless ownsStorage(c, for: type) {
         return
     }
     let claim = ownClaim(ref cc, from: ref c, for: type)
@@ -494,7 +494,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 returnStmt(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: s)
                 f.afterCalls = List<string>()
             case .returnError:
-                let code = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.returnErrors[i].code)
+                let code = returned(ref cc, for: ref f, from: ref c, through: t, at: t.returnErrors[i].code)
                 line(ref sb, by: in f, for: $"return {code};")
             case .failingCall:
                 let string? result = t.failingCalls[i].result == -1 ? null : $"&{f.names[t.failingCalls[i].result]}"
@@ -641,7 +641,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 line(ref sb, by: in f, for: $"byn_panic_pop(&ph{t.popPanicHandlers[i].slot});")
             case .claim:
                 let l = t.claims[i].local
-                if cc.ownershipChecks && isOwner(c, for: l) && ownsStorage(ref c, for: c.locals[l].type) {
+                if cc.ownershipChecks && isOwner(c, for: l) && ownsStorage(c, for: c.locals[l].type) {
                     let claim = ownClaim(ref cc, from: ref c, for: c.locals[l].type)
                     line(ref sb, by: in f, for: $"{claim}(&{f.names[l]}, {loc(in c, by: in f, at: t.claims[i].span)});")
                 }
@@ -790,7 +790,7 @@ void returnStmt(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
 /// CEmitter.cs:1500 `Returned`.
 string returned(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr value) uses alloc {
     let type = ltree.typeOf(in c, through: in t, for: value)
-    if cc.ownershipChecks && ownsStorage(ref c, for: type) {
+    if cc.ownershipChecks && handsOverStorage(c, for: type) {
         let r = ownReturn(ref cc, from: ref c, for: type)
         return $"{r}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)})"
     }

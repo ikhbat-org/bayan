@@ -121,7 +121,6 @@ void byn_main__main(void);
 static uint64_t bynh_hash_sym(byn_sym k);
 static bool bynh_keq_sym(const void* a, const void* b);
 static int32_t* bynh_slot_map_sym_i32(bynt_map_sym_i32* m, byn_sym k, int32_t d);
-static byn_writer bynh_strbuf_capacity(int64_t n);
 static bool bynh_has_map_sym_i32(bynt_map_sym_i32 m, byn_sym k);
 static bool bynh_remove_map_sym_i32(bynt_map_sym_i32* m, byn_sym k);
 static void bynh_fmt_map_sym_i32(byn_writer* w, bynt_map_sym_i32 v);
@@ -146,15 +145,6 @@ static int32_t* bynh_slot_map_sym_i32(bynt_map_sym_i32* m, byn_sym k, int32_t d)
         m->vals[i] = d;
     }
     return &m->vals[i];
-}
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
 }
 
 static bool bynh_has_map_sym_i32(bynt_map_sym_i32 m, byn_sym k) {
@@ -220,7 +210,7 @@ void byn_main__bump(int32_t* p_n) {
         }
     }
 }
-#line 224 "main.c"
+#line 214 "main.c"
 
 void byn_main__main(void) {
     bynt_map_sym_i32 l0_m = {0};
@@ -291,9 +281,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 11 "map-key-symbol.byn"
-    l7_buf = bynh_strbuf_capacity((byn_mutant_is(12) ? INT64_C(17) : (byn_mutant_is(13) ? INT64_C(15) : INT64_C(16))));
-#line 11 "map-key-symbol.byn"
-    byn_strbuf_own(&l7_buf);
+    l7_buf = byn_strbuf_sized((byn_mutant_is(12) ? INT64_C(17) : (byn_mutant_is(13) ? INT64_C(15) : INT64_C(16))), byn_context);
 #line 12 "map-key-symbol.byn"
     if (byn_mutant_is(14)) {
     } else {
@@ -311,7 +299,7 @@ break_1:;
         }
     }
 #line 14 "map-key-symbol.byn"
-    l8_alpha = byn_sym_intern(byn_strbuf_view(&l7_buf));
+    l8_alpha = byn_sym_intern(byn_strbuf_str(l7_buf));
 #line 15 "map-key-symbol.byn"
     if (byn_mutant_is(16)) {
     } else {
@@ -434,7 +422,7 @@ break_1:;
 #line 7 "map-key-symbol.byn"
     bynh_rel_map_sym_i32(&l0_m);
 }
-#line 438 "main.c"
+#line 426 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

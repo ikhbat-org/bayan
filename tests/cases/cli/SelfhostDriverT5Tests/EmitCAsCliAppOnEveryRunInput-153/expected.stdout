@@ -147,7 +147,7 @@ byn_str byn_main__shout(byn_str p_s) {
         byn_w_str(w, BYN_STR("!", 1));
     }
 #line 10 "lambda-named-function.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_text(t0);
 }
 #line 153 "main.c"
 

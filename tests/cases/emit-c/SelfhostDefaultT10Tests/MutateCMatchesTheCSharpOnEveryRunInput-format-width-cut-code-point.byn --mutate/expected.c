@@ -145,14 +145,12 @@ void byn_main__main(void) {
     uint8_t t5 = {0};
 #line 2 "format-width-cut-code-point.byn"
     l0_s = byn_strbuf_grow(byn_context);
-#line 2 "format-width-cut-code-point.byn"
-    byn_strbuf_own(&l0_s);
 #line 3 "format-width-cut-code-point.byn"
     (void)bynh_strbuf_repeat(&l0_s, UINT32_C(97), INT64_C(1023), byn_file_0, 3);
 #line 4 "format-width-cut-code-point.byn"
     (void)byn_w_str(&l0_s, BYN_STR("\303\251", 2));
 #line 5 "format-width-cut-code-point.byn"
-    l1_text = byn_strbuf_view(&l0_s);
+    l1_text = byn_strbuf_str(l0_s);
 #line 6 "format-width-cut-code-point.byn"
     t3 = byn_strbuf_temp(byn_context);
 #line 6 "format-width-cut-code-point.byn"
@@ -163,7 +161,7 @@ void byn_main__main(void) {
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 6}; byn_writer* sw = &sv; byn_w_str(sw, l1_text); bynh_w_padded(w, (byn_str){sb, sv.len}, 1024, 46u, 0); }
     }
 #line 6 "format-width-cut-code-point.byn"
-    l2_cut = byn_strbuf_view(&t3);
+    l2_cut = byn_strbuf_text(t3);
 #line 7 "format-width-cut-code-point.byn"
     t4 = bynh_str_bytes(l2_cut).len;
 #line 7 "format-width-cut-code-point.byn"
@@ -183,7 +181,7 @@ void byn_main__main(void) {
 #line 2 "format-width-cut-code-point.byn"
     byn_strbuf_release(&l0_s);
 }
-#line 187 "main.c"
+#line 185 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

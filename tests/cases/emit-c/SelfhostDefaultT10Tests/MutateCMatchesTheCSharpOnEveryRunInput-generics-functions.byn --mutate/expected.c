@@ -344,7 +344,7 @@ byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
                 byn_w_i64(w, (int64_t)((*bynh_at_span_i64(p_xs, (int64_t)(byn_mutant_is(10) ? INT64_C(1) : (byn_mutant_is(11) ? INT64_C(-1) : INT64_C(0))), false, byn_file_0, 14))));
             }
 #line 14 "generics-functions.byn"
-            t1 = byn_strbuf_view(&t0);
+            t1 = byn_strbuf_text(t0);
         }
     }
 #line 14 "generics-functions.byn"
@@ -376,7 +376,7 @@ byn_str byn_main__first__str(bynt_span_str p_xs) {
                 byn_w_str(w, (*bynh_at_span_str(p_xs, (int64_t)(byn_mutant_is(10) ? INT64_C(1) : (byn_mutant_is(11) ? INT64_C(-1) : INT64_C(0))), false, byn_file_0, 14)));
             }
 #line 14 "generics-functions.byn"
-            t1 = byn_strbuf_view(&t0);
+            t1 = byn_strbuf_text(t0);
         }
     }
 #line 14 "generics-functions.byn"

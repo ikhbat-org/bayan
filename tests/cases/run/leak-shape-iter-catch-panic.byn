@@ -1,0 +1,23 @@
+// mode: debug
+// Release 0.5.8 (G3): the matches of `findAll` view text a call just made, which is freed when the function's block ends;
+// a `catch panic(…)` in the function, which never returns, does not keep it.
+import std.regex
+
+string message(i64 day) => $"day {day}: fixed T{day}01, T{day}02 and T{day}03, see the board"
+
+i64 ticketCount(i64 day) {
+    let ticket = Regex.parse("T[0-9]+") catch panic("bad pattern")
+    var i64 count = 0
+    for m in ticket.findAll(message(day)) {
+        count += 1 if (m.group(0) ?? "").length > 0
+    }
+    return count
+}
+
+void main() {
+    var i64 total = 0
+    for day in 1..101 {
+        total += ticketCount(day)
+    }
+    print($"{total} tickets")
+}

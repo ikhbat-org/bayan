@@ -36,7 +36,7 @@ struct T14InferredWitness {
 
 T14Fix t14NoFix() => T14Fix { hasFix: false, fixSpan: TextSpan { start: 0, length: 0 }, replacement: "" }
 
-string t14Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[f].text.span, at: span)}"
+string t14Text(in Ctx c, from FileId f, at TextSpan span) => getText(c.files[f].text.span, at: span)
 
 Map<string, Type> t14CopyMap(in Map<string, Type> m) {
     var res = Map<string, Type>()

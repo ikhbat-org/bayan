@@ -50,7 +50,7 @@
 48 (*bynh_at_list_sym(l3_words, (int64_t)INT64_C(3), false, byn_file_0, 73))
 49 bynh_index_map_main__MemberKey_main__TokenKind(l11_members, ((bynt_main__MemberKey){((int32_t)1), ((byn_sym){0})}), byn_file_0, 74)
 50 bynh_index_map_main__MemberKey_main__TokenKind(l11_members, ((bynt_main__MemberKey){l28_key.item1, l28_key.item2}), byn_file_0, 78)
-52 byn_strbuf_view(&l31_line)
+52 byn_strbuf_str(l31_line)
 53 t26.h.len
 54 (!t26.h.dead[t27])
 55 ((bynt_tup2_tup2_i32_sym_i32){t26.keys[t27], t26.vals[t27]})

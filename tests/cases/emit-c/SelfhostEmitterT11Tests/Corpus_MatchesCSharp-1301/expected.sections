@@ -31,11 +31,11 @@
 31 byn_w_str(&l41_sb, BYN_STR("abc", 3))
 33 l41_sb.len
 34 l45_text.len
-35 bynh_add_list_i64(&l47_inner, INT64_C(1))
-36 bynh_add_list_i64(&l47_inner, INT64_C(2))
-37 bynh_add_list_i64(&l55_local, ((int64_t)l56_i))
-38 ((int64_t)l56_i)
-39 bynh_add_list_i64(&l59_other, ((int64_t)l51_round))
-40 ((int64_t)l51_round)
-41 l59_other.len
+35 bynh_add_list_i64(&l48_inner, INT64_C(1))
+36 bynh_add_list_i64(&l48_inner, INT64_C(2))
+37 bynh_add_list_i64(&l56_local, ((int64_t)l57_i))
+38 ((int64_t)l57_i)
+39 bynh_add_list_i64(&l60_other, ((int64_t)l52_round))
+40 ((int64_t)l52_round)
+41 l60_other.len
 count 42

@@ -153,7 +153,7 @@ void byn_main__main(void) {
 #line 9 "l072-order-ref-slot-rehash.byn"
         t5 = ((int64_t)l1_i);
 #line 9 "l072-order-ref-slot-rehash.byn"
-        (*bynh_slot_map_str_i64(&l0_m, byn_strbuf_view(&t4), ((int64_t){0}))) = t5;
+        (*bynh_slot_map_str_i64(&l0_m, byn_strbuf_text(t4), ((int64_t){0}))) = t5;
     continue_2:;
 #line 8 "l072-order-ref-slot-rehash.byn"
         t2 = byn_addw_i32(t2, ((int32_t)1));

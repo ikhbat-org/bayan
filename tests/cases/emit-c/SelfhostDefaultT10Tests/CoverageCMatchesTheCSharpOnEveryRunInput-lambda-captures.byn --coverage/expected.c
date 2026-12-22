@@ -465,7 +465,7 @@ byn_str byn_main__main__lambda3(void* env, byn_str p_s) {
         byn_w_str(w, ((bynt_tup1_str*)env)->item1);
     }
 #line 50 "lambda-captures.byn"
-    return byn_strbuf_view(&t0);
+    return byn_strbuf_text(t0);
 }
 #line 471 "main.c"
 

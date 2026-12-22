@@ -1,5 +1,5 @@
 == locals
-visitDyn:
+visitDyn: t
 lex: tokens t t
 main: list numbers t t t t t stream sum t n a m
 count:
@@ -13,8 +13,8 @@ name: t
 eval:
 name: t
 describe: t
-describe: t t
-describe: t t
-visitStatic:
-visitStatic:
-visitStatic:
+describe: t t t
+describe: t t t
+visitStatic: t
+visitStatic: t
+visitStatic: t

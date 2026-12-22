@@ -1,0 +1,37 @@
+// mode: debug
+// Q1400 (G4, G5): read-only `let` locals initialized from a fresh-text call (including generic instantiations and
+// interface methods whose every implementation is fresh) or `List<string>.joined` are released at block exit
+// (locals that escape stay kept: `fresh-text-locals-kept`).
+interface ILabel {
+    string label() uses alloc
+}
+
+struct Tag : ILabel {
+    i64 n
+
+    string label() uses alloc => $"tag-{n}"
+}
+
+string formatTag<T>(T x) where T : struct, ILabel uses alloc {
+    let a = x.label()
+    let b = x.label()
+    return $"{a}/{b}"
+}
+
+string makeFresh(i64 n) uses alloc => $"item-{n}"
+
+void main() {
+    var words = List<string>()
+    words.append("alpha")
+    words.append("beta")
+
+    // Freed shapes: read-only `let` from fresh-text call, generic/interface call, and `joined`.
+    var sum = 0
+    for i in 0..4 {
+        let f = makeFresh(i)
+        let g = formatTag(Tag { n: i })
+        let j = words.joined(by: ",")
+        sum += f.length + g.length + j.length
+    }
+    print($"sum {sum}")
+}

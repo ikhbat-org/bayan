@@ -1365,7 +1365,11 @@ test "bound: build frees the frontend before the C compiler starts" {
     goldenWrite(dir, for: "bin/zig", as: boundRssZig)
     boundSh("chmod 700 \"$1/bin/zig\"", at: dir)
     let log = Path.combine(dir, "rss.log")
-    let env = boundList([$"PATH={Path.combine(dir, "bin")}:/usr/bin:/bin", $"Q31_RSS_LOG={log}"])
+    // The driver at its own work keeps its own `memoryLimit` (plan 036), not the 2G of a test's program: its peak, before the
+    // frontend is freed, is 2.1 GB (2026-12-22), and this test bounds what is left after it.
+    let env = boundList(
+        [$"PATH={Path.combine(dir, "bin")}:/usr/bin:/bin", $"Q31_RSS_LOG={log}", "BAYAN_MAX_MEMORY="],
+    )
     let cmd = boundList(
         [
             exe,

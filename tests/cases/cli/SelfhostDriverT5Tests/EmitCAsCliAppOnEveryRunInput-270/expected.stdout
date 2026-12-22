@@ -62,12 +62,10 @@ byn_str byn_main__keep(void) {
     byn_str t2 = {0};
 #line 3 "string-copy-default.byn"
     l0_buf = byn_strbuf_grow(byn_context);
-#line 3 "string-copy-default.byn"
-    byn_strbuf_own(&l0_buf);
 #line 4 "string-copy-default.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("hello", 5));
 #line 5 "string-copy-default.byn"
-    l1_s = byn_str_copy(byn_strbuf_view(&l0_buf), byn_context);
+    l1_s = byn_str_copy(byn_strbuf_str(l0_buf), byn_context);
 #line 6 "string-copy-default.byn"
     (void)(l0_buf.len = 0);
 #line 7 "string-copy-default.byn"
@@ -81,7 +79,7 @@ byn_str byn_main__keep(void) {
 #line 3 "string-copy-default.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 85 "main.c"
+#line 83 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -95,7 +93,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 99 "main.c"
+#line 97 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

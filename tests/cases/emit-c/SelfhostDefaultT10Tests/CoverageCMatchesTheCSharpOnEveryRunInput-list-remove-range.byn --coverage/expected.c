@@ -169,8 +169,6 @@ byn_str byn_main__show(bynt_list_i64 p_xs) {
     (void)byn_cov[0]++;
 #line 2 "list-remove-range.byn"
     l0_line = byn_strbuf_grow(byn_context);
-#line 2 "list-remove-range.byn"
-    byn_strbuf_own(&l0_line);
 #line 3 "list-remove-range.byn"
     (void)byn_cov[1]++;
 #line 3 "list-remove-range.byn"
@@ -214,10 +212,10 @@ break_1:;
         w->line = 4;
         byn_w_i64(w, (int64_t)(t5));
         byn_w_str(w, BYN_STR(":", 1));
-        byn_w_str(w, byn_strbuf_view(&l0_line));
+        byn_w_str(w, byn_strbuf_str(l0_line));
     }
 #line 4 "list-remove-range.byn"
-    t6 = byn_strbuf_view(&t4);
+    t6 = byn_strbuf_text(t4);
 #line 2 "list-remove-range.byn"
     byn_strbuf_release(&l0_line);
 #line 4 "list-remove-range.byn"
@@ -225,7 +223,7 @@ break_1:;
 #line 2 "list-remove-range.byn"
     byn_strbuf_release(&l0_line);
 }
-#line 229 "main.c"
+#line 227 "main.c"
 
 bynt_list_i64 byn_main__make(void) {
     bynt_list_i64 l0_xs = {0};
@@ -277,23 +275,28 @@ break_1:;
 #line 8 "list-remove-range.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 281 "main.c"
+#line 279 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_middle = {0};
-    bynt_list_i64 l1_prefix = {0};
-    bynt_list_i64 l2_suffix = {0};
-    bynt_list_i64 l3_empty = {0};
-    bynt_list_i64 l4_whole = {0};
+    byn_str t1 = {0};
+    bynt_list_i64 l2_prefix = {0};
+    byn_str t3 = {0};
+    bynt_list_i64 l4_suffix = {0};
     byn_str t5 = {0};
-    bynt_list_str l6_words = {0};
-    bynt_arr5_str l7_letters = {0};
-    byn_str l8_w = {0};
-    int64_t t9 = {0};
-    byn_writer l10_joined = {0};
-    byn_str l11_w = {0};
-    bynt_list_str t12 = {0};
-    int64_t t13 = {0};
+    bynt_list_i64 l6_empty = {0};
+    byn_str t7 = {0};
+    bynt_list_i64 l8_whole = {0};
+    byn_str t9 = {0};
+    byn_str t10 = {0};
+    bynt_list_str l11_words = {0};
+    bynt_arr5_str l12_letters = {0};
+    byn_str l13_w = {0};
+    int64_t t14 = {0};
+    byn_writer l15_joined = {0};
+    byn_str l16_w = {0};
+    bynt_list_str t17 = {0};
+    int64_t t18 = {0};
 #line 13 "list-remove-range.byn"
     (void)byn_cov[8]++;
 #line 13 "list-remove-range.byn"
@@ -305,175 +308,195 @@ void byn_main__main(void) {
 #line 15 "list-remove-range.byn"
     (void)byn_cov[10]++;
 #line 15 "list-remove-range.byn"
+    t1 = byn_main__show(l0_middle);
+#line 15 "list-remove-range.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 15};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("middle ", 7));
-        byn_w_str(w, byn_main__show(l0_middle));
+        byn_w_str(w, t1);
         byn_w_println(w);
     }
+#line 15 "list-remove-range.byn"
+    byn_str_release(&t1);
 #line 17 "list-remove-range.byn"
     (void)byn_cov[11]++;
 #line 17 "list-remove-range.byn"
-    l1_prefix = byn_main__make();
+    l2_prefix = byn_main__make();
 #line 18 "list-remove-range.byn"
     (void)byn_cov[12]++;
 #line 18 "list-remove-range.byn"
-    (void)bynh_remove_range_list_i64(&l1_prefix, INT64_C(0), INT64_C(2), byn_file_0, 18);
+    (void)bynh_remove_range_list_i64(&l2_prefix, INT64_C(0), INT64_C(2), byn_file_0, 18);
 #line 19 "list-remove-range.byn"
     (void)byn_cov[13]++;
+#line 19 "list-remove-range.byn"
+    t3 = byn_main__show(l2_prefix);
 #line 19 "list-remove-range.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 19};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("prefix ", 7));
-        byn_w_str(w, byn_main__show(l1_prefix));
+        byn_w_str(w, t3);
         byn_w_println(w);
     }
+#line 19 "list-remove-range.byn"
+    byn_str_release(&t3);
 #line 21 "list-remove-range.byn"
     (void)byn_cov[14]++;
 #line 21 "list-remove-range.byn"
-    l2_suffix = byn_main__make();
+    l4_suffix = byn_main__make();
 #line 22 "list-remove-range.byn"
     (void)byn_cov[15]++;
 #line 22 "list-remove-range.byn"
-    (void)bynh_remove_range_list_i64(&l2_suffix, INT64_C(4), INT64_C(6), byn_file_0, 22);
+    (void)bynh_remove_range_list_i64(&l4_suffix, INT64_C(4), INT64_C(6), byn_file_0, 22);
 #line 23 "list-remove-range.byn"
     (void)byn_cov[16]++;
+#line 23 "list-remove-range.byn"
+    t5 = byn_main__show(l4_suffix);
 #line 23 "list-remove-range.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 23};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("suffix ", 7));
-        byn_w_str(w, byn_main__show(l2_suffix));
+        byn_w_str(w, t5);
         byn_w_println(w);
     }
+#line 23 "list-remove-range.byn"
+    byn_str_release(&t5);
 #line 25 "list-remove-range.byn"
     (void)byn_cov[17]++;
 #line 25 "list-remove-range.byn"
-    l3_empty = byn_main__make();
+    l6_empty = byn_main__make();
 #line 26 "list-remove-range.byn"
     (void)byn_cov[18]++;
 #line 26 "list-remove-range.byn"
-    (void)bynh_remove_range_list_i64(&l3_empty, INT64_C(3), INT64_C(3), byn_file_0, 26);
+    (void)bynh_remove_range_list_i64(&l6_empty, INT64_C(3), INT64_C(3), byn_file_0, 26);
 #line 27 "list-remove-range.byn"
     (void)byn_cov[19]++;
 #line 27 "list-remove-range.byn"
-    (void)bynh_remove_range_list_i64(&l3_empty, INT64_C(6), INT64_C(6), byn_file_0, 27);
+    (void)bynh_remove_range_list_i64(&l6_empty, INT64_C(6), INT64_C(6), byn_file_0, 27);
 #line 28 "list-remove-range.byn"
     (void)byn_cov[20]++;
+#line 28 "list-remove-range.byn"
+    t7 = byn_main__show(l6_empty);
 #line 28 "list-remove-range.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 28};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("empty ", 6));
-        byn_w_str(w, byn_main__show(l3_empty));
+        byn_w_str(w, t7);
         byn_w_println(w);
     }
+#line 28 "list-remove-range.byn"
+    byn_str_release(&t7);
 #line 30 "list-remove-range.byn"
     (void)byn_cov[21]++;
 #line 30 "list-remove-range.byn"
-    l4_whole = byn_main__make();
+    l8_whole = byn_main__make();
 #line 31 "list-remove-range.byn"
     (void)byn_cov[22]++;
 #line 31 "list-remove-range.byn"
-    (void)bynh_remove_range_list_i64(&l4_whole, INT64_C(0), l4_whole.len, byn_file_0, 31);
+    (void)bynh_remove_range_list_i64(&l8_whole, INT64_C(0), l8_whole.len, byn_file_0, 31);
 #line 32 "list-remove-range.byn"
     (void)byn_cov[23]++;
 #line 32 "list-remove-range.byn"
-    t5 = byn_main__show(l4_whole);
+    t9 = byn_main__show(l8_whole);
 #line 32 "list-remove-range.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 32};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("whole ", 6));
-        byn_w_str(w, t5);
+        byn_w_str(w, t9);
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_bool(w, (l4_whole.len == 0));
+        byn_w_bool(w, (l8_whole.len == 0));
         byn_w_println(w);
     }
+#line 32 "list-remove-range.byn"
+    byn_str_release(&t9);
 #line 33 "list-remove-range.byn"
     (void)byn_cov[24]++;
 #line 33 "list-remove-range.byn"
-    (void)bynh_add_list_i64(&l4_whole, INT64_C(7));
+    (void)bynh_add_list_i64(&l8_whole, INT64_C(7));
 #line 34 "list-remove-range.byn"
     (void)byn_cov[25]++;
+#line 34 "list-remove-range.byn"
+    t10 = byn_main__show(l8_whole);
 #line 34 "list-remove-range.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 34};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("reused ", 7));
-        byn_w_str(w, byn_main__show(l4_whole));
+        byn_w_str(w, t10);
         byn_w_println(w);
     }
+#line 34 "list-remove-range.byn"
+    byn_str_release(&t10);
 #line 36 "list-remove-range.byn"
     (void)byn_cov[26]++;
 #line 36 "list-remove-range.byn"
-    l6_words = ((bynt_list_str){NULL, 0, 0, byn_context});
+    l11_words = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 37 "list-remove-range.byn"
     (void)byn_cov[27]++;
 #line 37 "list-remove-range.byn"
-    l7_letters = ((bynt_arr5_str){{BYN_STR("a", 1), BYN_STR("b", 1), BYN_STR("c", 1), BYN_STR("d", 1), BYN_STR("e", 1)}});
+    l12_letters = ((bynt_arr5_str){{BYN_STR("a", 1), BYN_STR("b", 1), BYN_STR("c", 1), BYN_STR("d", 1), BYN_STR("e", 1)}});
 #line 38 "list-remove-range.byn"
     (void)byn_cov[28]++;
 #line 38 "list-remove-range.byn"
-    t9 = INT64_C(0);
+    t14 = INT64_C(0);
 #line 38 "list-remove-range.byn"
     for (;;) {
 #line 38 "list-remove-range.byn"
-        if ((!(t9 < ((void)l7_letters, INT64_C(5))))) {
+        if ((!(t14 < ((void)l12_letters, INT64_C(5))))) {
 #line 38 "list-remove-range.byn"
             goto break_1;
         }
 #line 38 "list-remove-range.byn"
-        l8_w = l7_letters.v[t9];
+        l13_w = l12_letters.v[t14];
 #line 38 "list-remove-range.byn"
         (void)byn_cov[29]++;
 #line 38 "list-remove-range.byn"
-        (void)bynh_add_list_str(&l6_words, l8_w);
+        (void)bynh_add_list_str(&l11_words, l13_w);
     continue_2:;
 #line 38 "list-remove-range.byn"
-        t9 = byn_addw_i64(t9, INT64_C(1));
+        t14 = byn_addw_i64(t14, INT64_C(1));
     }
 break_1:;
 #line 39 "list-remove-range.byn"
     (void)byn_cov[30]++;
 #line 39 "list-remove-range.byn"
-    (void)bynh_remove_range_list_str(&l6_words, INT64_C(1), INT64_C(3), byn_file_0, 39);
+    (void)bynh_remove_range_list_str(&l11_words, INT64_C(1), INT64_C(3), byn_file_0, 39);
 #line 40 "list-remove-range.byn"
     (void)byn_cov[31]++;
 #line 40 "list-remove-range.byn"
-    l10_joined = byn_strbuf_grow(byn_context);
-#line 40 "list-remove-range.byn"
-    byn_strbuf_own(&l10_joined);
+    l15_joined = byn_strbuf_grow(byn_context);
 #line 41 "list-remove-range.byn"
     (void)byn_cov[32]++;
 #line 41 "list-remove-range.byn"
-    t12 = l6_words;
+    t17 = l11_words;
 #line 41 "list-remove-range.byn"
-    t13 = INT64_C(0);
+    t18 = INT64_C(0);
 #line 41 "list-remove-range.byn"
     for (;;) {
 #line 41 "list-remove-range.byn"
-        if ((!(t13 < t12.len))) {
+        if ((!(t18 < t17.len))) {
 #line 41 "list-remove-range.byn"
             goto break_3;
         }
 #line 41 "list-remove-range.byn"
-        l11_w = t12.ptr[t13];
+        l16_w = t17.ptr[t18];
 #line 41 "list-remove-range.byn"
         (void)byn_cov[33]++;
 #line 41 "list-remove-range.byn"
-        (void)byn_w_str(&l10_joined, l11_w);
+        (void)byn_w_str(&l15_joined, l16_w);
     continue_4:;
 #line 41 "list-remove-range.byn"
-        t13 = byn_addw_i64(t13, INT64_C(1));
+        t18 = byn_addw_i64(t18, INT64_C(1));
     }
 break_3:;
 #line 42 "list-remove-range.byn"
@@ -484,25 +507,25 @@ break_3:;
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 42};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("order ", 6));
-        byn_w_str(w, byn_strbuf_view(&l10_joined));
+        byn_w_str(w, byn_strbuf_str(l15_joined));
         byn_w_println(w);
     }
 #line 40 "list-remove-range.byn"
-    byn_strbuf_release(&l10_joined);
+    byn_strbuf_release(&l15_joined);
 #line 36 "list-remove-range.byn"
-    bynh_rel_list_str(&l6_words);
+    bynh_rel_list_str(&l11_words);
 #line 30 "list-remove-range.byn"
-    bynh_rel_list_i64(&l4_whole);
+    bynh_rel_list_i64(&l8_whole);
 #line 25 "list-remove-range.byn"
-    bynh_rel_list_i64(&l3_empty);
+    bynh_rel_list_i64(&l6_empty);
 #line 21 "list-remove-range.byn"
-    bynh_rel_list_i64(&l2_suffix);
+    bynh_rel_list_i64(&l4_suffix);
 #line 17 "list-remove-range.byn"
-    bynh_rel_list_i64(&l1_prefix);
+    bynh_rel_list_i64(&l2_prefix);
 #line 13 "list-remove-range.byn"
     bynh_rel_list_i64(&l0_middle);
 }
-#line 506 "main.c"
+#line 529 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
