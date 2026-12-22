@@ -494,7 +494,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 returnStmt(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: s)
                 f.afterCalls = List<string>()
             case .returnError:
-                let code = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.returnErrors[i].code)
+                let code = returned(ref cc, for: ref f, from: ref c, through: t, at: t.returnErrors[i].code)
                 line(ref sb, by: in f, for: $"return {code};")
             case .failingCall:
                 let string? result = t.failingCalls[i].result == -1 ? null : $"&{f.names[t.failingCalls[i].result]}"
