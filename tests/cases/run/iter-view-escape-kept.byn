@@ -1,0 +1,48 @@
+// mode: debug
+// Release 0.5.9: `ldFnMayEscapeBorrow` keeps `for`-iterable operands alive when a view can escape the function
+// through a module-level `var` or a captured lambda.
+import std.regex
+
+var List<string> saved = []
+var List<Owned<dyn () -> string>> callbacks = []
+
+string joined(List<string> xs, by string sep) uses alloc {
+    var sb = StrBuf()
+    var first = true
+    for x in xs {
+        if !first { sb.append(sep) }
+        sb.append(x)
+        first = false
+    }
+    return sb.finish()
+}
+
+void collectToModule(Regex range, List<string> block) uses alloc {
+    for m in range.findAll(joined(block, by: " ")) {
+        saved.append(m.group(1) ?? "")
+        break
+    }
+}
+
+void collectToLambda(Regex range, List<string> block) uses alloc {
+    for m in range.findAll(joined(block, by: " ")) {
+        let g = m.group(1) ?? ""
+        let Owned<dyn () -> string> cb = Owned(() => g)
+        callbacks.append(move cb)
+        break
+    }
+}
+
+void main() {
+    let range = Regex.parse("Q(\\d{3,4})-Q(\\d{3,4})") catch panic("bad pattern")
+    var block = List<string>()
+    block.append("owns Q575-Q579 in order")
+    block.append("and nothing more")
+    collectToModule(range, block)
+    collectToLambda(range, block)
+    var noise = List<string>()
+    for k in 0..64 {
+        noise.append(joined(block, by: $"{k}{k}{k}{k}{k}{k}{k}{k}"))
+    }
+    print($"mod:Q{saved[0]} lam:Q{callbacks[0]()} {noise.length}")
+}
