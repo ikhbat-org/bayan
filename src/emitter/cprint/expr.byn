@@ -546,13 +546,8 @@ public string call(
             return "byn_strbuf_temp(byn_context)"
         case .strBufGrow:
             return "byn_strbuf_grow(byn_context)" if argCount == 0
-            let name = helper(
-                ref cc,
-                for: "bynh_strbuf_capacity",
-                from: "static byn_writer bynh_strbuf_capacity(int64_t n)",
-                as: "{\n    byn_writer w = byn_strbuf_grow(byn_context);\n    if (n > 0) {\n        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);\n        w.cap = n;\n    }\n    return w;\n}\n",
-            )
-            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+            let size = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"byn_strbuf_sized({size}, byn_context)"
         case .ownedNew:
             let inner = c.ownedTypes[c.bCalls[n].type & 0xFFFFFFFF]
             let it = cType(ref cc, from: ref c, for: inner)

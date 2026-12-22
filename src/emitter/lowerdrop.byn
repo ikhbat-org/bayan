@@ -17,9 +17,8 @@
 // `scope` body's own block is released after the scope joins its children; a local of a block nested inside a `scope`
 // body is released at its own block's exit (no task can borrow it, BYN3002), and a place assigned over in a `scope`
 // body releases its old value (no task can borrow a place assigned over, BYN3004). What is not released (the old leak
-// stays, nothing is freed twice): a `StrBuf` local copied, passed, taken, returned or captured, and one viewed
-// (`finish()`, `asString`: the text may outlive the buffer, revision 0018, Q1380; one only used in place owns its block
-// until viewed, `ldNoteBufDecl`), a `Result` whose error payload alone owns storage when it is held in a field or
+// stays, nothing is freed twice): a `StrBuf` block text was viewed from (`finish()`, `view`: the text may outlive the
+// buffer, revision 0018, Q1380; the block itself records it, `byn_strbuf_str`), a `Result` whose error payload alone owns storage when it is held in a field or
 // element, or is a local copied or passed (spec 036 R1, R3: a `Result` owning its value is released as a struct is; one
 // owning only its error's payload, which is copyable, as a temporary or as a local only read, `ldScanResults`), error
 // values held outside a `catch` handler when copied, passed, stored or initialized from a non-fresh source (fresh
@@ -1597,8 +1596,6 @@ struct LdTextScan {
     public Map<LocalId, bool> returned  = []
     public Map<LocalId, bool> freshCall = []
     public bool               lambda    = false
-    public List<LocalId>      bufs      = []
-    public Map<LocalId, bool> badBufs   = []
 }
 
 /// Whether `local` is a plain `let` or `var` local of type `StrBuf` (spec 036 R1).
@@ -1607,8 +1604,8 @@ bool ldBufVar(Ctx c, for LocalId local) =>
     && !c.locals[local].isParameter
     && c.locals[local].type == semantics.builtinType(.strBuf)
 
-/// Whether `parent` uses its child `n`, a `StrBuf` local, in place: a member that grows, measures, copies or views it
-/// (the view goes through `byn_strbuf_view`, which ends the local's ownership), or an interpolation that copies it.
+/// Whether `parent` uses its child `n`, a `StrBuf` local, in place: a member that grows, measures, copies or views it,
+/// or an interpolation that copies it.
 bool ldBufAllowed(Ctx c, by BNode parent, for BNode n) {
     return false if parent == -1
     let i = i64(parent & 0xFFFFFFFF)
@@ -1683,13 +1680,6 @@ void ldScanText(Ctx c, through in LCtx l, by ref LdTextScan s, at BNode n, from 
         case .deferStmt or .errdeferStmt or .panicDefer: inDefer = true
         case .localDecl:
             let local = c.bLocalDecls[i].local
-            if ldBufVar(c, for: local) {
-                s.bufs.append(local)
-                let initializer = c.bLocalDecls[i].initializer
-                s.badBufs[local] = true if initializer == -1
-                    || semantics.boundKind(initializer) != .call
-                    || c.bCalls[i64(initializer & 0xFFFFFFFF)].function != c.builtinStrBufGrow
-            }
             if ldTextVar(c, for: local) {
                 s.seen.append(local)
                 let initializer = c.bLocalDecls[i].initializer
@@ -1717,7 +1707,6 @@ void ldScanText(Ctx c, through in LCtx l, by ref LdTextScan s, at BNode n, from 
             }
         case .local:
             let local = c.bLocals[i].local
-            s.badBufs[local] = true if ldBufVar(c, for: local) && !ldBufAllowed(c, by: parent, for: n)
             if ldTextVar(c, for: local) && (parent == -1 || !ldTextAllowed(c, by: parent, for: n)) {
                 s.bad[local] = true
             }
@@ -1744,22 +1733,6 @@ void ldScanOwnedText(Ctx c, through ref LCtx l, for BNode body) uses alloc {
             l.textCandidates[local] = !s.returned.contains(local)
         }
     }
-    for local in s.bufs {
-        l.bufCandidates[local] = true if !s.badBufs.contains(local)
-    }
-}
-
-/// Spec 036 R1: after the declaration of a `StrBuf` local the pre-pass found only used in place (`ldBufAllowed`: no
-/// copy, `take()`, `move`, return or capture), the local takes its block as its own (`byn_strbuf_own`: it then grows in
-/// place) and releases it when its block ends, on any exit. A view (`finish()`, `asString`) hands the block to the
-/// text (`byn_strbuf_view`): the release then leaves it, and later growth no longer moves it (Q745). Not in a generator,
-/// a `scope` body or a cleanup.
-void ldNoteBufDecl(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
-    return if !l.bufCandidates.contains(local) || l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
-    let type = c.locals[local].type
-    let own = LdLFiber { span: span, op: .release, local: local, type: type, own: true }
-    emit(ref l, for: ltree.addLFiber(ref l.tree, from: own))
-    l.scopes[l.scopes.length - 1].cleanups.append(.releaseLocal(span, local))
 }
 
 /// The companion of `target` when it is a lowered-time owned-text local, else -1.

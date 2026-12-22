@@ -1,5 +1,4 @@
-# 2026-12-22: StrBuf block ownership (`G1`, Q1380)
-
-- Marked fresh blocks allocated during `BYN_WRITE_GROW`/`BYN_WRITE_OVER` growth as `BYN_WRITE_OWN` while keeping previously viewed blocks untouched for existing views and updating `byn_own_*` tracking in `BYN_DEBUG`.
-- Emitted `byn_strbuf_view` for lvalue `StrBuf` receivers (and spilled rvalue receivers to a local `byn_writer` first) in `cprint/builtin.byn`.
-- Added `.strBuf` to `ltree.dropsHandle` (and `t86DropCall` -> `byn_strbuf_release`), updated `t7StorageParts` for `BYN_WRITE_OWN`, and added `tests/cases/run/leak-shape-strbuf-places.byn` + `.stdout`.
+- **2026-12-22 — `StrBuf` blocks freed everywhere (0.5.8 leak work, Q1380).** `StrBuf` joins the drop table (`ltree.dropsHandle`), and
+  the "text was viewed" mark moved from the writer to the block (`buf[cap]`, `byn_strbuf_str`): a by-value parameter or a
+  loop item is a copy of the writer, so a mark on the writer would miss a view taken through it and the owner would free
+  viewed text. `ldNoteBufDecl` and `byn_strbuf_own` are gone (the runtime keeps two compatibility names for the seed).

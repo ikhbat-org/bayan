@@ -501,8 +501,6 @@ public struct LFiber {
     public bool     tasks          = false
     /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
     public bool     explicitShield = false
-    /// Spec 036 R1: on a `release` of a `StrBuf` local, the local takes its block as its own (`byn_strbuf_own`).
-    public bool     own            = false
 }
 
 public struct LVoid {
