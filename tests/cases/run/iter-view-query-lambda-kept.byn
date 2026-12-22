@@ -5,14 +5,14 @@ import std.regex
 
 string text(i64 n) uses alloc => $"Q{n}{n}{n}-Q{n + 1} and a tail long enough to take a block of its own"
 
-string firstLong(i64 n) uses alloc {
+i64 firstLong(i64 n) uses alloc {
     let range = Regex.parse("Q(\\d+)") catch panic("bad pattern")
     var List<string> seen = []
     for m in range.findAll(text(n)) {
         seen.append(m.group(1) ?? "")
     }
     let wide = seen.where((s) => s.length > 1)
-    return $"{wide.length} {wide[0]}"
+    return wide.length * 100 + wide[0].length
 }
 
 i64 longer(i64 n) uses alloc {
