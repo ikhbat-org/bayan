@@ -95,7 +95,6 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
         return $"byn_file_drop({v})" if semantics.builtinKindOf(i) == .file
         return $"byn_sigrecv_close({v})" if semantics.builtinKindOf(i) == .signalReceiver
         return $"{t036ArenaDrop(ref cc)}({v})" if semantics.builtinKindOf(i) == .arena
-        return $"byn_strbuf_release(&{v})" if semantics.builtinKindOf(i) == .strBuf
         return $"byn_child_pipe_drop({v})"
     }
     // Spec §18.1: a `Reserved<K>` releases its slot, a `Registration<U>` unregisters (cprint/callbacks.byn).
