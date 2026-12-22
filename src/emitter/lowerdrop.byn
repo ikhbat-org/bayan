@@ -304,7 +304,11 @@ BExpr ldLowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan 
     return -1 if ltree.isLowered(operand)
     if l.releasesThis && semantics.boundKind(operand) == .thisRef {
         let read = lowerExpr(ref c, through: ref l, for: operand)
-        let value = spill(ref c, through: ref l, for: semantics.addMove(ref c, from: LdBMove { span: span, operand: read }))
+        let value = spill(
+            ref c,
+            through: ref l,
+            for: semantics.addMove(ref c, from: LdBMove { span: span, operand: read }),
+        )
         ldForgetThis(ref c, through: ref l, at: span, for: semantics.structTypeOf(c.functions[l.fn].owner))
         return value
     }
@@ -547,7 +551,11 @@ bool ldScopeHasDefer(in LCtx l) {
 /// whatever local holds it.
 bool ldPartIsFnLocal(in Ctx c, for BExpr e, by Map<LocalId, bool> fnLocals) {
     return false if e == -1 || ltree.isLowered(e)
-    return false if semantics.kindOf(semantics.exprType(in c, for: e)) is .span or .dynRef or .pointer or .handle or .builtin
+    return false if semantics.kindOf(semantics.exprType(in c, for: e)) is .span
+        or .dynRef
+        or .pointer
+        or .handle
+        or .builtin
     return ldTargetIsFnLocal(in c, for: e, by: fnLocals)
 }
 
@@ -568,14 +576,9 @@ bool ldTargetIsFnLocal(in Ctx c, for BExpr e, by Map<LocalId, bool> fnLocals) {
 
 /// Release 0.5.9: single body walk for `ldFnMayEscapeBorrow`. Returns true (conservative: keep) if the subtree `n`
 /// contains an assignment or mutating builtin call targeting a non-local (e.g. module-level `var`), a lambda/closure,
-/// a `move` expression, a `spawn` call or `scope` block, or a call that `callMayStore` / `extern` says may store a
+/// a `move` expression, a `spawn` call or `scope` block, or a call that `ldCallStores` / `extern` says may store a
 /// borrowed argument.
-bool ldBodyMayEscapeBorrow(
-    ref Ctx c,
-    at BNode n,
-    for semantics.FileId file,
-    by ref Map<LocalId, bool> fnLocals
-)
+bool ldBodyMayEscapeBorrow(ref Ctx c, at BNode n, for semantics.FileId file, by ref Map<LocalId, bool> fnLocals)
         uses alloc {
     return false if n == -1 || ltree.isLowered(n)
     let i = i64(n & 0xFFFFFFFF)
@@ -596,7 +599,8 @@ bool ldBodyMayEscapeBorrow(
             if recv != -1 && !ltree.isLowered(recv) {
                 return true if semantics.boundKind(recv) == .local
                     && !fnLocals.contains(c.bLocals[i64(recv & 0xFFFFFFFF)].local)
-                return true if t5Mutating(c.bBuiltinCalls[i].member) && !ldTargetIsFnLocal(in c, for: recv, by: fnLocals)
+                return true if t5Mutating(c.bBuiltinCalls[i].member)
+                    && !ldTargetIsFnLocal(in c, for: recv, by: fnLocals)
             }
         case .block:
             if c.scopeBodies.length > 0
@@ -635,11 +639,14 @@ bool ldBodyMayEscapeBorrow(
             // `panic` and `todo` never return, so `catch panic("…")` keeps no view past the block.
             let storesNothing = builtin is .print or .log or .panic or .todo or .senderSend or .senderTrySend
             if !storesNothing {
-                if c.bCalls[i].receiver != -1 && semantics.callMayStore(ref c, for: n, at: -1) {
+                // The function cannot fail, so an error it catches stays in its frame, as a result does. A plain value
+                // is no view.
+                if c.bCalls[i].receiver != -1 && ldCallStores(ref c, for: n, at: -1, ignoreError: true) {
                     return true
                 }
                 for k in 0..c.bCalls[i].arguments.length {
-                    return true if semantics.callMayStore(ref c, for: n, at: k)
+                    continue if ldDetached(ref c, for: semantics.exprType(in c, for: c.bCalls[i].arguments[k]))
+                    return true if ldCallStores(ref c, for: n, at: k, ignoreError: true)
                 }
             }
         default: break
@@ -652,12 +659,7 @@ bool ldBodyMayEscapeBorrow(
 
 /// Release 0.5.8: whether the argument `e` of a list query may store a borrowed view out of the function: a lambda with
 /// no captures when its body may, any other function value always (a function's body is not walked).
-bool ldQueryPartMayEscape(
-    ref Ctx c,
-    for BExpr e,
-    at semantics.FileId file,
-    by ref Map<LocalId, bool> fnLocals
-)
+bool ldQueryPartMayEscape(ref Ctx c, for BExpr e, at semantics.FileId file, by ref Map<LocalId, bool> fnLocals)
         uses alloc {
     let core = ldStrip(in c, for: e)
     return true if core == -1 || ltree.isLowered(core)
@@ -910,7 +912,7 @@ struct LdBorrowScan {
 
 /// Q1399: whether `parent` uses its child local `n` only as a plain read that cannot let a borrowed value escape
 /// (indexing a plain element, `.length`/read-only builtin members, comparisons, interpolation, printing, or passing as
-/// a plain/`in` argument to a call whose `callMayKeep` is false), or overwrites `n` directly.
+/// a plain/`in` argument to a call whose `ldCallKeeps` is false), or overwrites `n` directly.
 bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
     return false if parent == -1
     let i = i64(parent & 0xFFFFFFFF)
@@ -982,7 +984,7 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
             return false if (c.functions[fn].modifiers & 128) != 0
             if c.bCalls[i].receiver == n {
                 return false if c.functions[fn].moveThis is not null || c.functions[fn].kind == .invoke
-                return false if semantics.callMayKeep(ref c, for: parent, at: -1)
+                return false if ldCallKeeps(ref c, for: parent, at: -1)
             }
             let parameters = c.functions[fn].parameters.length
             for k in 0..c.bCalls[i].arguments.length {
@@ -990,7 +992,7 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
                 return false if k >= parameters
                 let modifier = c.locals[c.functions[fn].parameters[k]].modifier
                 return false if !(modifier is .none or .inKeyword)
-                return false if semantics.callMayKeep(ref c, for: parent, at: k)
+                return false if ldCallKeeps(ref c, for: parent, at: k)
             }
             return true
         default: return false
@@ -1042,7 +1044,7 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     return if c.functions[fn].builtin != .none || (c.functions[fn].modifiers & 128) != 0
     return if !semantics.typeMayBorrow(ref c, for: c.bCalls[i].type)
     if c.bCalls[i].receiver != -1 && c.functions[fn].moveThis is null && c.functions[fn].kind != .invoke {
-        if semantics.callMayKeep(ref c, for: core, at: -1) && !semantics.callMayStore(ref c, for: core, at: -1) {
+        if ldCallKeeps(ref c, for: core, at: -1) && !ldCallStores(ref c, for: core, at: -1) {
             ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver, keepForBlock: true)
         }
     }
@@ -1051,7 +1053,7 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
         continue if k >= parameters
         let modifier = c.locals[c.functions[fn].parameters[k]].modifier
         continue if !(modifier is .none or .inKeyword)
-        if semantics.callMayKeep(ref c, for: core, at: k) && !semantics.callMayStore(ref c, for: core, at: k) {
+        if ldCallKeeps(ref c, for: core, at: k) && !ldCallStores(ref c, for: core, at: k) {
             ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].arguments[k], keepForBlock: true)
         }
     }
@@ -1061,27 +1063,27 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
 /// live place (and whose lowering creates a statement-scoped temporary via `ldTemporary`).
 bool ldFreshBuiltin(semantics.BuiltinFunction b) =>
     b is .listWhere
-        or .listSelect
-        or .taskJoin
-        or .childTakeStdin
-        or .childTakeStdout
-        or .childTakeStderr
-        or .ioListDir
-        or .fsEntries
-        or .ioReadFile
-        or .ioStdinReadAllBytes
-        or .hexDecode
+    or .listSelect
+    or .taskJoin
+    or .childTakeStdin
+    or .childTakeStdout
+    or .childTakeStderr
+    or .ioListDir
+    or .fsEntries
+    or .ioReadFile
+    or .ioStdinReadAllBytes
+    or .hexDecode
 
 /// Release 0.5.8: whether `m` is a builtin member whose result owns freshly allocated or moved-out storage with no
 /// alias into a live place.
 bool ldFreshMember(semantics.BuiltinMember m) =>
     m is .listTake
-        or .mapTake
-        or .optionalTake
-        or .listCopy
-        or .mapCopy
-        or .spanCopy
-        or .listRemoveLast
+    or .mapTake
+    or .optionalTake
+    or .listCopy
+    or .mapCopy
+    or .spanCopy
+    or .listRemoveLast
 
 /// Release 0.5.8: whether `e` is a call of a Bayān function (not a function value) or a fresh-allocating builtin,
 /// whose result is new.
@@ -1211,11 +1213,9 @@ bool ldErrorSetSelfContained(ref Ctx c, for semantics.ErrorSetId s, at i64 depth
 }
 
 /// Marks the operands of call `e` that it only borrows: arguments to plain or `in` parameters and a receiver it does
-/// not take with `move this`. Default-drop (release 0.5.8, plan 058 task 4 step 4): "may borrow" comes from the borrow
-/// checker's region summaries (`semantics.callMayKeep`, `semantics.callMayStore`, `semantics.typeMayBorrow`), not
-/// emitter `ldSelfContained` heuristics. When the borrow checker proves the result cannot borrow an operand (its type
-/// has no borrow capability or the callee's return summary omits that operand) and the call cannot store it, a fresh
-/// owning temporary is released at statement end; when the result may borrow it, it is released at statement end only if
+/// not take with `move this`. Default-drop (release 0.5.8, plan 058 task 4 step 4): what a call may keep comes
+/// from lowerkeep.byn (`ldCallKeeps`, `ldCallStores`), which fails closed. When neither the result nor a store can keep
+/// an operand, a fresh owning temporary is released at statement end; when the result may borrow it, it is released at statement end only if
 /// the call result is read within the statement (`l.readCalls`), or at the end of the enclosing binding's block via
 /// `ldMarkBoundCall` (never past one loop iteration). A builtin function's arguments: `ldMarkBuiltinArguments`.
 /// A function value (`.invoke`) is its own receiver, never released here.
@@ -1262,9 +1262,9 @@ void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
 
 /// Marks `operand`, operand `k` of call `e` (`-1` the receiver), when the call keeps nothing of it (`ldMarkCallOperands`).
 /// A function value, `dyn F` closure or interface method whose result keeps nothing by its type can only keep a plain
-/// (non-`move`) operand through a store, which its `ref`/`out` parameters and a `ref this` receiver show (`callMayStore`):
+/// (non-`move`) operand through a store, which its `ref`/`out` parameters and a `ref this` receiver show (`ldCallStores`):
 /// by parameter rules, a plain parameter is borrowed for the call and a closure cannot keep it beyond the call unless it
-/// copies it. An `extern` function stays conservative (`callMayKeep` is always true for it).
+/// copies it. An `extern` function stays conservative (`ldCallKeeps` is always true for it).
 void ldMarkOperand(
     ref Ctx c,
     through ref LCtx l,
@@ -1287,14 +1287,17 @@ void ldMarkOperand(
         && recv != -1
         && semantics.isDynFunction(ref c, for: semantics.exprType(in c, for: recv))
         && ldOwnsHeap(c, for: semantics.exprType(in c, for: operand))
-    let reads = keepsNothing && !foreign && !semantics.callMayStore(ref c, for: e, at: k, ignoreThis: dynClosureOwning)
-    return if !reads && semantics.callMayKeep(ref c, for: e, at: k)
+    let reads = keepsNothing && !foreign && !ldCallStores(ref c, for: e, at: k, ignoreThis: dynClosureOwning)
+    return if !reads && ldCallKeeps(ref c, for: e, at: k)
     let core = ldStrip(in c, for: operand)
     if !ltree.isLowered(core) && semantics.boundKind(core) == .interpolated {
         ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: keepForBlock)
         return
     }
-    ldMarkTemporary(ref c, through: ref l, for: operand, keepForBlock: keepForBlock)
+    // The closure cannot keep the list, but it can keep the text its items view: the call that made the list is not one
+    // that is only read.
+    let readOnly = !dynClosureOwning || !ldCallStores(ref c, for: e, at: k)
+    ldMarkTemporary(ref c, through: ref l, for: operand, keepForBlock: keepForBlock, readOnly: readOnly)
 }
 
 /// Release 0.5.8 (plan 058 task 4 step 3): marks the arguments of a call `e` of a builtin function by default when its
@@ -1313,8 +1316,16 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     // only read within the statement (`readOnly: false`): its own operands outlive the statement.
     if builtin is .listWhere or .listSelect or .listFirst or .listFirstWhere or .listAny or .listCount {
         if c.bCalls[i].receiver != -1 {
-            let detached = builtin is .listAny or .listCount
-            let blockKeep = !detached && ldBlockKeepsBorrows(ref c, through: in l)
+            // A lambda that captures nothing cannot store the item it is passed; another function value may.
+            var detached = builtin is .listAny or .listCount
+            for k in 0..c.bCalls[i].arguments.length {
+                let argument = ldStrip(in c, for: c.bCalls[i].arguments[k])
+                let plain = !ltree.isLowered(argument) && semantics.boundKind(argument) == .lambda
+                    && c.bLambdas[i64(argument & 0xFFFFFFFF)].captures.length == 0
+                detached = detached
+                    && (plain || !semantics.typeLendsWritable(ref c, for: semantics.exprType(in c, for: argument)))
+            }
+            let blockKeep = !(builtin is .listAny or .listCount) && ldBlockKeepsBorrows(ref c, through: in l)
             ldMarkTemporary(
                 ref c,
                 through: ref l,
@@ -1459,7 +1470,8 @@ void ldHoldSpill(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr e, a
     return if ldHeld(in l, for: local)
     let type = c.locals[local].type
     return if !ldOwnsHeap(c, for: type)
-    return if semantics.kindOf(type) == .structType && semantics.generatorStructIndex(in c, for: i64(type & 0xFFFFFFFF)) >= 0
+    return if semantics.kindOf(type) == .structType
+        && semantics.generatorStructIndex(in c, for: i64(type & 0xFFFFFFFF)) >= 0
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(span, local))
     l.temps.append(local)
@@ -1712,12 +1724,12 @@ bool ldBufAllowed(Ctx c, by BNode parent, for BNode n) {
         case .builtinCall:
             return c.bBuiltinCalls[i].receiver == n
                 && c.bBuiltinCalls[i].member is .strBufAppend
-                    or .strBufAppendRepeated
-                    or .strBufInsert
-                    or .strBufClear
-                    or .strBufLength
-                    or .strBufAsString
-                    or .strBufCopy
+                or .strBufAppendRepeated
+                or .strBufInsert
+                or .strBufClear
+                or .strBufLength
+                or .strBufAsString
+                or .strBufCopy
         case .interpolated: return true
         default: return false
     }
@@ -2368,7 +2380,10 @@ void ldVerifyWalk(ref Ctx c, through ref LCtx l, at BNode n, by BNode parent, fr
     return if n < 0 || ltree.isLowered(n)
     let kind = semantics.boundKind(n)
     return if kind == .lambda
-    if !owned && l.verifySeen.contains(n) && !l.verifyHeld.contains(n) && ldVerifyGap(ref c, at: slot, by: parent) == "" {
+    if !owned
+            && l.verifySeen.contains(n)
+            && !l.verifyHeld.contains(n)
+            && ldVerifyGap(ref c, at: slot, by: parent) == "" {
         ldVerifyHit(ref c, through: ref l, at: n)
     }
     for child in semantics.children(in c, for: n) {
@@ -2387,19 +2402,19 @@ bool ldVerifyTakes(ref Ctx c, by BNode parent, for BNode child, as bool owned) {
     let i = i64(parent & 0xFFFFFFFF)
     switch semantics.boundKind(parent) {
         case .localDecl
-                or .assign
-                or .returnStmt
-                or .failStmt
-                or .yieldStmt
-                or .becomeStmt
-                or .moveExpr
-                or .structLiteral
-                or .tuple
-                or .collection
-                or .unionNew
-                or .tryExpr
-                or .withExpr
-                or .jump:
+            or .assign
+            or .returnStmt
+            or .failStmt
+            or .yieldStmt
+            or .becomeStmt
+            or .moveExpr
+            or .structLiteral
+            or .tuple
+            or .collection
+            or .unionNew
+            or .tryExpr
+            or .withExpr
+            or .jump:
             return true
         case .conditional or .coalesce or .blockExpr or .errorVariant: return owned
         case .catchExpr: return child == c.bCatches[i].operand || owned
@@ -2446,11 +2461,11 @@ string ldVerifyGap(ref Ctx c, at BNode slot, by BNode parent) uses alloc {
                 let keepsNothing = !semantics.typeMayBorrow(ref c, for: c.bCalls[i].type)
                 let dynClosureOwning = ldOwnsHeap(c, for: semantics.exprType(in c, for: slot))
                 let reads = keepsNothing
-                    && !semantics.callMayStore(ref c, for: parent, at: k, ignoreThis: dynClosureOwning)
-                return "closure" if !reads && semantics.callMayKeep(ref c, for: parent, at: k)
+                    && !ldCallStores(ref c, for: parent, at: k, ignoreThis: dynClosureOwning)
+                return "closure" if !reads && ldCallKeeps(ref c, for: parent, at: k)
                 return ""
             }
-            return "Q1399" if k >= -1 && semantics.callMayKeep(ref c, for: parent, at: k)
+            return "Q1399" if k >= -1 && ldCallKeeps(ref c, for: parent, at: k)
             return ""
         case .switchExpr:
             return "" if slot != c.bSwitchExprs[i].value
@@ -2502,7 +2517,9 @@ void ldVerifyReport(in LCtx l) uses alloc {
     return if l.verifyHits.length == 0 || !l.verifyPanics
     var text = StrBuf()
     // A panic message is cut at about 1 KB: the first finding in full, then the others' spans.
-    text.append($"internal error: the ownership verifier (plan 058 task 6, Q1412) found {l.verifyHits.length} values that ")
+    text.append(
+        $"internal error: the ownership verifier (plan 058 task 6, Q1412) found {l.verifyHits.length} values that ",
+    )
     text.append($"leak: {l.verifyHits[0]}; also at")
     for k in 1..l.verifySpots.length {
         text.append($" {l.verifySpots[k]}")

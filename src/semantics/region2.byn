@@ -5,7 +5,9 @@
 Borrow t37CopyBorrow(in Borrow b) {
     var regions = List<Region>()
     for x in b.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
+        regions.append(
+            Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called },
+        )
     }
     let owners = copyIds(in b.owners)
     if let lends = b.lends {
@@ -406,7 +408,15 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 } else {
                     var regions = List<Region>()
                     for x in lentArg.regions {
-                        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
+                        regions.append(
+                            Region {
+                                depth: x.depth,
+                                name: x.name,
+                                source: x.source,
+                                isLambda: x.isLambda,
+                                called: x.called,
+                            },
+                        )
                     }
                     let bare = Borrow { regions: move regions, owners: [] }
                     @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
@@ -504,50 +514,103 @@ public bool typeMayBorrow(ref Ctx c, for Type t) uses alloc {
     return t41MayHold(ref c, for: t)
 }
 
-/// Release 0.5.8 (emitter/lowerdrop.byn, the release of call temporaries): whether the `BCall` `call` may keep anything
-/// of its operand `operand` (an argument index, or `regionThis` for the receiver) past the call, by the summaries the
-/// region check trusts: its result may borrow the operand (`callBorrow`'s rule: a builtin function unless
-/// `t41BuiltinFresh`, a function value, interface method, `extern` function or function with no body always, any other
-/// by its return summary, none when there is no summary and the result may hold a borrow; since plan 058 task 4 step 4,
-/// never when the call's own result type cannot hold a borrow, except for an `extern` function), or it may store the
-/// operand, or a borrow of it, into another operand or its result (`t41Stores`).
-public bool callMayKeep(ref Ctx c, for BExpr call, at i64 operand) uses alloc {
-    let ci = boundIndex(call)
-    let fn = c.bCalls[ci].function
-    let builtin = c.functions[fn].builtin
-    return !t41BuiltinFresh(builtin) if builtin != .none
-    let template = templateOf(ref c, for: fn) ?? fn
-    let resultCanBorrow = t41MayHold(ref c, for: c.bCalls[ci].type)
-    if t41IsBroad(c, for: fn) || c.functions[template].body == -1 {
-        return true if resultCanBorrow || (c.functions[fn].modifiers & 128) != 0
-    } else if !c.returnSummaries.contains(template) {
-        // Fail closed: a function whose result may hold a borrow and that has no summary keeps everything.
-        return true if resultCanBorrow && t41MayHold(ref c, for: c.functions[template].returnType)
-    } else if resultCanBorrow && t37HasId(c.returnSummaries[template], for: operand) {
-        return true
-    }
-    for pair in t41Stores(ref c, for: fn, by: call) {
-        return true if pair.source == operand
-    }
-    return callLendsWritable(ref c, for: call, at: operand)
+/// Release 0.5.8: whether a place or result of type `t` has room for a view of text or storage it does not own. Unlike
+/// `mayBorrow` it fails closed: every type is a yes unless it is known to hold none, and a list or map counts by its
+/// items (`ref List<i64>` cannot keep a `string`). The answers are kept, as `typeLendsWritable`'s are; a type's never changes.
+public bool typeHasRoom(ref Ctx c, for Type t) uses alloc {
+    return c.hasRoomOf[t] if c.hasRoomOf.contains(t)
+    var seen = List<Type>()
+    let room = hasRoom(ref c, for: t, by: ref seen)
+    c.hasRoomOf[t] = room
+    return room
 }
 
-/// Release 0.5.8: whether the `BCall` `call` may store its operand `operand` (as `callMayKeep`), or a borrow of it, into
-/// another operand (`t41Stores`; what it lends its result is `callMayKeep`'s).
-public bool callMayStore(ref Ctx c, for BExpr call, at i64 operand, bool ignoreThis = false) uses alloc {
-    let fn = c.bCalls[boundIndex(call)].function
-    return true if c.functions[fn].builtin != .none
-    for pair in t41Stores(ref c, for: fn, by: call) {
-        continue if ignoreThis && pair.target == regionThis
-        return true if pair.source == operand && pair.target != regionResult
+bool hasRoom(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
+    let i = typeIndex(t)
+    var types = List<Type>()
+    switch kindOf(t) {
+        case .primitive:
+            return isString(t)
+        case .nullType or .range or .enumType or .unitType:
+            return false
+        case .builtin:
+            return builtinKindOf(i) is .strBuf
+                or .processResult
+                or .panic
+                or .ioInput
+                or .childChunk
+        case .handle:
+            // A channel copies the text it is given, and takes no other view.
+            let kind = c.handleTypes[i].kind
+            return false if kind is .channel or .sender or .receiver
+            return true if kind != .atomic
+            types.append(c.handleTypes[i].item)
+        case .untrusted:
+            types.append(c.untrustedTypes[i])
+        case .optional:
+            types.append(c.optionalTypes[i])
+        case .list:
+            types.append(c.listTypes[i])
+        case .map:
+            types.append(c.mapTypes[i].key)
+            types.append(c.mapTypes[i].value)
+        case .owned:
+            types.append(c.ownedTypes[i])
+        case .array:
+            types.append(c.arrayTypes[i].element)
+        case .result:
+            types.append(c.resultTypes[i].value)
+            types.append(c.resultTypes[i].error)
+        case .state:
+            types.append(structTypeOf(c.stateTypes[i].s))
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                types.append(f.type)
+            }
+        case .structType:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            for f in c.structs[i].fields {
+                types.append(c.fields[f].type)
+            }
+            let states = statesOf(ref c, for: i)
+            if states != -1 {
+                types.append(unionTypeOf(states))
+            }
+        case .unionType:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    types.append(c.locals[f].type)
+                }
+            }
+        case .errorSet:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            for v in c.errorSets[i].variants {
+                for f in c.errorVariants[v].fields {
+                    types.append(c.locals[f].type)
+                }
+            }
+        case .errorUnion:
+            for set in c.errorUnionTypes[i].sets {
+                types.append(errorSetTypeOf(set))
+            }
+        // A view, a type parameter, an interface (any struct may be behind it), a function value, a pointer.
+        default:
+            return true
     }
-    return callLendsWritable(ref c, for: call, at: operand, ignoreThis: ignoreThis)
+    for ft in types {
+        return true if hasRoom(ref c, for: ft, by: ref seen)
+    }
+    return false
 }
 
 /// Release 0.5.8: whether an operand of the `BCall` `call` other than `operand` lets the call write a view into storage
 /// it does not own (`lendsWritable`). The store summaries have no pair for it: a plain parameter is no written one, yet
 /// `spot[0] = s` through a `Span<string> spot` stores `s` in the caller's array.
-bool callLendsWritable(ref Ctx c, for BExpr call, at i64 operand, bool ignoreThis = false) uses alloc {
+public bool callLendsWritable(ref Ctx c, for BExpr call, at i64 operand, bool ignoreThis = false) uses alloc {
     let ci = boundIndex(call)
     let receiver = c.bCalls[ci].receiver
     if receiver != -1 && operand != regionThis && !ignoreThis {
@@ -627,7 +690,8 @@ bool lendsWritable(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
             return true if !c.spanTypes[i].readOnly && t41MayHold(ref c, for: c.spanTypes[i].element)
             types.append(c.spanTypes[i].element)
         case .pointer:
-            return !c.pointerTypes[i].readOnly && t41MayHold(ref c, for: c.pointerTypes[i].element)
+            return true if !c.pointerTypes[i].readOnly && t41MayHold(ref c, for: c.pointerTypes[i].element)
+            types.append(c.pointerTypes[i].element)
         case .function:
             let parameters = copyIds(c.functionTypes[i].parameters)
             for p in parameters {
@@ -676,6 +740,19 @@ bool lendsWritable(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
                     types.append(c.locals[f].type)
                 }
             }
+        case .errorSet:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            for v in c.errorSets[i].variants {
+                for f in c.errorVariants[v].fields {
+                    types.append(c.locals[f].type)
+                }
+            }
+        case .errorUnion:
+            for set in c.errorUnionTypes[i].sets {
+                types.append(errorSetTypeOf(set))
+            }
+        // A channel, or a mutex reached through its lock, copies the text it is given.
         default:
             return false
     }
@@ -1043,7 +1120,7 @@ bool t41IsBroad(Ctx c, for FuncId fn) =>
 
 /// The builtin functions' return summaries: whether the builtin's result borrows no argument (an entry, always empty). `Io` results and
 /// decoded or encoded text are fresh copies, and an interned `Symbol` lives until exit. Every other builtin's result borrows every argument (rule 4).
-bool t41BuiltinFresh(BuiltinFunction builtin) =>
+public bool t41BuiltinFresh(BuiltinFunction builtin) =>
     builtin is .ioReadFile
     or .ioStdinReadAllBytes
     or .ioReadText
@@ -1154,7 +1231,9 @@ Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, b
     var regions = List<Region>()
     // coverage-exempt: Q746
     for x in borrow.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
+        regions.append(
+            Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called },
+        )
     }
     if depth > 0 {
         let region = Region { depth: depth, name: $"arena `{c.locals[root].name}`" }
@@ -1455,7 +1534,13 @@ void t41MarkCalled(ref Regions r, through ref Ctx c, for BExpr e, by ref List<Re
         for j in 0..regions.length {
             if regions[j].source == index {
                 let x = regions[j]
-                regions[j] = Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: true }
+                regions[j] = Region {
+                    depth: x.depth,
+                    name: x.name,
+                    source: x.source,
+                    isLambda: x.isLambda,
+                    called: true,
+                }
             }
         }
         return
@@ -1498,7 +1583,9 @@ Borrow t41LentArgument(ref Regions r, through ref Ctx c, for BExpr argument, by 
     return lentArg if mayLend(ref c, for: exprType(c, for: argument), by: ref seen)
     var regions = List<Region>()
     for x in lentArg.regions {
-        regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
+        regions.append(
+            Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called },
+        )
     }
     return Borrow { regions: move regions, owners: [] }
 }
