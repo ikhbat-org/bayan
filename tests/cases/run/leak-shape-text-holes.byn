@@ -16,7 +16,7 @@ string line(i64 n) uses alloc {
 }
 
 void main() {
-    let words = ["alpha", "beta"]
+    let List<string> words = ["alpha", "beta"]
     for i in 0..3 {
         print($"{label(i)}{label(i + 10)} {first($"in-{i}")} {words.joined(by: "+")} {line(i)}")
         let same = words.joined(by: "-") == "alpha-beta"
