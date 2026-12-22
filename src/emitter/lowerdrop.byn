@@ -571,8 +571,10 @@ bool ldBodyMayEscapeBorrow(
             return true if !ldTargetIsFnLocal(in c, for: c.bAssigns[i].target, by: fnLocals)
         case .builtinCall:
             let recv = c.bBuiltinCalls[i].receiver
-            if recv != -1 && !ltree.isLowered(recv) && semantics.boundKind(recv) == .local {
-                return true if !fnLocals.contains(c.bLocals[i64(recv & 0xFFFFFFFF)].local)
+            if recv != -1 && !ltree.isLowered(recv) {
+                return true if semantics.boundKind(recv) == .local
+                    && !fnLocals.contains(c.bLocals[i64(recv & 0xFFFFFFFF)].local)
+                return true if t5Mutating(c.bBuiltinCalls[i].member) && !ldTargetIsFnLocal(in c, for: recv, by: fnLocals)
             }
         case .block:
             if c.scopeBodies.length > 0
@@ -613,6 +615,10 @@ bool ldFnMayEscapeBorrow(ref Ctx c, for FuncId fn) uses alloc {
     var fnLocals = Map<LocalId, bool>()
     for p in c.functions[fn].parameters {
         return true if c.locals[p].modifier is .refKeyword or .outKeyword
+        // A by-value `Span<string>` or `dyn ref I` writes into the caller's storage.
+        let type = c.locals[p].type
+        return true if semantics.kindOf(type) == .dynRef
+        return true if semantics.kindOf(type) == .span && !c.spanTypes[i64(type & 0xFFFFFFFF)].readOnly
         fnLocals[p] = true
     }
     let body = c.functions[fn].body
