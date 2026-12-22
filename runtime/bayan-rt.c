@@ -600,14 +600,17 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
             int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
             if (grown < w->len + n) grown = w->len + n;
             /* A fresh block, not a resize: text already taken with asString() keeps pointing at the old one.
-             * The checker relies on this (Q745): append after finish() or view is allowed (runtime/tests/strbuf-grow.c). */
+             * The checker relies on this (Q745): append after finish() or view is allowed (runtime/tests/strbuf-grow.c).
+             * The new block has no view yet and is owned by this writer (G1). */
             uint8_t* p = (uint8_t*)w->alloc->resize(w->alloc, NULL, 0, grown);
             if (w->len > 0) memcpy(p, w->buf, (size_t)w->len);
 #ifdef BYN_DEBUG
-            /* Borrowed bytes belong to their owner, which keeps its claim. */
-            if (w->mode == BYN_WRITE_GROW) byn_own_rekey(w->buf, p);
+            /* Borrowed bytes belong to their owner, which keeps its claim; a GROW block being replaced is
+             * abandoned to existing views, so release its ownership record before claiming the new block. */
+            if (w->mode == BYN_WRITE_GROW && w->buf) byn_own_release(w->buf);
+            if (p) byn_own_claim(p, w, "StrBuf", w->file ? w->file : "<StrBuf>", w->line);
 #endif
-            w->mode = BYN_WRITE_GROW;
+            w->mode = BYN_WRITE_OWN;
             w->buf = p;
             w->cap = grown;
             break;

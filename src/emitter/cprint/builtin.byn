@@ -563,11 +563,15 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .strBufAsString:
-            // Spec 036 R1: viewing a local's text ends its ownership of the block (`byn_strbuf_view`).
-            if !ltree.isLowered(r) && semantics.boundKind(r) == .local {
-                return $"byn_strbuf_view(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+            // G1: viewing a StrBuf's text ends its ownership of the block (`byn_strbuf_view`) for any lvalue
+            // receiver; rvalues are spilled to a temp first so `byn_strbuf_view` can update the writer.
+            let rx = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            if t11IsLvalue(in c, through: in t, for: r) {
+                return $"byn_strbuf_view(&{rx})"
             }
-            return $"byn_strbuf_str({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+            let tmp = $"_bynt_{cc.nextTemp}"
+            cc.nextTemp += 1
+            return $"({{ byn_writer {tmp} = {rx}; byn_strbuf_view(&{tmp}); }})"
         case .panicMessage:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.message"
         case .processExitCode:
@@ -971,4 +975,20 @@ public string slice(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.
         as: $"{{\n    int64_t from, to;\n    byn_slice_range({len}, a, am, b, bm, incl, file, line, &from, &to);\n    return ({st}){{{ptr} + from, to - from}};\n}}\n",
     )
     return $"{name}({arg}, {tail})"
+}
+
+/// Whether `e` prints as an addressable C lvalue (local, field, tuple element, index, or pointer/guard deref).
+bool t11IsLvalue(in Ctx c, through in ltree.LTree t, for BExpr e) {
+    return false if e == -1
+    if ltree.isLowered(e) {
+        return ltree.lKindOf(e) == .indexUnchecked
+    }
+    let i = i64(e & 0xFFFFFFFF)
+    switch semantics.boundKind(e) {
+        case .local or .index: return true
+        case .field: return t11IsLvalue(in c, through: in t, for: c.bFields[i].receiver)
+        case .tupleElement: return t11IsLvalue(in c, through: in t, for: c.bTupleElements[i].receiver)
+        case .builtinCall: return c.bBuiltinCalls[i].member is .pointerValue or .guardValue
+        default: return false
+    }
 }

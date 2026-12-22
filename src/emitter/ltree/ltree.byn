@@ -38,7 +38,7 @@ public bool dropsHandle(semantics.Ctx c, for Type type) {
     switch semantics.kindOf(type) {
         case .builtin:
             return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin or .file or .arena
-                or .signalReceiver
+                or .signalReceiver or .strBuf
         case .handle:
             return c.handleTypes[i].kind is .sender
                 or .receiver

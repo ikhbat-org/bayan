@@ -1,0 +1,70 @@
+// mode: debug
+// Shows views through a struct field, List<StrBuf> element, and ref parameter before growth, plus moved/returned/unviewed StrBuf release.
+
+struct Holder {
+    StrBuf buf
+}
+
+void appendMany(ref StrBuf b, by i64 n) {
+    for _ in 0..n {
+        b.append("xy")
+    }
+}
+
+string viewRef(ref StrBuf b) => b.finish()
+
+StrBuf makeUnviewed(i64 n) {
+    var sb = StrBuf()
+    for _ in 0..n {
+        sb.append("ab")
+    }
+    return sb
+}
+
+void main() {
+    var h = Holder { buf: StrBuf() }
+    for _ in 0..200 {
+        h.buf.append("f0")
+    }
+    let fv = h.buf.view
+    for _ in 0..200 {
+        h.buf.append("f1")
+    }
+
+    var list = List<StrBuf>()
+    var elem = StrBuf()
+    for _ in 0..200 {
+        elem.append("l0")
+    }
+    list.append(move elem)
+    let lv = list[0].view
+    for _ in 0..200 {
+        list[0].append("l1")
+    }
+
+    var rbuf = StrBuf()
+    appendMany(ref rbuf, by: 200)
+    let rv = viewRef(ref rbuf)
+    appendMany(ref rbuf, by: 200)
+
+    var movedList = List<StrBuf>()
+    for _ in 0..3 {
+        var m = StrBuf()
+        for _ in 0..200 {
+            m.append("mv")
+        }
+        movedList.append(move m)
+    }
+
+    let retBuf = makeUnviewed(200)
+
+    var unviewed = StrBuf()
+    for _ in 0..200 {
+        unviewed.append("uv")
+    }
+
+    print($"{fv.length} {fv[0..2]} {h.buf.length}")
+    print($"{lv.length} {lv[0..2]} {list[0].length}")
+    print($"{rv.length} {rv[0..2]} {rbuf.length}")
+    print($"{movedList.length} {retBuf.length} {unviewed.length}")
+}
