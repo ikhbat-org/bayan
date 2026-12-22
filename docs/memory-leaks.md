@@ -152,9 +152,9 @@ Before 0.5.8 a temporary was released only where a case had been added for it (a
 self-contained value, a `for` over a call's list), and every other shape leaked until someone found it: Lawh lost 1.4 GB to
 `twice(make(1000))` on 0.5.6 (handoff lawh-leaks-056). Since 0.5.8 the release is the default and the exceptions are
 explicit (`src/emitter/lowerdrop.byn`, `ldMarkCallOperands`): a call result or interpolation that a call, a builtin member
-or a comparison only reads is released at the end of its statement, unless the region summaries the borrow check trusts say
-the reader may keep it (`semantics.callMayKeep`: its result may borrow it, or it stores it, or a borrow of it, in another
-operand; a function with no summary keeps everything), in which case it is still released when that result is only
+or a comparison only reads is released at the end of its statement, unless the reader may keep it
+(`src/emitter/lowerkeep.byn`, `ldCallKeeps`: its result, its error or a place it can write to has room for a view, and its
+body does not prove that it only reads the operand; anything not proved counts as kept), in which case it is still released when that result is only
 read within the statement. Builtin functions and members release their arguments only from an allowlist of those that
 read or copy them, and never one passed to a `move` parameter. Loop conditions release
 theirs once they have their value, switch subjects after the switch, and `try`/`catch` values and interpolations are held

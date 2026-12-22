@@ -186,5 +186,8 @@ s.status = $"seen {i} times"    // frees the old status, then stores the new one
   fixed. Safe and fast builds do not run it.
 - **Text freed too early.** 0.5.8 development builds freed the text in `put(slots, by: money(5))` while the caller's array
   still pointed to it. The same happened through a list copied by `appendAll` or `replace`, a span returned by a function
-  value, and a storing function held by an object behind an interface. 0.5.7 never did, and no release has the fault. The
-  tests `run/temp-stored-through-span` and `run/temp-stored-through-result` cover the forms found.
+  value, a storing function held by an object behind an interface, an error's payload, a narrowed optional, a type
+  parameter and more: 51 test programs in all. 0.5.7 frees none of them early, and no release has the fault. The compiler
+  used to look for stores and free the text when it found none. Now it keeps the text unless the types leave no room to
+  store it, or the called function's own code shows that it only reads it. The tests `run/temp-stored-through-span`,
+  `run/temp-stored-through-result` and `run/temp-stored-out-of-sight` cover the forms found.

@@ -1,0 +1,2 @@
+section: Fixed
+- Memory: text made for a call is freed after the statement only when the types of the call leave no room to keep it, or when the callee's body proves it only reads it. Before, a store through an error payload, a local span or `dyn ref`, a narrowed optional, a type parameter, an interface's default method or a closure given a list could be missed, and the text was freed too early. Only 0.5.8 development builds were affected.
