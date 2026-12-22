@@ -148,7 +148,7 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
         byn_w_str(w, t1);
     }
 #line 11 "interface-field-witness-dyn.byn"
-    t3 = byn_strbuf_str(t0);
+    t3 = byn_strbuf_text(t0);
 #line 11 "interface-field-witness-dyn.byn"
     byn_str_release(&t1);
 #line 11 "interface-field-witness-dyn.byn"
@@ -190,7 +190,7 @@ byn_str byn_main__Person__greet(bynt_main__Person* self) {
         byn_w_str(w, (*self).name);
     }
 #line 4 "interface-field-witness-dyn.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_text(t0);
 }
 #line 196 "main.c"
 
@@ -212,7 +212,7 @@ byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
         byn_w_str(w, t1);
     }
 #line 13 "interface-field-witness-dyn.byn"
-    t2 = byn_strbuf_str(t0);
+    t2 = byn_strbuf_text(t0);
 #line 13 "interface-field-witness-dyn.byn"
     byn_str_release(&t1);
 #line 13 "interface-field-witness-dyn.byn"

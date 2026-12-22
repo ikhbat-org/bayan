@@ -109,7 +109,7 @@ byn_str byn_main__Wrapper__i32__describe(bynt_main__Wrapper__i32* self) {
         byn_w_i64(w, (int64_t)(byn_main__Wrapper__i32__area(&(*self))));
     }
 #line 3 "interface-default-generic.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_text(t0);
 }
 #line 115 "main.c"
 
@@ -132,7 +132,7 @@ byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self) {
         byn_w_i64(w, (int64_t)(byn_main__Wrapper__str__area(&(*self))));
     }
 #line 3 "interface-default-generic.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_text(t0);
 }
 #line 138 "main.c"
 

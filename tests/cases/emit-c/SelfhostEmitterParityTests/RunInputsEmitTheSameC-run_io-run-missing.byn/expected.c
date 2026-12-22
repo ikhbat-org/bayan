@@ -141,7 +141,7 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
         byn_w_i64(w, (int64_t)(l1_r.exit_code));
     }
 #line 5 "io-run-missing.byn"
-    t5 = byn_strbuf_str(t4);
+    t5 = byn_strbuf_text(t4);
 #line 3 "io-run-missing.byn"
     bynh_rel_list_str(&l0_none);
 #line 5 "io-run-missing.byn"

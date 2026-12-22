@@ -215,7 +215,7 @@ byn_str byn_main__describe(byn_str p_path) {
         byn_w_i64(w, (int64_t)(l1_r.exit_code));
     }
 #line 10 "io-run-batch.byn"
-    t7 = byn_strbuf_str(t6);
+    t7 = byn_strbuf_text(t6);
 #line 4 "io-run-batch.byn"
     bynh_rel_list_str(&l0_none);
 #line 10 "io-run-batch.byn"

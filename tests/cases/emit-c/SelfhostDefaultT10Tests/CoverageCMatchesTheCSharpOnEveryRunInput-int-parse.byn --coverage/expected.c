@@ -199,7 +199,7 @@ byn_str byn_main__read(byn_str p_text) {
                 byn_w_i64(w, (int64_t)(l5_at));
             }
 #line 5 "int-parse.byn"
-            return byn_strbuf_str(t6);
+            return byn_strbuf_text(t6);
 #line 5 "int-parse.byn"
             goto switch_end_1;
         }
@@ -219,7 +219,7 @@ byn_str byn_main__read(byn_str p_text) {
                 byn_w_str(w, BYN_STR("`: overflow", 11));
             }
 #line 6 "int-parse.byn"
-            return byn_strbuf_str(t7);
+            return byn_strbuf_text(t7);
 #line 6 "int-parse.byn"
             goto switch_end_1;
         }
@@ -246,7 +246,7 @@ byn_str byn_main__read(byn_str p_text) {
         byn_w_i64(w, (int64_t)(l0_n));
     }
 #line 8 "int-parse.byn"
-    return byn_strbuf_str(t8);
+    return byn_strbuf_text(t8);
 }
 #line 252 "main.c"
 

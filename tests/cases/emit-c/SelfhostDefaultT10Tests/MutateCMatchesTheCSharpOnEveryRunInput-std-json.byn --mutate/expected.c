@@ -2297,7 +2297,7 @@ byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, by
                         byn_w_str(w, byn_strbuf_str(l3_sb));
                     }
 #line 277 "<std>/json/reader.byn"
-                    t12 = byn_strbuf_str(t11);
+                    t12 = byn_strbuf_text(t11);
                 }
             }
 #line 277 "<std>/json/reader.byn"
@@ -2930,7 +2930,7 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
                 byn_w_str(w, byn_strbuf_str(l0_sb));
             }
 #line 39 "<std>/json/value.byn"
-            t3 = byn_strbuf_str(t2);
+            t3 = byn_strbuf_text(t2);
         }
     }
 #line 39 "<std>/json/value.byn"

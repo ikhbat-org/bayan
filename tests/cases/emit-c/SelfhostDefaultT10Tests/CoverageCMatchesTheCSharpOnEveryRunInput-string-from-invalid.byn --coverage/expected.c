@@ -218,7 +218,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
         byn_w_str(w, l7_t);
     }
 #line 8 "string-from-invalid.byn"
-    return byn_strbuf_str(t9);
+    return byn_strbuf_text(t9);
 }
 #line 224 "main.c"
 

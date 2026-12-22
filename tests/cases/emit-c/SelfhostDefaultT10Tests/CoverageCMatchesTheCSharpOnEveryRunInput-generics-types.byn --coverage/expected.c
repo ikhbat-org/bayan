@@ -559,7 +559,7 @@ switch_end_1:;
             byn_w_i64(w, (int64_t)(l13_v));
         }
 #line 79 "generics-types.byn"
-        t12 = byn_strbuf_str(t14);
+        t12 = byn_strbuf_text(t14);
 #line 79 "generics-types.byn"
         goto switch_end_2;
     }
@@ -578,7 +578,7 @@ switch_end_1:;
             byn_w_i64(w, (int64_t)(l15_kids.b));
         }
 #line 80 "generics-types.byn"
-        t12 = byn_strbuf_str(t16);
+        t12 = byn_strbuf_text(t16);
 #line 80 "generics-types.byn"
         goto switch_end_2;
     }
@@ -819,7 +819,7 @@ byn_str byn_main__show__i64(byn_main_Option2__i64 p_o) {
             byn_w_i64(w, (int64_t)(l1_v));
         }
 #line 45 "generics-types.byn"
-        t0 = byn_strbuf_str(t2);
+        t0 = byn_strbuf_text(t2);
 #line 45 "generics-types.byn"
         goto switch_end_1;
     }
@@ -855,7 +855,7 @@ byn_str byn_main__show__str(byn_main_Option2__str p_o) {
             byn_w_str(w, l1_v);
         }
 #line 45 "generics-types.byn"
-        t0 = byn_strbuf_str(t2);
+        t0 = byn_strbuf_text(t2);
 #line 45 "generics-types.byn"
         goto switch_end_1;
     }
