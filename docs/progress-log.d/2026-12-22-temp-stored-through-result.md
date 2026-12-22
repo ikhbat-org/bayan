@@ -8,3 +8,6 @@
   text is now read by `byn_strbuf_text` (`.strBufTempText`), which gives most sites their old frames back.
   That covered half of it: the five `tNText` helpers (`=> $"{getText(…)}"`) copied text that was already fresh, and
   holding and releasing the inner text put them over the inlining limit too. They now return `getText`'s text itself.
+  The same run failed "build frees the frontend before the C compiler starts": building the driver took 4.1 GB instead
+  of 2.1, because `typeLendsWritable` was asked at every call and its lists stay in the compile's arena. Its answers are
+  now kept by type and dropped when a lambda or conformance is added: 2.1 GB again, and 11.2 s instead of 12.9.
