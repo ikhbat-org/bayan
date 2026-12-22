@@ -1,7 +1,7 @@
 // mode: debug
 // Q1400 (G4, G5): read-only `let` locals initialized from a fresh-text call (including generic instantiations and
-// interface methods whose every implementation is fresh) or `List<string>.joined` are released at block exit, while
-// locals that escape (stored into a list or returned) stay kept.
+// interface methods whose every implementation is fresh) or `List<string>.joined` are released at block exit
+// (locals that escape stay kept: `fresh-text-locals-kept`).
 interface ILabel {
     string label() uses alloc
 }
@@ -20,11 +20,6 @@ string formatTag<T>(T x) where T : struct, ILabel uses alloc {
 
 string makeFresh(i64 n) uses alloc => $"item-{n}"
 
-string returnedLocal(i64 n) uses alloc {
-    let s = makeFresh(n)
-    return s
-}
-
 void main() {
     var words = List<string>()
     words.append("alpha")
@@ -38,13 +33,5 @@ void main() {
         let j = words.joined(by: ",")
         sum += f.length + g.length + j.length
     }
-
-    // Kept shapes: local stored into a list, and local returned from a function.
-    var kept = List<string>()
-    for i in 0..3 {
-        let s = makeFresh(i + 10)
-        kept.append(s)
-    }
-    let ret = returnedLocal(99)
-    print($"sum {sum} kept {kept[0]} {kept[2]} ret {ret}")
+    print($"sum {sum}")
 }

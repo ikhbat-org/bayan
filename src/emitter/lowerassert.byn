@@ -848,6 +848,8 @@ public BExpr lowerWriteParts(
     for k in 0..c.bInterpolateds[ti].parts.length {
         let v = c.bInterpolateds[ti].parts[k].value
         continue if v == -1
+        // Release 0.5.8 (G5): a hole copies what it writes, so a call result in it ends with the statement.
+        ldMarkTemporary(ref c, through: ref l, for: v)
         // A `Symbol` writes its text (spec 008 R4).
         let t = ltree.typeOf(c, through: l.tree, for: v)
         if semantics.kindOf(t) == .builtin && semantics.builtinKindOf(i64(t & 0xFFFFFFFF)) == .symbol {

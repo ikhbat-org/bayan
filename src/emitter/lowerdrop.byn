@@ -218,6 +218,9 @@ void ldNoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) 
         let depth = l.fiberScopes[l.fiberScopes.length - 1].depth
         at = depth - 2 if at == depth
     }
+    if l.textListCandidates.contains(local) && l.generator < 0 && l.fiberScopes.length == 0 && l.unwinding == 0 {
+        l.ownedTextLists[local] = true
+    }
     l.scopes[at].cleanups.append(.releaseLocal(span, local))
     l.releases[local] = true
 }
@@ -243,7 +246,14 @@ void ldNoteParameterDrops(Ctx c, through ref LCtx l, at TextSpan span) uses allo
 /// Emits the release of what `local` owns; the helper clears it, so a second release does nothing.
 void ldRelease(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
     let type = c.locals[local].type
-    emit(ref l, for: ltree.addLFiber(ref l.tree, from: LdLFiber { span: span, op: .release, local: local, type: type }))
+    let ownedText = l.ownedTextLists.contains(local)
+    emit(
+        ref l,
+        for: ltree.addLFiber(
+            ref l.tree,
+            from: LdLFiber { span: span, op: .release, local: local, type: type, ownedText: ownedText },
+        ),
+    )
 }
 
 /// Emits the release of a `move this` receiver; the helper clears it, so a second release does nothing.
@@ -571,8 +581,10 @@ bool ldBodyMayEscapeBorrow(
             return true if !ldTargetIsFnLocal(in c, for: c.bAssigns[i].target, by: fnLocals)
         case .builtinCall:
             let recv = c.bBuiltinCalls[i].receiver
-            if recv != -1 && !ltree.isLowered(recv) && semantics.boundKind(recv) == .local {
-                return true if !fnLocals.contains(c.bLocals[i64(recv & 0xFFFFFFFF)].local)
+            if recv != -1 && !ltree.isLowered(recv) {
+                return true if semantics.boundKind(recv) == .local
+                    && !fnLocals.contains(c.bLocals[i64(recv & 0xFFFFFFFF)].local)
+                return true if t5Mutating(c.bBuiltinCalls[i].member) && !ldTargetIsFnLocal(in c, for: recv, by: fnLocals)
             }
         case .block:
             if c.scopeBodies.length > 0
@@ -587,8 +599,30 @@ bool ldBodyMayEscapeBorrow(
             let callee = c.bCalls[i].function
             return true if (c.functions[callee].modifiers & 128) != 0
             let builtin = c.functions[callee].builtin
-            let isSafeChannelOrPrint = builtin is .print or .log or .senderSend or .senderTrySend
-            if !isSafeChannelOrPrint {
+            // A list query reads its receiver into a local result. A lambda with no captures, passed straight to it,
+            // reaches only its own parameters and locals, which its body is walked for.
+            if builtin is .listWhere or .listSelect or .listFirstWhere or .listFirst or .listAny or .listCount {
+                if c.bCalls[i].receiver != -1 {
+                    return true if ldBodyMayEscapeBorrow(
+                        ref c,
+                        at: c.bCalls[i].receiver,
+                        for: file,
+                        by: ref fnLocals,
+                    )
+                }
+                for k in 0..c.bCalls[i].arguments.length {
+                    return true if ldQueryPartMayEscape(
+                        ref c,
+                        for: c.bCalls[i].arguments[k],
+                        at: file,
+                        by: ref fnLocals,
+                    )
+                }
+                return false
+            }
+            // `panic` and `todo` never return, so `catch panic("…")` keeps no view past the block.
+            let storesNothing = builtin is .print or .log or .panic or .todo or .senderSend or .senderTrySend
+            if !storesNothing {
                 if c.bCalls[i].receiver != -1 && semantics.callMayStore(ref c, for: n, at: -1) {
                     return true
                 }
@@ -604,6 +638,30 @@ bool ldBodyMayEscapeBorrow(
     return false
 }
 
+/// Release 0.5.8: whether the argument `e` of a list query may store a borrowed view out of the function: a lambda with
+/// no captures when its body may, any other function value always (a function's body is not walked).
+bool ldQueryPartMayEscape(
+    ref Ctx c,
+    for BExpr e,
+    at semantics.FileId file,
+    by ref Map<LocalId, bool> fnLocals
+)
+        uses alloc {
+    let core = ldStrip(in c, for: e)
+    return true if core == -1 || ltree.isLowered(core)
+    return true if semantics.boundKind(core) == .functionRef
+    return ldBodyMayEscapeBorrow(ref c, at: e, for: file, by: ref fnLocals) if semantics.boundKind(core) != .lambda
+    let i = i64(core & 0xFFFFFFFF)
+    return true if c.bLambdas[i].captures.length > 0 || c.bLambdas[i].closure >= 0
+    let fn = c.bLambdas[i].lambda
+    return true if c.functions[fn].body == -1
+    for p in c.functions[fn].parameters {
+        return true if c.locals[p].modifier is .refKeyword or .outKeyword
+        fnLocals[p] = true
+    }
+    return ldBodyMayEscapeBorrow(ref c, at: c.functions[fn].body, for: c.functions[fn].file, by: ref fnLocals)
+}
+
 /// Release 0.5.9: whether function `fn` can return, fail with, or store out (via `ref`/`out` parameters, `ref this`,
 /// module-level variables, closures, `move`, `spawn`/`scope`, or storing calls) a borrowed view past its top-level
 /// block.
@@ -613,6 +671,10 @@ bool ldFnMayEscapeBorrow(ref Ctx c, for FuncId fn) uses alloc {
     var fnLocals = Map<LocalId, bool>()
     for p in c.functions[fn].parameters {
         return true if c.locals[p].modifier is .refKeyword or .outKeyword
+        // A by-value `Span<string>` or `dyn ref I` writes into the caller's storage.
+        let type = c.locals[p].type
+        return true if semantics.kindOf(type) == .dynRef
+        return true if semantics.kindOf(type) == .span && !c.spanTypes[i64(type & 0xFFFFFFFF)].readOnly
         fnLocals[p] = true
     }
     let body = c.functions[fn].body
@@ -721,10 +783,31 @@ void ldMarkTemporary(
                     }
                     return
                 }
+                // Release 0.5.8 (G5): `joined` always builds new text, as a `freshText` call does.
+                if c.bBuiltinCalls[i].member == .stringJoined {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                    return
+                }
                 // Release 0.5.8: an `Owned` value read for a member (`box().count()`) borrows the box.
                 // Spec 036 R1: a `Result`'s value or error read for a member borrows the `Result`.
                 return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue or .resultValue or .resultError)
                 core = c.bBuiltinCalls[i].receiver
+            case .conditional:
+                // Release 0.5.8 (G5): the arm that ran may have built its text; the other arm's temporary stays empty,
+                // which a release leaves alone.
+                return if c.bConditionals[i].type != semantics.prim(.string)
+                for arm in [c.bConditionals[i].whenTrue, c.bConditionals[i].whenFalse] {
+                    ldMarkTemporary(
+                        ref c,
+                        through: ref l,
+                        for: arm,
+                        keepForBlock: keepForBlock,
+                        readOnly: readOnly,
+                        blockRead: blockRead,
+                    )
+                }
+                return
             case .interpolated:
                 // Release 0.5.8: the text an interpolation built, which no place holds (`ldHoldTemporary`).
                 l.tempCalls[core] = true
@@ -1732,6 +1815,152 @@ void ldScanOwnedText(Ctx c, through ref LCtx l, for BNode body) uses alloc {
         } else {
             l.textCandidates[local] = !s.returned.contains(local)
         }
+    }
+}
+
+// ── Owned-text lists (Q1400 G2) ──────────────────────────────────────────────
+//
+// A plain `let` or `var` `List<string>` local (not a parameter) in a function with no lambda and no `context`
+// statement owns its string elements when: (1) its initializer is an empty list (`List<string>()` or `[]`), (2) the
+// only stores are `xs.append(e)` where `e` is an interpolation with at least one hole or a `freshText` / `joined`
+// call (outside `defer`), and (3) every other use is `xs.length`, `xs.joined(by:)` (always a new block), `xs[i]`, or
+// `for x in xs`, where the parent of `xs[i]` and of every read of `x` copies or compares it (`ldTextRead`).
+
+struct LdTextListScan {
+    public List<LocalId>         seen       = []
+    public Map<LocalId, bool>    bad        = []
+    /// The item of each `for x in xs` to its list.
+    public Map<LocalId, LocalId> items      = []
+    public bool                  lambda     = false
+    public bool                  hasContext = false
+}
+
+/// Whether `parent` copies or compares the text `n`, a part of a list that owns it: never a `return` or an assignment.
+bool ldTextRead(Ctx c, by BNode parent, for BNode n) {
+    return false if parent == -1 || semantics.boundKind(parent) is .assign or .returnStmt
+    return ldTextAllowed(c, by: parent, for: n)
+}
+
+/// Whether `local` is a plain `let` or `var` local of type `List<string>`.
+bool ldTextListVar(Ctx c, for LocalId local) {
+    return false if !(c.locals[local].kind is .letKeyword or .varKeyword) || c.locals[local].isParameter
+    let type = c.locals[local].type
+    return semantics.kindOf(type) == .list && c.listTypes[i64(type & 0xFFFFFFFF)] == semantics.prim(.string)
+}
+
+/// Whether `initializer` constructs an empty `List<string>` (`[]` or `List<string>(...)`).
+bool ldTextListEmptyInit(Ctx c, for BExpr initializer) {
+    return false if initializer == -1
+    let core = ldStrip(in c, for: initializer)
+    return false if core == -1 || ltree.isLowered(core)
+    let i = i64(core & 0xFFFFFFFF)
+    switch semantics.boundKind(core) {
+        case .collection: return c.bCollections[i].elements.length == 0
+        case .call: return c.functions[c.bCalls[i].function].builtin == .listNew
+        default: return false
+    }
+}
+
+/// Whether `value` is an interpolation with at least one hole (guaranteed to allocate a new block).
+bool ldTextSourceInterpolatedWithHole(Ctx c, for BExpr value) {
+    return false if !ldTextSourceInterpolated(c, for: value)
+    let core = ldStrip(in c, for: value)
+    let i = i64(core & 0xFFFFFFFF)
+    for part in c.bInterpolateds[i].parts {
+        return true if part.value != -1
+    }
+    return false
+}
+
+/// Whether `parent` (inside `grandParent`) uses its child `List<string>` local `n` in a way that keeps all elements
+/// owned by `n` alone.
+bool ldTextListUseAllowed(
+    Ctx c,
+    through in LCtx l,
+    by BNode parent,
+    from BNode grandParent,
+    for BNode n,
+    as bool inDefer
+) {
+    return false if parent == -1
+    let pi = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .builtinCall:
+            return false if c.bBuiltinCalls[pi].receiver != n
+            let member = c.bBuiltinCalls[pi].member
+            return true if member is .listLength or .stringJoined
+            if member == .listAdd && !inDefer && c.bBuiltinCalls[pi].arguments.length == 1 {
+                let arg = c.bBuiltinCalls[pi].arguments[0]
+                return ldTextSourceInterpolatedWithHole(c, for: arg)
+                    || ldTextSourceFreshCall(c, through: in l, for: arg)
+            }
+            return false
+        case .index:
+            return c.bIndexes[pi].target == n && ldTextRead(c, by: grandParent, for: parent)
+        case .forStmt:
+            // The scan holds the item to `ldTextRead`.
+            let item = c.bFors[pi].variable
+            return c.bFors[pi].iterable == n
+                && c.bFors[pi].userIteration is null
+                && c.locals[item].modifier == .none
+                && c.locals[item].type == semantics.prim(.string)
+        default:
+            return false
+    }
+}
+
+void ldScanTextList(
+    Ctx c,
+    through in LCtx l,
+    by ref LdTextListScan s,
+    at BNode n,
+    from BNode parent,
+    until BNode grandParent,
+    as bool deferred
+)
+        uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    var inDefer = deferred
+    switch semantics.boundKind(n) {
+        case .lambda: s.lambda = true
+        case .contextStmt: s.hasContext = true
+        case .deferStmt or .errdeferStmt or .panicDefer: inDefer = true
+        case .localDecl:
+            let local = c.bLocalDecls[i].local
+            if ldTextListVar(c, for: local) {
+                s.seen.append(local)
+                s.bad[local] = true if inDefer || !ldTextListEmptyInit(c, for: c.bLocalDecls[i].initializer)
+            }
+        case .forStmt:
+            let over = c.bFors[i].iterable
+            if !ltree.isLowered(over) && semantics.boundKind(over) == .local {
+                let list = c.bLocals[i64(over & 0xFFFFFFFF)].local
+                s.items[c.bFors[i].variable] = list if ldTextListVar(c, for: list)
+            }
+        case .local:
+            let local = c.bLocals[i].local
+            if s.items.contains(local) && !ldTextRead(c, by: parent, for: n) {
+                s.bad[s.items[local]] = true
+            }
+            if ldTextListVar(c, for: local)
+                    && !ldTextListUseAllowed(c, through: in l, by: parent, from: grandParent, for: n, as: inDefer) {
+                s.bad[local] = true
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanTextList(c, through: in l, by: ref s, at: child, from: n, until: parent, as: inDefer)
+    }
+}
+
+/// Q1400 (G2): pre-pass finding `List<string>` locals that own their string elements.
+void ldScanOwnedTextLists(Ctx c, through ref LCtx l, for BNode body) uses alloc {
+    return if body == -1
+    var s = LdTextListScan {}
+    ldScanTextList(c, through: in l, by: ref s, at: body, from: -1, until: -1, as: false)
+    return if s.lambda || s.hasContext
+    for local in s.seen {
+        l.textListCandidates[local] = true if !s.bad.contains(local)
     }
 }
 

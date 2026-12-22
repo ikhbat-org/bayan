@@ -171,6 +171,10 @@ public struct LCtx {
     /// Q1400 (G4): read-only `let string` locals initialized from a fresh-text call or `joined`, released with
     /// `byn_str_release` when their block ends (`ldScanOwnedText`, `ldNoteTextDecl`).
     public Map<LocalId, bool>         freshTextLocals = []
+    /// Q1400 (G2): `List<string>` locals that own their string elements (`ldScanOwnedTextLists`), and those whose
+    /// declaration passed the runtime guards (`ldNoteDrop`) so `.releaseLocal` releases each string before the buffer.
+    public Map<LocalId, bool>         textListCandidates = []
+    public Map<LocalId, bool>         ownedTextLists     = []
     /// Spec 036 R1, R3: the `Result` locals whose error payload may own storage that `ldScanResults` found only read.
     public Map<LocalId, bool>         resultLocals   = []
     public Map<LocalId, LocalId>      ownedText      = []
