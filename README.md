@@ -196,7 +196,7 @@ The standard library is compiled in, so no package manager is needed:
 | `Memory` | The process memory ceiling: `Memory.setLimit(bytes)`, `Memory.limit()` |
 | `Fiber` | Fibers started with `spawn` inside `scope`: `Fiber.sleep(for:)`, `Fiber.yieldNow()`, cancellation; channels, `Mutex`, `Arc`, `Atomic` |
 | `Utf8`, `Hex`, `Symbol` | Bytes to text and back (`Utf8.decode`), hex encoding, interned names (`Symbol.intern`) |
-| `Time`, `Duration` | The wall clock (`Time.now()`); time units such as `500ms` and `Duration`, no import needed |
+| `Instant`, `Duration` | The wall clock (`Instant.now()`); time units such as `500ms` and `Duration`, no import needed |
 | `Signals`, `Process` | Terminal and job-control signals as a receiver (`Signals.open`, `Signals.stopNow()`, POSIX only); `Process.cleanup = f` restores process-wide state on every way out, panics and fatal signals included |
 | `Callbacks` | C callbacks that carry state (spec §18.1): `Callbacks.reserve`, `Callbacks.call` |
 | `Test` | Helpers inside `test` blocks: `Test.tempDir`, `Test.skip(reason)` |
@@ -206,8 +206,8 @@ The standard library is compiled in, so no package manager is needed:
 | `std.fs`, `std.path` | Glob matching over files and paths |
 | `std.time` | `Uptime`, a monotonic clock reading (`Uptime.now()`): `import std.time`. The time units and `Duration` need no import |
 
-The rest of `std.time` in [`docs/bayan-spec.md`](docs/bayan-spec.md) §16.5 (`Instant`, `Date`, `DateTime`,
-`Offset`, `TimeZone`, formatting and parsing) is not built yet; `Time.now()` gives the wall clock meanwhile.
+The rest of `std.time` in [`docs/bayan-spec.md`](docs/bayan-spec.md) §16.5 (`Time`, `Date`, `DateTime`,
+`Offset`, `TimeZone`, formatting and parsing) is not built yet; `Instant.now()` gives the wall clock meanwhile.
 `std.db` (§16.3) is specified only.
 
 ---
