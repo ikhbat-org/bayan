@@ -841,10 +841,10 @@ uint32_t byn_io_create_directory(byn_str path);
 /* `Io.removeDirectory`: as .NET `Directory.Delete(path)`: an empty directory only; a missing path, a file and a non-empty directory fail. */
 uint32_t byn_io_remove_directory(byn_str path);
 
-/* `Time`: nanoseconds since the Unix epoch, UTC. */
+/* `Instant`: nanoseconds since the Unix epoch, UTC. */
 typedef struct byn_time { int64_t nanos; } byn_time;
 
-/* `Time.now`: the wall clock. */
+/* `Instant.now`: the wall clock. */
 byn_time byn_time_now(void);
 
 /* `Fs.rename`: POSIX `rename`, Windows `MoveFileExW` replacing an existing file. Across devices it fails `crossDevice`; nothing is copied.

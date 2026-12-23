@@ -768,7 +768,7 @@ void provenWrite(string v1, for string version, as string kernel, through string
         why = $"cannot make {tmp}"
         return
     }
-    let staged = Path.combine(tmp, $"proven.{Time.now().nanos}.{Io.randomU64()}")
+    let staged = Path.combine(tmp, $"proven.{Instant.now().nanos}.{Io.randomU64()}")
     var text = StrBuf()
     text.append($"strace: {version}\n")
     text.append($"kernel: {kernel}\n")

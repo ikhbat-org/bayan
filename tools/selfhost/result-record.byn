@@ -432,12 +432,12 @@ bool rootExited(string trace, until i64 limit) uses alloc, process {
 /// Removes every scratch in `runs` (`<root>/tmp/result-record`) last written more than `scratchAge` ago, a run's that
 /// was killed before it removed its own (docs/memory-leaks.md rule 7); a younger one may belong to a run still going.
 void sweepRuns(string runs) uses alloc, clock, fs, process {
-    let cutoff = Time.now().nanos - scratchAge
+    let cutoff = Instant.now().nanos - scratchAge
     let listed = Io.listDir(runs) catch { return }
     for name in listed {
         continue if name == "CACHEDIR.TAG"
         let path = Path.combine(runs, name)
-        let at = (Fs.modified(path) catch Time.now()).nanos
+        let at = (Fs.modified(path) catch Instant.now()).nanos
         gone(path) if at < cutoff
     }
 }
@@ -488,7 +488,7 @@ i32 recordRun(Asked asked, at string root, by string tracer, as string store, th
         Io.writeFile(tag, cacheDirTag.bytes) catch {}
     }
     sweepRuns(runs)
-    let logs = Path.combine(runs, $"{asked.part}.{Time.now().nanos}")
+    let logs = Path.combine(runs, $"{asked.part}.{Instant.now().nanos}")
     fresh(logs)
     let code = tracedRun(asked.part, as: asked.shard, at: top, by: tracer, through: exe, from: caller, for: logs, until: limit, to: ref lines)
     let trace = Path.combine(logs, "trace")
@@ -539,10 +539,10 @@ i32 tracedRun(string part, as string shard, at string top, by string tracer, thr
     // the scratch itself (020 T13a): in the checkout's tmp they predate the run, and links there poison the dirs above them
     env["BAYAN_SCRATCH_DIR"] = logs
     let label = partLabel(part, at: shard)
-    let started = Time.now().nanos
+    let started = Instant.now().nanos
     let traced = partRun(tracer, by: traceArgs(trace, for: script, as: part, at: shard), at: top, as: env, until: limit)
     // the rerun gets what the traced run left of the part's bound, so one part never takes two bounds
-    let left = limit - (Time.now().nanos - started) / 1000000
+    let left = limit - (Instant.now().nanos - started) / 1000000
     lines.append($"traced {label}: exit {traced.code} (trace {trace})")
     if traced.code == -1 {
         for line in outLines(traced.text) { lines.append(line) }
@@ -1137,9 +1137,9 @@ test "the run's scratch is removed when it ends and tagged; a scratch older than
     let runs = Path.combine(Path.combine(root, "tmp"), "result-record")
     write(runs, for: "golden.1/trace", as: "left by a killed run\n")
     write(runs, for: "golden.2/trace", as: "a run still going\n")
-    let now = Time.now().nanos
-    Fs.setModified(Path.combine(runs, "golden.1"), to: Time.fromNanos(now - 25 * 3600 * 1000000000)) catch { panic("stamp") }
-    Fs.setModified(Path.combine(runs, "golden.2"), to: Time.fromNanos(now - 3600 * 1000000000)) catch { panic("stamp") }
+    let now = Instant.now().nanos
+    Fs.setModified(Path.combine(runs, "golden.1"), to: Instant.fromNanos(now - 25 * 3600 * 1000000000)) catch { panic("stamp") }
+    Fs.setModified(Path.combine(runs, "golden.2"), to: Instant.fromNanos(now - 3600 * 1000000000)) catch { panic("stamp") }
     let exe = Env.get("BAYAN_EXE") ?? ""
     var why = ""
     let caller = callerNames(to: ref why)

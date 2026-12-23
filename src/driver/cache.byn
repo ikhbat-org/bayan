@@ -186,7 +186,7 @@ string t9Programs() uses alloc, env => Path.combine(cacheData(), "programs")
 /// run made and 64 OS-random bits (`Io.randomU64`), so two names of one run differ by the count and two runs by the random bits.
 string t9Unique(ref DCtx d) uses alloc, clock, random {
     d.uniques += 1
-    return $"{Time.now().nanos}-{Io.monotonicNanos()}-{d.uniques}-{Io.randomU64()}"
+    return $"{Instant.now().nanos}-{Io.monotonicNanos()}-{d.uniques}-{Io.randomU64()}"
 }
 
 /// Toolchain.cs:71 `TagCacheDirectory`. `File.Move(temp, tag, overwrite: false)` is `Fs.rename`, which replaces a tag another
@@ -1095,7 +1095,7 @@ void t9MoveDirectory(string dir, to string dest) uses alloc, fs fails IoError {
 /// Toolchain.cs:472 `Touch`: a failure is harmless.
 void touch(string dir) uses clock, fs {
     // coverage-exempt: Q1149 a directory `Lookup` just listed whose write time cannot be set (read-only file system, not the owner)
-    Fs.setModified(dir, to: Time.now()) catch return
+    Fs.setModified(dir, to: Instant.now()) catch return
 }
 
 /// Toolchain.cs:483 `Evict(keep)`: `$BAYAN_CACHE_MAX_MB` (2048; 0 for no cap) and 4000 entries, kept 10 minutes. The bytes wrap as
@@ -1180,7 +1180,7 @@ void zigTrimEntries(string dir, by i64 limit, until i64 minAgeNanos) uses alloc,
     }
     var count = paths.length
     let keep = limit - limit / 4
-    let cutoff = Time.now().nanos - minAgeNanos
+    let cutoff = Instant.now().nanos - minAgeNanos
     var gone = List<i64>()
     for i in order {
         break if count <= keep
@@ -1407,7 +1407,7 @@ void t9EvictOldest(
     for s in entries.sizes {
         bytes += s
     }
-    let cutoff = Time.now().nanos - minAgeNanos
+    let cutoff = Instant.now().nanos - minAgeNanos
     for i in order {
         break if count <= maxEntries && bytes <= maxBytes
         continue if entries.keys[i] == keep || entries.used[i] > cutoff
@@ -1492,7 +1492,7 @@ string t9TimedOut(i64 limitMs) uses alloc {
 /// `ageNanos`, and every entry of `Staging` older than the larger of it and the compile timeout plus 10 minutes, are removed.
 /// Errors are ignored.
 void sweepStale(string tempRoot, by i64 ageNanos) uses alloc, clock, env, fs {
-    let now = Time.now().nanos
+    let now = Instant.now().nanos
     let cutoff = now - ageNanos
     let compile = t9CompileTimeout() + 600000000000
     let stagingCutoff = now - (ageNanos > compile ? ageNanos : compile)
@@ -1972,7 +1972,7 @@ void t9TrimScripts(string scripts, by i64 max, until i64 minAgeNanos) uses alloc
     using let scratch = Arena()
     provide allocator: scratch {
         let names = Io.listDir(scripts) catch return
-        let now = Time.now().nanos
+        let now = Instant.now().nanos
         var paths = List<string>()
         var used = List<i64>()
         for name in names {
@@ -2285,14 +2285,14 @@ test "build-key: past the limit the oldest manifests are trimmed, none younger t
         let path = Path.combine(root, $"m{i}")
         Io.writeFile(path, "x".bytes) catch { panic($"cannot write {path}") }
         let i64 secs = 1609459200 + i64(i) * 3600
-        Fs.setModified(path, to: Time.fromNanos(secs * 1000000000)) catch { panic($"cannot stamp {path}") }
+        Fs.setModified(path, to: Instant.fromNanos(secs * 1000000000)) catch { panic($"cannot stamp {path}") }
     }
     let old = Path.combine(root, "k.1.tmp")
     let young = Path.combine(root, "k.2.tmp")
     Io.writeFile(old, "x".bytes) catch { panic($"cannot write {old}") }
     Io.writeFile(young, "x".bytes) catch { panic($"cannot write {young}") }
-    Fs.setModified(old, to: Time.fromNanos(1609459200 * 1000000000)) catch { panic($"cannot stamp {old}") }
-    Fs.setModified(Path.combine(root, "m4"), to: Time.now()) catch { panic("cannot stamp m4") }
+    Fs.setModified(old, to: Instant.fromNanos(1609459200 * 1000000000)) catch { panic($"cannot stamp {old}") }
+    Fs.setModified(Path.combine(root, "m4"), to: Instant.now()) catch { panic("cannot stamp m4") }
     t9TrimScripts(root, by: 5, until: 600000000000)
     var left = Io.listDir(root) catch List<string>()
     left.sort()
@@ -2341,7 +2341,7 @@ test "compiler-stamp: a single-word compiler's stamp is its path and write time 
     let cc = Path.combine(root, "cc")
     Io.writeFile(cc, "".bytes) catch { panic($"cannot write {cc}") }
     // `new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc)`: 1609459200 Unix seconds, 637450560000000000 ticks.
-    Fs.setModified(cc, to: Time.fromNanos(1609459200 * 1000000000)) catch { panic($"cannot stamp {cc}") }
+    Fs.setModified(cc, to: Instant.fromNanos(1609459200 * 1000000000)) catch { panic($"cannot stamp {cc}") }
     assert(t9CompilerStamp(boundList([cc])) == $"{cc}:637450560000000000")
     assert(t9CompilerStamp(boundList(["nosuch"])) == "")
 }
@@ -2368,7 +2368,7 @@ string zigTestCache(string root, at i64 count) uses alloc, fs {
         Io.writeFile(Path.combine(entry, "main.o"), "x".bytes) catch { panic($"cannot write in {entry}") }
         Fs.setModified(
             entry,
-            to: Time.fromNanos((1609459200 + i * 3600) * 1000000000),
+            to: Instant.fromNanos((1609459200 + i * 3600) * 1000000000),
         ) catch { panic($"cannot stamp {entry}") }
     }
     return o
@@ -2403,7 +2403,7 @@ test "zig-cache-toolchain: past the limit an entry holding anything but main or 
     for name in ["e0", "e1", "e2", "e3"] {
         Fs.setModified(
             Path.combine(o, name),
-            to: Time.fromNanos((1609459200 + 3600) * 1000000000),
+            to: Instant.fromNanos((1609459200 + 3600) * 1000000000),
         ) catch { panic($"cannot stamp {name}") }
     }
     let env = zigCacheEnvFor(boundList(["zig", "cc"]), from: null, at: root, by: 1, until: 0)
@@ -2424,7 +2424,7 @@ test "zig-cache-toolchain-over-limit: toolchain entries do not count toward keep
         Io.createDirectory(tc) catch { panic($"cannot create {tc}") }
         Io.writeFile(Path.combine(tc, "libcompiler_rt.a"), "x".bytes) catch { panic($"cannot write in {tc}") }
         let i64 secs = 1609459200 - (5 - i64(i)) * 3600
-        Fs.setModified(tc, to: Time.fromNanos(secs * 1000000000)) catch { panic($"cannot stamp {tc}") }
+        Fs.setModified(tc, to: Instant.fromNanos(secs * 1000000000)) catch { panic($"cannot stamp {tc}") }
     }
     let env = zigCacheEnvFor(boundList(["zig", "cc"]), from: null, at: root, by: 4, until: 0)
     assert(env.length == 1)
@@ -2463,7 +2463,7 @@ test "zig-cache-young: an entry written within the minimum age survives past the
     let o = zigTestCache(root, at: 5)
     for name in ["e3", "e4"] {
         let entry = Path.combine(o, name)
-        Fs.setModified(entry, to: Time.now()) catch { panic($"cannot stamp {entry}") }
+        Fs.setModified(entry, to: Instant.now()) catch { panic($"cannot stamp {entry}") }
     }
     let env = zigCacheEnvFor(boundList(["zig", "cc"]), from: null, at: root, by: 1, until: 600000000000)
     assert(env.length == 1)
@@ -2541,7 +2541,7 @@ string raceEntry(string data, for string name, at i64 hours) uses alloc, fs {
     let dir = Path.combine(Path.combine(data, "programs"), name)
     goldenWrite(dir, for: "program", as: name)
     goldenWrite(dir, for: "program.sha256", as: $"{t9Hash(name)}\n")
-    Fs.setModified(dir, to: Time.fromNanos((1609459200 + hours * 3600) * 1000000000)) catch { panic($"cannot stamp {dir}") }
+    Fs.setModified(dir, to: Instant.fromNanos((1609459200 + hours * 3600) * 1000000000)) catch { panic($"cannot stamp {dir}") }
     return dir
 }
 

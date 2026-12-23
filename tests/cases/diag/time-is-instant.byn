@@ -1,0 +1,4 @@
+// Decision 035 item 4: the built-in moment is `Instant`; `Time` has no alias, and the error names the new type.
+i64 seconds(Time at) => at.nanos / 1000000000
+
+public i64 now() uses clock => Time.now().nanos

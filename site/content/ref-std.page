@@ -73,7 +73,7 @@ void Io.removeDirectory(string path) fails IoError</code></pre>
 <h3 id="fs-entries">Folder entries</h3>
 <pre><code class="byn">List&lt;DirEntry&gt; Fs.entries(string path) uses fs, alloc fails IoError
 
-struct DirEntry { string name; EntryKind kind; i64 size; Time modified; bool hidden }
+struct DirEntry { string name; EntryKind kind; i64 size; Instant modified; bool hidden }
 enum EntryKind { file, directory, symlink, other }</code></pre>
 <pre><code class="byn">for e in try Fs.entries(folder) {
     continue if e.hidden
@@ -84,8 +84,8 @@ enum EntryKind { file, directory, symlink, other }</code></pre>
 <h3 id="fs-path-env">Paths, file facts and the environment</h3>
 <pre><code class="byn">bool Fs.fileExists(string path) uses fs
 i64 Fs.fileSize(string path) uses fs fails IoError
-Time Fs.modified(string path) uses fs fails IoError
-void Fs.setModified(string path, to: Time time) uses fs fails IoError
+Instant Fs.modified(string path) uses fs fails IoError
+void Fs.setModified(string path, to: Instant time) uses fs fails IoError
 void Fs.rename(string path, to: string target) uses fs fails IoError
 void Fs.copy(string path, to: string target) uses fs fails IoError
 string Fs.realPath(string path) uses fs, alloc fails IoError
@@ -135,7 +135,7 @@ Result&lt;string, IoError&gt; stdin.readAll()
 Untrusted&lt;ReadOnlySpan&lt;u8&gt;&gt;? stdin.read(to: Untrusted&lt;Span&lt;u8&gt;&gt; buffer) uses console, suspend fails IoError
 Untrusted&lt;string&gt;? stdin.readLine(max: i64) uses console, suspend fails IoError
 i64 Io.monotonicNanos()
-Time Time.now() uses clock
+Instant Instant.now() uses clock
 Uptime Uptime.now() uses clock   // import std.time</code></pre>
 <p><code>Io.stdout.write(text)</code> and <code>Io.stderr.write(text)</code> write text as is, no newline. <code>Io.stdin.readAll()</code> reads standard input to the end and returns a result: read <code>value</code> or <code>err</code> after <code>isOk</code>; no <code>fails</code> call, so no <code>try</code>.</p>
 <pre><code class="byn">let input = Io.stdin.readAll()
@@ -145,7 +145,7 @@ if input.isOk {
 <p><code>Io.stdin.read(to:)</code> fills a buffer you own with the bytes available now, without waiting for the end of input, and returns the filled part, or <code>null</code> at the end; an empty buffer stops the program. <code>readLine(max:)</code> returns one line without its line break, and fails <code>IoError.lineTooLong</code> past <code>max</code> bytes. Both results are <code>Untrusted</code>, and both let other fibers run while they wait.</p>
 <pre><code class="byn">let buffer = Untrusted(stackalloc u8[4096])
 let chunk = Io.stdin.read(to: buffer) catch return</code></pre>
-<p><code>Io.monotonicNanos()</code> is a forward-only nanosecond clock. The start point is unspecified, so subtract two readings. <code>Uptime.now()</code> is the same kind of reading as a typed value: <code>later - start</code> is a <code>Duration</code>. <code>Time.now()</code> reads the wall clock, the type <code>Fs.modified</code> returns. See the <a href="cookbook-time.html">time cookbook</a>.</p>
+<p><code>Io.monotonicNanos()</code> is a forward-only nanosecond clock. The start point is unspecified, so subtract two readings. <code>Uptime.now()</code> is the same kind of reading as a typed value: <code>later - start</code> is a <code>Duration</code>. <code>Instant.now()</code> reads the wall clock, the type <code>Fs.modified</code> returns. See the <a href="cookbook-time.html">time cookbook</a>.</p>
 
 <h2 id="tasks">Fibers, tasks and channels</h2>
 <pre><code class="byn">void Fiber.sleep(for: Duration d) uses suspend

@@ -5,7 +5,7 @@ void main() uses fs, console fails IoError {
     let t = try Fs.modified("fs-modified.tmp")
     print($"recent: {t.nanos > 978307200000000000}")
     let missing = Fs.modified("fs-modified-missing.tmp") catch switch {
-        _ => Time.fromNanos(-1),
+        _ => Instant.fromNanos(-1),
     }
     print($"missing: failed {missing.nanos == -1}")
     try Io.remove("fs-modified.tmp")

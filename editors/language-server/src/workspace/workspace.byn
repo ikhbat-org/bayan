@@ -1292,7 +1292,7 @@ public struct Workspace {
             or "IoError"
             or "Utf8Error"
             or "ParseError"
-            or "Time"
+            or "Instant"
             or "ValidationError"
             or "Rule"
             or "Violation"

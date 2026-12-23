@@ -92,7 +92,7 @@ test "driver t29: zigTrimEntries keeps the newest when the listing is not oldest
     }
     let Map<string, i64> hours = ["a": 3, "b": 1, "c": 2]
     for name in ["a", "b", "c"] {
-        let at = Time.fromNanos((1609459200 + hours[name] * 3600) * 1000000000)
+        let at = Instant.fromNanos((1609459200 + hours[name] * 3600) * 1000000000)
         Fs.setModified(Path.combine(dir, name), to: at) catch { panic("stamp") }
     }
     zigTrimEntries(dir, by: 1, until: 0) catch { panic("trim") }
@@ -109,7 +109,7 @@ test "driver t29: zigTrimEntries keeps an unreadable and an empty entry and remo
     Io.createDirectory(Path.combine(dir, "empty")) catch { panic("mkdir") }
     let Map<string, i64> hours = ["lock": 1, "empty": 2, "obj": 3, "new": 4]
     for name in ["lock", "empty", "obj", "new"] {
-        let at = Time.fromNanos((1609459200 + hours[name] * 3600) * 1000000000)
+        let at = Instant.fromNanos((1609459200 + hours[name] * 3600) * 1000000000)
         Fs.setModified(Path.combine(dir, name), to: at) catch { panic("stamp") }
     }
     // the unreadable entry is made by `/bin/chmod 000`, and Windows has no permission bits that deny a read
@@ -207,7 +207,7 @@ test "driver t29: sweepStale removes a stale link, skips a file and a tree it ca
         todo("`ln -s` and `chmod` permission bits are Unix-only")
     }
     let root = t29CacheDir("sweep")
-    let old = Time.fromNanos(1609459200 * 1000000000)
+    let old = Instant.fromNanos(1609459200 * 1000000000)
     goldenWrite(root, for: "target/x", as: "x")
     Fs.setModified(Path.combine(root, "target"), to: old) catch { panic("stamp") }
     t29CacheRun("ln", by: ["-s", Path.combine(root, "target"), Path.combine(root, "bayan-coverage-link")])

@@ -1065,7 +1065,7 @@ string builtinName(BuiltinKind k) {
         case .target: return "Target"
         case .env: return "Env"
         case .fs: return "Fs"
-        case .time: return "Time"
+        case .time: return "Instant"
         case .uptime: return "Uptime"
         case .rt: return "Rt"
         case .rtInternal: return "Rt.Internal"

@@ -465,8 +465,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return t8BuiltinSet(in c, for: text)
         }
-        // Decision 035 item 4: the moment is `Instant`. `Time` leaves once the bootstrap compiler knows the new name.
-        if text is "Time" or "Instant" {
+        if text == "Instant" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return builtinType(.time)
         }
@@ -681,6 +680,8 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
         var help = ""
         if suggestion is not null {
             help = $"did you mean `{suggestion}`?"
+        } else if text == "Time" {
+            help = instantHelp
         }
         report(ref c, for: .unknownType, from: r.file, at: name, by: (text, "", "", "", ""), help: help)
         return errorType()
@@ -1390,6 +1391,9 @@ string t8Lower(string s) {
     return $"{utf8(bytes.span)}"
 }
 
+/// The help for the name `Time`, which was the built-in moment before 0.5.9 (decision 035 item 4).
+const string instantHelp = "a moment is `Instant` since 0.5.9 (`Instant.now()`); `Time` is kept for a time of day"
+
 /// A type name differing from `text` only in (ASCII) case, or a common misspelling (`boolean`, `str`).
 string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
     let lower = t8Lower(text)
@@ -1420,7 +1424,7 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "Panic",
         "FormatSpec",
         "Symbol",
-        "Time",
+        "Instant",
         "DirEntry",
         "EntryKind",
         "Signal",

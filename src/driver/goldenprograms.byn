@@ -491,7 +491,7 @@ string goldenProgram(
         goldenProgramUnlock($"{final}.lock", by: lockToken)
     } else {
         // a reuse: `goldenProgramsSweep` removes a `<key>` entry by this time
-        Fs.setModified(final, to: Time.now()) catch {}
+        Fs.setModified(final, to: Instant.now()) catch {}
     }
     if Fs.fileExists(prog) {
         if snapshot != "" {
@@ -609,7 +609,7 @@ List<string> goldenProgramBuildFlags() uses alloc, env {
 /// modification time on each reuse, so one a run or another shard uses stays). Errors are ignored.
 void goldenProgramsSweep(string root) uses alloc, clock, fs {
     let i64 day = 24 * 60 * 60 * 1000000000
-    let now = Time.now().nanos
+    let now = Instant.now().nanos
     let listed = Io.listDir(root) catch return
     for name in listed {
         var cutoff = goldenOffset(name, for: ".") < 0 ? now - 3 * day : now - day
@@ -688,8 +688,8 @@ bool goldenProgramLock(
         // gave up waiting: build anyway, without claiming lock ownership (`token` stays empty)
         return true if Io.monotonicNanos() - start > 2 * buildMs * 1000000
         // a lock gone meanwhile reads as new: the next turn takes it
-        let written = (Fs.modified(lock) catch Time.now()).nanos
-        if Time.now().nanos - written > buildMs * 1000000 {
+        let written = (Fs.modified(lock) catch Instant.now()).nanos
+        if Instant.now().nanos - written > buildMs * 1000000 {
             let stale = $"{lock}.stale.{pid}.{Io.monotonicNanos()}"
             var took = true
             Fs.rename(lock, to: stale) catch {
@@ -709,7 +709,7 @@ bool goldenProgramLock(
     return true
 }
 
-/// A short pause while another process builds a program: `sh -c 'sleep 0.1'` (there is no non-fiber sleep in `Io`/`Time`; `Fiber.sleep`
+/// A short pause while another process builds a program: `sh -c 'sleep 0.1'` (there is no non-fiber sleep in `Io`/`Instant`; `Fiber.sleep`
 /// panics outside a scheduled fiber); on Windows, which has no `sh` and runs `--jobs 1` anyway, a start of the driver `exe` (`version`)
 /// is used only if two separate processes share a cache.
 void goldenProgramPause(string exe) uses alloc, process {
@@ -3486,7 +3486,7 @@ test "one driver copied to two paths builds a program once, and a build removes 
     }
     Fs.setModified(
         old,
-        to: Time.fromNanos(Time.now().nanos - 25 * 60 * 60 * 1000000000),
+        to: Instant.fromNanos(Instant.now().nanos - 25 * 60 * 60 * 1000000000),
     ) catch { panic($"cannot stamp {old}") }
     let first = goldenProgramsCase("lex", at: dir, by: exe, prebuild: true) ?? ""
     let second = goldenProgramsCase("lex", at: dir, by: copy, prebuild: true) ?? ""
@@ -3522,13 +3522,13 @@ test "a build removes the program entries unused for more than 3 days: one reuse
     for entry in [fresh, aged, stage] {
         Io.createDirectory(entry) catch { panic($"cannot create {entry}") }
     }
-    let old = Time.fromNanos(Time.now().nanos - 4 * 24 * 60 * 60 * 1000000000)
+    let old = Instant.fromNanos(Instant.now().nanos - 4 * 24 * 60 * 60 * 1000000000)
     for entry in [used, aged] {
         Fs.setModified(entry, to: old) catch { panic($"cannot stamp {entry}") }
     }
     Fs.setModified(
         stage,
-        to: Time.fromNanos(Time.now().nanos - 25 * 60 * 60 * 1000000000),
+        to: Instant.fromNanos(Instant.now().nanos - 25 * 60 * 60 * 1000000000),
     ) catch { panic($"cannot stamp {stage}") }
     let second = goldenProgramsCase("lex", at: dir, by: exe, prebuild: true) ?? ""
     goldenProgramsSweep(programs)

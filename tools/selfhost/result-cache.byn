@@ -1916,7 +1916,7 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
         var i64 best = 0
         var i64 newest = -1
         for i in 0..names.length {
-            let at = (Fs.modified(Path.combine(partDir, names[i])) catch Time.fromNanos(0)).nanos
+            let at = (Fs.modified(Path.combine(partDir, names[i])) catch Instant.fromNanos(0)).nanos
             if at >= newest {
                 newest = at
                 best = i
@@ -1941,7 +1941,7 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
                 return 0
             }
             // the use that the per-part and size caps evict by (R22)
-            Fs.setModified(path, to: Time.now()) catch {}
+            Fs.setModified(path, to: Instant.now()) catch {}
             lines.append($"hit {part} {check.id}")
             return 0
         }
@@ -2066,7 +2066,7 @@ void dropKeys(ref List<PartState> parts, for string part, at string partDir, as 
             continue if parts[i].part != part || parts[i].barred
             count += 1
             continue if parts[i].key == keep
-            let t = (Fs.modified(Path.combine(partDir, $"{parts[i].entry}.json")) catch Time.fromNanos(0)).nanos
+            let t = (Fs.modified(Path.combine(partDir, $"{parts[i].entry}.json")) catch Instant.fromNanos(0)).nanos
             if at < 0 || t < oldest {
                 oldest = t
                 at = i
@@ -2088,7 +2088,7 @@ void dropKeys(ref List<PartState> parts, for string part, at string partDir, as 
 /// lock, when it is not had; `command` heads the lines.
 bool takeLock(string v1, as string command, to ref List<string> lines) uses alloc, clock, fs, process {
     let lock = Path.combine(v1, "state.lock")
-    let deadline = Time.now().nanos + lockWait
+    let deadline = Instant.now().nanos + lockWait
     let List<string> args = ["--", lock]
     let List<string> pause = ["0.1"]
     var swept = false
@@ -2098,14 +2098,14 @@ bool takeLock(string v1, as string command, to ref List<string> lines) uses allo
             return false
         }
         return true if r.exitCode == 0
-        if Time.now().nanos >= deadline {
+        if Instant.now().nanos >= deadline {
             lines.append($"{command}: the lock {lock} is held; waited 60 s ({firstLine(stripped(r.stderr))})")
             return false
         }
         // given back between the mkdir and this look: tried again at once
         continue unless listable(lock)
-        let at = (Fs.modified(lock) catch Time.now()).nanos
-        if !swept && at < Time.now().nanos - lockStale {
+        let at = (Fs.modified(lock) catch Instant.now()).nanos
+        if !swept && at < Instant.now().nanos - lockStale {
             swept = true
             Io.removeDirectory(lock) catch {}
             lines.append($"{command}: removed the stale lock {lock} (older than 10 minutes)")
@@ -2149,7 +2149,7 @@ void writeState(string v1, for List<PartState> parts, to ref string why) uses al
         why = $"cannot make {tmp}"
         return
     }
-    let staged = Path.combine(tmp, $"state.{Time.now().nanos}.{Io.randomU64()}.json")
+    let staged = Path.combine(tmp, $"state.{Instant.now().nanos}.{Io.randomU64()}.json")
     Io.writeFile(staged, text.finish().bytes) catch {
         why = $"cannot write {staged}"
         return
@@ -2182,10 +2182,10 @@ List<string> entryNames(string dir) uses alloc, fs {
 /// Removes the staging files in `tmp` last written more than 24 hours ago (a killed store's leftovers,
 /// docs/memory-leaks.md rule 7); younger ones may belong to a store still running.
 void sweepStaging(string tmp) uses alloc, clock, fs {
-    let cutoff = Time.now().nanos - stagingAge
+    let cutoff = Instant.now().nanos - stagingAge
     for name in names(tmp) {
         let path = Path.combine(tmp, name)
-        let at = (Fs.modified(path) catch Time.now()).nanos
+        let at = (Fs.modified(path) catch Instant.now()).nanos
         Io.remove(path) catch {} if at < cutoff
     }
 }
@@ -2198,7 +2198,7 @@ void trimPart(string dir, for string part, to ref List<string> lines) uses alloc
         var i64 oldest = 0
         var i64 at = -1
         for i in 0..listed.length {
-            let t = (Fs.modified(Path.combine(dir, listed[i])) catch Time.fromNanos(0)).nanos
+            let t = (Fs.modified(Path.combine(dir, listed[i])) catch Instant.fromNanos(0)).nanos
             if at < 0 || t < oldest {
                 oldest = t
                 at = i
@@ -2224,7 +2224,7 @@ void evictStore(string v1, until i64 cap, to ref List<string> lines) uses alloc,
             for name in entryNames(dir) {
                 let path = Path.combine(dir, name)
                 total += Fs.fileSize(path) catch 0
-                let t = (Fs.modified(path) catch Time.fromNanos(0)).nanos
+                let t = (Fs.modified(path) catch Instant.fromNanos(0)).nanos
                 if oldestPath == "" || t < oldest {
                     oldest = t
                     oldestPath = path
@@ -4266,7 +4266,7 @@ test "a root digest follows content and paths, not modification times" {
     var why = ""
     let first = rootDigest(Path.combine(dir, "r"), by: ref why)
     assert(why == "" && first.length == 64)
-    Fs.setModified(Path.combine(dir, "r/b.h"), to: Time.fromNanos(Time.now().nanos - 3600000000000)) catch { assert false }
+    Fs.setModified(Path.combine(dir, "r/b.h"), to: Instant.fromNanos(Instant.now().nanos - 3600000000000)) catch { assert false }
     assert(rootDigest(Path.combine(dir, "r"), by: ref why) == first)
     write(dir, for: "r/b.h", as: "int c;\n")
     let changed = rootDigest(Path.combine(dir, "r"), by: ref why)
@@ -5723,8 +5723,8 @@ string partDirOf(string store, for string part) uses alloc {
 }
 
 /// The time `hours` after 2021-01-01T00:00:00Z.
-Time stamp(i64 hours) {
-    return Time.fromNanos((1609459200 + hours * 3600) * 1000000000)
+Instant stamp(i64 hours) {
+    return Instant.fromNanos((1609459200 + hours * 3600) * 1000000000)
 }
 
 test "admission: one pass of a key admits, and a new key starts again (R10)" {
@@ -6099,9 +6099,9 @@ test "a store sweeps staging older than 24 hours and keeps younger staging (R22)
     let tmp = Path.combine(Path.combine(fix.store, "v1"), "tmp")
     write(tmp, for: "golden.old.json", as: "left by a killed store\n")
     write(tmp, for: "golden.young.json", as: "a store still running\n")
-    let now = Time.now().nanos
-    Fs.setModified(Path.combine(tmp, "golden.old.json"), to: Time.fromNanos(now - 25 * 3600 * 1000000000)) catch { panic("stamp") }
-    Fs.setModified(Path.combine(tmp, "golden.young.json"), to: Time.fromNanos(now - 3600 * 1000000000)) catch { panic("stamp") }
+    let now = Instant.now().nanos
+    Fs.setModified(Path.combine(tmp, "golden.old.json"), to: Instant.fromNanos(now - 25 * 3600 * 1000000000)) catch { panic("stamp") }
+    Fs.setModified(Path.combine(tmp, "golden.young.json"), to: Instant.fromNanos(now - 3600 * 1000000000)) catch { panic("stamp") }
     var lines = List<string>()
     assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     assert(!Fs.fileExists(Path.combine(tmp, "golden.old.json")))
@@ -6262,7 +6262,7 @@ test "a state lock older than 10 minutes is removed once with a printed line and
     let fix = t7Fixture("t8-stale", at: shared, as: "golden\tpass\t3\t4\n")
     let lock = Path.combine(Path.combine(fix.store, "v1"), "state.lock")
     Io.createDirectory(lock) catch { panic("lock") }
-    Fs.setModified(lock, to: Time.fromNanos(Time.now().nanos - 11 * 60 * 1000000000)) catch { panic("stamp") }
+    Fs.setModified(lock, to: Instant.fromNanos(Instant.now().nanos - 11 * 60 * 1000000000)) catch { panic("stamp") }
     var lines = List<string>()
     assert(storePart("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     for line in lines { print(line) }
