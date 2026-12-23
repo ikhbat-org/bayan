@@ -1,18 +1,10 @@
 == lines
-line 1 loc byn_file_0, 1
-#line 1 "a.byn"
+line 2 loc byn_file_0, 2
+#line 2 "a.byn"
     a;
-#line 1 "a.byn"
+#line 2 "a.byn"
         b;
-line 1 loc byn_file_0, 1
-    a;
-        b;
-line 5 loc byn_file_0, 5
-#line 5 "a.byn"
-    a;
-#line 5 "a.byn"
-        b;
-line 5 loc byn_file_0, 5
+line 2 loc byn_file_0, 2
     a;
         b;
 line 6 loc byn_file_0, 6
@@ -23,11 +15,19 @@ line 6 loc byn_file_0, 6
 line 6 loc byn_file_0, 6
     a;
         b;
-line 9 loc byn_file_0, 9
-#line 9 "a.byn"
+line 7 loc byn_file_0, 7
+#line 7 "a.byn"
     a;
-#line 9 "a.byn"
+#line 7 "a.byn"
         b;
-line 9 loc byn_file_0, 9
+line 7 loc byn_file_0, 7
+    a;
+        b;
+line 10 loc byn_file_0, 10
+#line 10 "a.byn"
+    a;
+#line 10 "a.byn"
+        b;
+line 10 loc byn_file_0, 10
     a;
         b;

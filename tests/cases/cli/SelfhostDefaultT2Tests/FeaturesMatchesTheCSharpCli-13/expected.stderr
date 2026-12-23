@@ -74,6 +74,14 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
+error BYN2001: `Time` is not defined
+  --> <repo>/src/driver/cache.byn:185:15
+
+  185 │     return $"{Time.now().nanos}-{Io.monotonicNanos()}-{d.uniques}-{Io.randomU64()}"
+      │               ^^^^
+      │
+  help: use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day
+
 error BYN1093: `is { } f` is not Bayān; bind the optional with `if let f = …`
   --> <repo>/src/driver/cache.byn:292:17
 
@@ -89,6 +97,30 @@ error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path 
       │                  ^^^^^^^^ an empty pattern that binds
       │
   help: write `if let path = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN2001: `Time` is not defined
+  --> <repo>/src/driver/cache.byn:729:29
+
+  729 │     Fs.setModified(dir, to: Time.now()) catch return
+      │                             ^^^^
+      │
+  help: use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day
+
+error BYN2001: `Time` is not defined
+  --> <repo>/src/driver/cache.byn:816:18
+
+  816 │     let cutoff = Time.now().nanos - minAgeNanos
+      │                  ^^^^
+      │
+  help: use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day
+
+error BYN2001: `Time` is not defined
+  --> <repo>/src/driver/cache.byn:871:15
+
+  871 │     let now = Time.now().nanos
+      │               ^^^^
+      │
+  help: use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day
 
 error BYN1093: `is { } zig` is not Bayān; bind the optional with `if let zig = …`
   --> <repo>/src/driver/cc.byn:70:53
@@ -137,38 +169,6 @@ error BYN1093: `is { } fix` is not Bayān; bind the optional with `if let fix = 
       │                      ^^^^^^^ an empty pattern that binds
       │
   help: write `if let fix = X` (`while let` in a loop); `bayan fix` rewrites it
-
-error BYN1093: `is { } found` is not Bayān; bind the optional with `if let found = …`
-  --> <repo>/src/driver/doctor.byn:129:48
-
-  129 │     if (t5Version(compiler[0], by: in args) is { } found) {
-      │                                                ^^^^^^^^^ an empty pattern that binds
-      │
-  help: write `if let found = X` (`while let` in a loop); `bayan fix` rewrites it
-
-error BYN1093: `is { } cc` is not Bayān; bind the optional with `if let cc = …`
-  --> <repo>/src/driver/doctor.byn:148:40
-
-  148 │     if ((Env.get("BAYAN_CC") ?? "") is { } cc && cc.length > 0) {
-      │                                        ^^^^^^ an empty pattern that binds
-      │
-  help: write `if let cc = X` (`while let` in a loop); `bayan fix` rewrites it
-
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
-  --> <repo>/src/driver/doctor.byn:178:40
-
-  178 │     if (t5Version(zig, by: in args) is { } v) {
-      │                                        ^^^^^ an empty pattern that binds
-      │
-  help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
-
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
-  --> <repo>/src/driver/doctor.byn:198:40
-
-  198 │     if (t5Version(git, by: in args) is { } v) {
-      │                                        ^^^^^ an empty pattern that binds
-      │
-  help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
 
 warning BYN2311: `lexed` is never reassigned; declare it with `let`
   --> <repo>/src/driver/format.byn:476:9
@@ -891,4 +891,4 @@ warning BYN2311: `sets` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 728 │     let sets = copyIds(in c.errorUnionTypes[idx].sets)
       │     │     +++
-… and 369 more errors (use --all to show them)
+… and 374 more errors (use --all to show them)

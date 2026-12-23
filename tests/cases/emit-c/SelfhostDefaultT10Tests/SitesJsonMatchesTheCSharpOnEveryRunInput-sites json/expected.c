@@ -12008,7 +12008,7 @@ switches 8
       "id": 8,
       "file": "fs-modified.byn",
       "line": 8,
-      "column": 29,
+      "column": 32,
       "operator": "literal",
       "original": "-1",
       "mutated": "0"
@@ -12017,7 +12017,7 @@ switches 8
       "id": 9,
       "file": "fs-modified.byn",
       "line": 8,
-      "column": 29,
+      "column": 32,
       "operator": "literal",
       "original": "-1",
       "mutated": "-2"
@@ -12215,7 +12215,7 @@ switches 6
       "id": 3,
       "file": "fs-set-modified.byn",
       "line": 5,
-      "column": 66,
+      "column": 69,
       "operator": "literal",
       "original": "978307200123456700",
       "mutated": "978307200123456701"
@@ -12224,7 +12224,7 @@ switches 6
       "id": 4,
       "file": "fs-set-modified.byn",
       "line": 5,
-      "column": 66,
+      "column": 69,
       "operator": "literal",
       "original": "978307200123456700",
       "mutated": "978307200123456699"
@@ -29915,16 +29915,16 @@ switches 6
     {
       "id": 1,
       "file": "ref-out-lambda-block.byn",
-      "line": 2,
+      "line": 3,
       "column": 5,
       "operator": "statement",
-      "original": "g = f",
+      "original": "g = move f",
       "mutated": ""
     },
     {
       "id": 2,
       "file": "ref-out-lambda-block.byn",
-      "line": 8,
+      "line": 9,
       "column": 17,
       "operator": "literal",
       "original": "5",
@@ -29933,7 +29933,7 @@ switches 6
     {
       "id": 3,
       "file": "ref-out-lambda-block.byn",
-      "line": 8,
+      "line": 9,
       "column": 17,
       "operator": "literal",
       "original": "5",
@@ -29942,16 +29942,16 @@ switches 6
     {
       "id": 4,
       "file": "ref-out-lambda-block.byn",
-      "line": 9,
+      "line": 10,
       "column": 9,
       "operator": "statement",
-      "original": "pass(x => x + k, to: ref last)",
+      "original": "pass(move x => x + k, to: ref last)",
       "mutated": ""
     },
     {
       "id": 5,
       "file": "ref-out-lambda-block.byn",
-      "line": 11,
+      "line": 12,
       "column": 5,
       "operator": "statement",
       "original": "print($\"{last(1)}\")",
@@ -29960,7 +29960,7 @@ switches 6
     {
       "id": 6,
       "file": "ref-out-lambda-block.byn",
-      "line": 11,
+      "line": 12,
       "column": 19,
       "operator": "literal",
       "original": "1",
@@ -29969,7 +29969,7 @@ switches 6
     {
       "id": 7,
       "file": "ref-out-lambda-block.byn",
-      "line": 11,
+      "line": 12,
       "column": 19,
       "operator": "literal",
       "original": "1",
@@ -29978,8 +29978,8 @@ switches 6
     {
       "id": 8,
       "file": "ref-out-lambda-block.byn",
-      "line": 9,
-      "column": 19,
+      "line": 10,
+      "column": 24,
       "operator": "arithmetic",
       "original": "x + k",
       "mutated": "x - k"
@@ -52198,7 +52198,7 @@ switches 4
       "id": 1,
       "file": "time-from-nanos.byn",
       "line": 3,
-      "column": 28,
+      "column": 31,
       "operator": "literal",
       "original": "978307200123456789",
       "mutated": "978307200123456790"
@@ -52207,7 +52207,7 @@ switches 4
       "id": 2,
       "file": "time-from-nanos.byn",
       "line": 3,
-      "column": 28,
+      "column": 31,
       "operator": "literal",
       "original": "978307200123456789",
       "mutated": "978307200123456788"
@@ -52227,14 +52227,14 @@ switches 4
       "line": 5,
       "column": 5,
       "operator": "statement",
-      "original": "print($\"{Time.fromNanos(-1).nanos}\")",
+      "original": "print($\"{Instant.fromNanos(-1).nanos}\")",
       "mutated": ""
     },
     {
       "id": 5,
       "file": "time-from-nanos.byn",
       "line": 5,
-      "column": 29,
+      "column": 32,
       "operator": "literal",
       "original": "-1",
       "mutated": "0"
@@ -52243,7 +52243,7 @@ switches 4
       "id": 6,
       "file": "time-from-nanos.byn",
       "line": 5,
-      "column": 29,
+      "column": 32,
       "operator": "literal",
       "original": "-1",
       "mutated": "-2"
@@ -52272,7 +52272,7 @@ switches 3
       "line": 3,
       "column": 5,
       "operator": "statement",
-      "original": "print($\"after 2001: {Time.now().nanos > 978307200000000000}\")",
+      "original": "print($\"after 2001: {Instant.now().nanos > 978307200000000000}\")",
       "mutated": ""
     },
     {
@@ -52281,8 +52281,8 @@ switches 3
       "line": 3,
       "column": 26,
       "operator": "boundary",
-      "original": "Time.now().nanos > 978307200000000000",
-      "mutated": "Time.now().nanos >= 978307200000000000"
+      "original": "Instant.now().nanos > 978307200000000000",
+      "mutated": "Instant.now().nanos >= 978307200000000000"
     },
     {
       "id": 3,
@@ -52290,14 +52290,14 @@ switches 3
       "line": 3,
       "column": 26,
       "operator": "relational",
-      "original": "Time.now().nanos > 978307200000000000",
-      "mutated": "Time.now().nanos <= 978307200000000000"
+      "original": "Instant.now().nanos > 978307200000000000",
+      "mutated": "Instant.now().nanos <= 978307200000000000"
     },
     {
       "id": 4,
       "file": "time-now.byn",
       "line": 3,
-      "column": 45,
+      "column": 48,
       "operator": "literal",
       "original": "978307200000000000",
       "mutated": "978307200000000001"
@@ -52306,7 +52306,7 @@ switches 3
       "id": 5,
       "file": "time-now.byn",
       "line": 3,
-      "column": 45,
+      "column": 48,
       "operator": "literal",
       "original": "978307200000000000",
       "mutated": "978307199999999999"

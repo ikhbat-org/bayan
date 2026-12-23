@@ -686,7 +686,7 @@ e205fa8bae0b92dcb5731f83d2df6e2ff3d09b32b044f12464cb1719675683ed  run/radix-hole
 76fd3b5e2561bdfcfef592d2b7d8e18f578f51d46e0251a79436f23aa1466121  run/ref-and-value-element-copy.byn
 44345cfa06cafb241fc7231447ac808de593efefbdf86fbb17c6caff016d3fb3  run/ref-list-element-in-loop.byn
 07f8221da75ee0b928e9435ac9ae36d07ef9d9bc761c4f190ff9d7b6c0d92dfe  run/ref-out-copy-only.byn
-did not compile  run/ref-out-lambda-block.byn
+d49018d56ebc3cd9a1b9890172c7942c66af8ab079e65d45f823d85544584340  run/ref-out-lambda-block.byn
 32d3a658f58563731460b9e2aca6a0d84b96bbbeed21f0948aae9ffec8772f6a  run/ref-this.byn
 7a63adbddd4a7e22a876f735464fe89dcac4d0352dbcc8864c4018a070168352  run/region-combo-all-three-in-time.byn
 f2466a0c200a07c28c48e3c8607f5cde364f37cc320872a227986f76e34474ac  run/region-combo-ref-this-map-two-levels-in-time.byn

@@ -1,5 +1,5 @@
 == tests/cases/run/fs-modified.byn
-166..548 blockStmt
+166..551 blockStmt
 172..195 localDecl
 189..195 collectionExpr
 190..194 literalExpr integer
@@ -21,24 +21,24 @@
 315..316 nameExpr
 325..343 literalExpr integer
 298..346 callExpr
-351..457 localDecl
-365..457 catchExpr
+351..460 localDecl
+365..460 catchExpr
 365..403 callExpr
 377..402 literalExpr string
-410..457 switchExpr
+410..460 switchExpr
 410..416 caughtErrorExpr
 427..428 discardPattern
-432..450 callExpr
-447..449 unaryExpr negate operand 448..449
-462..509 exprStmt
-462..509 callExpr
-468..508 interpolatedExpr
-487..506 binaryExpr eq right 504..506
-487..500 memberExpr
-487..494 nameExpr
-504..506 unaryExpr negate operand 505..506
-462..509 callExpr
-514..546 exprStmt
-514..546 tryExpr
-518..546 callExpr
-528..545 literalExpr string
+432..453 callExpr
+450..452 unaryExpr negate operand 451..452
+465..512 exprStmt
+465..512 callExpr
+471..511 interpolatedExpr
+490..509 binaryExpr eq right 507..509
+490..503 memberExpr
+490..497 nameExpr
+507..509 unaryExpr negate operand 508..509
+465..512 callExpr
+517..549 exprStmt
+517..549 tryExpr
+521..549 callExpr
+531..548 literalExpr string
