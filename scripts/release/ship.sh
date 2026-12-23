@@ -5,7 +5,9 @@
 # Commands:
 #   merge-dev <branch>                      Clean --no-ff merge of <branch> into dev and push origin/dev
 #   gates <X.Y.Z> [--rc N]                  Dispatch the release-only CI gates (release.yml dry run <X.Y.Z>-rc.N, ci.yml) on dev; needs dev == origin/dev
-#   cut <X.Y.Z>                             Needs green gates (release.yml dry run + ci.yml) on dev's exact commit. Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap)
+#   local-ci <run-id>                       On a macOS arm64 machine: run the macOS golden shards of that completed ci.yml run which GitHub canceled
+#                                           before any runner took them, one at a time, and record each pass for cut and merge-release
+#   cut <X.Y.Z>                             Needs green gates (release.yml dry run + ci.yml, see "Local shards") on dev's exact commit. Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap)
 #   preview <X.Y.Z>                         Run the local fast CI gates on release/<X.Y.Z> (checked out), push it (no PR), dispatch ci.yml and a release.yml dry run, print the run URLs
 #   dry-run <X.Y.Z> [--dispatch] [--rc N]   Push release/<X.Y.Z> and open/reuse PR into main (optional workflow dispatch)
 #   merge-release <X.Y.Z> [--pr N]          Verify PR checks are green, merge the PR into main (head release/<X.Y.Z>, else chore/release-<X.Y.Z>, or --pr N), fast-forward local main if it is not checked out elsewhere
@@ -14,6 +16,11 @@
 #   pdfs <X.Y.Z>                            Build manifesto and book PDFs into dist/
 #   next-dev <X.Y.Z>                        Verify previous release is tagged, merge origin/main to dev, bump to <X.Y.Z>-dev, push as 3 commits (start, expected output, bootstrap)
 #   status                                  Show branch, VERSION, release branch/PR/checks, tag status, and recent runs
+#
+# Local shards: where a green ci.yml run is required, cut and merge-release also accept the newest ci.yml run of that commit when its
+# only non-green jobs are macOS golden shards that GitHub canceled without ever giving them a runner, and `local-ci` recorded a pass
+# of each one for that run and that exact tree. A job that started, any other job, and release.yml always need GitHub's own result.
+# Records and logs: <git common dir>/bayan-local-ci/<run-id>/. They guard against mistakes, not against forgery.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -104,6 +111,93 @@ require_semver() {
   grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' <<<"$1" || die "'$1' is not X.Y.Z"
 }
 
+# ci_unstarted_shards <run-id>: the "i/n" of each macOS golden shard GitHub canceled without a runner, one per line. Dies unless the
+# run is a completed ci.yml run whose every other job is success or skipped.
+ci_unstarted_shards() {
+  local id=$1 run jobs bad
+  run="$(gh api "repos/{owner}/{repo}/actions/runs/$id")" || die "cannot read run $id"
+  [ "$(jq -r '.path | split("@")[0]' <<<"$run")" = ".github/workflows/ci.yml" ] || die "run $id is not a ci.yml run"
+  [ "$(jq -r .status <<<"$run")" = completed ] || die "ci.yml run $id has not completed"
+  # one array of pages; the job count must match, so a short read never hides a failed job
+  jobs="$(gh api --paginate "repos/{owner}/{repo}/actions/runs/$id/jobs?per_page=100" | jq -s '{total: (.[0].total_count // 0), jobs: [.[].jobs[]]}')" \
+    || die "cannot read the jobs of run $id"
+  jq -e '.total > 0 and .total == (.jobs | length)' <<<"$jobs" >/dev/null || die "incomplete job list for run $id"
+  bad="$(jq -r '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+    | select((.conclusion == "cancelled" and .runner_id == 0 and .steps == [] and (.name | test("^osx-arm64 golden [0-9]+/[0-9]+$"))) | not)
+    | "\(.name): \(.conclusion // .status)"' <<<"$jobs")" || die "cannot parse the jobs of run $id"
+  [ -z "$bad" ] || die "ci.yml run $id has jobs that a local run cannot replace:
+$bad"
+  jq -r '.jobs[] | select(.conclusion == "cancelled") | .name | sub("^osx-arm64 golden "; "")' <<<"$jobs"
+}
+
+# ci_run_commit <run-id>: the commit the run tested. A pull_request run tests the PR merged into main, so main must not have moved.
+ci_run_commit() {
+  local id=$1 run head pr c
+  run="$(gh api "repos/{owner}/{repo}/actions/runs/$id")" || die "cannot read run $id"
+  head="$(jq -r .head_sha <<<"$run")"
+  if [ "$(jq -r .event <<<"$run")" != pull_request ]; then
+    git cat-file -e "$head^{commit}" 2>/dev/null || git fetch -q origin "$head" || die "cannot fetch $head"
+    printf '%s\n' "$head"
+    return 0
+  fi
+  pr="$(jq -r '.pull_requests[0].number // ""' <<<"$run")"
+  [ -n "$pr" ] || die "run $id names no pull request of this repo"
+  git fetch -q origin main || die "cannot fetch main"
+  git fetch -q origin "refs/pull/$pr/merge" || die "PR #$pr has no merge commit"
+  c="$(git rev-parse FETCH_HEAD)"
+  [ "$(git rev-parse "$c^2" 2>/dev/null)" = "$head" ] && [ "$(git rev-parse "$c^1")" = "$(git rev-parse origin/main)" ] \
+    || die "PR #$pr or main moved since run $id; rerun CI"
+  printf '%s\n' "$c"
+}
+
+local_ci_dir() { printf '%s/bayan-local-ci/%s\n' "$(cd "$(git rev-parse --git-common-dir)" && pwd)" "$1"; }
+sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1"; else shasum -a 256 < "$1"; fi | cut -d' ' -f1; }
+# shard_log_passed <log> <i/n>: test.sh's own summary says that this golden shard passed.
+shard_log_passed() {
+  [ "$(tail -n 1 "$1" 2>/dev/null)" = "test: all passed" ] && grep -Eq "^test: golden +pass .*, shard $2\$" "$1"
+}
+
+# local_ci_accept <run-id>: prints the shards replaced by local passes; dies if one lacks a valid record for this run and tree.
+local_ci_accept() {
+  local id=$1 shards commit tree dir s f
+  shards="$(ci_unstarted_shards "$id")" || exit 1
+  [ -n "$shards" ] || die "ci.yml run $id is not green, and no unstarted macOS golden shard explains it"
+  commit="$(ci_run_commit "$id")" || exit 1
+  tree="$(git rev-parse "$commit^{tree}")" || die "cannot read the tree of $commit"
+  dir="$(local_ci_dir "$id")"
+  for s in $shards; do
+    f="$dir/shard-${s%/*}-of-${s#*/}"
+    [ -f "$f.pass" ] && [ -f "$f.log" ] || die "macOS golden shard $s of run $id has no local pass: run 'bash scripts/release/ship.sh local-ci $id'"
+    [ "$(cat "$f.pass")" = "run=$id shard=$s tree=$tree log=$(sha256_of "$f.log")" ] && shard_log_passed "$f.log" "$s" \
+      || die "the local record of shard $s does not match run $id, its tree or its log: run 'bash scripts/release/ship.sh local-ci $id' again"
+  done
+  printf '%s\n' "$shards"
+}
+
+# run_capped <MB> <log> <command...>: the command's exit status; kills its process tree and returns 137 above the memory cap
+# (macOS has no working ulimit -v; a leaking program froze a machine on 2026-12-13).
+run_capped() {
+  local cap=$1 log=$2 p out mb rc=0
+  shift 2
+  "$@" > "$log" 2>&1 &
+  p=$!
+  while kill -0 "$p" 2>/dev/null; do
+    sleep "${LOCAL_CI_POLL_S:-3}"
+    out="$(ps -axo pid=,ppid=,rss= 2>/dev/null | awk -v r="$p" '{pp[$1]=$2; m[$1]=$3}
+      END {for (k in pp) {q=k; c=0; while (q>1 && q!=r && c++<60) q=pp[q]; if (q==r) {s+=m[k]; l=l" "k}} print int(s/1024) l}' || true)"
+    mb="${out%% *}"
+    if [ "${mb:-0}" -gt "$cap" ]; then
+      # shellcheck disable=SC2086
+      kill -9 ${out#* } 2>/dev/null || true
+      wait "$p" 2>/dev/null || true
+      echo "ship: killed at ${mb} MB (cap $cap MB)" >> "$log"
+      return 137
+    fi
+  done
+  wait "$p" || rc=$?
+  return "$rc"
+}
+
 # Brings an existing local main up to origin/main by fast-forward only; never switches the checked-out branch.
 sync_local_main() {
   git rev-parse --verify -q refs/heads/main >/dev/null || return 0
@@ -145,6 +239,57 @@ case "$cmd" in
     echo "ship: merged $branch into dev and pushed origin/dev ($(git rev-parse --short HEAD))"
     ;;
 
+  local-ci)
+    step="args"
+    id="${1:?usage: ship.sh local-ci <run-id>}"
+    grep -Eqx '[0-9]+' <<<"$id" || die "'$id' is not a run id"
+    [ "$(uname -s)/$(uname -m)" = Darwin/arm64 ] || die "local-ci replaces macOS arm64 jobs; run it on such a machine"
+    step="read-run"
+    shards="$(ci_unstarted_shards "$id")" || { failed_reported=1; exit 1; }
+    [ -n "$shards" ] || { echo "ship: run $id has no unstarted macOS golden shard; nothing to run"; exit 0; }
+    commit="$(ci_run_commit "$id")" || { failed_reported=1; exit 1; }
+    tree="$(git rev-parse "$commit^{tree}")"
+    step="prepare"
+    dir="$(local_ci_dir "$id")"
+    mkdir -p "$dir" "$root/tmp"
+    w="$(mktemp -d "$root/tmp/local-ci.XXXXXX")"
+    mkdir "$w/home" "$w/artifact"
+    # what golden-osx-arm64 does in ci.yml: a clean checkout of the tested commit, its zig, the compiler that this CI run built
+    git init -q "$w/repo"
+    git -c core.hooksPath=/dev/null push -q "$w/repo" "$commit:refs/heads/tested"
+    git -C "$w/repo" checkout -q --detach "$commit"
+    gh run download "$id" -n compiler-osx-arm64 -D "$w/artifact" || die "run $id's compiler artifact is gone (kept 1 day); rerun CI"
+    mkdir -p "$w/repo/tmp/bootstrap-build"
+    tar -xf "$w/artifact/compiler.tar" -C "$w/repo/tmp/bootstrap-build" bayan-stage1
+    base_path=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    clean_env=(env -i HOME="$w/home" USER="${USER:-ci}" LOGNAME="${USER:-ci}" SHELL=/bin/bash LANG=en_US.UTF-8 TMPDIR="${TMPDIR:-/tmp}" CI=true)
+    zig_dir="$(cd "$w/repo" && "${clean_env[@]}" PATH="$base_path" bash scripts/ci/install-zig.sh "$w/zig" | tail -n 1)"
+    [ -n "$zig_dir" ] || die "install-zig.sh named no directory"
+    step="run-shards"
+    failed=""
+    for s in $shards; do
+      f="$dir/shard-${s%/*}-of-${s#*/}"
+      rm -f "$f.pass"
+      echo "ship: macOS golden shard $s of ${commit:0:10}: running (log $f.log)"
+      rc=0
+      ( cd "$w/repo" && run_capped "${LOCAL_CI_MEM_MB:-24000}" "$f.log" "${clean_env[@]}" PATH="$zig_dir:$base_path" \
+          PINNED_BAYAN_REF=HEAD BAYAN_CC_TIMEOUT_S=1800 BAYAN_TEST_TIMEOUT_MS=300000 SCRIPT_TESTS_GROUPS=fast BAYAN_RESULT_CACHE=off \
+          BAYAN_EXE="$w/repo/tmp/bootstrap-build/bayan-stage1" bash scripts/test.sh --only golden --shard "$s" ) || rc=$?
+      # the tests must not have changed what they tested
+      if [ "$rc" -eq 0 ] && shard_log_passed "$f.log" "$s" && [ "$(git -C "$w/repo" rev-parse 'HEAD^{tree}')" = "$tree" ] \
+        && [ -z "$(git -C "$w/repo" status --porcelain --untracked-files=no)" ]; then
+        printf 'run=%s shard=%s tree=%s log=%s\n' "$id" "$s" "$tree" "$(sha256_of "$f.log")" > "$f.pass"
+        echo "ship: shard $s PASS"
+      else
+        failed="$failed $s"
+        echo "ship: shard $s FAIL (exit $rc)" >&2
+      fi
+    done
+    [ -z "$failed" ] || die "local shards failed:$failed (scratch kept: $w)"
+    rm -rf "$w"
+    echo "next: 'bash scripts/release/ship.sh cut <X.Y.Z>' or 'merge-release <X.Y.Z>' now accepts run $id"
+    ;;
+
   cut)
     step="args"
     v="${1:?usage: ship.sh cut <X.Y.Z>}"
@@ -157,12 +302,21 @@ case "$cmd" in
     dev_sha="$(git rev-parse "dev^{commit}")"
     step="release-gates"
     short="$(git rev-parse --short "$dev_sha")"
+    local_shards=""
     for spec in "release.yml:--event workflow_dispatch:release.yml dry run" "ci.yml::ci.yml run"; do
       wf="${spec%%:*}"; rest="${spec#*:}"; ev="${rest%%:*}"; label="${rest#*:}"
       # shellcheck disable=SC2086
-      runs="$(gh run list --workflow "$wf" --branch dev $ev --limit 30 --json headSha,conclusion,url 2>/dev/null || true)"
+      runs="$(gh run list --workflow "$wf" --branch dev $ev --limit 30 --json databaseId,headSha,conclusion,url 2>/dev/null || true)"
       green="$(printf '%s' "$runs" | jq -r --arg s "$dev_sha" '[.[]? | select(.headSha == $s and .conclusion == "success")] | length' 2>/dev/null || echo 0)"
-      [ "${green:-0}" -gt 0 ] || die "no green $label of dev $short: run 'bash scripts/release/ship.sh gates $v' and wait for it"
+      [ "${green:-0}" -eq 0 ] || continue
+      run_id=""
+      # only the newest run counts: an older one must not hide a later failure
+      [ "$wf" != ci.yml ] || run_id="$(printf '%s' "$runs" | jq -r --arg s "$dev_sha" '[.[]? | select(.headSha == $s)][0].databaseId // ""' 2>/dev/null || true)"
+      [ -n "$run_id" ] || die "no green $label of dev $short: run 'bash scripts/release/ship.sh gates $v' and wait for it"
+      echo "ship: no green $label of dev $short; checking run $run_id for local shards"
+      local_shards="$(local_ci_accept "$run_id")" || { failed_reported=1; exit 1; }
+      local_shards="$(tr '\n' ' ' <<<"$local_shards" | sed 's/ *$//')"
+      echo "ship: ci.yml run $run_id accepted; macOS golden shards passed locally: $local_shards"
     done
     step="cut-check"
     git checkout -q "$dev_sha"
@@ -189,7 +343,11 @@ case "$cmd" in
     step="preflight"
     bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01}"
     step="commit"
-    split_commits "$v" "chore(release): $v"
+    msg="chore(release): $v"
+    [ -z "$local_shards" ] || msg="$msg
+
+ci.yml run $run_id: GitHub had no macOS runner for golden shards $local_shards; they passed in a local run (ship.sh local-ci)."
+    split_commits "$v" "$msg"
     cut_rollback=0
     echo "ship: release/$v cut and verified at $(git rev-parse --short HEAD)"
     echo "next: bash scripts/release/ship.sh dry-run $v"
@@ -359,10 +517,28 @@ case "$cmd" in
       select($st != "SUCCESS" and $st != "NEUTRAL" and $st != "SKIPPED") |
       "\(.name // .context // "check"): \($st)"
     ')"
-    [ -z "$bad_checks" ] || die "PR #$pr_num has non-green checks:
+    if [ -n "$bad_checks" ]; then
+      # anything but a canceled macOS golden shard is final
+      if grep -Evq '^osx-arm64 golden [0-9]+/[0-9]+: CANCELLED$' <<<"$bad_checks"; then
+        die "PR #$pr_num has non-green checks:
 $bad_checks"
-    step="merge-pr"
-    gh pr merge "$pr_num" --merge
+      fi
+      step="local-shards"
+      pr_head="$(gh pr view "$pr_num" --json headRefOid --jq .headRefOid)"
+      run_id="$(gh run list --workflow ci.yml --event pull_request --commit "$pr_head" --limit 1 --json databaseId --jq '.[0].databaseId // ""')"
+      [ -n "$run_id" ] || die "PR #$pr_num has non-green checks and no ci.yml run of its head:
+$bad_checks"
+      local_shards="$(local_ci_accept "$run_id")" || { failed_reported=1; exit 1; }
+      [ "$(sed -E 's/^osx-arm64 golden (.*): CANCELLED$/\1/' <<<"$bad_checks" | sort -u)" = "$(sort -u <<<"$local_shards")" ] \
+        || die "PR #$pr_num's canceled checks are not those of ci.yml run $run_id:
+$bad_checks"
+      echo "ship: ci.yml run $run_id accepted; macOS golden shards passed locally: $(tr '\n' ' ' <<<"$local_shards")"
+      step="merge-pr"
+      gh pr merge "$pr_num" --merge --match-head-commit "$pr_head"
+    else
+      step="merge-pr"
+      gh pr merge "$pr_num" --merge
+    fi
     step="update-local-main"
     git fetch origin main
     sync_local_main
@@ -523,7 +699,7 @@ $bad_checks"
     ;;
 
   help|-h|--help)
-    sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
 
   *)
