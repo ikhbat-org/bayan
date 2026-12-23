@@ -23,6 +23,10 @@ void section(ref Ui ui, by ((ref Ui) -> void) body) {
     ui.column(by: body)
 }
 
+void fill(ref Ui ui, by ((ref Ui) -> void uses alloc) body) {
+    body(ref ui)
+}
+
 void main() {
     var ui = Ui { lines: [], handlers: [] }
     for i in 0..3 {
@@ -38,9 +42,9 @@ void main() {
     var held = Ui { lines: [], handlers: [] }
     for i in 0..2 {
         let n = $"held {i}"
-        let ((ref Ui) -> void) f = (ref u) => u.text(n)
-        held.column(by: f)
-        section(ref held, by: f)
+        let ((ref Ui) -> void uses alloc) f = (ref u) => u.text(n)
+        fill(ref held, by: f)
+        fill(ref held, by: f)
     }
     for line in held.lines {
         print(line)

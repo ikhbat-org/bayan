@@ -55,10 +55,17 @@ i64 fine(by Step f) {
     return apply(by: g) + apply(by: n => f(n) + 1) + f(2)
 }
 
-i64 double(i64 n) => n * 2
+// A lambda may hand back a function it captured; keeping what it handed back is the mistake.
+void handedBack(ref Row row, by Step f) {
+    let () -> Step give = () => f
+    print($"{give()(1)}")
+    row.step = give()
+}
+
+i64 twice(i64 n) => n * 2
 
 void main() {
     var table = Table { steps: [], kept: [] }
-    table.keep(by: double)
-    print($"{fine(by: double)}")
+    table.keep(by: twice)
+    print($"{fine(by: twice)}")
 }

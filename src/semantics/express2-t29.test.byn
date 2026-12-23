@@ -3,10 +3,10 @@
 // output of the self-hosted code at the commit that added the test.
 
 test "express2 t29: unknown members of the builtins and of `string`" {
-    let text = "void main() {\n    let a = Hex.dec\n    let b = Symbol.inter\n    let c = Utf8.decod\n    let d = Instant.nw\n    let e = string.foo\n    let f = string.invalidUtf8A\n    let g = Env.gett\n    let h = Target.oss\n    let i = Io.readFil\n    let j = Hex.zzzzzz\n    let k = Symbol.zzzzzz\n    let m = Utf8.zzzzzz\n    let n = Time.zzzzzz\n}\n"
+    let text = "void main() {\n    let a = Hex.dec\n    let b = Symbol.inter\n    let c = Utf8.decod\n    let d = Instant.nw\n    let e = string.foo\n    let f = string.invalidUtf8A\n    let g = Env.gett\n    let h = Target.oss\n    let i = Io.readFil\n    let j = Hex.zzzzzz\n    let k = Symbol.zzzzzz\n    let m = Utf8.zzzzzz\n    let n = Instant.zzzzzz\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2003 30+3 `dec` is not a member of `Hex`;BYN2003 53+5 `inter` is not a member of `Symbol`;BYN2003 76+5 `decod` is not a member of `Utf8`;BYN2003 99+2 `nw` is not a member of `Instant`;BYN2003 121+3 `foo` is not a member of `string`;BYN2003 144+12 `invalidUtf8A` is not a member of `string`;BYN2003 173+4 `gett` is not a member of `Env`;BYN2003 197+3 `oss` is not a member of `Target`;BYN2003 216+7 `readFil` is not a member of `Io`;BYN2003 240+6 `zzzzzz` is not a member of `Hex`;BYN2003 266+6 `zzzzzz` is not a member of `Symbol`;BYN2003 290+6 `zzzzzz` is not a member of `Utf8`;BYN2003 314+6 `zzzzzz` is not a member of `Instant`;",
+        as: "BYN2003 30+3 `dec` is not a member of `Hex`;BYN2003 53+5 `inter` is not a member of `Symbol`;BYN2003 76+5 `decod` is not a member of `Utf8`;BYN2003 102+2 `nw` is not a member of `Instant`;BYN2003 124+3 `foo` is not a member of `string`;BYN2003 147+12 `invalidUtf8A` is not a member of `string`;BYN2003 176+4 `gett` is not a member of `Env`;BYN2003 200+3 `oss` is not a member of `Target`;BYN2003 219+7 `readFil` is not a member of `Io`;BYN2003 243+6 `zzzzzz` is not a member of `Hex`;BYN2003 269+6 `zzzzzz` is not a member of `Symbol`;BYN2003 293+6 `zzzzzz` is not a member of `Utf8`;BYN2003 320+6 `zzzzzz` is not a member of `Instant`;",
     )
 }
 

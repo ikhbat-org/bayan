@@ -370,9 +370,8 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     let resultHolds = t41HoldsFunction(ref c, for: callType, by: ref seenResult)
     if !named || t37HasId(returned, for: regionThis) {
         result = t37CopyBorrow(receiver)
-        // What a plain function parameter returns carries what its captures borrow, never the value.
+        // A lambda may hand back a function it captured, so the result still carries what was lent (`checkReturn`).
         if calledValue {
-            result.regions = t41WithoutLent(r, for: result.regions)
             t41MarkCalled(ref r, through: ref c, for: recv, by: ref result.regions)
         }
     }
@@ -1711,6 +1710,7 @@ void checkReturn(ref Regions r, through ref Ctx c, for in Borrow value, at TextS
     let ordered = t37Ordered(in value.regions)
     for region in ordered {
         continue if region.depth <= 0
+        continue if t41CapturedFunction(r, through: c, for: region)
         return if restEscapes(ref r, through: ref c, for: in region, at: span)
         return if t41FunctionKept(ref r, through: ref c, for: in region, at: span)
         regionReport(
@@ -1741,6 +1741,16 @@ Borrow t41LentFunction(ref Regions r, through Ctx c, for LocalId local) {
     var own = t25None()
     own.regions.append(region)
     return move own
+}
+
+/// Whether `region` is a plain function value the lambda under analysis captured. The lambda may return it: it lives in
+/// the frame that made the lambda, and the call's result carries the region on, so whoever keeps it is reported there.
+bool t41CapturedFunction(in Regions r, through Ctx c, for in Region region) {
+    return false if c.functions[r.fn].kind != .lambda || !t37HasRegion(r.lentFunctions, for: region)
+    for p in c.functions[r.fn].parameters {
+        return false if c.locals[p].name == region.name
+    }
+    return true
 }
 
 /// `regions` without the plain function values lent to this call.
