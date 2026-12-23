@@ -1,0 +1,6 @@
+error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  2 │     g = f
+    │         ^
+    │
+  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that

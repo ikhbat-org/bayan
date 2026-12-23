@@ -3,7 +3,7 @@ nav: Guides
 order: 56
 template: docs
 ---
-<p>The standard library has a monotonic clock for elapsed time (<code>Io.monotonicNanos()</code>, <code>Uptime.now()</code>), a wall clock (<code>Time.now()</code>) and sleeping; dates and date formatting are not there yet.</p>
+<p>The standard library has a monotonic clock for elapsed time (<code>Io.monotonicNanos()</code>, <code>Uptime.now()</code>), a wall clock (<code>Instant.now()</code>) and sleeping; dates and date formatting are not there yet.</p>
 
 <h2 id="elapsed">Measure elapsed time</h2>
 <p><strong>Runnable.</strong> <code>Io.monotonicNanos()</code> returns an <code>i64</code> nanosecond count from a clock that never goes backwards; subtract two readings for a duration. The value means nothing alone: do not store or compare it across runs.</p>
@@ -13,8 +13,8 @@ work()
 elapsed = time.monotonic_ns() - start</code></pre>
 
 <h2 id="now">Get the current time and the epoch timestamp</h2>
-<p><strong>Runnable.</strong> <code>Time.now()</code> reads the wall clock under <code>uses clock</code>; its <code>nanos</code> is the <code>i64</code> count of nanoseconds since the Unix epoch, so <code>Time.now().nanos / 1000000000</code> is Unix seconds. <code>Time.fromNanos(n)</code> goes back, and <code>Fs.modified(path)</code> returns a <code>Time</code>. Replacing the clock with a fake in tests (§7.7) is not built yet; the spec's <code>Instant</code> (§16.5) is not built either.</p>
-<pre><code class="byn">let seconds = Time.now().nanos / 1000000000</code></pre>
+<p><strong>Runnable.</strong> <code>Instant.now()</code> reads the wall clock under <code>uses clock</code>; its <code>nanos</code> is the <code>i64</code> count of nanoseconds since the Unix epoch, so <code>Instant.now().nanos / 1000000000</code> is Unix seconds. <code>Instant.fromNanos(n)</code> goes back, and <code>Fs.modified(path)</code> returns a <code>Time</code>. Replacing the clock with a fake in tests (§7.7) is not built yet; the spec's <code>Instant</code> (§16.5) is not built either.</p>
+<pre><code class="byn">let seconds = Instant.now().nanos / 1000000000</code></pre>
 
 <h2 id="parse-format">Parse and format dates</h2>
 <p><strong>Not in the standard library yet.</strong> Neither the spec nor the compiler defines a date type with parsing or layout strings; a date comes from a library or your code.</p>

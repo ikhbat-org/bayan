@@ -1,0 +1,13 @@
+// A function stored through `ref` outlives the block whose local it captured: `dyn` owns the capture (a plain `f` is BYN3227).
+void pass(move dyn (i64 -> i64) f, to ref dyn (i64 -> i64) g) {
+    g = move f
+}
+
+void main() {
+    var dyn (i64 -> i64) last = x => x
+    {
+        let k = 5
+        pass(move x => x + k, to: ref last)
+    }
+    print($"{last(1)}")
+}

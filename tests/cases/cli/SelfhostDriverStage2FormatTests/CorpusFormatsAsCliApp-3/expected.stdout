@@ -314,6 +314,7 @@ formatted {D}/run/plain-field-write.byn
 formatted {D}/run/ref-and-value-element-copy.byn
 formatted {D}/run/ref-list-element-in-loop.byn
 formatted {D}/run/ref-out-copy-only.byn
+formatted {D}/run/ref-out-lambda-block.byn
 formatted {D}/run/ref-this.byn
 formatted {D}/run/requires.byn
 formatted {D}/run/self-hosting-lambdas.byn

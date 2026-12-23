@@ -348,6 +348,7 @@ print($"{area(.empty)}")</code></pre>
   <li>A lambda copies the <code>let</code> values it reads when created; it cannot capture a <code>var</code> (BYN2821) or a <code>unique</code> value.</li>
   <li>A function type may be a parameter, a local, an alias target, a struct field, a list or array element or a map value; as a return type it is BYN2822.</li>
   <li>A named function or a lambda that captures nothing can be stored anywhere a function type may appear. A lambda that captures a local borrows the frame that made it: it may be passed down but not stored (BYN3223) or returned.</li>
+  <li>A parameter of a plain function type is for the call only. Storing it, returning it inside a value or capturing it in a stored closure is BYN3227, whatever the caller passes; take <code>dyn (A -&gt; B)</code> to keep a function.</li>
   <li>A parameter of a function type may be <code>ref</code> or <code>out</code>: <code>(ref i64) -&gt; void</code>. A lambda of that type repeats the modifier, <code>(ref n) =&gt; { … }</code> (BYN2853 without it).</li>
 </ul>
 <example name="ref-types-function"/>

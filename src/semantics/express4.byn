@@ -1366,9 +1366,10 @@ FuncId host(Binder b, through Ctx c) {
 }
 
 /// Closures task 6 (Q1396, conservative): a `dyn F` passed as a plain `F` lends the callee a trampoline over the
-/// closure's place. The borrow does not reach the call's result yet, so a callee whose result or `ref`/`out` parameter
-/// could keep a function value cannot take one (BYN2022).
+/// closure's place. A Bayān callee cannot keep it (BYN3227, decision 035 item 1); an `extern` or builtin one whose result
+/// or `ref`/`out` parameter could keep a function value cannot take one (BYN2022).
 void closureBorrowArguments(ref Binder b, through ref Ctx c, for FuncId fn, by in List<BExpr> args) {
+    return if c.functions[fn].builtin == .none && !isExternModifier(i64(c.functions[fn].modifiers))
     var lent = false
     for a in args {
         if a != -1 && boundKind(a) == .conversion && c.bConversions[boundIndex(a)].kind == .closureToFunction {

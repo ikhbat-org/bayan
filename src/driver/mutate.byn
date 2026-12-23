@@ -638,7 +638,7 @@ MutationResult mutationRun(
     var results = List<MutantResult>()
     for site in schema.sites {
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
-        Fs.setModified(workDir, to: Time.now()) catch {}
+        Fs.setModified(workDir, to: Instant.now()) catch {}
         var MutantResult? cached = null
         var string cacheKey = ""
         if let dir = cacheDir {
@@ -1046,7 +1046,7 @@ string t13Workers(
 /// A new name for `t13Workers`' directory under the temp path: `bayan-mutate-` (swept by `sweepStale` an hour after its last write,
 /// should this run die) and `t9Unique`'s clocks and 64 OS-random bits, so no other process can guess it before it is created.
 string t13WorkersDir() uses alloc, clock, env, random {
-    return Path.combine(t9TempPath(), $"bayan-mutate-jobs-{Time.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}")
+    return Path.combine(t9TempPath(), $"bayan-mutate-jobs-{Instant.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}")
 }
 
 /// The outcome worker `mutateWorker` wrote for site index `i` in `dir`; null when there is none.
@@ -1104,7 +1104,7 @@ i32 mutateWorker(List<string> args) uses alloc, clock, console, fs, process {
         continue if (emitted - 1) % n != k
         let id = t9Digits(lines[i], until: 9223372036854775807) ?? return exitUsage
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
-        Fs.setModified(dir, to: Time.now()) catch {}
+        Fs.setModified(dir, to: Instant.now()) catch {}
         let ran = t13RunCommand(in command, at: id, by: args[5], as: limit)
         if ran is null {
             Io.stderr.write($"bayan: cannot run {command[0]} for mutant {id}\n")
@@ -1505,12 +1505,12 @@ test "mutation-runner: the work directory is touched so another process does not
     assert(schema.sites.length > 0)
     Fs.setModified(
         dir,
-        to: Time.fromNanos(Time.now().nanos - 3 * 60 * 60 * 1000000000),
+        to: Instant.fromNanos(Instant.now().nanos - 3 * 60 * 60 * 1000000000),
     ) catch { panic($"cannot age {dir}") }
     let tests = List<i64>()
     let _ = mutationRun("none", by: schema, for: tests, through: dir, as: 1000)
-    let modified = (Fs.modified(dir) catch Time.fromNanos(0)).nanos
-    assert(modified > Time.now().nanos - 5 * 60 * 1000000000)
+    let modified = (Fs.modified(dir) catch Instant.fromNanos(0)).nanos
+    assert(modified > Instant.now().nanos - 5 * 60 * 1000000000)
     deleteWorkDir(dir)
 }
 

@@ -452,7 +452,7 @@ c10b9c9760eb18ce7a0e2b59e071de1438f6a38c3158cb82e92f365c8dd492c6  run/l072-order
 1dc87f0104a413e475f4677e507034e10fadd50b63862b6e1c4d8b1e46c5ac50  run/lambda-alias-any.byn
 e1e0224eefa9cb476b84783e5e6929fd7f1e28e1390fdb5d408a5822edbd0f68  run/lambda-block-body-loop.byn
 1045d8a582afcaf645a4731d5f522561fa29600bebb4fd9b4f31e82e6e629a31  run/lambda-block-body.byn
-b2355410c2de8feed7cd9bca25cfc9eeb86f20c14d64a13d4b0a73075d02a539  run/lambda-builder-ref-this-loop.byn
+583159792a4ec2c35c02a7c50153cdf6a45e8156f2a92baddacb3521a4696d8b  run/lambda-builder-ref-this-loop.byn
 c397f22e446af41f3d4fb33921374cd89d05f1f7658770ee782ddef5f7eaab91  run/lambda-capture-by-copy.byn
 a6fe6f1fafe40eea0d186e172c053208ab6d876826cc0f21b591dd30443ca584  run/lambda-capture-no-alloc.byn
 a01eadd03d3a6a48c4179b9fdcc4c030434dc9dc52c1901db86b5e003112d0f5  run/lambda-captures.byn
@@ -686,7 +686,7 @@ e205fa8bae0b92dcb5731f83d2df6e2ff3d09b32b044f12464cb1719675683ed  run/radix-hole
 76fd3b5e2561bdfcfef592d2b7d8e18f578f51d46e0251a79436f23aa1466121  run/ref-and-value-element-copy.byn
 44345cfa06cafb241fc7231447ac808de593efefbdf86fbb17c6caff016d3fb3  run/ref-list-element-in-loop.byn
 07f8221da75ee0b928e9435ac9ae36d07ef9d9bc761c4f190ff9d7b6c0d92dfe  run/ref-out-copy-only.byn
-5038f1589c4234aa190ced4b71bded984706018ed72a00ff62de5730fee83dcf  run/ref-out-lambda-block.byn
+d49018d56ebc3cd9a1b9890172c7942c66af8ab079e65d45f823d85544584340  run/ref-out-lambda-block.byn
 32d3a658f58563731460b9e2aca6a0d84b96bbbeed21f0948aae9ffec8772f6a  run/ref-this.byn
 7a63adbddd4a7e22a876f735464fe89dcac4d0352dbcc8864c4018a070168352  run/region-combo-all-three-in-time.byn
 f2466a0c200a07c28c48e3c8607f5cde364f37cc320872a227986f76e34474ac  run/region-combo-ref-this-map-two-levels-in-time.byn

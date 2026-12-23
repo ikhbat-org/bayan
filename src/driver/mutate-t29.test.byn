@@ -168,7 +168,7 @@ test "mutate t29: a worker touches its directory before each mutant, so a sweep 
     )
     Fs.setModified(
         work,
-        to: Time.fromNanos(Time.now().nanos - 3 * 60 * 60 * 1000000000),
+        to: Instant.fromNanos(Instant.now().nanos - 3 * 60 * 60 * 1000000000),
     ) catch { panic($"cannot age {work}") }
     let ran = mutateWorker(
         ["--mutate-worker", work, "0", "1", "30000", "b", "--", "/bin/sh", Path.combine(dir, "w.sh")],

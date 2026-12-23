@@ -304,7 +304,7 @@ void goldenCacheStore(in GoldenCacheRun run, from in List<GoldenResult> results,
 /// Writes the entry of `key` in `bucket` through a temporary file and a rename, so a reader sees a whole entry or none.
 void goldenCacheWrite(string bucket, for string key, as string name) uses alloc, clock, fs, random fails IoError {
     try Io.createDirectory(bucket)
-    let temp = Path.combine(bucket, $"{key}.ok.{Rt.Internal.processId()}-{Time.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}.tmp")
+    let temp = Path.combine(bucket, $"{key}.ok.{Rt.Internal.processId()}-{Instant.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}.tmp")
     defer t9DeleteFile(temp)
     try Io.writeFile(temp, $"{goldenCacheSchema} {name}\n".bytes)
     try Fs.rename(temp, to: Path.combine(bucket, $"{key}.ok"))

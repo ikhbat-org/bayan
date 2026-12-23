@@ -1,32 +1,33 @@
 == tests/cases/run/ref-out-lambda-block.byn
-49..62 blockStmt
-55..60 assignStmt assign target 55..56 value 59..60
-55..56 nameExpr
-59..60 nameExpr
-76..207 blockStmt
-82..112 localDecl
-106..112 lambdaExpr
-117..181 blockStmt
-127..136 localDecl
-135..136 literalExpr integer
-145..175 exprStmt
-145..175 callExpr
-150..160 lambdaExpr
-159..160 nameExpr
-170..174 nameExpr
-186..205 exprStmt
-186..205 callExpr
-192..204 interpolatedExpr
-195..202 callExpr
-195..199 nameExpr
-200..201 literalExpr integer
-186..205 callExpr
-111..112 nameExpr
-111..112 nameExpr
-111..112 nameExpr
-155..160 binaryExpr add right 159..160
-155..160 binaryExpr add right 159..160
-155..160 binaryExpr add right 159..160
-155..156 nameExpr
-159..160 nameExpr
-159..160 nameExpr
+190..208 blockStmt
+196..206 assignStmt assign target 196..197 value 200..204
+196..197 nameExpr
+200..204 moveExpr
+205..206 nameExpr
+222..362 blockStmt
+228..262 localDecl
+256..262 lambdaExpr
+267..336 blockStmt
+277..286 localDecl
+285..286 literalExpr integer
+295..330 exprStmt
+295..330 callExpr
+305..315 lambdaExpr
+314..315 nameExpr
+325..329 nameExpr
+341..360 exprStmt
+341..360 callExpr
+347..359 interpolatedExpr
+350..357 callExpr
+350..354 nameExpr
+355..356 literalExpr integer
+341..360 callExpr
+261..262 nameExpr
+261..262 nameExpr
+261..262 nameExpr
+310..315 binaryExpr add right 314..315
+310..315 binaryExpr add right 314..315
+310..315 binaryExpr add right 314..315
+310..311 nameExpr
+314..315 nameExpr
+314..315 nameExpr

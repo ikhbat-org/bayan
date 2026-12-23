@@ -88,7 +88,7 @@ void boundAged(string path, by i64 minutes) uses alloc, clock, fs {
     Io.createDirectory(path) catch { panic($"cannot create {path}") }
     Fs.setModified(
         path,
-        to: Time.fromNanos(Time.now().nanos - minutes * 60 * 1000000000),
+        to: Instant.fromNanos(Instant.now().nanos - minutes * 60 * 1000000000),
     ) catch { panic($"cannot age {path}") }
 }
 
@@ -639,7 +639,7 @@ string boundEvictCase(string name) uses alloc, clock, console, env, fs, process,
             let minutes = t9Digits(f[2], until: 9223372036854775807) ?? 0
             Fs.setModified(
                 path,
-                to: Time.fromNanos(Time.now().nanos - minutes * 60 * 1000000000),
+                to: Instant.fromNanos(Instant.now().nanos - minutes * 60 * 1000000000),
             ) catch { panic($"cannot age {path}") }
         } else if f[0] == "evict" {
             step += 1
@@ -742,10 +742,10 @@ test "bound: a build tags the cache data it owns as a cache directory" {
     let pointers = boundFiles(Path.combine(v1, "scripts"))
     assert(pointers.length == 1)
     let pointer = Path.combine(Path.combine(v1, "scripts"), pointers[0])
-    let old = Time.fromNanos(1577836800 * 1000000000)
+    let old = Instant.fromNanos(1577836800 * 1000000000)
     Fs.setModified(pointer, to: old) catch { panic($"cannot age {pointer}") }
     assert(boundStart(boundList([exe, "run", "sh/script.byn"]), at: root, as: none).exit == 0)
-    let kept = (Fs.modified(pointer) catch Time.now()).nanos
+    let kept = (Fs.modified(pointer) catch Instant.now()).nanos
     let tagged = Fs.fileExists(tag)
     deleteWorkDir(root)
     assert(kept == old.nanos)
@@ -839,7 +839,7 @@ bool keyBuildHit(string exe, at string root, by ReadOnlySpan<string> args, as in
 bool keyRunHit(string exe, at string root, by ReadOnlySpan<string> args, as in List<string> env, for string want)
         uses alloc, console, fs, process {
     let scripts = Path.combine(Path.combine(Path.combine(root, "cache"), "v1"), "scripts")
-    let old = Time.fromNanos(1577836800 * 1000000000)
+    let old = Instant.fromNanos(1577836800 * 1000000000)
     let before = boundFiles(scripts)
     for name in before {
         Fs.setModified(Path.combine(scripts, name), to: old) catch { panic($"cannot age {name}") }
@@ -855,7 +855,7 @@ bool keyRunHit(string exe, at string root, by ReadOnlySpan<string> args, as in L
     let after = boundFiles(scripts)
     return false if after.length != before.length
     for name in after {
-        return false if (Fs.modified(Path.combine(scripts, name)) catch Time.fromNanos(0)).nanos != old.nanos
+        return false if (Fs.modified(Path.combine(scripts, name)) catch Instant.fromNanos(0)).nanos != old.nanos
     }
     return true
 }
@@ -1336,7 +1336,7 @@ test "sweep: a build leaves the fresh and the foreign seeded names in TMPDIR and
         Io.writeFile(file, "".bytes) catch { panic($"cannot write {file}") }
         Fs.setModified(
             file,
-            to: Time.fromNanos(Time.now().nanos - 120 * 60 * 1000000000),
+            to: Instant.fromNanos(Instant.now().nanos - 120 * 60 * 1000000000),
         ) catch { panic($"cannot age {file}") }
         // the C# seed ages the directories after creating `inside`, which touches its parent
         boundAged(Path.combine(temp, "bayan-coverage-old"), by: 120)

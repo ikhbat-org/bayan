@@ -24,7 +24,7 @@ string copied(string path, to string dest) uses fs {
 
 /// What `Fs.setModified(path, to: nanos)` did, as the name of its failure, `ok` when it succeeded.
 string stamped(string path, to i64 nanos) uses fs {
-    Fs.setModified(path, to: Time.fromNanos(nanos)) catch switch {
+    Fs.setModified(path, to: Instant.fromNanos(nanos)) catch switch {
         .notFound => return "notFound",
         .invalidInput => return "invalidInput",
         _ => return "fail",
@@ -104,7 +104,7 @@ test "copy-has-a-new-write-time" {
     let source = Fs.modified(file) catch { panic("Fs.modified of the source failed") }
     assert source.nanos == old
     let copy = Fs.modified($"{work}/copy.txt") catch { panic("Fs.modified of the copy failed") }
-    let age = Time.now().nanos - copy.nanos
+    let age = Instant.now().nanos - copy.nanos
     // Written within a minute of now.
     assert age > -60000000000
     assert age < 60000000000

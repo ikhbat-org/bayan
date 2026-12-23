@@ -5,13 +5,30 @@
 
 static const char byn_file_0[] = "ref-out-lambda-block.byn";
 
-typedef struct bynt_fn1_i64_i64 bynt_fn1_i64_i64;
+typedef struct byn_odyn_main__IFn__0 byn_odyn_main__IFn__0;
 typedef struct bynt_tup1_i32 bynt_tup1_i32;
 typedef struct byn_err byn_err;
+typedef struct byn_dyn_main__IFn__0 byn_dyn_main__IFn__0;
 
-struct bynt_fn1_i64_i64 {
-    int64_t (*fn)(void* env, int64_t a0);
-    void* env;
+struct byn_vt_main__IFn__0 {
+    int64_t (*invoke)(void* self, int64_t a0);
+};
+
+struct byn_dyn_main__IFn__0 {
+    void* data;
+    const struct byn_vt_main__IFn__0* vt;
+};
+
+struct byn_ovt_main__IFn__0 {
+    struct byn_vt_main__IFn__0 m;
+    void (*drop)(void* self);
+    int64_t size;
+    byn_str site;
+};
+
+struct byn_odyn_main__IFn__0 {
+    void* data;
+    const struct byn_ovt_main__IFn__0* vt;
 };
 
 struct bynt_tup1_i32 {
@@ -104,71 +121,120 @@ static void byn_mutant_read(void) {
     byn_mutant = n;
 }
 
-void byn_main__pass(bynt_fn1_i64_i64 p_f, bynt_fn1_i64_i64* p_g);
+void byn_main__pass(byn_odyn_main__IFn__0 p_f, byn_odyn_main__IFn__0* p_g);
 void byn_main__main(void);
 int64_t byn_main__main__lambda1(void* env, int64_t p_x);
 int64_t byn_main__main__lambda2(void* env, int64_t p_x);
 
+static void bynh_rel_own_odyn_main__IFn__0(byn_odyn_main__IFn__0* p);
+static void bynh_odyn_drop_own_odyn_main__IFn__0(byn_odyn_main__IFn__0 v);
+static int64_t bynh_cvt_byn_main__main__lambda1_invoke(void* self, int64_t a0);
+static void bynh_cdrop_byn_main__main__lambda1(void* self);
+static int64_t bynh_cvt_byn_main__main__lambda2_invoke(void* self, int64_t a0);
+static void bynh_cdrop_byn_main__main__lambda2(void* self);
 
-void byn_main__pass(bynt_fn1_i64_i64 p_f, bynt_fn1_i64_i64* p_g) {
-#line 2 "ref-out-lambda-block.byn"
+static const struct byn_ovt_main__IFn__0 bynh_cvtab_byn_main__main__lambda1 = { { bynh_cvt_byn_main__main__lambda1_invoke }, bynh_cdrop_byn_main__main__lambda1, (int64_t)1, BYN_STR("ref-out-lambda-block.byn:7:33", 29) };
+static const struct byn_ovt_main__IFn__0 bynh_cvtab_byn_main__main__lambda2 = { { bynh_cvt_byn_main__main__lambda2_invoke }, bynh_cdrop_byn_main__main__lambda2, (int64_t)sizeof(bynt_tup1_i32), BYN_STR("ref-out-lambda-block.byn:10:19", 30) };
+
+static void bynh_rel_own_odyn_main__IFn__0(byn_odyn_main__IFn__0* p) {
+    bynh_odyn_drop_own_odyn_main__IFn__0(*p);
+    *p = (byn_odyn_main__IFn__0){0};
+}
+
+static void bynh_odyn_drop_own_odyn_main__IFn__0(byn_odyn_main__IFn__0 v) {
+    if (!v.data) return;
+    v.vt->drop(v.data);
+    byn_owned_release(v.data);
+}
+
+static int64_t bynh_cvt_byn_main__main__lambda1_invoke(void* self, int64_t a0) {
+    return byn_main__main__lambda1(self, a0);
+}
+
+static void bynh_cdrop_byn_main__main__lambda1(void* self) {
+    (void)self;
+}
+
+static int64_t bynh_cvt_byn_main__main__lambda2_invoke(void* self, int64_t a0) {
+    return byn_main__main__lambda2(self, a0);
+}
+
+static void bynh_cdrop_byn_main__main__lambda2(void* self) {
+    (void)self;
+}
+
+void byn_main__pass(byn_odyn_main__IFn__0 p_f, byn_odyn_main__IFn__0* p_g) {
+    byn_odyn_main__IFn__0 t0 = {0};
+#line 3 "ref-out-lambda-block.byn"
     if (byn_mutant_is(1)) {
     } else {
         {
-#line 2 "ref-out-lambda-block.byn"
-            (*p_g) = p_f;
+#line 3 "ref-out-lambda-block.byn"
+            t0 = p_f;
+#line 3 "ref-out-lambda-block.byn"
+            p_f = ((byn_odyn_main__IFn__0){0});
+#line 3 "ref-out-lambda-block.byn"
+            bynh_rel_own_odyn_main__IFn__0(&((*p_g)));
+#line 3 "ref-out-lambda-block.byn"
+            (*p_g) = t0;
         }
     }
+#line 2 "ref-out-lambda-block.byn"
+    bynh_odyn_drop_own_odyn_main__IFn__0(p_f);
+    p_f.data = NULL;
 }
-#line 124 "main.c"
+#line 187 "main.c"
 
 void byn_main__main(void) {
-    bynt_fn1_i64_i64 l0_last = {0};
+    byn_odyn_main__IFn__0 l0_last = {0};
     int32_t l1_k = {0};
     bynt_tup1_i32 t2 = {0};
-#line 6 "ref-out-lambda-block.byn"
-    l0_last = ((bynt_fn1_i64_i64){byn_main__main__lambda1, NULL});
-#line 8 "ref-out-lambda-block.byn"
-    l1_k = (byn_mutant_is(2) ? ((int32_t)6) : (byn_mutant_is(3) ? ((int32_t)4) : ((int32_t)5)));
+#line 7 "ref-out-lambda-block.byn"
+    l0_last = ((byn_odyn_main__IFn__0){byn_owned_new(&(uint8_t){0}, (int64_t)1, byn_context), &bynh_cvtab_byn_main__main__lambda1});
 #line 9 "ref-out-lambda-block.byn"
+    l1_k = (byn_mutant_is(2) ? ((int32_t)6) : (byn_mutant_is(3) ? ((int32_t)4) : ((int32_t)5)));
+#line 10 "ref-out-lambda-block.byn"
     if (byn_mutant_is(4)) {
     } else {
         {
-#line 9 "ref-out-lambda-block.byn"
+#line 10 "ref-out-lambda-block.byn"
             t2 = ((bynt_tup1_i32){l1_k});
-#line 9 "ref-out-lambda-block.byn"
-            (void)byn_main__pass(((bynt_fn1_i64_i64){byn_main__main__lambda2, &t2}), &l0_last);
+#line 10 "ref-out-lambda-block.byn"
+            (void)byn_main__pass(((byn_odyn_main__IFn__0){byn_owned_new(&t2, (int64_t)sizeof t2, byn_context), &bynh_cvtab_byn_main__main__lambda2}), &l0_last);
         }
     }
-#line 11 "ref-out-lambda-block.byn"
+#line 12 "ref-out-lambda-block.byn"
     if (byn_mutant_is(5)) {
     } else {
         {
-#line 11 "ref-out-lambda-block.byn"
+#line 12 "ref-out-lambda-block.byn"
             {
                 uint8_t wb[256];
-                byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 11};
+                byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 12};
                 byn_writer* w = &wv;
-                byn_w_i64(w, (int64_t)(l0_last.fn(l0_last.env, (byn_mutant_is(6) ? INT64_C(2) : (byn_mutant_is(7) ? INT64_C(0) : INT64_C(1))))));
+                byn_w_i64(w, (int64_t)(l0_last.vt->m.invoke(l0_last.data, (byn_mutant_is(6) ? INT64_C(2) : (byn_mutant_is(7) ? INT64_C(0) : INT64_C(1))))));
                 byn_w_println(w);
             }
         }
     }
+#line 7 "ref-out-lambda-block.byn"
+    bynh_odyn_drop_own_odyn_main__IFn__0(l0_last);
+    l0_last.data = NULL;
 }
-#line 159 "main.c"
+#line 225 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_x) {
     (void)env;
-#line 6 "ref-out-lambda-block.byn"
+#line 7 "ref-out-lambda-block.byn"
     return p_x;
 }
-#line 166 "main.c"
+#line 232 "main.c"
 
 int64_t byn_main__main__lambda2(void* env, int64_t p_x) {
-#line 9 "ref-out-lambda-block.byn"
-    return (byn_mutant_is(8) ? byn_sub_i64(p_x, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 9) : byn_add_i64(p_x, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 9));
+#line 10 "ref-out-lambda-block.byn"
+    return (byn_mutant_is(8) ? byn_sub_i64(p_x, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 10) : byn_add_i64(p_x, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 10));
 }
-#line 172 "main.c"
+#line 238 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

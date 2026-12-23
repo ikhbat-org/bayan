@@ -1379,7 +1379,7 @@ bool testOwnLimit(in semantics.Manifest? manifest) {
 
 /// The run id of a `bayan test` run (spec 029 R7, plan *Data / interfaces*): this driver's process id, then its start time in
 /// milliseconds since the Unix epoch, as one decimal string.
-string testRunId() uses alloc, clock => $"{Rt.Internal.processId()}{Time.now().nanos / 1000000}"
+string testRunId() uses alloc, clock => $"{Rt.Internal.processId()}{Instant.now().nanos / 1000000}"
 
 /// The directory `Test.tempDir()` gives block `index` of run `runId`, relative to the working directory.
 string testTempDirOf(string runId, at i64 index) uses alloc, env, fs =>

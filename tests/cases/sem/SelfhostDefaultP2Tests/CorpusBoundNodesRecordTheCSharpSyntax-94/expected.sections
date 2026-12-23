@@ -1,5 +1,5 @@
 == tests/cases/run/fs-set-modified.byn
-155..557 blockStmt
+155..560 blockStmt
 161..184 localDecl
 178..184 collectionExpr
 179..183 literalExpr integer
@@ -9,36 +9,36 @@
 206..227 literalExpr string
 229..238 memberExpr
 229..233 nameExpr
-244..325 exprStmt
-244..325 tryExpr
-248..325 callExpr
+244..328 exprStmt
+244..328 tryExpr
+248..328 callExpr
 263..284 literalExpr string
-290..324 callExpr
-305..323 literalExpr integer
-330..376 localDecl
-338..376 tryExpr
-342..376 callExpr
-354..375 literalExpr string
-381..422 exprStmt
-381..422 callExpr
-387..421 interpolatedExpr
-399..419 binaryExpr div right 409..419
-399..406 memberExpr
-399..400 nameExpr
-409..419 literalExpr integer
-381..422 callExpr
-427..514 exprStmt
-427..514 catchExpr
-427..479 callExpr
-442..471 literalExpr string
-477..478 nameExpr
-486..514 blockExpr
-486..514 blockStmt
-488..512 exprStmt
-488..512 callExpr
-494..511 literalExpr string
-488..512 callExpr
-519..555 exprStmt
-519..555 tryExpr
-523..555 callExpr
-533..554 literalExpr string
+290..327 callExpr
+308..326 literalExpr integer
+333..379 localDecl
+341..379 tryExpr
+345..379 callExpr
+357..378 literalExpr string
+384..425 exprStmt
+384..425 callExpr
+390..424 interpolatedExpr
+402..422 binaryExpr div right 412..422
+402..409 memberExpr
+402..403 nameExpr
+412..422 literalExpr integer
+384..425 callExpr
+430..517 exprStmt
+430..517 catchExpr
+430..482 callExpr
+445..474 literalExpr string
+480..481 nameExpr
+489..517 blockExpr
+489..517 blockStmt
+491..515 exprStmt
+491..515 callExpr
+497..514 literalExpr string
+491..515 callExpr
+522..558 exprStmt
+522..558 tryExpr
+526..558 callExpr
+536..557 literalExpr string

@@ -7806,6 +7806,36 @@ void main() {
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3223</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn3227">BYN3227: plain function parameter kept</h3>
+<p><strong>Why.</strong> A plain function value (<code>i64 -&gt; i64</code>, without <code>dyn</code>) is a borrow of the frame that made it. Passed to a function, it is lent for that one call. A function that stores it in a <code>ref</code> or <code>out</code> argument, a field, a list, array or map, returns it inside a value, or captures it in a stored closure would keep a pointer into a frame that may be gone. The rule holds whatever the caller passes, a named function too, so a caller never has to know what the function does with it.</p>
+<p><strong>Fix.</strong> To keep a function, take it as <code>dyn</code>, which owns its captures: <code>by move dyn (() -&gt; void) action</code>. A named function converts to <code>dyn</code> by itself; a lambda that captures is written with <code>move</code>. Calling the parameter, passing it on to another function and holding it in a local of its own function type are fine.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">type Step = i64 -&gt; i64
+
+struct Row {
+    Step step
+}
+
+void assign(ref Row row, by Step f) {
+    row.step = f
+}
+
+void main() {
+    var row = Row { step: n =&gt; n }
+    assign(ref row, by: n =&gt; n + 1)
+    print($"{row.step(1)}")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3227:</span> `f` is a plain function value, borrowed for the call, and cannot be kept
+  --&gt; main.byn:8:16
+
+<span class="gut">  8 │</span>     row.step = f
+<span class="gut">    │</span>                ^
+<span class="gut">    │</span>
+  help: take `f` as a `dyn` function type, such as `move dyn (i64 -&gt; void)`, and keep that</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3227</code> prints the long form.</figcaption>
+</figure>
+
 <h2 id="g40">Toolchain (BYN40xx)</h2>
 <p>Failures that are not in your program.</p>
 <h3 id="byn4001">BYN4001: internal compiler error, the C compiler rejected the generated C</h3>

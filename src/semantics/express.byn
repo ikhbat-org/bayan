@@ -1989,7 +1989,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         ref c,
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.time) }),
         at: syntax,
-    ) if name is "Time" or "Instant"
+    ) if name == "Instant"
     return recordSyntaxNode(
         ref c,
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.rt) }),
@@ -2229,7 +2229,8 @@ void t17ReportUndefined(ref Binder b, through ref Ctx c, for TextSpan nameSpan) 
             fixReplacement: s,
         )
     } else {
-        report(ref b, through: ref c, for: .undefinedName, at: nameSpan, by: (nameText, "", "", "", ""))
+        let help = nameText == "Time" ? instantHelp : ""
+        report(ref b, through: ref c, for: .undefinedName, at: nameSpan, by: (nameText, "", "", "", ""), help: help)
     }
 }
 

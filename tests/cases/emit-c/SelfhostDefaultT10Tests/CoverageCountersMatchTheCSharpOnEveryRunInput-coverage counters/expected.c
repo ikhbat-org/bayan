@@ -4900,11 +4900,11 @@ count 15 statements 15 branches 0 errors 0
 14 line ref-out-copy-only.byn 14:9 - - - -
 == ref-out-lambda-block.byn
 count 5 statements 5 branches 0 errors 0
-0 line ref-out-lambda-block.byn 2:5 - - - -
-1 line ref-out-lambda-block.byn 6:5 - - - -
-2 line ref-out-lambda-block.byn 8:9 - - - -
-3 line ref-out-lambda-block.byn 9:9 - - - -
-4 line ref-out-lambda-block.byn 11:5 - - - -
+0 line ref-out-lambda-block.byn 3:5 - - - -
+1 line ref-out-lambda-block.byn 7:5 - - - -
+2 line ref-out-lambda-block.byn 9:9 - - - -
+3 line ref-out-lambda-block.byn 10:9 - - - -
+4 line ref-out-lambda-block.byn 12:5 - - - -
 == ref-this.byn
 count 21 statements 21 branches 0 errors 0
 0 line ref-this.byn 20:1 - - - -

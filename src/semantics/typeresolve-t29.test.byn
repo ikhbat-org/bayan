@@ -1,4 +1,4 @@
-// 019 T29 (coverage ratchet): typeresolve.byn paths no golden case reaches: `Result`, `dec`, `Time` and `Rule`
+// 019 T29 (coverage ratchet): typeresolve.byn paths no golden case reaches: `Result`, `dec`, `Instant` and `Rule`
 // types, tuple and function types with bad parts, dotted names, associated types without a declaring bound and error
 // unions joined from unions with excluded cases. The expected values are the output of the self-hosted checker at the
 // commit that added the test.
@@ -21,7 +21,7 @@ test "typeresolve t29: builtin and generic type names" {
         void r4(Result<Nope, A> x) {}
         void r5(Result<i64, Nope> x) {}
         void d(decimal x) {}
-        void t(Time x) {}
+        void t(Instant x) {}
         void u(Rule x) {}
         struct Checked {
             i64 n requires it > 0
