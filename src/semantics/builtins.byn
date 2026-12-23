@@ -2471,7 +2471,7 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                 returns: type,
                 mutating: true,
             } if name == "take"
-                && t9IsUnique(ref c, for: c.optionalTypes[i])
+                && isUnique(ref c, for: c.optionalTypes[i])
         // `t.floor<U>()`, `t.ceiling<U>()`, `t.rounded<U>()`: `bindBuiltinMethodCall` checks `U` and returns it (spec 028 D-U5).
         case .unitType:
             switch name {

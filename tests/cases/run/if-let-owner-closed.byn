@@ -6,6 +6,20 @@ struct Link {
     public Sender<i64>? tx = null
 }
 
+// An optional of a struct that holds a unique value can be taken, as one of a `Sender` itself can.
+struct Port {
+    public Link? link = null
+
+    public void unlink(ref this) uses suspend {
+        if let link = this.link.take() {
+            var held = move link
+            if let sender = held.tx.take() {
+                sender.close()
+            }
+        }
+    }
+}
+
 struct Bag {
     public List<i64> items
 
@@ -46,6 +60,14 @@ void main() uses alloc, console, suspend {
                 sender.close()
             }
             print($"closed {rx.receive() is null}")
+    }
+    let more = Channel<i64>.open(capacity: 1)
+    switch move more {
+        case (let tx, let rx):
+            var port = Port { link: Link { tx: move tx } }
+            port.unlink()
+            port.unlink()
+            print($"unlinked {port.link is null} {rx.receive() is null}")
     }
     var i64 total = 0
     for round in 0..300 {
