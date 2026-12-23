@@ -980,6 +980,52 @@ test "L080: the C compiler gets the same flags from `bayan cc` and `bayan build`
     assert(compared == targetNames().length * 3)
 }
 
+test "034 B5: `bayan build --link-object` links the object `bayan cc -c` made, and links it again when it changed" {
+    if Target.os is .windows {
+        todo("unproven on Windows")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("cc-object")
+    // Objective-C on macOS, whose compiler and frameworks have it; C elsewhere
+    let apple = Target.os is .macos
+    let glue = apple ? "glue.m" : "glue.c"
+    let object = Path.combine(root, "glue.o")
+    goldenWrite(
+        root,
+        for: "p/main.byn",
+        as: "@link(framework: \"Foundation\", os: .macos)\nextern c {\n    c_int bayan_glue(c_int x)\n}\n\nunsafe because \"the object of glue\" {\n    print($\"{i64(bayan_glue(c_int(20)))}\")\n}\n",
+    )
+    var got = List<string>()
+    for added in ["1", "2"] {
+        goldenWrite(
+            root,
+            for: glue,
+            as: apple
+                ? $"#import <Foundation/Foundation.h>\nint bayan_glue(int x) {{ return x + (int)[@\"{added == "1" ? "a" : "ab"}\" length]; }}\n"
+                : $"int bayan_glue(int x) {{ return x + {added}; }}\n",
+        )
+        let none = List<string>()
+        let cc = boundStart(
+            boundList([exe, "cc", "--target", targetHost() ?? "host", "-c", Path.combine(root, glue), "-o", object]),
+            at: root,
+            as: in none,
+        )
+        print(cc.stderr) if cc.exit != 0
+        let build = boundStart(
+            boundList([exe, "build", "p/main.byn", "-o", "app", "--link-object", "glue.o"]),
+            at: root,
+            as: in none,
+        )
+        print(build.stderr) if build.exit != 0
+        let run = boundStart(boundList([Path.combine(root, "app")]), at: root, as: in none)
+        got.append($"{cc.exit} {build.exit} {run.stdout.trimmed()}")
+    }
+    deleteWorkDir(root)
+    let text = t5Join(in got)
+    print(text)
+    assert(text == "0 0 21, 0 0 22")
+}
+
 test "build-key: dist records --cpu in BUILDINFO.json and the built line, and the native refusal names its target (Q1322)" {
     if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")

@@ -214,6 +214,7 @@ T5Options? t5ParseBuildOptions(
         counters: counters,
         deps: move deps,
         unpinned: move unpinned,
+        linkObjects: move linkObjects,
         split: split,
         allowHoles: allowHoles,
     }
