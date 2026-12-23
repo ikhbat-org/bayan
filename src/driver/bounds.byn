@@ -966,10 +966,10 @@ test "L080: the C compiler gets the same flags from `bayan cc` and `bayan build`
             let options = boundList(["--target", target, "--mode", mode])
             // the build's first compile is the runtime's: its flags end at `-c`
             let build = cpuArgv(exe, at: root, by: boundList(["build"]), as: in options)
-            var ccOptions = boundList(["--target", target, "--mode", mode, "-c"])
+            let ccOptions = boundList(["--target", target, "--mode", mode, "-c"])
             let cc = cpuArgv(exe, at: root, by: boundList(["cc"]), as: in ccOptions)
-            let buildFlags = build[0..build.position(" -c ") ?? 0]
-            let ccFlagsGot = cc[0..cc.position(" -c ") ?? 0]
+            let buildFlags = build[0..(build.position(" -c ") ?? 0)]
+            let ccFlagsGot = cc[0..(cc.position(" -c ") ?? 0)]
             print($"{target} {mode}: build `{buildFlags}`, cc `{ccFlagsGot}`") if buildFlags != ccFlagsGot
             assert(buildFlags != "")
             assert(buildFlags == ccFlagsGot)

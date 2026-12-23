@@ -187,7 +187,7 @@ T5Check t5CCompilerCheck(List<string> compiler, bool fromEnv) uses alloc, env, f
     return T5Check {
         level: .broken,
         name: "C compiler",
-        detail: $"{ccRelativeReason(in compiler)}; {ccRelativeFix}",
+        detail: ccRelativeReason(in compiler),
         fix: ccRelativeFix,
     } if fromEnv && ccIsRelative(in compiler, for: null)
     var args = List<string>()
