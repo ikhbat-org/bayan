@@ -1103,6 +1103,7 @@ bool ldFreshBuiltin(semantics.BuiltinFunction b) =>
     or .ioReadFile
     or .ioStdinReadAllBytes
     or .hexDecode
+    or .ownedNew
 
 /// Release 0.5.8: whether `m` is a builtin member whose result owns freshly allocated or moved-out storage with no
 /// alias into a live place.

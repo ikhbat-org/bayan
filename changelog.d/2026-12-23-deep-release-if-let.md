@@ -5,3 +5,4 @@ section: Fixed
 - `Owned(move x)` and `Untrusted(move x)` take their type from `x`. Without an expected type, or with an optional one (`next: Owned(move top)`), the compiler stopped with "cannot lower BoundErrorExpr".
 - A list that a call returns is released when only its `.span` is read: `total(makeList(16).span)`, `let w = makeList(16).span`.
 - Compiling a `std.regex` pattern that ignores case no longer leaks the strings of its case mappings.
+- A box made by `Owned(…)` that nothing keeps (an argument, a member read) is released with its statement; it leaked before.
