@@ -1,0 +1,13 @@
+error BYN2002: unknown type `Time`
+
+  2 │ i64 seconds(Time at) => at.nanos / 1000000000
+    │             ^^^^
+    │
+  help: a moment is `Instant` since 0.5.9 (`Instant.now()`); `Time` is kept for a time of day
+
+error BYN2001: `Time` is not defined
+
+  4 │ public i64 now() uses clock => Time.now().nanos
+    │                                ^^^^
+    │
+  help: a moment is `Instant` since 0.5.9 (`Instant.now()`); `Time` is kept for a time of day

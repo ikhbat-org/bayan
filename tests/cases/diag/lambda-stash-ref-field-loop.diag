@@ -1,8 +1,6 @@
-error BYN3223: the lambda on line 17 captures, so `row` cannot store it
+error BYN3227: `g` is a plain function value, borrowed for the call, and cannot be kept
 
-  17 │         stash(ref row, by: () => print(n))
-     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 17 captures a local of its
-     │                                            frame
-     │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
+  8 │     r.f = g
+    │           ^
+    │
+  help: take `g` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that

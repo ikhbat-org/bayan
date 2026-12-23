@@ -1,3 +1,10 @@
+error BYN3227: `step` is a plain function value, borrowed for the call, and cannot be kept
+
+  14 │     app.rows.append(Row { step: step })
+     │                     ^^^^^^^^^^^^^^^^^^
+     │
+  help: take `step` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+
 error BYN3223: the lambda on line 19 captures, so `row` cannot store it
 
   19 │     let row = Row { step: n => n + k }
@@ -10,14 +17,6 @@ error BYN3223: the lambda on line 21 captures, so `steps` cannot store it
 
   22 │     steps.append(g)
      │                  ^ the lambda on line 21 captures a local of its frame
-     │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
-
-error BYN3223: the lambda on line 24 captures, so `app` cannot store it
-
-  24 │     add(ref app, by: n => n - k)
-     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 24 captures a local of its frame
      │
   help: write `move` before the lambda and give the field a `dyn` function type, such as
         `dyn (i64 -> void)`

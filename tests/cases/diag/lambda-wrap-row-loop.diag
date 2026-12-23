@@ -1,7 +1,6 @@
-error BYN3223: the lambda on line 15 captures, so `row` cannot store it
+error BYN3227: `g` is a plain function value, borrowed for the call, and cannot be kept
 
-  15 │         row = wrap(by: () => print(n))
-     │               ^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 15 captures a local of its frame
-     │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
+  7 │ Row wrap(by (() -> void) g) => Row { f: g }
+    │                                ^^^^^^^^^^^^
+    │
+  help: take `g` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
