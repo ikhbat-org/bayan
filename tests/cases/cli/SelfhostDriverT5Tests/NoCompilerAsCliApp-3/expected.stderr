@@ -1,1 +1,1 @@
-bayan: no C compiler found: install zig (https://ziglang.org) or set BAYAN_CC
+{"code":"BYN4004","severity":"error","file":null,"span":null,"message":"no usable C compiler for this machine","label":null,"help":"no C compiler was found on PATH\nhelp: install zig (https://ziglang.org), or set BAYAN_CC to a C compiler\n","fixes":[]}

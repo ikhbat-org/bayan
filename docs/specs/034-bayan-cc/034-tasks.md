@@ -1,6 +1,6 @@
 # 034 — Tasks
 Spec: ./034-spec.md
-Status: phase A in progress
+Status: phases A and B done except B1 (owner, Q1409); phase C measured, see `./034-toolchain.md`
 Release: 0.5.8
 Phases: A in 0.5.8 (decision 032, `docs/decisions/2026-12-18-032-release-057-scope-and-owner-picks.md`; roadmap row 5b); B–D unscheduled
 Sources: `./034-spec.md`; the driver's C compiler code as of 0.5.8-dev: `src/driver/doctor.byn` `t5FindCompiler`
@@ -41,35 +41,38 @@ compiler, one the flags).
   order, exit codes); `bayan --help` stays at its 28-line cap, so `cc` is left out of it like `mutate` and `mcp`. Tests: `cli/` (`cc --help`), `unit` (`help.test.byn` command list).
 - [x] A6 docs — covers: R9 (partial) — done when: spec §21.2 (the CLI table) has a `bayan cc` row; changelog
   and progress-log fragments. `site/content/ref-cli.page` follows at the 0.5.8 release; spec §18 text waits for phase B (the command's behaviour there may still change).
-- [ ] A7 `bayan doctor` names the compiler `bayan cc` uses — covers: R4 — done when: doctor's "C compiler" line says
-  it is the compiler of `bayan build` and `bayan cc`. Tests: `cli/` doctor cases re-recorded. (Small; left for a
-  follow-up since it re-records every doctor golden.)
+- [x] A7 `bayan doctor` names the compiler `bayan cc` uses — covers: R4 — done when: doctor's "C compiler" line says
+  it is the compiler of `bayan build` and `bayan cc`. Tests: the `cli/` doctor cases, whose mask
+  hides the row's value, so none changed.
 
 ## Phase B (after 0.5.8): `bayan cc` complete over the existing toolchain
 
 - [ ] B1 `.byn` inputs (Q1409): decide; until then `bayan cc` is C/Objective-C only and passes a `.byn` file to the
   compiler unchanged. Tests: `cli/`.
-- [ ] B2 one named diagnostic for "no usable compiler for this target" (R6), shared by `build` and `cc`, replacing
+- [x] B2 one named diagnostic for "no usable compiler for this target" (R6), shared by `build` and `cc`, replacing
   the `ccRefusal` strings — needs a `BYN` code (`alloc-id.sh diag`), `docs/diagnostics/BYN####.md`, `diag/` and `cli/`
   cases.
-- [ ] B3 `--cpu baseline|native` on `bayan cc` as on `bayan build`. Tests: `cli/`.
-- [ ] B4 `ZIG_GLOBAL_CACHE_DIR` under the Bayān cache for `bayan cc` as for the build (`zigCacheEnvFor`), so the two
+- [x] B3 `--cpu baseline|native` on `bayan cc` as on `bayan build`. Tests: `cli/`.
+- [x] B4 `ZIG_GLOBAL_CACHE_DIR` under the Bayān cache for `bayan cc` as for the build (`zigCacheEnvFor`), so the two
   share zig's cache and `bayan clean --cache` covers both. Tests: `unit`.
 - [ ] B5 Objective-C acceptance: `bayan cc glue.m --target macos-arm64 -c` then `bayan build` links the object
-  (needs a way to name extra objects on `bayan build`, spec §18 `@link`). Tests: `cli/` (macOS only), `host`.
-- [ ] B6 spec §18 and reference pages describe `bayan cc` (R9).
-- [ ] B7 law L-a drafted (`/laws new`) and proved: for every target and mode, the flags `bayan cc --mode m` passes
+  (needs a way to name extra objects on `bayan build`, spec §18 `@link`): `--link-object <file>` (Q1419). Tests: `cli/` (a stub
+  compiler), `unit` (`src/driver/bounds.byn`: `glue.m` on macOS, `glue.c` on Linux, linked, run, edited and linked again).
+- [x] B6 spec §18 and reference pages describe `bayan cc` (R9).
+- [x] B7 law L-a drafted (`docs/laws/080-cc-and-build-agree.md`, proposed) and proved: for every target and mode, the flags `bayan cc --mode m` passes
   equal the build's. Tests: `unit` over `targetNames()` × modes.
 
 ## Phase C: bundled toolchain (R5)
 
-- [ ] C1 measure the tarball growth of bundled clang/LLVM + lld per OS (owner decides bundle vs first-use download).
+- [x] C1 measure the tarball growth of bundled clang/LLVM + lld per OS (owner decides bundle vs first-use download): `./034-toolchain.md`.
 - [ ] C2 discovery precedence `BAYAN_CC` → system compiler → bundled (spec open question; phase A keeps the build's
-  order unchanged).
+  order unchanged). Proposed in `./034-toolchain.md`; not built.
 - [ ] C3 per-target link inputs built by Bayān from upstream: musl per arch, mingw-w64 import libraries, macOS `.tbd`
-  stubs (and whether macOS is cross-buildable within Apple's SDK terms).
-- [ ] C4 licences shipped with the release (R9).
+  stubs (and whether macOS is cross-buildable within Apple's SDK terms). Done: musl and compiler-rt for x64 and arm64
+  (`tools/link-inputs/musl.byn`), and Apple's terms (`./034-toolchain.md`). Open: mingw-w64, macOS stubs.
+- [ ] C4 licences shipped with the release (R9). Listed in `./034-toolchain.md`; the files ship with the toolchain.
 - [ ] C5 `bayan build --target linux-x64` on a clean macOS arm64 machine runs on Linux (acceptance 1). Tests: `host`.
+  Prototyped by hand (`./034-toolchain.md`), not in `bayan build` yet.
 
 ## Phase D: zig no longer a dependency
 

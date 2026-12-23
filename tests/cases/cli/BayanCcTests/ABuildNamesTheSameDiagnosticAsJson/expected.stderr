@@ -1,0 +1,1 @@
+{"code":"BYN4004","severity":"error","file":null,"span":null,"message":"no usable C compiler for `wasm32`","label":null,"help":"building for another target needs zig; the C compiler is `/nonexistent/bayan-cc-missing/cc`\nhelp: install zig (https://ziglang.org), then unset BAYAN_CC or set it to `zig cc`\n","fixes":[]}

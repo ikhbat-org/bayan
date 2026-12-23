@@ -1,1 +1,3 @@
-bayan: cannot run the C compiler `/nonexistent/bayan-cc-missing/cc`
+error BYN4004: no usable C compiler for this machine
+cannot run the C compiler `/nonexistent/bayan-cc-missing/cc`: The file does not exist.
+help: point BAYAN_CC at a C compiler, or unset it to use zig

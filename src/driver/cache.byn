@@ -380,7 +380,7 @@ T9Built t9Build(
     through ref DCtx d,
     string cpu = "baseline"
 ) uses alloc, clock, env, fs, process, random {
-    let built = t9BuildCached(
+    var built = t9BuildCached(
         cSource,
         by: mode,
         to: output,
@@ -391,6 +391,10 @@ T9Built t9Build(
         IoError e => return T9Built {
             result: NativeBuild { errors: $"cannot write the build output or cache ({cacheDirectory()}): {e}" },
         },
+    }
+    // the steps below `t9BuildCached` that start the C compiler do not all know the target
+    if built.result.unusable {
+        built.result.target = target ?? ""
     }
     return built
 }
@@ -407,18 +411,13 @@ T9Built t9BuildCached(
     sweepOnce(ref d)
     let frameworkRefusal = t9FrameworkRefusal(t9LinkArguments(cSource, for: target), for: target)
     return T9Built { result: NativeBuild { errors: frameworkRefusal } } if frameworkRefusal != ""
-    let cross = target != targetHost()
     let compiler = t5FindCompiler()
     let refusal = ccRefusal(in compiler, for: target)
-    return T9Built { result: NativeBuild { errors: refusal } } if refusal != ""
+    return T9Built { result: refusal } if refusal.errors != ""
     // coverage-exempt: Q1114 `target` is null only when `targetHost()` is, on a host no target names (Toolchain.cs:262's host build)
     let targetOs = target ?? (Target.os is .windows ? "windows" : "")
     let exeName = targetExecutableName("program", for: targetOs)
-    var string? triple = null
-    if cross {
-        triple = targetTriple(target ?? "")
-    }
-    let flags = ccFlags(mode, for: triple, by: in compiler, cpu: cpu)
+    let flags = ccFlags(mode, for: ccTriple(target), by: in compiler, cpu: cpu)
     let identity = t9CompilerIdentity(in compiler, through: ref d)
     let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource, cpu: cpu)
     // 037 fix 0: another build sharing the cache may evict the entry this one found, between the lookup and the copy. What vanished
@@ -771,7 +770,7 @@ T9Runtime t9RuntimeIn(
             },
         },
         IoError e => return T9Runtime {
-            result: NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`: {e}" },
+            result: ccUnstartable(in compiler, for: null, by: $"{e}"),
         },
     }
     return T9Runtime {
@@ -899,7 +898,40 @@ string t9FrameworkRefusal(List<string> linkArgs, for string? target) uses alloc 
     return ""
 }
 
-/// The `@link` libraries of `cSource` as compiler arguments, in order: the emitter's `/* bayan-link: m */` lines become
+/// Spec 034 B5: the `--link-object` files as lines `t9LinkArguments` reads, `/* bayan-link-object: <sha256> <full path> */`, so the
+/// link takes them and an edited file changes the program's key. "" for none; null after reporting a file that cannot be read, that is
+/// no object or static library by its name, or whose path cannot be in a C comment line.
+string? t9LinkObjectLines(in List<string> files) uses alloc, console, fs {
+    var sb = StrBuf()
+    for file in files {
+        let known = file.endsWith(".o") || file.endsWith(".obj") || file.endsWith(".a") || file.endsWith(".lib")
+        if !known || file.contains("*/") || file.contains("\n") {
+            Io.stderr.write($"bayan: --link-object `{file}` is not an object file or static library (.o, .obj, .a, .lib)\n")
+            return null
+        }
+        let hash = t9HashFile(file) catch switch {
+            IoError e => {
+                Io.stderr.write($"bayan: cannot read --link-object `{file}`: {e}\n")
+                return null
+            },
+        }
+        sb.append($"/* bayan-link-object: {hash} {Path.fullPath(file)} */\n")
+    }
+    // libm is a library of its own on Linux, and a linker with `--as-needed` drops the `-lm` that comes before the objects
+    if files.length > 0 {
+        sb.append("/* bayan-link@linux: m */\n")
+    }
+    return sb.finish()
+}
+
+/// `cSource` with the `t9LinkObjectLines` after its first line, before its `@link` lines, so a library an object needs follows it.
+string t9WithLinkObjects(string cSource, by string lines) uses alloc {
+    return $"{cSource}" if lines == ""
+    let end = (cSource.position("\n") ?? cSource.length - 1) + 1
+    return $"{cSource[0..end]}{lines}{cSource[end..cSource.length]}"
+}
+
+/// The `--link-object` files (`t9LinkObjectLines`) and the `@link` libraries of `cSource` as compiler arguments, in order: the emitter's `/* bayan-link: m */` lines become
 /// `-lm`, `/* bayan-link-framework: AppKit */` lines `-framework AppKit` (spec §18, Q15). A line `bayan-link@<os>` or
 /// `bayan-link-framework@<os>` counts only when `<os>` is the OS of `target` (null: the host). They follow the first line.
 List<string> t9LinkArguments(string cSource, for string? target) uses alloc {
@@ -913,6 +945,12 @@ List<string> t9LinkArguments(string cSource, for string? target) uses alloc {
         let end = cSource.position("\n", from: at) ?? cSource.length
         let line = cSource[at..end]
         return args if !line.startsWith("/* bayan-link") || !line.endsWith(" */")
+        if line.startsWith("/* bayan-link-object: ") {
+            // the 64 digits of the sha256 and a space, then the path
+            args.append($"{line[87..line.length - 3]}")
+            at = end + 1
+            continue
+        }
         var rest = $"{line[13..line.length - 3]}"
         var framework = false
         if rest.startsWith("-framework") {
@@ -981,7 +1019,7 @@ NativeBuild t9CompileIn(
         cargs.append(Path.combine(work, "main.o"))
         let t0 = Io.monotonicNanos()
         let rc = Io.run(compiler[0], cargs.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
-            IoError e => return NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`: {e}" },
+            IoError e => return ccUnstartable(in compiler, for: linkTarget, by: $"{e}"),
         }
         return NativeBuild { errors: $"C compiler failed (exit {rc.exitCode}):\n{rc.stdout}{rc.stderr}", rejected: true } if rc.exitCode != 0
         ccMs = timingsMs(t0)
@@ -1005,7 +1043,7 @@ NativeBuild t9CompileIn(
             errors: $"C compiler failed (exit {128 + s}):\n{streamOut}{streamErr}",
             rejected: true,
         },
-        IoError e => return NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`: {e}" },
+        IoError e => return ccUnstartable(in compiler, for: linkTarget, by: $"{e}"),
     }
     return NativeBuild {
         errors: $"C compiler failed (exit {r.exitCode}):\n{r.stdout}{r.stderr}",
@@ -2694,7 +2732,7 @@ T9Runtime t9UnitObjectIn(
             result: NativeBuild { errors: $"C compiler failed (exit {128 + s}):\n{streamOut}{streamErr}", rejected: true },
         },
         IoError e => return T9Runtime {
-            result: NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`: {e}" },
+            result: ccUnstartable(in compiler, for: null, by: $"{e}"),
         },
     }
     return T9Runtime {
@@ -2841,7 +2879,7 @@ NativeBuild t9LinkIn(
             errors: $"C compiler failed (exit {128 + s}):\n{streamOut}{streamErr}",
             rejected: true,
         },
-        IoError e => return NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`: {e}" },
+        IoError e => return ccUnstartable(in compiler, for: linkTarget, by: $"{e}"),
     }
     return NativeBuild {
         errors: $"C compiler failed (exit {r.exitCode}):\n{r.stdout}{r.stderr}",

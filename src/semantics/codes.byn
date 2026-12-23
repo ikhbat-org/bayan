@@ -328,6 +328,7 @@ enum SemaCode {
     cCompilerRejected
     errorNodeReachedLowering
     noSuspendingClock
+    noUsableCCompiler
     participleChangesThis
     stateMemberMutates
     tryWrongReturn
@@ -724,6 +725,7 @@ string codeText(SemaCode code) => code switch {
     .cCompilerRejected           => "BYN4001",
     .errorNodeReachedLowering    => "BYN4002",
     .noSuspendingClock           => "BYN4003",
+    .noUsableCCompiler           => "BYN4004",
     .participleChangesThis       => "BYN5001",
     .stateMemberMutates          => "BYN5002",
     .tryWrongReturn              => "BYN5003",
@@ -1120,6 +1122,7 @@ string messageFormat(SemaCode code) => code switch {
     .cCompilerRejected => "internal compiler error: the C compiler rejected the generated C; this is a bug in the Bayan compiler",
     .errorNodeReachedLowering => "internal compiler error: a bound error expression reached lowering with no error reported; this is a bug in the Bayan compiler",
     .noSuspendingClock => "target `{0}` has no monotonic clock that counts suspend time",
+    .noUsableCCompiler => "no usable C compiler for {0}",
     .participleChangesThis => "`{0}` changes `this`; name it `{1}`",
     .stateMemberMutates => "`{0}` reads as state but modifies `this`",
     .tryWrongReturn => "`try{0}` must return `{1}?` or `bool`; it is derived from `{2}() fails`",

@@ -1,1 +1,3 @@
-bayan: building for windows-x64 on this machine needs zig (https://ziglang.org); the C compiler is `<repo>/tmp/t3/bin-refuse/cc`
+error BYN4004: no usable C compiler for `windows-x64`
+building for another target needs zig; the C compiler is `<repo>/tmp/t3/bin-refuse/cc`
+help: install zig (https://ziglang.org)

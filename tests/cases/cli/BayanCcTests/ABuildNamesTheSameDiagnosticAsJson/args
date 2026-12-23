@@ -1,0 +1,6 @@
+build
+<repo>/tmp/bayan-cc/json/main.byn
+--target
+wasm32
+--diagnostics
+json

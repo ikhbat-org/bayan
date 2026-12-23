@@ -1,0 +1,16 @@
+#!/bin/sh
+# Builds the runtime object (an empty file), then prints what follows the output of the program's link and fails it.
+out=; compile=; prev=
+for a in "$@"; do
+    [ "$prev" = -o ] && out=$a
+    [ "$a" = -c ] && compile=1
+    prev=$a
+done
+if [ -n "$compile" ]; then : > "$out"; exit 0; fi
+rest=; seen=; prev=
+for a in "$@"; do
+    [ -n "$seen" ] && rest="$rest $a"
+    [ "$prev" = -o ] && seen=1
+    prev=$a
+done
+echo "LINK$rest" >&2; exit 1

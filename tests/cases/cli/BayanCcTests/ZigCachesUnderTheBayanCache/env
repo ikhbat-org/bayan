@@ -1,0 +1,4 @@
+PATH=<repo>/tmp/bayan-cc/zigcache/bin
+BAYAN_CC
+ZIG_GLOBAL_CACHE_DIR
+BAYAN_CACHE=<repo>/tmp/bayan-cc/zigcache/cache

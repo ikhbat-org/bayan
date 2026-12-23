@@ -1,1 +1,3 @@
-bayan: BAYAN_CC is a relative path (`scripts/hardening/cc-wrap.sh`); give an absolute path or a command name found on PATH
+error BYN4004: no usable C compiler for this machine
+BAYAN_CC is a relative path (`scripts/hardening/cc-wrap.sh`)
+help: give BAYAN_CC an absolute path or a command name found on PATH
