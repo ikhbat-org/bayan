@@ -20,7 +20,7 @@ General method, for repos with a lessons file: `~/.claude/docs/lessons-compactio
 
 An instruction to read a large file costs more than any wording in `AGENTS.md`. Cut those first.
 
-`CLAUDE.md` holds one line, `@AGENTS.md`. Keep it: Claude Code 2.1.354 did not load `AGENTS.md` without it (tested 2026-12-23 in a scratch repo). Add nothing else to it. A trap met in one file becomes a comment at that symbol; one that no code can catch goes to `docs/lessons/for-ai.md`, under its caps; a rule for everyone goes to `docs/bayan-contributing.md`.
+`CLAUDE.md` holds one line, `@AGENTS.md`. Keep it: Claude Code loads `AGENTS.md` by itself only when its built-in `agents-md` plugin is enabled, and that is a per-user setting (tested 2026-12-23, 2.1.354). Add nothing else to it. A trap met in one file becomes a comment at that symbol; one that no code can catch goes to `docs/lessons/for-ai.md`, under its caps; a rule for everyone goes to `docs/bayan-contributing.md`.
 
 ## Rules
 
