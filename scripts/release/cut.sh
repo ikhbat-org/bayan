@@ -104,6 +104,13 @@ if [ "$cur" != "$v" ] && [ "$top" = "$(cd -P "$root" && pwd -P)" ]; then
   [ -z "$left" ] || die "tracked files still contain $cur (nothing was changed):
 $left"
 fi
+# The release notes open with a summary (docs/RELEASING.md step 1); 0.5.8 was published without one.
+sum="$root/changelog.d/summary.md"
+[ -s "$sum" ] || die "changelog.d/summary.md is missing: write the summary the release notes open with (docs/RELEASING.md step 1)"
+for h in Highlights 'Before you upgrade' 'Known limits'; do
+  awk -v h="### $h" '$0 == h { on = 1; next } /^### / { on = 0 } on && NF { ok = 1 } END { exit !ok }' "$sum" \
+    || die "changelog.d/summary.md has no '### $h' section with text (docs/RELEASING.md step 1)"
+done
 if [ "$check_only" = 1 ]; then
   exit 0
 fi
@@ -162,6 +169,7 @@ fi
 awk '/^## \[Unreleased\]$/ { on = 1; next } on && /^## \[/ { exit } on' "$cl" \
   | awk 'NF { last = NR } { l[NR] = $0 } END { for (i = 1; i <= last; i++) if (s || l[i] != "") { s = 1; print l[i] } }' > "$t/body"
 { printf '## [%s] - %s\n\n' "$v" "$(date +%Y-%m-%d)"
+  cat "$sum"; echo
   if [ -s "$t/body" ]; then cat "$t/body"; echo; fi
   printf '### Revisions\n'; cat "$t/revlist"
   printf '\n### Status changes\n'; cat "$t/stlist"; } > "$t/section"
@@ -170,5 +178,6 @@ awk -v sec="$t/section" '
   skip && /^## \[/ { skip = 0 }
   !skip' "$cl" > "$t/cl"
 cat "$t/cl" > "$cl"
+rm -f "$sum"
 echo "changed CHANGELOG.md"
 cat "$t/section"
