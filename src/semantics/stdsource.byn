@@ -900,9 +900,8 @@ test "encode refuses a tree nested past 128 levels" {
     var members = List<JsonMember>()
     members.append(JsonMember { key: "a", value: nested(128) })
     assert Json.encode(JsonValue.object(members: move members)) fails JsonError.nestedTooDeep
-    // 10,000, not 1,000,000: the tree is released at the end of the statement, and its release recurses one level per
-    // list, so a million levels overflow the stack (Q1413).
-    assert encodeErrorOf(nested(10000)) == "nestedTooDeep"
+    // The tree is released at the end of the statement, without a stack level per list (Q1413).
+    assert encodeErrorOf(nested(1000000)) == "nestedTooDeep"
     var deep = JsonValue.object(members: List<JsonMember>())
     for _ in 0..128 {
         var items = List<JsonValue>()

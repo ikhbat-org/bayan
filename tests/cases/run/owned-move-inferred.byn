@@ -1,0 +1,18 @@
+// `Owned(move x)` takes its type from `x`, for a local, an optional field and an argument. It panicked the compiler
+// ("cannot lower BoundErrorExpr") unless the expected type was a plain `Owned<T>`.
+struct Link {
+    i64 value
+    Owned<Link>? next = null
+}
+
+i64 valueOf(Owned<Link> link) => link.value.value
+
+void main() {
+    var top = Link { value: 1 }
+    let box = Owned(move top)
+    print($"box {box.value.value}")
+    top = Link { value: 2 }
+    top = Link { value: 3, next: Owned(move top) }
+    print($"next {(top.next is null) ? "none" : "some"}")
+    print($"argument {valueOf(Owned(move top))}")
+}
