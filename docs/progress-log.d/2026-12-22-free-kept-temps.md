@@ -1,3 +1,0 @@
-## 2026-12-22: block lifetime for kept item views
-
-The 2026-12-21 use-after-free fix kept the operands of a `for` iterable, a view-binding `switch` subject and a list-query receiver forever. Neon gave them block lifetime (`LCtx.blockReadCalls`, `ldBlockKeepsBorrows`, `keepForBlock`) where views cannot leave the block: the top-level block of a function with no `defer` that cannot return, fail with or store out a borrow. New case `run/iter-view-block-lifetime` leaks 0 B; the two older cases keep their nested-block temporaries and their ratchet rows drop to 4000 and 3406 bytes. Verified on bt01 (golden `run/` with the ownership verifier; ASan/LSan leak shapes) and wlt1 (`emit/run-c`).

@@ -238,7 +238,6 @@ sigemptyset
 sigfillset
 sigismember
 sigpending
-sigprocmask
 snprintf
 stat
 strchr

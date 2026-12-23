@@ -1,6 +1,6 @@
 # Bayān feature history
 
-Version: 0.5.8-dev (matches `bayan --version`)
+Version: 0.5.9-dev (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
@@ -132,6 +132,8 @@ Design sources:
     Why: the rule had nothing to check, Bayān had no module storage (spec 027 T248; owner, Needs decision 12 (a)).
   - `0037-module-local-extensions.md` (draft): §4.3, `extension T` allowed in the module that declares `T`; no fields, no conformance.
     Why: about 3,150 calls pass their own module's context as a plain first argument (decision 033 P5).
+  - `0038-diagnostic-codes.md` (draft): §5.2, §5.4, §21.1, every `BYN` code renumbered once so its digits have a meaning; naming lints `BYN59xx`.
+    Why: numbers followed the order errors were written in and said nothing about the error.
 
 ### §5. Naming and morphology (ishtiqāq)
 

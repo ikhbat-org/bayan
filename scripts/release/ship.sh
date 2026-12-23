@@ -643,7 +643,8 @@ $bad_checks"
       regen_host="$(git config --get bayan.prepushHost 2>/dev/null || true)"
     fi
     if [ -n "$regen_host" ] && [ "$regen_host" != "local" ]; then
-      bash scripts/hosts/run.sh --host "$regen_host" --worktree "$root" --commit "chore(bootstrap): regenerate for $v-dev" regen
+      # deliberate commit on dev, as in the local branch below: the pre-commit hook refuses it without the variable
+      GIT_ALLOW_PROTECTED=1 bash scripts/hosts/run.sh --host "$regen_host" --worktree "$root" --commit "chore(bootstrap): regenerate for $v-dev" regen
     else
       base_short="$(git rev-parse --short=9 HEAD)"
       bash scripts/dev.sh regen-bootstrap

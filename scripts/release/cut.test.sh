@@ -146,11 +146,22 @@ printf "title: What's new in 1.2.2\n" > "$r/site/content/whats-new.page"
 out="$(bash "$cut" --check 1.2.3 2>&1)" && fail "--check accepted a stale whats-new.page"
 grep -qF "site/content/whats-new.page is not titled 'What's new in 1.2.3'" <<<"$out" || fail "--check stale message: $out"
 printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
+# The release summary (docs/RELEASING.md step 1): missing, then without text under a heading, then complete.
+summary() { mkdir -p "$r/changelog.d"; printf 'Mostly fixes.\n\n### Highlights\n- a new thing\n\n### Before you upgrade\n%s\n### Known limits\n- none known\n' "$1" > "$r/changelog.d/summary.md"; }
+out="$(bash "$cut" --check 1.2.3 2>&1)" && fail "--check accepted a release without a summary"
+grep -qF "changelog.d/summary.md is missing" <<<"$out" || fail "no missing-summary message: $out"
+summary ''
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a summary with an empty section"
+grep -qF "changelog.d/summary.md has no '### Before you upgrade' section with text" <<<"$out" || fail "no empty-section message: $out"
+cmp -s "$t/VERSION" "$r/VERSION" || fail "a cut refused for its summary changed VERSION"
+summary $'Nothing.\n'
 out="$(bash "$cut" --check 1.2.3 2>&1)" || fail "--check failed on valid prereqs: $out"
+[ -s "$r/changelog.d/summary.md" ] || fail "--check removed the summary"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "--check changed VERSION"
 cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "--check changed CHANGELOG.md"
 
 out="$(bash "$cut" 1.2.3)"
+[ ! -e "$r/changelog.d/summary.md" ] || fail "cut left changelog.d/summary.md behind"
 rm -r "$r/site"
 for f in VERSION docs/bayan-spec.md CHANGELOG.md docs/specs/README.md; do
   grep -qx "changed $f" <<<"$out" || fail "no 'changed $f' in: $out"
@@ -162,13 +173,14 @@ for d in bayan-spec bayan-grammar bayan-style DIAGNOSTICS STATUS; do
 done
 grep -qx 'Version: 1.2.3 (matches `bayan --version`)' "$r/docs/laws/README.md" || fail "release doc docs/laws/README.md Version line"
 check cut
-want="$(printf '%s\n' '# Changelog' '' '## [Unreleased]' '' "## [1.2.3] - $(date +%Y-%m-%d)" '' '### Added' '- a new thing' '' \
+want="$(printf '%s\n' '# Changelog' '' '## [Unreleased]' '' "## [1.2.3] - $(date +%Y-%m-%d)" '' 'Mostly fixes.' '' '### Highlights' '- a new thing' '' \
+  '### Before you upgrade' 'Nothing.' '' '### Known limits' '- none known' '' '### Added' '- a new thing' '' \
   '### Revisions' '- 0003 — Third (`docs/revisions/0003-third.md`)' '' '### Status changes' \
   '- `x` (Features): new, proposed' '- units (Features): spec-only → built' '' '## [1.2.2] - 2026-01-01' '' '- old')"
 [ "$(cat "$r/CHANGELOG.md")" = "$want" ] || fail "CHANGELOG.md:
 $(cat "$r/CHANGELOG.md")"
 grep -qx -- '- units (Features): spec-only → built' <<<"$out" || fail "cut does not print the section: $out"
-[ "$(bash "$r/scripts/release/package.sh" notes 1.2.3 | grep -c '^### ')" = 3 ] || fail "package.sh notes of the cut section"
+[ "$(bash "$r/scripts/release/package.sh" notes 1.2.3 | grep -c '^### ')" = 6 ] || fail "package.sh notes of the cut section"
 [ "$(g rev-parse HEAD)" = "$head" ] || fail "cut committed"
 [ "$(g tag --list | tr '\n' ' ')" = "v1.0.0 v1.2.2 " ] || fail "cut tagged: $(g tag --list)"
 
@@ -195,6 +207,7 @@ rm -rf "$r/.git"
   && git -c user.name=test -c user.email=test@example.invalid -c tag.gpgsign=false tag v1.0.0)
 bash "$r/scripts/release/set-version.sh" 1.2.4-dev >/dev/null
 sed -i.bak 's/^## \[1.2.3\]/## [1.2.3x]/' "$r/CHANGELOG.md"
+summary $'Nothing.\n'
 out="$(bash "$cut" 1.2.4)"
 grep -qx -- '- 0001 — First (`docs/revisions/0001-first.md`)' <<<"$out" || fail "untagged cut lacks 0001: $out"
 grep -qx -- '- no previous v\* tag; nothing to compare' <<<"$out" || fail "untagged cut status note: $out"

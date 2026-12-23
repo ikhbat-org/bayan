@@ -1,6 +1,6 @@
 # Releasing Bayān
 
-Version: 0.5.8-dev (matches `bayan --version`)
+Version: 0.5.9-dev (matches `bayan --version`)
 
 How a version is cut, checked, tagged, published; where the version and its docs live.
 
@@ -75,7 +75,7 @@ From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
 
 A release ships from `main`, never from `dev` (owner, 2026-12-17). The release branch, cut from `dev`, reaches `main` only as a no-ff merge (the pull request's merge commit); the tag goes on that merge commit (`ship.sh tag`, a lightweight tag so GitHub shows the merge commit's Verified badge), and `main` then merges back into `dev` (step 9). A change `main` needs after the tag, such as a docs or site fix, takes the same road: a branch from `origin/main` (cherry-picked from `dev`, `-x`), a pull request with green checks, a no-ff merge; `dev` gets it from the next merge back. Nothing is pushed to `main` directly.
 
-1. **Cut.** Re-check `docs/lessons/for-ai.md`: drop entries this release made untrue and update its `Last checked:` line. Then update `docs/bayan-roadmap.md` (states, order, the `State of `dev` at <sha>, <date>.` line); `cut.sh` refuses a roadmap dated before the previous release. Update the site pages too (`site/content/`: every page naming the release, `install.page` saying `The current release is Bayan X.Y.Z,`, `whats-new.page` titled `What's new in X.Y.Z`): GitHub Pages deploys `main` on every push (`.github/workflows/pages.yml`), so the site matches the release only if the release commit carries them; `cut.sh` refuses otherwise. After the merge to `main`, check the `pages` run deployed (`gh run list --workflow pages.yml --limit 1`). Then `bash scripts/release/cut.sh X.Y.Z`, which:
+1. **Cut.** Re-check `docs/lessons/for-ai.md`: drop entries this release made untrue and update its `Last checked:` line. Then update `docs/bayan-roadmap.md` (states, order, the `State of `dev` at <sha>, <date>.` line); `cut.sh` refuses a roadmap dated before the previous release. Update the site pages too (`site/content/`: every page naming the release, `install.page` saying `The current release is Bayan X.Y.Z,`, `whats-new.page` titled `What's new in X.Y.Z`): GitHub Pages deploys `main` on every push (`.github/workflows/pages.yml`), so the site matches the release only if the release commit carries them; `cut.sh` refuses otherwise. After the merge to `main`, check the `pages` run deployed (`gh run list --workflow pages.yml --limit 1`). Write `changelog.d/summary.md`, the plain-language text the release notes open with: an opening sentence, then `### Highlights`, `### Before you upgrade` (breaking changes, or "Nothing.") and `### Known limits`; `cut.sh` refuses without it, puts it above the change list and removes the file. Then `bash scripts/release/cut.sh X.Y.Z`, which:
    - sets `VERSION`, mirrors and headers to `X.Y.Z`, `Revisions applied` at the highest;
    - regenerates the generated docs;
    - turns `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - <today>`, leaving `[Unreleased]` empty;
@@ -83,7 +83,7 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
 
    It fails, before touching the CHANGELOG, if a tracked file still contains the previous `-dev` version (such as `1.2.0-dev`); prints each changed file and the new section; never commits, tags or pushes.
 2. **Regenerate `bootstrap/bayan.c`** with `scripts/selfhost/land.sh`, so the bootstrap compiler reports the new version.
-3. **Review.** Edit the CHANGELOG section (a summary, known limits). Run the tests, `bash scripts/docs/check.sh` and the memory gate (`bash scripts/release/memory-gate.sh`, `docs/memory-leaks.md`).
+3. **Review.** Read the CHANGELOG section, its summary first. Run the tests, `bash scripts/docs/check.sh` and the memory gate (`bash scripts/release/memory-gate.sh`, `docs/memory-leaks.md`).
    **Fil-C gate.** Every release goes through Fil-C first (owner, 2026-12-05; decision 020): on a Linux x86_64 host with
    Fil-C (wp1's Debian WSL; `bash scripts/hardening/install-filc.sh` installs the version pinned in
    `scripts/hardening/versions.env`), build the candidate commit and run

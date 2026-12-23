@@ -900,9 +900,8 @@ test "encode refuses a tree nested past 128 levels" {
     var members = List<JsonMember>()
     members.append(JsonMember { key: "a", value: nested(128) })
     assert Json.encode(JsonValue.object(members: move members)) fails JsonError.nestedTooDeep
-    // 10,000, not 1,000,000: the tree is released at the end of the statement, and its release recurses one level per
-    // list, so a million levels overflow the stack (Q1413).
-    assert encodeErrorOf(nested(10000)) == "nestedTooDeep"
+    // The tree is released at the end of the statement, without a stack level per list (Q1413).
+    assert encodeErrorOf(nested(1000000)) == "nestedTooDeep"
     var deep = JsonValue.object(members: List<JsonMember>())
     for _ in 0..128 {
         var items = List<JsonValue>()
@@ -2871,17 +2870,27 @@ void addCases(u32 r, to ref List<u32> found) uses alloc {
         }
         found.append(other) if !seen
     }
-    let lower = single(runeText(r).lowercased(), for: r)
-    let upper = single(runeText(r).uppercased(), for: r)
-    let lowerUpper = single(runeText(lower).uppercased(), for: lower)
-    let upperLower = single(runeText(upper).lowercased(), for: upper)
-    let cases = [lower, upper, lowerUpper, upperLower]
+    let mapped = roundTrips(r)
+    let cases = [mapped.lower, mapped.upper, mapped.lowerUpper, mapped.upperLower]
     for c in cases {
         var seen = c == r
         for f in found {
             seen = seen || f == c
         }
         found.append(c) if !seen
+    }
+}
+
+/// The lowercase of `r`, its uppercase and their round trips (`r` itself where a mapping is not one rune). The strings
+/// they pass through live in an arena freed on return, so nothing is left per call.
+(u32 lower, u32 upper, u32 lowerUpper, u32 upperLower) roundTrips(u32 r) uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        let lower = single(runeText(r).lowercased(), for: r)
+        let upper = single(runeText(r).uppercased(), for: r)
+        let lowerUpper = single(runeText(lower).uppercased(), for: lower)
+        let upperLower = single(runeText(upper).lowercased(), for: upper)
+        return (lower, upper, lowerUpper, upperLower)
     }
 }
 

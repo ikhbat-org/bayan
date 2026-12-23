@@ -740,15 +740,20 @@ bool ldHeld(in LCtx l, for LocalId local) {
 /// held until the end of the statement when it is a value holding a `File` that nothing names (`(try open(p)).file`,
 /// `(try openAll(p))[0]` as a method's receiver), as `ldHoldFile` holds one.
 BExpr ldLvalueRoot(ref Ctx c, through ref LCtx l, for BExpr e, from BExpr receiver, as BExpr lowered) uses alloc {
-    return lowered if ldNamed(in c, for: receiver) || !ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e))
-    return ldHoldFile(ref c, through: ref l, as: lowered, at: semantics.nodeSpan(in c, for: e), holders: true)
+    return lowered if !ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e))
+    let span = semantics.nodeSpan(in c, for: e)
+    return ldHoldFile(ref c, through: ref l, from: receiver, as: lowered, at: span, holders: true)
 }
 
-/// Whether the bound operand `e` (conversions aside) names a local or `this`: its value has an owner, so only an operand
-/// that does not (a call, a `try`, a `move`) is held by `ldHoldFile` with `holders`.
-bool ldNamed(in Ctx c, for BExpr e) {
+/// Whether the bound operand `e` (conversions aside) reads a place: a local, `this`, or a field, item, element or map
+/// entry, or an expression that may give one (`a ?? b`, `if`, `switch`, `with`). The place owns the value, so only an
+/// operand that reads none (a call, a `try`, a `move`) is held by `ldHoldFile`. The lowered value cannot tell: a spill
+/// or a conversion of a place is a shallow copy that looks like a fresh value.
+bool ldNamed(ref Ctx c, for BExpr e) uses alloc {
     let core = ldStrip(in c, for: e)
-    return ltree.isLowered(core) || semantics.boundKind(core) is .local or .thisRef or .staticArray
+    return ltree.isLowered(core)
+        || semantics.boundKind(core) == .staticArray
+        || semantics.t24IsPlace(ref c, for: core)
 }
 
 /// Whether a use whose result is of `type` keeps nothing of an operand holding a `File` past its statement: a plain
@@ -807,7 +812,12 @@ void ldMarkTemporary(
                 }
                 // Release 0.5.8: an `Owned` value read for a member (`box().count()`) borrows the box.
                 // Spec 036 R1: a `Result`'s value or error read for a member borrows the `Result`.
-                return if !(c.bBuiltinCalls[i].member is .mapIndex or .ownedValue or .resultValue or .resultError)
+                // Release 0.5.9: `make().span` views the list as the list itself passed there would be viewed.
+                return if !(c.bBuiltinCalls[i].member is .mapIndex
+                    or .ownedValue
+                    or .resultValue
+                    or .resultError
+                    or .listAsSpan)
                 core = c.bBuiltinCalls[i].receiver
             case .conditional:
                 // Release 0.5.8 (G5): the arm that ran may have built its text; the other arm's temporary stays empty,
@@ -901,6 +911,20 @@ void ldMarkTemporary(
             default: return
         }
     }
+}
+
+/// Q1417: the value of the condition `x is { } y` that `if let` and `while let` bind (`bindPresent`), when its type owns
+/// storage, else -1. `y` is a view of the value, which nothing else names when it is a call's result: the statement holds
+/// and releases it. The view cannot be moved or copied out (BYN2780); a view that can be copied (`string`) has a type
+/// that owns nothing here, and is left alone.
+BExpr ldLetValue(Ctx c, for BExpr condition) {
+    return -1 if ltree.isLowered(condition) || semantics.boundKind(condition) != .isExpr
+    let i = i64(condition & 0xFFFFFFFF)
+    let pattern = c.bIses[i].pattern
+    return -1 if semantics.boundKind(pattern) != .propertyPattern
+    let bound = c.bPropertyPatterns[i64(pattern & 0xFFFFFFFF)].designation
+    return -1 if bound == -1 || !c.locals[bound].borrowsSubject
+    return ldOwnsHeap(c, for: semantics.exprType(in c, for: c.bIses[i].value)) ? c.bIses[i].value : -1
 }
 
 /// What the pre-pass of `ldScanBoundBorrows` has seen.
@@ -1038,8 +1062,14 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     return if !l.tempsOn || l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
     return if !l.borrowCandidates.contains(local)
     let core = ldStrip(in c, for: e)
-    return if core == -1 || ltree.isLowered(core) || semantics.boundKind(core) != .call
+    return if core == -1 || ltree.isLowered(core)
     let i = i64(core & 0xFFFFFFFF)
+    // Release 0.5.9: `let w = make().span` borrows the list the same way.
+    if semantics.boundKind(core) == .builtinCall && c.bBuiltinCalls[i].member == .listAsSpan {
+        ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: true)
+        return
+    }
+    return if semantics.boundKind(core) != .call
     let fn = c.bCalls[i].function
     return if c.functions[fn].builtin != .none || (c.functions[fn].modifiers & 128) != 0
     return if !semantics.typeMayBorrow(ref c, for: c.bCalls[i].type)
@@ -1073,6 +1103,7 @@ bool ldFreshBuiltin(semantics.BuiltinFunction b) =>
     or .ioReadFile
     or .ioStdinReadAllBytes
     or .hexDecode
+    or .ownedNew
 
 /// Release 0.5.8: whether `m` is a builtin member whose result owns freshly allocated or moved-out storage with no
 /// alias into a live place.
@@ -1410,6 +1441,7 @@ BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) us
     emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: value)
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(span, temp))
+    l.heldExprs[e] = true
     l.verifyHeld[e] = true if l.verifyOwnership
     if !l.scopeTempCalls.contains(e) {
         l.temps.append(temp)
@@ -1421,9 +1453,18 @@ BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) us
 /// A `File` operand `value` that no place holds (a call result, or the compiler temporary a `try` put it in), held in a
 /// temporary released (so closed) at the end of the statement; any other operand as it is. With `holders`, also a
 /// value holding a `File` (`ldHoldsFile`: a struct, list or other value around one), for a use that keeps nothing of
-/// it (`ldKeepsNothing`).
-BExpr ldHoldFile(ref Ctx c, through ref LCtx l, as BExpr value, at TextSpan span, bool holders = false) uses alloc {
+/// it (`ldKeepsNothing`). `source` is the bound operand: one that reads a place (`ldNamed`), or whose call is held
+/// already under a conversion (`l.heldExprs`), is never held here, since a second release would free it twice.
+BExpr ldHoldFile(
+    ref Ctx c,
+    through ref LCtx l,
+    from BExpr source,
+    as BExpr value,
+    at TextSpan span,
+    bool holders = false
+) uses alloc {
     return value if !l.filesOn || isNeverExpr(value)
+    return value if ldNamed(ref c, for: source) || l.heldExprs.contains(ldStrip(in c, for: source))
     let type = t2Type(in c, through: in l, for: value)
     let file = semantics.kindOf(type) == .builtin && semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) == .file
     return value if !file && !(holders && ldHoldsFile(c, for: type, at: 0))
@@ -1453,6 +1494,7 @@ void ldHoldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr held) 
     let temp = c.bLocals[i64(held & 0xFFFFFFFF)].local
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(semantics.nodeSpan(in c, for: e), temp))
+    l.heldExprs[e] = true
     l.verifyHeld[e] = true if l.verifyOwnership
     if !l.scopeTempCalls.contains(e) {
         l.temps.append(temp)

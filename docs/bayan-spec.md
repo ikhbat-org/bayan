@@ -1,6 +1,6 @@
 # Bayān — Language Specification
 
-Version: 0.5.8-dev (matches `bayan --version`)
+Version: 0.5.9-dev (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 > **Status:** normative for `bayan 0.5` unless a section says otherwise. It describes the language as designed; a `(not in 0.5)` or `(partial in 0.5: …)` tag marks what `bayan 0.5` does not implement yet.
@@ -420,6 +420,7 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 - `unique` is for resources (`File`, `Socket`, `Transaction`, `Lock`). Plain data types (orders, lines) are never declared `unique`. `unique` is unrelated to `const`, and a `unique` type cannot be `const` (BYN3209).
 
 - **A type with a `unique` part is `unique`.** A struct with a `unique` field, a union with a `unique` payload, and a tuple, array or optional of a `unique` type are all `unique`, without being declared so. A struct holding a `List` or a `SecretKey` is therefore move-only. The explicit `struct unique` stays for raw resources, whose fields are not `unique` themselves (a C handle, a file descriptor). A struct holding a mutable reference (`Span<T>`, a `ref` field) is `unique` the same way (§9.4); one holding only read-only references (`ReadOnlySpan<T>`) copies freely.
+- **Deep values.** Disposing a value of a recursive type (`struct Node { List<Node> kids }`, `Owned<Link>? next`) uses a bounded amount of stack, whatever its depth. Past a depth the implementation chooses, a `List`, `Map` or `Owned` box is disposed after the parts around it, so the order above holds only down to that depth. A type that holds itself through an `Owned<dyn I>`, a `Result` or an error payload is disposed one stack level per level (Q1413).
 - Owning values never copy implicitly. An implicit copy of a `unique` value is a compile error (BYN2780) whose fixes are `move x`, `x.copy(to: alloc)` (when the type has one) or passing it by `ref`.
 
 > Round 3 §2: head-first `struct unique`; `unique` is the move-only marker, kept apart from `const`. Codes: BYN1044, BYN3209.
@@ -1923,12 +1924,12 @@ scope {
 - **Line reads have a required byte cap:** `readLine(max:)` returns the line without its `\n` or `\r\n`, fails `IoError.lineTooLong` past `max:` and `IoError.invalidUtf8` on a line that is not UTF-8. Chunk reads return raw bytes. Every read returns `Untrusted<…>` and `null` at EOF; `max:` below 1 traps.
 - **`ChildStdin.write`** parks on back-pressure, never raises `SIGPIPE` in the parent, and fails `IoError.closed` once the child closed its stdin. `close(move this)` or dropping it signals EOF.
 - **`child.wait(move this)`** closes an untaken stdin, then returns the exit code or fails `IoError.signaled` with empty strings.
-- **Dropping a running `Child`,** on any exit of its owner (return, failure or cancel), kills its process tree (process group on POSIX, Job object on Windows) and waits a bounded time for it before the owner continues.
+- **Dropping a running `Child`,** on any exit of its owner (return, failure or cancel), kills it and waits a bounded time for it before the owner continues. On POSIX the child alone is killed: it is in its parent's process group, and a process it started itself is left running. On Windows its Job object ends its whole process tree.
 - **`Io.stdin.read(to:)` and `Io.stdin.readLine(max:)`** (`uses console, suspend`) return the bytes or line available without waiting for EOF. `read(to:)` fills a buffer the caller owns and returns the filled part as an `Untrusted` view of it (§15.1; Q1326); `readLine(max:)` returns an `Untrusted<string>?`. They behave the same with or without fibers: under `Io.Blocking` a read blocks the thread, under `Io.Evented` it parks only the reading fiber while others run. No read sets `O_NONBLOCK` on file descriptors 0–2. Writes to stdout and stderr stay blocking.
 
 ### 13.8 Panics, abort and `wasm32`
 
-- **A panic in any fiber aborts the process:** only `defer panicking` handlers and `Panic.handler` run (§7.6, §7.7); no scope catches a fiber's panic. Out of memory aborts. On abort the runtime kills every live child's process tree before exiting.
+- **A panic in any fiber aborts the process:** only `defer panicking` handlers and `Panic.handler` run (§7.6, §7.7); no scope catches a fiber's panic. Out of memory aborts. On abort the runtime kills every live child, as a drop does (§13.7), before exiting.
 - **On the `wasm32` target, a program in which any function has `suspend`,** declared or inferred, is BYN6012.
 - **`async` and `await` stay reserved:** in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()`.
 
@@ -3157,7 +3158,7 @@ model test "cart behaves like a list" {
 - A function without `uses alloc` is proven allocation-free at compile time (§14); `assertNoAlloc` checks at runtime.
 - `bayan new test X` scaffolds one case per success and error variant; `todo(…)` reports **pending**, never passing.
 - Coverage: lines, branches and **error paths**. An error path is a `fails` variant of a function that a test makes the function return, whether the function raises it with `fail` or passes it on through `try`; the detailed report names where it came from. `bayan test` prints a one-line coverage summary in Debug builds (package opt-out `summary: false`); `bayan test --coverage` prints the full report, a per-line listing and `bayan-quality.json`. A test killed on timeout leaves its coverage unknown, never uncovered. `--sanitize` runs show coverage only with `--coverage`. `bayan build` reports public functions no test reaches.
-- Mutation testing compiles every mutant into one build (mutant schemata) and picks one per run: `bayan test --mutate`. Each mutant is killed, survived, timed out (counted as killed), not reached, or marked. The report names each surviving mutant's file, line, column, original and mutated text, suggests the missing case, and gives build time, mean and maximum time per mutant, and per-mutant time as a share of the build. `bayan mutate --binary <exe> --sites <map> -- <cmd>` runs an outside command per mutant against a prebuilt mutant binary. A mutation that would not type-check is never emitted; the report counts these as not emitted. The operators:
+- Mutation testing compiles every mutant into one build (mutant schemata) and picks one per run: `bayan test --mutate`. Each mutant is killed, survived, timed out (counted as killed), not reached, or marked. The report names each surviving mutant's file, line, column, original and mutated text, suggests the missing case, and gives build time, mean and maximum time per mutant, and per-mutant time as a share of the build. `bayan mutate --binary <exe> --sites <map> -- <cmd>` runs an outside command per mutant against a prebuilt mutant binary. A mutation that would not type-check is never emitted; the report counts these as not emitted. Only the project's own code is mutated: std modules and dependency packages (§19.2) have no sites. Before type-checking the mutants `bayan test --mutate` prints `mutate: N sites in M files` on stderr, then `mutate: type-checking mutant k/N` about every 5% of the sites (at least every 50). The operators:
 
   | Operator | Changes |
   |---|---|

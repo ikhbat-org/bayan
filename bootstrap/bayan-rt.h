@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 36
+#define BYN_RUNTIME_VERSION 37
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -341,6 +341,21 @@ extern _Thread_local byn_alloc* byn_context;
  * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
  * leaks under it. */
 void byn_release(byn_alloc* from, void* p);
+/* Releasing a value of a recursive type (Q1413). The release helper of such a type counts its levels in a `byn_rel`; at
+ * BYN_REL_DEPTH it sets a `List`, `Map` or box aside here, and byn_rel_drain releases those from the top, so the stack a
+ * release needs does not grow with the value's depth. */
+#define BYN_REL_DEPTH 96
+typedef struct byn_rel {
+    int64_t depth;
+    unsigned char* items; /* the values set aside, each followed by its byn_rel_item */
+    size_t len;
+    size_t cap;
+} byn_rel;
+typedef void (*byn_rel_fn)(void* v, byn_rel* w);
+/* Copies the `size` bytes at `v` for a later `fn(copy, w)`. False when there is no memory for it or it is too large: the
+ * caller then releases it at once, one level deeper. */
+bool byn_rel_defer(byn_rel* w, byn_rel_fn fn, const void* v, size_t size);
+void byn_rel_drain(byn_rel* w);
 /* An `Owned<T>` box (callbacks task 2): size bytes copied from v into a block of `from`, behind a header that records
  * `from`, so byn_owned_release frees with that allocator whatever `context.allocator` is then (spec §16.1 rule 9). */
 void* byn_owned_new(const void* v, int64_t size, byn_alloc* from);

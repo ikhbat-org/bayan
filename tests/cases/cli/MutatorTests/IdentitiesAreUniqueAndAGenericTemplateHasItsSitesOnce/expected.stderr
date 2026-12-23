@@ -7,3 +7,25 @@ warning BYN2311: `n` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
      │ 13 │     let i64 n = 7
      │    │     +++
+mutate: 21 sites in 1 files
+mutate: type-checking mutant 1/21
+mutate: type-checking mutant 2/21
+mutate: type-checking mutant 3/21
+mutate: type-checking mutant 4/21
+mutate: type-checking mutant 5/21
+mutate: type-checking mutant 6/21
+mutate: type-checking mutant 7/21
+mutate: type-checking mutant 8/21
+mutate: type-checking mutant 9/21
+mutate: type-checking mutant 10/21
+mutate: type-checking mutant 11/21
+mutate: type-checking mutant 12/21
+mutate: type-checking mutant 13/21
+mutate: type-checking mutant 14/21
+mutate: type-checking mutant 15/21
+mutate: type-checking mutant 16/21
+mutate: type-checking mutant 17/21
+mutate: type-checking mutant 18/21
+mutate: type-checking mutant 19/21
+mutate: type-checking mutant 20/21
+mutate: type-checking mutant 21/21

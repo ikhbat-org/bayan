@@ -1,1 +1,0 @@
-Fixed the 036 R2 regression: `t56FiberStatement` set `runsFibers` for `.attach`/`.drop`; handle drops (Arena, File, child, cancel source, Owned, Registration) now skip it. Expected emit-c/emit output regenerated: only the main-fiber wrapper is removed.

@@ -1,2 +1,0 @@
-section: Added
-- `bayan build --split-c` / `bayan run --split-c` (or `BAYAN_SPLIT_C=1`), opt-in and not in the usage text yet: the C is emitted as `bayan-prog.h`, `prog-data.c`, `prog-helpers.c`, one `m-<module>.c` per module and `prog-main.c`; each unit's object is cached under `<cache>/objects/` (its own 20,000-entry cap, bytes shared with `$BAYAN_CACHE_MAX_MB`), so a rebuild after editing one module's bodies recompiles only that unit (`-v` prints `objects: N compiled, M reused`). Without the flag the emitted C is unchanged.

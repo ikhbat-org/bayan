@@ -1,2 +1,0 @@
-section: Fixed
-- Debug builds no longer panic with `second owner of List<…>` on correct code that returns or fails with an owned local inside an optional, a union, an array, a `Result` or an error (`return best` in a function returning `List<i64>?`; `std.regex` `findAll` run twice). The ownership checker kept its record of the local after the value was handed over, so the next owner of the same block looked like a second one. No program had two owners; safe and fast builds are unchanged.

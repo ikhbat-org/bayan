@@ -895,7 +895,7 @@ bool t24IsMovable(in Ctx c, for BExpr e) {
 }
 
 /// Whether `e` reads existing storage (a local, parameter, field, element or `.value`) rather than making a fresh value.
-bool t24IsPlace(ref Ctx c, for BExpr e) {
+public bool t24IsPlace(ref Ctx c, for BExpr e) uses alloc {
     let i = boundIndex(e)
     switch boundKind(e) {
         case .local or .thisRef or .field or .tupleElement or .index:

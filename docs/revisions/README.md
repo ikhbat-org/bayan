@@ -1,6 +1,6 @@
 # Revisions
 
-Version: 0.5.8-dev (matches `bayan --version`)
+Version: 0.5.9-dev (matches `bayan --version`)
 
 After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-grammar.md` and `docs/bayan-style.md` change only through a numbered revision here (HANDOFF round 3 §32).
 
@@ -29,3 +29,4 @@ After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-gr
 | [0035](0035-l22-type-first-locals.md) | Type-first local and loop bindings (L22) | applied |
 | [0036](0036-empty-pattern-bind-error.md) | `X is { } k` is an error (#123) | applied |
 | [0037](0037-module-local-extensions.md) | Module-local extensions (decision 033 P5) | draft |
+| [0038](0038-diagnostic-codes.md) | Diagnostic codes that can be read | draft |

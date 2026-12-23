@@ -497,10 +497,25 @@ BExpr bindIntegerText(ref Binder b, through ref Ctx c, for in parser.CallExpr ca
     )
 }
 
+/// The type of `x` for a constructor call `Owned(move x)` whose type comes from its argument. `x` is bound once: the
+/// argument binding takes it from `b.prebound`. Returns the bound value when it has no type to use, else -1.
+BExpr inferMoved(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to ref Type type) {
+    return -1 if call.args.length != 1 || call.args[0].name is not null || call.args[0].modifier != .moveKeyword
+    let value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+    type = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
+    return value if isError(type) || isNever(type)
+    b.prebound[call.args[0].span.start] = value
+    return -1
+}
+
 /// BinderCalls.cs:714 BindOwned: `Owned(value)` or `Owned<T>(value)`; the value's type comes from `inner`, else from the argument.
 BExpr bindOwned(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type inner) {
     var t = inner
     var BExpr value = -1
+    if t == -1 {
+        let early = inferMoved(ref b, through: ref c, for: in call, to: ref t)
+        return early if early != -1
+    }
     if t == -1 && call.args.length == 1 && call.args[0].name is null && call.args[0].modifier == .none {
         value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
         t = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
@@ -553,6 +568,10 @@ BExpr bindOwned(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as
 BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type inner) {
     var t = inner
     var BExpr value = -1
+    if t == -1 {
+        let early = inferMoved(ref b, through: ref c, for: in call, to: ref t)
+        return early if early != -1
+    }
     if t == -1 && call.args.length == 1 && call.args[0].name is null && call.args[0].modifier == .none {
         value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
         t = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
