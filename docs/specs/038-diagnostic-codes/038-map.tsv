@@ -466,6 +466,7 @@ old	new	name
 4003	9103	NoSuspendingClock
 6012	9104	SuspendOnWasm
 2906	9105	NoBuildTarget
+4004	9106	NoUsableCCompiler
 2022	9200	Unsupported
 2809	9203	DynByValue
 2810	9204	StaticAbstract

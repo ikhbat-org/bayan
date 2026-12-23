@@ -1,0 +1,6 @@
+cc
+--cpu=native
+--target
+wasm32
+-c
+x.c

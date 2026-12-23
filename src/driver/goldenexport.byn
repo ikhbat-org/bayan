@@ -2241,7 +2241,8 @@ PATH=<repo>/tmp/t3/bin-no-exec
 === expected.exitcode
 4
 === expected.stderr
-bayan: cannot run the C compiler `<repo>/tmp/t3/bin-no-exec/cc`
+error BYN4004: no usable C compiler for this machine
+cannot run the C compiler `<repo>/tmp/t3/bin-no-exec/cc`
 === expected.stdout
 === input/bin-no-exec/cc
 #!/bin/sh
@@ -2504,7 +2505,9 @@ PATH=<repo>/tmp/t3/bin-none
 === expected.exitcode
 4
 === expected.stderr
-bayan: no C compiler found: install zig (https://ziglang.org) or set BAYAN_CC
+error BYN4004: no usable C compiler for this machine
+no C compiler was found on PATH
+help: install zig (https://ziglang.org), or set BAYAN_CC to a C compiler
 === expected.stdout
 === input/bin-none/
 === input/hello/main.byn
@@ -2771,12 +2774,12 @@ test "`stderr-prefix` compares stderr up to its first \"`:\" for SelfhostDriverT
     let r = goldenCliPair(
         "SelfhostDriverT3Tests/ACompilerThatCannotBeStartedIsReportedAsToolchain",
         as: goldenCliSpecStderrPrefix,
-        from: "bayan: cannot run",
-        to: "bayan: cannot start",
+        from: "cannot run",
+        to: "cannot start",
     )
     assert(r[0] == "")
     assert(r[1].contains(
-        "expected.stderr\nexpected line 1: bayan: cannot start the C compiler `<repo>/tmp/t3/bin-no-exec/cc`",
+        "expected.stderr\nexpected line 2: cannot start the C compiler `<repo>/tmp/t3/bin-no-exec/cc`",
     ))
 }
 
@@ -2975,11 +2978,11 @@ test "`argv-masked` compares exit, stderr and the compiler's argv (SelfhostDrive
     let r = goldenCliPair(
         "SelfhostDriverT3Tests/NoCompilerIsExitFour",
         as: goldenCliSpecArgv,
-        from: "no C compiler found",
+        from: "no usable C compiler",
         to: "no compiler",
     )
     assert(r[0] == "")
-    assert(r[1].contains("expected.stderr\nexpected line 1: bayan: no compiler: install zig"))
+    assert(r[1].contains("expected.stderr\nexpected line 1: error BYN4004: no compiler for this machine"))
 }
 
 @serial because "tmp/cli, which goldenTest empties when it ends"

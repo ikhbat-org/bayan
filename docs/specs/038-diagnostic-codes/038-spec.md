@@ -44,7 +44,7 @@ once, in 0.5.9, and never again: a number is never reused and never given anothe
 
 ## The numbers
 
-`038-map.tsv` has every code: 477 old → new, and 13 retired ones, which get no new number. Checked 2026-12-23: every
+`038-map.tsv` has every code: 478 old → new, and 13 retired ones, which get no new number. Checked 2026-12-23: every
 non-retired code in `docs/DIAGNOSTICS.md` is mapped once, no new number is used twice, and none reuses a retired number.
 
 ### Hundreds and tens
@@ -126,7 +126,7 @@ Each group shows (slots used; free running slots).
    uses Bayān, so only our own records are affected. R2 covers looking up an old number.
 2. **Naming lints move from `51xx` to `59xx`,** so that `x9xx` is a lint everywhere (revision 0038).
 3. **The last digit** carries the rule above, not a full meaning.
-4. **The scheme is closed.** The groups in `038-groups.tsv` have 560 free numbers beside the 477 in use. A new error takes one
+4. **The scheme is closed.** The groups in `038-groups.tsv` have 559 free numbers beside the 478 in use. A new error takes one
    of them; a new group needs a revision. The free hundreds (`21xx`, `95xx`) stay free.
 
 ## Requirements

@@ -668,7 +668,13 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 ### Q1409
 
-1409. **`.byn` inputs to `bayan cc` (2026-12-19, spec 034 open question "plan").** *Conservative option in force:* `bayan cc` is C and Objective-C only; a `.byn` argument goes to the C compiler unchanged, which refuses it. *Alternative:* compile `.byn` arguments to objects first (needs per-module C emission and the `.o` cache, 0.5.8). *Who decides:* the owner, with spec 034 phase B. Status: open.
+1409. **`.byn` inputs to `bayan cc` (2026-12-19, spec 034 open question "plan").** *Conservative option in force:* `bayan cc` is C and Objective-C only; a `.byn` argument goes to the C compiler unchanged, which refuses it. *Alternative:* compile `.byn` arguments to objects first (needs per-module C emission and the `.o` cache, 0.5.8). *Who decides:* the owner, with spec 034 phase B. Status: open. *Recommendation (2026-12-23, spec 034 B1):* keep `bayan cc` C-only, and do not add
+    `.byn` inputs. `bayan build` already compiles Bayān, checks it, names the diagnostics and caches the result; a second
+    way in would have to repeat the package lookup, the `rev` checks and the `@link` flags, or silently differ from it. The
+    one thing it would add, a Bayān object for a C linker, is better served by a library output of `bayan build`
+    (`kind: .staticLib`, spec §18), which also writes the C header. The need that started this question, linking glue
+    into a Bayān program, is met by `bayan build --link-object`. A clearer refusal than the C compiler's own could be
+    added at no risk: "`bayan cc` compiles C; use `bayan build` for `x.byn`".
 **Answered (2026-12-19, owner):** keep the conservative option in force: `.byn` inputs go to the C compiler unchanged; to be revisited in `bayan cc` phase B. Status: answered.
 ### Q1402
 
@@ -768,3 +774,11 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      560 and 176 (112), `channel-map-arena-reset` 266 (202), `l072-order-ref-slot-rehash` 256 (192). The count also
      differs between CI runs of code that did not change for these cases. For 0.5.8 the rows hold the highest CI count seen. Should `sanitize.sh --lsan` turn the scan off? Rows would then follow the program alone, but a
      case that exits while a frame still holds a block would count it. Proposed: yes, in 0.5.9, with new rows from CI.
+1419. **How a build names extra object files (2026-12-23, spec 034 B5).** Spec §18 has `@link("name")` for libraries and
+     frameworks and nothing for an object file. *Conservative option in force:* `bayan build --link-object <file>`,
+     repeatable; the file must exist and end in `.o`, `.obj`, `.a` or `.lib`; its content is in the program's cache key,
+     and such a build is not remembered by project. `run`, `test`, `dist` and `package.byn` do not take it, so a project
+     whose tests need the glue cannot run `bayan test` with it yet. *Alternatives:* (a) the same option on `run`, `test`
+     and `dist`; (b) `@link(object: "glue.o")` beside the `extern c` block, which needs a rule for one path per target;
+     (c) a `package.byn` field listing C sources, compiled with `bayan cc`'s flags for each target (`build.addCSource`,
+     spec §18). *Proposed:* (c) later, (a) if Lawh needs it before. *Who decides:* the owner. Status: open.

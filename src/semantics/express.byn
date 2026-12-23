@@ -1989,7 +1989,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         ref c,
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.time) }),
         at: syntax,
-    ) if name == "Time"
+    ) if name is "Time" or "Instant"
     return recordSyntaxNode(
         ref c,
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.rt) }),
