@@ -749,7 +749,7 @@ BExpr ldLvalueRoot(ref Ctx c, through ref LCtx l, for BExpr e, from BExpr receiv
 /// entry, or an expression that may give one (`a ?? b`, `if`, `switch`, `with`). The place owns the value, so only an
 /// operand that reads none (a call, a `try`, a `move`) is held by `ldHoldFile`. The lowered value cannot tell: a spill
 /// or a conversion of a place is a shallow copy that looks like a fresh value.
-bool ldNamed(ref Ctx c, for BExpr e) {
+bool ldNamed(ref Ctx c, for BExpr e) uses alloc {
     let core = ldStrip(in c, for: e)
     return ltree.isLowered(core)
         || semantics.boundKind(core) == .staticArray
