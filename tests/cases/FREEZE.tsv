@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	904
+cases	run	905
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49774,6 +49774,7 @@ file	fb009c4c00c5bda6d52c9c9aee2082ccc5555366	tests/cases/run/file-container-dro
 file	3638b3f6bd9e49c99c1f36a4f2bacaabfe4f2652	tests/cases/run/file-create-write.stdout
 file	9d541fd47f1c4ee62b0d2b0b2d47ab9d7b839be5	tests/cases/run/file-discarded-closes.stdout
 file	cc85b2b0aac952d47c54ffa94d34669945bdc71c	tests/cases/run/file-drop-closes.stdout
+file	603add41f27c2277b65934af5c7582181614cddb	tests/cases/run/file-holder-place-argument.stdout
 file	d624960da6cfb441c7c75a63eac2dee267a40aba	tests/cases/run/file-identity.stdout
 file	d7b8f73ee36ae3f7a0b3bc8a8977109165bcceff	tests/cases/run/file-open-read.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/file-read-negative-offset.exitcode
