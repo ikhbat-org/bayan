@@ -1,6 +1,6 @@
 # Memory and disk leaks
 
-Version: 0.5.8 (matches `bayan --version`)
+Version: 0.5.9-dev (matches `bayan --version`)
 
 Every Bayan memory or disk leak found so far, what caused it, and the rule that keeps it
 from coming back. Read this before writing anything that walks directories, watches files,
