@@ -64,13 +64,15 @@ compiler, one the flags).
 
 ## Phase C: bundled toolchain (R5)
 
-- [ ] C1 measure the tarball growth of bundled clang/LLVM + lld per OS (owner decides bundle vs first-use download).
+- [x] C1 measure the tarball growth of bundled clang/LLVM + lld per OS (owner decides bundle vs first-use download): `./034-toolchain.md`.
 - [ ] C2 discovery precedence `BAYAN_CC` → system compiler → bundled (spec open question; phase A keeps the build's
-  order unchanged).
+  order unchanged). Proposed in `./034-toolchain.md`; not built.
 - [ ] C3 per-target link inputs built by Bayān from upstream: musl per arch, mingw-w64 import libraries, macOS `.tbd`
-  stubs (and whether macOS is cross-buildable within Apple's SDK terms).
-- [ ] C4 licences shipped with the release (R9).
+  stubs (and whether macOS is cross-buildable within Apple's SDK terms). Done: musl and compiler-rt for x64 and arm64
+  (`tools/link-inputs/musl.byn`), and Apple's terms (`./034-toolchain.md`). Open: mingw-w64, macOS stubs.
+- [ ] C4 licences shipped with the release (R9). Listed in `./034-toolchain.md`; the files ship with the toolchain.
 - [ ] C5 `bayan build --target linux-x64` on a clean macOS arm64 machine runs on Linux (acceptance 1). Tests: `host`.
+  Prototyped by hand (`./034-toolchain.md`), not in `bayan build` yet.
 
 ## Phase D: zig no longer a dependency
 
