@@ -1832,7 +1832,7 @@ Review and session findings not scheduled yet, oldest first. Search this list, d
 - LOW (fiber review 2026-12-07): `Io.stdin.readLine(max:)` fails BYN4001, undeclared `byn_builtin__readLine` (T106 not done; guide must not use it yet).
 - LOW (fiber review 2026-12-07): child-fiber stack overflow (1 MiB, bayan-rt.c:4911) dies rc 138 with no message.
 - LOW (fiber review 2026-12-07): spec 027 R7 says each defer gets its own 5 s grace; runtime shares one window (decision K pending).
-- LOW (fiber review 2026-12-07): bayan-spec.md §13.7/§13.8 (l.1811, 1816) say "process tree"; 027 R10 / Q1311 (a) say child only.
+- LOW (0.5.9 early-release fix): a mixed operand holding a `File` (`docs[0].maybe ?? make()`, `if`, `switch`) counts as a place (`ldNamed`, `src/emitter/lowerdrop.byn`), so its fresh side is not closed at the end of the statement; before the fix the borrowed side was freed twice.
 - LOW (fiber review 2026-12-07): bayan-spec.md:1791 `var (sender, receiver) = …` is BYN1001 today (decision M pending).
 - LOW (fiber real-world port 2026-12-07): format `grouping:` rejected BYN2021; no `Duration` formatter (prints ns); `@derive(Display)` BYN2770.
 - LOW (remote-test-clones 2026-12-07): on wp1 the systemd user helper `(sd-pam)` (started by any ssh login while a run is live) has an unreadable cwd, so the fail-closed process check keeps every clone; prune only works with no live login. Consider skipping root-owned-cwd helpers of the same user by name.

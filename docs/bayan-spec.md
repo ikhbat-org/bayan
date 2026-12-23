@@ -1923,12 +1923,12 @@ scope {
 - **Line reads have a required byte cap:** `readLine(max:)` returns the line without its `\n` or `\r\n`, fails `IoError.lineTooLong` past `max:` and `IoError.invalidUtf8` on a line that is not UTF-8. Chunk reads return raw bytes. Every read returns `Untrusted<…>` and `null` at EOF; `max:` below 1 traps.
 - **`ChildStdin.write`** parks on back-pressure, never raises `SIGPIPE` in the parent, and fails `IoError.closed` once the child closed its stdin. `close(move this)` or dropping it signals EOF.
 - **`child.wait(move this)`** closes an untaken stdin, then returns the exit code or fails `IoError.signaled` with empty strings.
-- **Dropping a running `Child`,** on any exit of its owner (return, failure or cancel), kills its process tree (process group on POSIX, Job object on Windows) and waits a bounded time for it before the owner continues.
+- **Dropping a running `Child`,** on any exit of its owner (return, failure or cancel), kills it and waits a bounded time for it before the owner continues. On POSIX the child alone is killed: it is in its parent's process group, and a process it started itself is left running. On Windows its Job object ends its whole process tree.
 - **`Io.stdin.read(to:)` and `Io.stdin.readLine(max:)`** (`uses console, suspend`) return the bytes or line available without waiting for EOF. `read(to:)` fills a buffer the caller owns and returns the filled part as an `Untrusted` view of it (§15.1; Q1326); `readLine(max:)` returns an `Untrusted<string>?`. They behave the same with or without fibers: under `Io.Blocking` a read blocks the thread, under `Io.Evented` it parks only the reading fiber while others run. No read sets `O_NONBLOCK` on file descriptors 0–2. Writes to stdout and stderr stay blocking.
 
 ### 13.8 Panics, abort and `wasm32`
 
-- **A panic in any fiber aborts the process:** only `defer panicking` handlers and `Panic.handler` run (§7.6, §7.7); no scope catches a fiber's panic. Out of memory aborts. On abort the runtime kills every live child's process tree before exiting.
+- **A panic in any fiber aborts the process:** only `defer panicking` handlers and `Panic.handler` run (§7.6, §7.7); no scope catches a fiber's panic. Out of memory aborts. On abort the runtime kills every live child, as a drop does (§13.7), before exiting.
 - **On the `wasm32` target, a program in which any function has `suspend`,** declared or inferred, is BYN6012.
 - **`async` and `await` stay reserved:** in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()`.
 

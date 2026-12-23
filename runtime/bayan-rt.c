@@ -11679,7 +11679,7 @@ static void byn_child_notice(int sig) {
     }
 }
 
-/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, sigprocmask and raise. */
+/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, pthread_sigmask and raise. */
 static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     (void)context;
     int e = errno;
