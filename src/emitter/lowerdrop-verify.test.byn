@@ -107,9 +107,9 @@ test "ownership verifier: the known gaps are allowlisted" {
     assert lvHits(source) == ""
 }
 
-test "ownership verifier: a call result read through a span is reported with its span" {
+test "ownership verifier: a call result read through a span is released with its statement" {
     // Found in the compiler (`withoutCarriageReturns(runesOf(doc).span, ...)`, parser/literals.byn): the list a call
-    // returns, viewed as a span for a borrowing argument, has no owner.
+    // returns, viewed as a span for a borrowing argument, had no owner until 0.5.9; the statement now holds it.
     let source = """
         List<i64> make(i64 n) {
             var xs = List<i64>()
@@ -125,7 +125,7 @@ test "ownership verifier: a call result read through a span is reported with its
             print($"{first(make(3).span)}")
         }
         """
-    assert lvHits(source) == "lv.byn:12:20: a `List<i64>` value is not moved, returned, bound or released (call)\n"
+    assert lvHits(source) == ""
 }
 
 test "ownership verifier: an unowned errorVariant payload is reported while fail and binding pass" {

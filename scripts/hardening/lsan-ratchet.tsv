@@ -105,7 +105,6 @@ list-sort	162
 map-key-symbol	17
 map-many	32000
 mutex-store-survives-fiber	26
-owned-generic-infer	44
 path-combine	57
 path-combine-span	21
 path-directory-name	229
@@ -130,7 +129,7 @@ spawn-span-in-map-parent-memory	224
 spawn-span-in-span-parent-memory	220
 spawn-span-parent-memory	220
 std-json	678
-std-regex-flags	5082
+std-regex-flags	218
 std-regex-unicode	268
 stdin-read-message	15
 stdin-readline-cap	22
