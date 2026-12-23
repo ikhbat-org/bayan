@@ -1045,7 +1045,7 @@ public BExpr lowerCoalesce(ref Ctx c, through ref LCtx l, for BExpr e) uses allo
         emit(ref l, for: s)
     }
     emitAssign(ref c, through: ref l, to: target, as: right)
-    var missing = captureEnd(ref l)
+    let missing = captureEnd(ref l)
     var found = List<BStmt>()
     found.append(semantics.addAssign(ref c, from: BAssign { span: span, target: target, value: present, op: null }))
     let has = ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: left })

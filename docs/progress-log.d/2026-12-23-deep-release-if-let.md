@@ -5,3 +5,4 @@
 - Runtime version 37. The macOS signal fix had changed `runtime/` without regenerating `src/driver/runtime.byn`, so the compiler still embedded the old runtime; `scripts/selfhost/gen-driver-files.sh --write` fixed that.
 - `Owned(move x)` with no expected type bound to an error expression with no diagnostic; it now infers the type as `Mutex(move x)` does.
 - Cases: `run/if-let-owned-optional`, `run/release-deep-values`, `run/owned-move-inferred`; the json test nests 1,000,000 levels again.
+- `ldMarkTemporary` looks through `.listAsSpan`, and `ldMarkBoundCall` handles `let w = make().span`: the verifier's `viewOf(makeList(..).span)` gap is closed. Case `run/span-of-fresh-list`.
