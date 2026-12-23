@@ -84,13 +84,14 @@ created app `local/my-app` in `my-app`
 ◆ checked my-app in 0.00s</code></pre>
 
 <h3 id="build"><code>bayan build &lt;path&gt;</code></h3>
-<pre><code>bayan build [path] [-o file] [--mode debug|safe|fast] [--cpu baseline|native] [--target t] [--emit-c] [--coverage [--counters prefix]] [-v]</code></pre>
+<pre><code>bayan build [path] [-o file] [--mode debug|safe|fast] [--cpu baseline|native] [--target t] [--link-object file] [--emit-c] [--coverage [--counters prefix]] [-v]</code></pre>
 <table>
 <tr><th>Flag</th><th>Meaning</th></tr>
 <tr><td><code>-o &lt;file&gt;</code></td><td>Write the executable to this file instead of the default place.</td></tr>
 <tr><td><code>--mode</code></td><td><code>debug</code>, <code>safe</code> (the default) or <code>fast</code>. Bounds checks and region checks run in every mode; the mode only changes optimization and debug information.</td></tr>
 <tr><td><code>--cpu</code></td><td><code>baseline</code> (the default) builds for any CPU of the platform, so the binary runs on every x86-64 or arm64 machine of its kind. <code>native</code> tunes it for the machine you build on (with <code>zig cc</code>; other C compilers get no <code>-mcpu</code> flag), and it may then crash with an illegal instruction on another. <code>native</code> with a <code>--target</code> other than the host is a usage error. Baseline and native builds are cached apart.</td></tr>
 <tr><td><code>--target</code></td><td>The platform to build for. See the list below.</td></tr>
+<tr><td><code>--link-object &lt;file&gt;</code></td><td>Link this object file or static library, built for the same target. Repeatable. <a href="#cc"><code>bayan cc -c</code></a> makes one.</td></tr>
 <tr><td><code>--emit-c</code></td><td>Print the generated C to stdout instead of building.</td></tr>
 <tr><td><code>--coverage</code></td><td>Build with the counters <code>bayan test --coverage</code> inserts. The program behaves as the plain build. When <code>BAYAN_COVERAGE</code> is set to a prefix, it writes its counts at exit, a panic included, to <code>&lt;prefix&gt;.&lt;pid&gt;</code>; when it is unset or empty, it writes nothing. Not with <code>--emit-c</code>.</td></tr>
 <tr><td><code>--counters &lt;prefix&gt;</code></td><td>With <code>--coverage</code>: build nothing, add up every <code>&lt;prefix&gt;.*</code> counter file of the program's coverage build and print and write the coverage report as <code>bayan test --coverage</code> does, to <code>out/test/</code>.</td></tr>
@@ -106,6 +107,18 @@ created app `local/my-app` in `my-app`
 ◆ built my-app (safe, macos-arm64) in 0.01s · from cache</code></pre>
 <p>Valid targets are <code>host</code>, <code>linux-x64</code>, <code>linux-arm64</code>, <code>macos-x64</code>, <code>macos-arm64</code>, <code>windows-x64</code>, <code>windows-arm64</code> and <code>wasm32</code>. Any target other than the machine you are on needs <code>zig</code>. An unknown target, mode or cpu is a usage error (exit 2) that lists the valid values.</p>
 <p>In a project the result goes to <code>out/&lt;mode&gt;/&lt;target&gt;/</code>: the binary, the test binary <code>&lt;name&gt;-test</code>, and the emitted C in <code>c/</code>. <code>out/</code> is disposable.</p>
+
+<h3 id="cc"><code>bayan cc [options] [--] &lt;compiler args&gt;…</code></h3>
+<p>Runs the C compiler <code>bayan build</code> uses, for the C or Objective-C glue of a program. Every argument that is not one of the options below goes to the compiler in order; after <code>--</code> all of them do. The compiler's output and exit code pass through.</p>
+<table>
+<tr><th>Flag</th><th>Meaning</th></tr>
+<tr><td><code>--target</code></td><td>The platform to build for, spelled as for <code>build</code>.</td></tr>
+<tr><td><code>--mode</code></td><td>Add all the C flags <code>build</code> uses for <code>debug</code>, <code>safe</code> or <code>fast</code>. Without it only the target flags and <code>-std=c11 -fwrapv -ffp-contract=off</code> are added, so your warnings and optimization stay yours.</td></tr>
+<tr><td><code>--cpu</code></td><td><code>baseline</code> (the default) or <code>native</code>, as for <code>build</code>.</td></tr>
+</table>
+<pre><code>$ bayan cc -c glue.m -o glue.o
+$ bayan build --link-object glue.o</code></pre>
+<p>The compiler is <code>BAYAN_CC</code>, else <code>zig cc</code>, else <code>cc</code>, <code>clang</code> or <code>gcc</code> on <code>PATH</code>. When none of them can build for the target, <code>bayan cc</code> and <code>bayan build</code> both report <a href="ref-diagnostics.html#BYN4004">BYN4004</a> and exit 4.</p>
 
 <h3 id="run"><code>bayan run &lt;path&gt; [-- args]</code></h3>
 <p>Builds the program and runs it. Everything after <code>--</code> goes to the program as its arguments. <code>--mode</code> and <code>--cpu</code> work as for <code>build</code>. A script can also run as <code>bayan script.byn</code>, which is what makes <code>#!/usr/bin/env bayan</code> work.</p>
