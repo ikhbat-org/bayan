@@ -60,8 +60,9 @@ A panic aborts the process; no scope catches it, and only `defer panicking` hand
     released by its caller (Q1400).
   - A `StrBuf` whose text was viewed hands its block over and nothing frees it (spec 036 R1, Q1380).
   - A temporary passed to an `extern` function, or borrowed by a result that is stored or returned directly (Q1399).
-- **Deep values overflow the stack on release.** The generated release helper of a recursive type recurses once per
-  level, so a 1,000,000-level tree overflows an 8 MB stack (Q1413; proposed fix: iterative release in 0.5.9).
+- **Deep values are released with a bounded stack** (Q1413, 0.5.9), when the type holds itself through `List`, `Map` or
+  `Owned<T>`. One that holds itself through an `Owned<dyn I>`, a `Result` or an error payload still recurses once per
+  level, so about a million levels overflow an 8 MB stack.
 - **Measured.** Measured 2026-12-20: 0 bytes leaked by all 19 `run/leak-shape-*` cases under LeakSanitizer (landing train 65..66 on dev 029924ce41). `scripts/hardening/leak-shape-gaps.tsv` has no
   rows, so any byte leaked by a `run/leak-shape-*` case fails `sanitize.sh --leak-shapes`.
 - **The LSan ratchet.** `scripts/hardening/lsan-ratchet.tsv` records the bytes each `run/` case and runtime program leaks
@@ -96,7 +97,8 @@ A bug in any of these can break every guarantee above.
 - **Nothing inside `unsafe because` or FFI.** Raw pointers, pointer arithmetic, `bitcast` on non-plain types and
   `extern` calls need `unsafe`, where region checks do not apply and pointers may alias (spec §9.7, §9.3). C code
   reached through `extern c` (spec §18) is trusted as written.
-- **No stack bound.** Deep recursion, in the program or in a generated release helper, can overflow the stack (Q1413).
+- **No stack bound.** Deep recursion in the program can overflow the stack, and so can the release of a value nested through an `Owned<dyn I>`,
+  a `Result` or an error payload (Q1413).
 - **Concurrency.** Phase 1 runs all fibers on one worker thread (spec §13). In phase 2, only channels, `.compute`
   scopes and `Arc<T>` cross threads, and what crosses is checked by the derived `ISendable`/`IShareable` properties
   (spec §13.9; BYN6017, BYN6018). `@sendable because "…"` overrides the derivation. Module storage shared between
