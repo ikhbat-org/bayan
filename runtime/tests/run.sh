@@ -390,6 +390,16 @@ if build memory-limit "$work/none.c"; then
     else bad memory-limit.c "exit $rc: $out"; fi
 else bad memory-limit.c "build failed: $(cat "$work/memory-limit.build")"; fi
 
+# strbuf-limits.c: StrBuf capacity arithmetic at its limits (numbers only, nothing large is allocated) and in-place
+# growth of a block nothing viewed. It calls a static function, so it includes bayan-rt.c and is built alone.
+if build strbuf-limits "$work/none.c"; then
+    "$work/strbuf-limits.exe" >"$work/strbuf-limits.out" 2>"$work/strbuf-limits.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/strbuf-limits.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok strbuf-limits.c
+    else bad strbuf-limits.c "exit $rc: $out"; fi
+else bad strbuf-limits.c "build failed: $(cat "$work/strbuf-limits.build")"; fi
+
 # file-bounds.c: byn_file_write and byn_file_read_at refuse a write past INT64_MAX and a negative offset, and the file times
 # saturate at the int64 nanosecond range. It reaches the runtime's private parts, so it includes bayan-rt.c and is built alone.
 if build file-bounds "$work/none.c"; then
