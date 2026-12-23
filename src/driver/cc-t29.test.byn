@@ -142,10 +142,10 @@ test "driver t29: ccIsRelative on a Windows target also refuses a backslash and 
     assert !ccIsRelative(boundList(["C:\\x\\cc.exe"]), for: "windows-x64")
 }
 
-test "driver t29: ccRelativeMessage names BAYAN_CC and the value" {
+test "driver t29: ccRelativeReason names BAYAN_CC and the value" {
     t29Same(
-        ccRelativeMessage(boundList(["./cc", "-O2"])),
-        as: "BAYAN_CC is a relative path (`./cc -O2`); give an absolute path or a command name found on PATH",
+        ccRelativeReason(boundList(["./cc", "-O2"])),
+        as: "BAYAN_CC is a relative path (`./cc -O2`)",
     )
 }
 
