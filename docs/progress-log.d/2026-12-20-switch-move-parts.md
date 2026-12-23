@@ -1,3 +1,0 @@
-## 2026-12-20: release `switch move` subjects with non-place bindings (plan 058 task 5)
-
-`ldClearable` in `src/emitter/lowerdrop.byn` previously rejected any `switch move` whose arm had an owning binding under `and`, a property getter, or an error pattern, leaving the subject temporary unreleased. `and` patterns now propagate `blocked` and clear both sides in `ldClearBound`; property getters return independent values (their `this` is borrowed, BYN2780) and error payloads are not walked by `ltree.ownsHeap`, so neither aliases storage the subject frees. Builtin member steps (`.resultValue`, `.ownedValue`, `.guardValue`, `.arcValue`) and `not`/`or` remain blocked. Added `tests/cases/run/leak-shape-switch-move-parts.byn`.

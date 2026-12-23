@@ -1,2 +1,0 @@
-section: Changed
-- `bayan test <cases dir>` no longer runs two prebuild passes over the exported (`emit-c`, `sem`, `lex`, `parse`) cases before any case starts: a worker builds a case's program the first time a case needs it, in a `--golden-build` child, outside the case's time limit, and one process per program at a time (a `<key>.lock` beside the entry in `golden-programs`). Each case's program key is computed once per run instead of twice. `--golden-prebuild` is gone.

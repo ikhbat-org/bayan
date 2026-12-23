@@ -1,2 +1,0 @@
-section: Fixed
-- Single-owner error values outside `catch` now release their owning payloads (plan 058 task 5, spec 036 R3): fresh read-only error locals (constructed, returned, reassigned, switched, or passed to `fail`) and temporary error call results release their `List`/`Map` payloads via `ldScanResults` and `ldTempOwns`, with `ldHandOver` clearing the local on `fail`; copied/passed/stored error values and `Result`s remain documented gaps to avoid double free (`run/leak-shape-error-payloads`).

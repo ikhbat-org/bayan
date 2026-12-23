@@ -1,2 +1,0 @@
-section: Added
-- Two particles join the closed set (spec §10, grammar guide §8): `with` (a companion, configuration or replacement value, `render(page, with: options)`) and `into` (the container a call fills in place, `format(value, into: ref buffer)`). `with` stays a keyword elsewhere and is a label only before `:` or a parameter's type. The style lint `particles.through` (BYN5108, `bayan check` only, off by default for now) reports a `through` parameter that is `ref`/`out` or has no order (Q1407).
