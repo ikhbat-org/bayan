@@ -1,1 +1,0 @@
-Golden result cache (Go test model): design doc docs/design/2026-12-19-golden-result-cache.md, src/driver/goldencache.byn, a hook in goldenTest and the summary count in t11Golden; test blocks and harness-started drivers run with BAYAN_GOLDEN_CACHE=off.

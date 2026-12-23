@@ -1,2 +1,0 @@
-section: Fixed
-- A runtime handle held in a struct field, a `List` element, a `Map` value, an optional, a tuple or a union payload (`Sender`, `Receiver`, `Mutex`, `AsyncMutex`, their guards, `Arc`, `CancelSource`, `Child`, `ChildReader`, `ChildStdin`) is now dropped when the value holding it is (it leaked, and a `Sender` kept its channel open forever). Spec 036 R1: one drop table (`ltree.dropsHandle`) serves locals and containers.

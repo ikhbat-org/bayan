@@ -1,2 +1,0 @@
-section: Added
-- `bayan test <cases dir>` remembers passing golden cases (`run`, `diag`, `diag-json`, `lex`, `parse`, `typed`, `manifest`) in `<BAYAN_CACHE>/v1/golden-results/` under a key over the driver, runtime, lib/std and the case's files, and reports them `passed … (cached)` with `◆ N passed (M cached)`; `--no-cache`, `CI`, `BAYAN_UPDATE`, coverage and mutation bypass it (docs/design/2026-12-19-golden-result-cache.md).

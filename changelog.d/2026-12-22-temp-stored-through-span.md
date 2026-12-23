@@ -1,2 +1,0 @@
-section: Fixed
-- Memory: text made for a call (`put(slots, by: label(id))`) or for a `for` loop's items is kept when the callee or the loop can store it through a plain parameter that reaches the caller's storage: a `Span<string>` (also inside a tuple, optional, list, generic struct or lambda capture) or a `dyn ref`. It was freed at the end of the statement while the caller's array still pointed to it. Only 0.5.8 development builds had this.

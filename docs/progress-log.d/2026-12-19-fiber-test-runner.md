@@ -1,1 +1,0 @@
-Fiber-scheduled `bayan test` design (decision 032, plan row 4): docs/design/2026-12-19-fiber-test-runner.md. Both pools already run N child processes on POSIX, so no-go for a POSIX rewrite (wp1 run/: --jobs 3 90.9 s, --jobs 6 55.8 s, 75-78% of workers busy); a Windows-only fiber pool is the follow-up (Q1411).

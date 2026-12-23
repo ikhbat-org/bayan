@@ -1,3 +1,0 @@
-## 2026-12-20: `List.select` and `map` input form on BYN2230 (LLM-oracle D1, A7)
-
-Unreserved `select` in the lexer (`TokenKind.macroKeyword` is now the end of the reserved range) and added `List<T>.select<U>((T) -> U) -> List<U>` in `src/semantics/listquery.byn` and `src/emitter/cprint/listquery.byn`, inferring the lambda's return type when unbound and inheriting the closure's effects (`suspend` included) plus `alloc`. Added `map` → `select` on `List` receivers to BYN2230 (`reportRenamed` in `src/semantics/express2.byn`) while leaving user-defined `map` methods untouched. Updated spec §2.4/§3.16/§16, `docs/diagnostics/BYN2230.md`, and added golden cases `run/list-select`, `diag/renamed-member-map`, and `run/user-map-untouched`.
