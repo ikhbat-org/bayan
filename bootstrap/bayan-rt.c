@@ -3359,6 +3359,50 @@ void byn_release(byn_alloc* from, void* p) {
     free(p);
 }
 
+typedef struct byn_rel_item {
+    byn_rel_fn fn;
+    size_t size;
+} byn_rel_item;
+
+/* The largest value set aside: a `List` is 32 bytes, a `Map` 80, a box 8. */
+#define BYN_REL_MAX 128
+
+bool byn_rel_defer(byn_rel* w, byn_rel_fn fn, const void* v, size_t size) {
+    if (size > BYN_REL_MAX) return false;
+    size_t need = w->len + size + sizeof(byn_rel_item);
+    if (need > w->cap) {
+        /* Not from General: a release must not panic on the memory limit. */
+        size_t cap = w->cap ? w->cap * 2 : 1024;
+        unsigned char* items = realloc(w->items, cap);
+        if (!items) return false;
+        w->items = items;
+        w->cap = cap;
+    }
+    byn_rel_item item = {fn, size};
+    memcpy(w->items + w->len, v, size);
+    memcpy(w->items + w->len + size, &item, sizeof item);
+    w->len = need;
+    return true;
+}
+
+void byn_rel_drain(byn_rel* w) {
+    while (w->len > 0) {
+        byn_rel_item item;
+        union {
+            int64_t align;
+            void* pointer;
+            unsigned char bytes[BYN_REL_MAX];
+        } v;
+        w->len -= sizeof item;
+        memcpy(&item, w->items + w->len, sizeof item);
+        w->len -= item.size;
+        memcpy(&v, w->items + w->len, item.size);
+        w->depth = 0;
+        item.fn(&v, w);
+    }
+    free(w->items);
+}
+
 /* The header in front of an `Owned<T>` payload: its allocator, and 16 bytes so the payload keeps the block's
  * alignment. */
 typedef struct byn_owned_head {
