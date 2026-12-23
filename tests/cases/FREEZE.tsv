@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	905
+cases	run	906
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49548,6 +49548,7 @@ file	8a1341bc8af6466443a3bf38e1bb478008308546	tests/cases/run/channel-try-send.s
 file	4629e36e72b736adc9b0817f0585afb7137340b8	tests/cases/run/channel-union-payload.stdout
 file	d97ae8642ffd77368241796e4744c2d38f8ba68e	tests/cases/run/child-combined-read.stdout
 file	33f0692f3c3adf0b9e6e7e74eecff9d1baba3c4a	tests/cases/run/child-directory-signals.stdout
+file	a97de7940fcf458182b88cc9da7ebafd6c5008d1	tests/cases/run/child-directory-worker-signals.stdout
 file	17a50cdf3e8089ae3750518ddde1f118e51e9b82	tests/cases/run/child-drop-cancel-parked.stdout
 file	2a6d18c73d6889bfe7289d49f816e887d413212f	tests/cases/run/child-drop-evented.stdout
 file	f3dc0e06e31e2b75fdc310e09e8426adf1031c43	tests/cases/run/child-drop-kills.stdout
