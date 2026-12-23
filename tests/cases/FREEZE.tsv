@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	909
+cases	run	910
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50447,6 +50447,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-from-end-min
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/slice-inclusive-max.exitcode
 file	6358d45fb95845ac4a8a7fde893634e2195bf9a6	tests/cases/run/slice-inclusive-max.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-inclusive-max.stdout
+file	056a762feb83927b3b77665d5317d26b80586b6c	tests/cases/run/span-of-fresh-list.stdout
 file	34eb8f767dfa416f3ea04d2d78390a99c2e20ea5	tests/cases/run/span-views-mutability.stdout
 file	c1c96eca37c42e2cf6482c4029e87a526800d826	tests/cases/run/spawn-channel-send-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-parent-memory.stdout
