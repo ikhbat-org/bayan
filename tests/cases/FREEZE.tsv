@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	907
+cases	run	909
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50248,6 +50248,7 @@ file	6fff96b8933ff5159b48d867102b626b0141e629	tests/cases/run/owned-dyn-in-optio
 file	2836eec4347525769c62932fcfd7f7c097bdd625	tests/cases/run/owned-expr.stdout
 file	49019db807899bc5793047943ce0fbb1a09b2e14	tests/cases/run/owned-generic-infer.stdout
 file	8bcfee9cd645213662d7a9e6c7533e47a2ad4c7e	tests/cases/run/owned-list.stdout
+file	66cab9e89a4e7810d66b13695c8c42cf6472529f	tests/cases/run/owned-move-inferred.stdout
 file	fa9b9c93c6d867f5d015db786bbba257d74d27f4	tests/cases/run/ownership-defer-move-clean.stdout
 file	533dce9c3d62762901844938eb9c21cada9feb64	tests/cases/run/ownership-defer-move-reassigned.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-handler-binding.exitcode
@@ -50359,6 +50360,7 @@ file	cbbd374159d37446db4224a2448ad5165aa3b3d7	tests/cases/run/region-combo-ref-t
 file	3feb1e46f58adc169dab3e6b1fba2debc356f328	tests/cases/run/region-combo-store-ref-this-map-in-time.stdout
 file	cbbd374159d37446db4224a2448ad5165aa3b3d7	tests/cases/run/region-combo-store-through-ref-this-map-in-time.stdout
 file	cbbd374159d37446db4224a2448ad5165aa3b3d7	tests/cases/run/region-combo-store-two-levels-in-time.stdout
+file	25cb12052f9cf9a811c33579e17a51796afb6106	tests/cases/run/release-deep-values.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/requires-block.exitcode
 file	c59246742c5f02ee7921cd21c3b438f3b1dc97a9	tests/cases/run/requires-block.stderr
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/requires-block.stdout
