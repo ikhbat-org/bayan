@@ -11,15 +11,16 @@ General method, for repos with a lessons file: `~/.claude/docs/lessons-compactio
 | Source | Size | Loaded |
 |---|---|---|
 | `AGENTS.md` | under 5 KB (the cap) | every session |
-| `~/Developer/ikhbat.org/coordination.md` | 215 KB on 2026-12-23 | was read whole at session start; now by a filter |
+| `~/Developer/ikhbat.org/coordination.md` | 215 KB, 35 KB after the 2026-12-23 cleanup | was read whole at session start; now by a filter |
 | `docs/bayan-spec.md`, `docs/bayan-milestones.md` | 363 KB, 50 KB | were "read before working"; now by section |
 | `docs/memory-leaks.md` | 47 KB | was read whole; now *Rules* only |
-| `work/todo.md`, `docs/bayan-questions.md` | 591 KB, 233 KB | search only, never whole |
+| `docs/lessons/for-ai.md` | under 6 KB (its cap) | read whole before working |
+| `work/todo.md`, `docs/bayan-questions.md` | 538 KB, 233 KB | search only, never whole |
 | Claude Code memory index (`MEMORY.md`, outside the repo) | about 6 KB | every Claude Code session |
 
 An instruction to read a large file costs more than any wording in `AGENTS.md`. Cut those first.
 
-There is no `CLAUDE.md` (Claude Code reads `AGENTS.md` when it is absent) and no `docs/lessons/for-ai.md`: do not add either. A trap met in one file becomes a comment at that symbol; a rule for everyone goes to `docs/bayan-contributing.md`.
+There is no `CLAUDE.md` (Claude Code reads `AGENTS.md` when it is absent; confirm in a live session before the merge). A trap met in one file becomes a comment at that symbol; one that no code can catch goes to `docs/lessons/for-ai.md`, under its caps; a rule for everyone goes to `docs/bayan-contributing.md`.
 
 ## Rules
 
@@ -47,7 +48,12 @@ Old text: `git show 8157756386:AGENTS.md`.
 | "Once `BAYAN_MAX_MEMORY` is on `dev`" | Corrected: it is, so mb1 cases use it now |
 | `CLAUDE.md` | Deleted; it only included `AGENTS.md` |
 
+## Cleaned up on 2026-12-23
+
+- `coordination.md`: 167 finished lines moved to `coordination-done.md` beside it. A line is finished when its text says done, answered or shipped, or when it is a notice the reader's pin already contains (`git merge-base --is-ancestor`). Move the whole thread, never one reply.
+- `work/todo.md`: 164 closed entries moved to `work/archive/2026-12-23-todo-closed.md`; the open findings that sat under *Dropped* have their own heading.
+- `work/tasklist.md` and `work/status/`: brought from 0.5.4 to 0.5.8.
+
 ## Left to do
 
-- `coordination.md`: move finished asks (old pins, "done" and FYI lines) out of *Open*. Each line belongs to its owning session, so this repo may move only its own; the rest needs the owner's go-ahead.
-- `work/todo.md` (591 KB) and `work/status/` (still on 0.5.4): archive closed items and refresh the status.
+- `work/todo.md`: entries that name `csharp/` files but describe compiler behavior need a check against `src/` before they close.
