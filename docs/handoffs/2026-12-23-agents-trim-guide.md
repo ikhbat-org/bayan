@@ -20,7 +20,7 @@ General method, for repos with a lessons file: `~/.claude/docs/lessons-compactio
 
 An instruction to read a large file costs more than any wording in `AGENTS.md`. Cut those first.
 
-There is no `CLAUDE.md` (Claude Code reads `AGENTS.md` when it is absent; confirm in a live session before the merge). A trap met in one file becomes a comment at that symbol; one that no code can catch goes to `docs/lessons/for-ai.md`, under its caps; a rule for everyone goes to `docs/bayan-contributing.md`.
+There is no `CLAUDE.md` (owner request). Claude Code 2.1.354 does not load `AGENTS.md` on its own (tested 2026-12-23), so its sessions start without these rules unless a one-line `CLAUDE.md` holding `@AGENTS.md` comes back; pi loads `AGENTS.md` itself. Owner to decide before the merge. A trap met in one file becomes a comment at that symbol; one that no code can catch goes to `docs/lessons/for-ai.md`, under its caps; a rule for everyone goes to `docs/bayan-contributing.md`.
 
 ## Rules
 
@@ -46,7 +46,7 @@ Old text: `git show 8157756386:AGENTS.md`.
 | Independent review against the C# (Q712) | `docs/decisions/2026-10-28-001-spec-010-landing-gate-and-lessons.md` |
 | mb1 freeze of 2026-12-13, dates, macOS `ulimit` | `docs/memory-leaks.md`, *Process ceiling*; `ulimit -v` fails on macOS ("Invalid argument") and works on Linux (`ulimit -v 4194304`) |
 | "Once `BAYAN_MAX_MEMORY` is on `dev`" | Corrected: it is, so mb1 cases use it now |
-| `CLAUDE.md` | Deleted; it only included `AGENTS.md` |
+| `CLAUDE.md` | Deleted; it only included `AGENTS.md`, which is how Claude Code loaded it |
 
 ## Cleaned up on 2026-12-23
 
