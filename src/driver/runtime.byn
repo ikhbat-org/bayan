@@ -2253,6 +2253,18 @@ void byn_log(byn_builtin_LogLevel level, byn_str text) {
     fflush(stderr);
 }
 
+/* The most bytes a StrBuf asks its allocator for: an i64 that keeps its value as a size_t. */
+#define BYN_STRBUF_MAX ((uint64_t)SIZE_MAX < (uint64_t)INT64_MAX ? (int64_t)SIZE_MAX : INT64_MAX)
+
+/* The capacity that a block of `cap` bytes holding `len` grows to so it takes `n` more: doubled, at least 16 and len + n,
+ * never past `limit` (at least 16). -1 when len + n passes `limit`. */
+static int64_t byn_strbuf_grown(int64_t cap, int64_t len, int64_t n, int64_t limit) {
+    if (len > limit || n > limit - len) return -1;
+    int64_t grown = cap < 16 ? 16 : cap > limit / 2 ? limit : cap * 2;
+    if (grown < len + n) grown = len + n;
+    return grown;
+}
+
 void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
     while (n > 0) {
         int64_t room = w->cap - w->len;
@@ -2285,8 +2297,8 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
         case BYN_WRITE_STRICT:
             byn_panic("StrBuf is full", w->file, w->line);
         case BYN_WRITE_TEMP: {
-            int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
-            if (grown < w->len + n) grown = w->len + n;
+            int64_t grown = byn_strbuf_grown(w->cap, w->len, n, BYN_STRBUF_MAX);
+            if (grown < 0) byn_panic("out of memory", NULL, 0);
             w->buf = (uint8_t*)w->alloc->resize(w->alloc, w->buf, w->cap, grown);
             w->cap = grown;
             break;
@@ -2294,8 +2306,9 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
         case BYN_WRITE_OWN:
         case BYN_WRITE_OVER:
         case BYN_WRITE_GROW: {
-            int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
-            if (grown < w->len + n) grown = w->len + n;
+            /* One below the limit: the block holds the viewed mark at buf[cap]. */
+            int64_t grown = byn_strbuf_grown(w->cap, w->len, n, BYN_STRBUF_MAX - 1);
+            if (grown < 0) byn_panic("out of memory", NULL, 0);
             uint8_t* old = w->buf;
             uint8_t* fresh;
             if (w->mode == BYN_WRITE_OWN && !byn_strbuf_viewed(w)) {
@@ -6524,7 +6537,7 @@ void byn_map_copy(const byn_map_hdr* src, const void* keys, int64_t ksize, void*
 byn_writer byn_strbuf_sized(int64_t n, byn_alloc* alloc) {
     byn_writer w = byn_strbuf_grow(alloc);
     if (n <= 0) return w;
-    if (n == INT64_MAX) byn_panic("out of memory", NULL, 0);
+    if (n >= BYN_STRBUF_MAX) byn_panic("out of memory", NULL, 0);
     w.buf = (uint8_t*)alloc->resize(alloc, NULL, 0, n + 1);
     w.buf[n] = 0;
     w.cap = n;

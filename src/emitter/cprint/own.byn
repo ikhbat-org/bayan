@@ -53,15 +53,13 @@ public bool handsOverStorage(Ctx c, for Type t) uses alloc {
             for f in c.structs[i].fields {
                 return true if handsOverStorage(c, for: c.fields[f].type)
             }
-            return false
-        case .state: return handsOverStorage(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
-        case .unionType:
-            for v in c.unions[i].variants {
-                for f in c.unionVariants[v].fields {
-                    return true if handsOverStorage(c, for: c.locals[f].type)
-                }
+            // A struct's state payloads live in it too.
+            if let states = c.states.tryGet(at: i) {
+                return variantsHandOverStorage(c, for: states)
             }
             return false
+        case .state: return handsOverStorage(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+        case .unionType: return variantsHandOverStorage(c, for: i)
         case .result:
             return handsOverStorage(c, for: c.resultTypes[i].value)
                 || handsOverStorage(c, for: c.resultTypes[i].error)
@@ -74,6 +72,16 @@ public bool handsOverStorage(Ctx c, for Type t) uses alloc {
             return false
         default: return false
     }
+}
+
+/// `handsOverStorage` of the payloads of union `u`, a union type's or the one of a struct's states.
+bool variantsHandOverStorage(Ctx c, for i64 u) uses alloc {
+    for v in c.unions[u].variants {
+        for f in c.unionVariants[v].fields {
+            return true if handsOverStorage(c, for: c.locals[f].type)
+        }
+    }
+    return false
 }
 
 /// Helper-name suffix for `t`: `key(t)`, plus error variant codes for `Result` and error types whose C structs are shared.
@@ -236,6 +244,22 @@ void t7AppendOwnStatements(
                     to: ref sb,
                 )
             }
+            // The payload of the state the struct is in, behind its tag: released only, like a union's.
+            if line == .release {
+                if let states = c.states.tryGet(at: i) {
+                    if variantsHandOverStorage(c, for: states) {
+                        t7AppendVariantStatements(
+                            ref c,
+                            for: states,
+                            at: at,
+                            as: line,
+                            by: indent,
+                            into: depth,
+                            to: ref sb,
+                        )
+                    }
+                }
+            }
         case .state:
             t7AppendOwnStatements(
                 ref c,
@@ -248,34 +272,7 @@ void t7AppendOwnStatements(
             )
         case .unionType:
             return if !handsOverStorage(c, for: t)
-            sb.append($"{indent}switch ({at}.tag) {{\n")
-            var variants = List<semantics.VariantId>()
-            for v in c.unions[i].variants {
-                variants.append(v)
-            }
-            for v in variants {
-                var fields = List<semantics.LocalId>()
-                for f in c.unionVariants[v].fields {
-                    fields.append(f) if handsOverStorage(c, for: c.locals[f].type)
-                }
-                continue if fields.length == 0
-                sb.append($"{indent}case {c.unionVariants[v].tag}:\n")
-                let vname = fieldName(c.unionVariants[v].name)
-                for f in fields {
-                    let ft = c.locals[f].type
-                    t7AppendOwnStatements(
-                        ref c,
-                        for: ft,
-                        at: $"{at}.u.{vname}.{fieldName(c.locals[f].name)}",
-                        as: line,
-                        by: $"{indent}    ",
-                        into: depth + 1,
-                        to: ref sb,
-                    )
-                }
-                sb.append($"{indent}    break;\n")
-            }
-            sb.append($"{indent}default: break;\n{indent}}}\n")
+            t7AppendVariantStatements(ref c, for: i, at: at, as: line, by: indent, into: depth, to: ref sb)
         case .result:
             let valType = c.resultTypes[i].value
             let errType = c.resultTypes[i].error
@@ -334,6 +331,47 @@ void t7AppendOwnStatements(
             sb.append($"{indent}default: break;\n{indent}}}\n")
         default: return
     }
+}
+
+/// `t7AppendOwnStatements` of the payload selected by the tag at `at` among the variants of union `u`.
+void t7AppendVariantStatements(
+    ref Ctx c,
+    for i64 u,
+    at string at,
+    as T7OwnLine line,
+    by string indent,
+    into i64 depth,
+    to ref StrBuf sb
+)
+        uses alloc {
+    sb.append($"{indent}switch ({at}.tag) {{\n")
+    var variants = List<semantics.VariantId>()
+    for v in c.unions[u].variants {
+        variants.append(v)
+    }
+    for v in variants {
+        var fields = List<semantics.LocalId>()
+        for f in c.unionVariants[v].fields {
+            fields.append(f) if handsOverStorage(c, for: c.locals[f].type)
+        }
+        continue if fields.length == 0
+        sb.append($"{indent}case {c.unionVariants[v].tag}:\n")
+        let vname = fieldName(c.unionVariants[v].name)
+        for f in fields {
+            let ft = c.locals[f].type
+            t7AppendOwnStatements(
+                ref c,
+                for: ft,
+                at: $"{at}.u.{vname}.{fieldName(c.locals[f].name)}",
+                as: line,
+                by: $"{indent}    ",
+                into: depth + 1,
+                to: ref sb,
+            )
+        }
+        sb.append($"{indent}    break;\n")
+    }
+    sb.append($"{indent}default: break;\n{indent}}}\n")
 }
 
 /// CEmitter.cs:724 `OwnStatements`: `line` of each of the storage parts of `t` at `at`, one statement each.
