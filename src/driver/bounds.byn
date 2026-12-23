@@ -949,6 +949,16 @@ test "build-key: --cpu reaches the argv of the C compiler through build, run, te
     assert(text == want)
 }
 
+/// The arguments before `-c` on the first line of `log` that has one (`cpuArgv`; the build asks for the compiler's version first).
+string argvFlags(string log) uses alloc {
+    for line in log.parts(by: "\n") {
+        if let at = line.position(" -c ") {
+            return $"{line[0..at]}"
+        }
+    }
+    return ""
+}
+
 test "L080: the C compiler gets the same flags from `bayan cc` and `bayan build`, for every target and mode" {
     if Target.os is .windows {
         todo("the stub compiler is a `sh` script")
@@ -968,8 +978,8 @@ test "L080: the C compiler gets the same flags from `bayan cc` and `bayan build`
             let build = cpuArgv(exe, at: root, by: boundList(["build"]), as: in options)
             let ccOptions = boundList(["--target", target, "--mode", mode, "-c"])
             let cc = cpuArgv(exe, at: root, by: boundList(["cc"]), as: in ccOptions)
-            let buildFlags = build[0..(build.position(" -c ") ?? 0)]
-            let ccFlagsGot = cc[0..(cc.position(" -c ") ?? 0)]
+            let buildFlags = argvFlags(build)
+            let ccFlagsGot = argvFlags(cc)
             print($"{target} {mode}: build `{buildFlags}`, cc `{ccFlagsGot}`") if buildFlags != ccFlagsGot
             assert(buildFlags != "")
             assert(buildFlags == ccFlagsGot)
