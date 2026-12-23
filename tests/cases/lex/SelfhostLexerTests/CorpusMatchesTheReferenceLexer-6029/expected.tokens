@@ -28,13 +28,6 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ /* � */select become
     │   │    -
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │ /* � */select become
-    │        ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0002: unexpected character `\u{0}`
 
   8 │ � 

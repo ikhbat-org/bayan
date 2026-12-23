@@ -1,0 +1,74 @@
+// Plan 058 task 3 (spec 036 R1, one drop table): the last handle of an `Arc<T>` and a dropped `Mutex<T>` release what
+// their `T` owns, through the same release as any other value (`ldReleaseHelper`): a `Sender` in a struct in an `Arc`
+// ends its channel when the last `Arc` handle drops, so `receive` gets the buffered item and then nothing (left alive,
+// the receive would wait forever); a `Sender` in a list in a `Mutex` ends its channel when the mutex drops; the list
+// buffers in a `Mutex<List<i64>>` and an `Arc<Map<i64, List<i64>>>` are released when the handle drops, and building the `Arc`
+// or `Mutex` takes a moved-in list or map in place (Q1416): `scripts/hardening/sanitize.sh --lsan` reports any block left.
+struct Route {
+    string name
+    Sender<i64> sink
+}
+
+const i64 rounds = 200
+
+i64 drain(ref Receiver<i64> rx) {
+    var got = 0
+    while let item = rx.receive() {
+        got += item >= 0 ? 1 : 0
+    }
+    return got
+}
+
+void viaArc(move Sender<i64> tx, by i64 n) fails ChannelError {
+    try tx.send(n)
+    let Arc<Route> shared = Arc(Route { name: "route", sink: move tx })
+    let other = shared.share()
+    let _ = other.value.name.length
+}
+
+void viaMutex(move Sender<i64> tx, by i64 n) fails ChannelError {
+    try tx.send(n)
+    var outs = List<Sender<i64>>()
+    outs.append(move tx)
+    let Mutex<List<Sender<i64>>> lock = Mutex(move outs)
+    let g = lock.lock()
+    let _ = g.value.length
+}
+
+void main() fails ChannelError {
+    var got = 0
+    for i in 0..rounds {
+        let ends = Channel<i64>.open(capacity: 2)
+        switch move ends {
+            case (let tx, var rx):
+                try viaArc(move tx, by: i)
+                got += drain(ref rx)
+        }
+    }
+    print($"arc of a struct: {got} of {rounds} items, channels ended")
+    got = 0
+    for i in 0..rounds {
+        let ends = Channel<i64>.open(capacity: 2)
+        switch move ends {
+            case (let tx, var rx):
+                try viaMutex(move tx, by: i)
+                got += drain(ref rx)
+        }
+    }
+    print($"mutex of a list: {got} of {rounds} items, channels ended")
+    var total = 0
+    for i in 0..rounds {
+        let Mutex<List<i64>> lock = Mutex([i, i + 1, i + 2])
+        let g = lock.lock()
+        total += g.value.length
+    }
+    print($"mutex list buffers: {total}")
+    total = 0
+    for i in 0..rounds {
+        var parts = Map<i64, List<i64>>()
+        parts[i] = [i, i]
+        let Arc<Map<i64, List<i64>>> shared = Arc(move parts)
+        total += shared.value.length
+    }
+    print($"arc map buffers: {total}")
+}

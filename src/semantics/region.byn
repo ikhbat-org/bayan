@@ -7,6 +7,9 @@ struct Region {
     i64    source   = regionNoSource
     /// Set on a capturing lambda's environment: BYN3223 finds it by this, not by the wording of `name`.
     bool   isLambda = false
+    /// Q367 (e): reached only through a call of a plain function value (`body()`, `body(ref this)`): what its captures
+    /// borrow, never its environment. A store records it as a `called` pair; a copy that drops it is conservative.
+    bool   called   = false
 }
 
 /// C# `NoSource`.
@@ -25,6 +28,9 @@ struct StorePair {
     TextSpan? site  = null
     /// The stored value may point into the source's own storage, not only where the source points.
     bool      lends = false
+    /// Q367 (e): the source reaches the target only by being called (`body(ref this)`), so it carries what a function
+    /// value's captures borrow, never its environment.
+    bool      called = false
 }
 
 /// One entry of the C# `_loopItems` map: the iterable and its borrow.
@@ -390,6 +396,10 @@ void summarizeRegions(ref Ctx c) {
             if returnsChanged {
                 c.returnSummaries[fn] = move returns
                 changed = true
+            } else if !c.returnSummaries.contains(fn) {
+                // Release 0.5.8: an empty summary is recorded too, so a missing one means "not summarised"
+                // (a release rule can fail closed on it).
+                c.returnSummaries[fn] = List<i64>()
             }
         }
     }
@@ -467,10 +477,11 @@ void runRegions(ref Regions r, through ref Ctx c) {
     for i in 0..ps.length {
         let p = ps[i]
         let type = c.locals[p].type
-        // An arena parameter is a handle to the caller's arena: what it allocates outlives the call.
+        // An arena parameter is a handle to the caller's arena: what it allocates outlives the call. A `move` one is
+        // the callee's own and is freed when it returns (spec 036 R2), so its memory cannot escape.
         let callerOwned = c.locals[p].modifier == .refKeyword
             || c.locals[p].modifier == .outKeyword
-            || type == builtinType(.arena)
+            || (type == builtinType(.arena) && c.locals[p].modifier != .moveKeyword)
         r.depthOf[p] = callerOwned ? 0 : 1
         r.declaredAt[p] = -1
         // What a parameter points to belongs to the caller; the marker keeps that known after unions.

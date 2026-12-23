@@ -370,6 +370,8 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                             "Evented",
                             "Blocking",
                             "Simulated",
+                            "Hosted",
+                            "turn",
                         ],
                     )
                     let help = near is { } ? $"did you mean `{near}`?" : ""
@@ -685,6 +687,34 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                 let member = findCallbacks(ref c, for: name)
                 if member == -1 {
                     let near = suggest(name, by: in ["reserve", "call"])
+                    let help = near is { } ? $"did you mean `{near}`?" : ""
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .unknownMember,
+                        at: m.member,
+                        by: (name, builtinName(bKind), "", "", ""),
+                        help: help,
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: member, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
+            if bKind == .signals {
+                let member = findSignals(ref c, for: name)
+                if member == -1 {
+                    let near = suggest(name, by: in ["open", "stopNow"])
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,
@@ -1183,6 +1213,10 @@ void checkAccess(
     at TextSpan name,
     bool publicRequired = false
 ) {
+    // A generic's body is checked for access once, on its template, in its own module. An instance reaches only
+    // what the template reached plus the members its type arguments bring, which the caller chose: a conformer's
+    // method need not be visible from the generic's module (Lawh decision 008).
+    return if c.instantiating > 0
     let currModule = c.files[b.file].module
     let nameText = t18Text(in c, from: b.file, at: name)
     if publicRequired && module != currModule {
@@ -1831,6 +1865,8 @@ bool reportRenamed(ref Binder b, through ref Ctx c, for Type type, at TextSpan m
 
     if isList && name == "add" {
         renamed = "append"
+    } else if isList && name == "map" {
+        renamed = "select"
     } else if isStrBuf && name == "asString" {
         renamed = "finish"
     } else if isStr && name == "offset" {

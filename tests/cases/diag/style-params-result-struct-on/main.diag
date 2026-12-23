@@ -1,0 +1,15 @@
+warning BYN5109: `split` is written back through `ref`/`out`; return a value or a result struct
+  --> main.byn:13:6
+
+  13 │ bool split(string text, to out string head, for out string tail) {
+     │      ^^^^^ results written back through parameters
+     │
+  help: return a struct with the results instead of several `out`/`ref` slots
+
+warning BYN5109: `flags` is written back through `ref`/`out`; return a value or a result struct
+  --> main.byn:20:6
+
+  20 │ void flags(ref bool isRef) {
+     │      ^^^^^ results written back through parameters
+     │
+  help: return a struct with the results instead of several `out`/`ref` slots

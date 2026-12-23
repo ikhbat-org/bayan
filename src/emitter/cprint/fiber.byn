@@ -15,8 +15,13 @@ import emitter.ltree
 /// The statement `LFiber` `i`.
 void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, to ref StrBuf sb, at i64 i)
         uses alloc {
-    cc.runsFibers = true
     let n = t.fibers[i]
+    // Handle drops and `cancel:` attaches never suspend: they do not need the scheduler.
+    if n.op == .attach or n.op == .drop {
+        t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
+        return
+    }
+    cc.runsFibers = true
     let scope = $"byn_s{n.slot}"
     switch n.op {
         case .scopeOpen:
@@ -140,7 +145,7 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                     for: $"{f.names[n.status]} = byn_shield_exit(&byn_sh{n.slot}, UINT32_C({code}));",
                 )
             }
-        case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
+        case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)  // handled above
         case .ioEnter:
             // Spec 027 T95: the block runs on a new scheduler of the `Io` kind `value`; T266: an `Io.Evented(…)` call
             // also starts its worker set.
@@ -490,6 +495,7 @@ bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
         case .builtin:
             let bk = semantics.builtinKindOf(i)
             return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader && bk != .file
+                && bk != .signalReceiver
         // A `Channel<T>` or `Sender<T>` whose item is relocatable (shape >= 0) copies into its own slot arena on send,
         // so it cannot leak child-arena pointers into parent memory.
         case .handle:

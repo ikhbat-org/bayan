@@ -510,7 +510,7 @@ error BYN5008: `over` is not a particle
   1 │ void copy(over Buf src, to Buf dst) {
     │           ^^^^ not a particle
     │
-  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`
+  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with`, `into`
 error BYN1006: `unless` cannot have an `else` branch
   --> {D}/diag/unless-else.byn:2:27
 
@@ -992,14 +992,6 @@ error BYN1005: expected a line break after the statement
   help: put the next statement on its own line
     │ 3 │ macro
     │ 4 │ select become
-
-error BYN0012: `select` is reserved and cannot be used as an identifier
-  --> {D}/lex/reserved.byn:3:7
-
-  3 │ macro select become
-    │       ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
 error BYN1012: this expression does nothing as a statement
   --> {D}/lex/strings.byn:1:1
 

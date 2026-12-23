@@ -139,8 +139,12 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l4_line.len));
         byn_w_println(w);
     }
+#line 9 "strbuf-over.byn"
+    byn_strbuf_release(&l4_line);
+#line 1 "strbuf-over.byn"
+    byn_strbuf_release(&l0_small);
 }
-#line 144 "main.c"
+#line 148 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

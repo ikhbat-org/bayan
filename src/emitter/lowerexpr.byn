@@ -40,7 +40,11 @@ type TupleField        = semantics.TupleField
 
 /// Lowerer.cs:899 `Expr`: the lowered form of `e`, with its statements appended to the current output list.
 public BExpr lowerExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
-    return lowerExprNode(ref c, through: ref l, for: e) if !l.showing || !l.shown.contains(e)
+    if !l.showing || !l.shown.contains(e) {
+        let value = lowerExprNode(ref c, through: ref l, for: e)
+        ldVerifyNote(ref c, through: ref l, for: e, as: value)
+        return value
+    }
     var value = lowerExprNode(ref c, through: ref l, for: e)
     if semantics.exprConstant(in c, for: value) is null {
         value = spill(ref c, through: ref l, for: value)
@@ -320,7 +324,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     type: c.bStructLiterals[i].type,
                 },
             )
-            return t4Keep(ref c, from: e, to: n)
+            return ldTemporary(ref c, through: ref l, for: e, as: t4Keep(ref c, from: e, to: n))
         case .unionNew:
             let ops = t4Copy(in c.bUnionNews[i].payload)
             var payload = List<BExpr>()
@@ -344,7 +348,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     type: c.bUnionNews[i].type,
                 },
             )
-            return t4Keep(ref c, from: e, to: n)
+            return ldTemporary(ref c, through: ref l, for: e, as: t4Keep(ref c, from: e, to: n))
         case .withExpr:
             let target = lowerExpr(ref c, through: ref l, for: c.bWiths[i].target)
             return target if isNeverExpr(target)
@@ -372,7 +376,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             unless operands(ref c, through: ref l, for: in ops, as: in List<bool>(), to: ref elements) {
                 return t4Never(ref c, through: ref l, for: e)
             }
-            return t4Keep(
+            let n = t4Keep(
                 ref c,
                 from: e,
                 to: semantics.addTuple(
@@ -380,6 +384,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     from: BTuple { span: span, tupleType: c.bTuples[i].tupleType, elements: move elements },
                 ),
             )
+            return ldTemporary(ref c, through: ref l, for: e, as: n)
         case .range:
             // A range held as a value is its layout tuple; `for` over a range literal does not come here.
             var ops = List<BExpr>()
@@ -625,11 +630,13 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ),
             )
             l.interpTemp = buf
+            // Release 0.5.8: text only a borrowing use reads is released at the end of the statement.
+            ldHoldTemporary(ref c, through: ref l, for: e, as: localExpr(ref c, at: span, for: buf))
             return semantics.addBuiltinCall(
                 ref c,
                 from: BBuiltinCall {
                     span: span,
-                    member: .strBufAsString,
+                    member: .strBufTempText,
                     receiver: localExpr(ref c, at: span, for: buf),
                     arguments: List<BExpr>(),
                     type: semantics.prim(.string),
@@ -1593,6 +1600,9 @@ BExpr lowerTry(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             },
         ),
     )
+    // Release 0.5.8: a value only a borrowing use reads is released at the end of the statement (after the failure
+    // test, so a propagated failure releases nothing).
+    ldHoldTemporary(ref c, through: ref l, for: e, as: r.result) if r.result != -1
     return r.result
 }
 
@@ -1682,5 +1692,7 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             },
         ),
     )
+    // Release 0.5.8: a value only a borrowing use reads is released at the end of the statement.
+    ldHoldTemporary(ref c, through: ref l, for: e, as: r.result) if target != -1
     return r.result
 }

@@ -150,24 +150,50 @@ public Type? unitBySymbol(ref Ctx c, from FileId file, for string symbol) uses a
 public struct Related {
     public TextSpan span
     public string   label
+    public string   role     = ""
+    public i64      step     = 0
+    public FileId   file     = -1
+    public bool     jsonOnly = false
+}
+
+/// A local or parameter visible at a typed hole (`???`, BYN2249), for `--diagnostics json`.
+public struct HoleLocal {
+    public string name
+    public string type
+    public string state   = ""
+    public string binding = ""
 }
 
 /// A compiler diagnostic (the C# `Diagnostic`): a code, a place, an optional fix and related spans.
 /// An empty `label` or `help` is C#'s `null`; `file` is -1 for a diagnostic with no location.
 public struct Diag {
-    public string        code           = ""
-    public FileId        file           = -1
-    public TextSpan      span
-    public string        message
-    public string        label          = ""
-    public string        help           = ""
-    public bool          isWarning      = false
+    public string          code              = ""
+    public FileId          file              = -1
+    public TextSpan        span
+    public string          message
+    public string          label             = ""
+    public string          help              = ""
+    public bool            isWarning         = false
     /// A style lint at `.suggestion` (the C# `Severity.Note`, compile.byn `styleLintsAt`); neither an error nor a warning.
-    public bool          isNote         = false
-    public bool          hasFix         = false
-    public TextSpan      fixSpan
-    public string        fixReplacement = ""
-    public List<Related> related
+    public bool            isNote            = false
+    public bool            hasFix            = false
+    public TextSpan        fixSpan
+    public string          fixReplacement    = ""
+    public List<Related>   related
+    public string          mismatchKind      = ""
+    public string          mismatchExpected  = ""
+    public string          mismatchActual    = ""
+    public List<string>    mismatchExtra     = []
+    public List<string>    mismatchMissing   = []
+    public bool            hasHole           = false
+    public string          holeType          = ""
+    public string          holeState         = ""
+    public string          holeRole          = ""
+    public List<string>    holeUses          = []
+    public bool            holeUsesDeclared  = false
+    public List<string>    holeFails         = []
+    public bool            holeFailsDeclared = false
+    public List<HoleLocal> holeScope         = []
 }
 
 /// A nested diagnostic sink (the C# `PushBag`): its items and the bag it was pushed over.
@@ -250,7 +276,7 @@ public struct DynRefData {
     public InterfaceId iface
     public bool        readOnly
     /// Callbacks task 2: the `dyn I` of an `Owned<dyn I>`, which owns its conformer; only `Owned` holds one.
-    public bool        owned = false
+    public bool        owned    = false
     /// Closures task 3: for the `dyn F` of a closure type, the function type `F`; its `iface` is the hidden `I_F`.
     public Type        function = -1
 }
@@ -416,9 +442,9 @@ public struct TypedLintSite {
     public FileId                file
     public TextSpan              operand
     public parser.TypedLintCheck check
-    public lexer.Diagnostic?     otherwise = null
+    public lexer.Diagnostic?     otherwise         = null
     public bool                  otherwiseOptional = false
-    public List<BExpr>           bounds    = []
+    public List<BExpr>           bounds            = []
 }
 
 public struct Ctx {
@@ -489,31 +515,31 @@ public struct Ctx {
     public List<SpanData>         pointerTypes    = []
 
     // ── T3: interning caches (one `Map` per constructed kind) ────────────────
-    public Map<string, i64>     optionalIntern   = []
-    public Map<string, i64>     spanIntern       = []
-    public Map<string, i64>     dynRefIntern     = []
+    public Map<string, i64>     optionalIntern    = []
+    public Map<string, i64>     spanIntern        = []
+    public Map<string, i64>     dynRefIntern      = []
     /// Closures task 3: the `dyn F` closure type of each function type `F`, by `string(F)`.
     public Map<string, Type>    dynFunctionIntern = []
-    public Map<string, i64>     listIntern       = []
-    public Map<string, i64>     mapIntern        = []
-    public Map<string, i64>     ownedIntern      = []
-    public Map<string, i64>     untrustedIntern  = []
-    public Map<string, i64>     arrayIntern      = []
-    public Map<string, i64>     rangeIntern      = []
-    public Map<string, i64>     tupleIntern      = []
-    public Map<string, i64>     functionIntern   = []
-    public Map<string, i64>     resultIntern     = []
-    public Map<string, i64>     stateIntern      = []
-    public Map<string, i64>     errorUnionIntern = []
-    public Map<string, i64>     handleIntern     = []
-    public Map<string, i64>     pointerIntern    = []
+    public Map<string, i64>     listIntern        = []
+    public Map<string, i64>     mapIntern         = []
+    public Map<string, i64>     ownedIntern       = []
+    public Map<string, i64>     untrustedIntern   = []
+    public Map<string, i64>     arrayIntern       = []
+    public Map<string, i64>     rangeIntern       = []
+    public Map<string, i64>     tupleIntern       = []
+    public Map<string, i64>     functionIntern    = []
+    public Map<string, i64>     resultIntern      = []
+    public Map<string, i64>     stateIntern       = []
+    public Map<string, i64>     errorUnionIntern  = []
+    public Map<string, i64>     handleIntern      = []
+    public Map<string, i64>     pointerIntern     = []
     /// Spec 027 P10 (`sendable.byn`): the derivation per type, memoized.
-    public Map<Type, SendCheck> sendableMemo     = []
-    public Map<Type, SendCheck> shareableMemo    = []
+    public Map<Type, SendCheck> sendableMemo      = []
+    public Map<Type, SendCheck> shareableMemo     = []
     /// Spec 027 P11: the declarations marked `@sendable`, in declaration order; the types marked
     /// `@sendable because "…"`, with the reason (T228).
-    public List<SendableMark>   sendableMarks    = []
-    public Map<Type, string>    sendableBecause  = []
+    public List<SendableMark>   sendableMarks     = []
+    public Map<Type, string>    sendableBecause   = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
@@ -568,6 +594,14 @@ public struct Ctx {
     public Map<i64, i64>            invokeSymbols       = []
     public Map<i64, i64>            validationErrors    = []
     public Map<i64, i64>            conformancesChecked = []
+    /// `typeLendsWritable`'s answers by type, for the program with `lendsWritableAt` lambdas and conformances: a new one of
+    /// either can turn a no into a yes, so the answers are dropped then.
+    public Map<Type, bool>          lendsWritableOf     = []
+    public i64                      lendsWritableAt     = -1
+    /// `typeHasRoom`'s answers by type.
+    public Map<Type, bool>          hasRoomOf           = []
+    /// The emitter's `ldReadsOnly` answers by function and parameter (`ldReadsKey`).
+    public Map<i64, bool>           readsOnlyOf         = []
 
     // ── Bound arenas (T4): one per node struct of bound.byn, in `BoundKind` order ──
     public List<BLiteral>           bLiterals           = []
@@ -710,6 +744,8 @@ public struct Ctx {
     public ModId                    entryModule     = -1
     /// C# `OnPanic`: the function `Panic.onPanic` is set to in `main`; -1 for none (T36 sets it).
     public FuncId                   onPanic         = -1
+    /// The function `Process.cleanup` is set to in `main`; -1 for none.
+    public FuncId                   processCleanup  = -1
     /// C# `_modulesByDir` and `_loading`.
     public Map<string, ModId>       modulesByDir    = []
     public List<ModId>              loading         = []
@@ -790,13 +826,16 @@ public struct Ctx {
     // ── T25 state
     // ── T26 state
     /// C# `CliApp.Compiled.Manifest`: the project's manifest, null outside a project (read by `programName`).
-    public Manifest? manifest    = null
+    public Manifest? manifest        = null
     /// Spec 027 P9 (T221): `bayan run` (and so a script) runs `main` on one I/O worker whatever the manifest says; its
     /// compute pool keeps the manifest's size. Set by the driver before the emit.
-    public bool      oneIoWorker = false
+    public bool      oneIoWorker     = false
+    /// Plan 058 task 6 (Q1412): the lowering's ownership verifier runs and stops the build on a finding
+    /// (`BAYAN_VERIFY_OWNERSHIP=1`, set by the driver before the emit).
+    public bool      verifyOwnership = false
     /// Plan 036: the `memoryLimit` of `<root>/package.byn` under `--package <root>`, which sets no `manifest`; the project
     /// path's is `manifest.memoryLimit`.
-    public i64?      memoryLimit = null
+    public i64?      memoryLimit     = null
     // ── T27 state
     // ── T28 state
     /// The text of each name `for try` synthesizes (Binder.cs:1113-1115), by `-1 - span.start` (Q679).
@@ -970,6 +1009,7 @@ public struct Binder {
     /// The first statement of the body being bound, or -1.
     public i64                            firstStatement = -1
     public bool                           onPanicSet     = false
+    public bool                           cleanupSet     = false
     /// A lambda's captured parameters, by the function it belongs to.
     public List<(FuncId, List<BExpr>)>    lambdas
     public Map<FuncId, i64>               lambdaCount
@@ -1006,26 +1046,32 @@ public struct Binder {
     // ── Per-task binder state (Q710), as in `Ctx`.
     // ── T15 state
     /// The C# constructor's `typeArgs`, which `_types` resolves with before the function's or struct's map; null for none.
-    public Map<string, Type>? typeArgs           = null
+    public Map<string, Type>? typeArgs              = null
     /// The C# `_it`: the field whose own rule is being bound, or -1.
-    public FieldId            itField            = -1
+    public FieldId            itField               = -1
     /// The C# `_thisFacts`: the fact key for `this`, made on first use; null until then.
-    public LocalId?           thisFacts          = null
+    public LocalId?           thisFacts             = null
     /// The C# `_types` map (see `typeArgs`), taken once by T15's `t15CaptureTypes`; `typesCaptured` says whether it was.
-    public Map<string, Type>  types              = []
-    public bool               typesCaptured      = false
+    public Map<string, Type>  types                 = []
+    public bool               typesCaptured         = false
     /// The C# `Scope` identities, parallel to `scopes` (innermost last); facts keyed by a scope compare these (Q715).
-    public List<i64>          scopeIds           = []
+    public List<i64>          scopeIds              = []
     /// The identity the next opened scope takes.
-    public i64                nextScopeId        = 0
+    public i64                nextScopeId           = 0
     /// While a `switch` is bound (`switchDepth` > 0): the locals whose state facts were forgotten, and the jump
     /// targets a `break` named. A `break` out of a switch reaches the code after it with what the arm changed.
-    public i64                switchDepth        = 0
-    public List<LocalId>      forgotten          = []
-    public List<i64>          broken             = []
+    public i64                switchDepth           = 0
+    public List<LocalId>      forgotten             = []
+    public List<i64>          broken                = []
     /// The C# `_firstStatement`, by its file and full span (Q719); `firstStatementFile` is -1 for none.
-    public FileId             firstStatementFile = -1
-    public TextSpan           firstStatementSpan = TextSpan { start: 0, length: 0 }
+    public FileId             firstStatementFile    = -1
+    public TextSpan           firstStatementSpan    = TextSpan { start: 0, length: 0 }
+    /// The statement being bound and the one bound before it, in `file`: `Panic.handler` and `Process.cleanup` may
+    /// follow each other as the leading statements of `main` (`hookSpan`, in `hookFile`, is the last one accepted).
+    public TextSpan           currentStatementSpan  = TextSpan { start: 0, length: 0 }
+    public TextSpan           previousStatementSpan = TextSpan { start: 0, length: 0 }
+    public FileId             hookFile              = -1
+    public TextSpan           hookSpan              = TextSpan { start: 0, length: 0 }
     // ── T16 state
     /// The C# `_handled` (BinderCalls.cs:11): the span (in `file`) of the call a `try`, `catch` or `assert … fails` handles; null for none.
     public TextSpan? handled = null
@@ -1068,4 +1114,6 @@ public struct Binder {
     /// The C# `_thenOf` (BinderStates.cs:97): the `if` statements whose then-branch is being bound, innermost last; `stateTestHelp` reads them.
     /// A parser node is unique, so each entry is (the condition is a member access, its target span, its member span); spans are zero-length otherwise.
     public List<(bool, TextSpan, TextSpan)> thenOf = []
+    /// B2 part 2: syntactic role for a typed hole (`return|argument|initializer|assignment|condition`), or empty for null.
+    public string holeRole = ""
 }

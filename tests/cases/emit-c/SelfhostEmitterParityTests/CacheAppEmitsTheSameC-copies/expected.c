@@ -51,12 +51,17 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 void byn_keep__pass(byn_str p_s, byn_str* p_g);
 void byn_main__main(void);
 
+static void bynh_arena_drop(byn_arena* a);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 void byn_keep__pass(byn_str p_s, byn_str* p_g) {
 #line 2 "src/keep/keep.byn"
     (*p_g) = BYN_STR("", 0);
 }
-#line 60 "main.c"
+#line 65 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_kept = {0};
@@ -68,11 +73,12 @@ void byn_main__main(void) {
 #line 6 "src/app/main.byn"
     (void)byn_keep__pass(byn_str_copy(BYN_STR("ann", 3), byn_arena_alloc(l1_arena)), &l0_kept);
 #line 5 "src/app/main.byn"
-    byn_arena_free(l1_arena);
+    bynh_arena_drop(l1_arena);
+    l1_arena = NULL;
 #line 8 "src/app/main.byn"
     (void)byn_print(((byn_builtin_Stream)0), l0_kept);
 }
-#line 76 "main.c"
+#line 82 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -223,7 +223,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
                 byn_w_str(w, l7_t);
             }
 #line 8 "string-from-invalid.byn"
-            t10 = byn_strbuf_str(t9);
+            t10 = byn_strbuf_text(t9);
         }
     }
 #line 8 "string-from-invalid.byn"
@@ -233,14 +233,20 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
 
 byn_err byn_main__main(void) {
     bynt_arr3_u8 l0_overlongNul = {0};
-    bynt_arr5_u8 l1_overlong = {0};
-    bynt_arr4_u8 l2_surrogate = {0};
-    bynt_arr4_u8 l3_tooLarge = {0};
-    bynt_arr3_u8 l4_truncated = {0};
-    bynt_arr2_u8 l5_lone = {0};
-    byn_str l6__ = {0};
-    byn_err t7 = {0};
-    byn_str t8 = {0};
+    byn_str t1 = {0};
+    bynt_arr5_u8 l2_overlong = {0};
+    byn_str t3 = {0};
+    bynt_arr4_u8 l4_surrogate = {0};
+    byn_str t5 = {0};
+    bynt_arr4_u8 l6_tooLarge = {0};
+    byn_str t7 = {0};
+    bynt_arr3_u8 l8_truncated = {0};
+    byn_str t9 = {0};
+    bynt_arr2_u8 l10_lone = {0};
+    byn_str t11 = {0};
+    byn_str l12__ = {0};
+    byn_err t13 = {0};
+    byn_str t14 = {0};
 #line 12 "string-from-invalid.byn"
     l0_overlongNul = ((bynt_arr3_u8){{(byn_mutant_is(4) ? ((uint8_t)105) : (byn_mutant_is(5) ? ((uint8_t)103) : ((uint8_t)104))), (byn_mutant_is(6) ? ((uint8_t)193) : (byn_mutant_is(7) ? ((uint8_t)191) : ((uint8_t)192))), (byn_mutant_is(8) ? ((uint8_t)129) : (byn_mutant_is(9) ? ((uint8_t)127) : ((uint8_t)128)))}});
 #line 13 "string-from-invalid.byn"
@@ -248,117 +254,141 @@ byn_err byn_main__main(void) {
     } else {
         {
 #line 13 "string-from-invalid.byn"
+            t1 = byn_main__describe(((bynt_span_u8){l0_overlongNul.v, 3}));
+#line 13 "string-from-invalid.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 13};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("overlong NUL: ", 14));
-                byn_w_str(w, byn_main__describe(((bynt_span_u8){l0_overlongNul.v, 3})));
+                byn_w_str(w, t1);
                 byn_w_println(w);
             }
+#line 13 "string-from-invalid.byn"
+            byn_str_release(&t1);
         }
     }
 #line 14 "string-from-invalid.byn"
-    l1_overlong = ((bynt_arr5_u8){{(byn_mutant_is(11) ? ((uint8_t)98) : (byn_mutant_is(12) ? ((uint8_t)96) : ((uint8_t)97))), (byn_mutant_is(13) ? ((uint8_t)99) : (byn_mutant_is(14) ? ((uint8_t)97) : ((uint8_t)98))), (byn_mutant_is(15) ? ((uint8_t)225) : (byn_mutant_is(16) ? ((uint8_t)223) : ((uint8_t)224))), (byn_mutant_is(17) ? ((uint8_t)129) : (byn_mutant_is(18) ? ((uint8_t)127) : ((uint8_t)128))), (byn_mutant_is(19) ? ((uint8_t)129) : (byn_mutant_is(20) ? ((uint8_t)127) : ((uint8_t)128)))}});
+    l2_overlong = ((bynt_arr5_u8){{(byn_mutant_is(11) ? ((uint8_t)98) : (byn_mutant_is(12) ? ((uint8_t)96) : ((uint8_t)97))), (byn_mutant_is(13) ? ((uint8_t)99) : (byn_mutant_is(14) ? ((uint8_t)97) : ((uint8_t)98))), (byn_mutant_is(15) ? ((uint8_t)225) : (byn_mutant_is(16) ? ((uint8_t)223) : ((uint8_t)224))), (byn_mutant_is(17) ? ((uint8_t)129) : (byn_mutant_is(18) ? ((uint8_t)127) : ((uint8_t)128))), (byn_mutant_is(19) ? ((uint8_t)129) : (byn_mutant_is(20) ? ((uint8_t)127) : ((uint8_t)128)))}});
 #line 15 "string-from-invalid.byn"
     if (byn_mutant_is(21)) {
     } else {
         {
+#line 15 "string-from-invalid.byn"
+            t3 = byn_main__describe(((bynt_span_u8){l2_overlong.v, 5}));
 #line 15 "string-from-invalid.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 15};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("overlong 3-byte: ", 17));
-                byn_w_str(w, byn_main__describe(((bynt_span_u8){l1_overlong.v, 5})));
+                byn_w_str(w, t3);
                 byn_w_println(w);
             }
+#line 15 "string-from-invalid.byn"
+            byn_str_release(&t3);
         }
     }
 #line 16 "string-from-invalid.byn"
-    l2_surrogate = ((bynt_arr4_u8){{(byn_mutant_is(22) ? ((uint8_t)98) : (byn_mutant_is(23) ? ((uint8_t)96) : ((uint8_t)97))), (byn_mutant_is(24) ? ((uint8_t)238) : (byn_mutant_is(25) ? ((uint8_t)236) : ((uint8_t)237))), (byn_mutant_is(26) ? ((uint8_t)161) : (byn_mutant_is(27) ? ((uint8_t)159) : ((uint8_t)160))), (byn_mutant_is(28) ? ((uint8_t)129) : (byn_mutant_is(29) ? ((uint8_t)127) : ((uint8_t)128)))}});
+    l4_surrogate = ((bynt_arr4_u8){{(byn_mutant_is(22) ? ((uint8_t)98) : (byn_mutant_is(23) ? ((uint8_t)96) : ((uint8_t)97))), (byn_mutant_is(24) ? ((uint8_t)238) : (byn_mutant_is(25) ? ((uint8_t)236) : ((uint8_t)237))), (byn_mutant_is(26) ? ((uint8_t)161) : (byn_mutant_is(27) ? ((uint8_t)159) : ((uint8_t)160))), (byn_mutant_is(28) ? ((uint8_t)129) : (byn_mutant_is(29) ? ((uint8_t)127) : ((uint8_t)128)))}});
 #line 17 "string-from-invalid.byn"
     if (byn_mutant_is(30)) {
     } else {
         {
+#line 17 "string-from-invalid.byn"
+            t5 = byn_main__describe(((bynt_span_u8){l4_surrogate.v, 4}));
 #line 17 "string-from-invalid.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 17};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("surrogate: ", 11));
-                byn_w_str(w, byn_main__describe(((bynt_span_u8){l2_surrogate.v, 4})));
+                byn_w_str(w, t5);
                 byn_w_println(w);
             }
+#line 17 "string-from-invalid.byn"
+            byn_str_release(&t5);
         }
     }
 #line 18 "string-from-invalid.byn"
-    l3_tooLarge = ((bynt_arr4_u8){{(byn_mutant_is(31) ? ((uint8_t)245) : (byn_mutant_is(32) ? ((uint8_t)243) : ((uint8_t)244))), (byn_mutant_is(33) ? ((uint8_t)145) : (byn_mutant_is(34) ? ((uint8_t)143) : ((uint8_t)144))), (byn_mutant_is(35) ? ((uint8_t)129) : (byn_mutant_is(36) ? ((uint8_t)127) : ((uint8_t)128))), (byn_mutant_is(37) ? ((uint8_t)129) : (byn_mutant_is(38) ? ((uint8_t)127) : ((uint8_t)128)))}});
+    l6_tooLarge = ((bynt_arr4_u8){{(byn_mutant_is(31) ? ((uint8_t)245) : (byn_mutant_is(32) ? ((uint8_t)243) : ((uint8_t)244))), (byn_mutant_is(33) ? ((uint8_t)145) : (byn_mutant_is(34) ? ((uint8_t)143) : ((uint8_t)144))), (byn_mutant_is(35) ? ((uint8_t)129) : (byn_mutant_is(36) ? ((uint8_t)127) : ((uint8_t)128))), (byn_mutant_is(37) ? ((uint8_t)129) : (byn_mutant_is(38) ? ((uint8_t)127) : ((uint8_t)128)))}});
 #line 19 "string-from-invalid.byn"
     if (byn_mutant_is(39)) {
     } else {
         {
+#line 19 "string-from-invalid.byn"
+            t7 = byn_main__describe(((bynt_span_u8){l6_tooLarge.v, 4}));
 #line 19 "string-from-invalid.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 19};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("above U+10FFFF: ", 16));
-                byn_w_str(w, byn_main__describe(((bynt_span_u8){l3_tooLarge.v, 4})));
+                byn_w_str(w, t7);
                 byn_w_println(w);
             }
+#line 19 "string-from-invalid.byn"
+            byn_str_release(&t7);
         }
     }
 #line 20 "string-from-invalid.byn"
-    l4_truncated = ((bynt_arr3_u8){{(byn_mutant_is(40) ? ((uint8_t)98) : (byn_mutant_is(41) ? ((uint8_t)96) : ((uint8_t)97))), (byn_mutant_is(42) ? ((uint8_t)99) : (byn_mutant_is(43) ? ((uint8_t)97) : ((uint8_t)98))), (byn_mutant_is(44) ? ((uint8_t)227) : (byn_mutant_is(45) ? ((uint8_t)225) : ((uint8_t)226)))}});
+    l8_truncated = ((bynt_arr3_u8){{(byn_mutant_is(40) ? ((uint8_t)98) : (byn_mutant_is(41) ? ((uint8_t)96) : ((uint8_t)97))), (byn_mutant_is(42) ? ((uint8_t)99) : (byn_mutant_is(43) ? ((uint8_t)97) : ((uint8_t)98))), (byn_mutant_is(44) ? ((uint8_t)227) : (byn_mutant_is(45) ? ((uint8_t)225) : ((uint8_t)226)))}});
 #line 21 "string-from-invalid.byn"
     if (byn_mutant_is(46)) {
     } else {
         {
+#line 21 "string-from-invalid.byn"
+            t9 = byn_main__describe(((bynt_span_u8){l8_truncated.v, 3}));
 #line 21 "string-from-invalid.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 21};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("truncated: ", 11));
-                byn_w_str(w, byn_main__describe(((bynt_span_u8){l4_truncated.v, 3})));
+                byn_w_str(w, t9);
                 byn_w_println(w);
             }
+#line 21 "string-from-invalid.byn"
+            byn_str_release(&t9);
         }
     }
 #line 22 "string-from-invalid.byn"
-    l5_lone = ((bynt_arr2_u8){{(byn_mutant_is(47) ? ((uint8_t)129) : (byn_mutant_is(48) ? ((uint8_t)127) : ((uint8_t)128))), (byn_mutant_is(49) ? ((uint8_t)98) : (byn_mutant_is(50) ? ((uint8_t)96) : ((uint8_t)97)))}});
+    l10_lone = ((bynt_arr2_u8){{(byn_mutant_is(47) ? ((uint8_t)129) : (byn_mutant_is(48) ? ((uint8_t)127) : ((uint8_t)128))), (byn_mutant_is(49) ? ((uint8_t)98) : (byn_mutant_is(50) ? ((uint8_t)96) : ((uint8_t)97)))}});
 #line 23 "string-from-invalid.byn"
     if (byn_mutant_is(51)) {
     } else {
         {
+#line 23 "string-from-invalid.byn"
+            t11 = byn_main__describe(((bynt_span_u8){l10_lone.v, 2}));
 #line 23 "string-from-invalid.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 23};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("lone continuation: ", 19));
-                byn_w_str(w, byn_main__describe(((bynt_span_u8){l5_lone.v, 2})));
+                byn_w_str(w, t11);
                 byn_w_println(w);
             }
+#line 23 "string-from-invalid.byn"
+            byn_str_release(&t11);
         }
     }
 #line 24 "string-from-invalid.byn"
     {
         int64_t detail = 0;
-        t7 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l0_overlongNul.v, 3}), &t8, &detail) };
-        if (t7.code == UINT32_C(15)) t7.p.e15.at = (int64_t)detail;
+        t13 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l0_overlongNul.v, 3}), &t14, &detail) };
+        if (t13.code == UINT32_C(15)) t13.p.e15.at = (int64_t)detail;
     }
 #line 24 "string-from-invalid.byn"
-    if ((!(t7.code == ((uint32_t)0)))) {
+    if ((!(t13.code == ((uint32_t)0)))) {
 #line 24 "string-from-invalid.byn"
-        return t7;
+        return t13;
     }
 #line 24 "string-from-invalid.byn"
-    l6__ = t8;
+    l12__ = t14;
     return (byn_err){0};
 }
-#line 362 "main.c"
+#line 392 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -658,7 +658,7 @@ string t13MutantCacheKey(string sourceHash, by in ExternalSite site, for in List
         sb.append(",") if i > 0
         sb.append($"{covering[i]}")
     }
-    return Hex.encode(sha256(sb.finish().bytes).span)
+    return t9HexSha(sb.finish().bytes)
 }
 
 string t13StatusCode(MutantStatus s) {

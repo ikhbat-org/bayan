@@ -61,8 +61,8 @@ guard false true then=true else=true temp=true out=1
 guard true true then=true else=true temp=false out=0
 guard true true then=true else=false temp=false out=0
 guard true false out=0
-cleanup LPopPanicHandler LFreeArena LSetContext locals=0 scopes=2
-cleanup LPopPanicHandler LFreeArena LSetContext BoundAssign locals=1 scopes=2
+cleanup LPopPanicHandler LSetContext locals=0 scopes=2
+cleanup LPopPanicHandler LSetContext BoundAssign locals=1 scopes=2
 become pay BoundAssign BoundAssign BoundAssign locals=1
 become repay BoundAssign BoundAssign locals=0
 become reset BoundAssign locals=0

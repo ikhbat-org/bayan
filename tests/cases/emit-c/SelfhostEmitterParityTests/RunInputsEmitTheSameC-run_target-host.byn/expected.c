@@ -111,10 +111,12 @@ void byn_main__main(void) {
             byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
         }
 #line 6 "target-host.byn"
-        if (byn_str_eq(byn_strbuf_str(t5), l3_name)) {
+        if (byn_str_eq(byn_strbuf_text(t5), l3_name)) {
 #line 6 "target-host.byn"
             l2_osKnown = true;
         }
+#line 6 "target-host.byn"
+        byn_strbuf_release(&t5);
     continue_2:;
 #line 5 "target-host.byn"
         t4 = byn_addw_i64(t4, INT64_C(1));
@@ -143,10 +145,12 @@ break_1:;
             byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
         }
 #line 10 "target-host.byn"
-        if (byn_str_eq(byn_strbuf_str(t9), l7_name)) {
+        if (byn_str_eq(byn_strbuf_text(t9), l7_name)) {
 #line 10 "target-host.byn"
             l6_archKnown = true;
         }
+#line 10 "target-host.byn"
+        byn_strbuf_release(&t9);
     continue_4:;
 #line 9 "target-host.byn"
         t8 = byn_addw_i64(t8, INT64_C(1));
@@ -171,7 +175,7 @@ break_3:;
         byn_w_println(w);
     }
 }
-#line 175 "main.c"
+#line 179 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

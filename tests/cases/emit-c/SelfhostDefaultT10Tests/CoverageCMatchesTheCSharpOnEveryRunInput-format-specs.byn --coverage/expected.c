@@ -305,7 +305,7 @@ void byn_main__main(void) {
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 15}; byn_writer* sw = &sv; bynh_w_digits(sw, (double)(l3_x), false, 1); bynh_w_padded(w, (byn_str){sb, sv.len}, 6, 32u, 1); }
     }
 #line 15 "format-specs.byn"
-    l6_s = byn_strbuf_str(t7);
+    l6_s = byn_strbuf_text(t7);
 #line 15 "format-specs.byn"
     t8 = (byn_writer){0};
 #line 15 "format-specs.byn"
@@ -324,8 +324,10 @@ void byn_main__main(void) {
     }
 #line 15 "format-specs.byn"
     byn_strbuf_release(&t8);
+#line 12 "format-specs.byn"
+    byn_strbuf_release(&l5_buf);
 }
-#line 329 "main.c"
+#line 331 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

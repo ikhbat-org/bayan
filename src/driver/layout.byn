@@ -496,7 +496,7 @@ bool layoutPiece(lexer.TokenKind kind) => kind switch {
 /// Layout.cs: OperandEnd.
 bool layoutOperandEnd(lexer.TokenKind kind) => kind switch {
     .identifier or .integerLiteral or .floatLiteral or .numericSuffix or .charLiteral or .interpolatedStringEnd => true,
-    .closeParen or .closeBracket or .thisKeyword or .nullKeyword or .trueKeyword or .falseKeyword => true,
+    .closeParen or .closeBracket or .thisKeyword or .nullKeyword or .trueKeyword or .falseKeyword or .hole => true,
     _ => lexer.isStringLiteral(kind) || parser.isContextualKeyword(kind),
 }
 

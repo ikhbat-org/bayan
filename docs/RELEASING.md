@@ -1,6 +1,6 @@
 # Releasing Bayān
 
-Version: 0.5.7 (matches `bayan --version`)
+Version: 0.5.8 (matches `bayan --version`)
 
 How a version is cut, checked, tagged, published; where the version and its docs live.
 
@@ -90,11 +90,15 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
    `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/filc.sh`. The release waits until it exits 0: 0 findings and
    every case built under Fil-C (a case listed as `unbuilt` was never checked). A finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
    133 with `filc user error: abort() called`, where it expects 134, is not a finding. The `run/extern-c-*` cases are
-   excluded and listed as such: their asm labels bind the raw C symbol, past Fil-C's own symbol names (spec 023). A `run/` case with a `<case>.filc-no-fibers` sidecar file (decision 031) is likewise excluded and listed (`filc: excluded N (no Fil-C fiber backend: ...)`; each `  excluded <case>` row ends with its reason), never counted or a finding even when the golden runner's substring `--only` ran it, because the runtime has no fiber backend under Fil-C yet; the pthread fiber backend is a 0.5.7 item. An unmarked case that reaches the fiber stub is still `fibers unchecked` and fails the gate.
+   excluded and listed as such: their asm labels bind the raw C symbol, past Fil-C's own symbol names (spec 023). A `run/` case with a `<case>.filc-no-fibers` sidecar file (decision 031) is likewise excluded and listed (`filc: excluded N (no Fil-C fiber backend: ...)`; each `  excluded <case>` row ends with its reason), never counted or a finding even when the golden runner's substring `--only` ran it, because the runtime has no fiber backend under Fil-C yet; the pthread fiber backend is a 0.5.7 item. An unmarked case that reaches the fiber stub is still `fibers unchecked` and fails the gate. A `<case>.filc-slow` sidecar (one-line reason, may be empty) likewise excludes a case too slow for Fil-C's runtime (the 2,000-iteration leak shapes); the ASan/LSan leak-shape gate covers it, and the row reads `excluded <case> (too slow under Fil-C: ...)`.
    **Leak ratchet.** The `leak-check` job compares each case's leaked bytes with `scripts/hardening/lsan-ratchet.tsv` and uploads
    the measured table as the artifact `lsan-measured`. Seed or raise rows from that CI artifact, never from wp1 (decision 029). A
    `# skip <key>` line exempts a stress case whose bytes are a memory ceiling, not a leak.
-4. **Commit** the release as one commit on `release/X.Y.Z` (`bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts the branch, regenerates `bootstrap/bayan.c`, runs `check.sh`, `bootstrap-check.sh`, and `preflight.sh --host bt01,wp1`, and commits).
+4. **Gates, then commit.** `leak-check` (full LSan) and `ddc/reexport` run only in `release.yml`, never on `dev`, so first
+   run them on `dev` itself: `bash scripts/release/ship.sh gates X.Y.Z [--rc N]` (needs local `dev` equal to `origin/dev`)
+   dispatches a `release.yml` dry run (`X.Y.Z-rc.N`) and `ci.yml` on `dev`. Wait until both are green; `cut` refuses unless
+   both ran green on `dev`'s exact commit (step `release-gates`; no override). Then commit the release as one commit on
+   `release/X.Y.Z` (`bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts the branch, regenerates `bootstrap/bayan.c`, runs `check.sh`, `bootstrap-check.sh`, and `preflight.sh --host bt01`, and commits; wp1's Git Bash preflight is a manual check since decision 035: `scripts/hosts/run.sh --host wp1 check`).
 5. **Dry run.** Push `release/X.Y.Z` and open a pull request into `main` (`bash scripts/release/ship.sh dry-run X.Y.Z`; `--dispatch` also triggers a `workflow_dispatch` dry run for `X.Y.Z-rc.N`). Every pull request into `main` runs `release.yml` as a dry run (including `laws`), and the tag reuses its result by tree hash: a tag whose tree differs from the dry-run tree fails `laws-reuse` and needs a new dry run. Once PR checks are green, merge into `main` (`bash scripts/release/ship.sh merge-release X.Y.Z`; it finds the open PR whose head is `release/X.Y.Z`, else `chore/release-X.Y.Z`, or take `--pr N`). It works from any checkout: it never switches your branch, and fast-forwards a local `main` only when that is not checked out in another worktree.
 6. **Tag** `main` with `vX.Y.Z` and push the tag (`bash scripts/release/ship.sh tag X.Y.Z` verifies `VERSION`, the absent tag and a green dry run for `origin/main`'s tree first, tags that commit, and works from any checkout or worktree; a local `main` must equal `origin/main` or be fast-forwardable to it).
 7. **The workflow.** The tag starts `.github/workflows/release.yml`:

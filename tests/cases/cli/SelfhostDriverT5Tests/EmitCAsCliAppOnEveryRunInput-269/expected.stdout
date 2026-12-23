@@ -97,6 +97,8 @@ static void bynh_rel_list_str(bynt_list_str* p) {
 void byn_main__main(void) {
     byn_str t0 = {0};
     bynt_list_str l1_xs = {0};
+    byn_str t2 = {0};
+    byn_str t3 = {0};
 #line 3 "string-copies.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_str_replaced(BYN_STR("a-b-c", 5), BYN_STR("-", 1), BYN_STR(", ", 2), byn_context, byn_file_0, 3));
 #line 4 "string-copies.byn"
@@ -124,13 +126,21 @@ void byn_main__main(void) {
 #line 9 "string-copies.byn"
     (void)bynh_add_list_str(&l1_xs, BYN_STR("z", 1));
 #line 10 "string-copies.byn"
-    (void)byn_print(((byn_builtin_Stream)0), bynh_joined_list_str(l1_xs, BYN_STR(" / ", 3)));
+    t2 = bynh_joined_list_str(l1_xs, BYN_STR(" / ", 3));
+#line 10 "string-copies.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t2);
+#line 10 "string-copies.byn"
+    byn_str_release(&t2);
 #line 11 "string-copies.byn"
-    (void)byn_print(((byn_builtin_Stream)0), bynh_joined_span_str(bynh_span_list_str(l1_xs), BYN_STR("", 0)));
+    t3 = bynh_joined_span_str(bynh_span_list_str(l1_xs), BYN_STR("", 0));
+#line 11 "string-copies.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t3);
+#line 11 "string-copies.byn"
+    byn_str_release(&t3);
 #line 6 "string-copies.byn"
     bynh_rel_list_str(&l1_xs);
 }
-#line 134 "main.c"
+#line 144 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

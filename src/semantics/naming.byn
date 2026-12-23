@@ -53,7 +53,7 @@ void buildLexicon(ref Ctx c) {
         "take", "tally", "tell", "test", "throw", "tick", "toggle", "touch", "trace", "track",
         "transfer", "transform", "translate", "traverse", "trigger", "trim", "truncate", "trust", "tune", "turn",
         "unlock", "unpack", "unregister", "unsubscribe", "unwrap", "update", "upgrade", "upload", "use", "validate",
-        "verify", "visit", "wait", "walk", "warn", "watch", "widen", "withdraw", "work", "wrap",
+        "verify", "visit", "wait", "wake", "walk", "warn", "watch", "widen", "withdraw", "work", "wrap",
         "write", "yield", "zip",
     ]
     c.lexiconNouns = [
@@ -118,12 +118,12 @@ void buildLexicon(ref Ctx c) {
 
 /// Particles (spec §10), the prefixes of derived names, and function words a name may join with.
 bool isParticleWord(string w) => w switch {
-    "from" or "to" or "until" or "through" or "at" or "by" or "for" or "as" => true,
+    "from" or "to" or "until" or "through" or "at" or "by" or "for" or "as" or "with" or "into" => true,
     _ => false,
 }
 
 bool isFunctionWord(string w) => w switch {
-    "is" or "has" or "can" or "try" or "into" or "with" or "and" or "or" or "of" or "in" or "on" or "off" or "out" or
+    "is" or "has" or "can" or "try" or "and" or "or" or "of" or "in" or "on" or "off" or "out" or
         "up" or "down" or "over" or "per" or "no" or "not" or "each" or "every" or "some" or "none" or "ok" or "if" or
         "else" or "then" or "also" or "only" or "again" or "once" or "self" or "twice" or "before" or "after" => true,
     _ => false,
@@ -418,7 +418,8 @@ void checkSignatures(ref Ctx c, for ModId module) {
     for u in copyIds(in c.modules[module].unions) {
         continue if c.unions[u].access != .publicKeyword
         let source = c.unions[u].file
-        for v in t7Payloads(ref c, from: source, at: c.unions[u].declIndex) {
+        let payloads = t7Payloads(ref c, from: source, at: c.unions[u].declIndex)
+        for v in payloads {
             let declared = findUnionVariant(ref c, by: u, for: v.variant)
             // coverage-exempt: Q1200
             if declared >= 0 {
@@ -435,7 +436,8 @@ void checkSignatures(ref Ctx c, for ModId module) {
     for set in copyIds(in c.modules[module].errorSets) {
         continue if c.errorSets[set].access != .publicKeyword
         let source = c.errorSets[set].file
-        for v in t7Payloads(ref c, from: source, at: c.errorSets[set].declIndex) {
+        let payloads = t7Payloads(ref c, from: source, at: c.errorSets[set].declIndex)
+        for v in payloads {
             let declared = findErrorVariant(ref c, by: set, for: v.variant)
             // coverage-exempt: Q1200
             if declared >= 0 {
@@ -1484,6 +1486,8 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
             }
         }
     }
+    lintThrough(ref c, from: f, for: fn, by: params)
+    lintResultStruct(ref c, from: f, for: fn, by: params)
     var unlabeled = List<i64>()
     for i in 0..params.length {
         let isBoolParam = i < c.functions[fn].parameters.length && isBool(c.locals[c.functions[fn].parameters[i]].type)
@@ -1512,17 +1516,175 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
             at: at,
             by: (a0: paramName, a1: "", a2: "", a3: "", a4: ""),
             label: "needs a particle",
-            help: "label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`",
+            help: "label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`",
         )
     }
 }
 
 /// What the particle rule reads of one parameter's syntax.
 struct ParamFacts {
-    TextSpan? particle = null
-    TextSpan  name
+    TextSpan?            particle = null
+    TextSpan             name
     /// No particle, no default and not a `rest` tail.
-    bool      isPlain  = false
+    bool                 isPlain  = false
+    parser.ParamModifier modifier = .none
+}
+
+/// BYN5108 (`particles.through`, a style lint reported by `bayan check` only): `through` marks the inclusive end of a
+/// range, so the parameter it labels is a value with an order. Reported when it is `ref` or `out` (scratch state or a
+/// result), or when its type has no order: not an integer, float, `dec`, `rune`, `string`, enum, unit, distinct type
+/// or type parameter (an optional of one counts). A std file has none.
+void lintThrough(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params) {
+    return if c.quiet || c.modules[c.files[f].module].directory.startsWith("<std>/")
+    for i in 0..params.length {
+        if let particle = params[i].particle {
+            lintThroughAt(ref c, from: f, for: fn, at: i, by: params[i], as: particle)
+        }
+    }
+}
+
+void lintThroughAt(ref Ctx c, from FileId f, for FuncId fn, at i64 i, by ParamFacts param, as TextSpan particle) {
+    return if $"{getText(c.files[f].text.span, at: particle)}" != "through"
+    var why = ""
+    if param.modifier is .refKeyword or .outKeyword {
+        why = param.modifier == .refKeyword ? "is passed by `ref`" : "is passed by `out`"
+    } else if i < c.functions[fn].parameters.length {
+        let type = c.locals[c.functions[fn].parameters[i]].type
+        if !hasOrder(c, for: type) {
+            why = $"is a `{typeDisplay(ref c, by: type)}`, which has no order"
+        }
+    }
+    return if why == ""
+    let paramName = $"{getText(c.files[f].text.span, at: param.name)}"
+    c.styleLints.append(Diag {
+        code: codeText(.throughNotInclusiveEnd),
+        file: f,
+        span: particle,
+        message: format(messageFormat(.throughNotInclusiveEnd), by: (paramName, why, "", "", "")),
+        label: "not an inclusive end",
+        help: "keep `through` for the last value of a range; label this parameter by its role (`with`, `into`, `by`, …)",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: List<Related>(),
+    })
+}
+
+/// BYN5109 (`params.resultStruct`, a style lint reported by `bayan check` only): a function hands results back through
+/// its parameters. Reported when it has more than one `out` parameter, or a `ref` parameter whose only uses in the body
+/// are as the target of a plain `=` (the name at the start of a statement, then `=` that is not `==`): no read, method
+/// call, field access, pass-through or compound assignment. A container filled through its methods is not reported.
+/// The body is read as text, so a name inside a string or comment counts as a use (the lint then stays quiet). A std
+/// file has none.
+void lintResultStruct(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params) {
+    return if c.quiet || c.modules[c.files[f].module].directory.startsWith("<std>/")
+    var outs = 0
+    var why = false
+    let declSpan = funcDeclSpan(c, for: fn)
+    for p in params {
+        if p.modifier == .outKeyword {
+            outs += 1
+        } else if p.modifier == .refKeyword && !why {
+            why = onlyAssignedWhole(c, from: f, at: declSpan, by: p.name)
+        }
+    }
+    return if outs < 2 && !why
+    let nameSpan = c.functions[fn].nameSpan
+    c.styleLints.append(Diag {
+        code: codeText(.resultThroughParams),
+        file: f,
+        span: nameSpan,
+        message: format(messageFormat(.resultThroughParams), by: ($"{c.functions[fn].name}", "", "", "", "")),
+        label: "results written back through parameters",
+        help: "return a struct with the results instead of several `out`/`ref` slots",
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: List<Related>(),
+    })
+}
+
+bool isIdentByte(u8 b) => (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95 || b >= 128
+
+/// Whether the parameter `name` is used in `decl` at least once, and every use but its declaration is the target of a
+/// plain `=` at the start of a statement.
+bool onlyAssignedWhole(Ctx c, from FileId f, at TextSpan decl, by TextSpan name) {
+    let text = c.files[f].text.span
+    let n = name.end - name.start
+    var assigned = 0
+    var i = decl.start
+    while i + n <= decl.end {
+        var hit = i != name.start && (i == 0 || !isIdentByte(text[i - 1])) && (i + n >= text.length || !isIdentByte(text[i + n]))
+        var k = 0
+        while hit && k < n {
+            hit = text[i + k] == text[name.start + k]
+            k += 1
+        }
+        if hit {
+            var before = i - 1
+            while before >= 0 && (text[before] == 32 || text[before] == 9) {
+                before -= 1
+            }
+            let startsStatement = before < 0 || text[before] == 10 || text[before] == 13 || text[before] == 123 || text[before] == 59
+            var after = i + n
+            while after < text.length && (text[after] == 32 || text[after] == 9) {
+                after += 1
+            }
+            let isPlainAssign = after + 1 < text.length && text[after] == 61 && text[after + 1] != 61
+            return false if !(startsStatement && isPlainAssign)
+            assigned += 1
+            i += n
+        } else {
+            i += 1
+        }
+    }
+    return assigned > 0
+}
+
+/// The span of `fn`'s function or constructor declaration, empty when it has none.
+TextSpan funcDeclSpan(Ctx c, for FuncId fn) {
+    let f = c.functions[fn].file
+    let d = c.functions[fn].declIndex
+    let m = c.functions[fn].memberIndex
+    let none = TextSpan { start: 0, length: 0 }
+    return none if f < 0 || d < 0
+    switch c.files[f].unit.members[d] {
+        case .functionDecl(let n):
+            return n.value.span
+        case .structDecl(let n):
+            return memberDeclSpan(n.value.members, at: m)
+        case .interfaceDecl(let n):
+            return memberDeclSpan(n.value.members, at: m)
+        case .extensionDecl(let n):
+            return memberDeclSpan(n.value.members, at: m)
+        default:
+            return none
+    }
+}
+
+TextSpan memberDeclSpan(in List<parser.Decl> members, at i64 m) {
+    let none = TextSpan { start: 0, length: 0 }
+    return none if m < 0 || m >= members.length
+    switch members[m] {
+        case .functionDecl(let n):
+            return n.value.span
+        case .constructorDecl(let n):
+            return n.value.span
+        default:
+            return none
+    }
+}
+
+/// Whether a value of `t` has an order, so it can be the end of a range (BYN5108).
+bool hasOrder(Ctx c, for Type t) {
+    switch kindOf(t) {
+        case .primitive:
+            return !(isBool(t) || isVoid(t) || isNever(t) || t == prim(.cstr) || t == prim(.cVoid))
+        case .optional:
+            return hasOrder(c, for: c.optionalTypes[typeIndex(t)])
+        case .enumType or .unitType or .typeParam or .alias or .error:
+            return true
+        case .structType:
+            return c.distinct.contains(typeIndex(t))
+        default:
+            return false
+    }
 }
 
 /// The parameters of `fn`'s declaration, or none when it has no function or constructor declaration.
@@ -1564,6 +1726,7 @@ List<ParamFacts> paramFactsOf(in List<parser.Param> params) {
             particle: p.particle,
             name: p.name,
             isPlain: p.particle is null && p.defaultKeyword is .none && !p.rest,
+            modifier: p.modifier,
         })
     }
     return facts

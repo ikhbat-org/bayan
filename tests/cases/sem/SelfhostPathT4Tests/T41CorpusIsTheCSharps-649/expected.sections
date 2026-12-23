@@ -8,4 +8,6 @@ BYN1093 23:17 `is { } n` is not Bayān; bind the optional with `if let n = …`
 BYN1093 43:25 `is { } h` is not Bayān; bind the optional with `if let h = …`
   label an empty pattern that binds
   help write `if let h = X` (`while let` in a loop); `bayan fix` rewrites it
+returns formatInto
 returns push 1
+returns show

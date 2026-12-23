@@ -72,7 +72,7 @@ string t7PrintOwn(ref Ctx c) uses alloc {
     var sb = StrBuf()
     sb.append("== own\n")
     for t in t7Gather(ref c) {
-        let owns = cprint.ownsStorage(ref c, for: t)
+        let owns = cprint.ownsStorage(c, for: t)
         let claim = cprint.ownClaim(ref cc, from: ref c, for: t)
         let stored = cprint.ownSet(ref cc, from: ref c, for: t)
         let moved = cprint.ownMove(ref cc, from: ref c, for: t)

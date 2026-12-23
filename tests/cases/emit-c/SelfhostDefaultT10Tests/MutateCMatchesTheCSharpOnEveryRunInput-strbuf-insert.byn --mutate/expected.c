@@ -102,19 +102,9 @@ static void byn_mutant_read(void) {
 void byn_main__main(void);
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
 static void bynh_reverse(uint8_t* p, int64_t n);
 static void bynh_strbuf_insert(byn_writer* w, byn_str s, int64_t at, const char* file, int line);
 static void bynh_fmt_main__Point(byn_writer* w, bynt_main__Point v);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 static void bynh_reverse(uint8_t* p, int64_t n) {
     for (int64_t i = 0, j = n - 1; i < j; i++, j--) {
@@ -144,7 +134,7 @@ void byn_main__main(void) {
     byn_writer l2_runes = {0};
     byn_str t3 = {0};
 #line 10 "strbuf-insert.byn"
-    l0_buf = bynh_strbuf_capacity((byn_mutant_is(1) ? INT64_C(5) : (byn_mutant_is(2) ? INT64_C(3) : INT64_C(4))));
+    l0_buf = byn_strbuf_sized((byn_mutant_is(1) ? INT64_C(5) : (byn_mutant_is(2) ? INT64_C(3) : INT64_C(4))), byn_context);
 #line 11 "strbuf-insert.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("world", 5));
 #line 12 "strbuf-insert.byn"
@@ -236,8 +226,14 @@ void byn_main__main(void) {
     (void)bynh_strbuf_insert(&l2_runes, BYN_STR("x", 1), INT64_C(0), byn_file_0, 34);
 #line 35 "strbuf-insert.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l2_runes));
+#line 28 "strbuf-insert.byn"
+    byn_strbuf_release(&l2_runes);
+#line 18 "strbuf-insert.byn"
+    byn_strbuf_release(&l1_numbers);
+#line 10 "strbuf-insert.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 241 "main.c"
+#line 237 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
 #line 6 "strbuf-insert.byn"
@@ -258,7 +254,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
         }
     }
 }
-#line 262 "main.c"
+#line 258 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

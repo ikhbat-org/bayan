@@ -98,10 +98,3 @@ error BYN0015: source is not valid UTF-8 (byte 0x82)
 
   6 │  �
     │   ^
-
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  9 │ select bec
-    │ ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name

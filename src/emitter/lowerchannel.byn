@@ -5,7 +5,8 @@
 // a local or a `move` parameter that holds one drops it when its block ends (any exit: normal, `return`, `break`,
 // `continue`, a failure or a cancel unwind), through a `.dropHandle` cleanup. `move x` reads the pointer and clears
 // `x`, so the drop of a moved handle finds null and does nothing; `close(move this)` clears its receiver the same way
-// (cprint/channel.byn). Handles held in fields, collections or optionals are not dropped (docs/handoffs Questions).
+// (cprint/channel.byn). Spec 036 R1: a handle held in a field, a collection or an optional is dropped with the value
+// that holds it (`ltree.ownsHeap`, cprint/drop.byn).
 
 import semantics
 import emitter.ltree
@@ -13,32 +14,11 @@ import emitter.ltree
 type T81LFiber   = ltree.LFiber
 type T81BDefault = semantics.BDefault
 
-/// Whether a value of `type` is a runtime handle a local drops: a `CancelSource`, `Sender<T>` or `Receiver<T>`, and
-/// (T112, T116) a `Child`, `ChildReader` or `ChildStdin`. A `Child`'s drop is a suspend point (plan Decision 4): it
-/// kills the child and parks for at most 1 s inside the runtime's own shield (`byn_child_drop`), so a cancel pending
-/// meanwhile waits for the next cancel point; the function that drops one infers `suspend` (semantics/effects.byn).
-public bool t81Droppable(Ctx c, for Type type) {
-    let i = i64(type & 0xFFFFFFFF)
-    switch semantics.kindOf(type) {
-        case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin or .file
-        // Spec 027 T246, T291: a lock frees its block, a guard unlocks, an `Arc` handle counts one fewer.
-        case .handle:
-            return c.handleTypes[i].kind is .sender
-                or .receiver
-                or .mutex
-                or .mutexGuard
-                or .asyncMutex
-                or .asyncMutexGuard
-                or .arc
-                or .reserved
-                or .registration
-        // Callbacks task 2: an `Owned<dyn I>` local releases its box when its block ends.
-        case .owned:
-            let element = c.ownedTypes[i]
-            return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
-        default: return false
-    }
-}
+/// Whether a value of `type` is a runtime handle a local drops (`ltree.dropsHandle`, the one table spec 036 R1 keeps).
+/// A `Child`'s drop is a suspend point (plan Decision 4): it kills the child and parks for at most 1 s inside the
+/// runtime's own shield (`byn_child_drop`), so a cancel pending meanwhile waits for the next cancel point; the function
+/// that drops one, or a value holding one, infers `suspend` (semantics/effects.byn).
+public bool t81Droppable(Ctx c, for Type type) => ltree.dropsHandle(c, for: type)
 
 /// Whether the builtin member `kind` keeps its receiver in the lowered call (the source or the channel end it uses).
 bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
@@ -47,13 +27,14 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
     or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
     or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity
+    or .signalReceiverReceive or .signalReceiverClose
     or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
     or .reservedArm or .reservedPermanent
-    or .listWhere or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy
+    or .listWhere or .listSelect or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy
     or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange
 
-/// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle. A `File` local of a
-/// `scope` body's own block is closed once the scope has joined its children, which may borrow it (as `ldNoteDrop`
+/// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle. A `File` or `Arena`
+/// (spec 036 R2) local of a `scope` body's own block is closed or freed once the scope has joined its children, which may borrow it (as `ldNoteDrop`
 /// releases such locals); the other handles drop at the end of the body (a `Sender` dropped there ends its channel,
 /// which a child may wait on).
 void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
@@ -61,7 +42,7 @@ void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local)
     return if !t81Droppable(c, for: type)
     var at = l.scopes.length - 1
     if l.fiberScopes.length > 0 && semantics.kindOf(type) == .builtin
-            && semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) == .file {
+            && semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) is .file or .arena {
         let depth = l.fiberScopes[l.fiberScopes.length - 1].depth
         at = depth - 2 if at == depth
     }

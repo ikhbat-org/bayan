@@ -160,6 +160,7 @@ static void bynh_rel_list_ledger__Expense(bynt_list_ledger__Expense* p);
 static void bynh_rel_ledger__Expense(bynt_ledger__Expense* p);
 static void bynh_rel_list_str(bynt_list_str* p);
 static void bynh_add_list_ledger__Expense(bynt_list_ledger__Expense* l, bynt_ledger__Expense v);
+static void bynh_arena_drop(byn_arena* a);
 static void bynh_fmt_money__Money(byn_writer* w, bynt_money__Money v);
 
 static bynt_span_u8 bynh_str_bytes(byn_str s) {
@@ -240,6 +241,10 @@ static void bynh_add_list_ledger__Expense(bynt_list_ledger__Expense* l, bynt_led
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_ledger__Expense), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
 }
 
 static void bynh_fmt_money__Money(byn_writer* w, bynt_money__Money v) {
@@ -368,7 +373,7 @@ break_1:;
     *byn_out = byn_add_i64(byn_mul_i64(l1_whole, INT64_C(100), byn_file_0, 64), l2_fraction, byn_file_0, 64);
     return (byn_err){0};
 }
-#line 372 "main.c"
+#line 377 "main.c"
 
 void byn_money__Money__formatInto(bynt_money__Money* self, byn_writer* p_sb) {
     int64_t l0_magnitude = {0};
@@ -413,7 +418,7 @@ void byn_money__Money__formatInto(bynt_money__Money* self, byn_writer* p_sb) {
         byn_w_str(w, (*self).currency);
     }
 }
-#line 417 "main.c"
+#line 422 "main.c"
 
 bynt_list_tup2_str_i64 byn_ledger__splitEvenly(int64_t p_amount, bynt_span_str p_participants) {
     bynt_list_tup2_str_i64 l0_shares = {0};
@@ -469,7 +474,7 @@ break_1:;
 #line 21 "ledger/ledger.byn"
     bynh_rel_list_tup2_str_i64(&l0_shares);
 }
-#line 473 "main.c"
+#line 478 "main.c"
 
 bynt_list_tup2_str_i64 byn_ledger__balances(bynt_span_ledger__Expense p_expenses) {
     bynt_list_tup2_str_i64 l0_totals = {0};
@@ -541,7 +546,7 @@ break_1:;
 #line 34 "ledger/ledger.byn"
     bynh_rel_list_tup2_str_i64(&l0_totals);
 }
-#line 545 "main.c"
+#line 550 "main.c"
 
 void byn_ledger__credit(bynt_tup2_str_i64 p_share, bynt_list_tup2_str_i64* p_totals) {
     int64_t l0_i = {0};
@@ -578,7 +583,7 @@ break_1:;
 #line 51 "ledger/ledger.byn"
     (void)bynh_add_list_tup2_str_i64(&(*p_totals), p_share);
 }
-#line 582 "main.c"
+#line 587 "main.c"
 
 bynt_list_ledger__Transfer byn_ledger__settle(bynt_span_tup2_str_i64 p_balances) {
     bynt_list_tup2_str_i64 l0_pending = {0};
@@ -668,7 +673,7 @@ break_3:;
 #line 56 "ledger/ledger.byn"
     bynh_rel_list_tup2_str_i64(&l0_pending);
 }
-#line 672 "main.c"
+#line 677 "main.c"
 
 int64_t byn_ledger__extreme(bynt_span_tup2_str_i64 p_shares, bool p_lowest) {
     int64_t l0_best = {0};
@@ -706,7 +711,7 @@ break_1:;
 #line 81 "ledger/ledger.byn"
     return l0_best;
 }
-#line 710 "main.c"
+#line 715 "main.c"
 
 byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     bynt_list_ledger__Expense l0_trip = {0};
@@ -904,7 +909,7 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
 #line 6 "main.byn"
     bynh_rel_list_ledger__Expense(&l0_trip);
 }
-#line 908 "main.c"
+#line 913 "main.c"
 
 byn_err byn_main__expense(byn_str p_amount, byn_str p_payer, bynt_list_str p_among, bynt_ledger__Expense* byn_out) {
     byn_err t0 = {0};
@@ -934,7 +939,7 @@ byn_err byn_main__expense(byn_str p_amount, byn_str p_payer, bynt_list_str p_amo
 #line 18 "main.byn"
     bynh_rel_list_str(&p_among);
 }
-#line 938 "main.c"
+#line 943 "main.c"
 
 byn_err byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -960,7 +965,8 @@ byn_err byn_main__main(void) {
 #line 28 "main.byn"
         byn_context = ctx0;
 #line 27 "main.byn"
-        byn_arena_free(l0_arena);
+        bynh_arena_drop(l0_arena);
+        l0_arena = NULL;
 #line 29 "main.byn"
         return t2;
     }
@@ -1011,10 +1017,11 @@ break_1:;
 #line 28 "main.byn"
     byn_context = ctx0;
 #line 27 "main.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
     return (byn_err){0};
 }
-#line 1018 "main.c"
+#line 1025 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

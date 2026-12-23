@@ -693,6 +693,10 @@ void byn_main__main(void) {
     bynh_rel_list_i64(&l18_pending);
 #line 46 "take.byn"
     bynh_rel_list_i64(&l15_more);
+#line 41 "take.byn"
+    byn_strbuf_release(&l12_text);
+#line 39 "take.byn"
+    byn_strbuf_release(&l11_sb);
 #line 34 "take.byn"
     bynh_rel_map_str_i64(&l7_taken);
 #line 31 "take.byn"
@@ -702,7 +706,7 @@ void byn_main__main(void) {
 #line 22 "take.byn"
     bynh_rel_main__Ledger(&l0_ledger);
 }
-#line 706 "main.c"
+#line 710 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

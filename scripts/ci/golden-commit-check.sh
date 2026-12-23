@@ -44,7 +44,7 @@ fi
 range="$1"; shift
 has_cause() {
   local tok
-  git log -1 --format=%B "$1" | grep -Eq '(^|[^[:alnum:]])(Q[0-9]{3,4}|T[0-9]+[a-z]*)([^[:alnum:]]|$)' && return 0
+  grep -Eq '(^|[^[:alnum:]])(Q[0-9]{3,4}|T[0-9]+[a-z]*)([^[:alnum:]]|$)' <<<"$(git log -1 --format=%B "$1")" && return 0
   # split into words first: a grep -o boundary match ate the separator, so a sha right after another hex word was skipped
   for tok in $(git log -1 --format=%B "$1" | tr -c '[:alnum:]' '\n' | grep -xE '[0-9a-f]{7,40}'); do
     case "$tok" in

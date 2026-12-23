@@ -49,23 +49,13 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 
 void byn_main__main(void);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 void byn_main__main(void) {
     byn_writer l0_buf = {0};
     byn_str l1_name = {0};
     byn_str l2_rel = {0};
 #line 3 "path-outlives-source.byn"
-    l0_buf = bynh_strbuf_capacity(INT64_C(16));
+    l0_buf = byn_strbuf_sized(INT64_C(16), byn_context);
 #line 4 "path-outlives-source.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("/a/b.txt", 8));
 #line 5 "path-outlives-source.byn"
@@ -80,8 +70,10 @@ void byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), l1_name);
 #line 10 "path-outlives-source.byn"
     (void)byn_print(((byn_builtin_Stream)0), l2_rel);
+#line 3 "path-outlives-source.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 85 "main.c"
+#line 77 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

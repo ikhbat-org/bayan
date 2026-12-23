@@ -151,7 +151,7 @@ void byn_main__main(void) {
             byn_w_i64(w, (int64_t)(l3_first));
         }
 #line 7 "shadowing-type-change.byn"
-        l4_first = byn_strbuf_str(t5);
+        l4_first = byn_strbuf_text(t5);
 #line 8 "shadowing-type-change.byn"
         (void)byn_cov[9]++;
 #line 8 "shadowing-type-change.byn"

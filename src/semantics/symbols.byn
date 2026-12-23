@@ -193,16 +193,25 @@ public enum BuiltinFunction {
     fileWrite
     fileSync
     fileIdentity
+    /// §13.11 `Signals` (`findSignals`) and the `SignalReceiver` members.
+    signalsOpen
+    signalsStopNow
+    signalReceiverReceive
+    signalReceiverClose
     /// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md).
     fsEntries
-    /// The `List<T>` queries that take a function (semantics/listquery.byn): `where`, `first(pred)`, `first()`, `any`,
-    /// `count`, `sort(by:)`.
+    /// The `List<T>` queries that take a function (semantics/listquery.byn): `where`, `select`, `first(pred)`,
+    /// `first()`, `any`, `count`, `sort(by:)`.
     listWhere
+    listSelect
     listFirstWhere
     listFirst
     listAny
     listCount
     listSortBy
+    /// `Io.Hosted(by:)` and `Io.turn()` (spec §18.1 rules 23, 24).
+    ioHosted
+    ioTurn
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────
@@ -513,6 +522,7 @@ public struct UnionVariantSymbol {
 public struct TypeParam {
     public string name
     public List<InterfaceId> constraints = []
+    public bool copyable = false
 }
 
 /// A `type X = T` alias or a `union error S = A, B`; resolved to its target on first use.

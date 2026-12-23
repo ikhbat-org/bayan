@@ -1,6 +1,6 @@
 # Bayān grammar guide
 
-Version: 0.5.7 (matches `bayan --version`)
+Version: 0.5.8 (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 How to name things the way the standard library does. This is the developer-facing companion to [SPEC §5](bayan-spec.md) (naming and morphology). SPEC §5.2 holds the full pattern table and contracts; this guide tells you which pattern to pick.
@@ -225,7 +225,7 @@ There are no semicolons. Statements end at newlines, following the stop marks (w
 ```csharp
 let total = lines
     .where(it.isActive)
-    .map(it.price)
+    .select(it.price)
 let label = carrier.name ??
     "unknown"
 ```
@@ -270,19 +270,34 @@ The dictionary is merged with the built-in word list. It adds words; it cannot s
 
 ## 8. Argument particles
 
-A role in a call is marked by a particle from a closed set (Arabic مِن/إلى/بِ):
+A role in a call is marked by a particle from a closed set (Arabic مِن/إلى/بِ/مع/في):
 
-| Particle | Role |
-|---|---|
-| (none) | The object being acted on |
-| `from` | Source or start |
-| `to` | Destination or recipient |
-| `until` | Exclusive end |
-| `through` | Inclusive end |
-| `at` | Position or time |
-| `by` | Means or replacement |
-| `for` | Beneficiary or purpose |
-| `as` | Role |
+Go down the table and take the first row whose question the parameter answers. To choose between `by` and `with`, ask who does the work: the argument (`by`) or the callee, using the argument alongside (`with`) (decision 033, P4).
+
+| Label | Question | Use for | Not for |
+|---|---|---|---|
+| (none) | What does the call act on? | the one object | a context or service (receiver or `with`) |
+| `into` | What does the call fill in place? | `ref List`, `ref Map`, `ref StrBuf`, a parent node | a recipient that receives a value (`to`) |
+| `from` | Where does it come from, or start? | source, start of a range | |
+| `to` | Who or where receives it? | destination, recipient, new value of a setter | a container filled in place (`into`) |
+| `until` | Where does it stop, last one excluded? | exclusive end | |
+| `through` | Where does it stop, last one included? | inclusive end; an ordered value | `ref`/`out`, unordered types |
+| `at` | Where or when? | position, index, time | a size, a count |
+| `by` | By what means, or exchanged for what? | instrument, key, separator, strategy; a replacement or fill value | a count, a flag, a service or configuration (`with`) |
+| `for` | For whom, or to what end? | beneficiary, purpose, the action a control triggers | the real object pushed out by a context |
+| `as` | In what form or role? | format, role, mode (`as: .hex`) | a settings struct (`with`) |
+| `with` | What does the callee use alongside, unconsumed and unfilled? | service, context, scratch state, configuration, partner | a replacement or fill value (`by`), a filled container (`into`) |
+| own name (from the release with Q1312) | none of the above | counts, sizes, flags, keys, policies | `source`/`src`, `destination`/`dest`, `via`/`using` |
+
+| Before | After | Row |
+|---|---|---|
+| `search(text, from: 0, whole: true, through: ref vm)` | `search(text, from: 0, whole: true, with: ref vm)` | `with`: scratch state |
+| `render(page, for: options)` | `render(page, with: options)` | `with`: configuration |
+| `replace(at: r, with: text)` | `replace(at: r, by: text)` | `by`: replacement |
+| `fill(text, to: ref diags)` | `fill(text, into: ref diags)` | `into` |
+| `sb.appendRepeated(' ', by: n)` | `sb.appendRepeated(' ', count: n)` | own name (from the release with Q1312) |
+| `buildSchema(ref c, for: schema)` | `buildSchema(schema, with: ref c)` | `with`: a context the module does not own |
+| `continues(bytes, at: p, from: 0x80, through: 0xBF)` | unchanged | `through`: inclusive end |
 
 ```csharp
 public void copy(from Path src, to Path dst) uses fs fails FsError
@@ -297,14 +312,15 @@ xs.remove(from: 2, until: 5)
 ```
 
 - A function has at most one unlabeled parameter: the object. The receiver does not count. Every other required parameter takes a particle, and call sites write it. Optional settings are named parameters with defaults; one may take a particle that fits its role (`log(m, as: .debug)`, `FakeClock(at: …)`), otherwise it uses its name (`void run(Path program, List<Arg> args = [])`, `timeout: 5s`).
-- **Exempt:** a `rest` tail (`print(rest ReadOnlySpan<Display> items)`); the generated constructor of a struct marked `@positional` (every field in declaration order, revision 0008), whose components are the same kind and universally ordered (`Point(3, 4)`, not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations; operator declarations; union and state payloads; laws.
+- **Exempt:** a `rest` tail (`print(rest ReadOnlySpan<IDisplay> items)`); the generated constructor of a struct marked `@positional` (every field in declaration order, revision 0008), whose components are the same kind and universally ordered (`Point(3, 4)`, not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations; operator declarations; union and state payloads; laws.
 - **A particle appears at most once per signature.** Group the values in a struct or choose another particle ([BYN5013](diagnostics/BYN5013.md)).
 - Particle words are not member names (§1).
 - The particles are part of the function's name: `copy(from:to:)`.
 - `for` is allowed as a particle; it only appears in label position (`for:`), where it cannot be the loop.
-- The set is closed for user code and grows only through spec revisions. Pick the particle by role: `replace(at: r, by: text)` (replacement), `log(msg, as: .debug)` (role). `until` and `through` name the two ends of a range. `xInto(ref dst)` keeps its own form (tree 5).
+- The set is closed for user code and grows only through spec revisions (`with` and `into` came in 0.5.8). Pick the particle by role: `replace(at: r, by: text)` (replacement), `log(msg, as: .debug)` (role), `render(page, with: options)` (companion, configuration, service or context; never a replacement), `format(value, into: ref buffer)` (the container filled in place). `until` and `through` name the two ends of a range; `through` is for the inclusive end only, never for `ref`/`out` scratch state or a result ([BYN5108](diagnostics/BYN5108.md), a lint). `xInto(ref dst)` keeps its own form (tree 5).
+- `with` is a keyword elsewhere (`x with { … }`); as a particle it appears only in label position (`with:`) or before a parameter's type.
 
-Enforced by [BYN5004](diagnostics/BYN5004.md) (more than one unlabeled parameter), [BYN5005](diagnostics/BYN5005.md) (call site without the particle), [BYN5006](diagnostics/BYN5006.md) (required parameter without a particle), [BYN5008](diagnostics/BYN5008.md) (not a particle) and [BYN5013](diagnostics/BYN5013.md) (particle repeated).
+Enforced by [BYN5004](diagnostics/BYN5004.md) (more than one unlabeled parameter), [BYN5005](diagnostics/BYN5005.md) (call site without the particle), [BYN5006](diagnostics/BYN5006.md) (required parameter without a particle), [BYN5008](diagnostics/BYN5008.md) (not a particle) and [BYN5013](diagnostics/BYN5013.md) (particle repeated); the lint [BYN5108](diagnostics/BYN5108.md) keeps `through` for an inclusive end.
 
 ## 9. Effects
 
@@ -328,7 +344,7 @@ type OrderPlaced = Event<Order.placed> uses net, alloc, suspend
 - `panic` is not an effect.
 - `->` marks the return in a function type; a declaration puts its return type first (§5). `=>` means "evaluates to" (lambdas, expression bodies, switch arms).
 - Lambdas are `x => …`, `(a, b) => …` or `() => …` with an expression or block body; parameters are names only and take their types from the function type expected. `it` names the parameter of a one-parameter lambda written as a bare argument (`any(ts, by: it.start > 0)`); `it` inside such a lambda is [BYN2029](diagnostics/BYN2029.md), and `.member` is never a lambda ([BYN2823](diagnostics/BYN2823.md), fix `it.member`). A lambda reads `let` values and plain parameters by copy; a `var` is [BYN2821](diagnostics/BYN2821.md) (SPEC §3.16).
-- A function-typed parameter with no `uses` is polymorphic: the call inherits the effects of the function passed, so there is no `tryMap` or `mapAsync`: `map` covers both. One that the callee stores takes the bound of the place it is stored in.
+- A function-typed parameter with no `uses` is polymorphic: the call inherits the effects of the function passed, so there is no `trySelect` and no variant for a closure that suspends: `select` covers both. One that the callee stores takes the bound of the place it is stored in.
 - A function-typed local's `uses` is an upper bound, like a stored type's: `let (string -> string uses fs) hook = …`.
 - Stored function types, interface methods and event types declare an upper bound (no `uses` there means pure); implementations may use fewer.
 - Derived forms compute their effects: the `-ed` copy adds `alloc` for heap-owning types, the allocating form of `xInto` adds `alloc`, and `tryX` keeps `x`'s effects. `bayan expand` will show them (deferred).

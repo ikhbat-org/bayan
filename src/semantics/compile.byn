@@ -448,6 +448,8 @@ string styleLintName(string code) => code switch {
     "BYN1079" => "literals.empty",
     "BYN1080" => "optionals.bind",
     "BYN1085" => "imports.qualified",
+    "BYN5108" => "particles.through",
+    "BYN5109" => "params.resultStruct",
     _         => "",
 }
 
@@ -457,7 +459,8 @@ public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? quali
     var lints = List<Diag>()
     for d in c.styleLints {
         let name = styleLintName(d.code)
-        var severity = name is "functions.length" or "imports.qualified" ? LintSeverity.none : LintSeverity.suggestion
+        let offByDefault = name is "functions.length" or "imports.qualified" or "particles.through" or "params.resultStruct"
+        var severity = offByDefault ? LintSeverity.none : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
         } else if name == "imports.qualified" {
@@ -1005,6 +1008,7 @@ void declare(ref Ctx c) {
     }
     declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IEnumerator"))
     declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IIndexable"))
+    declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IHost"))
     for m in copyIds(in c.moduleOrder) {
         for i in copyIds(in c.modules[m].interfaces) {
             declareInterfaceMembers(ref c, for: i)
@@ -3574,6 +3578,9 @@ void declareWhere(
             }
         }
         c.typeParams[parameter].constraints = move constraints
+        if w.copyable {
+            c.typeParams[parameter].copyable = true
+        }
     }
 }
 
@@ -3836,7 +3843,7 @@ void t11RunWhere(ref Ctx c, for in Work work) {
 // ── Helpers: text, paths and files ───────────────────────────────────────────
 
 /// The source text at `span` of `f` (the C# `Name.Text` / `SourceText.GetText`).
-string t11Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[f].text.span, at: span)}"
+string t11Text(in Ctx c, from FileId f, at TextSpan span) => getText(c.files[f].text.span, at: span)
 
 /// The C# `File.ReadAllBytes`; an unreadable file is an exception out of the C# compiler, a panic here (Q571).
 List<u8> t11ReadAllBytes(string path) {

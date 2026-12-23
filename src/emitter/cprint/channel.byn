@@ -38,7 +38,7 @@ void t81FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
     let name = f.names[n.local]
     line(ref sb, by: f, for: $"{t86DropCall(ref cc, from: ref c, for: n.type, as: name)};")
     // Callbacks task 2: an `Owned<dyn I>` is a fat pointer; its box pointer says whether it holds one.
-    if semantics.kindOf(n.type) == .owned {
+    if semantics.isOwnedDyn(ref c, for: n.type) {
         line(ref sb, by: f, for: $"{name}.data = NULL;")
         return
     }
@@ -50,24 +50,51 @@ void t81FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
     line(ref sb, by: f, for: $"{name} = NULL;")
 }
 
+/// Spec 036 R2: the helper that frees an `Arena` (a moved one is null: nothing happens).
+string t036ArenaDrop(ref CCtx cc) uses alloc =>
+    helper(
+        ref cc,
+        for: "bynh_arena_drop",
+        from: "static void bynh_arena_drop(byn_arena* a)",
+        as: "{\n    if (a) byn_arena_free(a);\n}\n",
+    )
+
 /// The C call that drops the handle `v` of `type` (null does nothing).
 string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
-    // Callbacks task 2: the conformer's `drop`, then its box freed with the allocator that made it.
+    // Callbacks task 2: `Owned<dyn I>` runs its conformer's `drop`, then frees its box with its recorded allocator.
+    // Plan 058 task 5: non-`dyn` `Owned<T>` releases its payload's owned parts, then frees its box the same way.
     if semantics.kindOf(type) == .owned {
         let ct = cType(ref cc, from: ref c, for: type)
-        let name = helper(
-            ref cc,
-            for: $"bynh_odyn_drop_{key(ref c, for: type)}",
-            from: $"static void bynh_odyn_drop_{key(ref c, for: type)}({ct} v)",
-            as: "{\n    if (!v.data) return;\n    v.vt->drop(v.data);\n    byn_owned_release(v.data);\n}\n",
-        )
+        if semantics.isOwnedDyn(ref c, for: type) {
+            let name = helper(
+                ref cc,
+                for: $"bynh_odyn_drop_{key(ref c, for: type)}",
+                from: $"static void bynh_odyn_drop_{key(ref c, for: type)}({ct} v)",
+                as: "{\n    if (!v.data) return;\n    v.vt->drop(v.data);\n    byn_owned_release(v.data);\n}\n",
+            )
+            return $"{name}({v})"
+        }
+        let name = $"bynh_own_drop_{key(ref c, for: type)}"
+        let proto = $"static void {name}({ct} v)"
+        if helperReserve(ref cc, for: name, from: proto) {
+            let inner = c.ownedTypes[i]
+            var body = StrBuf()
+            body.append("{\n    if (!v) return;\n")
+            if ltree.ownsHeap(c, for: inner) {
+                body.append($"    {ldReleaseHelper(ref cc, from: ref c, for: inner)}(v);\n")
+            }
+            body.append("    byn_owned_release(v);\n}\n")
+            let _ = helperFill(ref cc, for: name, from: proto, as: $"{body.finish()}")
+        }
         return $"{name}({v})"
     }
     if semantics.kindOf(type) == .builtin {
         return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
         return $"byn_file_drop({v})" if semantics.builtinKindOf(i) == .file
+        return $"byn_sigrecv_close({v})" if semantics.builtinKindOf(i) == .signalReceiver
+        return $"{t036ArenaDrop(ref cc)}({v})" if semantics.builtinKindOf(i) == .arena
         return $"byn_child_pipe_drop({v})"
     }
     // Spec §18.1: a `Reserved<K>` releases its slot, a `Registration<U>` unregisters (cprint/callbacks.byn).

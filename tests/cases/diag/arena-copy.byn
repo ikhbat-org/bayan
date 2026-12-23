@@ -1,0 +1,7 @@
+// Spec 036 R2 (Q1317): an `Arena` is unique, so `let b = a` is an implicit copy (BYN2780); `move a` hands it over.
+void main() uses alloc {
+    let a = Arena()
+    let b = a
+    let name = "x".copy(to: b)
+    print(name)
+}

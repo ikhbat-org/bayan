@@ -17,6 +17,26 @@ Diag t15CloneDiag(in Diag d) {
     for r in d.related {
         rel.append(r)
     }
+    var extra = List<string>()
+    for s in d.mismatchExtra {
+        extra.append(s)
+    }
+    var missing = List<string>()
+    for s in d.mismatchMissing {
+        missing.append(s)
+    }
+    var holeUses = List<string>()
+    for s in d.holeUses {
+        holeUses.append(s)
+    }
+    var holeFails = List<string>()
+    for s in d.holeFails {
+        holeFails.append(s)
+    }
+    var holeScope = List<HoleLocal>()
+    for loc in d.holeScope {
+        holeScope.append(loc)
+    }
     return Diag {
         code: d.code,
         message: d.message,
@@ -29,6 +49,20 @@ Diag t15CloneDiag(in Diag d) {
         fixReplacement: d.fixReplacement,
         isWarning: d.isWarning,
         related: move rel,
+        mismatchKind: d.mismatchKind,
+        mismatchExpected: d.mismatchExpected,
+        mismatchActual: d.mismatchActual,
+        mismatchExtra: move extra,
+        mismatchMissing: move missing,
+        hasHole: d.hasHole,
+        holeType: d.holeType,
+        holeState: d.holeState,
+        holeRole: d.holeRole,
+        holeUses: move holeUses,
+        holeUsesDeclared: d.holeUsesDeclared,
+        holeFails: move holeFails,
+        holeFailsDeclared: d.holeFailsDeclared,
+        holeScope: move holeScope,
     }
 }
 
@@ -1200,6 +1234,21 @@ BExpr t15BindDefault(ref Binder b, through ref Ctx c, for in parser.Expr d, as T
 BStmt bindExpressionBody(ref Binder b, through ref Ctx c, for in parser.Expr e) {
     t15CaptureTypes(ref b, through: ref c)
     let span = parser.exprSpan(in e)
+    if c.functions[b.fn].returnType == -1 {
+        let v = built(ref b, through: ref c, for: bindExpr(ref b, through: ref c, for: in e), from: in e)
+        let inferred = exprType(in c, for: v)
+        c.functions[b.fn].returnType = inferred
+        return recordSyntax(
+            ref c,
+            for: addExprStmt(ref c, from: BExprStmt { span: span, expr: v }),
+            from: in e,
+        ) if isVoid(inferred)
+        return recordSyntax(
+            ref c,
+            for: addReturn(ref c, from: BReturn { span: span, value: v }),
+            from: in e,
+        )
+    }
     return recordSyntax(
         ref c,
         for: addExprStmt(

@@ -103,6 +103,8 @@ static void byn_cov_start(const char* test) {
 void byn_main__main(void);
 
 static bool bynh_eq_err(byn_err a, byn_err b);
+static void bynh_rel_err_20(byn_err* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static bool bynh_eq_err(byn_err a, byn_err b) {
     if (a.code != b.code) return false;
@@ -119,6 +121,22 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 21: return (a.p.e21.at == b.p.e21.at);
     }
     return true;
+}
+
+static void bynh_rel_err_20(byn_err* p) {
+    switch (p->code) {
+    case UINT32_C(20):
+        bynh_rel_list_i64(&p->p.e20.items);
+        break;
+    default: break;
+    }
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__main(void) {
@@ -173,8 +191,10 @@ void byn_main__main(void) {
         byn_w_bool(w, (l4_l.code == ((byn_err){ .code = UINT32_C(20) }).code));
         byn_w_println(w);
     }
+#line 16 "error-equality-other-set.byn"
+    bynh_rel_err_20(&l4_l);
 }
-#line 178 "main.c"
+#line 198 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

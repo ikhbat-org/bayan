@@ -197,6 +197,7 @@ The standard library is compiled in, so no package manager is needed:
 | `Fiber` | Fibers started with `spawn` inside `scope`: `Fiber.sleep(for:)`, `Fiber.yieldNow()`, cancellation; channels, `Mutex`, `Arc`, `Atomic` |
 | `Utf8`, `Hex`, `Symbol` | Bytes to text and back (`Utf8.decode`), hex encoding, interned names (`Symbol.intern`) |
 | `Time`, `Duration` | The wall clock (`Time.now()`); time units such as `500ms` and `Duration`, no import needed |
+| `Signals`, `Process` | Terminal and job-control signals as a receiver (`Signals.open`, `Signals.stopNow()`, POSIX only); `Process.cleanup = f` restores process-wide state on every way out, panics and fatal signals included |
 | `Callbacks` | C callbacks that carry state (spec §18.1): `Callbacks.reserve`, `Callbacks.call` |
 | `Test` | Helpers inside `test` blocks: `Test.tempDir`, `Test.skip(reason)` |
 | `std.json` | A JSON reader and a `Json` value type: `import std.json` |
@@ -497,7 +498,7 @@ self-hosted compiler as plain C); see [`bootstrap/README.md`](bootstrap/README.m
 ```sh
 bash scripts/bootstrap-build.sh                # prints the path of the built bayan (tmp/bootstrap-build/bayan-stage1)
 bayan build --mode safe --package src -o tmp/bayan-selfhost src/driver
-cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c -lm -o tmp/bayan-boot   # -lshell32 instead of -lm on Windows
+cc -std=c11 -O1 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c -lm -o tmp/bayan-boot   # -lshell32 instead of -lm on Windows
 ./tmp/bayan-selfhost --version                 # bayan <version>
 ```
 
@@ -511,7 +512,7 @@ per-target `latest/` that every build replaces, while `bayan dist` writes `dist/
 `dist/latest/`.
 
 ```sh
-scripts/dist.sh                                # this host: dist/macos-arm64/0.5.7/bayan
+scripts/dist.sh                                # this host: dist/macos-arm64/0.5.8/bayan
 scripts/dist.sh --rid linux-x64                # another target, cross-built through zig
 ```
 

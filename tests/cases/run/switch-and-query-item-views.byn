@@ -1,0 +1,37 @@
+// Release 0.5.8: a statement temporary is not released while a view of it escapes the statement. A switch arm that
+// stores a string binding (`case let s: got.append(s)`, `case Wrap { text: let s }`) and a `where` over a call's list
+// keep the subject and the call's operands alive; each used to read freed memory. Run under ASan by the leak-shape
+// gate.
+struct Wrap { public string text }
+
+Wrap wrap(string s) => Wrap { text: s }
+
+List<string> listOf(string s) uses alloc {
+    var xs = List<string>()
+    xs.append(s)
+    return xs
+}
+
+void main() {
+    var got = List<string>()
+    for i in 0..3 {
+        switch wrap($"wrapped {i} with some more text to fill") {
+            case Wrap { text: let s }: got.append(s)
+        }
+        switch $"plain {i} with some more text to fill" {
+            case "x": got.append("x")
+            case let s: got.append(s)
+        }
+    }
+    let x = 7
+    let kept = listOf($"kept {x} with some more text to fill").where((s) => s.length > 0)
+    var noise = List<string>()
+    for k in 0..64 {
+        noise.append($"{k}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
+    }
+    for s in got {
+        print(s)
+    }
+    print(kept[0])
+    print($"{noise.length}")
+}

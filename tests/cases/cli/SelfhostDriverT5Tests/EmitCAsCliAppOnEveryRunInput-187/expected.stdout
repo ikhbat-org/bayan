@@ -466,7 +466,7 @@ break_11:;
             byn_w_i64(w, (int64_t)(byn_rem_i32(l29_i, ((int32_t)500), byn_file_0, 39)));
         }
 #line 39 "map-many.byn"
-        l32_key = byn_strbuf_str(t33);
+        l32_key = byn_strbuf_text(t33);
 #line 40 "map-many.byn"
         t34 = bynh_try_get_map_str_i64(l28_words, l32_key);
 #line 40 "map-many.byn"

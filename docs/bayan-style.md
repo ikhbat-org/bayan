@@ -1,6 +1,6 @@
 # Bayān style guide
 
-Version: 0.5.7 (matches `bayan --version`)
+Version: 0.5.8 (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 *Bayān (ASCII: Bayan). The CLI, package names, URLs and identifiers use `bayan`.*
@@ -330,13 +330,13 @@ Do:
 struct Cart {
     List<Line> lines
 
-    public i32 count => lines.length
+    public i64 lineCount => lines.length
 
-    public void add(ref this, Line line) {
+    public void add(ref this, Line line) uses alloc {
         lines.append(line)
     }
 
-    public void clear(ref this) {
+    public void clear(ref this) uses alloc {
         lines = []
     }
 }
@@ -347,11 +347,11 @@ Don't:
 ```bayan
 struct Cart {
     List<Line> lines
-    public i32 count => lines.length
-    public void add(ref this, Line line) {
+    public i64 lineCount => lines.length
+    public void add(ref this, Line line) uses alloc {
         lines.append(line)
     }
-    public void clear(ref this) {
+    public void clear(ref this) uses alloc {
         lines = []
     }
 }
@@ -365,23 +365,22 @@ Do:
 
 ```bayan
 Booking book(
-    Carrier carrier,
     Route route,
-    Date date,
-    Passenger passenger,
-    Seat preferredSeat,
-    Meal meal,
-    Insurance insurance
+    at Date departureDate,
+    for Passenger passenger,
+    with Carrier preferredCarrier,
+    as FareClass fareClass,
+    by PaymentMethod payment
 ) uses net, suspend fails BookingError {
-    return try carrier.quote(route, on: date)
+    return try preferredCarrier.quote(route, at: departureDate)
 }
 ```
 
 Don't:
 
 ```bayan
-Booking book(Carrier carrier, Route route, Date date, Passenger passenger, Seat preferredSeat, Meal meal, Insurance insurance) uses net, suspend fails BookingError {
-    return try carrier.quote(route, on: date)
+Booking book(Route route, at Date departureDate, for Passenger passenger, with Carrier preferredCarrier, as FareClass fareClass, by PaymentMethod payment) uses net, suspend fails BookingError {
+    return try preferredCarrier.quote(route, at: departureDate)
 }
 ```
 
@@ -442,13 +441,13 @@ let reminders = orders
     .where(it.placedAt < cutoff && it.total > minimum)
     .sorted(by: it.placedAt)
     .take(50)
-    .map(Reminder(it.id, for: it.customer))
+    .select(Reminder(it.id, for: it.customer))
 ```
 
 Don't:
 
 ```bayan
-let reminders = orders.where(it.placedAt < cutoff && it.total > minimum).sorted(by: it.placedAt).take(50).map(Reminder(it.id, for: it.customer))
+let reminders = orders.where(it.placedAt < cutoff && it.total > minimum).sorted(by: it.placedAt).take(50).select(Reminder(it.id, for: it.customer))
 ```
 
 ### Argument lists and literals
@@ -716,7 +715,7 @@ let total = price * quantity
 
 ### Naming
 
-Not changed by the formatter; a guideline. Types are `PascalCase`, everything else `camelCase`, acronyms are words (`Utf8`, `Json`, `httpClient`), and kind never appears as a prefix or suffix (`I…`, `_field`, `m_`), so the test skips this pair.
+Not changed by the formatter; a guideline. Types are `PascalCase`, everything else `camelCase`, acronyms are words (`Utf8`, `Json`, `httpClient`), and kind never appears as a prefix or suffix (`_field`, `m_`); the `I` prefix on interfaces is the one exception (SPEC §3.15, BYN2800), so the test skips this pair.
 
 Do:
 
@@ -819,13 +818,13 @@ A lambda with one parameter that only reads a member is written with `it`.
 Do:
 
 ```bayan
-let names = customers.map(it.name)
+let names = customers.select(it.name)
 ```
 
 Don't:
 
 ```bayan
-let names = customers.map(c => c.name)
+let names = customers.select(c => c.name)
 ```
 
 ### `conditions.named` (BYN1074)

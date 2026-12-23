@@ -211,17 +211,22 @@ static bynt_main__Token* bynh_at_list_main__Token(bynt_list_main__Token s, int64
 }
 
 void byn_main__visitDyn(byn_dyn_main__INode p_node) {
+    byn_str t0 = {0};
+#line 75 "self-hosting-shape.byn"
+    t0 = p_node.vt->describe(p_node.data);
 #line 75 "self-hosting-shape.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 75};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("dyn: ", 5));
-        byn_w_str(w, p_node.vt->describe(p_node.data));
+        byn_w_str(w, t0);
         byn_w_println(w);
     }
+#line 75 "self-hosting-shape.byn"
+    byn_str_release(&t0);
 }
-#line 225 "main.c"
+#line 230 "main.c"
 
 bynt_list_main__Token byn_main__lex(void) {
     bynt_list_main__Token l0_tokens = {0};
@@ -252,7 +257,7 @@ bynt_list_main__Token byn_main__lex(void) {
 #line 79 "self-hosting-shape.byn"
     bynh_rel_list_main__Token(&l0_tokens);
 }
-#line 256 "main.c"
+#line 261 "main.c"
 
 void byn_main__main(void) {
     bynt_main__TokenList l0_list = {0};
@@ -368,19 +373,19 @@ break_3:;
 #line 89 "self-hosting-shape.byn"
     bynh_rel_main__TokenList(&l0_list);
 }
-#line 372 "main.c"
+#line 377 "main.c"
 
 int64_t byn_main__TokenList__get_count(bynt_main__TokenList* self) {
 #line 17 "self-hosting-shape.byn"
     return (*self).tokens.len;
 }
-#line 378 "main.c"
+#line 383 "main.c"
 
 bynt_main__Token byn_main__TokenList__get(bynt_main__TokenList* self, int64_t p_index) {
 #line 19 "self-hosting-shape.byn"
     return (*bynh_at_list_main__Token((*self).tokens, (int64_t)p_index, false, byn_file_0, 19));
 }
-#line 384 "main.c"
+#line 389 "main.c"
 
 bool byn_main__TokenStream__moveNext(bynt_main__TokenStream* self) {
 #line 29 "self-hosting-shape.byn"
@@ -388,19 +393,19 @@ bool byn_main__TokenStream__moveNext(bynt_main__TokenStream* self) {
 #line 30 "self-hosting-shape.byn"
     return ((*self).at < (*self).tokens.len);
 }
-#line 392 "main.c"
+#line 397 "main.c"
 
 bynt_main__Token byn_main__TokenStream__get_current(bynt_main__TokenStream* self) {
 #line 33 "self-hosting-shape.byn"
     return (*bynh_at_list_main__Token((*self).tokens, (int64_t)(*self).at, false, byn_file_0, 33));
 }
-#line 398 "main.c"
+#line 403 "main.c"
 
 int64_t byn_main__Num__eval(bynt_main__Num* self) {
 #line 45 "self-hosting-shape.byn"
     return (*self).value;
 }
-#line 404 "main.c"
+#line 409 "main.c"
 
 byn_str byn_main__Num__get_name(bynt_main__Num* self) {
     byn_writer t0 = {0};
@@ -415,15 +420,15 @@ byn_str byn_main__Num__get_name(bynt_main__Num* self) {
         byn_w_i64(w, (int64_t)((*self).value));
     }
 #line 47 "self-hosting-shape.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_text(t0);
 }
-#line 421 "main.c"
+#line 426 "main.c"
 
 int64_t byn_main__Add__eval(bynt_main__Add* self) {
 #line 54 "self-hosting-shape.byn"
     return byn_add_i64((*self).left, (*self).right, byn_file_0, 54);
 }
-#line 427 "main.c"
+#line 432 "main.c"
 
 byn_str byn_main__Add__get_name(bynt_main__Add* self) {
     byn_writer t0 = {0};
@@ -440,15 +445,15 @@ byn_str byn_main__Add__get_name(bynt_main__Add* self) {
         byn_w_i64(w, (int64_t)((*self).right));
     }
 #line 56 "self-hosting-shape.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_text(t0);
 }
-#line 446 "main.c"
+#line 451 "main.c"
 
 int64_t byn_main__Mul__eval(bynt_main__Mul* self) {
 #line 63 "self-hosting-shape.byn"
     return byn_mul_i64((*self).left, (*self).right, byn_file_0, 63);
 }
-#line 452 "main.c"
+#line 457 "main.c"
 
 byn_str byn_main__Mul__get_name(bynt_main__Mul* self) {
     byn_writer t0 = {0};
@@ -465,9 +470,9 @@ byn_str byn_main__Mul__get_name(bynt_main__Mul* self) {
         byn_w_i64(w, (int64_t)((*self).right));
     }
 #line 65 "self-hosting-shape.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_text(t0);
 }
-#line 471 "main.c"
+#line 476 "main.c"
 
 byn_str byn_main__Mul__describe(bynt_main__Mul* self) {
     byn_writer t0 = {0};
@@ -486,13 +491,14 @@ byn_str byn_main__Mul__describe(bynt_main__Mul* self) {
         byn_w_i64(w, (int64_t)(byn_main__Mul__eval(&(*self))));
     }
 #line 67 "self-hosting-shape.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_text(t0);
 }
-#line 492 "main.c"
+#line 497 "main.c"
 
 byn_str byn_main__Num__describe(bynt_main__Num* self) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
+    byn_str t2 = {0};
 #line 39 "self-hosting-shape.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 39 "self-hosting-shape.byn"
@@ -507,13 +513,18 @@ byn_str byn_main__Num__describe(bynt_main__Num* self) {
         byn_w_i64(w, (int64_t)(byn_main__Num__eval(&(*self))));
     }
 #line 39 "self-hosting-shape.byn"
-    return byn_strbuf_str(t0);
+    t2 = byn_strbuf_text(t0);
+#line 39 "self-hosting-shape.byn"
+    byn_str_release(&t1);
+#line 39 "self-hosting-shape.byn"
+    return t2;
 }
-#line 513 "main.c"
+#line 523 "main.c"
 
 byn_str byn_main__Add__describe(bynt_main__Add* self) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
+    byn_str t2 = {0};
 #line 39 "self-hosting-shape.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 39 "self-hosting-shape.byn"
@@ -528,48 +539,67 @@ byn_str byn_main__Add__describe(bynt_main__Add* self) {
         byn_w_i64(w, (int64_t)(byn_main__Add__eval(&(*self))));
     }
 #line 39 "self-hosting-shape.byn"
-    return byn_strbuf_str(t0);
+    t2 = byn_strbuf_text(t0);
+#line 39 "self-hosting-shape.byn"
+    byn_str_release(&t1);
+#line 39 "self-hosting-shape.byn"
+    return t2;
 }
-#line 534 "main.c"
+#line 549 "main.c"
 
 void byn_main__visitStatic__main__Num(bynt_main__Num p_node) {
+    byn_str t0 = {0};
+#line 71 "self-hosting-shape.byn"
+    t0 = byn_main__Num__describe(&p_node);
 #line 71 "self-hosting-shape.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 71};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("static: ", 8));
-        byn_w_str(w, byn_main__Num__describe(&p_node));
+        byn_w_str(w, t0);
         byn_w_println(w);
     }
+#line 71 "self-hosting-shape.byn"
+    byn_str_release(&t0);
 }
-#line 547 "main.c"
+#line 567 "main.c"
 
 void byn_main__visitStatic__main__Add(bynt_main__Add p_node) {
+    byn_str t0 = {0};
+#line 71 "self-hosting-shape.byn"
+    t0 = byn_main__Add__describe(&p_node);
 #line 71 "self-hosting-shape.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 71};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("static: ", 8));
-        byn_w_str(w, byn_main__Add__describe(&p_node));
+        byn_w_str(w, t0);
         byn_w_println(w);
     }
+#line 71 "self-hosting-shape.byn"
+    byn_str_release(&t0);
 }
-#line 560 "main.c"
+#line 585 "main.c"
 
 void byn_main__visitStatic__main__Mul(bynt_main__Mul p_node) {
+    byn_str t0 = {0};
+#line 71 "self-hosting-shape.byn"
+    t0 = byn_main__Mul__describe(&p_node);
 #line 71 "self-hosting-shape.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 71};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("static: ", 8));
-        byn_w_str(w, byn_main__Mul__describe(&p_node));
+        byn_w_str(w, t0);
         byn_w_println(w);
     }
+#line 71 "self-hosting-shape.byn"
+    byn_str_release(&t0);
 }
-#line 573 "main.c"
+#line 603 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

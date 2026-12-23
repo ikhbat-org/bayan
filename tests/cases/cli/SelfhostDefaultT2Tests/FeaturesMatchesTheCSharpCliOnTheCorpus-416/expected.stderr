@@ -12,7 +12,7 @@ error BYN5006: `percent` is a required parameter besides the object and needs a 
   1 │ i32 discount(i32 total, i32 percent)
     │                             ^^^^^^^ needs a particle
     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 warning BYN5011: this `expects` reads only `percent`; a type with `requires` checks it once
   --> <repo>/tests/cases/parse/requires.byn:2:5

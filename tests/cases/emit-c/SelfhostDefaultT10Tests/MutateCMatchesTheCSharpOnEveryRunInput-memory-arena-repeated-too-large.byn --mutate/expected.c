@@ -95,6 +95,11 @@ static void byn_mutant_read(void) {
 
 void byn_main__main(void);
 
+static void bynh_arena_drop(byn_arena* a);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -124,9 +129,10 @@ void byn_main__main(void) {
 #line 4 "memory-arena-repeated-too-large.byn"
     byn_context = ctx0;
 #line 3 "memory-arena-repeated-too-large.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 130 "main.c"
+#line 136 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

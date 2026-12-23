@@ -50,10 +50,16 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 byn_str byn_main__keep(void);
 void byn_main__main(void);
 
+static void bynh_arena_drop(byn_arena* a);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 byn_str byn_main__keep(void) {
     byn_writer l0_buf = {0};
     byn_str l1_s = {0};
+    byn_str t2 = {0};
 #line 3 "string-copy-default.byn"
     l0_buf = byn_strbuf_grow(byn_context);
 #line 4 "string-copy-default.byn"
@@ -65,9 +71,15 @@ byn_str byn_main__keep(void) {
 #line 7 "string-copy-default.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("XXXXX", 5));
 #line 8 "string-copy-default.byn"
-    return l1_s;
+    t2 = l1_s;
+#line 3 "string-copy-default.byn"
+    byn_strbuf_release(&l0_buf);
+#line 8 "string-copy-default.byn"
+    return t2;
+#line 3 "string-copy-default.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 71 "main.c"
+#line 83 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -77,8 +89,11 @@ void byn_main__main(void) {
     l0_arena = byn_arena_new();
 #line 14 "string-copy-default.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_str_copy(BYN_STR("arena", 5), byn_arena_alloc(l0_arena)));
+#line 13 "string-copy-default.byn"
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 82 "main.c"
+#line 97 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

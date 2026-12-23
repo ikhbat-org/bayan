@@ -58,7 +58,8 @@ BoundRun boundStart(in List<string> cmd, at string dir, as in List<string> env) 
 
 /// `script` under `sh -c` with `$1` = `dir`: what C# did with `File.CreateSymbolicLink`, a fake compiler's mode and the like.
 void boundSh(string script, at string dir) uses alloc, console, process {
-    let r = Io.run("sh", boundList(["-c", script, "sh", dir]).span) catch { panic($"cannot run sh -c {script}") }
+    let argv = boundList(["-c", script, "sh", dir])
+    let r = Io.run("sh", argv.span) catch { panic($"cannot run sh -c {script}") }
     print(r.stderr) if r.exitCode != 0
     assert(r.exitCode == 0)
 }
@@ -231,6 +232,32 @@ test "bound: closure-no-leak: 10,000 rounds of a closure holding an 8 KB list, i
     assert(build.exit == 0)
     assert(run.exit == 0)
     assert(run.stdout.trimmed() == "10000")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 16 * 1024)
+}
+
+test "bound: arena-let-no-leak: 2,000 calls that each fill a plain `let` arena with 160 KB stay under 16 MB" {
+    // Spec 036 R2 (Q1317, Lawh leak #1): an `Arena` is unique, and a plain `let` arena is freed when its block ends, as a
+    // `using let` one is. Without the free every call keeps its slabs, about 320 MB.
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("arena-let-no-leak")
+    var text = StrBuf()
+    text.append("i64 work(i64 n) uses alloc {\n    let arena = Arena()\n    var i64 t = 0\n")
+    text.append("    provide alloc: arena {\n        var xs = List<i64>()\n        for i in 0..n {\n")
+    text.append("            xs.append(i)\n        }\n        t = xs.length\n    }\n    return t\n}\n\n")
+    text.append("void main() {\n    var i64 s = 0\n    for k in 0..2000 {\n        s += work(10000)\n    }\n")
+    text.append("    print($\"{s}\")\n}\n")
+    Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
+    let build = boundStart(boundList([exe, "build", "main.byn", "-o", "prog"]), at: root, as: List<string>())
+    let run = boundStart(boundList(["./prog"]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"build exit {build.exit}; peak {run.peakKb} KB, exit {run.exit}, {run.stdout.trimmed()}")
+    assert(build.exit == 0)
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "20000000")
     assert(run.peakKb > 0)
     assert(run.peakKb < 16 * 1024)
 }
@@ -561,7 +588,8 @@ test "bound: a build trims the cache to BAYAN_CACHE_MAX_MB" {
 
 /// The names under `dir`, each `prefix`/<name>, a directory with a trailing `/` and followed by its own (`SelfhostDefaultT9Tests.Names`).
 void boundNames(string dir, as string prefix, to ref List<string> names) uses alloc, fs {
-    for name in Io.listDir(dir) catch List<string>() {
+    let listed = Io.listDir(dir) catch List<string>()
+    for name in listed {
         let path = Path.combine(dir, name)
         let rel = prefix == "" ? name : $"{prefix}/{name}"
         if boundIsDir(path) {
@@ -676,7 +704,8 @@ test "bound: evict keeps an entry used just now (EvictKeepsAnEntryUsedJustNowAsT
 /// The names in `dir` that are files, not directories (`Directory.GetFiles`).
 List<string> boundFiles(string dir) uses alloc, fs {
     var files = List<string>()
-    for name in Io.listDir(dir) catch List<string>() {
+    let names = Io.listDir(dir) catch List<string>()
+    for name in names {
         files.append(name) unless boundIsDir(Path.combine(dir, name))
     }
     return files
@@ -1336,7 +1365,11 @@ test "bound: build frees the frontend before the C compiler starts" {
     goldenWrite(dir, for: "bin/zig", as: boundRssZig)
     boundSh("chmod 700 \"$1/bin/zig\"", at: dir)
     let log = Path.combine(dir, "rss.log")
-    let env = boundList([$"PATH={Path.combine(dir, "bin")}:/usr/bin:/bin", $"Q31_RSS_LOG={log}"])
+    // The driver at its own work keeps its own `memoryLimit` (plan 036), not the 2G of a test's program: its peak, before the
+    // frontend is freed, is 2.1 GB (2026-12-22), and this test bounds what is left after it.
+    let env = boundList(
+        [$"PATH={Path.combine(dir, "bin")}:/usr/bin:/bin", $"Q31_RSS_LOG={log}", "BAYAN_MAX_MEMORY="],
+    )
     let cmd = boundList(
         [
             exe,

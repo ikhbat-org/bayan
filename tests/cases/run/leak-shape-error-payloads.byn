@@ -1,0 +1,53 @@
+// mode: debug
+// Leak shapes (release 0.5.8, plan 058 task 5, spec 036 R3): error values holding an 8 KB `List<i64>` payload
+// in provably single-owner shapes: fresh read-only error locals (constructed, returned, reassigned, switched,
+// re-failed), temporary error call results, and multi-frame `try` propagation caught at the final handler.
+// Copied error values (`let e2 = e`, `let e = r.err`) are not released so nothing is freed twice.
+// 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable.
+union error Bad {
+    held(List<i64> items)
+    plain
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Bad makeErr(i64 n) => Bad.held(make(n))
+
+Bad relayErr(i64 n) {
+    let e = makeErr(n)
+    return e
+}
+
+i64 failFromLocal(i64 n) fails Bad {
+    let e = makeErr(n)
+    fail e
+}
+
+i64 propagate1(i64 n) fails Bad => try failFromLocal(n)
+
+i64 propagate2(i64 n) fails Bad => try propagate1(n)
+
+void main() {
+    var i64 t = 0
+    for _ in 0..2000 {
+        let e1 = Bad.held(make(1000))
+        t += e1 switch {
+            .held(let items) => items.length,
+            .plain => 0,
+        }
+        var e2 = makeErr(1000)
+        t += e2 == Bad.plain ? 0 : 1
+        e2 = Bad.held(make(1000))
+        t += e2 == Bad.plain ? 0 : 1
+        t += makeErr(1000) == Bad.plain ? 0 : 1
+        t += relayErr(1000) == Bad.plain ? 0 : 1
+        t += propagate2(1000) catch 3
+    }
+    print($"error-payloads {t}")
+}

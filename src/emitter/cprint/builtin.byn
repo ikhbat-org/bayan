@@ -265,12 +265,8 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 from: $"static void {name}({lt}* l, {et} v)",
                 as: $"{{\n    if (!l->alloc) l->alloc = byn_context;\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof({et}), l->alloc);\n    l->ptr[l->len++] = v;\n}}\n",
             )
-            // P13 (T246): an item appended to a list in a lock's `T` is relocated into `byn_general` first.
-            let item = t246InShared(
-                in c,
-                through: in t,
-                for: r,
-            ) ? t246Shared(ref cc, from: ref c, for: c.listTypes[ri], as: arg) : arg
+            // P13 (T246): an item appended to a list in a lock's `T` is moved or relocated into `byn_general` first.
+            let item = t246InShared(in c, through: in t, for: r) ? t246Store(ref cc, from: ref c, for: c.listTypes[ri], as: arg, by: args[0]) : arg
             let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {item})"
             return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
         // One growth to `length + items.length`, then one bulk copy; items read from the list itself are found by
@@ -505,9 +501,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             for a in args {
                 cargs.append(t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: a))
             }
-            // P13 (T246): a key a slot of a map in a lock's `T` may insert is relocated into `byn_general` first.
+            // P13 (T246): a key a slot of a map in a lock's `T` may insert is moved or relocated into `byn_general` first.
             if member is .mapIndexSet or .mapSlot && cargs.length > 0 && t246InShared(in c, through: in t, for: r) {
-                cargs[0] = t246Shared(ref cc, from: ref c, for: c.mapTypes[ri].key, as: cargs[0])
+                cargs[0] = t246Store(ref cc, from: ref c, for: c.mapTypes[ri].key, as: cargs[0], by: args[0])
             }
             return mapMethod(
                 ref cc,
@@ -567,7 +563,10 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .strBufAsString:
+            // The mark that keeps a viewed block is in the block (`byn_strbuf_str`), so any receiver will do.
             return $"byn_strbuf_str({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .strBufTempText:
+            return $"byn_strbuf_text({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .panicMessage:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.message"
         case .processExitCode:
@@ -893,6 +892,22 @@ public string index(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.
     let tt = cType(ref cc, from: ref c, for: targetType)
     let name = $"bynh_at_{key(ref c, for: targetType)}"
     let fromEnd = c.bIndexes[ii].fromEnd ? "true" : "false"
+    // Q1379: an element of a `@cLayout` table of C function pointers is read from its place alone.
+    if let raw = t1379RawPlace(ref cc, for: ref f, from: ref c, through: t, at: e) {
+        var field = target
+        while !ltree.isLowered(field) && semantics.boundKind(field) == .index {
+            field = c.bIndexes[i64(field & 0xFFFFFFFF)].target
+        }
+        let message = t1379NullMessage(ref c, for: c.bFields[i64(field & 0xFFFFFFFF)].field)
+        return t1379Read(
+            ref cc,
+            from: ref c,
+            for: c.bIndexes[ii].type,
+            at: raw,
+            by: loc(in c, by: in f, at: c.bIndexes[ii].span),
+            as: message,
+        )
+    }
     if semantics.kindOf(targetType) == .array {
         let length = c.arrayTypes[i64(targetType & 0xFFFFFFFF)].length
         let _ = helper(

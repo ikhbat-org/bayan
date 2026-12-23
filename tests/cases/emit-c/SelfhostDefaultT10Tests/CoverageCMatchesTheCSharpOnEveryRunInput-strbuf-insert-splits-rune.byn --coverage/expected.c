@@ -136,8 +136,10 @@ void byn_main__main(void) {
     (void)byn_cov[5]++;
 #line 6 "strbuf-insert-splits-rune.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
+#line 1 "strbuf-insert-splits-rune.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 141 "main.c"
+#line 143 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

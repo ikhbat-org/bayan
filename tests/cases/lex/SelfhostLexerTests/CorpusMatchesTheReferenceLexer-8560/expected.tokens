@@ -5,10 +5,3 @@
 2:8 Equals `=`
 2:10 IntegerLiteral `3`
 3:2 EndOfFile
-
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  1 │  select become
-    │  ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name

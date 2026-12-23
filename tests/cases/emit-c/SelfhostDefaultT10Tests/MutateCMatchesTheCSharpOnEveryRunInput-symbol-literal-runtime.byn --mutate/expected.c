@@ -100,16 +100,6 @@ static void byn_mutant_read(void) {
 
 void byn_main__main(void);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 void byn_main__main(void) {
     byn_sym l0_a = {0};
@@ -119,7 +109,7 @@ void byn_main__main(void) {
 #line 3 "symbol-literal-runtime.byn"
     l0_a = ((byn_sym){1});
 #line 4 "symbol-literal-runtime.byn"
-    l1_buf = bynh_strbuf_capacity((byn_mutant_is(1) ? INT64_C(17) : (byn_mutant_is(2) ? INT64_C(15) : INT64_C(16))));
+    l1_buf = byn_strbuf_sized((byn_mutant_is(1) ? INT64_C(17) : (byn_mutant_is(2) ? INT64_C(15) : INT64_C(16))), byn_context);
 #line 5 "symbol-literal-runtime.byn"
     if (byn_mutant_is(3)) {
     } else {
@@ -168,8 +158,10 @@ void byn_main__main(void) {
             }
         }
     }
+#line 4 "symbol-literal-runtime.byn"
+    byn_strbuf_release(&l1_buf);
 }
-#line 173 "main.c"
+#line 165 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

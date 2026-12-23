@@ -130,34 +130,52 @@ static byn_str bynh_vt_main__Person_main__INamed_get_name(void* self) {
 byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
+    byn_str t2 = {0};
+    byn_str t3 = {0};
 #line 11 "interface-field-witness-dyn.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 11 "interface-field-witness-dyn.byn"
-    t1 = p_n.vt->get_name(p_n.data);
+    t2 = p_n.vt->get_name(p_n.data);
+#line 11 "interface-field-witness-dyn.byn"
+    t1 = p_n.vt->greet(p_n.data);
 #line 11 "interface-field-witness-dyn.byn"
     {
         byn_writer* w = &t0;
         w->file = byn_file_0;
         w->line = 11;
-        byn_w_str(w, t1);
+        byn_w_str(w, t2);
         byn_w_str(w, BYN_STR(" / ", 3));
-        byn_w_str(w, p_n.vt->greet(p_n.data));
+        byn_w_str(w, t1);
     }
 #line 11 "interface-field-witness-dyn.byn"
-    return byn_strbuf_str(t0);
+    t3 = byn_strbuf_text(t0);
+#line 11 "interface-field-witness-dyn.byn"
+    byn_str_release(&t1);
+#line 11 "interface-field-witness-dyn.byn"
+    return t3;
 }
-#line 150 "main.c"
+#line 158 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Person l0_p = {0};
+    byn_str t1 = {0};
+    byn_str t2 = {0};
 #line 15 "interface-field-witness-dyn.byn"
     l0_p = ((bynt_main__Person){BYN_STR("ann", 3)});
 #line 16 "interface-field-witness-dyn.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__viaDyn(((byn_dyn_main__INamed){&l0_p, &bynh_vtab_main__Person_main__INamed})));
+    t1 = byn_main__viaDyn(((byn_dyn_main__INamed){&l0_p, &bynh_vtab_main__Person_main__INamed}));
+#line 16 "interface-field-witness-dyn.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 16 "interface-field-witness-dyn.byn"
+    byn_str_release(&t1);
 #line 17 "interface-field-witness-dyn.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__viaConstraint__main__Person(l0_p));
+    t2 = byn_main__viaConstraint__main__Person(l0_p);
+#line 17 "interface-field-witness-dyn.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t2);
+#line 17 "interface-field-witness-dyn.byn"
+    byn_str_release(&t2);
 }
-#line 161 "main.c"
+#line 179 "main.c"
 
 byn_str byn_main__Person__greet(bynt_main__Person* self) {
     byn_writer t0 = {0};
@@ -172,14 +190,18 @@ byn_str byn_main__Person__greet(bynt_main__Person* self) {
         byn_w_str(w, (*self).name);
     }
 #line 4 "interface-field-witness-dyn.byn"
-    return byn_strbuf_str(t0);
+    return byn_strbuf_text(t0);
 }
-#line 178 "main.c"
+#line 196 "main.c"
 
 byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
     byn_writer t0 = {0};
+    byn_str t1 = {0};
+    byn_str t2 = {0};
 #line 13 "interface-field-witness-dyn.byn"
     t0 = byn_strbuf_temp(byn_context);
+#line 13 "interface-field-witness-dyn.byn"
+    t1 = byn_main__Person__greet(&p_n);
 #line 13 "interface-field-witness-dyn.byn"
     {
         byn_writer* w = &t0;
@@ -187,12 +209,16 @@ byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
         w->line = 13;
         byn_w_str(w, p_n.name);
         byn_w_str(w, BYN_STR(" / ", 3));
-        byn_w_str(w, byn_main__Person__greet(&p_n));
+        byn_w_str(w, t1);
     }
 #line 13 "interface-field-witness-dyn.byn"
-    return byn_strbuf_str(t0);
+    t2 = byn_strbuf_text(t0);
+#line 13 "interface-field-witness-dyn.byn"
+    byn_str_release(&t1);
+#line 13 "interface-field-witness-dyn.byn"
+    return t2;
 }
-#line 196 "main.c"
+#line 222 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

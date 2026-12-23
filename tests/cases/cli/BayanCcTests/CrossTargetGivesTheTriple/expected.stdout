@@ -1,0 +1,8 @@
+cc
+-target
+x86_64-windows-gnu
+-std=c11
+-fwrapv
+-ffp-contract=off
+-c
+x.c

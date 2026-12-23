@@ -9,3 +9,4 @@ BYN2229 6:7 module-level `const` array `list` must hold literal numbers, `bool`s
   help write `const T[N] list = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and only literals or constants inside
 BYN2106 9:1 cannot modify this value
   label a `const` never changes
+returns label

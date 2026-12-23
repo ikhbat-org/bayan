@@ -1,0 +1,16 @@
+error BYN3223: the lambda on line 20 captures, so `ui` cannot store it
+
+  21 │         ui.column(by: (ref u) => u.rows.append(Row { f: g }))
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 20 captures
+     │                                                               a local of its frame
+     │
+  help: write `move` before the lambda and give the field a `dyn` function type, such as
+        `dyn (i64 -> void)`
+
+error BYN3223: the lambda on line 20 captures, so `r` cannot store it
+
+  23 │     for r in ui.rows {
+     │              ^^^^^^^ the lambda on line 20 captures a local of its frame
+     │
+  help: write `move` before the lambda and give the field a `dyn` function type, such as
+        `dyn (i64 -> void)`

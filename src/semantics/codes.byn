@@ -106,6 +106,7 @@ enum SemaCode {
     ifLetNotOptional
     optionalMethodWins
     alwaysHoldsValue
+    typedHole
     builtinTypeArguments
     missingArgument
     tooManyArguments
@@ -146,6 +147,7 @@ enum SemaCode {
     panicHandlerRestricted
     panicHandlerReads
     onPanicPlacement
+    cleanupPlacement
     panicHandlerReadsMoved
     unknownUnionVariant
     duplicateUnionVariant
@@ -201,6 +203,7 @@ enum SemaCode {
     duplicateConformance
     constraintMember
     constraintNotSatisfied
+    constraintNotCopyable
     notDynSafe
     dynByValue
     staticAbstract
@@ -405,6 +408,8 @@ enum SemaCode {
     manifestMemoryLimitInvalid // plan 036
     manifestMemoryLimitInLib   // plan 036
     spawnFileTemporary         // docs/design/2026-12-17-std-file-handle.md
+    throughNotInclusiveEnd     // 0.5.8 particles, owner decision 2026-12-18-032 item 6
+    resultThroughParams        // decision 033 P6
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -507,6 +512,7 @@ string codeText(SemaCode code) => code switch {
     .ifLetNotOptional            => "BYN2246",
     .optionalMethodWins          => "BYN2247",
     .alwaysHoldsValue            => "BYN2248",
+    .typedHole                   => "BYN2249",
     .builtinTypeArguments        => "BYN2742",
     .missingArgument             => "BYN2301",
     .tooManyArguments            => "BYN2302",
@@ -547,6 +553,7 @@ string codeText(SemaCode code) => code switch {
     .panicHandlerRestricted      => "BYN2612",
     .panicHandlerReads           => "BYN2613",
     .onPanicPlacement            => "BYN2614",
+    .cleanupPlacement            => "BYN2614",
     .panicHandlerReadsMoved      => "BYN2615",
     .unknownUnionVariant         => "BYN2700",
     .duplicateUnionVariant       => "BYN2701",
@@ -601,6 +608,7 @@ string codeText(SemaCode code) => code switch {
     .duplicateConformance        => "BYN2805",
     .constraintMember            => "BYN2806",
     .constraintNotSatisfied      => "BYN2807",
+    .constraintNotCopyable       => "BYN3226",
     .notDynSafe                  => "BYN2808",
     .dynByValue                  => "BYN2809",
     .staticAbstract              => "BYN2810",
@@ -745,6 +753,8 @@ string codeText(SemaCode code) => code switch {
     .numberAgreement             => "BYN5104",
     .numberAgreementOne          => "BYN5104",
     .countName                   => "BYN5105",
+    .throughNotInclusiveEnd      => "BYN5108",
+    .resultThroughParams         => "BYN5109",
     .doerWithoutVerb             => "BYN5106",
     .instrumentChangesThis       => "BYN5107",
     .noallocRemoved              => "BYN6001",
@@ -898,6 +908,7 @@ string messageFormat(SemaCode code) => code switch {
     .ifLetNotOptional => "`if let` needs a `T?` value, got `{0}`",
     .optionalMethodWins => "`{0}` here is `{1}?.{0}`, which empties the optional, not `{1}.{0}`",
     .alwaysHoldsValue => "`{0}` always holds a value here, so {1}",
+    .typedHole => "a typed hole: expected `{0}`",
     .builtinTypeArguments => "`{0}` takes no type arguments",
     .missingArgument => "missing argument `{0}` for `{1}`",
     .tooManyArguments => "`{0}` takes {1} argument(s)",
@@ -938,6 +949,7 @@ string messageFormat(SemaCode code) => code switch {
     .panicHandlerRestricted => "{0} is not allowed in a panic handler",
     .panicHandlerReads => "a panic handler reads only `let` bindings and parameters",
     .onPanicPlacement => "`Panic.handler` may be set only as the first statement of `main`",
+    .cleanupPlacement => "`Process.cleanup` may be set only in the leading statements of `main`",
     .panicHandlerReadsMoved => "a panic handler reads `{0}`, which is moved after the handler is registered",
     .unknownUnionVariant => "`{0}` is not a variant of union `{1}`",
     .duplicateUnionVariant => "union `{0}` already has a variant `{1}`",
@@ -992,6 +1004,7 @@ string messageFormat(SemaCode code) => code switch {
     .duplicateConformance => "`{0}` lists `{1}` twice",
     .constraintMember => "`{0}` has no member `{1}` in its constraints ({2})",
     .constraintNotSatisfied => "`{0}` does not conform to `{1}`: missing `{2}`",
+    .constraintNotCopyable => "`{0}` is not copyable, so it cannot be `{1}` in a `where {1} : struct` constraint",
     .notDynSafe => "`{0}` cannot be used with `dyn`: `{1}` {2}",
     .dynByValue => "`dyn {0}` is not supported yet",
     .staticAbstract => "`static` interface members are not supported yet",
@@ -1061,7 +1074,7 @@ string messageFormat(SemaCode code) => code switch {
     .cLayoutPointerByRef => "the `@cLayout` pointer field `{0}` cannot be passed as `{1}`",
     .externCallbackType => "`{0}` cannot be a C callback in {1}: {2}",
     .externCallbackCaptures => "a lambda that captures `{0}` cannot be a C callback",
-    .cLayoutFunctionField => "the `@cLayout` field `{0}` cannot have a function type: a function value has no C layout yet",
+    .cLayoutFunctionField => "the `@cLayout` field `{0}` cannot hold a function inside an optional: C has no layout for it",
     .exportCEffect => "the `@exportC` function `{0}` cannot be `{1}`",
     .exportCMethod => "`@exportC` cannot apply to the method `{0}`",
     .exportCSymbolTaken => "`{0}` cannot be the C symbol of `{1}`: {2}",
@@ -1187,6 +1200,8 @@ string messageFormat(SemaCode code) => code switch {
     .manifestMemoryLimitInvalid => "`memoryLimit` must be a size such as \"512M\", \"16G\" or \"0\"",
     .manifestMemoryLimitInLib => "`memoryLimit` must be left out of a library: a library never chooses the memory ceiling",
     .spawnFileTemporary => "the task `{0}` borrows a `File` that no local holds",
+    .throughNotInclusiveEnd => "`through` marks an inclusive end; `{0}` {1}",
+    .resultThroughParams => "`{0}` is written back through `ref`/`out`; return a value or a result struct",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.

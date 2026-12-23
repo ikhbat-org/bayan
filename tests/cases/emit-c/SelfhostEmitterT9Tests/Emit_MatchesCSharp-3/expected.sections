@@ -784,7 +784,7 @@ L0:;
 #line 92 "a.byn"
     (*(byn_own_read(&own_p_zl, "List<i64>", byn_file_0, 92), &p_zl)) = (*(byn_own_read(&own_p_zl, "List<i64>", byn_file_0, 92), &p_zl));
 #line 92 "a.byn"
-    return (*(byn_own_read(&own_p_zl, "List<i64>", byn_file_0, 92), &p_zl));
+    return bynh_chk_ret_list_i64((*(byn_own_read(&own_p_zl, "List<i64>", byn_file_0, 92), &p_zl)));
 #line 92 "a.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc((*(byn_own_read(&own_p_zl, "List<i64>", byn_file_0, 92), &p_zl)));
@@ -845,7 +845,7 @@ L0:;
 #line 94 "a.byn"
     (*p_zl) = (*p_zl);
 #line 94 "a.byn"
-    return (*p_zl);
+    return bynh_chk_ret_list_i64((*p_zl));
 #line 94 "a.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc((*p_zl));
@@ -906,7 +906,7 @@ L0:;
 #line 96 "a.byn"
     (*p_zl) = (*p_zl);
 #line 96 "a.byn"
-    return (*p_zl);
+    return bynh_chk_ret_list_i64((*p_zl));
 #line 96 "a.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc((*p_zl));
@@ -1031,7 +1031,7 @@ L0:;
 #line 100 "a.byn"
     (*p_zl) = (*p_zl);
 #line 100 "a.byn"
-    return (*p_zl);
+    return bynh_chk_ret_list_i64((*p_zl));
 #line 100 "a.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc((*p_zl));

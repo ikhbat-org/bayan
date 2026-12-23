@@ -295,18 +295,16 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if args.length == 4 && args[0] == "--golden-case" {
         return goldenCaseChild(args[1], for: args[2], at: args[3])
     }
-    // `--golden-worker <dir> <k> <n> <limitMs>` (spec 019 T5): worker `k` of `n` of a `--jobs` run; golden.byn.
+    // `--golden-build <kind> <name> <input> <buildMs>`: the programs of one exported case, built before it runs; golden.byn.
+    if args.length == 5 && args[0] == "--golden-build" {
+        return goldenBuildChild(args[1], at: args[3], by: args[4])
+    }
+    // `--golden-worker <dir> <k> <n> <limitMs> [<buildMs>]` (spec 019 T5): worker `k` of `n` of a `--jobs` run; golden.byn.
     if args.length == 5 && args[0] == "--golden-worker" {
         return goldenWorker(args[1], at: args[2], for: args[3], by: args[4])
     }
-    // `--golden-prebuild <dir> <exe> <buildMs>`: the program builds of a `--jobs` run, before its workers; golden.byn.
-    if args.length == 4 && args[0] == "--golden-prebuild" {
-        return goldenPrebuildWorker(args[1], by: args[2], for: args[3])
-    }
-    // `--golden-prebuild <dir> <k> <n> <exe> <buildMs> <phase>`: prebuild slice `k` of `n` in `phase` (`prebuild` or `cases`), the N at once
-    // of `--jobs N`; golden.byn.
-    if args.length == 7 && args[0] == "--golden-prebuild" {
-        return goldenPrebuildWorker(args[1], by: args[4], for: args[5], at: args[2], as: args[3], from: args[6])
+    if args.length == 6 && args[0] == "--golden-worker" {
+        return goldenWorker(args[1], at: args[2], for: args[3], by: args[4], build: args[5])
     }
     // `--test-watch <dir> <pid>` (spec 029 T8): the progress line of a pooled run, started by `testPoolScript` when stderr is a terminal;
     // `<pid>` is the pool's shell.
@@ -846,27 +844,30 @@ string t11Summary(
     at i64 nanos,
     as string counts,
     through in DStyle style,
-    until i64 skippedBlocks = 0
+    until i64 skippedBlocks = 0,
+    i64 cached = 0
 ) uses alloc {
     let symbols = semantics.t26Symbols(style.ascii)
     let separator = style.ascii ? "-" : "·"
     let dot = t11Paint(3, by: style, for: symbols.dot)
+    // the golden result cache's remembered passes (goldencache.byn), counted in `passed`; nothing when none
+    let shown = cached > 0 ? $"{passed} passed ({cached} cached)" : $"{passed} passed"
     let tail = counts.length > 0 ? $"{counts} {separator} {t11Seconds(nanos)}" : t11Seconds(nanos)
     let skips = skippedBlocks > 0 ? $"{skippedBlocks} skipped {separator} " : ""
     if failed > 0 {
         let cross = t11Paint(0, by: style, for: symbols.cross)
-        return $"{dot} {passed} passed {separator} {cross} {failed} failed {separator} {pending} pending {separator} {skips}{tail}"
+        return $"{dot} {shown} {separator} {cross} {failed} failed {separator} {pending} pending {separator} {skips}{tail}"
     }
-    return $"{dot} {passed} passed {separator} {pending} pending {separator} {skips}{tail}" if pending > 0
-    return $"{dot} {passed} passed {separator} {skips}{tail}" if skippedBlocks > 0
-    return $"{dot} {passed} passed {separator} {tail}"
+    return $"{dot} {shown} {separator} {pending} pending {separator} {skips}{tail}" if pending > 0
+    return $"{dot} {shown} {separator} {skips}{tail}" if skippedBlocks > 0
+    return $"{dot} {shown} {separator} {tail}"
 }
 
 /// `bayan test <cases dir>` (spec 019 R8): `goldenTest`, then the report a run of test blocks gives, each case an entry of kind `golden` with
 /// its kind directory and input path; a skipped case is `pending`, a timed-out one `timedOut`. The summary line states the test blocks (none)
 /// and the golden cases that ran; `--json` writes the report to stdout instead of the text. The report is also written to
 /// `out/test/results.json` under the current directory, never under the cases directory (R5).
-i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     var wanted = List<string>()
     if let only = o.only {
         for s in only {
@@ -875,13 +876,28 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
     }
     var results = List<GoldenResult>()
     let total = Io.monotonicNanos()
-    // `--jobs` defaults to 4, the `maxParallelThreads` of csharp/tests/Bayan.Tests/xunit.runner.json.
-    let exit = goldenTest(o.path, by: wanted, for: testTimeout(), to: ref results, jobs: o.jobs ?? 4, quiet: o.testJson)
+    // `--jobs` defaults to 4, the `maxParallelThreads` of csharp/tests/Bayan.Tests/xunit.runner.json. The run history (tmp/golden-history.tsv,
+    // under `goldenScratchRoot`) orders the claims: last failed first, then slowest first (`goldenOrder`).
+    // the golden result cache (goldencache.byn): keyed on the mode and cpu too, off under --no-cache, --coverage, --mutate, CI and update
+    let string? cache = goldenCacheWanted(o.noCache, coverage: o.coverage, mutate: o.mutate) ? $"{o.mode}\0{o.cpu}" : null
+    let exit = goldenTest(
+        o.path,
+        by: wanted,
+        for: testTimeout(),
+        to: ref results,
+        jobs: o.jobs ?? 4,
+        quiet: o.testJson,
+        history: Path.combine(goldenScratchRoot(), "golden-history.tsv"),
+        cache: cache,
+        coverage: o.coverage,
+        mutate: o.mutate,
+    )
     return exit if exit == exitUsage
     let totalNanos = Io.monotonicNanos() - total
     var i64 passed = 0
     var i64 failed = 0
     var i64 pending = 0
+    var i64 cached = 0
     // the report and its JSON pieces are freed with the arena; only the JSON text and the counts leave it (2026-11-21: 5.4 KB a case held
     // to the end of a run, for 422 bytes of JSON)
     var text = StrBuf()
@@ -900,6 +916,9 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
                 if r.status == "passed" {
                     status = .passed
                     passed += 1
+                    if r.cached {
+                        cached += 1
+                    }
                 } else if r.status == "skipped" {
                     status = .pending
                     pending += 1
@@ -941,6 +960,7 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
                 at: totalNanos,
                 as: $"0 test blocks, {cases}",
                 through: in d.styleOut,
+                cached: cached,
             ),
         )
     }
@@ -1151,8 +1171,10 @@ string failureDetailFixture(string value) uses alloc {
 }
 
 /// The lines `failureDetail` gives, one per line.
-string failureDetailText(string details, for bool ascii, through i64 width) uses alloc =>
-    failureDetail(details, by: false, for: semantics.t26Symbols(ascii: ascii), through: width).joined(by: "\n")
+string failureDetailText(string details, for bool ascii, through i64 width) uses alloc {
+    let lines = failureDetail(details, by: false, for: semantics.t26Symbols(ascii: ascii), through: width)
+    return lines.joined(by: "\n")
+}
 
 // PowerAssertTests.TheDiagramMovesLeftWithTheStatement.
 test "failure-detail: the diagram moves left with the statement" {
@@ -1313,6 +1335,8 @@ T11Outcome runTest(
     if runId is not null {
         env["BAYAN_TEST_RUN_ID"] = runId
     }
+    // a test block's `bayan test <cases>` runs every case, so it reports the same each time (goldencache.byn)
+    env["BAYAN_GOLDEN_CACHE"] = "off"
     env["BAYAN_MAX_MEMORY"] = ownLimit ? null : testMemoryDefault
     let clock = Io.monotonicNanos()
     let r = Io.run(executable, args.span, env: env, input: "".bytes, timeout: Milliseconds(timeoutMs)) catch switch {
@@ -1445,25 +1469,23 @@ void testRunEnd(string runId, bool kept = false) uses alloc, env, fs {
     Io.remove(testRunLock(runId)) catch {}
 }
 
-/// The warning for an explicit `--jobs` above 1 that a run of test blocks cannot honour (spec 029 R3, R10): Windows and `--mutate` run
-/// serially. Null for the default and for `--jobs 1`, which print nothing.
+/// The warning for an explicit `--jobs` above 1 that a run of test blocks cannot honour (spec 029 R10): `--mutate` runs serially. Null for
+/// the default and for `--jobs 1`, which print nothing.
 string? testJobsWarning(in T11Options o) uses alloc {
     let n = o.jobs ?? 1
     return null if n <= 1
     if o.mutate {
         return $"bayan: warning: `--jobs {n}` is ignored: `--mutate` runs one test at a time\n"
     }
-    if Target.os is .windows {
-        return $"bayan: warning: `--jobs {n}` is ignored: tests run one at a time on Windows\n"
-    }
     return null
 }
 
-/// The worker count of a run of `blocks` test blocks (spec 029 R1, R2, R9): `--jobs`, never more than there are blocks; 0 when the blocks run one
-/// after another in this process (no block, or Windows, which has no `sh`: R3, or a count of 1: a pool of one needs `sh` for no gain). With no `--jobs` it is the CPU count capped at 8
-/// (`cpuWorkers`), except in a run `nested` in a pool's worker (`testNested`), which stays serial so a test block cannot fan out a second pool.
+/// The worker count of a run of `blocks` test blocks (spec 029 R1, R2, R9; Q1411 b): `--jobs`, never more than there are blocks; 0 when
+/// the blocks run one after another in this process (no block, or a count of 1: a pool of one has no gain). With no `--jobs` it is the CPU
+/// count capped at 8 (`cpuWorkers`), except in a run `nested` in a pool's worker (`testNested`), which stays serial so a test block cannot
+/// fan out a second pool.
 i64 testWorkers(in T11Options o, for i64 blocks, bool nested = false) uses alloc {
-    return 0 if blocks == 0 || Target.os is .windows
+    return 0 if blocks == 0
     var n = o.jobs ?? 0
     if o.jobs is null && !nested {
         n = cpuWorkers(i64(Rt.Internal.cpuCount()))
@@ -1493,9 +1515,55 @@ bool testNestedOf(string? worker) => worker is not null
 /// process group (spec 029 T9: the workers forward SIGTERM to their test children) and `testPoolRun` fails the run.
 const string testPoolScript = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; if [ -s \"$2/serial\" ]; then (BAYAN_TEST_WORKER=serial \"$1\" test --test-worker \"$2\" serial >/dev/null 2>>\"$2/err-serial\"; echo $? >\"$2/done-serial\"); fi; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ] && true 2>/dev/tty; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; [ -e \"$2/finished\" ] || kill -TERM 0; fi; wait"
 
+/// Q1411 (b), Windows: runs one `--test-worker` process via `Io.start` (no `sh` there), with `BAYAN_TEST_WORKER` set to `worker`, draining
+/// stdout, capturing stderr into `dir`/err-<worker> with bounded buffers, and writing its exit status to `dir`/done-<worker>.
+void testRunWorker(string driver, at string dir, by string worker) uses alloc, fs, process, suspend {
+    var args = List<string>()
+    for a in ["test", "--test-worker", dir, worker] {
+        args.append(a)
+    }
+    var Map<string, string?> env = []
+    env["BAYAN_TEST_WORKER"] = worker
+    let errPath = Path.combine(dir, $"err-{worker}")
+    let donePath = Path.combine(dir, $"done-{worker}")
+    let child = Io.start(driver, args: args.span, env: env) catch {
+        Io.writeFile(errPath, $"cannot start worker {driver}\n".bytes) catch {}
+        let _ = goldenWrote(donePath, as: "127\n")
+        return
+    }
+    if let sin = child.takeStdin() {
+        sin.close()
+    }
+    let stdoutPipe = child.takeStdout() ?? return
+    let stderrPipe = child.takeStderr() ?? return
+    scope {
+        spawn t13DrainStdout(move stdoutPipe)
+        spawn t13CaptureStderr(move stderrPipe, to: errPath)
+    }
+    let code = child.wait() catch switch {
+        .signaled(let s, _, _) => 128 + s,
+        IoError _              => 1,
+    }
+    let _ = goldenWrote(donePath, as: $"{code}\n")
+}
+
+/// Q1411 (b), Windows: runs `workers` test-block workers in a fiber pool (`testRunWorker`), then the `serial` worker alone when
+/// `hasSerial`, and writes `finished` (no `--test-watch` on Windows).
+void testPoolRunWindows(string dir, by string driver, to i64 workers, bool hasSerial) uses alloc, fs, process, suspend {
+    scope {
+        for k in 0..workers {
+            spawn testRunWorker(driver, at: dir, by: $"{k}")
+        }
+    }
+    if hasSerial {
+        testRunWorker(driver, at: dir, by: "serial")
+    }
+    let _ = goldenWrote(Path.combine(dir, "finished"), as: "")
+}
+
 /// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/serial (the same
 /// for the blocks `serial` marks, which `cases` leaves out: T11), `dir`/config (the test
-/// executable, the coverage prefix, the run id of `runTest`, each an empty line when there is none, and `own` for its `ownLimit`), then `sh` with `testPoolScript`, waited for. A failure to write or to start leaves
+/// executable, the coverage prefix, the run id of `runTest`, each an empty line when there is none, and `own` for its `ownLimit`), then `sh` with `testPoolScript`, waited for (on Windows, `testPoolRunWindows` runs the workers in a fiber pool, Q1411 b). A failure to write or to start leaves
 /// every result unwritten and is returned as its cause (empty when the pool ran); `testPoolOutcome` reports a block no worker reached.
 /// `sh` starts through `Rt.Internal.runGroup` (spec 029 T9, R6): it leads a process group of its own that the runtime sends SIGTERM when
 /// this process is interrupted, and every worker and the watcher are in it. A watched run whose watcher stopped before `finished` fails.
@@ -1512,7 +1580,7 @@ string testPoolRun(
     string runId = "",
     bool ownLimit = false
 )
-        uses alloc, fs, process {
+        uses alloc, fs, process, suspend {
     var cases = StrBuf()
     var alone = StrBuf()
     for k in 0..selected.length {
@@ -1522,18 +1590,24 @@ string testPoolRun(
             cases.append($"{selected[k]}\t{visible(titles[k])}\n")
         }
     }
+    let serialText = alone.finish()
     return $"test: cannot write {Path.combine(dir, "cases")}" unless goldenWrote(
         Path.combine(dir, "cases"),
         as: cases.finish(),
     )
     return $"test: cannot write {Path.combine(dir, "serial")}" unless goldenWrote(
         Path.combine(dir, "serial"),
-        as: alone.finish(),
+        as: serialText,
     )
     return $"test: cannot write {Path.combine(dir, "config")}" unless goldenWrote(
         Path.combine(dir, "config"),
         as: $"{executable}\n{coveragePrefix ?? ""}\n{runId}\n{ownLimit ? "own" : ""}\n",
     )
+    // coverage-exempt: Q1286 through `Target.os` the Windows arm (no `sh`, no process groups: spec 029 R3, Q1411 b)
+    if Target.os is .windows {
+        testPoolRunWindows(dir, by: driver, to: workers, hasSerial: serialText.length > 0)
+        return ""
+    }
     var args = List<string>()
     for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", (watched ? "tty" : "no")] {
         args.append(a)
@@ -1677,6 +1751,15 @@ List<string> testRunning(string dir, by in Map<i64, string> names) uses alloc, f
     return running
 }
 
+/// An exit status written by `testWorker`: decimal digits with an optional leading `-` (a negative i32 on Windows), or `null`.
+i64? testSignedStatus(string text) {
+    if text.startsWith("-") {
+        let n = t9Digits(text[1..text.length], until: 2147483648) ?? return null
+        return -n
+    }
+    return t9Digits(text, until: 2147483647)
+}
+
 /// The outcome of block `index` of a pooled run in `dir` (`testWorker`'s `result-<index>`). A block with no result is a failed one (exit 1)
 /// whose output says why: the worker that claimed it stopped (its `done-<k>` status and its stderr), or no worker reached it.
 T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc, fs {
@@ -1689,13 +1772,14 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         }
         let bytes = fields.length == 3 ? t9Digits(fields[2], until: 9223372036854775807) ?? -1 : -1
         let nanos = fields.length == 3 ? t9Digits(fields[1], until: 9223372036854775807) ?? -1 : -1
-        let code = fields.length == 3 ? (fields[0] == "timeout"
-            ? -1
-            : t9Digits(fields[0], until: 2147483647) ?? -2) : -2
-        if bytes >= 0 && nanos >= 0 && code != -2 && end + 1 + bytes <= text.length {
+        // Windows: a test that aborts (`assert`, `panic`) ends with an NTSTATUS such as 0xC0000409, which is negative as
+        // an i32, so the status is signed; `timeout` is its own word.
+        let timedOut = fields.length == 3 && fields[0] == "timeout"
+        let code = fields.length == 3 && !timedOut ? testSignedStatus(fields[0]) : null
+        if bytes >= 0 && nanos >= 0 && (timedOut || code is not null) && end + 1 + bytes <= text.length {
             return T11Outcome {
-                exitCode: i32(code),
-                timedOut: code == -1,
+                exitCode: timedOut ? -1 : i32(code ?? 0),
+                timedOut: timedOut,
                 stdout: text[end + 1..end + 1 + bytes],
                 elapsedNanos: nanos,
             }

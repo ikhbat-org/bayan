@@ -48,12 +48,20 @@ struct RequiresCheck {
 /// C# `InstantiationLabel`.
 const string instantiationLabel = "the generic code needs this of its type arguments"
 
-string t13Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[f].text.span, at: span)}"
+string t13Text(in Ctx c, from FileId f, at TextSpan span) => getText(c.files[f].text.span, at: span)
 
 Diag t13CloneDiag(in Diag d) {
     var rel = List<Related>()
     for r in d.related {
-        rel.append(Related { span: r.span, label: r.label })
+        rel.append(Related { span: r.span, label: r.label, role: r.role, step: r.step, file: r.file, jsonOnly: r.jsonOnly })
+    }
+    var extra = List<string>()
+    for s in d.mismatchExtra {
+        extra.append(s)
+    }
+    var missing = List<string>()
+    for s in d.mismatchMissing {
+        missing.append(s)
     }
     return Diag {
         code: d.code,
@@ -67,6 +75,20 @@ Diag t13CloneDiag(in Diag d) {
         fixSpan: d.fixSpan,
         fixReplacement: d.fixReplacement,
         related: move rel,
+        mismatchKind: d.mismatchKind,
+        mismatchExpected: d.mismatchExpected,
+        mismatchActual: d.mismatchActual,
+        mismatchExtra: move extra,
+        mismatchMissing: move missing,
+        hasHole: d.hasHole,
+        holeType: d.holeType,
+        holeState: d.holeState,
+        holeRole: d.holeRole,
+        holeUses: d.holeUses.copy(),
+        holeUsesDeclared: d.holeUsesDeclared,
+        holeFails: d.holeFails.copy(),
+        holeFailsDeclared: d.holeFailsDeclared,
+        holeScope: d.holeScope.copy(),
     }
 }
 
@@ -362,6 +384,7 @@ void instantiatingEnd(ref Ctx c, by InstantiatingScope scope, FuncId instance = 
             || code == codeText(.keyPartNotHashable)
             || code == codeText(.badBinaryOperands)
             || code == codeText(.notFormattable) || code == codeText(.constraintNotSatisfied)
+            || code == codeText(.constraintNotCopyable)
             || code == codeText(.generatorNotPure)
         let unlessReported = code == codeText(.functionTypeNotHere)
             || code == codeText(.unsupported)
@@ -663,8 +686,28 @@ bool checkConstraints(
     }
     let types = TypeResolver { file: file, container: owner, typeArgs: move typeArgs }
     for k in 0..parameters.length {
-        continue if c.typeParams[parameters[k]].constraints.length == 0
         let name = c.typeParams[parameters[k]].name
+        if c.typeParams[parameters[k]].copyable && isUnique(ref c, for: args[k]) {
+            // `where T : struct` (spec §11): the argument must be copyable.
+            var failed = false
+            for w in clauses {
+                continue if !w.copyable || t13Text(in c, from: file, at: w.param) != name
+                let why = whyUnique(ref c, for: args[k]) ?? ""
+                report(
+                    ref c,
+                    for: .constraintNotCopyable,
+                    from: file,
+                    at: w.span,
+                    by: (typeDisplay(ref c, by: args[k]), name, "", "", ""),
+                    help: $"{why}; pass a copyable type, or drop `struct` from the `where` clause",
+                )
+                satisfied = false
+                failed = true
+                break
+            }
+            continue if failed
+        }
+        continue if c.typeParams[parameters[k]].constraints.length == 0
         // The bound is resolved again with the arguments, so `IOrder<T>` is `IOrder<Point>` here.
         // C# flattens the clauses' bounds (`SelectMany`), so the first failure ends this parameter.
         var done = false

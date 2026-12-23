@@ -1,0 +1,37 @@
+// mode: debug
+// Ownership verifier coverage: temporaries inside `scope { }` with `defer` and an early `return`.
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 sum(List<i64> xs) {
+    var total = 0
+    for x in xs {
+        total += x
+    }
+    return total
+}
+
+i64 run(bool early) {
+    var acc = 0
+    scope {
+        defer {
+            // no temporaries here: a `defer` body never releases its own yet (Q1414)
+            print("defer")
+        }
+        acc += sum(make(5))
+        return acc if early
+        acc += sum(make(6))
+    }
+    return acc
+}
+
+void main() {
+    let a = run(early: true)
+    let b = run(early: false)
+    print($"scope-defer {a} {b}")
+}

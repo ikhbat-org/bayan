@@ -1,0 +1,11 @@
+CompilationUnit
+  Function render(string page, with Options options) -> string => page
+  Function fill(string text, into ref StrBuf buffer) -> void
+    Block
+      Expr (call (. buffer append) text)
+  Function main() -> void
+    Block
+      Var buffer = (call StrBuf)
+      Expr (call fill "a" (into: ref buffer))
+      Let page = (call render "p" (with: options))
+      Let wider = (with options (width 4))

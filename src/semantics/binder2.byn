@@ -291,6 +291,8 @@ void t28BindUnobservables(ref Binder b, through ref Ctx c, for in parser.Stmt st
 }
 
 BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, JumpTarget? labelTarget = null) {
+    b.previousStatementSpan = b.currentStatementSpan
+    b.currentStatementSpan = t15StmtSpan(in stmt)
     t28BindUnobservables(ref b, through: ref c, for: in stmt)
     switch stmt {
         case .blockStmt(let blk):
@@ -323,10 +325,15 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                     case .memberExpr(let m):
                         switch m.value.target {
                             case .nameExpr(let n):
-                                if t15Text(in c, from: b.file, at: n.value.name) == "Panic" {
+                                let hookType = t15Text(in c, from: b.file, at: n.value.name)
+                                if hookType == "Panic" {
                                     let member = t15Text(in c, from: b.file, at: m.value.member)
                                     return bindOnPanic(ref b, through: ref c, for: in a.value) if (member is "handler"
                                         or "onPanic") && t15Lookup(ref b, for: "Panic") == -1
+                                } else if hookType == "Process"
+                                        && t15Text(in c, from: b.file, at: m.value.member) == "cleanup"
+                                        && t15Lookup(ref b, for: "Process") == -1 {
+                                    return bindOnPanic(ref b, through: ref c, for: in a.value, cleanup: true)
                                 }
                             default:
                         }
@@ -762,8 +769,13 @@ BExpr negate(ref Ctx c, from in parser.Expr syntax, by BExpr cond) {
     }), from: in syntax)
 }
 
-BExpr bindCondition(ref Binder b, through ref Ctx c, for in parser.Expr e) =>
-    bindConverted(ref b, through: ref c, for: in e, to: prim(.bool))
+BExpr bindCondition(ref Binder b, through ref Ctx c, for in parser.Expr e) {
+    let savedRole = b.holeRole
+    b.holeRole = "condition"
+    let cond = bindConverted(ref b, through: ref c, for: in e, to: prim(.bool))
+    b.holeRole = savedRole
+    return cond
+}
 
 BStmt bindAssert(ref Binder b, through ref Ctx c, for in parser.AssertStmt a) {
     switch a.failsKeyword {
@@ -1037,6 +1049,7 @@ void keepNarrowingEnd(ref Binder b, through in Ctx c, for BExpr read, by LocalId
     b.narrowingEnds[read] = Related {
         span: b.nonNullPaths[gone].end,
         label: $"{b.nonNullPaths[gone].endedBy}, which ends the narrowing{repeats}",
+        role: "ends",
     }
     if b.nonNullPaths[gone].atLoop {
         let x = t15Text(in c, from: b.file, at: nodeSpan(in c, for: read))
@@ -1217,6 +1230,7 @@ void checkBackEdge(ref Binder b, through ref Ctx c, by in List<i64> live, from i
             b.narrowingEnds[operand] = Related {
                 span: b.nonNullPaths[i].end,
                 label: $"{b.nonNullPaths[i].endedBy}, which ends the narrowing before the loop repeats",
+                role: "ends",
             }
             noteNarrowingEnd(ref b, through: ref c, for: operand)
         }
@@ -2177,12 +2191,15 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
                 )
             }
         default:
+            let savedRole = b.holeRole
+            b.holeRole = "initializer"
             init = declared == -1 ? built(
                 ref b,
                 through: ref c,
                 for: bindExpr(ref b, through: ref c, for: in d.init),
                 from: in d.init,
             ) : bindConverted(ref b, through: ref c, for: in d.init, to: declared)
+            b.holeRole = savedRole
     }
 
     var Type type = -1

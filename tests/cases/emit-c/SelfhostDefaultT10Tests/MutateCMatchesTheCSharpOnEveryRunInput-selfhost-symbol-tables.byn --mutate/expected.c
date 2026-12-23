@@ -870,6 +870,8 @@ break_9:;
             }
         }
     }
+#line 80 "selfhost-symbol-tables.byn"
+    byn_strbuf_release(&l33_line);
 #line 46 "selfhost-symbol-tables.byn"
     bynh_rel_list_sym(&l12_order);
 #line 45 "selfhost-symbol-tables.byn"
@@ -883,7 +885,7 @@ break_9:;
 #line 28 "selfhost-symbol-tables.byn"
     bynh_rel_map_sym_main__TokenKind(&l0_keywords);
 }
-#line 887 "main.c"
+#line 889 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

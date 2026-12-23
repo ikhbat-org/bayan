@@ -101,6 +101,7 @@ void byn_main__main(void);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static void bynh_rel_list_i64(bynt_list_i64* p);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_arena_drop(byn_arena* a);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -118,6 +119,10 @@ static void bynh_rel_list_i64(bynt_list_i64* p) {
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
 }
 
 bynt_list_i64 byn_main__evens(int64_t p_n) {
@@ -170,7 +175,7 @@ break_1:;
 #line 2 "provide-alloc.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 174 "main.c"
+#line 179 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -206,9 +211,10 @@ void byn_main__main(void) {
 #line 11 "provide-alloc.byn"
     byn_context = ctx0;
 #line 10 "provide-alloc.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 212 "main.c"
+#line 218 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

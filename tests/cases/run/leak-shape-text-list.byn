@@ -1,0 +1,50 @@
+// mode: debug
+// Q1400 (G2): owned `List<string>` locals whose elements are interpolations with holes, fresh-text calls, or
+// `joined` release each string with `byn_str_release` before freeing the list buffer, including on early return.
+
+string makeFresh(i64 n) uses alloc => $"fresh-{n}"
+
+i64 earlyExit(i64 limit) uses alloc {
+    var xs = List<string>()
+    for i in 0..10 {
+        xs.append($"early-{i}")
+        if xs.length == limit {
+            return xs.length
+        }
+    }
+    return xs.length
+}
+
+// The row of a report: joined, then measured cell by cell.
+i64 rowWidth(i64 id) uses alloc {
+    var cells = List<string>()
+    cells.append($"order-{id}")
+    cells.append($"{id * 3} pcs")
+    var i64 widest = 0
+    for cell in cells {
+        continue if cell == "order-0"
+        widest = cell.length if cell.length > widest
+    }
+    return widest + cells.joined(by: ",").length
+}
+
+void main() {
+    var sep = List<string>()
+    sep.append("a")
+    sep.append("b")
+
+    var interp = List<string>()
+    for i in 0..4 {
+        interp.append($"line-{i}")
+    }
+
+    var fresh = List<string>()
+    for i in 0..4 {
+        fresh.append(makeFresh(i))
+        fresh.append(sep.joined(by: "-"))
+    }
+
+    let eq = interp[0] == "line-0"
+    let early = earlyExit(3)
+    print($"{interp.length} {interp[3]} {eq} {fresh.length} {fresh[0]} {fresh[1]} {early} {rowWidth(0)} {rowWidth(7)}")
+}

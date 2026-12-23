@@ -213,8 +213,10 @@ void byn_main__main(void) {
     }
 #line 52 "format-spec-struct.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_buf));
+#line 50 "format-spec-struct.byn"
+    byn_strbuf_release(&l1_buf);
 }
-#line 218 "main.c"
+#line 220 "main.c"
 
 void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_output, byn_format_spec p_spec) {
     int64_t l0_digits = {0};
@@ -284,8 +286,10 @@ void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_output, b
 #line 28 "format-spec-struct.byn"
         (void)bynh_strbuf_repeat(&(*p_output), p_spec.fill, l3_gap, byn_file_0, 28);
     }
+#line 9 "format-spec-struct.byn"
+    byn_strbuf_release(&l1_text);
 }
-#line 289 "main.c"
+#line 293 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
 #line 38 "format-spec-struct.byn"
@@ -300,7 +304,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 304 "main.c"
+#line 308 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

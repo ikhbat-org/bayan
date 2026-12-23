@@ -2,3 +2,9 @@
 BYN3004 15:9 `items` is modified while `s` still borrows it
   label `s` is used again on line 16
   help finish using `s` first, or copy what it needs before changing `items`
+  related 14:27-14:27 `s` borrows `items` here
+  related 16:18-16:18 `s` is used again here
+returns pass
+returns poke
+returns reset
+returns run

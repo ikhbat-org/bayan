@@ -1,6 +1,6 @@
 # Bayān feature history
 
-Version: 0.5.7 (matches `bayan --version`)
+Version: 0.5.8 (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
@@ -130,6 +130,8 @@ Design sources:
     Why: `h * 3600s` multiplies an `f64` by an `i64`-backed unit with no conversion rule.
   - `0034-concurrency-phase-2.md`: §4.2 specifies module-level `var` storage: `@threadLocal`, `Atomic<T>` and `Mutex<T>` (`Mutex(<constant>)`, static) with constant initializers in any module; any other top-level `var` outside the entry module is BYN6023 (was BYN2015).
     Why: the rule had nothing to check, Bayān had no module storage (spec 027 T248; owner, Needs decision 12 (a)).
+  - `0037-module-local-extensions.md` (draft): §4.3, `extension T` allowed in the module that declares `T`; no fields, no conformance.
+    Why: about 3,150 calls pass their own module's context as a plain first argument (decision 033 P5).
 
 ### §5. Naming and morphology (ishtiqāq)
 

@@ -343,6 +343,19 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             var parts = List<string>()
             let declared = t2Copy(in c.structs[c.bStructLiterals[i].structId].fields)
             for k in 0..c.bStructLiterals[i].fields.length {
+                // Q1379: a `@cLayout` function field takes the C thunk of its function, a table the brace list of them.
+                if k < declared.length && cLayoutPointerField(in c, for: declared[k]) == 3 {
+                    parts.append(
+                        t1379Initializer(
+                            ref cc,
+                            from: ref c,
+                            through: t,
+                            at: c.bStructLiterals[i].fields[k],
+                            for: c.fields[declared[k]].type,
+                        ),
+                    )
+                    continue
+                }
                 let v = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bStructLiterals[i].fields[k])
                 parts.append(k < declared.length ? cLayoutFieldWrite(ref cc, from: ref c, for: declared[k], as: v) : v)
             }
@@ -468,6 +481,9 @@ public string call(
             return "byn_fiber_check_canceled()"
         case .fiberIsCanceled:
             return "(byn_fiber_check_canceled() != 0)"
+        // §13.11 `Signals` (cprint/signals.byn).
+        case .signalsOpen or .signalsStopNow or .signalReceiverReceive or .signalReceiverClose:
+            return signalsCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T81, T86: `CancelSource` and channels (cprint/channel.byn).
         case .cancelSourceNew
             or .cancelSourceShare
@@ -486,7 +502,7 @@ public string call(
         case .callbacksReserve or .callbacksCall or .callbacksCallShared or .reservedArm or .reservedPermanent:
             return t023Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // The `List<T>` queries that take a function (cprint/listquery.byn).
-        case .listWhere or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy:
+        case .listWhere or .listSelect or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy:
             return t057Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
@@ -530,13 +546,8 @@ public string call(
             return "byn_strbuf_temp(byn_context)"
         case .strBufGrow:
             return "byn_strbuf_grow(byn_context)" if argCount == 0
-            let name = helper(
-                ref cc,
-                for: "bynh_strbuf_capacity",
-                from: "static byn_writer bynh_strbuf_capacity(int64_t n)",
-                as: "{\n    byn_writer w = byn_strbuf_grow(byn_context);\n    if (n > 0) {\n        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);\n        w.cap = n;\n    }\n    return w;\n}\n",
-            )
-            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+            let size = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"byn_strbuf_sized({size}, byn_context)"
         case .ownedNew:
             let inner = c.ownedTypes[c.bCalls[n].type & 0xFFFFFFFF]
             let it = cType(ref cc, from: ref c, for: inner)
@@ -928,6 +939,15 @@ public string call(
             return "INT32_C(BYN_IO_BLOCKING)"
         case .ioSimulated:
             return "INT32_C(BYN_IO_SIMULATED)"
+        // Spec §18.1 rule 23: the host moves into the runtime, which the next `provide io:` enter takes.
+        case .ioHosted:
+            cc.runsFibers = true
+            let name = hostedHelper(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let host = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"({name}({host}), INT32_C(BYN_IO_HOSTED))"
+        case .ioTurn:
+            cc.runsFibers = true
+            return "byn_io_turn()"
         case .enumFromOrdinal:
             let rt = c.functions[fn].returnType
             let inner = c.optionalTypes[rt & 0xFFFFFFFF]

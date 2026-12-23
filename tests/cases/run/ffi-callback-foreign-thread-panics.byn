@@ -13,8 +13,8 @@ struct Canvas : IView {
 }
 
 extern c {
-    @cName("pthread_create") c_int spawnThread(out c_ulong thread, c_void*? attributes, (ScopedKey<IView>) -> c_void*? uses console start, ScopedKey<IView> key)
-    @cName("pthread_join") c_int joinThread(c_ulong thread, c_void*? result)
+    @cName("pthread_create") c_int spawnThread(out c_void*? thread, c_void*? attributes, (ScopedKey<IView>) -> c_void*? uses console start, ScopedKey<IView> key)
+    @cName("pthread_join") c_int joinThread(c_void*? thread, c_void*? result)
 }
 
 @exportC("bayan_foreign_on_thread")
@@ -27,7 +27,7 @@ void main() {
     let Reserved<ScopedKey<IView>> reserved = Callbacks.reserve(Owned(Canvas {}))
     print("reserved")
     unsafe because "the thread calls back with the key it was given, and is joined before the key is released" {
-        var thread = c_ulong(0)
+        var c_void*? thread = null
         let _ = spawnThread(out thread, null, onThread, reserved.key)
         let _ = joinThread(thread, null)
     }

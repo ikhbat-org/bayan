@@ -1,0 +1,6 @@
+error BYN5008: `within` is not a particle
+
+  3 │ i64 clamp(i64 value, within i64 limit) => value
+    │                      ^^^^^^ not a particle
+    │
+  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with`, `into`

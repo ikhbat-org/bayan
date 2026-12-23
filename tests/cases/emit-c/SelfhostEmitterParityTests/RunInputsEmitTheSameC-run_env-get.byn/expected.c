@@ -85,7 +85,7 @@ byn_str byn_main__show(byn_str p_name) {
             byn_w_bool(w, (l1_value.len > INT64_C(0)));
         }
 #line 3 "env-get.byn"
-        return byn_strbuf_str(t2);
+        return byn_strbuf_text(t2);
     }
 #line 4 "env-get.byn"
     t3 = byn_strbuf_temp(byn_context);
@@ -98,17 +98,27 @@ byn_str byn_main__show(byn_str p_name) {
         byn_w_str(w, BYN_STR(" is not set", 11));
     }
 #line 4 "env-get.byn"
-    return byn_strbuf_str(t3);
+    return byn_strbuf_text(t3);
 }
 #line 104 "main.c"
 
 void byn_main__main(void) {
+    byn_str t0 = {0};
+    byn_str t1 = {0};
 #line 6 "env-get.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__show(BYN_STR("PATH", 4)));
+    t0 = byn_main__show(BYN_STR("PATH", 4));
+#line 6 "env-get.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t0);
+#line 6 "env-get.byn"
+    byn_str_release(&t0);
 #line 7 "env-get.byn"
-    (void)byn_print(((byn_builtin_Stream)0), byn_main__show(BYN_STR("BAYAN_SURELY_NOT_SET_9f3a", 25)));
+    t1 = byn_main__show(BYN_STR("BAYAN_SURELY_NOT_SET_9f3a", 25));
+#line 7 "env-get.byn"
+    (void)byn_print(((byn_builtin_Stream)0), t1);
+#line 7 "env-get.byn"
+    byn_str_release(&t1);
 }
-#line 112 "main.c"
+#line 122 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

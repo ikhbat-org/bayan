@@ -116,9 +116,14 @@ int64_t byn_main__build(int64_t p_n, bynt_fn1u1_i64_alloc_i64 p_f);
 void byn_main__main(void);
 int64_t byn_main__main__lambda1(void* env, int64_t p_n);
 
+static void bynh_arena_drop(byn_arena* a);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_rel_list_i64(bynt_list_i64* p);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -142,7 +147,7 @@ int64_t byn_main__build(int64_t p_n, bynt_fn1u1_i64_alloc_i64 p_f) {
 #line 1 "lambda-uses-provide.byn"
     return p_f.fn(p_f.env, p_n);
 }
-#line 146 "main.c"
+#line 151 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -192,9 +197,10 @@ void byn_main__main(void) {
 #line 13 "lambda-uses-provide.byn"
     byn_context = ctx0;
 #line 4 "lambda-uses-provide.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 198 "main.c"
+#line 204 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_n) {
     bynt_list_i64 l0_xs = {0};
@@ -239,7 +245,7 @@ break_1:;
 #line 7 "lambda-uses-provide.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 243 "main.c"
+#line 249 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

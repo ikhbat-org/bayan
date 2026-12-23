@@ -54,6 +54,13 @@ structural ways:
   - Borrowing an `Arena` for `with allocator: arena` or `ref` parameters does not transfer ownership.
   - Scope exit of the owning binding emits `byn_arena_free` unless moved out or returned.
 - Re-enables safe automatic arena release without the UAF that caused decision 030's revert.
+- *Implemented 2026-12-18 (0.5.8):* `.arena` in `isUniqueHandle`, `t81Droppable` and `ltree.ownsHeap`; the drop is
+  `bynh_arena_drop` (null: nothing), so the `using`-only `.freeArena` cleanup is gone and every owning binding, `move`
+  parameter, struct field or collection element frees its arena once. Copies are the existing BYN2780 (use after move
+  BYN2781); data from an arena cannot outlive it: escaping the arena local's block is BYN3002/BYN3003 (region depth of
+  the arena local, `t41AllocatedFrom`), and `move` of the arena ends every borrow into it (BYN3006). Cases:
+  `run/arena-unique-drop`, `diag/arena-copy`, `diag/arena-use-after-move`, `diag/arena-moved-while-borrowed`,
+  `diag/arena-outlives-provide`; bound `arena-let-no-leak` in `src/driver/bounds.byn`.
 
 ### R3 — Error-union payload release (0.5.7 / 0.6)
 - Any error union whose variants contain at least one `ownsHeap` field gets a generated

@@ -33,7 +33,8 @@ uncompilable="BYN0001 BYN0005 BYN0015 BYN0016 BYN1030 BYN1032 BYN1049 BYN2005 BY
   BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2015 BYN2026 BYN2033 BYN2035 BYN2113 BYN2116 BYN2224 BYN2247 BYN2307 BYN2322 BYN2707 BYN2762 BYN2787 BYN3100
   BYN3101 BYN3102 BYN3103 BYN3104 BYN3201 BYN3213 BYN3215 BYN3217 BYN3221 BYN4001 BYN4002 BYN4003 BYN6004 BYN6012 BYN6013
   BYN2854 BYN2855 BYN2856 BYN2857 BYN2858 BYN2859 BYN2860 BYN2861 BYN2862 BYN2863 BYN2864 BYN2865 BYN2866 BYN2867 BYN2868 BYN2869 BYN2870 BYN2871 BYN2872 BYN2906
-  BYN3105 BYN3106"
+  BYN3105 BYN3106 BYN5108 BYN5109"
+# Bayan only: BYN5108 (`particles.through`) and BYN5109 (`params.resultStruct`) are style lints off by default, so a lone example with no `package.byn` reports nothing.
 # Bayan only: BYN3105-BYN3106 (plan 036) are `package.byn` diagnostics like BYN3100-BYN3104; their examples are manifests, not programs.
 # Bayan only: BYN2906 (spec 031 D8) fires only on a compiler whose own machine is no Bayān target, so its example reports nothing
 # on a supported host; tests/cases/diag/comptime-if-no-build-target.byn reaches it through an unknown `// target:`.

@@ -1,0 +1,109 @@
+// mode: debug
+// Plan 058 task 4 step 4: call temporaries use the borrow checker's lend/escape summaries (`ldCallKeeps`,
+// `typeMayBorrow`) rather than emitter `ldSelfContained` heuristics. Each shape runs 2,000 iterations:
+// fresh List/Map/struct-with-list to i64, fresh unrelated List result, may-borrow string view of an interpolation
+// used in-statement, and nested `f(g(make(n)))`.
+
+struct Holder {
+    List<i64> items
+    i64       tag
+}
+
+List<i64> makeList(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Map<i64, i64> makeMap(i64 n) {
+    var m = Map<i64, i64>()
+    for i in 0..n {
+        m[i] = i * 3
+    }
+    return m
+}
+
+i64 sumList(List<i64> xs) {
+    var s = 0
+    for x in xs {
+        s += x
+    }
+    return s
+}
+
+i64 mapLen(Map<i64, i64> m) => m.length
+
+i64 holderScore(Holder h) => h.items.length + h.tag
+
+List<i64> makeUnrelated(List<i64> xs) => makeList(xs.length)
+
+string viewOf(string s) => s[0..16]
+
+List<i64> doubleList(List<i64> xs) {
+    var ys = List<i64>()
+    for x in xs {
+        ys.append(x * 2)
+    }
+    return ys
+}
+
+const i64 rounds = 2000
+
+i64 shapeListToI64() {
+    var t = 0
+    for _ in 0..rounds {
+        t += sumList(makeList(16))
+    }
+    return t
+}
+
+i64 shapeMapToI64() {
+    var t = 0
+    for _ in 0..rounds {
+        t += mapLen(makeMap(8))
+    }
+    return t
+}
+
+i64 shapeStructToI64() {
+    var t = 0
+    for _ in 0..rounds {
+        t += holderScore(Holder { items: makeList(16), tag: 5 })
+    }
+    return t
+}
+
+i64 shapeUnrelatedList() {
+    var t = 0
+    for _ in 0..rounds {
+        t += makeUnrelated(makeList(16)).length
+    }
+    return t
+}
+
+i64 shapeMayBorrowView() {
+    var t = 0
+    for i in 0..rounds {
+        t += viewOf($"0123456789abcdef-{i}").length
+    }
+    return t
+}
+
+i64 shapeNestedCall() {
+    var t = 0
+    for _ in 0..rounds {
+        t += sumList(doubleList(makeList(16)))
+    }
+    return t
+}
+
+void main() {
+    print($"list_i64 {shapeListToI64()}")
+    print($"map_i64 {shapeMapToI64()}")
+    print($"struct_i64 {shapeStructToI64()}")
+    print($"unrelated_list {shapeUnrelatedList()}")
+    print($"may_borrow_view {shapeMayBorrowView()}")
+    print($"nested_call {shapeNestedCall()}")
+}

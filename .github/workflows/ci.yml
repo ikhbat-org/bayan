@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # Windows has no cc, so zig builds stage 0.
       # Stage 1 depends only on these files, the C compiler and zig; the runner image version stands for the C compiler.
@@ -57,10 +57,24 @@ jobs:
         with:
           path: tmp/bootstrap-build/bayan-stage1*
           key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Cache zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - name: Build from the bootstrap
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
@@ -88,7 +102,7 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # Stage 1 depends only on these files, the C compiler and zig; the runner image version stands for the C compiler.
       # A hit skips the build (Neon CI speed review row 4, docs/handoffs/2026-12-11-2317-neon-ci-speed.md); `other` and
@@ -103,10 +117,24 @@ jobs:
         with:
           path: tmp/bootstrap-build/bayan-stage1*
           key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Cache zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - name: Build from the bootstrap
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
@@ -134,7 +162,7 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # Stage 1 depends only on these files, the C compiler and zig; the runner image version stands for the C compiler.
       # A hit skips the build (Neon CI speed review row 4, docs/handoffs/2026-12-11-2317-neon-ci-speed.md); `other` and
@@ -149,10 +177,24 @@ jobs:
         with:
           path: tmp/bootstrap-build/bayan-stage1*
           key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Cache zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - name: Build from the bootstrap
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
@@ -193,12 +235,24 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - uses: actions/download-artifact@v8
         with:
           name: compiler-linux-x64
@@ -249,11 +303,23 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - uses: actions/download-artifact@v8
         with:
           name: compiler-osx-arm64
@@ -302,11 +368,23 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - uses: actions/download-artifact@v8
         with:
           name: compiler-win-x64
@@ -377,7 +455,7 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # The freeze manifest matches the tree (spec 019 R13, T20). The checkout has no tags, so the tag row is a note. The
       # golden-commit check (R14) needs the pushed range, deeper than this depth-2 fetch; it runs from scripts/ci/pre-push.sh.
@@ -396,11 +474,23 @@ jobs:
       - name: Install GNU time
         if: runner.os == 'Linux'
         shell: bash
-        run: command -v /usr/bin/time || { sudo apt-get update -q && sudo apt-get install -y -q time; }
+        run: command -v /usr/bin/time || { sudo apt-get -o Acquire::Retries=3 update -q && sudo apt-get -o Acquire::Retries=3 install -y -q time; }
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       # Stage 1 from compiler-<rid> (built once per OS), not built again here.
       - uses: actions/download-artifact@v8
         with:
@@ -431,8 +521,10 @@ jobs:
         run: |
           prev="$BEFORE"; [ "$EVENT" != pull_request ] || prev="$BASE_SHA"
           case "$prev" in
-            (*[!0]*) git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$prev" ||
-              echo "llm-eval re-check: fetching $prev failed" ;;
+            (*[!0]*)
+              ok=0
+              for i in 1 2 3; do git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$prev" && { ok=1; break; }; [ "$i" -eq 3 ] || sleep 5; done
+              [ "$ok" -eq 1 ] || echo "llm-eval re-check: fetching $prev failed" ;;
           esac
           bash scripts/ci/llm-eval-smoke.sh --changed-since "$prev"
       # macos-latest hit the same 600 s zig cc timeout on src/semantics as Windows (ci run 43583631792,
@@ -476,12 +568,24 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # Windows has no cc, so zig builds stage 0.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       # Stage 1 from compiler-win-x64 (built once per OS), not built again here.
       - uses: actions/download-artifact@v8
         with:
@@ -542,12 +646,24 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - uses: actions/download-artifact@v8
         with:
           name: compiler-linux-x64
@@ -593,11 +709,23 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - uses: actions/download-artifact@v8
         with:
           name: compiler-osx-arm64
@@ -643,7 +771,7 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --filter=blob:none --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA"
+          for i in 1 2 3; do git fetch -q --filter=blob:none --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git show "$HEAD_SHA:scripts/ci/golden-commit-check.sh" > "$RUNNER_TEMP/golden-commit-check.sh"
           git show "$HEAD_SHA:scripts/ci/bootstrap-fresh.sh" > "$RUNNER_TEMP/bootstrap-fresh.sh"
           rc=0
@@ -662,11 +790,23 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-${{ runner.os }}-${{ runner.arch }}-
       - name: Build from the bootstrap
         shell: bash
         run: |
@@ -690,7 +830,7 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # Into the checkout: each job's test-report-<part>.txt and tmp/test.*/, where known-failures.py looks for the logs a
       # report names. A missing artifact is reported by the next step.
@@ -729,7 +869,7 @@ jobs:
         shell: bash
         run: |
           git init -q .
-          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          for i in 1 2 3; do git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       - name: Restore Fil-C toolchain
         uses: actions/cache@v5
@@ -751,4 +891,11 @@ jobs:
       - name: Fil-C memory-safety gate
         shell: bash
         run: BAYAN_EXE="$BAYAN_EXE" FILC_CC="${{ steps.filc.outputs.cc }}" bash scripts/hardening/filc.sh
+      - name: Upload Fil-C logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: filc-logs-linux-x64
+          path: tmp/hardening/filc-cell/log/
+          if-no-files-found: ignore
 

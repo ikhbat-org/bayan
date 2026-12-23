@@ -115,8 +115,10 @@ void byn_main__main(void) {
     l1_n = ((int32_t)-1);
 #line 5 "strbuf-append-repeated-negative.byn"
     (void)bynh_strbuf_repeat(&l0_buf, UINT32_C(45), ((int64_t)l1_n), byn_file_0, 5);
+#line 1 "strbuf-append-repeated-negative.byn"
+    byn_strbuf_release(&l0_buf);
 }
-#line 120 "main.c"
+#line 122 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

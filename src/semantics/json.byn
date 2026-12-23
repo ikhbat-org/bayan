@@ -88,8 +88,91 @@ string t26DiagnosticJson(in Ctx c, for in Diag d) {
         t26JsonSpan(ref sb, from: in c, for: d.file, at: d.fixSpan)
         sb.append($",\"replacement\":{t26JsonString(d.fixReplacement)}}}")
     }
-    sb.append("]}")
+    sb.append("]")
+    if d.mismatchKind.length > 0 {
+        sb.append($",\"mismatch\":{{\"kind\":{t26JsonString(d.mismatchKind)}")
+        if d.mismatchExpected.length > 0 || d.mismatchActual.length > 0 {
+            sb.append($",\"expected\":{t26JsonString(d.mismatchExpected)},\"actual\":{t26JsonString(d.mismatchActual)}")
+        }
+        if d.mismatchKind == "effects" || d.mismatchKind == "error-set" || d.mismatchExtra.length > 0
+                || d.mismatchMissing.length > 0 {
+            sb.append(",\"extra\":")
+            t26JsonStringList(ref sb, from: in d.mismatchExtra)
+            sb.append(",\"missing\":")
+            t26JsonStringList(ref sb, from: in d.mismatchMissing)
+        }
+        sb.append("}")
+    }
+    if d.related.length > 0 {
+        sb.append(",\"related\":[")
+        let limit = d.related.length < 16 ? d.related.length : 16
+        for i in 0..limit {
+            if i > 0 {
+                sb.append(",")
+            }
+            let r = d.related[i]
+            sb.append("{")
+            var first = true
+            if r.role.length > 0 {
+                sb.append($"\"role\":{t26JsonString(r.role)}")
+                first = false
+            }
+            let rf = r.file >= 0 ? r.file : d.file
+            if !first {
+                sb.append(",")
+            }
+            if rf >= 0 {
+                sb.append($"\"file\":{t26JsonString(c.files[rf].displayPath)},\"span\":")
+                t26JsonSpan(ref sb, from: in c, for: rf, at: r.span)
+            } else {
+                sb.append("\"file\":null,\"span\":null")
+            }
+            sb.append($",\"message\":{t26JsonString(r.label)}")
+            if r.step > 0 {
+                sb.append($",\"step\":{r.step}")
+            }
+            sb.append("}")
+        }
+        sb.append("]")
+    }
+    if d.hasHole && d.code == "BYN2249" {
+        sb.append(",\"hole\":{\"expected\":{\"type\":")
+        sb.append(t26JsonOptional(d.holeType))
+        sb.append(",\"state\":")
+        sb.append(t26JsonOptional(d.holeState))
+        sb.append(",\"role\":")
+        sb.append(t26JsonOptional(d.holeRole))
+        sb.append("},\"uses\":{\"allowed\":")
+        t26JsonStringList(ref sb, from: in d.holeUses)
+        sb.append($",\"declared\":{d.holeUsesDeclared ? "true" : "false"}}},\"fails\":{{\"allowed\":")
+        t26JsonStringList(ref sb, from: in d.holeFails)
+        sb.append($",\"declared\":{d.holeFailsDeclared ? "true" : "false"}}},\"scope\":[")
+        let scopeLimit = d.holeScope.length < 64 ? d.holeScope.length : 64
+        for i in 0..scopeLimit {
+            if i > 0 {
+                sb.append(",")
+            }
+            let loc = d.holeScope[i]
+            sb.append(
+                $"{{\"name\":{t26JsonString(loc.name)},\"type\":{t26JsonOptional(loc.type)},\"state\":{t26JsonOptional(loc.state)},\"binding\":{t26JsonString(loc.binding)}}}",
+            )
+        }
+        sb.append("],\"fits\":[]}")
+    }
+    sb.append("}")
     return $"{sb.finish()}"
+}
+
+/// Renders a list of strings as a compact JSON array.
+void t26JsonStringList(ref StrBuf sb, from in List<string> items) {
+    sb.append("[")
+    for i in 0..items.length {
+        if i > 0 {
+            sb.append(",")
+        }
+        sb.append(t26JsonString(items[i]))
+    }
+    sb.append("]")
 }
 
 /// DiagnosticJson.cs:61 `RenderAll`: one object per line, each line ending in `\n`.

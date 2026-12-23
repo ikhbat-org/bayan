@@ -364,8 +364,10 @@ break_1:;
         byn_w_str(w, BYN_STR(")", 1));
         byn_w_println(w);
     }
+#line 2 "collection-literals.byn"
+    byn_strbuf_release(&l0_sb);
 }
-#line 369 "main.c"
+#line 371 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i32 l0_stock = {0};
@@ -616,7 +618,7 @@ break_2:;
 #line 8 "collection-literals.byn"
     bynh_rel_map_str_i32(&l0_stock);
 }
-#line 620 "main.c"
+#line 622 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

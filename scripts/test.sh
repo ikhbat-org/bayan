@@ -178,10 +178,11 @@ need_driver() {
   [ -n "$driver" ]
 }
 
-golden_run() { "$driver" test tests/cases --jobs "$jobs"; }
+# Plan 058 task 6 (Q1412): every program a golden case builds runs the lowering's ownership verifier.
+golden_run() { BAYAN_VERIFY_OWNERSHIP=1 "$driver" test tests/cases --jobs "$jobs"; }
 
 # with_shard <command...>: the command with BAYAN_TEST_SHARD set to --shard's value (the golden part only).
-with_shard() { BAYAN_TEST_SHARD="$shard" "$@"; }
+with_shard() { BAYAN_TEST_PROGRESS=1 BAYAN_TEST_SHARD="$shard" "$@"; }
 
 bayan_tests() {
   local rc=0 d

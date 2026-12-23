@@ -1,0 +1,87 @@
+// mode: debug
+// Leak shapes (release 0.5.8): an `Owned<dyn I>` call result (its conformer holding an 8 KB `List`) as an argument (outer
+// calls returning `i64`, `string`, a `List`, one that `fails`, a closure), as the receiver of an interface method, in a
+// `while` condition, as a `switch` subject and in the call a `catch` handles. Each shape runs 10,000 rounds (80 MB if it
+// leaked); `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+union error Bad { tooBig }
+
+interface ICount {
+    i64 count()
+}
+
+struct Tally : ICount {
+    List<i64> seen
+
+    i64 count() => seen.length
+}
+
+Owned<dyn ICount> box(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return Owned(Tally { seen: move xs })
+}
+
+i64 total(Owned<dyn ICount> c) => c.count()
+
+string describe(Owned<dyn ICount> c) => c.count() > 0 ? "some" : "none"
+
+List<i64> counts(Owned<dyn ICount> c) => [c.count(), 1]
+
+i64 guarded(Owned<dyn ICount> c) fails Bad {
+    fail .tooBig if c.count() > 1000000
+    return c.count()
+}
+
+const i64 n = 1000
+const i64 rounds = 10000
+
+i64 shapeArgument() {
+    var t = 0
+    let (Owned<dyn ICount>) -> i64 f = (c) => c.count()
+    for _ in 0..rounds {
+        t += total(box(n))
+        t += describe(box(n)).length
+        t += counts(box(n)).length
+        t += guarded(box(n)) catch 0
+        t += f(box(n))
+    }
+    return t
+}
+
+i64 shapeReceiver() {
+    var t = 0
+    for _ in 0..rounds {
+        t += box(n).count()
+    }
+    return t
+}
+
+i64 shapeControl() {
+    var t = 0
+    for _ in 0..rounds {
+        var k = 0
+        while k < box(n).count() - 998 {
+            k += 1
+        }
+        while total(box(n)) < k {
+            k -= 1
+        }
+        for x in counts(box(n)) {
+            t += x
+        }
+        switch box(n).count() {
+            case 1000: t += 1
+            default: t += 2
+        }
+        t += k
+    }
+    return t
+}
+
+void main() {
+    print($"argument {shapeArgument()}")
+    print($"receiver {shapeReceiver()}")
+    print($"control {shapeControl()}")
+}

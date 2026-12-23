@@ -7,7 +7,7 @@ freeUnitsDiscount: line t t
 shippingFee: band t t t
 describe: q t t t t t t total t t t t
 myr:
-main: standard t t tea t rug t bed t lamps t mixed t
+main: standard t t tea t rug t bed t lamps t mixed t t t t t t
 plus: t t
 minus: t
 times:

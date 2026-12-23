@@ -1,3 +1,5 @@
 == diags.run/region-combo-store-ref-this-map-in-time
+returns pass
+returns put
 store pass 0 1 307..308
 store put 0 -1 249..250

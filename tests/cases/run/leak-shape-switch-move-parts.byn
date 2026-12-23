@@ -1,0 +1,85 @@
+// mode: debug
+// Leak shapes (plan 058 task 5): `switch move` subjects whose arms bind an owning part through an `and` pattern, a
+// property getter, or alongside `or`/`not` subpatterns. The unbound parts of the subject temporary are released at arm
+// exit without double-freeing the bound parts. 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` checks 0 B.
+
+struct Pair {
+    i64       tag
+    List<i64> a
+    List<i64> b
+
+    List<i64> freshA => a.copy()
+}
+
+union Box {
+    pair(Pair value)
+    empty
+}
+
+List<i64> makeList(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Pair makePair(i64 tag, as i64 n) => Pair { tag: tag, a: makeList(n), b: makeList(n) }
+
+const i64 rounds = 2000
+
+i64 shapeAnd() {
+    var t = 0
+    for _ in 0..rounds {
+        let p = makePair(1, as: 16)
+        switch move p {
+            case { tag: > 0 } and { a: let xs }: t += xs.length
+            default: t += 0
+        }
+    }
+    return t
+}
+
+i64 shapeGetter() {
+    var t = 0
+    for _ in 0..rounds {
+        let p = makePair(2, as: 16)
+        switch move p {
+            case { freshA: let xs }: t += xs.length
+            default: t += 0
+        }
+    }
+    return t
+}
+
+i64 shapeOrNot() {
+    var t = 0
+    for i in 0..rounds {
+        let p = makePair(i % 2 == 0 ? 1 : 3, as: 16)
+        switch move p {
+            case { tag: 1 or 2, a: let xs }: t += xs.length
+            case { tag: not 0, b: let ys }: t += ys.length
+            default: t += 0
+        }
+    }
+    return t
+}
+
+i64 shapeUnionAnd() {
+    var t = 0
+    for _ in 0..rounds {
+        let b = Box.pair(makePair(5, as: 16))
+        switch move b {
+            case .pair({ tag: > 0 } and { a: let xs }): t += xs.length
+            default: t += 0
+        }
+    }
+    return t
+}
+
+void main() {
+    print($"and {shapeAnd()}")
+    print($"getter {shapeGetter()}")
+    print($"orNot {shapeOrNot()}")
+    print($"unionAnd {shapeUnionAnd()}")
+}

@@ -1,5 +1,5 @@
 == locals
-main: b t
+main: b t t t
 show: t
 size:
 show: t

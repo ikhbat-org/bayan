@@ -45,7 +45,9 @@ mkdir -p "$dl" || exit 1
 file="$dl/$asset"
 if [ ! -f "$file" ] || [ "$(sha "$file")" != "$want" ]; then
     echo "install-filc: downloading $base/$asset" >&2
-    curl -fL -o "$file" "$base/$asset" || { echo "install-filc: download failed" >&2; exit 1; }
+    retry=(--retry 5 --retry-delay 2)
+    if curl --help all 2>/dev/null | grep -e --retry-all-errors >/dev/null; then retry+=(--retry-all-errors); fi
+    curl -fL "${retry[@]}" -o "$file" "$base/$asset" || { echo "install-filc: download failed" >&2; exit 1; }
 fi
 got=$(sha "$file")
 if [ "$got" != "$want" ]; then

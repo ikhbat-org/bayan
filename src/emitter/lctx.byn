@@ -24,12 +24,11 @@ public type LoweredProgram     = ltree.LoweredProgram
 
 // ── Cleanups (Lowerer.cs:61-76) ──────────────────────────────────────────────
 
-/// `Cleanup`: `DeferCleanup`, `ErrdeferCleanup`, `RestoreContext`, `FreeArena`, `PopPanicHandler`.
+/// `Cleanup`: `DeferCleanup`, `ErrdeferCleanup`, `RestoreContext`, `PopPanicHandler`.
 public union LCleanup {
     deferCleanup(BStmt body)
     errdeferCleanup(LocalId error, BStmt body)
     restoreContext(TextSpan span, i64 slot)
-    freeArena(TextSpan span, LocalId arena)
     popPanicHandler(TextSpan span, i64 slot)
     /// Spec 027 T61: leaving `scope` `slot` early (`return`, `break`, `continue`, a failure) cancels its children and
     /// waits for them.
@@ -43,6 +42,8 @@ public union LCleanup {
     dropHandle(TextSpan span, LocalId local)
     /// Q1229: the release of the `List` or `Map` storage a local still owns (lowerdrop.byn).
     releaseLocal(TextSpan span, LocalId local)
+    /// Q1401: the release of a `move this` receiver that owns `List` or `Map` storage (lowerdrop.byn).
+    releaseThis(TextSpan span, Type type)
     /// Q311: the release of a caught error's payload when its handler ends; skipped when the handler exits by a
     /// failure, which may carry the caught error on (`fail e`).
     releaseCaught(TextSpan span, LocalId local)
@@ -157,6 +158,8 @@ public struct LCtx {
     /// Q1229: the locals whose `List` or `Map` storage a `.releaseLocal` cleanup releases (lowerdrop.byn); a move,
     /// a return or a `fail` payload clears exactly these.
     public Map<LocalId, bool>         releases       = []
+    /// Q1401: whether a `.releaseThis` cleanup releases the current `move this` method's receiver.
+    public bool                       releasesThis   = false
     /// Q1380 leftovers: the call results held in temporaries until the end of the statement being lowered, released
     /// there (or by an early exit's cleanups); `tempScopes` holds the index of the scope whose cleanups release each.
     public List<LocalId>              temps          = []
@@ -165,12 +168,48 @@ public struct LCtx {
     /// each one declared so far, and the temp writer of the interpolation lowered last (-1 when none). A candidate maps to
     /// true when its last block is also released at the end of its block (it is never returned).
     public Map<LocalId, bool>         textCandidates = []
+    /// Q1400 (G4): read-only `let string` locals initialized from a fresh-text call or `joined`, released with
+    /// `byn_str_release` when their block ends (`ldScanOwnedText`, `ldNoteTextDecl`).
+    public Map<LocalId, bool>         freshTextLocals = []
+    /// Q1400 (G2): `List<string>` locals that own their string elements (`ldScanOwnedTextLists`), and those whose
+    /// declaration passed the runtime guards (`ldNoteDrop`) so `.releaseLocal` releases each string before the buffer.
+    public Map<LocalId, bool>         textListCandidates = []
+    public Map<LocalId, bool>         ownedTextLists     = []
+    /// Spec 036 R1, R3: the `Result` locals whose error payload may own storage that `ldScanResults` found only read.
+    public Map<LocalId, bool>         resultLocals   = []
     public Map<LocalId, LocalId>      ownedText      = []
     public LocalId                    interpTemp     = -1
+    /// Q1400: program-wide summary of `string`-returning Bayān functions whose every return path yields a fresh block
+    /// nothing else references (`ldComputeFreshText`).
+    public Map<FuncId, bool>          freshText      = []
     /// The calls whose result only a borrowing use reads (lowerdrop.byn `ldMarkTemporary`).
     public Map<semantics.BNode, bool> tempCalls      = []
+    /// Q1399: the calls (and interpolations) held in a hidden local released when the binding's block ends, not the
+    /// statement (`ldMarkBoundCall`).
+    public Map<semantics.BNode, bool> scopeTempCalls = []
+    /// Q1399: the locals whose every use in the function is a plain read that cannot let a borrowed temporary escape
+    /// (`ldScanBoundBorrows`).
+    public Map<LocalId, bool>         borrowCandidates = []
+    /// Release 0.5.8: the calls (of any result type) whose result only a use within its statement reads, so a borrow it
+    /// holds of its operands ends with the statement (`ldMarkTemporary`, `ldMarkCallOperands`).
+    public Map<semantics.BNode, bool> readCalls      = []
+    /// Release 0.5.9: the calls whose result may lend views kept in the enclosing block (e.g. a `for` iterable, a
+    /// `switch` subject or a list-query receiver), so their borrowed operands are released when that block ends.
+    public Map<semantics.BNode, bool> blockReadCalls = []
     /// Whether the statement being lowered holds such call results in temporaries.
     public bool                       tempsOn        = false
+    /// Plan 058 task 6, the ownership verifier (`ldVerifyFunction`): the bound expressions of the current function that
+    /// `lowerExpr` lowered, those whose value it left in a held temporary or a released local (a cleanup owns it), the
+    /// lowered value each came to (so `ldHoldFile` can name the source), and the program's findings so far.
+    public Map<semantics.BNode, bool> verifySeen     = []
+    public Map<semantics.BNode, bool> verifyHeld     = []
+    public Map<semantics.BNode, semantics.BNode> verifyFrom = []
+    public List<string>               verifyHits     = []
+    public List<string>               verifySpots    = []
+    /// Whether the verifier runs (`semantics.Ctx.verifyOwnership`, set by the driver under `BAYAN_VERIFY_OWNERSHIP=1`,
+    /// Q1412), and whether its findings stop the build (a test reads `verifyHits` instead).
+    public bool                       verifyOwnership = false
+    public bool                       verifyPanics   = true
     /// Whether the statement being lowered holds a `File` operand no place holds (`ldHoldFile`) until its end: every
     /// statement but those of a generator that may reach a `yield` (`ldFilesAllowed`).
     public bool                       filesOn        = false

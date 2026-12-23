@@ -197,10 +197,10 @@ void analyzeEffects(ref Ctx c) {
                         // function it was armed with: both charge the caller as any function passed to a call (R16).
                         sources = t23PassedEffects(ref c, by: in e, for: i)
                     } else if calleeKind == .builtin
-                            && c.functions[callee].builtin is .listWhere or .listFirstWhere or .listAny or .listCount or .listSortBy {
-                        // The `List<T>` queries run their function here (R16); `where` allocates its new list.
+                            && c.functions[callee].builtin is .listWhere or .listSelect or .listFirstWhere or .listAny or .listCount or .listSortBy {
+                        // The `List<T>` queries run their function here (R16); `where` and `select` allocate their new list.
                         sources = t23PassedEffects(ref c, by: in e, for: i)
-                        if c.functions[callee].builtin == .listWhere {
+                        if c.functions[callee].builtin is .listWhere or .listSelect {
                             sources.append("alloc")
                             direct = true
                         }
@@ -351,6 +351,21 @@ void analyzeEffects(ref Ctx c) {
                     fixSpan: fix.span,
                     fixReplacement: fix.text,
                 )
+                var missList = List<string>()
+                missList.append(u.effect)
+                setMismatchSetsLast(ref c, for: "effects", by: move missList, with: List<string>())
+                if decl.found {
+                    addRelatedLast(
+                        ref c,
+                        by: Related {
+                            span: decl.hasUses ? decl.usesSpan : decl.name,
+                            label: $"function `{name}` lacks `uses {u.effect}`",
+                            role: "declaration",
+                            file: decl.file,
+                            jsonOnly: true,
+                        },
+                    )
+                }
             }
         }
         var bounded = false
@@ -1065,6 +1080,10 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     // docs/design/2026-12-17-std-file-handle.md: the handle is on the runtime heap, as a `Child` is.
     return ["fs", "alloc"] if f is .ioOpen or .ioCreate
+    // §13.11: the receiver is on the runtime heap; `receive` parks on its pipe.
+    return ["process", "alloc"] if f == .signalsOpen
+    return ["process"] if f is .signalsStopNow or .signalReceiverClose
+    return ["suspend"] if f == .signalReceiverReceive
     return ["fs"] if f is .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity
     return ["process"] if f == .rtInternalRunGroup
     return ["console", "alloc"] if f == .ioStdinReadAllBytes

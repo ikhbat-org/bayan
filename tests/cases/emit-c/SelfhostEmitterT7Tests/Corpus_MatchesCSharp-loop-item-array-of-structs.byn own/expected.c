@@ -91,6 +91,9 @@ static bynt_arr2_main__Inner bynh_chk_set_arr2_main__Inner(bynt_arr2_main__Inner
 helper bynh_chk_move_arr2_main__Inner
 static bynt_arr2_main__Inner* bynh_chk_move_arr2_main__Inner(bynt_arr2_main__Inner* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "Inner[2]", file, line);
+    for (int64_t k0 = 0; k0 < 2; k0++) {
+        byn_own_release((*p).v[k0].list.ptr);
+    }
     if (s) {
         s->file = file;
         s->line = line;
@@ -99,5 +102,8 @@ static bynt_arr2_main__Inner* bynh_chk_move_arr2_main__Inner(bynt_arr2_main__Inn
 }
 helper bynh_chk_ret_arr2_main__Inner
 static bynt_arr2_main__Inner bynh_chk_ret_arr2_main__Inner(bynt_arr2_main__Inner v) {
+    for (int64_t k0 = 0; k0 < 2; k0++) {
+        byn_own_release(v.v[k0].list.ptr);
+    }
     return v;
 }

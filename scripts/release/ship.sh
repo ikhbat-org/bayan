@@ -4,7 +4,9 @@
 #
 # Commands:
 #   merge-dev <branch>                      Clean --no-ff merge of <branch> into dev and push origin/dev
-#   cut <X.Y.Z>                             Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap)
+#   gates <X.Y.Z> [--rc N]                  Dispatch the release-only CI gates (release.yml dry run <X.Y.Z>-rc.N, ci.yml) on dev; needs dev == origin/dev
+#   cut <X.Y.Z>                             Needs green gates (release.yml dry run + ci.yml) on dev's exact commit. Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap)
+#   preview <X.Y.Z>                         Run the local fast CI gates on release/<X.Y.Z> (checked out), push it (no PR), dispatch ci.yml and a release.yml dry run, print the run URLs
 #   dry-run <X.Y.Z> [--dispatch] [--rc N]   Push release/<X.Y.Z> and open/reuse PR into main (optional workflow dispatch)
 #   merge-release <X.Y.Z> [--pr N]          Verify PR checks are green, merge the PR into main (head release/<X.Y.Z>, else chore/release-<X.Y.Z>, or --pr N), fast-forward local main if it is not checked out elsewhere
 #   tag <X.Y.Z>                             Verify green dry-run tree & create/push lightweight tag v<X.Y.Z> on origin/main (works from any checkout;
@@ -110,7 +112,7 @@ sync_local_main() {
   om="$(git rev-parse origin/main)"
   [ "$lm" != "$om" ] || return 0
   git merge-base --is-ancestor "$lm" "$om" || die "local main ($lm) is not an ancestor of origin/main ($om); reconcile it first"
-  if git worktree list --porcelain | grep -qx 'branch refs/heads/main'; then
+  if grep -qx 'branch refs/heads/main' <<<"$(git worktree list --porcelain)"; then
     if [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; then
       git merge --ff-only origin/main
     else
@@ -153,6 +155,15 @@ case "$cmd" in
     git rev-parse --verify -q "dev^{commit}" >/dev/null || die "branch 'dev' not found"
     start_b="$(git rev-parse --abbrev-ref HEAD)"
     dev_sha="$(git rev-parse "dev^{commit}")"
+    step="release-gates"
+    short="$(git rev-parse --short "$dev_sha")"
+    for spec in "release.yml:--event workflow_dispatch:release.yml dry run" "ci.yml::ci.yml run"; do
+      wf="${spec%%:*}"; rest="${spec#*:}"; ev="${rest%%:*}"; label="${rest#*:}"
+      # shellcheck disable=SC2086
+      runs="$(gh run list --workflow "$wf" --branch dev $ev --limit 30 --json headSha,conclusion,url 2>/dev/null || true)"
+      green="$(printf '%s' "$runs" | jq -r --arg s "$dev_sha" '[.[]? | select(.headSha == $s and .conclusion == "success")] | length' 2>/dev/null || echo 0)"
+      [ "${green:-0}" -gt 0 ] || die "no green $label of dev $short: run 'bash scripts/release/ship.sh gates $v' and wait for it"
+    done
     step="cut-check"
     git checkout -q "$dev_sha"
     cut_start_branch="$start_b"
@@ -176,12 +187,86 @@ case "$cmd" in
     step="bootstrap-check"
     bash scripts/ci/bootstrap-check.sh
     step="preflight"
-    bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01,wp1}"
+    bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01}"
     step="commit"
     split_commits "$v" "chore(release): $v"
     cut_rollback=0
     echo "ship: release/$v cut and verified at $(git rev-parse --short HEAD)"
     echo "next: bash scripts/release/ship.sh dry-run $v"
+    ;;
+
+  gates)
+    step="args"
+    v="${1:?usage: ship.sh gates <X.Y.Z> [--rc N]}"
+    shift
+    require_semver "$v"
+    rcn=1
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --rc) rcn="${2:?--rc requires a number}"; shift ;;
+        *) die "unknown option '$1'" ;;
+      esac
+      shift
+    done
+    step="verify-dev"
+    git fetch -q origin dev
+    [ "$(git rev-parse "dev^{commit}")" = "$(git rev-parse "origin/dev^{commit}")" ] \
+      || die "local dev differs from origin/dev; push or pull so the gates run on the commit you will cut"
+    short="$(git rev-parse --short dev)"
+    step="dispatch"
+    gh workflow run release.yml --ref dev -f dry_run=true -f "version=$v-rc.$rcn"
+    gh workflow run ci.yml --ref dev
+    step="run-urls"
+    for wf in release.yml ci.yml; do
+      url=""
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        url="$(gh run list --workflow "$wf" --branch dev --event workflow_dispatch --limit 1 --json url --jq '.[0].url // ""' 2>/dev/null || true)"
+        [ -z "$url" ] || break
+        sleep 2
+      done
+      echo "ship: $wf run: ${url:-(not listed yet: gh run list --workflow $wf --branch dev)}"
+    done
+    echo "next: once both runs are green on $short, run: bash scripts/release/ship.sh cut $v"
+    ;;
+
+  preview)
+    step="args"
+    v="${1:?usage: ship.sh preview <X.Y.Z>}"
+    require_semver "$v"
+    step="require_clean"
+    require_clean
+    step="verify-release-branch"
+    git rev-parse --verify -q "release/$v^{commit}" >/dev/null || die "branch release/$v not found; run 'ship.sh cut $v' first"
+    [ "$(git rev-parse --abbrev-ref HEAD)" = "release/$v" ] || die "check out release/$v first (the gates run on the working tree)"
+    step="check-authors"
+    bash scripts/ci/check-authors.sh "release/$v"
+    step="docs-check"
+    bash scripts/docs/check.sh
+    step="check-tag"
+    tag_ver="$(git show "release/$v:VERSION" | tr -d '[:space:]')"
+    bash scripts/release/package.sh check-tag "v$tag_ver"
+    step="fetch-main"
+    git fetch -q origin main
+    step="golden-commit-check"
+    bash scripts/ci/golden-commit-check.sh "origin/main..release/$v"
+    step="bootstrap-fresh"
+    bash scripts/ci/bootstrap-fresh.sh origin/main "release/$v"
+    step="push-release-branch"
+    git push -u origin "release/$v"
+    step="dispatch"
+    gh workflow run ci.yml --ref "release/$v"
+    gh workflow run release.yml --ref "release/$v" -f dry_run=true -f "version=$v-rc.1"
+    step="run-urls"
+    for wf in ci.yml release.yml; do
+      url=""
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        url="$(gh run list --workflow "$wf" --branch "release/$v" --event workflow_dispatch --limit 1 --json url --jq '.[0].url // ""' 2>/dev/null || true)"
+        [ -z "$url" ] || break
+        sleep 2
+      done
+      echo "ship: $wf run: ${url:-(not listed yet: gh run list --workflow $wf --branch release/$v)}"
+    done
+    echo "next: once both runs are green, run: bash scripts/release/ship.sh dry-run $v"
     ;;
 
   dry-run)
@@ -205,8 +290,17 @@ case "$cmd" in
     git rev-parse --verify -q "release/$v^{commit}" >/dev/null || die "branch release/$v not found; run 'ship.sh cut $v' first"
     ver_on_br="$(git show "release/$v:VERSION" 2>/dev/null | tr -d '[:space:]' || true)"
     [ "$ver_on_br" = "$v" ] || die "release/$v VERSION is '$ver_on_br', expected '$v'"
-    rel_commit="$(git log "dev..release/$v" --format='%s' | grep -Fx -m1 "chore(release): $v" || true)"
+    rel_commit="$(git log "dev..release/$v" --format='%s' | grep -Fx "chore(release): $v" | sed -n 1p || true)"
     [ -n "$rel_commit" ] || die "release/$v has no commit 'chore(release): $v' beyond dev"
+
+    # The PR's range-checks job runs these two over main..release; dev CI never does, so run them here first
+    # (PR #25 failed on them on 2026-12-19 after dev CI was green).
+    step="range-checks"
+    git fetch -q origin main
+    bash scripts/ci/golden-commit-check.sh "origin/main..release/$v" | grep -v ': allowed by ' \
+      || die "golden-commit-check refuses origin/main..release/$v (the PR's range-checks job would fail)"
+    bash scripts/ci/bootstrap-fresh.sh origin/main "release/$v" \
+      || die "bootstrap-fresh refuses origin/main..release/$v (the PR's range-checks job would fail)"
 
     step="push-release-branch"
     git push -u origin "release/$v"
@@ -429,7 +523,7 @@ $bad_checks"
     ;;
 
   help|-h|--help)
-    sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
 
   *)

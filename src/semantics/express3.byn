@@ -1664,6 +1664,13 @@ BExpr bindStructLiteral(
             )
         }
     }
+    // Q1379: a `@cLayout` function field (or a fixed array of them) is a C function pointer, set as an extern callback.
+    for i in 0..values.length {
+        let f = c.structs[st].fields[i]
+        if cFunctionFieldOfField(in c, for: f) {
+            checkCFunctionFieldValue(ref b, through: ref c, for: f, from: values[i], as: c.fields[f].type)
+        }
+    }
     for i in 0..payload.length {
         @unobservable because "Q613: statesOf is a stub; add a struct literal of a states struct when T38 lands"
         continue if payload[i] != -1

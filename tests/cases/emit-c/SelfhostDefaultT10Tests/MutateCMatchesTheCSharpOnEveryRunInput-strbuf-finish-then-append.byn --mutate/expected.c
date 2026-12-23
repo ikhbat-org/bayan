@@ -111,8 +111,10 @@ void byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), l1_s);
 #line 6 "strbuf-finish-then-append.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_sb));
+#line 1 "strbuf-finish-then-append.byn"
+    byn_strbuf_release(&l0_sb);
 }
-#line 116 "main.c"
+#line 118 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

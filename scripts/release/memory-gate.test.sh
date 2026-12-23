@@ -38,6 +38,9 @@ printf '#!/bin/bash\necho pinned >> "$LOG"\n[ "$FAIL_ON" = pinned ] && exit 1\ne
 # A stub bayan-mcp bound: logs the driver it was given, fails when FAIL_ON is mcp.
 mkdir -p "$w/tests/tooling/mcp"
 printf '#!/bin/bash\necho "mcp-bound exe=$BAYAN_EXE" >> "$LOG"\n[ "$FAIL_ON" = mcp ] && exit 1\nexit 0\n' > "$w/tests/tooling/mcp/bound.sh"
+# A stub leak-shape gate (sanitize.sh --leak-shapes): logs its arguments and driver, fails when FAIL_ON is leak-shapes.
+mkdir -p "$w/scripts/hardening"
+printf '#!/bin/bash\necho "sanitize $* exe=$BAYAN_EXE" >> "$LOG"\n[ "$FAIL_ON" = leak-shapes ] && exit 1\nexit 0\n' > "$w/scripts/hardening/sanitize.sh"
 # A stub driver: logs its timeout, its BAYAN_GOLDEN_BOUND_SHARD when not empty and its arguments, fails on FAIL_ON, reports
 # the block pending when PENDING is set and a failed block when RANFAIL is set; for the `bound: ` run it lists the spec 027
 # blocks of $TITLES as passed, all but DROP, their dot painted when PAINT is set (FORCE_COLOR).
@@ -80,7 +83,7 @@ ZIG_GLOBAL_CACHE_DIR=/z FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > /dev
 [ "$(cat "$LOG.zig")" = /z ] || fail "a set ZIG_GLOBAL_CACHE_DIR was not passed through: $(cat "$LOG.zig")"
 : > "$LOG"
 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero"
-[ "$(wc -l < "$LOG" | tr -d ' ')" = 7 ] || fail "the gate did not run all 7 commands: $(cat "$LOG")"
+[ "$(wc -l < "$LOG" | tr -d ' ')" = 8 ] || fail "the gate did not run all 8 commands: $(cat "$LOG")"
 grep -qxF "bayan timeout= test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks" "$LOG" || fail "the gate did not run the T12 inputs-hash cases: $(cat "$LOG")"
 grep -qxF "bayan timeout=1800000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the golden runner bound did not run on shard 1/12 with a 30 minute timeout: $(cat "$LOG")"
 grep -qE "^bayan timeout=[0-9]* test -v --package src src/driver --only bound: $" "$LOG" || fail "the gate did not run the bound: blocks listing each pass: $(cat "$LOG")"
@@ -94,7 +97,7 @@ grep -q '^test "bound: ' "$root/src/driver/bounds.byn" || fail "src/driver/bound
 : > "$LOG"
 if FAIL_ON="bound: " bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err"; then fail "a failing bound: run passed the gate"; fi
 grep -q "FAILED: $BAYAN_EXE test -v --package src src/driver --only bound: " "$tmp/err" || fail "the failing command was not named: $(cat "$tmp/err")"
-[ "$(wc -l < "$LOG" | tr -d ' ')" = 7 ] || fail "a failure stopped the remaining gate commands: $(cat "$LOG")"
+[ "$(wc -l < "$LOG" | tr -d ' ')" = 8 ] || fail "a failure stopped the remaining gate commands: $(cat "$LOG")"
 ! grep -q PASS "$tmp/out" || fail "a failing gate printed PASS"
 
 # A spec 027 bound block that did not pass (renamed, removed, pending) fails the gate, named.
@@ -120,6 +123,11 @@ grep -qxF "mcp-bound exe=$BAYAN_EXE" "$LOG" || fail "the gate did not run the ba
 : > "$LOG"
 if FAIL_ON=mcp bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failing bayan-mcp bound passed the gate"; fi
 grep -q "FAILED: bash tests/tooling/mcp/bound.sh" "$tmp/err" || fail "the bayan-mcp bound failure was not named: $(cat "$tmp/err")"
+grep -qxF "sanitize --leak-shapes exe=$BAYAN_EXE" "$LOG" || fail "the gate did not run the leak-shape gate with its driver: $(cat "$LOG")"
+
+: > "$LOG"
+if FAIL_ON=leak-shapes bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failing leak-shape gate passed the gate"; fi
+grep -q "FAILED: bash scripts/hardening/sanitize.sh --leak-shapes" "$tmp/err" || fail "the leak-shape failure was not named: $(cat "$tmp/err")"
 
 : > "$LOG"
 if FAIL_ON="--only" bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failing golden runner bound passed the gate"; fi
@@ -163,6 +171,6 @@ grep -q "FAILED: build of src/driver for BAYAN_EXE" "$tmp/err" || fail "the fail
 
 # Wiring: release.yml runs the gate in its own job and the draft release needs it.
 grep -q '^  memory-gate:' "$wf" || fail "release.yml has no memory-gate job"
-awk '/^  memory-gate:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf" | grep -qE '^ +run: bash scripts/release/memory-gate.sh$' || fail "release.yml's memory-gate job does not run memory-gate.sh"
-awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -q 'memory-gate' || fail "release.yml's release job does not need memory-gate"
+grep -qE '^ +run: bash scripts/release/memory-gate.sh$' <<<"$(awk '/^  memory-gate:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" || fail "release.yml's memory-gate job does not run memory-gate.sh"
+grep -q 'memory-gate' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need memory-gate"
 echo PASS

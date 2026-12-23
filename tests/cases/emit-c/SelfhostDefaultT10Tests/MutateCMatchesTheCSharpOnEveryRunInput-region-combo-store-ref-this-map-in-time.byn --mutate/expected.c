@@ -114,6 +114,7 @@ static bool bynh_keq_i64(const void* a, const void* b);
 static byn_str bynh_index_map_i64_str(bynt_map_i64_str m, int64_t k, const char* file, int line);
 static void bynh_rel_main__Bag(bynt_main__Bag* p);
 static void bynh_rel_map_i64_str(bynt_map_i64_str* p);
+static void bynh_arena_drop(byn_arena* a);
 static byn_str* bynh_slot_map_i64_str(bynt_map_i64_str* m, int64_t k, byn_str d);
 
 static uint64_t bynh_hash_i64(int64_t k) {
@@ -143,6 +144,10 @@ static void bynh_rel_map_i64_str(bynt_map_i64_str* p) {
     *p = (bynt_map_i64_str){0};
 }
 
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
+
 static byn_str* bynh_slot_map_i64_str(bynt_map_i64_str* m, int64_t k, byn_str d) {
     if (!m->h.alloc) m->h.alloc = byn_context;
     bool added;
@@ -158,7 +163,7 @@ void byn_main__pass(byn_str p_s, byn_str* p_g) {
 #line 11 "region-combo-store-ref-this-map-in-time.byn"
     (*p_g) = p_s;
 }
-#line 162 "main.c"
+#line 167 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -208,9 +213,10 @@ void byn_main__main(void) {
 #line 17 "region-combo-store-ref-this-map-in-time.byn"
     bynh_rel_main__Bag(&l1_b);
 #line 16 "region-combo-store-ref-this-map-in-time.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 214 "main.c"
+#line 220 "main.c"
 
 void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v) {
 #line 6 "region-combo-store-ref-this-map-in-time.byn"
@@ -222,7 +228,7 @@ void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v) {
         }
     }
 }
-#line 226 "main.c"
+#line 232 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

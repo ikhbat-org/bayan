@@ -527,6 +527,19 @@ BStmt bindReturn(ref Binder b, through ref Ctx c, for in parser.ReturnStmt r) {
         return recordReturnSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: r.span }), from: in r)
     }
     let returnType = c.functions[fn].returnType
+    if returnType == -1 {
+        if r.value is .none {
+            c.functions[fn].returnType = prim(.void)
+            return recordReturnSyntax(ref c, for: addReturn(ref c, from: BReturn { span: r.span }), from: in r)
+        }
+        let v = built(ref b, through: ref c, for: bindExpr(ref b, through: ref c, for: in r.value), from: in r.value)
+        c.functions[fn].returnType = exprType(in c, for: v)
+        return recordReturnSyntax(
+            ref c,
+            for: addReturn(ref c, from: BReturn { span: r.span, value: v }),
+            from: in r,
+        )
+    }
     if r.value is .none {
         if !isVoid(returnType) && !isError(returnType) {
             report(
@@ -586,15 +599,13 @@ BStmt bindReturn(ref Binder b, through ref Ctx c, for in parser.ReturnStmt r) {
         }
         return recordReturnSyntax(ref c, for: addReturn(ref c, from: BReturn { span: r.span }), from: in r)
     }
+    let savedRole = b.holeRole
+    b.holeRole = "return"
+    let retVal = bindConverted(ref b, through: ref c, for: in r.value, to: returnType)
+    b.holeRole = savedRole
     return recordReturnSyntax(
         ref c,
-        for: addReturn(
-            ref c,
-            from: BReturn {
-                span: r.span,
-                value: bindConverted(ref b, through: ref c, for: in r.value, to: returnType),
-            },
-        ),
+        for: addReturn(ref c, from: BReturn { span: r.span, value: retVal }),
         from: in r,
     )
 }
@@ -1217,7 +1228,10 @@ BStmt bindPanicDefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d)
 
 /// `Panic.handler = f;` with `f` a named `void f(Panic p)`: only as the first statement of the program's entry
 /// function, once (BYN2614). Round 2's `Panic.onPanic` is BYN2230 and binds the same way.
-BStmt bindOnPanic(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
+/// `Process.cleanup = f;` (`cleanup`) binds the same way, with `f` a named `void f()`; the two hooks may be set in either
+/// order as the leading statements of `main`.
+BStmt bindOnPanic(ref Binder b, through ref Ctx c, for in parser.AssignStmt a, bool cleanup = false) {
+    let previous = b.previousStatementSpan
     switch a.target {
         case .memberExpr(let m):
             if t15Text(in c, from: b.file, at: m.value.member) == "onPanic" {
@@ -1246,9 +1260,10 @@ BStmt bindOnPanic(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
             && g != -1
             && c.functions[g].kind == .function
             && !functionIsGeneric(ref c, by: g)
-            && !c.functions[g].hasFails && isVoid(c.functions[g].returnType) && c.functions[g].parameters.length == 1
-            && c.locals[c.functions[g].parameters[0]].modifier == .none
-            && c.locals[c.functions[g].parameters[0]].type == builtinType(.panic) {
+            && !c.functions[g].hasFails && isVoid(c.functions[g].returnType)
+            && (cleanup ? c.functions[g].parameters.length == 0 : c.functions[g].parameters.length == 1
+                && c.locals[c.functions[g].parameters[0]].modifier == .none
+                && c.locals[c.functions[g].parameters[0]].type == builtinType(.panic)) {
         handler = g
     } else if !isError(exprType(in c, for: value)) || isGroup {
         var shown = ""
@@ -1270,8 +1285,8 @@ BStmt bindOnPanic(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
             through: ref c,
             for: .typeMismatch,
             at: parser.exprSpan(in a.value),
-            by: (shown, "void f(Panic p)", "", "", ""),
-            help: "name a function declared `void f(Panic p)`",
+            by: (shown, cleanup ? "void f()" : "void f(Panic p)", "", "", ""),
+            help: cleanup ? "name a function declared `void f()`" : "name a function declared `void f(Panic p)`",
         )
     }
     let entry = !c.library && b.fn != -1 && b.fn == c.modules[c.entryModule].main
@@ -1279,38 +1294,54 @@ BStmt bindOnPanic(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     let first = b.firstStatementFile == b.file
         && b.firstStatementSpan.start == a.span.start
         && b.firstStatementSpan.length == a.span.length
+    // The other hook, set just before this statement, keeps the run of leading statements going.
+    let leading = first || (b.hookFile == b.file && b.hookSpan.start == previous.start
+        && b.hookSpan.length == previous.length)
+    let hook = cleanup ? "Process.cleanup" : "Panic.handler"
     var misplaced = ""
     if !entry {
         misplaced = c.library ? "libraries cannot set it" : $"`{b.fn == -1 ? "" : c.functions[b.fn].name}` is not the program's entry function"
-    } else if b.onPanicSet {
+    } else if cleanup ? b.cleanupSet : b.onPanicSet {
         misplaced = "set again here"
-    } else if !first {
-        misplaced = "not the first statement of `main`"
+    } else if !leading {
+        misplaced = cleanup ? "not a leading statement of `main`" : "not the first statement of `main`"
     }
     if misplaced != "" {
         report(
             ref b,
             through: ref c,
-            for: .onPanicPlacement,
+            for: cleanup ? .cleanupPlacement : .onPanicPlacement,
             at: a.span,
             by: ("", "", "", "", ""),
             label: misplaced,
             help: c.library
-                ? "set `Panic.handler` in the program that uses this library"
+                ? $"set `{hook}` in the program that uses this library"
+                : cleanup
+                ? "set it once, beside `Panic.handler` at the start of `main`"
                 : "set it once, as the first statement of `main`",
         )
         return recordAssignSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }), from: in a)
     }
-    b.onPanicSet = true
+    b.hookFile = b.file
+    b.hookSpan = a.span
+    if cleanup {
+        b.cleanupSet = true
+    } else {
+        b.onPanicSet = true
+    }
     return recordAssignSyntax(
         ref c,
         for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }),
         from: in a,
     ) if handler == -1
-    c.onPanic = handler
+    if cleanup {
+        c.processCleanup = handler
+    } else {
+        c.onPanic = handler
+    }
     return recordAssignSyntax(
         ref c,
-        for: addSetOnPanic(ref c, from: BSetOnPanic { span: a.span, handler: handler }),
+        for: addSetOnPanic(ref c, from: BSetOnPanic { span: a.span, handler: handler, cleanup: cleanup }),
         from: in a,
     )
 }

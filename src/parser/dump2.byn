@@ -702,6 +702,8 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
             sb.append("(pattern ")
             dumpPattern(in n.value.pattern, from: ref p, to: ref sb)
             sb.append(")")
+        case .holeExpr(_):
+            sb.append("???")
         case .errorExpr(_):
             sb.append("<error>")
         case .none:

@@ -1,0 +1,122 @@
+// mode: debug
+// Leak shapes (release 0.5.8): a `List` call result in a `while` condition, as a `for` iterable (straight, and through
+// a call returning a new list), as a `switch` subject and in the call a `catch` handles, for outer calls returning `i64`,
+// `string`, a `List`, one that `fails`, a closure and a builtin member. Each shape runs 10,000 rounds of an 8 KB list
+// (80 MB if it leaked); `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable
+// at exit.
+union error Bad { tooBig }
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 count(List<i64> xs) => xs.length
+
+string describe(List<i64> xs) => xs.length > 0 ? "some" : "none"
+
+List<i64> twice(List<i64> xs) {
+    var ys = List<i64>()
+    for x in xs {
+        ys.append(x * 2)
+    }
+    return ys
+}
+
+List<i64> firstThree(List<i64> xs) => [xs[0], xs[1], xs[2]]
+
+i64 guarded(List<i64> xs) fails Bad {
+    fail .tooBig if xs.length > 1000000
+    return xs.length
+}
+
+const i64 n = 1000
+const i64 rounds = 10000
+
+i64 shapeWhile() {
+    var t = 0
+    let (List<i64>) -> i64 f = (xs) => xs.length
+    for _ in 0..rounds {
+        var k = 0
+        while k < count(make(n)) - 998 {
+            k += 1
+        }
+        while describe(make(n)).length < k {
+            k -= 1
+        }
+        while twice(make(n)).length < k {
+            k -= 1
+        }
+        while make(n).length < k {
+            k -= 1
+        }
+        while f(make(n)) < k {
+            k -= 1
+        }
+        t += k
+    }
+    return t
+}
+
+i64 shapeFor() {
+    var t = 0
+    for _ in 0..rounds {
+        for x in make(n) {
+            t += x
+        }
+        for x in firstThree(make(n)) {
+            t += x
+        }
+        for x in firstThree(twice(make(n))) {
+            t += x
+        }
+    }
+    return t
+}
+
+i64 shapeSwitch() {
+    var t = 0
+    for _ in 0..rounds {
+        switch count(make(n)) {
+            case 1000: t += 1
+            default: t += 2
+        }
+        switch describe(make(n)) {
+            case "some": t += 1
+            default: t += 2
+        }
+        switch make(n).length {
+            case 1000: t += 1
+            default: t += 2
+        }
+        switch twice(make(n)).length {
+            case 1000: t += 1
+            default: t += 2
+        }
+    }
+    return t
+}
+
+i64 shapeCatch() {
+    var t = 0
+    for _ in 0..rounds {
+        t += guarded(make(n)) catch 0
+        let k = guarded(twice(make(n))) catch 0
+        t += k
+        let j = guarded(make(n)) catch {
+            continue
+        }
+        t += j
+    }
+    return t
+}
+
+void main() {
+    print($"while {shapeWhile()}")
+    print($"for {shapeFor()}")
+    print($"switch {shapeSwitch()}")
+    print($"catch {shapeCatch()}")
+}

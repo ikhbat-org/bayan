@@ -163,6 +163,7 @@ static bool bynh_eq_err(byn_err a, byn_err b);
 static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes);
 static uint32_t bynh_io_list_dir(byn_str path, bynt_list_str* out);
 static byn_str bynh_joined_list_str(bynt_list_str xs, byn_str sep);
+static void bynh_rel_list_str(bynt_list_str* p);
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail);
 
 static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail) {
@@ -226,6 +227,13 @@ static byn_str bynh_joined_list_str(bynt_list_str xs, byn_str sep) {
     return byn_str_joined(xs.ptr, xs.len, sep, byn_context);
 }
 
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
+}
+
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail) {
     return byn_io_run(program, args.ptr, args.len, out, detail, byn_context);
 }
@@ -280,14 +288,14 @@ byn_err byn_main__listIn(byn_str p_dir, byn_str* byn_out) {
                 byn_w_str(w, BYN_STR("]", 1));
             }
 #line 6 "io-run-directory.byn"
-            t6 = byn_strbuf_str(t4);
+            t6 = byn_strbuf_text(t4);
         }
     }
 #line 6 "io-run-directory.byn"
     *byn_out = t6;
     return (byn_err){0};
 }
-#line 291 "main.c"
+#line 299 "main.c"
 
 byn_str byn_main__describe(byn_str p_dir) {
     byn_err t0 = {0};
@@ -330,7 +338,7 @@ byn_str byn_main__describe(byn_str p_dir) {
 #line 9 "io-run-directory.byn"
     return t1;
 }
-#line 334 "main.c"
+#line 342 "main.c"
 
 byn_err byn_main__main(void) {
     byn_err t0 = {0};
@@ -339,9 +347,10 @@ byn_err byn_main__main(void) {
     byn_err t3 = {0};
     byn_err t4 = {0};
     bynt_list_str t5 = {0};
-    bynt_arr2_str l6_here = {0};
-    byn_err t7 = {0};
-    byn_process t8 = {0};
+    byn_str t6 = {0};
+    bynt_arr2_str l7_here = {0};
+    byn_err t8 = {0};
+    byn_process t9 = {0};
 #line 16 "io-run-directory.byn"
     t0 = (byn_err){ .code = byn_io_create_directory(BYN_STR("sub", 3)) };
 #line 16 "io-run-directory.byn"
@@ -401,11 +410,17 @@ byn_err byn_main__main(void) {
                 return t4;
             }
 #line 24 "io-run-directory.byn"
-            (void)byn_print(((byn_builtin_Stream)0), bynh_joined_list_str(t5, BYN_STR(", ", 2)));
+            t6 = bynh_joined_list_str(t5, BYN_STR(", ", 2));
+#line 24 "io-run-directory.byn"
+            (void)byn_print(((byn_builtin_Stream)0), t6);
+#line 24 "io-run-directory.byn"
+            byn_str_release(&t6);
+#line 24 "io-run-directory.byn"
+            bynh_rel_list_str(&t5);
         }
     }
 #line 26 "io-run-directory.byn"
-    l6_here = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("ls", 2)}});
+    l7_here = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("ls", 2)}});
 #line 27 "io-run-directory.byn"
     if (byn_mutant_is(10)) {
     } else {
@@ -414,25 +429,25 @@ byn_err byn_main__main(void) {
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t7 = (byn_err){ .code = bynh_io_run(BYN_STR("sh", 2), ((bynt_span_str){l6_here.v, 2}), &proc, &detail) };
-                if (t7.code == 0) t8 = proc;
-                if (t7.code == UINT32_C(10)) t7.p.e10.signal = (int32_t)detail;
-                if (t7.code == UINT32_C(10)) { t7.p.e10.stdout_ = proc.out; t7.p.e10.stderr_ = proc.err; }
-                if (t7.code == UINT32_C(11)) t7.p.e11.after = (int64_t)detail;
-                if (t7.code == UINT32_C(11)) { t7.p.e11.stdout_ = proc.out; t7.p.e11.stderr_ = proc.err; }
+                t8 = (byn_err){ .code = bynh_io_run(BYN_STR("sh", 2), ((bynt_span_str){l7_here.v, 2}), &proc, &detail) };
+                if (t8.code == 0) t9 = proc;
+                if (t8.code == UINT32_C(10)) t8.p.e10.signal = (int32_t)detail;
+                if (t8.code == UINT32_C(10)) { t8.p.e10.stdout_ = proc.out; t8.p.e10.stderr_ = proc.err; }
+                if (t8.code == UINT32_C(11)) t8.p.e11.after = (int64_t)detail;
+                if (t8.code == UINT32_C(11)) { t8.p.e11.stdout_ = proc.out; t8.p.e11.stderr_ = proc.err; }
             }
 #line 27 "io-run-directory.byn"
-            if ((!(t7.code == ((uint32_t)0)))) {
+            if ((!(t8.code == ((uint32_t)0)))) {
 #line 27 "io-run-directory.byn"
-                return t7;
+                return t8;
             }
 #line 27 "io-run-directory.byn"
-            (void)byn_print(((byn_builtin_Stream)0), t8.out);
+            (void)byn_print(((byn_builtin_Stream)0), t9.out);
         }
     }
     return (byn_err){0};
 }
-#line 436 "main.c"
+#line 451 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

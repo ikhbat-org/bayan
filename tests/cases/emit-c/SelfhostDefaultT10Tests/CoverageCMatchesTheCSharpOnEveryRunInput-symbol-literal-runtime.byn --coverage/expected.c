@@ -94,16 +94,6 @@ static void byn_cov_start(const char* test) {
 
 void byn_main__main(void);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 void byn_main__main(void) {
     byn_sym l0_a = {0};
@@ -117,7 +107,7 @@ void byn_main__main(void) {
 #line 4 "symbol-literal-runtime.byn"
     (void)byn_cov[1]++;
 #line 4 "symbol-literal-runtime.byn"
-    l1_buf = bynh_strbuf_capacity(INT64_C(16));
+    l1_buf = byn_strbuf_sized(INT64_C(16), byn_context);
 #line 5 "symbol-literal-runtime.byn"
     (void)byn_cov[2]++;
 #line 5 "symbol-literal-runtime.byn"
@@ -154,8 +144,10 @@ void byn_main__main(void) {
         byn_w_bool(w, ((l0_a).id == (l3_c).id));
         byn_w_println(w);
     }
+#line 4 "symbol-literal-runtime.byn"
+    byn_strbuf_release(&l1_buf);
 }
-#line 159 "main.c"
+#line 151 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

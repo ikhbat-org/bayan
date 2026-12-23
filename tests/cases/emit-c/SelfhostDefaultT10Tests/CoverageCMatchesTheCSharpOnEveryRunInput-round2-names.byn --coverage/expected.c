@@ -236,12 +236,14 @@ void byn_main__main(void) {
     (void)byn_cov[11]++;
 #line 12 "round2-names.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l3_sb));
+#line 6 "round2-names.byn"
+    byn_strbuf_release(&l3_sb);
 #line 5 "round2-names.byn"
     bynh_rel_map_str_i64(&l2_m);
 #line 1 "round2-names.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 245 "main.c"
+#line 247 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

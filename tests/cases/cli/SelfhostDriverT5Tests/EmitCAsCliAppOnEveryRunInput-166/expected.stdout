@@ -499,14 +499,18 @@ break_13:;
     bynh_rel_list_i32(&l32_empty);
 #line 32 "list-sort.byn"
     bynh_rel_list_rune(&l28_runes);
+#line 29 "list-sort.byn"
+    byn_strbuf_release(&l24_words);
 #line 26 "list-sort.byn"
     bynh_rel_list_str(&l20_names);
+#line 22 "list-sort.byn"
+    byn_strbuf_release(&l16_line);
 #line 17 "list-sort.byn"
     bynh_rel_list_f64(&l12_zs);
 #line 3 "list-sort.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 510 "main.c"
+#line 514 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

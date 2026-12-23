@@ -159,8 +159,10 @@ void byn_main__main(void) {
     }
 #line 24 "format-into-both-forms.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_buf));
+#line 22 "format-into-both-forms.byn"
+    byn_strbuf_release(&l1_buf);
 }
-#line 164 "main.c"
+#line 166 "main.c"
 
 void byn_main__B__formatInto(bynt_main__B* self, byn_writer* p_b) {
 #line 5 "format-into-both-forms.byn"
@@ -179,7 +181,7 @@ void byn_main__B__formatInto(bynt_main__B* self, byn_writer* p_b) {
         }
     }
 }
-#line 183 "main.c"
+#line 185 "main.c"
 
 void byn_main__B__formatInto__o1(bynt_main__B* self, byn_writer* p_output, byn_format_spec p_spec) {
 #line 9 "format-into-both-forms.byn"
@@ -238,7 +240,7 @@ void byn_main__B__formatInto__o1(bynt_main__B* self, byn_writer* p_output, byn_f
         }
     }
 }
-#line 242 "main.c"
+#line 244 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

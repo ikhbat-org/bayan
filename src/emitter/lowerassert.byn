@@ -255,7 +255,8 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         var guards = List<BExpr>()
         guards.append(-1)
         var guarded = false
-        for piece in powerAssertDiagram(kept, by: always) {
+        let pieces = powerAssertDiagram(kept, by: always)
+        for piece in pieces {
             let guard = t5Guard(ref c, through: l, for: piece, at: span, by: flags)
             if guard == -1
                     && piece.value < 0
@@ -648,10 +649,12 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         return taken
     }
     let mutating = t5Mutating(member)
-    // Q1380 leftovers: a call result read only by this member is released at the end of the statement.
-    if ldDetached(ref c, for: type) {
+    // Q1380 leftovers: a call result read only by this member is released at the end of the statement; `copy` keeps
+    // nothing of its receiver either (plan 058 task 4).
+    if ldDetached(ref c, for: type) || member == .stringJoined || member is .listCopy or .mapCopy {
         ldMarkTemporary(ref c, through: ref l, for: receiver)
     }
+    ldMarkMemberArguments(ref c, through: ref l, for: e, as: member)
     var ops = List<BExpr>()
     ops.append(receiver)
     for a in c.bBuiltinCalls[i].arguments {
@@ -713,7 +716,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         emit(ref l, for: semantics.addExprStmt(ref c, from: BExprStmt { span: span, expr: copy }))
         return ltree.addLVoid(ref l.tree, from: T5LVoid { span: span })
     }
-    return copy
+    return ldTemporary(ref c, through: ref l, for: e, as: copy)
 }
 
 /// Whether `e` can be evaluated on both sides of `place op= rhs` (or across a loop body) without changing value.
@@ -845,6 +848,8 @@ public BExpr lowerWriteParts(
     for k in 0..c.bInterpolateds[ti].parts.length {
         let v = c.bInterpolateds[ti].parts[k].value
         continue if v == -1
+        // Release 0.5.8 (G5): a hole copies what it writes, so a call result in it ends with the statement.
+        ldMarkTemporary(ref c, through: ref l, for: v)
         // A `Symbol` writes its text (spec 008 R4).
         let t = ltree.typeOf(c, through: l.tree, for: v)
         if semantics.kindOf(t) == .builtin && semantics.builtinKindOf(i64(t & 0xFFFFFFFF)) == .symbol {

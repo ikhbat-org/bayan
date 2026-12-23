@@ -69,7 +69,8 @@ Map<string, string> cSharpPrimitives() uses alloc => [
 /// Format.cs:33 `SizedPrimitives`: `CSharpPrimitives` with each key and value swapped.
 Map<string, string> sizedPrimitives() uses alloc {
     var Map<string, string> sized = []
-    for (key, value) in cSharpPrimitives() {
+    let primitives = cSharpPrimitives()
+    for (key, value) in primitives {
         sized[value] = key
     }
     return sized

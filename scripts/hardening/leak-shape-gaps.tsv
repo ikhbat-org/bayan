@@ -1,0 +1,3 @@
+# Leak-shape gaps (release 0.5.8): bytes each known-gap case of run/leak-shape-* leaks under `sanitize.sh --leak-shapes`;
+# `<key>\t<bytes>`, a key with no row must leak 0. A row must match exactly (less fails too), so a fix updates the row and
+# docs/memory-leaks.md "Known gaps".

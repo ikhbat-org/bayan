@@ -98,24 +98,29 @@ byn_str byn_main__mk2(byn_str p_s, byn_arena* p_a);
 void byn_main__pass(byn_str p_s, byn_str* p_g);
 void byn_main__main(void);
 
+static void bynh_arena_drop(byn_arena* a);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 byn_str byn_main__mk(byn_str p_s, byn_arena* p_a) {
 #line 3 "region-combo-store-two-levels-in-time.byn"
     return (byn_mutant_is(1) ? ((byn_str){0}) : byn_str_copy(p_s, byn_arena_alloc(p_a)));
 }
-#line 107 "main.c"
+#line 112 "main.c"
 
 byn_str byn_main__mk2(byn_str p_s, byn_arena* p_a) {
 #line 7 "region-combo-store-two-levels-in-time.byn"
     return (byn_mutant_is(2) ? ((byn_str){0}) : byn_main__mk(p_s, p_a));
 }
-#line 113 "main.c"
+#line 118 "main.c"
 
 void byn_main__pass(byn_str p_s, byn_str* p_g) {
 #line 11 "region-combo-store-two-levels-in-time.byn"
     (*p_g) = p_s;
 }
-#line 119 "main.c"
+#line 124 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -141,9 +146,10 @@ void byn_main__main(void) {
         }
     }
 #line 16 "region-combo-store-two-levels-in-time.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 147 "main.c"
+#line 153 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

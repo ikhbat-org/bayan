@@ -813,7 +813,7 @@ void byn_main__main(void) {
             byn_w_i64(w, (int64_t)(byn_add_i32(((int32_t)1000), l5_i, byn_file_0, 130)));
         }
 #line 130 "suq-packing.byn"
-        (void)bynh_add_list_main__PackItem(&l4_sample, ((bynt_main__PackItem){byn_strbuf_str(t8), ((int64_t)byn_add_i32(((int32_t)100), byn_rem_i32(byn_mul_i32(l5_i, ((int32_t)37), byn_file_0, 130), ((int32_t)900), byn_file_0, 130), byn_file_0, 130)), byn_cast_u8_i((int64_t)byn_add_i32(((int32_t)1), byn_rem_i32(l5_i, ((int32_t)6), byn_file_0, 130), byn_file_0, 130), byn_file_0, 130), byn_cast_u16_i((int64_t)byn_rem_i32(l5_i, ((int32_t)20), byn_file_0, 130), byn_file_0, 130)}));
+        (void)bynh_add_list_main__PackItem(&l4_sample, ((bynt_main__PackItem){byn_strbuf_text(t8), ((int64_t)byn_add_i32(((int32_t)100), byn_rem_i32(byn_mul_i32(l5_i, ((int32_t)37), byn_file_0, 130), ((int32_t)900), byn_file_0, 130), byn_file_0, 130)), byn_cast_u8_i((int64_t)byn_add_i32(((int32_t)1), byn_rem_i32(l5_i, ((int32_t)6), byn_file_0, 130), byn_file_0, 130), byn_file_0, 130), byn_cast_u16_i((int64_t)byn_rem_i32(l5_i, ((int32_t)20), byn_file_0, 130), byn_file_0, 130)}));
     continue_2:;
 #line 129 "suq-packing.byn"
         t6 = byn_addw_i32(t6, ((int32_t)1));
@@ -963,6 +963,8 @@ break_3:;
         byn_w_i64(w, (int64_t)(byn_subs_i64(l19_signedRoom, INT64_C(250))));
         byn_w_println(w);
     }
+#line 139 "suq-packing.byn"
+    byn_strbuf_release(&l11_first);
 #line 128 "suq-packing.byn"
     bynh_rel_list_main__PackItem(&l4_sample);
 #line 126 "suq-packing.byn"
@@ -970,13 +972,13 @@ break_3:;
 #line 121 "suq-packing.byn"
     bynh_rel_list_main__PackItem(&l0_mixed);
 }
-#line 974 "main.c"
+#line 976 "main.c"
 
 bool byn_main__PackItem__comesAfter(bynt_main__PackItem* self, bynt_main__PackItem p_other) {
 #line 10 "suq-packing.byn"
     return ((((*self).aisle > p_other.aisle) ? (byn_cov[100]++, true) : (byn_cov[101]++, false)) || ((((*self).aisle == p_other.aisle) ? (byn_cov[102]++, true) : (byn_cov[103]++, false)) && (((*self).bay > p_other.bay) ? (byn_cov[104]++, true) : (byn_cov[105]++, false))));
 }
-#line 980 "main.c"
+#line 982 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

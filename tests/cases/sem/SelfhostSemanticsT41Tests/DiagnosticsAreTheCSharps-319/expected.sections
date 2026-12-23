@@ -2,9 +2,15 @@
 BYN3004 20:5 `l` is modified while `r` still borrows it
   label `r` is used again on line 21
   help finish using `r` first, or copy what it needs before changing `l`
+  related 19:24-19:24 `r` borrows `l` here
+  related 21:14-21:14 `r` is used again here
 BYN3004 23:5 `l` is modified while `s` still borrows it
   label `s` is used again on line 24
   help finish using `s` first, or copy what it needs before changing `l`
+  related 22:23-22:23 `s` borrows `l` here
+  related 24:14-24:14 `s` is used again here
 returns all 0
+returns first
+returns pick
 store all 0 -2 257..263
 store pick 0 -2 213..217

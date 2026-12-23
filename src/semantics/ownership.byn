@@ -1270,10 +1270,35 @@ void checkPanicHandler(ref Ctx c, for FuncId fn) {
     let file = c.functions[fn].file
     let body = c.functions[fn].body
     return if file == -1 || body == -1
-    if fn == c.onPanic {
+    if fn == c.onPanic || fn == c.processCleanup {
         t24CheckHandler(ref c, for: fn, at: body, whole: true)
+        if fn == c.processCleanup {
+            t24CheckCleanupEffects(ref c, for: fn)
+        }
     } else {
         t24FindHandlers(ref c, for: fn, at: body)
+    }
+}
+
+/// `Process.cleanup` may run in a signal handler or past the memory limit: its function may not `alloc` or `suspend`,
+/// whether declared or inferred (BYN2612, at its name).
+void t24CheckCleanupEffects(ref Ctx c, for FuncId fn) {
+    var restricted = List<string>()
+    if fn < c.allocates.length && c.allocates[fn] {
+        restricted.append("allocation")
+    }
+    if fn < c.usesSuspend.length && c.usesSuspend[fn] {
+        restricted.append("suspension")
+    }
+    for r in restricted {
+        report(
+            ref c,
+            for: .panicHandlerRestricted,
+            from: c.functions[fn].file,
+            at: c.functions[fn].nameSpan,
+            by: (r, "", "", "", ""),
+            help: "`Process.cleanup` runs in a signal handler and past the memory limit; remove the effect",
+        )
     }
 }
 
@@ -1407,6 +1432,7 @@ bool t24AllocatingFunction(BuiltinFunction b) {
     switch b {
         case .listNew
             or .listWhere
+            or .listSelect
             or .ownedNew
             or .strBufGrow
             or .strBufTemp

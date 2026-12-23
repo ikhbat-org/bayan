@@ -1,0 +1,56 @@
+// Q367 (e): a lambda's environment lasts for the call only when the callee cannot keep the lambda. What its captures
+// borrow still flows into `this` (through the body, or through what it returns), a function-typed `out` argument
+// keeps the environment, a `dyn` parameter keeps full escape checking, and a capture that borrows the receiver is
+// still the receiver passed by `ref` twice.
+struct Ui {
+    List<string> lines
+    List<i64> xs
+    List<dyn (() -> i64)> handlers
+
+    ReadOnlySpan<i64> items() => xs.span
+
+    void text(ref this, string s) {
+        this.lines.append(s)
+    }
+
+    void column(ref this, by ((ref Ui) -> void) body) {
+        body(ref this)
+    }
+
+    void label(ref this, by (() -> string) body) {
+        this.lines.append(body())
+    }
+
+    void on(ref this, by move dyn (() -> i64) h) {
+        this.handlers.append(move h)
+    }
+}
+
+void keep(by (() -> void) g, to out (() -> void) h) {
+    h = g
+}
+
+void nothing() {}
+
+void main() {
+    var ui = Ui { lines: [], xs: [1], handlers: [] }
+    {
+        let bytes = stackalloc u8[16]
+        var sb = StrBuf(bytes)
+        sb.append("scratch")
+        let s = sb.finish()
+        ui.column(by: (ref u) => u.text(s))
+        ui.label(by: () => s)
+        ui.on(by: move () => s.length)
+    }
+    var (() -> void) h = nothing
+    for i in 0..2 {
+        let n = $"{i}"
+        keep(by: () => print(n), to: out h)
+    }
+    h()
+    var other = Ui { lines: [], xs: [1], handlers: [] }
+    let all = other.items()
+    other.column(by: (ref u) => print($"{all.length}"))
+    print($"{all.length}")
+}

@@ -34,7 +34,7 @@ git init -q -b dev; git config core.hooksPath /dev/null  # a scratch repo: the g
 echo one > bootstrap/bayan.c; echo rt > bootstrap/bayan-rt.c; echo h > bootstrap/bayan-rt.h; git add -A; git commit -qm one
 
 # the cache key as the script derives it: the three seed blobs at a ref, hashed together
-keyof() { local s="" f; for f in bayan.c bayan-rt.c bayan-rt.h; do s="$s$(git rev-parse "$1:bootstrap/$f") "; done; printf %s "$s" | git hash-object --stdin; }
+keyof() { local s="" f; for f in bayan.c bayan-rt.c bayan-rt.h; do s="$s$(git rev-parse "$1:bootstrap/$f") "; done; printf %s "${s}O1" | git hash-object --stdin; }
 devkey=$(keyof dev)
 git checkout -q -b feat/x; echo two > bootstrap/bayan.c; git commit -qam two
 echo dirty > bootstrap/bayan.c
@@ -120,7 +120,7 @@ PINNED_BAYAN_REF=evict "$script" > "$tmp/out" || fail "the eviction build failed
 [ -x "$r/.cache/bayan/$evsha/bin/bayan" ] || fail "the new build was evicted"
 [ ! -e "$r/.cache/bayan/$evsha/src" ] || fail "the build's src checkout was kept"
 [ "$(ls "$r/.cache/bayan" | grep -vx CACHEDIR.TAG | wc -l | tr -d ' ')" -le 3 ] || fail "more than 3 cached commits remain: $(ls "$r/.cache/bayan")"
-head -1 "$r/.cache/bayan/CACHEDIR.TAG" | grep -qx "Signature: 8a477f597d28d172789f06886806bc55" || fail "the pinned cache carries no CACHEDIR.TAG"
+grep -qx "Signature: 8a477f597d28d172789f06886806bc55" <<<"$(head -1 "$r/.cache/bayan/CACHEDIR.TAG")" || fail "the pinned cache carries no CACHEDIR.TAG"
 [ -d "$r/.cache/bayan/.build-other-1" ] || fail "a recent build in progress was removed"
 git checkout -q feat/x
 
@@ -138,7 +138,7 @@ git checkout -q feat/x
 rm -f "$r/.cache/bayan/CACHEDIR.TAG"; nb=$(($(wc -l < "$AUX/builds.txt")))
 PINNED_BAYAN_REF=evict "$script" > /dev/null || fail "resolving the cached pin failed"
 [ "$(($(wc -l < "$AUX/builds.txt")))" = "$nb" ] || fail "the cached pin was rebuilt"
-head -1 "$r/.cache/bayan/CACHEDIR.TAG" | grep -qx "Signature: 8a477f597d28d172789f06886806bc55" || fail "a cache hit did not tag the cache"
+grep -qx "Signature: 8a477f597d28d172789f06886806bc55" <<<"$(head -1 "$r/.cache/bayan/CACHEDIR.TAG")" || fail "a cache hit did not tag the cache"
 rm -f "$r/.cache/bayan/CACHEDIR.TAG"; chmod u-w "$r/.cache/bayan"
 [ ! -w "$r/.cache/bayan" ] || echo "note: running as root, the untaggable-cache case cannot be tested" >&2
 out=$(PINNED_BAYAN_REF=evict "$script") || { chmod u+w "$r/.cache/bayan"; fail "an untaggable cache made the script fail"; }

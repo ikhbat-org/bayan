@@ -1,0 +1,7 @@
+cc
+-c
+x.c
+--target=windows-arm64
+--mode=fast
+--
+--target=x

@@ -1,0 +1,6 @@
+list_i64 240000
+map_i64 16000
+struct_i64 42000
+unrelated_list 32000
+may_borrow_view 32000
+nested_call 480000

@@ -1,5 +1,5 @@
 == locals
-viaDyn: t t
-main: p
+viaDyn: t t t t
+main: p t t
 greet: t
-viaConstraint: t
+viaConstraint: t t t

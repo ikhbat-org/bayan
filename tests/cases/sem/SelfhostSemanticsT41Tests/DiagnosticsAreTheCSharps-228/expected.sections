@@ -7,3 +7,4 @@ BYN5106 20:15 `TableCodec` is named for the act `encode` but has no `encode` mem
   help add a member named `encode` or `decode`, or rename the type for what it is
 BYN5106 15:18 `ITableWriter` is named for the act `write` but has no `write` member
   help add a member named `write`, or rename the type for what it is
+returns name

@@ -1,0 +1,55 @@
+// mode: debug
+// Q1380, Q745: text taken with `finish()` from a `StrBuf` stays valid after the buffer grows or ends, also when it was
+// taken through an alias of the buffer: a by-value parameter, a loop item, a list element, a `ref` parameter.
+string head(StrBuf b) => b.finish()
+
+void fill(ref StrBuf b, with string s, by i64 n) {
+    for _ in 0..n {
+        b.append(s)
+    }
+}
+
+string viaParameter() {
+    var sb = StrBuf()
+    fill(ref sb, with: "p", by: 40)
+    let v = head(sb)
+    fill(ref sb, with: "P", by: 4000)
+    return v
+}
+
+string viaRef(ref StrBuf b) => b.finish()
+
+void main() {
+    let p = viaParameter()
+
+    var kept = List<string>()
+    if p.length > 0 {
+        var bufs = List<StrBuf>()
+        for i in 0..3 {
+            var sb = StrBuf()
+            fill(ref sb, with: $"{i}", by: 20)
+            bufs.append(move sb)
+        }
+        for b in bufs {
+            kept.append(b.finish())
+        }
+        kept.append(bufs[0].finish())
+    }
+
+    var r = StrBuf()
+    fill(ref r, with: "r", by: 20)
+    let rv = viaRef(ref r)
+    for _ in 0..4000 {
+        r.append("R")
+    }
+
+    var noise = List<i64>()
+    for i in 0..5000 {
+        noise.append(i)
+    }
+    print(p)
+    for k in kept {
+        print(k)
+    }
+    print($"{rv} {r.length} {noise.length}")
+}

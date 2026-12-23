@@ -4,13 +4,13 @@
 # cc, git, memory cap, disk, memory; exit 2 before anything builds), warm clone synced to the commit with a sha guard, the
 # step under a MemoryMax scope, and the zig cache cleared at the end.
 #   bash scripts/hosts/run.sh --host H [--ref REF] [--bundle FILE] [--clone NAME] [--mem M] [--jobs J] [--disk-gb N]
-#                             [--keep-zig-cache] [--update] [--worktree WT [--commit MESSAGE]] [--log FILE] <step> [args...]
+#                             [--keep-zig-cache] [--no-shared-cache] [--update] [--worktree WT [--commit MESSAGE]] [--log FILE] <step> [args...]
 # --update (golden only): BAYAN_UPDATE=1 on the host, so the selectors' expected files are rewritten.
 # H: a hosts.conf name (wp1, wlt1, bayan-test01); --mem, --jobs, --disk-gb default to its hosts.conf values.
 # REF (default HEAD): the commit; it is bundled with the local dev (scripts/pinned-bayan.sh builds stage 0 from dev) unless
 #   --bundle names a bundle already made (fan-suite.sh makes one for all hosts) holding a refs/hosts/run-<pid> ref at REF's commit.
 # NAME (default warm): the clone, ~/code/<NAME> on the host; one run per clone at a time.
-# Steps (in-clone.sh): check, setup, suite [test.sh args], golden <selector>..., regen [base], prepush, script <path> [args].
+# Steps (in-clone.sh): check, setup, prune, suite [test.sh args], golden <selector>..., regen [base], prepush, leakshapes, script <path> [args].
 # --worktree WT: after golden or regen, the files the step changed are copied into WT, whose HEAD must be the run's commit and
 #   whose tree must be clean; --commit MESSAGE then commits them there (regen with no change: an empty commit with the
 #   `Bootstrap-unchanged: <sha>` trailer scripts/ci/bootstrap-fresh.sh reads, as land.sh writes).
@@ -20,7 +20,7 @@
 set -uo pipefail
 root="$(git rev-parse --show-toplevel)" || exit 2
 . "$root/scripts/hosts/lib.sh"
-host=""; ref=HEAD; bundle=""; clone=warm; mem=""; jobs=""; disk=""; keep=""; upd=""; wt=""; msg=""; log=""
+host=""; ref=HEAD; bundle=""; clone=warm; mem=""; jobs=""; disk=""; keep=""; noshare=""; upd=""; wt=""; msg=""; log=""
 while [ $# -gt 0 ]; do
   case "$1" in
     (--host|--ref|--bundle|--clone|--mem|--jobs|--disk-gb|--worktree|--commit|--log)
@@ -29,14 +29,15 @@ while [ $# -gt 0 ]; do
         (--jobs) jobs=$2 ;; (--disk-gb) disk=$2 ;; (--worktree) wt=$2 ;; (--commit) msg=$2 ;; (--log) log=$2 ;; esac
       shift 2 ;;
     (--keep-zig-cache) keep=--keep-zig-cache; shift ;;
+    (--no-shared-cache) noshare=--no-shared-cache; shift ;;
     (--update) upd=--update; shift ;;
     (--*) echo "run.sh: unexpected option '$1'" >&2; exit 2 ;;
     (*) break ;;
   esac
 done
-[ $# -ge 1 ] || { echo "run.sh: no step (check, setup, suite, golden, regen, prepush)" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "run.sh: no step (check, setup, prune, suite, golden, regen, prepush, leakshapes)" >&2; exit 2; }
 step=$1; shift
-case "$step" in (check|setup|suite|golden|regen|prepush|script) ;; (*) echo "run.sh: unknown step '$step'" >&2; exit 2 ;; esac
+case "$step" in (check|setup|prune|suite|golden|regen|prepush|leakshapes|script) ;; (*) echo "run.sh: unknown step '$step'" >&2; exit 2 ;; esac
 [ -z "$upd" ] || [ "$step" = golden ] || { echo "run.sh: --update is for golden" >&2; exit 2; }
 # every value reaches `bash -lc` on the host: letters, digits and . _ / : = @ + , - only
 for a in "$host" "$clone" "$bundle" "$mem" "$jobs" "$disk" "$@"; do
@@ -71,9 +72,9 @@ COPYFILE_DISABLE=1 tar --no-xattrs -cf "$kit" -C "$root" scripts/hosts scripts/c
 host_put "$host" "$kit" "$rk.tar" || { echo "run.sh: sending the kit to $host failed" >&2; exit 2; }
 host_sh "$host" "rm -rf $rk && mkdir -p $rk && tar -xf $rk.tar -C $rk && rm -f $rk.tar" || exit 2
 
-args=(--clone "$clone" --mem "$mem" --jobs "$jobs" --disk-gb "$disk" $keep $upd)
+args=(--clone "$clone" --mem "$mem" --jobs "$jobs" --disk-gb "$disk" $keep $noshare $upd)
 rb=""
-case "$step" in (check|setup) ;; (*)
+case "$step" in (check|setup|prune) ;; (*)
   if [ -z "$bundle" ]; then
     # a ref and a bundle file per run: worktrees of one repo share refs, and runs start at once
     runref="refs/hosts/run-$$"

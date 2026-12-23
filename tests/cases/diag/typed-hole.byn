@@ -1,0 +1,14 @@
+i64 compute(i64 x) {
+    return ???
+}
+
+void take(string s) {
+    print(s)
+}
+
+void main() {
+    let i64 n = ???
+    let m = n + 1
+    take(???)
+    let _ = compute(m)
+}

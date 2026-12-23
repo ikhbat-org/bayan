@@ -202,8 +202,10 @@ break_1:;
         byn_w_str(w, byn_strbuf_str(l0_line));
         byn_w_println(w);
     }
+#line 2 "list-replace.byn"
+    byn_strbuf_release(&l0_line);
 }
-#line 207 "main.c"
+#line 209 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -302,7 +304,7 @@ void byn_main__main(void) {
 #line 7 "list-replace.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 306 "main.c"
+#line 308 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -54,16 +54,6 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 
 void byn_main__main(void);
 
-static byn_writer bynh_strbuf_capacity(int64_t n);
-
-static byn_writer bynh_strbuf_capacity(int64_t n) {
-    byn_writer w = byn_strbuf_grow(byn_context);
-    if (n > 0) {
-        w.buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, n);
-        w.cap = n;
-    }
-    return w;
-}
 
 void byn_main__main(void) {
     byn_sym l0_a = {0};
@@ -73,7 +63,7 @@ void byn_main__main(void) {
 #line 3 "input.byn"
     l0_a = ((byn_sym){1});
 #line 4 "input.byn"
-    l1_buf = bynh_strbuf_capacity(INT64_C(16));
+    l1_buf = byn_strbuf_sized(INT64_C(16), byn_context);
 #line 5 "input.byn"
     (void)byn_w_str(&l1_buf, BYN_STR("tot", 3));
 #line 6 "input.byn"
@@ -98,8 +88,10 @@ void byn_main__main(void) {
         byn_w_bool(w, ((l0_a).id == (l3_c).id));
         byn_w_println(w);
     }
+#line 4 "input.byn"
+    byn_strbuf_release(&l1_buf);
 }
-#line 103 "main.c"
+#line 95 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

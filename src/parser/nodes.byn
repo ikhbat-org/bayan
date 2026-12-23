@@ -350,6 +350,7 @@ public struct WhereClause {
     public TextSpan         span
     public TextSpan         param
     public List<TypeSyntax> bounds
+    public bool             copyable = false
 }
 
 public struct StructDecl {
@@ -999,6 +1000,7 @@ public union Expr {
     lambdaExpr(Owned<LambdaExpr> node)
     stackallocExpr(Owned<StackallocExpr> node)
     patternExpr(Owned<PatternExpr> node)
+    holeExpr(Owned<HoleExpr> node)
     errorExpr(Owned<ErrorExpr> node)
     none
 }
@@ -1320,6 +1322,11 @@ public struct StackallocExpr {
 public struct PatternExpr {
     public TextSpan span
     public Pattern  pattern
+}
+
+/// The `???` typed hole (spec §3.6a).
+public struct HoleExpr {
+    public TextSpan span
 }
 
 /// Placeholder after a parse error.

@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 32
+#define BYN_RUNTIME_VERSION 36
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -104,6 +104,21 @@ typedef struct byn_panic_handler {
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
 /* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
+/* `Process.cleanup = f` (§7.6): set from a leading statement of `main`; installs the fatal-signal handler. */
+void byn_process_cleanup_set(void (*f)(void));
+/* Runs the cleanup hook if one is set and it has not run yet. */
+void byn_process_cleanup_run(void);
+/* `Signals` (§13.11), POSIX: `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
+ * bit mask of them. byn_signals_open traps a capacity below 1 and returns BYN_IO_ALREADY_EXISTS when an open receiver
+ * claims one of the cases; byn_sigrecv_receive parks until a case is pending and returns it, or -2 when canceled, and
+ * panics under Io.Blocking with none pending. Windows: open panics (not built yet). */
+typedef int32_t byn_builtin_Signal;
+typedef struct byn_sigrecv byn_sigrecv;
+uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line);
+int64_t byn_sigrecv_take(byn_sigrecv* r);
+int64_t byn_sigrecv_receive(byn_sigrecv* r);
+void byn_sigrecv_close(byn_sigrecv* r);
+void byn_signals_stop_now(void);
 /* Null unless an instrumented build sets it; runs once, just before a panic aborts. */
 extern void (*byn_cov_flush)(void);
 
@@ -158,14 +173,17 @@ typedef enum byn_writer_mode {
     BYN_WRITE_STDERR,   /* flush to standard error when full (print(…, to: .stderr)) */
     BYN_WRITE_TRUNCATE, /* drop what does not fit (panic messages) */
     BYN_WRITE_STRICT,   /* panic when full (StrBuf(buf)) */
-    BYN_WRITE_GROW,     /* grow through alloc when full (StrBuf()) */
-    BYN_WRITE_OVER,     /* borrowed bytes, then BYN_WRITE_GROW once outgrown (StrBuf.over(span)) */
+    BYN_WRITE_GROW,     /* StrBuf() before its first block; the first growth makes it BYN_WRITE_OWN */
+    BYN_WRITE_OVER,     /* borrowed bytes, then BYN_WRITE_OWN once outgrown (StrBuf.over(span)) */
     BYN_WRITE_TEMP,     /* compiler-made interpolation temporary: grows in place, nobody views it before asString */
+    BYN_WRITE_OWN,      /* a StrBuf's own block of cap + 1 bytes: buf[cap] is 1 once text was viewed from it
+                         * (byn_strbuf_str). Unviewed, it grows in place and byn_strbuf_release frees it; viewed, the
+                         * block belongs to the text: growth takes a fresh one and a release leaves it (Q745, Q1380) */
 } byn_writer_mode;
 
 typedef struct byn_alloc byn_alloc;
 
-/* Formats text into caller-provided bytes; only BYN_WRITE_GROW and BYN_WRITE_OVER allocate. */
+/* Formats text into caller-provided bytes; only GROW, OVER, TEMP and OWN allocate. */
 typedef struct byn_writer {
     uint8_t* buf;
     int64_t cap;
@@ -643,7 +661,14 @@ uint64_t byn_io_random_u64(void);
 /* ── StrBuf ──────────────────────────────────────────────────────────────── */
 
 /* `StrBuf(buf)` is a strict writer over caller-provided bytes; `StrBuf()` grows from `alloc`. */
-static inline byn_str byn_strbuf_str(byn_writer w) { return (byn_str){w.buf, w.len}; }
+/* `finish()`, `view`: the text, borrowed from the block, which no writer then frees or moves. The mark is in the block,
+ * not in the writer: a view taken through a by-value parameter, a loop item or any other alias of the StrBuf counts too. */
+static inline byn_str byn_strbuf_str(byn_writer w) {
+    if (w.mode == BYN_WRITE_OWN && w.buf) __atomic_store_n(&w.buf[w.cap], (uint8_t)1, __ATOMIC_RELAXED);
+    return (byn_str){w.buf, w.len};
+}
+/* `StrBuf(capacity: n)`: a block for n bytes up front. */
+byn_writer byn_strbuf_sized(int64_t n, byn_alloc* alloc);
 /* A growable StrBuf holding the same text in fresh storage from `to`. */
 byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to);
 static inline byn_writer byn_strbuf_grow(byn_alloc* alloc) {
@@ -653,11 +678,41 @@ static inline byn_writer byn_strbuf_grow(byn_alloc* alloc) {
 static inline byn_writer byn_strbuf_temp(byn_alloc* alloc) {
     return (byn_writer){NULL, 0, 0, BYN_WRITE_TEMP, NULL, 0, alloc};
 }
-/* Frees the writer's block through the allocator it grew from and clears the writer. */
+/* The text of a byn_strbuf_temp writer. No mark: the writer is never BYN_WRITE_OWN, and the extra branch and store of
+ * byn_strbuf_str keep clang from inlining small functions that build text. */
+static inline byn_str byn_strbuf_text(byn_writer w) { return (byn_str){w.buf, w.len}; }
+/* Whether text was viewed from the block of a BYN_WRITE_OWN writer. */
+static inline bool byn_strbuf_viewed(const byn_writer* w) {
+    return w->buf && __atomic_load_n(&w->buf[w->cap], __ATOMIC_RELAXED) != 0;
+}
+/* The block a StrBuf owns alone and must free, or NULL (the ownership verifier's storage). The allocator is tested before
+ * the block is read: an arena's block may be gone already (reset or freed), and the arena frees it anyway. */
+static inline const void* byn_strbuf_block(const byn_writer* w) {
+    return w->mode == BYN_WRITE_OWN && w->alloc == &byn_general && !byn_strbuf_viewed(w) ? w->buf : NULL;
+}
+/* Frees the block of a writer that owns it alone (BYN_WRITE_TEMP, or BYN_WRITE_OWN nothing viewed) through the allocator
+ * it grew from and clears the writer. Any other writer is left as it is: its bytes are the caller's (StrBuf(buf), an
+ * unspilled StrBuf.over(span)) or belong to text viewed from it (Q745). */
 static inline void byn_strbuf_release(byn_writer* w) {
+    if (w->mode != BYN_WRITE_TEMP && !byn_strbuf_block(w)) return;
+#ifdef BYN_DEBUG
+    byn_own_release(w->buf);
+#endif
     if (w->buf) byn_release(w->alloc, w->buf);
     w->buf = NULL;
     w->cap = w->len = 0;
+}
+/* Names the 0.5.7 emitter wrote, for a bootstrap seed made by it. */
+static inline void byn_strbuf_own(byn_writer* w) { (void)w; }
+static inline byn_str byn_strbuf_view(byn_writer* w) { return byn_strbuf_str(*w); }
+/* Q1400: frees a fresh string block owned by the caller (e.g. returned by a fresh-text function) through the current
+ * allocator (`byn_release` frees only `General` blocks; under an arena it does nothing) and clears the string. */
+static inline void byn_str_release(byn_str* s) {
+#ifdef BYN_DEBUG
+    if (s->ptr) byn_own_release((void*)s->ptr);
+#endif
+    if (s->ptr) byn_release(byn_context, (void*)s->ptr);
+    *s = (byn_str){NULL, 0};
 }
 
 /* ── Chars ───────────────────────────────────────────────────────────────── */
@@ -937,6 +992,8 @@ void byn_sched_run(void);
 #define BYN_IO_EVENTED 0
 #define BYN_IO_BLOCKING 1
 #define BYN_IO_SIMULATED 2
+/* Io.Hosted(by: host) (spec §18.1 rules 23, 24): fibers run only inside byn_io_turn(). */
+#define BYN_IO_HOSTED 3
 /* byn_sched_run as `Io` kind:
  * - BYN_IO_EVENTED is byn_sched_run.
  * - BYN_IO_BLOCKING (R12): byn_scope_spawn runs the child inline to its end before the parent continues;
@@ -971,6 +1028,16 @@ typedef struct byn_io_frame {
 } byn_io_frame;
 void byn_io_provide_enter(byn_io_frame* fr, int kind);
 void byn_io_provide_exit(byn_io_frame* fr);
+/* `Io.Hosted(by: host)` (spec §18.1 rules 23, 24): the next byn_io_provide_enter of BYN_IO_HOSTED takes host, a box the
+ * runtime owns from here: wake(host) may run on any thread (the runtime's helper thread, which does the OS wait on the
+ * block's descriptors, timers and byn_sched_wake, and calls it when one is ready); drop(host) runs at the block's exit,
+ * after the helper thread stopped. POSIX only: on Windows the enter panics (Q1403). */
+void byn_io_hosted_prepare(void* host, void (*wake)(void*), void (*drop)(void*));
+/* `Io.turn()`: never blocks. Takes the ready descriptors and the due timers, runs the ready fibers of the current
+ * Io.Hosted scheduler up to a budget of BYN_IO_TURN_BUDGET resumes, calls the host's wake when any remain ready, and
+ * re-arms the helper thread's wait. Panics outside an Io.Hosted block and from a fiber the turn runs. */
+#define BYN_IO_TURN_BUDGET 64
+void byn_io_turn(void);
 /* The clock hook: now() reads the time in nanoseconds and wait(until) returns once now() may have reached until
  * (until is INT64_MAX when no fiber sleeps, so only a parked descriptor or child can end the wait). NULL restores the
  * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */

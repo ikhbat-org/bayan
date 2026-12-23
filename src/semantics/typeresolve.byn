@@ -26,7 +26,7 @@ bool t8IsAlias(Type t) => (t >> 32) == t8AliasKind
 
 // ── Syntax helpers ───────────────────────────────────────────────────────────
 
-string t8Text(in Ctx c, from FileId f, at TextSpan span) => $"{getText(c.files[f].text.span, at: span)}"
+string t8Text(in Ctx c, from FileId f, at TextSpan span) => getText(c.files[f].text.span, at: span)
 
 /// The span of a type syntax node (the C# `TypeSyntax.Span`; the parser's `typeSpan` is private).
 TextSpan t8TypeSpan(in parser.TypeSyntax t) {
@@ -482,6 +482,15 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
         if text == "File" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return builtinType(.file)
+        }
+        // §13.11: `Signals.open`'s receiver, a built-in as `File` is, and the `Signal` cases, an enum of the builtin module.
+        if text == "SignalReceiver" {
+            noTypeArgs(ref c, through: in r, for: in n, at: name)
+            return builtinType(.signalReceiver)
+        }
+        if text == "Signal" {
+            noTypeArgs(ref c, through: in r, for: in n, at: name)
+            return t9Type(ref c, for: "Signal")
         }
         // T121: the stream a `Child.read(to:)` chunk came from, an enum of the builtin module.
         if text == "ChildStream" {
@@ -1413,6 +1422,8 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "Time",
         "DirEntry",
         "EntryKind",
+        "Signal",
+        "SignalReceiver",
     ]
     for name in builtins {
         return name if t8Lower(name) == lower

@@ -51,13 +51,6 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 5 │ /* � */1emacro select become
     │   │    -
 
-error BYN0012: `select` is reserved and cannot be used as an identifier
-
-  5 │ /* � */1emacro select become
-    │                ^^^^^^ reserved for a future version of Bayan
-    │
-  help: choose another name
-
 error BYN0014: `}` in an interpolated string must be doubled
 
   6 │ 0b1010 0B11 5s 250ms 4KiB $"stray } here"

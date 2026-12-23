@@ -97,11 +97,16 @@ int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n);
 void byn_main__main(void);
 
 static byn_str bynh_slice_str(byn_str s, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
+static void bynh_arena_drop(byn_arena* a);
 
 static byn_str bynh_slice_str(byn_str s, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line) {
     int64_t from, to;
     byn_slice_range(s.len, a, am, b, bm, incl, file, line, &from, &to);
     return byn_str_slice(s, from, to, file, line);
+}
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
 }
 
 int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n) {
@@ -197,7 +202,7 @@ break_1:;
 #line 12 "strbuf-grow.byn"
     return (byn_mutant_is(25) ? ((int64_t){0}) : l0_sum);
 }
-#line 201 "main.c"
+#line 206 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -282,10 +287,13 @@ void byn_main__main(void) {
             }
         }
     }
+#line 19 "strbuf-grow.byn"
+    byn_strbuf_release(&l1_sb);
 #line 18 "strbuf-grow.byn"
     byn_context = ctx0;
 #line 17 "strbuf-grow.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 #line 28 "strbuf-grow.byn"
     l6_general = byn_strbuf_grow(byn_context);
 #line 29 "strbuf-grow.byn"
@@ -306,8 +314,10 @@ void byn_main__main(void) {
             }
         }
     }
+#line 28 "strbuf-grow.byn"
+    byn_strbuf_release(&l6_general);
 }
-#line 311 "main.c"
+#line 321 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

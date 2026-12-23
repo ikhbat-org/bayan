@@ -1,3 +1,5 @@
 == diags.run/dyn-ref-this-region
+returns pick
+returns take
 store pick -1 -2 277..282
 store take 0 -2 583..590

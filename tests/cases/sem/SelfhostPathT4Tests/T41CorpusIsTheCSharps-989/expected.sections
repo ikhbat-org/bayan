@@ -5,3 +5,4 @@ BYN2022 18:14 a `for` over the unique `Item` `List<i64>` of `Rows` is not suppor
 BYN6005 6:15 `get` uses `alloc`, beyond the bound `pure` declared by `IIndexable.get`
   label uses `alloc`
   help declare `alloc` on `IIndexable.get`, or pass a function without it
+returns get

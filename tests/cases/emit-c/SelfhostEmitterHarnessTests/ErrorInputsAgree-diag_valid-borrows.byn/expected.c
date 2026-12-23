@@ -127,6 +127,7 @@ static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, cons
 static void bynh_rel_list_i64(bynt_list_i64* p);
 static int64_t* bynh_at_arr3_i64(bynt_arr3_i64* a, int64_t i, bool from_end, const char* file, int line);
 static void bynh_rel_list_str(bynt_list_str* p);
+static void bynh_arena_drop(byn_arena* a);
 static byn_writer bynh_strbuf(bynt_span_u8 s, const char* file, int line);
 static byn_str* bynh_at_span_str(bynt_span_str s, int64_t i, bool from_end, const char* file, int line);
 static byn_str* bynh_at_arr1_str(bynt_arr1_str* a, int64_t i, bool from_end, const char* file, int line);
@@ -191,6 +192,10 @@ static void bynh_rel_list_str(bynt_list_str* p) {
     *p = (bynt_list_str){0};
 }
 
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
+
 static byn_writer bynh_strbuf(bynt_span_u8 s, const char* file, int line) {
     return (byn_writer){s.ptr, s.len, 0, BYN_WRITE_STRICT, file, line};
 }
@@ -209,13 +214,13 @@ bynt_span_i64 byn_main__tail(bynt_span_i64 p_values) {
 #line 1 "valid-borrows.byn"
     return bynh_slice_span_i64(p_values, (int64_t)INT64_C(1), 0, 0, 2, false, byn_file_0, 1);
 }
-#line 213 "main.c"
+#line 218 "main.c"
 
 bynt_list_i64 byn_main__keep(bynt_span_i64 p_values, byn_arena* p_arena) {
 #line 3 "valid-borrows.byn"
     return bynh_copy_span_i64(p_values, byn_arena_alloc(p_arena));
 }
-#line 219 "main.c"
+#line 224 "main.c"
 
 byn_str byn_main__pick(byn_str p_a, byn_str p_b) {
     int64_t t0 = {0};
@@ -224,7 +229,7 @@ byn_str byn_main__pick(byn_str p_a, byn_str p_b) {
 #line 5 "valid-borrows.byn"
     return ((t0 > p_b.len) ? p_a : p_b);
 }
-#line 228 "main.c"
+#line 233 "main.c"
 
 int64_t byn_main__total(bynt_span_i64 p_values) {
     int64_t l0_sum = {0};
@@ -256,7 +261,7 @@ break_1:;
 #line 12 "valid-borrows.byn"
     return l0_sum;
 }
-#line 260 "main.c"
+#line 265 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -381,9 +386,10 @@ void byn_main__main(void) {
 #line 17 "valid-borrows.byn"
     bynh_rel_list_str(&l1_names);
 #line 16 "valid-borrows.byn"
-    byn_arena_free(l0_arena);
+    bynh_arena_drop(l0_arena);
+    l0_arena = NULL;
 }
-#line 387 "main.c"
+#line 393 "main.c"
 
 void byn_main__fillLocal(void) {
     bynt_span_u8 l0_buf = {0};
@@ -410,14 +416,16 @@ void byn_main__fillLocal(void) {
     (*bynh_at_span_str(l4_view, (int64_t)INT64_C(0), false, byn_file_0, 58)) = t5;
 #line 59 "valid-borrows.byn"
     (void)byn_print(((byn_builtin_Stream)0), (*bynh_at_arr1_str(&l3_names, (int64_t)INT64_C(0), false, byn_file_0, 59)));
+#line 54 "valid-borrows.byn"
+    byn_strbuf_release(&l2_sb);
 }
-#line 415 "main.c"
+#line 423 "main.c"
 
 bynt_span_i64 byn_main__Stack__view(bynt_main__Stack* self) {
 #line 66 "valid-borrows.byn"
     return bynh_span_list_i64((*self).items);
 }
-#line 421 "main.c"
+#line 429 "main.c"
 
 bynt_span_i64 byn_main__Stack__top(bynt_main__Stack* self) {
     bynt_span_i64 t0 = {0};
@@ -426,7 +434,7 @@ bynt_span_i64 byn_main__Stack__top(bynt_main__Stack* self) {
 #line 68 "valid-borrows.byn"
     return bynh_slice_span_i64(t0, (int64_t)INT64_C(1), 0, 0, 2, false, byn_file_0, 68);
 }
-#line 430 "main.c"
+#line 438 "main.c"
 
 int64_t byn_main__Stack__sum(bynt_main__Stack* self) {
     int64_t l0_s = {0};
@@ -458,7 +466,7 @@ break_1:;
 #line 75 "valid-borrows.byn"
     return l0_s;
 }
-#line 462 "main.c"
+#line 470 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

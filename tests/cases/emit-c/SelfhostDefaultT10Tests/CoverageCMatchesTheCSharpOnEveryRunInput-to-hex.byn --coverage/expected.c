@@ -89,6 +89,11 @@ static void byn_cov_start(const char* test) {
 
 void byn_main__main(void);
 
+static void bynh_arena_drop(byn_arena* a);
+
+static void bynh_arena_drop(byn_arena* a) {
+    if (a) byn_arena_free(a);
+}
 
 void byn_main__main(void) {
     int64_t l0_zero = {0};
@@ -396,9 +401,10 @@ void byn_main__main(void) {
 #line 37 "to-hex.byn"
     byn_context = ctx0;
 #line 36 "to-hex.byn"
-    byn_arena_free(l31_arena);
+    bynh_arena_drop(l31_arena);
+    l31_arena = NULL;
 }
-#line 402 "main.c"
+#line 408 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
