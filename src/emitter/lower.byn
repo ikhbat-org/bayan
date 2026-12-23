@@ -183,6 +183,7 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.temps = List<LocalId>()
     l.tempScopes = List<i64>()
     l.tempCalls = Map<semantics.BNode, bool>()
+    l.heldExprs = Map<semantics.BNode, bool>()
     l.scopeTempCalls = Map<semantics.BNode, bool>()
     l.borrowCandidates = Map<LocalId, bool>()
     l.readCalls = Map<semantics.BNode, bool>()

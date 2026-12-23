@@ -146,8 +146,9 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             }
             var receiver = lowerExpr(ref c, through: ref l, for: c.bFields[i].receiver)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(receiver)
-            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: c.bFields[i].receiver) {
-                receiver = ldHoldFile(ref c, through: ref l, as: receiver, at: span, holders: true)
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) {
+                let source = c.bFields[i].receiver
+                receiver = ldHoldFile(ref c, through: ref l, from: source, as: receiver, at: span, holders: true)
             }
             return t4Keep(
                 ref c,
@@ -163,8 +164,9 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             }
             var receiver = lowerExpr(ref c, through: ref l, for: c.bTupleElements[i].receiver)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(receiver)
-            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: c.bTupleElements[i].receiver) {
-                receiver = ldHoldFile(ref c, through: ref l, as: receiver, at: span, holders: true)
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) {
+                let source = c.bTupleElements[i].receiver
+                receiver = ldHoldFile(ref c, through: ref l, from: source, as: receiver, at: span, holders: true)
             }
             let n = semantics.addTupleElement(
                 ref c,
@@ -420,8 +422,8 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     through: in l,
                     for: parts[0],
                 ) ? spill(ref c, through: ref l, for: parts[0]) : parts[0]
-            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: target0) {
-                target = ldHoldFile(ref c, through: ref l, as: target, at: span, holders: true)
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) {
+                target = ldHoldFile(ref c, through: ref l, from: target0, as: target, at: span, holders: true)
             }
             let n = semantics.addIndex(
                 ref c,
@@ -444,8 +446,9 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(value)
             // A `File` (or value holding one) that nothing names and the pattern keeps nothing of closes at the end of
             // the statement.
-            if bindsNothing && !ldNamed(in c, for: c.bIses[i].value) {
-                value = ldHoldFile(ref c, through: ref l, as: value, at: span, holders: true)
+            if bindsNothing {
+                let source = c.bIses[i].value
+                value = ldHoldFile(ref c, through: ref l, from: source, as: value, at: span, holders: true)
             }
             let pattern = c.bIses[i].pattern
             // `x in a..=b` may compute its ends at run time (a pattern's ends are constants): the value is read first.

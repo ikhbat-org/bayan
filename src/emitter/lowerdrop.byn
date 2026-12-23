@@ -740,15 +740,20 @@ bool ldHeld(in LCtx l, for LocalId local) {
 /// held until the end of the statement when it is a value holding a `File` that nothing names (`(try open(p)).file`,
 /// `(try openAll(p))[0]` as a method's receiver), as `ldHoldFile` holds one.
 BExpr ldLvalueRoot(ref Ctx c, through ref LCtx l, for BExpr e, from BExpr receiver, as BExpr lowered) uses alloc {
-    return lowered if ldNamed(in c, for: receiver) || !ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e))
-    return ldHoldFile(ref c, through: ref l, as: lowered, at: semantics.nodeSpan(in c, for: e), holders: true)
+    return lowered if !ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e))
+    let span = semantics.nodeSpan(in c, for: e)
+    return ldHoldFile(ref c, through: ref l, from: receiver, as: lowered, at: span, holders: true)
 }
 
-/// Whether the bound operand `e` (conversions aside) names a local or `this`: its value has an owner, so only an operand
-/// that does not (a call, a `try`, a `move`) is held by `ldHoldFile` with `holders`.
-bool ldNamed(in Ctx c, for BExpr e) {
+/// Whether the bound operand `e` (conversions aside) reads a place: a local, `this`, or a field, item, element or map
+/// entry, or an expression that may give one (`a ?? b`, `if`, `switch`, `with`). The place owns the value, so only an
+/// operand that reads none (a call, a `try`, a `move`) is held by `ldHoldFile`. The lowered value cannot tell: a spill
+/// or a conversion of a place is a shallow copy that looks like a fresh value.
+bool ldNamed(ref Ctx c, for BExpr e) {
     let core = ldStrip(in c, for: e)
-    return ltree.isLowered(core) || semantics.boundKind(core) is .local or .thisRef or .staticArray
+    return ltree.isLowered(core)
+        || semantics.boundKind(core) == .staticArray
+        || semantics.t24IsPlace(ref c, for: core)
 }
 
 /// Whether a use whose result is of `type` keeps nothing of an operand holding a `File` past its statement: a plain
@@ -1410,6 +1415,7 @@ BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) us
     emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: value)
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(span, temp))
+    l.heldExprs[e] = true
     l.verifyHeld[e] = true if l.verifyOwnership
     if !l.scopeTempCalls.contains(e) {
         l.temps.append(temp)
@@ -1421,9 +1427,18 @@ BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) us
 /// A `File` operand `value` that no place holds (a call result, or the compiler temporary a `try` put it in), held in a
 /// temporary released (so closed) at the end of the statement; any other operand as it is. With `holders`, also a
 /// value holding a `File` (`ldHoldsFile`: a struct, list or other value around one), for a use that keeps nothing of
-/// it (`ldKeepsNothing`).
-BExpr ldHoldFile(ref Ctx c, through ref LCtx l, as BExpr value, at TextSpan span, bool holders = false) uses alloc {
+/// it (`ldKeepsNothing`). `source` is the bound operand: one that reads a place (`ldNamed`), or whose call is held
+/// already under a conversion (`l.heldExprs`), is never held here, since a second release would free it twice.
+BExpr ldHoldFile(
+    ref Ctx c,
+    through ref LCtx l,
+    from BExpr source,
+    as BExpr value,
+    at TextSpan span,
+    bool holders = false
+) uses alloc {
     return value if !l.filesOn || isNeverExpr(value)
+    return value if ldNamed(ref c, for: source) || l.heldExprs.contains(ldStrip(in c, for: source))
     let type = t2Type(in c, through: in l, for: value)
     let file = semantics.kindOf(type) == .builtin && semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) == .file
     return value if !file && !(holders && ldHoldsFile(c, for: type, at: 0))
@@ -1453,6 +1468,7 @@ void ldHoldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr held) 
     let temp = c.bLocals[i64(held & 0xFFFFFFFF)].local
     let at = l.scopes.length - 1
     l.scopes[at].cleanups.append(.releaseLocal(semantics.nodeSpan(in c, for: e), temp))
+    l.heldExprs[e] = true
     l.verifyHeld[e] = true if l.verifyOwnership
     if !l.scopeTempCalls.contains(e) {
         l.temps.append(temp)

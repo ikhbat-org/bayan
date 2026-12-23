@@ -1,0 +1,101 @@
+// A value holding a `File` that an argument reads from a place (a list element's field, a tuple item, a map entry, an
+// optional's value) is borrowed for the call: the statement's end releases no copy of it, whether a later argument's
+// call made the compiler store it first or a conversion to an optional wrapped it. A fresh value is released once.
+struct Holder {
+    List<i64> items
+    File? handle = null
+
+    public i64 first() => items[0]
+    public i64 plus(i64 n) => items[0] + n
+}
+
+struct Doc {
+    Holder holder
+    Holder? maybe
+    (Holder part, i64 n) pair
+    List<Holder> many
+    List<i64> marks
+}
+
+i64 pick(Holder h, at i64 n) => h.items[0] + n
+i64 pickIn(in Holder h, at i64 n) => h.items[0] + n
+i64 pickOptional(Holder? h, at i64 n) => h is null ? n : 10 + n
+i64 pickBoth(Holder a, with Holder b, at i64 n) => a.items[0] + b.items[0] + n
+i64 one(Holder h) => h.items[0]
+i64 oneOptional(Holder? h) => h is null ? 0 : 1
+i64 mark(ReadOnlySpan<i64> marks) => marks[0]
+i64 sizeOf(File file, at i64 n) uses fs => (file.size() catch -1) + n
+
+Holder make(i64 n) uses alloc {
+    var items = List<i64>()
+    items.append(n)
+    return Holder { items: move items }
+}
+
+Holder makeOpen(string path) uses fs, alloc fails IoError {
+    var items = List<i64>()
+    items.append(5)
+    return Holder { items: move items, handle: try Io.open(path) }
+}
+
+Doc makeDoc(string path) uses fs, alloc fails IoError {
+    var many = List<Holder>()
+    many.append(try makeOpen(path))
+    var marks = List<i64>()
+    marks.append(1)
+    return Doc {
+        holder: try makeOpen(path),
+        maybe: try makeOpen(path),
+        pair: (part: try makeOpen(path), n: 1),
+        many: move many,
+        marks: move marks,
+    }
+}
+
+i64 borrow(List<Doc> docs, with Doc d, by Map<string, Holder> named) {
+    var sum = pick(docs[0].holder, at: mark(docs[0].marks.span))
+    sum += pickIn(docs[0].holder, at: mark(docs[0].marks.span))
+    sum += pick(docs[0].many[0], at: mark(docs[0].marks.span))
+    sum += pick(docs[0].pair.part, at: mark(docs[0].marks.span))
+    sum += pickOptional(docs[0].maybe, at: mark(docs[0].marks.span))
+    sum += pickOptional(docs[0].holder, at: mark(docs[0].marks.span))
+    sum += pickOptional(d.holder, at: mark(d.marks.span))
+    sum += pickBoth(docs[0].holder, with: docs[0].many[0], at: mark(docs[0].marks.span))
+    sum += pick(d.marks.length > 0 ? docs[0].holder : d.holder, at: mark(docs[0].marks.span))
+    sum += oneOptional(docs[0].holder) + oneOptional(d.holder)
+    sum += pick(named["a"], at: mark(d.marks.span)) + one(named["a"])
+    sum += named["a"].items[0] + named["a"].items.length + named["a"].first()
+    sum += named["a"].handle is null ? 1 : 0
+    sum += docs[0].holder.plus(mark(docs[0].marks.span))
+    return sum
+}
+
+void main() uses fs, console, alloc fails IoError {
+    let path = "file-holder-place-argument.tmp"
+    try Io.writeFile(path, "abc".bytes)
+    var docs = List<Doc>()
+    docs.append(try makeDoc(path))
+    let d = try makeDoc(path)
+    var named = Map<string, Holder>()
+    named["a"] = try makeOpen(path)
+    let first = borrow(docs, with: d, by: named)
+    print($"{first} {first == borrow(docs, with: d, by: named)}")
+
+    var files = List<File>()
+    files.append(try Io.open(path))
+    print($"{sizeOf(files[0], at: mark(d.marks.span))} {sizeOf(files[0], at: mark(d.marks.span))}")
+
+    // Fresh values: each is closed at the end of its statement, once.
+    var n = 0
+    for _ in 0..3000 {
+        n += pick(try makeOpen(path), at: mark(d.marks.span))
+        n += pickOptional(try makeOpen(path), at: mark(d.marks.span))
+        n += pickOptional(make(7), at: mark(d.marks.span))
+        n += pick((try makeDoc(path)).holder, at: mark(d.marks.span))
+        n += pick((try makeDoc(path)).many[0], at: mark(d.marks.span))
+        n += pickBoth(try makeOpen(path), with: docs[0].holder, at: mark(d.marks.span))
+    }
+    print($"fresh: {n}")
+    print($"{docs[0].holder.items[0]} {docs[0].many[0].items[0]} {d.holder.items[0]} {named["a"].first()}")
+    try Io.remove(path)
+}
