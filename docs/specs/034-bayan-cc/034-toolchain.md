@@ -52,6 +52,19 @@ Apple's Xcode and Apple SDKs Agreement (https://www.apple.com/legal/sla/docs/xco
 
 So Bayān may not ship Apple's SDK, and a user may not use it on Linux or Windows. This is a reading of the text, not legal advice. A build on a Mac can use the SDK that Apple's Command Line Tools install. A Mac without them has no libc headers and no `libSystem.tbd`, so there a macOS build needs either the tools or headers and stubs from another source; the bundled clang alone does not remove that need. Frameworks (`@link(framework:)`) need the SDK in any case.
 
+How others do it (checked 2026-12-24):
+
+| Project | macOS from another system | Apple's SDK |
+|---|---|---|
+| zig 0.17.0 | yes, for console programs: it carries 560 Darwin headers (7.5 MB) and one `libSystem.tbd` (344 KB); linking frameworks this way is still an open issue (ziglang/zig#1349) | not carried; a user points to one for frameworks |
+| cargo-zigbuild | yes, through zig | `SDKROOT` for frameworks |
+| osxcross | yes | the user packages it from Xcode, or uses its Open SDK, built from open source only |
+| rustc | yes with clang | may need `MacOSX.sdk` for C code and linking (`SDKROOT`) |
+
+By a text search of zig's 560 headers, 441 name Apple's open source license (APSL), 39 are BSD style, 24 Apache or LLVM, 26 mention Apple without one of those licenses (mostly `simd/`), and 30 carry no notice. So our own set must come from Apple's published open source, file by file, not from zig's folder as it is.
+
+**Prototype.** On Linux x64 (wp1), LLVM 23.1.5's `clang` and `ld64.lld` built a small Bayān program (a list, a loop, `print`) and the runtime for macOS arm64 with zig's headers and `libSystem.tbd`, no Apple SDK and no `zig cc`. The linker signed it ad hoc, and it printed the expected line on a Mac. One program only: fibers, sockets, child processes and macOS x64 were not tried.
+
 ## C4: licenses the release must carry
 
 | Part | License | What to ship |
@@ -68,5 +81,5 @@ On macOS arm64, with an empty environment and no zig: `bayan build --emit-c --ta
 
 ## Owner decisions
 
-1. **In the download, or fetched on first use?** Recommended: fetch on first use, checksum pinned in the Bayān release. The download stays 3.2 MB instead of about 40 MB for our own build (53 to 120 MB from LLVM's), and a user with a system compiler never needs it. The cost is one network access, so offer the same archive as a separate download for offline machines.
-2. **macOS targets from other systems?** Recommended: no; build macOS programs on a Mac, with Apple's Command Line Tools. The terms above rule out the SDK elsewhere, and stubs without it could not build a program that uses a framework.
+1. **Fetched on first use** (owner, 2026-12-24), checksum pinned in the Bayān release. The download stays 3.2 MB, and a user with a system compiler never needs the archive. The same archive is offered as a separate download for machines without network access.
+2. **macOS programs are built on a Mac first** (owner, 2026-12-24), after looking at how others do it. The table above shows that console programs can also be built elsewhere without Apple's SDK, as zig does. Proposed, waiting for the owner: support that too, with headers and a stub from Apple's open source; programs that use a framework stay Mac-only. Until then `--target macos-*` from Linux or Windows keeps working through zig, so D1 (dropping zig) must not land before this is settled.
