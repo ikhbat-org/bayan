@@ -540,6 +540,9 @@ public struct Ctx {
     /// `@sendable because "…"`, with the reason (T228).
     public List<SendableMark>   sendableMarks     = []
     public Map<Type, string>    sendableBecause   = []
+    /// Decision 035 item 7b: the methods marked `@discardable`, by `declKey` of the file and the name's start, with the
+    /// attribute's span.
+    public Map<i64, TextSpan>   discardable       = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false

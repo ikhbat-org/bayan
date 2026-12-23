@@ -321,6 +321,7 @@ Ctx t2Create(
     buildLexicon(ref c)
     declare(ref c)
     t227CheckSendable(ref c)
+    t035CheckDiscardable(ref c)
     bindAll(ref c)
     checkGenerators(ref c)
     checkUptimeTarget(ref c)
@@ -1892,6 +1893,8 @@ void t11CheckAttributeList(
             if let typeName = nominal {
                 c.sendableMarks.append(SendableMark { file: file, declIndex: declIndex, attribute: ai, name: typeName })
             }
+        } else if name == "discardable" {
+            t035MarkDiscardable(ref c, from: file, for: in decl, at: span, bare: bare)
         } else {
             report(
                 ref c,
@@ -2014,6 +2017,54 @@ void t11CheckTestFlag(
         return
     }
     c.pairwise[declKey(file, at: declIndex)] = 1
+}
+
+// ── Decision 035 item 7b: `@discardable` ──────────────────────────────────────
+
+/// Records `@discardable` on a method, or reports where it cannot stand: it is for a builder, a `ref this` method that
+/// cannot fail (spec §4.4). `t035CheckDiscardable` checks the result's type once types are known.
+void t035MarkDiscardable(ref Ctx c, from FileId file, for in parser.Decl decl, at TextSpan span, bool bare) {
+    var help = "put `@discardable` on a `ref this` method that returns a handle to what it added"
+    switch decl {
+        case .functionDecl(let f):
+            if !bare {
+                help = "write `@discardable` with no arguments and no `because`"
+            } else if f.value.failsKeyword is not null {
+                help = "a method that `fails` has a result to look at; remove `@discardable`"
+            } else if f.value.refThis is not null {
+                c.discardable[declKey(file, at: f.value.name.start)] = span
+                return
+            }
+        default: break
+    }
+    report(ref c, for: .modifierNotAllowed, from: file, at: span, by: ("@discardable", "", "", "", ""), help: help)
+}
+
+/// A `@discardable` method returns a struct of plain values: a handle, whose loss releases nothing and hides no failure.
+void t035CheckDiscardable(ref Ctx c) {
+    return if c.discardable.length == 0
+    for f in 0..c.functions.length {
+        continue if c.functions[f].file == -1 || c.functions[f].template != -1
+        let span = c.discardable.tryGet(at: declKey(c.functions[f].file, at: c.functions[f].nameSpan.start)) ?? continue
+        let result = c.functions[f].returnType
+        continue if isError(result) || (kindOf(result) == .structType && t41PlainValue(ref c, for: result, at: 0))
+        report(
+            ref c,
+            for: .modifierNotAllowed,
+            from: c.functions[f].file,
+            at: span,
+            by: ("@discardable", "", "", "", ""),
+            help: $"`{c.functions[f].name}` returns `{typeDisplay(ref c, by: result)}`; only a struct of plain values, such as an id, may be dropped",
+        )
+    }
+}
+
+/// Whether `e` calls a `@discardable` method, so it may stand as a statement.
+bool t035IsDiscardable(in Ctx c, for BExpr e) {
+    return false if boundKind(e) != .call
+    let f = c.bCalls[boundIndex(e)].function
+    return c.functions[f].file != -1
+        && c.discardable.contains(declKey(c.functions[f].file, at: c.functions[f].nameSpan.start))
 }
 
 // ── Spec 027 P11: `@sendable` ─────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4560
-cases	diag	1522
+cases	diag	1523
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	913
+cases	run	914
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14625,6 +14625,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-script-unboun
 file	de8b813e853eab881cb8ba5d768146909c034087	tests/cases/diag/dep-sees-no-importer/src/app/main.diag
 file	03387476c30db53e98dae934e52a503ca276ebb0	tests/cases/diag/dep-self/src/app/main.diag
 file	28cb70d70e3b06bf5a45f1a99ad86ed0c8a83c51	tests/cases/diag/dep-two-paths/src/app/main.diag
+file	6c5fa49b00d4e81797a06f360673d8f372bb44d3	tests/cases/diag/discardable-misplaced.diag
 file	041e43b96b0757bee7738f6e7f9c317ea032d8aa	tests/cases/diag/distinct-bare-literal.diag
 file	1bb1697a1c020145645b6dc071affadf4f17710f	tests/cases/diag/distinct-requires-field-write.diag
 file	5259a42f4d5bdfe0f24256299dbfb62979ee7a0b	tests/cases/diag/division-by-zero.diag
@@ -49695,6 +49696,7 @@ file	67bdefd853df1c66babe6910fc82a8a547dc6921	tests/cases/run/dep-path-import/sr
 file	cc92dedf87928446d5cd10a5d712fec338acd157	tests/cases/run/dep-script-deps/demo/main.stdout
 file	6b997507e6aff751f40335e3aa0eeca8de56f51c	tests/cases/run/dep-script-src/demo/main.stdout
 file	2c44e53cc8c8a224f7a1762aa482a0d4f576f672	tests/cases/run/dep-transitive/src/app/main.stdout
+file	c5bda7c077d9759b953293a275ed0b86d621a095	tests/cases/run/discardable-builder.stdout
 file	3a2e3f4984a0ee55900f8c7894844c563d2c2744	tests/cases/run/distinct-field-assign.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/distinct-field-method-write.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/distinct-field-ref-write.stdout
