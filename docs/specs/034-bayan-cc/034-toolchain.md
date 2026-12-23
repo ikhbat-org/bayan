@@ -1,6 +1,10 @@
 # 034: the bundled toolchain, measured
 
-Spec: ./034-spec.md (R5). Phase C, tasks C1 to C5. Measured 2026-12-23 with LLVM 23.1.5, the newest release with an official build for all five hosts below. LLVM has published no macOS x64 build since 20.1.7.
+Status: measured; two owner decisions open (last section)
+Release: unscheduled
+Sources: `./034-spec.md` R5, `./034-tasks.md` C1 to C5; LLVM's release files on GitHub; Apple's agreement, linked below
+
+Measured 2026-12-23 with LLVM 23.1.5, the newest release with an official build for all five hosts below. LLVM has published no macOS x64 build since 20.1.7.
 
 ## C1: size of clang + lld
 
