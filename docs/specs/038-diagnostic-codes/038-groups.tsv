@@ -1,0 +1,136 @@
+group	hundred	title
+010	`package.byn`	manifest fields
+020	entry point	entry point
+030	tests	`@cases`
+031	tests	generated tests: `@pairwise`, `property`, `fuzz`
+032	tests	test blocks, `assert`, `Test.skip`
+040	dependencies	finding a dependency
+041	dependencies	import prefix
+042	dependencies	dependency capabilities
+043	dependencies	pinned `rev`
+044	dependencies	`package.local.byn`
+050	targets and `comptime if`	`comptime if` and `Target`
+080	old spelling	manifest forms
+090	lints	target lints
+100	source text and tokens	characters and encoding
+101	source text and tokens	strings
+102	source text and tokens	runes
+103	source text and tokens	numbers
+104	source text and tokens	identifiers and keywords
+110	declarations	members and clauses
+111	declarations	type syntax
+120	statements	statement shape
+121	statements	`unless`
+122	statements	postfix conditions
+123	statements	`if let`
+130	expressions	expressions
+140	patterns	patterns
+141	patterns	`except`
+150	attributes	attributes
+180	old or foreign spelling	layout
+181	old or foreign spelling	statements
+182	old or foreign spelling	declarations
+183	old or foreign spelling	types
+184	old or foreign spelling	expressions
+190	style lints	layout
+191	style lints	blocks
+192	style lints	conditions
+193	style lints	expressions
+194	style lints	imports
+200	lookup, scope, modules	names
+201	lookup, scope, modules	types
+202	lookup, scope, modules	members, `this`, visibility
+203	lookup, scope, modules	cycles
+204	lookup, scope, modules	modules
+205	lookup, scope, modules	`std` imports
+21x	free	-
+220	structs and construction	struct literals and construction
+221	structs and construction	`derive`
+230	types and conversions	mismatch
+231	types and conversions	constants
+232	types and conversions	optionals
+233	types and conversions	unit declarations
+234	types and conversions	unit use
+235	types and conversions	distinct types
+236	types and conversions	inference and holes
+240	operators, indexing, collections	operators
+241	operators, indexing, collections	indexing and ranges
+242	operators, indexing, collections	collections
+243	operators, indexing, collections	maps and keys
+250	calls and function values	arguments
+251	calls and function values	function values and lambdas
+252	calls and function values	overloads
+260	unions and enums	union variants
+261	unions and enums	union values
+262	unions and enums	variants by name
+263	unions and enums	enums
+270	generics and interfaces	type arguments
+271	generics and interfaces	conformance
+272	generics and interfaces	constraints
+273	generics and interfaces	`dyn`
+280	old or foreign spelling	names and operators
+291	lints	shadowing
+292	lints	redundant checks
+293	lints	signatures
+300	initialization	initialization
+310	mutability and `ref this`	assignment
+311	mutability and `ref this`	`ref this`
+320	ownership, moves, `unique`	moves
+321	ownership, moves, `unique`	`switch move`
+322	ownership, moves, `unique`	copies and `unique`
+330	borrows and captures	borrows that escape
+331	borrows and captures	captures
+332	borrows and captures	change while borrowed
+340	unused values	unused values
+390	lints	value lints
+400	returns and jumps	returns
+401	returns and jumps	jumps and labels
+410	`switch`	`switch`
+420	`fails` and error sets	`fails` and error sets
+430	`try`	`try`
+440	`catch`	`catch`
+450	`defer`	`defer`
+460	panic handler	panic handler
+470	generators and `yield`	generator functions
+471	generators and `yield`	`yield` and `Seq`
+480	old spelling	failure forms
+490	lints	flow lints
+500	derived forms and reserved words	derived forms
+501	derived forms and reserved words	words a name may not use
+510	particles	particles
+520	casing	casing
+590	naming lints	verbs and nouns
+591	naming lints	number agreement
+592	naming lints	dictionary
+593	naming lints	particle choice
+600	effects	effects
+610	`provide`	`provide`
+620	tasks and scopes	`spawn` and scopes
+621	tasks and scopes	borrows across tasks
+630	`Io` choice	`Io` choice
+640	threads and locks	sending and sharing between threads
+641	threads and locks	locks, atomics, suspension
+680	old spelling	effect and concurrency forms
+700	states and transitions	states
+701	states and transitions	transitions
+710	`requires`	`requires`
+720	`expects`	`expects`
+780	old spelling	typestate forms
+781	old spelling	contract forms
+790	lints	contract lints
+800	`because`, `trust`, `unsafe`	`because`, `trust`, `unsafe`
+810	untrusted data	untrusted data
+820	secrets	secrets
+830	`sql`	`sql`
+840	the C boundary	C types
+841	the C boundary	`bitcast`
+842	the C boundary	`@cName` and `@cLayout`
+843	the C boundary	C callbacks
+844	the C boundary	`@exportC`
+880	old spelling	trust forms
+900	internal errors	internal errors
+910	target limits	target limits
+920	not supported yet	not supported yet
+921	not supported yet	generator limits of v1
+922	not supported yet	concurrency limits of this phase
+95x	runtime traps (reserved)	-
