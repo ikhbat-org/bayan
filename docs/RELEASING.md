@@ -97,7 +97,13 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
 4. **Gates, then commit.** `leak-check` (full LSan) and `ddc/reexport` run only in `release.yml`, never on `dev`, so first
    run them on `dev` itself: `bash scripts/release/ship.sh gates X.Y.Z [--rc N]` (needs local `dev` equal to `origin/dev`)
    dispatches a `release.yml` dry run (`X.Y.Z-rc.N`) and `ci.yml` on `dev`. Wait until both are green; `cut` refuses unless
-   both ran green on `dev`'s exact commit (step `release-gates`; no override). Then commit the release as one commit on
+   both ran green on `dev`'s exact commit (step `release-gates`; no override). One substitute exists, for
+   when GitHub has no free macOS machine: if all that the newest `ci.yml` run of that commit lacks is macOS golden shards
+   GitHub canceled before giving them a runner, run `bash scripts/release/ship.sh local-ci <run-id>` on an Apple silicon Mac
+   within a day of the run (it uses the compiler that run built). It runs only those shards, one at a time under a 24 GB
+   memory cap (`LOCAL_CI_MEM_MB`), and records each pass; `cut` then accepts the run and names the shards in the release commit.
+   `merge-release` does the same for the pull request's `ci.yml` run, as long as `main` has not moved. A job that started and failed,
+   any other job, and `release.yml` always need GitHub's own green result. Then commit the release as one commit on
    `release/X.Y.Z` (`bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts the branch, regenerates `bootstrap/bayan.c`, runs `check.sh`, `bootstrap-check.sh`, and `preflight.sh --host bt01`, and commits; wp1's Git Bash preflight is a manual check since decision 035: `scripts/hosts/run.sh --host wp1 check`).
 5. **Dry run.** Push `release/X.Y.Z` and open a pull request into `main` (`bash scripts/release/ship.sh dry-run X.Y.Z`; `--dispatch` also triggers a `workflow_dispatch` dry run for `X.Y.Z-rc.N`). Every pull request into `main` runs `release.yml` as a dry run (including `laws`), and the tag reuses its result by tree hash: a tag whose tree differs from the dry-run tree fails `laws-reuse` and needs a new dry run. Once PR checks are green, merge into `main` (`bash scripts/release/ship.sh merge-release X.Y.Z`; it finds the open PR whose head is `release/X.Y.Z`, else `chore/release-X.Y.Z`, or take `--pr N`). It works from any checkout: it never switches your branch, and fast-forwards a local `main` only when that is not checked out in another worktree.
 6. **Tag** `main` with `vX.Y.Z` and push the tag (`bash scripts/release/ship.sh tag X.Y.Z` verifies `VERSION`, the absent tag and a green dry run for `origin/main`'s tree first, tags that commit, and works from any checkout or worktree; a local `main` must equal `origin/main` or be fast-forwardable to it).
