@@ -1,0 +1,87 @@
+error BYN2782: cannot move out of `bag`
+
+  17 │ i64 whole(Bag bag) => bag.drain()
+     │                       ^^^ `drain` takes `move this`, and `bag` still holds this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `drain` on a local variable
+        that owns it
+
+error BYN2782: cannot move out of `hold.bag`
+
+  19 │ i64 part(Hold hold) => hold.bag.drain()
+     │                        ^^^^^^^^ `drain` takes `move this`, and `hold` still holds this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `drain` on a local variable
+        that owns it
+
+error BYN2782: cannot move out of `hold.bag`
+
+  21 │ i64 written(ref Hold hold) => hold.bag.drain()
+     │                               ^^^^^^^^ `drain` takes `move this`, and `hold` still holds this
+     │                                        value
+     │
+  help: take the value out first (`.take()` on an optional), or call `drain` on a local variable
+        that owns it
+
+error BYN2782: cannot move out of `bag`
+
+  25 │         return bag.drain()
+     │                ^^^ `drain` takes `move this`, and `bag` still holds this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `drain` on a local variable
+        that owns it
+
+error BYN2782: cannot move out of `bag`
+
+  33 │         total += bag.drain()
+     │                  ^^^ `drain` takes `move this`, and `bag` still holds this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `drain` on a local variable
+        that owns it
+
+error BYN2782: cannot move out of `link.report`
+
+  39 │     link.report.close()
+     │     ^^^^^^^^^^^ `close` takes `move this`, and `link` still holds this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `close` on a local variable
+        that owns it
+
+error BYN5004: `closedCopies` has 2 unlabeled parameters; give each but one a particle
+
+  43 │ void closedCopies(ref Map<string, Link> links, ref Owned<Link> box) uses suspend {
+     │      ^^^^^^^^^^^^ 2 unlabeled parameters
+     │
+  help: keep one unlabeled parameter, the object
+
+error BYN5006: `box` is a required parameter besides the object and needs a particle
+
+  43 │ void closedCopies(ref Map<string, Link> links, ref Owned<Link> box) uses suspend {
+     │                                                                ^^^ needs a particle
+     │
+  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
+
+error BYN2782: cannot move out of `links["a"].report`
+
+  44 │     links["a"].report.close()
+     │     ^^^^^^^^^^^^^^^^^ `close` takes `move this`, and its owner still holds this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `close` on a local variable
+        that owns it
+
+error BYN2782: cannot move out of `box.value.report`
+
+  45 │     box.value.report.close()
+     │     ^^^^^^^^^^^^^^^^ `close` takes `move this`, and its owner still holds this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `close` on a local variable
+        that owns it
+
+error BYN2782: cannot move out of `bag`
+
+  52 │     public i64 finish(move this) => bag.drain() + bag.items.length
+     │                                     ^^^ `drain` takes `move this`, and `this` still holds
+     │                                         this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `drain` on a local variable
+        that owns it

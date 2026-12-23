@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4560
-cases	diag	1520
+cases	diag	1522
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	911
+cases	run	912
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14918,6 +14918,7 @@ file	9c209f031a974627ecb552bcb13592477767aba7	tests/cases/diag/if-let-name-after
 file	db468d6e25c88734abdaa6e131aafbc35c7cda79	tests/cases/diag/if-let-name-in-else.diag
 file	3090aabd577c1531d6202c6de684755556eb7fc7	tests/cases/diag/if-let-narrowed-warns.diag
 file	39383a7d1a59be04162b8cf688e8f93bfbc9a70f	tests/cases/diag/if-let-not-optional.diag
+file	5b53a07eb21e4ae3ebf9f94bacf128f3ea22f472	tests/cases/diag/if-let-owner-used-after-move.diag
 file	6a6fb9618e91d3e782b0002935ad0deb0f318c5e	tests/cases/diag/if-let-postfix-same-line.diag
 file	247a1b24d2141a458d79aee0737430c9edb7e95f	tests/cases/diag/if-let-second-binding.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
@@ -15105,6 +15106,7 @@ file	b7793509141638640372612e6499b0e45ef7b323	tests/cases/diag/missing-line-brea
 file	3ffb239255431f42298952cb8d54c6a898512052	tests/cases/diag/missing-return-value.diag
 file	22be871fc896de717bbcf9199dab63ee3f490856	tests/cases/diag/missing-return.diag
 file	52c020149f41de2c5b8eeb6181134e93b0665812	tests/cases/diag/move-narrowed-use-after.diag
+file	4fe40a8e241310782ffbbec8306a880ce008b926	tests/cases/diag/move-this-on-borrowed-part.diag
 file	95d2ddea6195bd6368205649e514ceec93d00a98	tests/cases/diag/move-with-parenthesized.diag
 file	deb93f39a24cf8974550ace12fd94f57ea4de2bc	tests/cases/diag/moved-while-borrowed.diag
 file	168ec6c9c4db304bcd7573a741e6971562f974d0	tests/cases/diag/mutate-temporary.diag
@@ -49956,6 +49958,7 @@ file	4748492e78af0885b4bac9933c5c4ee0d7a62905	tests/cases/run/if-let-after-state
 file	090b3768f09967b2ba0a060b107c3b736cf89499	tests/cases/run/if-let-conditional-value.stdout
 file	9de28e52868653ffcbd16a8fee9f52753ab0cc90	tests/cases/run/if-let-narrowed.stdout
 file	af82a611acc1f649881b61782d77f0b18ac7f306	tests/cases/run/if-let-owned-optional.stdout
+file	519ea7c2ec9c133df3486715c8180af90ec0c9fb	tests/cases/run/if-let-owner-closed.stdout
 file	6971a3799bfc30b906d647304503786bbd555cac	tests/cases/run/if-let.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/if-never-return.exitcode
 file	b274e272b105133b9f1dc1a78d4c5baf36bf5930	tests/cases/run/if-never-return.stderr
