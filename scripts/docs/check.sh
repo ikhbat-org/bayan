@@ -156,6 +156,7 @@ while IFS= read -r doc; do
     |docs/design/2026-12-19-fiber-test-runner.md|docs/design/2026-12-19-test-time-budget.md|docs/design/2026-12-19-faster-landings.md|docs/design/2026-12-19-golden-result-cache.md|docs/design/2026-12-19-golden-compile-once.md|docs/design/2026-12-19-particles-with-into.md|docs/design/2026-12-22-text-memory-before-after.md|docs/bayan-lambdas-and-closures.md|docs/research/*)
       grep -q '^Snapshot: ' <<<"$(head -n 10 "$root/$doc")" || fail "$doc: no Snapshot: line in the first ten lines (snapshot doc)" ;;
     docs/progress-log.d/*) ;;   # fragments folded into the progress log at release (scripts/docs/assemble-fragments.sh)
+    docs/lessons/*) ;;   # traps for agents, capped and re-checked each release by its own rules; no header
     docs/assets/*) ;;   # brand kit and images: assets, not docs
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot
     docs/diagnostics/*) ;;   # embedded in `bayan explain` and bootstrap/bayan.c; no header until decided (plan 016)
