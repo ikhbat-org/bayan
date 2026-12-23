@@ -43,7 +43,9 @@ if [ ! -x "$cache/bin/$exe" ]; then
   mkdir -p "$build/src" "$build/bin"
   trap 'rm -rf "$build"; exit 1' INT TERM
   log="$build/build.log"
-  if ! { git archive "$sha" bootstrap | tar -x -C "$build/src" && "${CC:-cc}" -std=c11 -O1 -DBYN_NDEBUG -fwrapv -ffp-contract=off "$build/src/bootstrap/bayan.c" "$build/src/bootstrap/bayan-rt.c" -lm -o "$build/bin/$exe"; } > "$log" 2>&1; then
+  # A machine with zig only (the wlt1 test host): zig's C compiler, without the checks it adds by default.
+  cc=("${CC:-cc}"); command -v "${cc[0]}" > /dev/null || ! command -v zig > /dev/null || cc=(zig cc -fno-sanitize=undefined)
+  if ! { git archive "$sha" bootstrap | tar -x -C "$build/src" && "${cc[@]}" -std=c11 -O1 -DBYN_NDEBUG -fwrapv -ffp-contract=off "$build/src/bootstrap/bayan.c" "$build/src/bootstrap/bayan-rt.c" -lm -o "$build/bin/$exe"; } > "$log" 2>&1; then
     echo "pinned-bayan: building bayan at $sha ($ref) failed; log: $log" >&2; exit 1
   fi
   rm -rf "$build/src"  # only bin/ is used (the version is stamped at build time); nothing reads the seed copy afterwards
