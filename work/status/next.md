@@ -1,3 +1,3 @@
 # Next
 
-- **L22 land** (type-first locals, decided 2026-12-11): ccc `feat/l22-land` (session_01D8dMh99Sx1hHpsA39PNa2Q, brief `docs/handoffs/2026-12-11-1455-ccc-l22-land.md`). Collect, review, land with split commits. Code branches (027 phase 2 next wave, LOW sweeps) start after it merges, since L22 rewrites most `.byn` files.
+- **0.5.9** (`docs/bayan-roadmap.md`, row 12). First, merge the docs branches held for the 0.5.8 cut: `docs/058-macos-capacity` and `docs/trim-agent-context`.
