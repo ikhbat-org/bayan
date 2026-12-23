@@ -1392,7 +1392,7 @@ string t8Lower(string s) {
 }
 
 /// The help for the name `Time`, which was the built-in moment before 0.5.9 (decision 035 item 4).
-const string instantHelp = "a moment is `Instant` since 0.5.9 (`Instant.now()`); `Time` is kept for a time of day"
+const string instantHelp = "use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day"
 
 /// A type name differing from `text` only in (ASCII) case, or a common misspelling (`boolean`, `str`).
 string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
