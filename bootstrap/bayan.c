@@ -174873,7 +174873,7 @@ break_17:;
         (void)byn_semantics__report(&(*p_b), &(*p_c), ((byn_semantics_SemaCode)3), p_nameSpan, t39, BYN_STR("", 0), byn_strbuf_text(t38), true, ((bynt_opt_lexer__TextSpan){true, p_nameSpan}), l37_s.value);
     } else {
 #line 2232 "semantics/express.byn"
-        l40_help = (byn_str_eq(l0_nameText, BYN_STR("Time", 4)) ? BYN_STR("a moment is `Instant` since 0.5.9 (`Instant.now()`); `Time` is kept for a time of day", 85) : BYN_STR("", 0));
+        l40_help = (byn_str_eq(l0_nameText, BYN_STR("Time", 4)) ? BYN_STR("use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day", 90) : BYN_STR("", 0));
 #line 2233 "semantics/express.byn"
         (void)byn_semantics__report(&(*p_b), &(*p_c), ((byn_semantics_SemaCode)3), p_nameSpan, ((bynt_tup5_str_str_str_str_str){l0_nameText, BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0)}), BYN_STR("", 0), l40_help, false, ((bynt_opt_lexer__TextSpan){0}), BYN_STR("", 0));
     }
@@ -249189,7 +249189,7 @@ int64_t byn_semantics__resolveNamed(bynt_semantics__Ctx* p_c, bynt_semantics__Ty
 #line 683 "semantics/typeresolve.byn"
             if (byn_str_eq(l2_text, BYN_STR("Time", 4))) {
 #line 684 "semantics/typeresolve.byn"
-                l64_help = BYN_STR("a moment is `Instant` since 0.5.9 (`Instant.now()`); `Time` is kept for a time of day", 85);
+                l64_help = BYN_STR("use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day", 90);
             }
         }
 #line 686 "semantics/typeresolve.byn"
