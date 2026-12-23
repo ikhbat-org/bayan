@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	906
+cases	run	907
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49913,6 +49913,7 @@ file	fda0f255e70368782b69588e8dc32ae55f1bcc7f	tests/cases/run/ide-p3-cancel.stdo
 file	4748492e78af0885b4bac9933c5c4ee0d7a62905	tests/cases/run/if-let-after-statement.stdout
 file	090b3768f09967b2ba0a060b107c3b736cf89499	tests/cases/run/if-let-conditional-value.stdout
 file	9de28e52868653ffcbd16a8fee9f52753ab0cc90	tests/cases/run/if-let-narrowed.stdout
+file	af82a611acc1f649881b61782d77f0b18ac7f306	tests/cases/run/if-let-owned-optional.stdout
 file	6971a3799bfc30b906d647304503786bbd555cac	tests/cases/run/if-let.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/if-never-return.exitcode
 file	b274e272b105133b9f1dc1a78d4c5baf36bf5930	tests/cases/run/if-never-return.stderr
