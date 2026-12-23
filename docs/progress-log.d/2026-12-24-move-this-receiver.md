@@ -1,0 +1,3 @@
+### 2026-12-24: `move this` receivers (Q1420)
+
+Lawh's `channel sender dropped twice` came from `l.report.close()` on an `if let` view of a field. The receiver of a `move this` method now passes the same check as an operand of `move` (`t24CheckConsumed`). While porting the compiler's own calls to the rule, `if let sin = child.takeStdin() { sin.close() }` turned out to close twice since Q1417 (dev only, never released): the statement released the value its name had already closed. The name now owns a new value and is released as an arm of `switch move` releases its bindings (`ownsLetValue`, `ldOwnLetBinding`).

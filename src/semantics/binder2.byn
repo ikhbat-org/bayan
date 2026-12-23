@@ -2351,7 +2351,7 @@ BStmt bindWhileLet(ref Binder b, through ref Ctx c, for in parser.WhileLetStmt w
     let cond = recordNodeSyntax(ref c, for: addIs(ref c, from: BIs {
         span: w.span,
         value: value,
-        pattern: bindPresent(ref b, through: ref c, at: w.variable, as: valType),
+        pattern: bindPresent(ref b, through: ref c, at: w.variable, as: valType, owns: ownsLetValue(ref c, for: value)),
     }), as: .whileLetStmt, at: w.span)
     b.targets.append(target)
     let body = bindBody(ref b, through: ref c, for: in w.body)
@@ -2385,7 +2385,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
     let cond = recordNodeSyntax(ref c, for: addIs(ref c, from: BIs {
         span: i.span,
         value: value,
-        pattern: bindPresent(ref b, through: ref c, at: i.variable, as: valType),
+        pattern: bindPresent(ref b, through: ref c, at: i.variable, as: valType, owns: ownsLetValue(ref c, for: value)),
     }), as: .ifStmt, at: i.span)
     // Each branch starts from the facts after the value; the code after gets their join.
     let before = b.stateFacts.copy()
@@ -2498,9 +2498,42 @@ bool isBorrowedPlace(ref Ctx c, for BExpr e) {
     }
 }
 
+/// Whether `if let y = value` and `while let y = value` make `y` the owner (Q1420): the value is unique and nothing else
+/// holds it, so `y` may be moved or closed, and is released at the end of its block. Any other `y` is a view.
+bool ownsLetValue(ref Ctx c, for BExpr value) => isUnique(ref c, for: exprType(in c, for: value)) && isFreshValue(in c, for: value)
+
+/// Whether every value `e` can give is new: a call's result, a value taken out of its place, or `null`.
+bool isFreshValue(in Ctx c, for BExpr e) {
+    let i = boundIndex(e)
+    return true if isNever(exprType(in c, for: e))
+    return boundKind(e) switch {
+        .call or .moveExpr or .literal => true,
+        .builtinCall                   => c.bBuiltinCalls[i].member is .listTake
+            or .mapTake
+            or .strBufTake
+            or .optionalTake
+            or .listCopy
+            or .mapCopy
+            or .spanCopy
+            or .listRemoveLast,
+        .conversion                    => isFreshValue(in c, for: c.bConversions[i].operand),
+        .tryExpr                       => isFreshValue(in c, for: c.bTries[i].operand),
+        .catchExpr                     => isFreshValue(in c, for: c.bCatches[i].operand)
+            && isFreshValue(in c, for: c.bCatches[i].handler),
+        _                              => false,
+    }
+}
+
 /// The pattern `{ } x`: on an optional, matches a present value and binds it unwrapped. `discard`: `name` is a tuple
 /// `for try` variable's group, the C# parser's `_` (`declareDiscard`).
-BPattern bindPresent(ref Binder b, through ref Ctx c, at TextSpan name, as Type input, bool discard = false) {
+BPattern bindPresent(
+    ref Binder b,
+    through ref Ctx c,
+    at TextSpan name,
+    as Type input,
+    bool discard = false,
+    bool owns = false
+) {
     let local = discard ? declareDiscard(
         ref b,
         through: ref c,
@@ -2508,7 +2541,7 @@ BPattern bindPresent(ref Binder b, through ref Ctx c, at TextSpan name, as Type 
         as: unwrap(ref c, for: input),
         for: .patternVariable,
     ) : declareLocal(ref b, through: ref c, at: name, as: unwrap(ref c, for: input), for: .patternVariable)
-    c.locals[local].borrowsSubject = true
+    c.locals[local].borrowsSubject = !owns
     return recordNodeSyntax(ref c, for: addPropertyPattern(ref c, from: BPropertyPattern {
         span: name,
         inputType: input,

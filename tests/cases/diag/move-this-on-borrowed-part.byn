@@ -1,0 +1,60 @@
+// Q1420: a `move this` member ends its receiver, so it is refused on part of a value or on a borrowed one, as `move` is.
+struct Bag {
+    List<i64> items
+
+    public i64 drain(move this) => items.length
+}
+
+struct Hold {
+    public Bag  bag
+    public Bag? spare = null
+}
+
+struct Link {
+    public Sender<i64> report
+}
+
+i64 whole(Bag bag) => bag.drain()
+
+i64 part(Hold hold) => hold.bag.drain()
+
+i64 written(ref Hold hold) => hold.bag.drain()
+
+i64 viewed(Hold hold) {
+    if let bag = hold.spare {
+        return bag.drain()
+    }
+    return 0
+}
+
+i64 each(List<Bag> bags) {
+    var i64 total = 0
+    for bag in bags {
+        total += bag.drain()
+    }
+    return total
+}
+
+void closed(Link link) uses suspend {
+    link.report.close()
+}
+
+// A map entry and an `Owned` value are read as copies, so `close` cannot empty them.
+void closedCopies(ref Map<string, Link> links, ref Owned<Link> box) uses suspend {
+    links["a"].report.close()
+    box.value.report.close()
+}
+
+struct Nest {
+    public Bag bag
+
+    // `move bag` is refused here too: `bag` could be read again below.
+    public i64 finish(move this) => bag.drain() + bag.items.length
+}
+
+// Legal: `link` can be written, and `close` empties the field.
+void closedInPlace(ref Link link) uses suspend {
+    link.report.close()
+}
+
+void main() {}

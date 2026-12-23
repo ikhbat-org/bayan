@@ -1,0 +1,73 @@
+// Q1420: a name that `if let` or `while let` binds to a new unique value owns it: it can be closed, moved on or given to
+// a `move this` method, once, and is released at the end of its block otherwise. The value was once released twice.
+union error StopError { stopped }
+
+struct Link {
+    public Sender<i64>? tx = null
+}
+
+struct Bag {
+    public List<i64> items
+
+    public i64 drain(move this) => items.length
+}
+
+Bag? maybe(i64 n) {
+    return null if n == 0
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return Bag { items: move xs }
+}
+
+Bag? maybeFail(i64 n) fails StopError {
+    fail .stopped if n == 3
+    return maybe(n)
+}
+
+i64 consume(move Bag bag) => bag.items.length
+
+i64 mixed(i64 n) fails StopError {
+    if let bag = try maybeFail(n) {
+        return bag.drain() if n == 1
+        fail .stopped if n == 2
+        return bag.items.length
+    }
+    return 0
+}
+
+void main() uses alloc, console, suspend {
+    let ends = Channel<i64>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            var link = Link { tx: move tx }
+            if let sender = link.tx.take() {
+                sender.close()
+            }
+            print($"closed {rx.receive() is null}")
+    }
+    var i64 total = 0
+    for round in 0..300 {
+        if let bag = maybe(round % 3) {
+            total += bag.drain()
+        }
+        if let bag = maybe(round % 4) {
+            total += consume(move bag)
+        } else {
+            total += 1
+        }
+        if let bag = maybeFail(round % 4) catch null {
+            total += bag.items.length
+        }
+        total += mixed(round % 5) catch 10
+        var left = round % 5
+        while let bag = maybe(left) {
+            left -= 1
+            continue if left == 3
+            break if left == 0
+            total += left == 2 ? bag.drain() : bag.items.length
+        }
+    }
+    print($"total {total}")
+}

@@ -1,0 +1,4 @@
+section: Changed
+
+- **Breaking:** a `move this` method can no longer be called on part of a value or on a borrowed one (`bag.items.finish()`, or a parameter that is not `move`): BYN2782, as `move` of the same place. Such code could read freed memory. Call it on a local variable that owns the value. The built-in `close`, `join`, `wait` and `unlock` still work on a field, tuple item or list element that can be written.
+- The name `if let` or `while let` binds to a call's result now owns it, so it can be moved, closed or given to a `move this` method.

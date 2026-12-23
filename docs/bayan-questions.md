@@ -782,3 +782,13 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      and `dist`; (b) `@link(object: "glue.o")` beside the `extern c` block, which needs a rule for one path per target;
      (c) a `package.byn` field listing C sources, compiled with `bayan cc`'s flags for each target (`build.addCSource`,
      spec §18). *Proposed:* (c) later, (a) if Lawh needs it before. *Who decides:* the owner. Status: open.
+1420. **Fixed (2026-12-24, `fix/move-this-borrowed`; cases `diag/move-this-on-borrowed-part`, `diag/if-let-owner-used-after-move`,
+     `run/if-let-owner-closed`).** **A `move this` method could be called on part of a borrowed value (Lawh, 2026-12-23).**
+     `move x.f` was refused, but `x.f.finish()` with `finish(move this)` was not, so the owner went on to read or release
+     what the method had ended: freed memory for a `List`, `channel sender dropped twice` for a `Sender`. Also, after Q1417,
+     `if let pipe = child.takeStdin() { pipe.close() }` closed the pipe twice. *Done:* (1) the receiver of a `move this`
+     method must be movable, else BYN2782; a built-in `close`, `join`, `wait` or `unlock` may also be called on a field,
+     tuple item or list element that can be written, which it empties (not on a map entry or an `Owned` value, which are read
+     as copies). (2) The name `if let` and `while let` bind to a new unique value owns it. *Left open:* a `move this` method
+     may call another one on the whole of `this`, and a later read of `this` in the same body is not refused yet.
+     *Who decides:* nobody; the rest is work. Status: open for the last point.

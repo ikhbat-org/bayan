@@ -927,6 +927,18 @@ BExpr ldLetValue(Ctx c, for BExpr condition) {
     return ldOwnsHeap(c, for: semantics.exprType(in c, for: c.bIses[i].value)) ? c.bIses[i].value : -1
 }
 
+/// Q1420: when the condition of an `if let` or `while let` binds an owner (`semantics.ownsLetValue`), claims it and
+/// registers its release at the end of the innermost block, as an arm of `switch move` does.
+void ldOwnLetBinding(ref Ctx c, through ref LCtx l, for BExpr condition) uses alloc {
+    return if ltree.isLowered(condition) || semantics.boundKind(condition) != .isExpr
+    let pattern = c.bIses[i64(condition & 0xFFFFFFFF)].pattern
+    return if semantics.boundKind(pattern) != .propertyPattern
+    let bound = c.bPropertyPatterns[i64(pattern & 0xFFFFFFFF)].designation
+    return if bound == -1 || c.locals[bound].borrowsSubject
+    lowerClaim(ref c, through: ref l, for: pattern)
+    t81NoteBindingDrops(ref c, through: ref l, for: pattern)
+}
+
 /// What the pre-pass of `ldScanBoundBorrows` has seen.
 struct LdBorrowScan {
     public List<LocalId>      seen   = []
