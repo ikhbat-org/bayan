@@ -1,0 +1,66 @@
+// Decision 035 item 7b: `@discardable` is only for a `ref this` method that returns a struct of plain values.
+union error StoreError { full }
+
+struct NodeId {
+    public i32 slot
+}
+
+struct Named {
+    public string name
+}
+
+struct Ui {
+    i64 n = 0
+
+    @discardable
+    public i64 count(ref this) {
+        n += 1
+        return n
+    }
+
+    @discardable
+    public Named rename(ref this) {
+        n += 1
+        return Named { name: "x" }
+    }
+
+    @discardable
+    public void reset(ref this) {
+        n = 0
+    }
+
+    @discardable
+    public NodeId first() => NodeId { slot: 1 }
+
+    @discardable
+    public NodeId store(ref this) fails StoreError {
+        fail .full if n > 3
+        n += 1
+        return NodeId { slot: 2 }
+    }
+
+    @discardable("why")
+    public NodeId add(ref this) {
+        n += 1
+        return NodeId { slot: 3 }
+    }
+
+    // Not marked: its result is still BYN3201 when left out.
+    public NodeId insert(ref this) {
+        n += 1
+        return NodeId { slot: 4 }
+    }
+}
+
+@discardable
+NodeId make() => NodeId { slot: 5 }
+
+@discardable
+struct Marked {
+    i64 a = 0
+}
+
+void main() {
+    var ui = Ui {}
+    ui.insert()
+}
