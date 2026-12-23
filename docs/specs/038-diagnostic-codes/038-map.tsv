@@ -141,7 +141,7 @@ old	new	name
 2017	2023	InstanceMemberWithoutThis
 2018	2024	ThisOutsideMethod
 2029	2025	NestedIt
-2005	2026	NotVisible
+2005	2028	NotVisible
 2833	2027	InternalBuiltin
 2011	2033	CircularAlias
 2012	2034	CircularConstant
@@ -243,7 +243,7 @@ old	new	name
 2742	2704	GenericArgumentCount
 2740	2705	CannotInferTypeArgument
 2741	2706	ConflictingTypeArgument
-2743	2707	TypeParameterOperator
+2743	2709	TypeParameterOperator
 2744	2708	TypeParameterMember
 2805	2712	DuplicateConformance
 2804	2713	NotAnInterface

@@ -1,6 +1,6 @@
 # 038 — Diagnostic codes that can be read
 
-Status: draft (owner 2026-12-23: renumber once, in 0.5.9, systematically; the three choices below are open)
+Status: approved (owner 2026-12-23: renumber once, in 0.5.9; keep `BYN`; naming lints to `59xx`; the last-digit rule)
 Release: 0.5.9 (the last change before the freeze)
 Sources: owner 2026-12-23; `docs/revisions/0017-addendum-a2-diagnostic-codes.md`; `docs/design/2026-12-04-diagnostic-code-taxonomy.md`; independent reviews by Neon and Fable, 2026-12-23
 Created: 2026-12-23
@@ -45,7 +45,7 @@ once, in 0.5.9, and never again: a number is never reused and never given anothe
 ## The numbers
 
 `038-map.tsv` has every code: 477 old → new, and 13 retired ones, which get no new number. Checked 2026-12-23: every
-non-retired code in `docs/DIAGNOSTICS.md` is mapped once, and no new number is used twice.
+non-retired code in `docs/DIAGNOSTICS.md` is mapped once, no new number is used twice, and none reuses a retired number.
 
 ### Hundreds and tens
 
@@ -120,42 +120,65 @@ Each group shows (slots used; free running slots).
 | 92xx | not supported yet | 10 | 7 | 920 not supported yet, 9200 Unsupported (7; 1); 921 generator limits of v1 (3; 4); 922 concurrency limits of this phase (0; 7) |
 | 95xx | runtime traps (reserved) | 0 | 10 | none |
 
-## Open choices (owner)
+## Decisions (owner, 2026-12-23)
 
-1. **The letters.** 113 of the new numbers are also old numbers with another meaning: today `BYN2202` is a type
-   mismatch, and in the new map 2202 is a field initialized twice. Old plans, changelogs and search results keep the old numbers.
-   **Recommended:** change the letters once, `BN2300` instead of `BYN2300`, so an old code can never be mistaken for a new
-   one. The alternative keeps `BYN` and lives with 113 ambiguous numbers.
-2. **Naming lints move from `51xx` to `59xx`,** so that `x9xx` is a lint everywhere. This amends the spec (§5.2 and
-   Appendix A name `BYN51xx`). **Recommended:** yes.
-3. **The last digit** carries the weak rule above rather than a full meaning. **Recommended:** yes.
+1. **The letters stay `BYN`.** 113 new numbers are also old numbers with another meaning, but nobody outside this project
+   uses Bayān, so only our own records are affected. R2 covers looking up an old number.
+2. **Naming lints move from `51xx` to `59xx`,** so that `x9xx` is a lint everywhere (revision 0038).
+3. **The last digit** carries the rule above, not a full meaning.
+4. **The scheme is closed.** The groups in `038-groups.tsv` have 560 free numbers beside the 477 in use. A new error takes one
+   of them; a new group needs a revision. The free hundreds (`21xx`, `95xx`) stay free.
 
 ## Requirements
 
 - **R1** `038-map.tsv` is the only source of the change. One pass rewrites each match by table lookup; codes are never
   replaced one after another.
-- **R2** `bayan explain` with an old code prints its old name and its new code. `@allow` with an old code is an error that
-  names the new one, never a silent acceptance. (`@allow` does not suppress anything today: the parser only checks `because`.)
+- **R2** `bayan explain` of a number that had another meaning before 0.5.9 prints today's page, then one line: "Before 0.5.9,
+  BYN2202 was TypeMismatch, now BYN2300." A number that exists only in the old numbering prints that line alone. The old
+  numbers in `@allow(…)` in this repo are rewritten like any other mention.
 - **R3** History keeps its old numbers: `docs/revisions`, `plans`, `handoffs`, `audits`, `decisions`, `design`, `export`,
   `CHANGELOG.md`, past fragments. Source, tests, tools, site, spec, grammar, style and `docs/diagnostics/` are rewritten.
 - **R4** Generated files are regenerated, not replaced: `bootstrap/bayan.c`, `docs/DIAGNOSTICS.md`, `tests/cases/FREEZE.tsv`,
   `tests/cases/emit/run-c.sha256`, and every sorted listing.
 - **R5** Only numbers change. Proof: with every code replaced by a placeholder, the trees before and after are identical
   outside a short explicit list; and the old compiler's JSON output over the `diag` cases, mapped, equals the new one's.
-- **R6** `scripts/ci/diagnostic-codes.test.sh` checks the scheme from a groups table: the tens group is declared; ones digit 1
-  or 2 only for its meaning; a warning or note only in `x9xx`; no retired number used. `scripts/agents/alloc-id.sh diag`
+- **R6** `scripts/ci/diagnostic-codes.test.sh` checks the scheme from `038-groups.tsv`: the tens group is declared; ones digit 1
+  or 2 only for its meaning; a warning or note only in `x9xx`; no retired number used. Until the renumbering,
+  `scripts/ci/diagnostic-map.test.sh` checks the same rules on the map, and a new code needs its row there. `scripts/agents/alloc-id.sh diag`
   gives the lowest free number of a named group instead of the highest plus one.
 - **R7** The old → new table is posted on the shared board before the change lands, and is a page on the site.
+- **R8** The scheme is documented in every place below, in the same change that makes it true. The text is
+  `038-reader-text.md`.
+
+   | Place | What it gets |
+   |---|---|
+   | `site/content/ref-diagnostics.page` | "Reading a code", full version; the range table and all sections re-sorted by new code, with a heading per hundred and group title |
+   | `site/content/book-01-start.page` | the short version, where the book explains its first error |
+   | a new site page, old and new codes | the table from the map, linked from the index and from `whats-new.page` |
+   | `site/content/errors.page`, `faq.page`, `glossary.page`, `ref-cli.page` (`explain`) | one line and a link |
+   | `site/content/ref-naming.page`, `ref-design.page`, `ref-declarations.page` | naming errors `50xx`–`52xx`, naming lints `59xx` |
+   | every other site page, `site/CONTENTS.md` and the captured compiler output in it | new numbers |
+   | `docs/bayan-spec.md` §21.1, §5.2, §5.4, Appendix A | the scheme; the naming ranges |
+   | `docs/bayan-grammar.md` (checker sections), `docs/bayan-style.md` | the naming ranges |
+   | `docs/DIAGNOSTICS.md`, by `gen-diagnostics.sh` | the scheme at the top; tables grouped by hundred and group title |
+   | `docs/diagnostics/BYN####.md` and `bayan explain` | renamed pages; the group's title under each heading |
+   | `docs/bayan-contributing.md` | how to number a new error: kind, topic, group, `alloc-id.sh diag` |
+   | `AGENTS.md`, `docs/lessons/for-ai.md` | the ten areas in one line in place of today's ranges |
+   | `README.md`, `editors/` docs and recorded sessions | new numbers |
+   | `changelog.d/summary.md` for 0.5.9 | under "Before you upgrade" |
 
 ## Tasks
 
-- [ ] T1 Owner answers the three choices; the spec text is amended by a revision.
+- [x] T1 Owner answers the choices (2026-12-23); revision 0038 drafted.
 - [ ] T2 Build decision L9 (revision 0028): BYN5001 becomes a lint. The map puts it among the lints (`5905`).
-- [ ] T3 Groups table, map validator and the new `alloc-id.sh diag` (R6), with tests. No code changes number yet.
+- [x] T3a Groups table and map check (`scripts/ci/diagnostic-map.test.sh`), reader text.
+- [ ] T3b The new `alloc-id.sh diag` (R6), with tests.
 - [ ] T4 Replace code tables built from arithmetic with explicit ones (`src/lexer/diagnostics.byn:28-29`, `scripts/docs/gen-diagnostics.sh:48`).
 - [ ] T5 The rewriting tool, a Bayān program in `tools/`, with a dry run and the R5 proof.
 - [ ] T6 By hand: ranges such as "BYN1072–BYN1080", names such as `doc2787`, code lists in scripts and tests.
-- [ ] T7 `explain` and `@allow` for old codes (R2).
+- [ ] T7 `explain` for old numbers (R2).
+- [ ] T7b The old C# comparison data: `scripts/docs/data/csharp-facts.tsv`, `tests/parity` CLI files; whether `run-c.sha256` depends on code order; whether a CI job still builds the C# compiler.
+- [ ] T7c The documentation of R8, prepared as edits the renumbering change applies.
 - [ ] T8 Last change before the 0.5.9 freeze: update the map with codes added since, post the table (R7), run, regenerate (R4), prove (R5), full suites on wp1 and in CI. `golden-commit-check.sh` refuses expected files and source in one commit, so they are two commits, landed together.
 
 ## Cost
