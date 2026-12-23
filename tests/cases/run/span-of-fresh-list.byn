@@ -1,0 +1,59 @@
+// The list a call returns is released when only its `.span` is read: passed to a function, viewed by its result, bound
+// to a local, or indexed. It leaked before 0.5.9 (the ownership verifier's `viewOf(makeList(..).span)` gap).
+List<i64> makeList(i64 n) uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+List<List<i64>> nested(i64 n) uses alloc {
+    var xs = List<List<i64>>()
+    for i in 0..n {
+        xs.append(makeList(i + 1))
+    }
+    return xs
+}
+
+ReadOnlySpan<i64> viewOf(ReadOnlySpan<i64> s) => s[1..3]
+
+i64 total(ReadOnlySpan<i64> s) {
+    var t = 0
+    for x in s {
+        t += x
+    }
+    return t
+}
+
+i64 lengths(ReadOnlySpan<List<i64>> s) {
+    var t = 0
+    for x in s {
+        t += x.length
+    }
+    return t
+}
+
+i64 early(i64 n) uses alloc {
+    let w = makeList(n).span
+    if w.length > 4 {
+        return total(w)
+    }
+    return total(viewOf(makeList(8).span)) + w.length
+}
+
+void main() {
+    var sum = 0
+    for i in 0..2000 {
+        sum += total(makeList(16).span)
+        sum += viewOf(makeList(16).span).length
+        sum += total(viewOf(makeList(16).span))
+        let v = viewOf(makeList(16).span)
+        sum += total(v)
+        let w = makeList(16).span
+        sum += total(w) + makeList(4).span[3] + makeList(5).span.length
+        sum += lengths(nested(4).span)
+        sum += early(i % 8)
+    }
+    print($"{sum}")
+}

@@ -572,9 +572,10 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         receiver = ldHoldFile(
             ref c,
             through: ref l,
+            from: c.bCalls[i].receiver,
             as: receiver,
             at: span,
-            holders: holders && !ldNamed(in c, for: c.bCalls[i].receiver),
+            holders: holders,
         )
     }
     var arguments = List<BExpr>()
@@ -586,9 +587,10 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
             part = ldHoldFile(
                 ref c,
                 through: ref l,
+                from: c.bCalls[i].arguments[p],
                 as: part,
                 at: span,
-                holders: holders && !ldNamed(in c, for: c.bCalls[i].arguments[p]),
+                holders: holders,
             )
         }
         arguments.append(part)
@@ -697,8 +699,9 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         lowered = spill(ref c, through: ref l, for: lowered)
     }
     // A value holding a `File` that no place holds (`(try openAll(p)).length`) closes at the end of the statement.
-    if receiver != -1 && ldDetached(ref c, for: type) && !ldNamed(in c, for: receiver) {
-        lowered = ldHoldFile(ref c, through: ref l, as: lowered, at: span, holders: true)
+    // So does the map of an entry read (`(try openMap(p))["a"].file.size()`), which borrows it for the statement.
+    if receiver != -1 && (ldDetached(ref c, for: type) || member == .mapIndex && ldKeepsNothing(ref c, for: type)) {
+        lowered = ldHoldFile(ref c, through: ref l, from: receiver, as: lowered, at: span, holders: true)
     }
     var arguments = List<BExpr>()
     for k in 1..parts.length {

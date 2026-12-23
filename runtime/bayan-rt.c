@@ -3359,6 +3359,50 @@ void byn_release(byn_alloc* from, void* p) {
     free(p);
 }
 
+typedef struct byn_rel_item {
+    byn_rel_fn fn;
+    size_t size;
+} byn_rel_item;
+
+/* The largest value set aside: a `List` is 32 bytes, a `Map` 80, a box 8. */
+#define BYN_REL_MAX 128
+
+bool byn_rel_defer(byn_rel* w, byn_rel_fn fn, const void* v, size_t size) {
+    if (size > BYN_REL_MAX) return false;
+    size_t need = w->len + size + sizeof(byn_rel_item);
+    if (need > w->cap) {
+        /* Not from General: a release must not panic on the memory limit. */
+        size_t cap = w->cap ? w->cap * 2 : 1024;
+        unsigned char* items = realloc(w->items, cap);
+        if (!items) return false;
+        w->items = items;
+        w->cap = cap;
+    }
+    byn_rel_item item = {fn, size};
+    memcpy(w->items + w->len, v, size);
+    memcpy(w->items + w->len + size, &item, sizeof item);
+    w->len = need;
+    return true;
+}
+
+void byn_rel_drain(byn_rel* w) {
+    while (w->len > 0) {
+        byn_rel_item item;
+        union {
+            int64_t align;
+            void* pointer;
+            unsigned char bytes[BYN_REL_MAX];
+        } v;
+        w->len -= sizeof item;
+        memcpy(&item, w->items + w->len, sizeof item);
+        w->len -= item.size;
+        memcpy(&v, w->items + w->len, item.size);
+        w->depth = 0;
+        item.fn(&v, w);
+    }
+    free(w->items);
+}
+
 /* The header in front of an `Owned<T>` payload: its allocator, and 16 bytes so the payload keeps the block's
  * alignment. */
 typedef struct byn_owned_head {
@@ -7369,7 +7413,7 @@ static void byn_forward_handler(int sig) {
     sigset_t one;
     sigemptyset(&one);
     sigaddset(&one, sig);
-    sigprocmask(SIG_UNBLOCK, &one, NULL);
+    pthread_sigmask(SIG_UNBLOCK, &one, NULL);
     raise(sig);
     errno = saved;
     _exit(128 + sig);
@@ -7438,16 +7482,16 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
     uint32_t want = cases & 0x7Fu;
     sigset_t all, prev;
     byn_signal_set(&all);
-    sigprocmask(SIG_BLOCK, &all, &prev);
+    pthread_sigmask(SIG_BLOCK, &all, &prev);
     for (int k = 0; k < 7; k++)
         if ((want & (1u << k)) && byn_signal_owner[k]) {
-            sigprocmask(SIG_SETMASK, &prev, NULL);
+            pthread_sigmask(SIG_SETMASK, &prev, NULL);
             return BYN_IO_ALREADY_EXISTS;
         }
     byn_sigrecv* r = (byn_sigrecv*)calloc(1, sizeof *r);
     if (!r) byn_panic("out of memory", NULL, 0);
     if (pipe(r->pipe) != 0) {
-        sigprocmask(SIG_SETMASK, &prev, NULL);
+        pthread_sigmask(SIG_SETMASK, &prev, NULL);
         free(r);
         byn_panic("cannot open a signal receiver's pipe", NULL, 0);
     }
@@ -7467,7 +7511,7 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
         sa.sa_flags = SA_RESTART;
         sigaction(byn_signal_numbers[k], &sa, NULL);
     }
-    sigprocmask(SIG_SETMASK, &prev, NULL);
+    pthread_sigmask(SIG_SETMASK, &prev, NULL);
     *out = r;
     return 0;
 }
@@ -7495,7 +7539,7 @@ void byn_sigrecv_close(byn_sigrecv* r) {
     if (!r) return;
     sigset_t all, prev;
     byn_signal_set(&all);
-    sigprocmask(SIG_BLOCK, &all, &prev);
+    pthread_sigmask(SIG_BLOCK, &all, &prev);
     for (int k = 0; k < 7; k++) {
         if (!(r->claimed & (1u << k))) continue;
         byn_signal_owner[k] = NULL;
@@ -7503,7 +7547,7 @@ void byn_sigrecv_close(byn_sigrecv* r) {
         if (fatal && byn_forward_installed && r->old[k].sa_handler != SIG_IGN) continue; /* the dispatcher stays */
         sigaction(byn_signal_numbers[k], &r->old[k], NULL);
     }
-    sigprocmask(SIG_SETMASK, &prev, NULL);
+    pthread_sigmask(SIG_SETMASK, &prev, NULL);
     close(r->pipe[0]);
     close(r->pipe[1]);
     free(r);
@@ -7567,12 +7611,12 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
     sigset_t all, none, old;
     sigfillset(&all);
     sigemptyset(&none);
-    if (defaults) sigprocmask(SIG_SETMASK, &all, &old);
+    if (defaults) pthread_sigmask(SIG_SETMASK, &all, &old);
     pid_t parent = getpid();
     pid_t p = fork();
     if (p < 0) {
         int e = errno;
-        if (defaults) sigprocmask(SIG_SETMASK, &old, NULL);
+        if (defaults) pthread_sigmask(SIG_SETMASK, &old, NULL);
         close(report[0]);
         close(report[1]);
         free(file);
@@ -7606,9 +7650,9 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
         (void)parent;
 #endif
         if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0
-            && (!dir || chdir(dir) == 0) && (!mask || sigprocmask(SIG_SETMASK, mask, NULL) == 0)) {
+            && (!dir || chdir(dir) == 0) && (!mask || pthread_sigmask(SIG_SETMASK, mask, NULL) == 0)) {
             environ = envp;
-            if (defaults) sigprocmask(SIG_SETMASK, &none, NULL);
+            if (defaults) pthread_sigmask(SIG_SETMASK, &none, NULL);
             /* `file` has a `/`, so execvp searches nothing; it still runs a script without `#!` through sh. */
             execvp(file, argv);
         }
@@ -7617,7 +7661,7 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
         (void)put;
         _exit(127);
     }
-    if (defaults) sigprocmask(SIG_SETMASK, &old, NULL);
+    if (defaults) pthread_sigmask(SIG_SETMASK, &old, NULL);
     close(report[1]);
     free(file);
     int e = 0;
@@ -8244,7 +8288,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
         byn_forward_set(&forward);
         int slot = 0;
         if (group) {
-            sigprocmask(SIG_BLOCK, &forward, &mask);
+            pthread_sigmask(SIG_BLOCK, &forward, &mask);
             slot = byn_group_free();
         }
         int rc;
@@ -8258,7 +8302,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
         else rc = byn_spawn_posix(&a, fork_path, group, false, timeout_ms >= 0, group ? &mask : NULL, in, pipes[0][1], pipes[1][1], &pid);
         if (group) {
             if (rc == 0) byn_group_add(slot, pid, run_group);
-            sigprocmask(SIG_SETMASK, &mask, NULL);
+            pthread_sigmask(SIG_SETMASK, &mask, NULL);
         }
         close(pipes[0][1]);
         close(pipes[1][1]);
@@ -8350,11 +8394,11 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     /* The reap and the removal of the group's entry are one step with the forwarded signals blocked, so the handler never
      * sees an entry whose leader is reaped and whose id may be free. */
     while (timeout_ms >= 0) {
-        sigprocmask(SIG_BLOCK, &forward, &mask);
+        pthread_sigmask(SIG_BLOCK, &forward, &mask);
         pid_t done = waitpid(pid, &status, WNOHANG);
         int e = errno;
         if (done == pid) byn_group_remove(pid);
-        sigprocmask(SIG_SETMASK, &mask, NULL);
+        pthread_sigmask(SIG_SETMASK, &mask, NULL);
         if (done == pid) break;
         if (done < 0 && e != EINTR) {
             outcome = BYN_WAIT_FAILED;
@@ -8372,9 +8416,9 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     }
     if (timeout_ms >= 0) {
         /* Left unreaped (it could not be killed) or a failed wait: the entry goes all the same. */
-        sigprocmask(SIG_BLOCK, &forward, &mask);
+        pthread_sigmask(SIG_BLOCK, &forward, &mask);
         byn_group_remove(pid);
-        sigprocmask(SIG_SETMASK, &mask, NULL);
+        pthread_sigmask(SIG_SETMASK, &mask, NULL);
     }
     if (stage > 0 && outcome != BYN_WAIT_FAILED) outcome = BYN_WAIT_TIMED_OUT;
     if (timeout_ms < 0 && run_group) {
@@ -8386,11 +8430,11 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
                 failed = true;
                 break;
             }
-        sigprocmask(SIG_BLOCK, &forward, &mask);
+        pthread_sigmask(SIG_BLOCK, &forward, &mask);
         byn_group_remove(pid);
         while (!failed && waitpid(pid, &status, 0) < 0)
             if (errno != EINTR) failed = true;
-        sigprocmask(SIG_SETMASK, &mask, NULL);
+        pthread_sigmask(SIG_SETMASK, &mask, NULL);
         if (failed) outcome = BYN_WAIT_FAILED;
     }
     while (timeout_ms < 0 && !run_group && waitpid(pid, &status, 0) < 0) {
@@ -11679,7 +11723,7 @@ static void byn_child_notice(int sig) {
     }
 }
 
-/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, sigprocmask and raise. */
+/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, pthread_sigmask and raise. */
 static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     (void)context;
     int e = errno;
@@ -11698,7 +11742,7 @@ static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     sigset_t one;
     sigemptyset(&one);
     sigaddset(&one, sig);
-    sigprocmask(SIG_UNBLOCK, &one, NULL);
+    pthread_sigmask(SIG_UNBLOCK, &one, NULL);
     errno = e;
     raise(sig);
 }

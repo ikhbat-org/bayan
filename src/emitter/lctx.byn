@@ -184,6 +184,8 @@ public struct LCtx {
     public Map<FuncId, bool>          freshText      = []
     /// The calls whose result only a borrowing use reads (lowerdrop.byn `ldMarkTemporary`).
     public Map<semantics.BNode, bool> tempCalls      = []
+    /// The expressions whose lowering put their value in a temporary that is released (`ldTemporary`, `ldHoldTemporary`).
+    public Map<semantics.BNode, bool> heldExprs      = []
     /// Q1399: the calls (and interpolations) held in a hidden local released when the binding's block ends, not the
     /// statement (`ldMarkBoundCall`).
     public Map<semantics.BNode, bool> scopeTempCalls = []

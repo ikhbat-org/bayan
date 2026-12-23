@@ -66,6 +66,132 @@ string ldTextListReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses 
     return name
 }
 
+// ── Recursive types (Q1413) ──────────────────────────────────────────────────
+//
+// A type that holds itself through a `List`, a `Map` or an `Owned` box (`struct Node { List<Node> kids }`) can be a
+// million levels deep, and a release that recurses once per level overflows the stack. Such a type's helper is a wrapper
+// around a worker `bynh_relw_<key>(void* v, byn_rel* w)`, and the types on one cycle call each other's workers. `w`
+// counts the levels; at `BYN_REL_DEPTH` a `List`, `Map` or box is set aside in it (`byn_rel_defer`) instead of released,
+// and the wrapper releases what was set aside when the shallow part is done (`byn_rel_drain`). `w` is a local of the
+// wrapper, not a thread-local: a `drop` that runs inside a release can suspend its fiber. A cycle that passes through a
+// `Result`, an error payload or a `dyn` box still recurses; a lock or an `Arc` holds no recursive type (BYN6017).
+
+/// The types one step inside `type` that its release helper releases by calling another one.
+List<Type> ldInside(ref Ctx c, for Type type) uses alloc {
+    let i = i64(type & 0xFFFFFFFF)
+    var found = List<Type>()
+    switch semantics.kindOf(type) {
+        case .list: found.append(c.listTypes[i])
+        case .map:
+            found.append(c.mapTypes[i].key)
+            found.append(c.mapTypes[i].value)
+        case .owned:
+            if !semantics.isOwnedDyn(ref c, for: type) {
+                found.append(c.ownedTypes[i])
+            }
+        case .optional: found.append(c.optionalTypes[i])
+        case .array: found.append(c.arrayTypes[i].element)
+        case .unitType: found.append(c.units[i].storage)
+        case .untrusted: found.append(c.untrustedTypes[i])
+        case .state: found.append(semantics.makeType(.structType, at: c.stateTypes[i].s))
+        case .tuple:
+            for item in c.tupleTypes[i] {
+                found.append(item.type)
+            }
+        case .unionType:
+            for v in c.unions[i].variants {
+                for field in c.unionVariants[v].fields {
+                    found.append(c.locals[field].type)
+                }
+            }
+        case .structType:
+            for field in c.structs[i].fields {
+                found.append(c.fields[field].type)
+            }
+        default: break
+    }
+    return found
+}
+
+/// Every type inside `type`, at any depth; `type` itself only when it is recursive.
+Map<Type, bool> ldReach(ref Ctx c, for Type type) uses alloc {
+    var seen = Map<Type, bool>()
+    var open = ldInside(ref c, for: type)
+    while open.length > 0 {
+        let next = open[open.length - 1]
+        open.remove(at: open.length - 1)
+        continue if seen.contains(next)
+        seen[next] = true
+        for inner in ldInside(ref c, for: next) {
+            open.append(inner)
+        }
+    }
+    return seen
+}
+
+/// The types that `type` holds and that hold `type`, itself included; empty when `type` is not recursive.
+Map<Type, bool> ldRing(ref Ctx c, for Type type) uses alloc {
+    var ring = Map<Type, bool>()
+    let reach = ldReach(ref c, for: type)
+    return ring if !reach.contains(type)
+    for (inner, _) in reach {
+        let back = ldReach(ref c, for: inner)
+        ring[inner] = true if back.contains(type)
+    }
+    return ring
+}
+
+/// The C call that releases the `type` at address `at` from the helper of a type whose cycle is `ring`.
+string ldReleaseCall(ref CCtx cc, from ref Ctx c, for Type type, by in Map<Type, bool> ring, at string at) uses alloc {
+    let name = ldReleaseHelper(ref cc, from: ref c, for: type)
+    return ring.contains(type) && cc.helpers.contains($"{name}_w") ? $"{name}_w({at}, w)" : $"{name}({at})"
+}
+
+/// The opening lines of the body of helper `name`, which releases a `*p` of `type` (C type `ct`). For a recursive type it
+/// also writes the wrapper, and the body becomes the worker's.
+string ldRingOpen(
+    ref CCtx cc,
+    from ref Ctx c,
+    for Type type,
+    by in Map<Type,
+    bool> ring,
+    with string name,
+    as string ct
+) uses alloc {
+    return "{\n" if ring.length == 0
+    let _ = helperReserve(ref cc, for: $"{name}_w", from: $"static void {name}_w(void* v, byn_rel* w)")
+    var open = StrBuf()
+    open.append($"{{\n    {ct}* p = v;\n")
+    let kind = semantics.kindOf(type)
+    if kind is .list or .map or .owned {
+        let held = kind == .list ? "p->ptr" : kind == .map ? "p->keys" : "*p"
+        open.append($"    if (!{held}) return;\n")
+        open.append($"    if (w->depth >= BYN_REL_DEPTH && byn_rel_defer(w, {name}_w, p, sizeof *p)) {{\n")
+        open.append($"        *p = ({ct}){{0}};\n        return;\n    }}\n")
+    }
+    open.append("    w->depth++;\n")
+    return open.finish()
+}
+
+/// Ends the body `ldRingOpen` began and registers it.
+void ldRingClose(ref CCtx cc, by in Map<Type, bool> ring, with string name, from string proto, as ref StrBuf body)
+        uses alloc {
+    if ring.length == 0 {
+        body.append("}\n")
+        let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+        return
+    }
+    body.append("    w->depth--;\n}\n")
+    let _ = helperFill(
+        ref cc,
+        for: $"{name}_w",
+        from: $"static void {name}_w(void* v, byn_rel* w)",
+        as: body.finish(),
+    )
+    let wrapper = $"{{\n    byn_rel w = {{0}};\n    {name}_w(p, &w);\n    byn_rel_drain(&w);\n}}\n"
+    let _ = helperFill(ref cc, for: name, from: proto, as: wrapper)
+}
+
 /// The name of the helper that frees what a `*p` of `type` owns and clears it, registering it.
 string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
@@ -80,15 +206,16 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     let name = $"bynh_rel_{key(ref c, for: type)}"
     let proto = $"static void {name}({ct}* p)"
     return name if !helperReserve(ref cc, for: name, from: proto)
+    let ring = ldRing(ref c, for: type)
     var body = StrBuf()
-    body.append("{\n")
+    body.append(ldRingOpen(ref cc, from: ref c, for: type, by: ring, with: name, as: ct))
     switch semantics.kindOf(type) {
         case .list:
             let element = c.listTypes[i]
             body.append("    if (p->ptr) {\n")
             if ltree.ownsHeap(c, for: element) {
-                let inner = ldReleaseHelper(ref cc, from: ref c, for: element)
-                body.append($"        for (int64_t k = 0; k < p->len; k++) {inner}(&p->ptr[k]);\n")
+                let inner = ldReleaseCall(ref cc, from: ref c, for: element, by: ring, at: "&p->ptr[k]")
+                body.append($"        for (int64_t k = 0; k < p->len; k++) {inner};\n")
             }
             if cc.ownershipChecks {
                 body.append("        byn_own_release(p->ptr);\n")
@@ -102,10 +229,12 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             if keys || values {
                 body.append("    for (int64_t k = 0; k < p->h.len; k++) {\n        if (p->h.dead[k]) continue;\n")
                 if keys {
-                    body.append($"        {ldReleaseHelper(ref cc, from: ref c, for: entry.key)}(&p->keys[k]);\n")
+                    let inner = ldReleaseCall(ref cc, from: ref c, for: entry.key, by: ring, at: "&p->keys[k]")
+                    body.append($"        {inner};\n")
                 }
                 if values {
-                    body.append($"        {ldReleaseHelper(ref cc, from: ref c, for: entry.value)}(&p->vals[k]);\n")
+                    let inner = ldReleaseCall(ref cc, from: ref c, for: entry.value, by: ring, at: "&p->vals[k]")
+                    body.append($"        {inner};\n")
                 }
                 body.append("    }\n")
             }
@@ -129,22 +258,26 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
         case .owned:
             // Q1329 (6b), plan 058 task 5: the conformer's drop or payload's release, then its box (`t86DropCall`; an
             // empty one does nothing).
-            let drop = t86DropCall(ref cc, from: ref c, for: type, as: "*p")
-            body.append($"    {drop};\n")
+            if ring.contains(c.ownedTypes[i]) {
+                let inner = ldReleaseCall(ref cc, from: ref c, for: c.ownedTypes[i], by: ring, at: "*p")
+                body.append($"    if (*p) {{\n        {inner};\n        byn_owned_release(*p);\n    }}\n")
+            } else {
+                let drop = t86DropCall(ref cc, from: ref c, for: type, as: "*p")
+                body.append($"    {drop};\n")
+            }
             body.append($"    *p = ({ct}){{0}};\n")
         case .optional:
-            body.append(
-                $"    if (p->has) {ldReleaseHelper(ref cc, from: ref c, for: c.optionalTypes[i])}(&p->value);\n",
-            )
+            let inner = ldReleaseCall(ref cc, from: ref c, for: c.optionalTypes[i], by: ring, at: "&p->value")
+            body.append($"    if (p->has) {inner};\n")
             body.append($"    *p = ({ct}){{0}};\n")
         case .array:
             let element = c.arrayTypes[i].element
-            let inner = ldReleaseHelper(ref cc, from: ref c, for: element)
+            let inner = ldReleaseCall(ref cc, from: ref c, for: element, by: ring, at: "&p->v[k]")
             // A zero-length array has no elements to release or clear; C rejects `{0}` for it.
             if c.arrayTypes[i].length == 0 {
                 body.append("    (void)p;\n")
             } else {
-                body.append($"    for (int64_t k = {c.arrayTypes[i].length} - 1; k >= 0; k--) {inner}(&p->v[k]);\n")
+                body.append($"    for (int64_t k = {c.arrayTypes[i].length} - 1; k >= 0; k--) {inner};\n")
                 body.append($"    *p = ({ct}){{0}};\n")
             }
         case .tuple:
@@ -153,7 +286,8 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             while k >= 0 {
                 let item = c.tupleTypes[i][k].type
                 if ltree.ownsHeap(c, for: item) {
-                    body.append($"    {ldReleaseHelper(ref cc, from: ref c, for: item)}(&p->item{k + 1});\n")
+                    let inner = ldReleaseCall(ref cc, from: ref c, for: item, by: ring, at: $"&p->item{k + 1}")
+                    body.append($"    {inner};\n")
                 }
                 k -= 1
             }
@@ -168,9 +302,9 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
                 while k >= 0 {
                     let field = c.unionVariants[v].fields[k]
                     if ltree.ownsHeap(c, for: c.locals[field].type) {
-                        let inner = ldReleaseHelper(ref cc, from: ref c, for: c.locals[field].type)
+                        let at = $"&p->u.{fieldName(c.unionVariants[v].name)}.{fieldName(c.locals[field].name)}"
                         held.append(
-                            $"{inner}(&p->u.{fieldName(c.unionVariants[v].name)}.{fieldName(c.locals[field].name)});",
+                            $"{ldReleaseCall(ref cc, from: ref c, for: c.locals[field].type, by: ring, at: at)};",
                         )
                     }
                     k -= 1
@@ -190,14 +324,14 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             while k >= 0 {
                 let field = c.structs[i].fields[k]
                 if ltree.ownsHeap(c, for: c.fields[field].type) {
-                    let inner = ldReleaseHelper(ref cc, from: ref c, for: c.fields[field].type)
-                    body.append($"    {inner}(&p->{fieldName(c.fields[field].name)});\n")
+                    let at = $"&p->{fieldName(c.fields[field].name)}"
+                    let inner = ldReleaseCall(ref cc, from: ref c, for: c.fields[field].type, by: ring, at: at)
+                    body.append($"    {inner};\n")
                 }
                 k -= 1
             }
     }
-    body.append("}\n")
-    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    ldRingClose(ref cc, by: ring, with: name, from: proto, as: ref body)
     return name
 }
 

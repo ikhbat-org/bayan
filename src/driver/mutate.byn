@@ -84,7 +84,41 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
         let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
         skipFiles = t13SkipUnchangedFiles(in compiled, by: in changed)
     }
-    var schema = emitter.buildSchema(ref compiled, for: in skipFiles)
+    // Spec §19.2: std and dependency code is not mutated, so its sites cost no recompile.
+    for f in compiled.files {
+        let dependency = compiled.packages.length > 0
+            && compiled.packages[compiled.modules[f.module].package].dependency
+        if dependency || compiled.modules[f.module].directory.startsWith("<std>/") {
+            skipFiles.append(f.path)
+        }
+    }
+    var found = emitter.find(ref compiled, for: in skipFiles)
+    var notEmitted = found.notEmitted.take()
+    let total = found.sites.length
+    var inFiles = List<string>()
+    for site in found.sites {
+        let path = compiled.files[compiled.functions[site.function].file].path
+        if !t13RunnerHas(in inFiles, for: path) {
+            inFiles.append(path)
+        }
+    }
+    Io.stderr.write($"mutate: {total} sites in {inFiles.length} files\n")
+    var siteList = List<emitter.SchemaSite>()
+    var every = total / 20
+    if every < 1 {
+        every = 1
+    } else if every > 50 {
+        every = 50
+    }
+    for k in 0..total {
+        siteList.append(
+            emitter.schemaSiteOf(in compiled, for: in found.sites[k], at: siteList.length + 1, through: ref notEmitted),
+        )
+        if (k + 1) % every == 0 || k + 1 == total {
+            Io.stderr.write($"mutate: type-checking mutant {k + 1}/{total}\n")
+        }
+    }
+    var schema = emitter.schemaFinish(ref compiled, from: move siteList, by: move notEmitted)
     let sites = emitter.sitesJson(in schema)
     var l = T11LCtx {}
     l.mutating = true
@@ -653,7 +687,9 @@ bool t13CacheEnabled(bool noCache) uses alloc, env {
 /// Spec 037 R4: content-addressed key for one mutant outcome under `<cache>/mutate/`; `sourceHash` is the schemata build's `t9Key`.
 string t13MutantCacheKey(string sourceHash, by in ExternalSite site, for in List<i64> covering) uses alloc {
     var sb = StrBuf()
-    sb.append($"v2\0{sourceHash}\0{site.file}\0{site.line}\0{site.column}\0{site.op}\0{site.original}\0{site.mutated}\0")
+    sb.append(
+        $"v2\0{sourceHash}\0{site.file}\0{site.line}\0{site.column}\0{site.op}\0{site.original}\0{site.mutated}\0",
+    )
     for i in 0..covering.length {
         sb.append(",") if i > 0
         sb.append($"{covering[i]}")

@@ -719,7 +719,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 1412. **Where the ownership verifier runs (2026-12-19, plan 058 task 6).** The verifier (`ldVerifyFunction`, `src/emitter/lowerdrop.byn`) checks after lowering that every expression making a value that `ownsHeap` (a call, a new list or map from a builtin member, a `try`/`catch` value, a list, map, struct, tuple, union or `with` value) is moved, returned, bound, stored or held by a cleanup, and stops the build with an internal error naming each span. The plan wants it on for every build; a golden run with it on found user programs clean so far but about a dozen sites in the compiler's own sources (`withoutCarriageReturns(runesOf(doc).span, …)` in parser/literals.byn: a real leak through a span view; `in List<FieldId>()` and `in TypeResolver { file: file }` arguments: an owning literal passed to a borrowing parameter, nothing allocated for an empty list), so every golden program that builds the compiler failed. Options: (a) on by default once those sites are fixed (hold the value in a local, or the lowering holds a literal argument and a span view's receiver in a temporary); (b) on under `BAYAN_VERIFY_OWNERSHIP=1` and in golden and landing runs, which needs the driver to pass the flag down (`LCtx.verifyOwnership`; the lowering has no `env` effect). Implemented meanwhile (most conservative): `LCtx.verifyOwnership` is off by default and the test blocks turn it on; the allowlist holds only the known gaps Q1399, the `dyn F` closure argument (Q1399's family) and Q1401, and may only shrink.
 
-1413. **Releasing a deeply nested value overflows the stack (2026-12-20, plan 058).** Since the ownership verifier
+1413. **Fixed (2026-12-23, `fix/059-leaks`: a wrapper and a worker with a work list past depth 96; a cycle through a `Result`, an error payload or a `dyn` box still recurses; case `run/release-deep-values`).** **Releasing a deeply nested value overflows the stack (2026-12-20, plan 058).** Since the ownership verifier
     landing (62), temporaries of an `assert` are released, and `assert encodeErrorOf(nested(1000000)) == …` in
     `lib/std/json/json.test.byn` crashed: the generated release helper of a recursive type (`JsonValue` holding
     `List<JsonValue>`) recurses once per level, so a million levels overflow an 8 MB stack. The same happens to any
@@ -755,7 +755,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     buffers already on `byn_general` in place and release the originals of what is copied; an untested draft by Neon is
     on branch `worker/shared-move` (needs a build, golden, ASan and LSan); 0.5.8 if it passes, else 0.5.9.
 
-1417. **`if let` over a call that returns an owned optional never frees it (2026-12-22, 0.5.8 leak work).** `if let ys =
+1417. **Fixed (2026-12-23, `fix/059-leaks`: `ldLetValue`; case `run/if-let-owned-optional`).** **`if let` over a call that returns an owned optional never frees it (2026-12-22, 0.5.8 leak work).** `if let ys =
     maybe(n) { … }`, where `maybe` returns `List<i64>?`, leaks the list: `ys` is a view of the condition's temporary and
     nothing releases that. 0.5.8 did not add this leak: 0.5.7 leaks the same bytes in safe builds. It was hidden in debug builds, where the ownership verifier's record
     still pointed to the list, until the record was corrected (`handsOverStorage`). `run/list-drop-return` leaks 2,112 B.
