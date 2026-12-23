@@ -1,0 +1,3 @@
+error BYN4004: no usable C compiler for `wasm32`
+building for another target needs zig; the C compiler is `/nonexistent/bayan-cc-missing/cc`
+help: install zig (https://ziglang.org), then unset BAYAN_CC or set it to `zig cc`

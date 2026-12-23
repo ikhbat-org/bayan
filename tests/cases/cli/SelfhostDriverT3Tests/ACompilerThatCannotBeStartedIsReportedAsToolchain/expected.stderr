@@ -1,1 +1,2 @@
-bayan: cannot run the C compiler `<repo>/tmp/t3/bin-no-exec/cc`
+error BYN4004: no usable C compiler for this machine
+cannot run the C compiler `<repo>/tmp/t3/bin-no-exec/cc`
