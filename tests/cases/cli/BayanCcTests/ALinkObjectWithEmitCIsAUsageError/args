@@ -1,0 +1,5 @@
+build
+<repo>/tmp/bayan-cc/emitobj/main.byn
+--emit-c
+--link-object
+glue.o

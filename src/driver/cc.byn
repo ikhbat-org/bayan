@@ -10,11 +10,14 @@ type CcRelated = semantics.Related
 type CcSpan    = lexer.TextSpan
 type CcCtx     = semantics.Ctx
 
-/// `NativeBuild` of Toolchain.cs:15 without the cache fields: `rejected` is the C compiler having refused the generated C (BYN4001).
+/// `NativeBuild` of Toolchain.cs:15 without the cache fields: `rejected` is the C compiler having refused the generated C (BYN4001),
+/// `unusable` no C compiler having been able to build for `target` (BYN4004, spec 034 R6), with the reason and the fix in `errors`.
 public struct NativeBuild {
     public bool   succeeded = false
     public string errors    = ""
     public bool   rejected  = false
+    public bool   unusable  = false
+    public string target    = ""
 }
 
 /// Targets.cs `All` (:20): the names of `Table` (:9), in its order.
@@ -126,14 +129,41 @@ string ccJoin(in List<string> compiler) {
     return joined.finish()
 }
 
-/// The `Toolchain.cs:277-282` refusals of `BuildCached`, in its order; an empty string when the compiler can build for `target` (null: the host has no target and `--target` was not given).
-string ccRefusal(in List<string> compiler, for string? target) uses alloc, env {
-    if compiler.length == 0 {
-        return "no C compiler found: install zig (https://ziglang.org) or set BAYAN_CC"
+/// BYN4004 for `target` (null, or its name: the host): `reason` says what is missing or wrong, `fix` how to get a compiler that can build.
+NativeBuild ccUnusable(string reason, for string? target, as string fix) uses alloc {
+    return NativeBuild {
+        errors: $"{reason}\nhelp: {fix}\n",
+        unusable: true,
+        target: target ?? "",
     }
+}
+
+/// `ccUnusable` for a compiler the system could not start; `why` is the system's error.
+NativeBuild ccUnstartable(in List<string> compiler, for string? target, by string why) uses alloc, env {
+    let set = (Env.get("BAYAN_CC") ?? "").length > 0
+    return ccUnusable(
+        $"cannot run the C compiler `{ccJoin(in compiler)}`: {why}",
+        for: target,
+        as: set
+            ? "point BAYAN_CC at a C compiler, or unset it to use zig"
+            : "reinstall it, or set BAYAN_CC to a working C compiler",
+    )
+}
+
+/// The `Toolchain.cs:277-282` refusals of `BuildCached`, in its order, the one check `bayan build` and `bayan cc` make (spec 034 R6):
+/// `errors` is empty when the compiler can build for `target` (null: the host has no target and `--target` was not given).
+NativeBuild ccRefusal(in List<string> compiler, for string? target) uses alloc, env {
+    if compiler.length == 0 {
+        return ccUnusable(
+            "no C compiler was found on PATH",
+            for: target,
+            as: "install zig (https://ziglang.org), or set BAYAN_CC to a C compiler",
+        )
+    }
+    let set = (Env.get("BAYAN_CC") ?? "").length > 0
     // Only a `BAYAN_CC` value can be relative: `ccFindCompiler` gives an absolute path (`ccPathCandidate` makes a relative `PATH` entry absolute) or a bare name (Toolchain.cs has no such check).
-    if (Env.get("BAYAN_CC") ?? "").length > 0 && ccIsRelative(in compiler, for: target) {
-        return ccRelativeMessage(in compiler)
+    if set && ccIsRelative(in compiler, for: target) {
+        return ccUnusable(ccRelativeReason(in compiler), for: target, as: ccRelativeFix)
     }
     let cross = target != targetHost()
     var known = false
@@ -141,20 +171,20 @@ string ccRefusal(in List<string> compiler, for string? target) uses alloc, env {
         known = targetTriple(target) is not null
     }
     if cross && !known {
-        var all = StrBuf()
-        let names = targetNames()
-        for i in 0..names.length {
-            if i > 0 {
-                all.append(", ")
-            }
-            all.append(names[i])
+        return NativeBuild {
+            errors: $"unknown target `{target ?? ""}`; targets are {t5Join(in targetNames())}",
         }
-        return $"unknown target `{target ?? ""}`; targets are {all.finish()}"
     }
     if cross && !ccIsZig(in compiler) {
-        return $"building for {target ?? ""} on this machine needs zig (https://ziglang.org); the C compiler is `{ccJoin(in compiler)}`"
+        return ccUnusable(
+            $"building for another target needs zig; the C compiler is `{ccJoin(in compiler)}`",
+            for: target,
+            as: set
+                ? "install zig (https://ziglang.org), then unset BAYAN_CC or set it to `zig cc`"
+                : "install zig (https://ziglang.org)",
+        )
     }
-    return ""
+    return NativeBuild {}
 }
 
 /// `compiler[0]` is not rooted and has a directory part (`/`; on a Windows target or host also `\`, or a `:` that is not a drive path, as in `C:cc.exe`), so it depends on the working directory. A bare name and a rooted path do not.
@@ -174,9 +204,11 @@ bool ccIsRelative(in List<string> compiler, for string? target) {
 }
 
 /// The refusal of a relative `BAYAN_CC` (`ccIsRelative`), shared by `ccRefusal` and `bayan doctor`.
-string ccRelativeMessage(in List<string> compiler) {
-    return $"BAYAN_CC is a relative path (`{ccJoin(in compiler)}`); give an absolute path or a command name found on PATH"
+string ccRelativeReason(in List<string> compiler) {
+    return $"BAYAN_CC is a relative path (`{ccJoin(in compiler)}`)"
 }
+
+const string ccRelativeFix = "give BAYAN_CC an absolute path or a command name found on PATH"
 
 /// `compiler` is `zig cc` (Toolchain.cs:281).
 bool ccIsZig(in List<string> compiler) {
@@ -229,19 +261,19 @@ List<string> ccTargetFlags(string? triple, by in List<string> compiler, string c
     return flags
 }
 
+/// The `-target` triple of a build for `target`: null when that is the host (or the host has none), which is built without one.
+string? ccTriple(string? target) uses alloc {
+    return null if target is null || target == targetHost()
+    return targetTriple(target ?? "")
+}
+
 /// `compiler[1..]` and the flags of `mode` for `target` (Toolchain.cs:285-294, :392-393, :433-434), for the baseline CPU.
 List<string> ccCommon(in List<string> compiler, by string mode, through string? target) {
     var args = List<string>()
     for i in 1..compiler.length {
         args.append(compiler[i])
     }
-    var string? triple = null
-    if target is not null {
-        if target != targetHost() {
-            triple = targetTriple(target)
-        }
-    }
-    let flags = ccFlags(mode, for: triple, by: in compiler)
+    let flags = ccFlags(mode, for: ccTriple(target), by: in compiler)
     for f in flags {
         args.append(f)
     }
@@ -311,7 +343,7 @@ struct ZigOrCc : ICCompiler {
         let compiler = t5FindCompiler()
         let resolved = target ?? targetHost()
         let refusal = ccRefusal(in compiler, for: resolved)
-        return NativeBuild { errors: refusal } if refusal != ""
+        return refusal if refusal.errors != ""
         var args = ccArguments(in compiler, for: dir, to: output, by: mode, through: resolved)
         for a in linkArgs {
             args.append(a)
@@ -348,7 +380,7 @@ struct ZigOrCc : ICCompiler {
                 rejected: true,
             },
             // coverage-exempt: Q1286 `ccFindOnPath` checks `Fs.fileExists` before the run
-            IoError e => return NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`" },
+            IoError e => return ccUnstartable(in compiler, for: resolved, by: $"{e}"),
         }
         return NativeBuild {
             errors: $"C compiler failed (exit {rt.exitCode}):\n{rt.stdout}{rt.stderr}",
@@ -365,7 +397,7 @@ struct ZigOrCc : ICCompiler {
                 rejected: true,
             },
             // coverage-exempt: Q1286 `ccFindOnPath` checks `Fs.fileExists` before the run
-            IoError e => return NativeBuild { errors: $"cannot run the C compiler `{ccJoin(in compiler)}`" },
+            IoError e => return ccUnstartable(in compiler, for: resolved, by: $"{e}"),
         }
         return NativeBuild {
             errors: $"C compiler failed (exit {r.exitCode}):\n{r.stdout}{r.stderr}",
@@ -385,26 +417,34 @@ void ccReportToolchain(in NativeBuild result) uses alloc, console {
 
 /// CliApp.cs:403 `ReportToolchain` without `--diagnostics json` (`t5ReportToolchain` has it): why the toolchain could not build; the ICE renders in `symbols`, the stderr style (CliApp.cs:417).
 void ccReportToolchainBy(in NativeBuild result, by in semantics.T26Symbols symbols) uses alloc, console {
-    if !result.rejected {
+    if !result.rejected && !result.unusable {
         Io.stderr.write($"bayan: {result.errors}\n")
         return
     }
-    Io.stderr.write(ccRejectedText(result, by: in symbols))
+    Io.stderr.write(ccFailedText(result, by: in symbols))
 }
 
-/// What `ccReportToolchainBy` writes for a rejected build: the BYN4001 head in `symbols`, then the C compiler's output.
-string ccRejectedText(in NativeBuild result, by in semantics.T26Symbols symbols) uses alloc {
-    // DiagnosticCodes.cs:330 BYN4001
-    let head = ccIceText(
-        "BYN4001",
-        for: "internal compiler error: the C compiler rejected the generated C; this is a bug in the Bayan compiler",
-        as: result.errors,
-        by: in symbols,
-    )
+/// The code of a build that is `unusable` or `rejected` (DiagnosticCodes.cs:330 BYN4001).
+string ccFailedCode(in NativeBuild result) => result.unusable ? "BYN4004" : "BYN4001"
+
+/// The message of `ccFailedCode`, codes.byn's `.noUsableCCompiler` and `.cCompilerRejected`. The host is `this machine`, so the text
+/// of a build without `--target` is the same on every host.
+string ccFailedMessage(in NativeBuild result) uses alloc {
+    if result.unusable {
+        let host = result.target == "" || result.target == targetHost()
+        return host ? "no usable C compiler for this machine" : $"no usable C compiler for `{result.target}`"
+    }
+    return "internal compiler error: the C compiler rejected the generated C; this is a bug in the Bayan compiler"
+}
+
+/// What `ccReportToolchainBy` writes for an `unusable` or a `rejected` build: the head in `symbols`, then the reason and the fix, or
+/// the C compiler's output. They are not wrapped, so a path in them stays whole.
+string ccFailedText(in NativeBuild result, by in semantics.T26Symbols symbols) uses alloc {
+    let head = ccIceText(ccFailedCode(result), for: ccFailedMessage(result), as: result.errors, by: in symbols)
     return $"{head}{result.errors.endsWith("\n") ? result.errors : $"{result.errors}\n"}"
 }
 
-/// An internal compiler error with no location, rendered in `symbols`: the renderer prints the head only.
+/// A toolchain or internal compiler error with no location, rendered in `symbols`: the renderer prints the head only.
 string ccIceText(string code, for string message, as string help, by in semantics.T26Symbols symbols) uses alloc {
     var c = CcCtx {
         files: List<semantics.SourceFile>(),
@@ -439,7 +479,7 @@ test "build-ice: a rejected build renders as tests/cases/style/build-ice in each
         rejected: true,
     }
     for ending in goldenStyleEndings() {
-        let text = ccRejectedText(rejected, by: in t19Symbols(in goldenStyleOf(ending)))
+        let text = ccFailedText(rejected, by: in t19Symbols(in goldenStyleOf(ending)))
         let failure = goldenStyleCompare(
             "build-ice",
             for: ending,
@@ -464,33 +504,38 @@ test "lower-ice: an error node that reached lowering renders as tests/cases/styl
     }
 }
 
-/// Spec 034 phase A: `bayan cc [--target <name>] [--mode debug|safe|fast] [--] <compiler args>…`. Runs the compiler `bayan build`
-/// uses (`t5FindCompiler`), refused as the build refuses it (`ccRefusal`, exit 4), with `compiler[1..]`, the target flags
-/// (`ccTargetFlags`), the build's flags of `--mode` when given, else its C dialect flags without `-w` or optimization (`ccDialectFlags`, Q1408), then the other arguments in order; `--target` and `--mode`
-/// are taken anywhere before `--`, all after it go to the compiler unchanged. The compiler's output and exit code are passed through.
-i32 ccCommand(in List<string> kept) uses alloc, console, env, fs, process {
-    var string? target = null
-    var string? mode = null
-    var rest = List<string>()
+/// What `bayan cc` was asked for (`ccParse`): `--target` (null: the host), `--mode` (null: none given), `--cpu` and the C compiler's
+/// own arguments.
+struct CcOptions {
+    string?      target = null
+    string?      mode   = null
+    string       cpu    = "baseline"
+    List<string> rest   = []
+}
+
+/// The arguments of `bayan cc` after the command: `--target`, `--mode` and `--cpu` (also `--name=value`) are taken anywhere before
+/// `--`, all after it go to the compiler unchanged. Null after reporting a usage error, worded as `bayan build`'s.
+CcOptions? ccParse(in List<string> kept) uses alloc, console {
+    var o = CcOptions {}
     var i64 i = 1
     while i < kept.length {
         let a = kept[i]
+        // `--target <x>` or `--target=<x>`, as `takeGlobalOptions` reads `--color`
+        let eq = a.position("=") ?? -1
+        let name = eq < 0 ? a : a[0..eq]
         if a == "--" {
             for k in (i + 1)..kept.length {
-                rest.append(kept[k])
+                o.rest.append(kept[k])
             }
             i = kept.length
-        } else if (a is "--target" or "--mode") || a.startsWith("--target=") || a.startsWith("--mode=") {
-            // `--target <x>` or `--target=<x>`, as `takeGlobalOptions` reads `--color`
-            let eq = a.position("=") ?? -1
-            let name = eq < 0 ? a : a[0..eq]
+        } else if name is "--target" or "--mode" or "--cpu" {
             var value = ""
             if eq >= 0 {
                 value = a[eq + 1..a.length]
             } else {
                 if i + 1 >= kept.length {
                     Io.stderr.write($"bayan: `{a}` needs a value\n")
-                    return exitUsage
+                    return null
                 }
                 i += 1
                 value = kept[i]
@@ -498,61 +543,83 @@ i32 ccCommand(in List<string> kept) uses alloc, console, env, fs, process {
             if name == "--target" {
                 if value != "host" && !targetIsKnown(value) {
                     Io.stderr.write($"bayan: unknown target `{value}` (expected host, {t5Join(in targetNames())})\n")
-                    return exitUsage
+                    return null
                 }
-                target = value == "host" ? null : value
-            } else {
+                o.target = value == "host" ? null : value
+            } else if name == "--mode" {
                 if value != "debug" && value != "safe" && value != "fast" {
                     Io.stderr.write($"bayan: unknown mode `{value}` (expected debug, safe or fast)\n")
-                    return exitUsage
+                    return null
                 }
-                mode = value
+                o.mode = value
+            } else {
+                if value != "baseline" && value != "native" {
+                    Io.stderr.write($"bayan: unknown cpu `{value}` (expected baseline or native)\n")
+                    return null
+                }
+                o.cpu = value
             }
         } else {
-            rest.append(a)
+            o.rest.append(a)
         }
         i += 1
     }
-    if rest.length == 0 {
+    if o.cpu == "native" && ccTriple(o.target) is not null {
+        Io.stderr.write(
+            $"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {o.target ?? ""}\n",
+        )
+        return null
+    }
+    if o.rest.length == 0 {
         Io.stderr.write("bayan: `bayan cc` needs the C compiler's arguments (`bayan help cc`)\n")
-        return exitUsage
+        return null
     }
-    let compiler = t5FindCompiler()
-    let resolved = target ?? targetHost()
-    let refusal = ccRefusal(in compiler, for: resolved)
-    if refusal != "" {
-        Io.stderr.write($"bayan: {refusal}\n")
-        return exitToolchain
-    }
-    // as `ccCommon`: no triple when the target is the host
-    var string? triple = null
-    if resolved is not null && resolved != targetHost() {
-        triple = targetTriple(resolved ?? "")
-    }
+    return o
+}
+
+/// The arguments `bayan cc` gives `compiler[0]`: `compiler[1..]`, the build's flags of `--mode` when given (`ccFlags`), else its target
+/// and C dialect flags without `-w` or optimization (`ccDialectFlags`, Q1408), then the user's arguments in order.
+List<string> ccCommandArguments(in List<string> compiler, by in CcOptions o) uses alloc {
     var args = List<string>()
     for k in 1..compiler.length {
         args.append(compiler[k])
     }
-    if let m = mode {
-        for f in ccFlags(m, for: triple, by: in compiler) {
-            args.append(f)
-        }
-    } else {
-        for f in ccDialectFlags(triple, by: in compiler) {
-            args.append(f)
-        }
+    let triple = ccTriple(o.target)
+    var flags = ccDialectFlags(triple, by: in compiler, cpu: o.cpu)
+    if let mode = o.mode {
+        flags = ccFlags(mode, for: triple, by: in compiler, cpu: o.cpu)
     }
-    for a in rest {
+    for f in flags {
+        args.append(f)
+    }
+    for a in o.rest {
         args.append(a)
     }
-    let r = Io.run(compiler[0], args.span) catch switch {
+    return args
+}
+
+/// Spec 034: `bayan cc [--target <name>] [--mode debug|safe|fast] [--cpu baseline|native] [--] <compiler args>…`. Runs the compiler
+/// `bayan build` uses (`t5FindCompiler`), refused as the build refuses it (`ccRefusal`, exit 4), with `ccCommandArguments` and the
+/// build's zig cache (`zigCacheEnv`). The compiler's output and exit code are passed through.
+i32 ccCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process {
+    let o = ccParse(in kept) ?? return exitUsage
+    let compiler = t5FindCompiler()
+    let resolved = o.target ?? targetHost()
+    let symbols = t19Symbols(in d.styleErr)
+    let refusal = ccRefusal(in compiler, for: resolved)
+    if refusal.errors != "" {
+        ccReportToolchainBy(refusal, by: in symbols)
+        return exitToolchain
+    }
+    let args = ccCommandArguments(in compiler, by: in o)
+    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler)) catch switch {
         .signaled(let s, let output, let errors) => {
             Io.stdout.write(output)
             Io.stderr.write(errors)
             return 128 + s
         },
         IoError e => {
-            Io.stderr.write($"bayan: cannot run the C compiler `{ccJoin(in compiler)}`\n")
+            ccReportToolchainBy(ccUnstartable(in compiler, for: resolved, by: $"{e}"), by: in symbols)
             return exitToolchain
         },
     }
@@ -587,4 +654,23 @@ test "034 A2: the build's flags start with the target flags `bayan cc` passes" {
     // Q1408 (b): the dialect flags follow the target flags, no `-w`, no `-O`
     let dialect = ccDialectFlags("x86_64-linux-musl", by: in plain)
     assert(ccJoin(in dialect) == "-target x86_64-linux-musl -std=c11 -fwrapv -ffp-contract=off")
+}
+
+test "L080: for every target, mode and CPU, `bayan cc` gives the C compiler the flags `bayan build` gives it" {
+    for compiler in [boundList(["/z/zig", "cc"]), boundList(["/z/cc"])] {
+        for target in targetNames() {
+            for mode in ["debug", "safe", "fast"] {
+                for cpu in ["baseline", "native"] {
+                    let mine = CcOptions { target: target, mode: mode, cpu: cpu }
+                    // the build's: `t9BuildCached`
+                    let want = ccFlags(mode, for: ccTriple(target), by: in compiler, cpu: cpu)
+                    let got = ccCommandArguments(in compiler, by: in mine)
+                    assert(got.length == compiler.length - 1 + want.length)
+                    for k in 0..want.length {
+                        assert(got[compiler.length - 1 + k] == want[k])
+                    }
+                }
+            }
+        }
+    }
 }

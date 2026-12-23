@@ -130,6 +130,8 @@ Options:
                        CPU of the platform, native is tuned for this machine
                        (with zig cc; other C compilers get no -mcpu flag)
   --target <t>         build for target <t>
+  --link-object <file> link <file>, an object or static library for the
+                       target (`bayan cc -c` makes one); repeatable
   --emit-c             write the C instead of an executable
   -v                   print each phase's time and the output path
 """
@@ -300,7 +302,7 @@ Explain a diagnostic, e.g. `bayan explain BYN0003`.
 """
         case "cc":
             body = """
-Usage: bayan cc [--target <name>] [--mode <mode>] [--] <compiler args>…
+Usage: bayan cc [options] [--] <compiler args>…
 
 Run the C compiler `bayan build` uses, with the flags it gives for the
 target, so C and Objective-C glue builds for any Bayan target. The compiler
@@ -317,10 +319,16 @@ Options:
                        Without it only the target and C dialect flags
                        (-std=c11 -fwrapv -ffp-contract=off) are added:
                        your warnings and optimization stay yours
+  --cpu baseline|native
+                       the CPU to build for, as in `bayan build`
+
+`zig cc` keeps its cache under the Bayan cache unless ZIG_GLOBAL_CACHE_DIR
+is set, so `bayan clean --cache` covers it. Link an object with
+`bayan build --link-object <file>`.
 
 Exit codes:
   the C compiler's own; 2 usage errors; 4 no C compiler that can build
-  for the target, or one that cannot be started
+  for the target, or one that cannot be started (BYN4004)
 """
         case "doctor":
             body = """
@@ -500,7 +508,7 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             Io.stdout.write($"{versionLine()}\n")
             return exitOk
         case "cc":
-            return ccCommand(in kept)
+            return ccCommand(in kept, by: ref d)
         case "doctor":
             // coverage-exempt: Q1219 the C# `doctor` prints its own version line (Q1112), so no row compares it
             return doctorCommand(by: in d)

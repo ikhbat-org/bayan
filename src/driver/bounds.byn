@@ -949,6 +949,37 @@ test "build-key: --cpu reaches the argv of the C compiler through build, run, te
     assert(text == want)
 }
 
+test "L080: the C compiler gets the same flags from `bayan cc` and `bayan build`, for every target and mode" {
+    if Target.os is .windows {
+        todo("the stub compiler is a `sh` script")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("cc-flags")
+    boundSh("mkdir \"$1/bin1\"", at: root)
+    goldenWrite(root, for: "bin1/zig", as: "#!/bin/sh\necho \"$@\" >> \"$(dirname \"$0\")/argv.log\"\nexit 1\n")
+    boundSh("chmod +x \"$1/bin1/zig\"", at: root)
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/flags\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"x\")\n")
+    var compared = 0
+    for target in targetNames() {
+        for mode in ["debug", "safe", "fast"] {
+            let options = boundList(["--target", target, "--mode", mode])
+            // the build's first compile is the runtime's: its flags end at `-c`
+            let build = cpuArgv(exe, at: root, by: boundList(["build"]), as: in options)
+            var ccOptions = boundList(["--target", target, "--mode", mode, "-c"])
+            let cc = cpuArgv(exe, at: root, by: boundList(["cc"]), as: in ccOptions)
+            let buildFlags = build[0..build.position(" -c ") ?? 0]
+            let ccFlagsGot = cc[0..cc.position(" -c ") ?? 0]
+            print($"{target} {mode}: build `{buildFlags}`, cc `{ccFlagsGot}`") if buildFlags != ccFlagsGot
+            assert(buildFlags != "")
+            assert(buildFlags == ccFlagsGot)
+            compared += 1
+        }
+    }
+    deleteWorkDir(root)
+    assert(compared == targetNames().length * 3)
+}
+
 test "build-key: dist records --cpu in BUILDINFO.json and the built line, and the native refusal names its target (Q1322)" {
     if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")

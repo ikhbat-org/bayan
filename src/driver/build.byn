@@ -38,6 +38,8 @@ struct T5Options {
     /// `--split-c` or `BAYAN_SPLIT_C=1` (design 2026-12-19-per-module-c-cache, not in `usageText`): one C unit per module,
     /// each object cached under `objects/`.
     bool         split         = false
+    /// `--link-object <file>` (`build` only, spec 034 B5), repeatable: object files and static libraries the link takes, as given.
+    List<string> linkObjects   = []
     /// `--allow-holes` (`bayan check` only, D4): exit 0 when typed holes (BYN2249) are the only errors.
     bool         allowHoles    = false
 }
@@ -75,6 +77,7 @@ T5Options? t5ParseBuildOptions(
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
+    var linkObjects = List<string>()
     var i64 i = 0
     while i < args.length {
         let a = args[i]
@@ -128,6 +131,9 @@ T5Options? t5ParseBuildOptions(
                 Io.stderr.write($"bayan: unknown target `{args[i]}` (expected host, {t5Join(in targetNames())})\n")
                 return null
             }
+        } else if a == "--link-object" && allowOutput && i + 1 < args.length {
+            i += 1
+            linkObjects.append(args[i])
         } else if a == "--schemata-files" && allowOutput && i + 1 < args.length {
             i += 1
             schemataFiles = args[i]
@@ -155,6 +161,10 @@ T5Options? t5ParseBuildOptions(
             path = a
         }
         i += 1
+    }
+    if emitC && linkObjects.length > 0 {
+        Io.stderr.write("bayan: --link-object cannot be used with --emit-c\n")
+        return null
     }
     if emitC && schemataFiles is not null {
         Io.stderr.write("bayan: --schemata-files cannot be used with --emit-c\n")
@@ -521,7 +531,8 @@ struct T5Key {
 }
 
 /// Plan 026: the key of the project `o` names; none (`key` "") for `--emit-c`, `--diagnostics json`, `--coverage`,
-/// `--schemata-files`, `--counters` or `--package`, whose output is more than the executable, for a path that is not a project, an
+/// `--schemata-files`, `--counters` or `--package`, whose output is more than the executable, for `--link-object`, whose files are not
+/// in the key, for a path that is not a project, an
 /// unknown compiler build, an unreadable `package.byn` or a source tree with no key.
 T5Key t5ProjectKey(in T5Options o, by string command, for string target, through ref DCtx d, string deps = "")
         uses alloc, clock, console, env, fs, random {
@@ -530,7 +541,7 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
     return none if deps == "?"
     let depKey = deps
     return none if o.emitC || o.json || o.coverage || (o.schemataFiles is not null) || (o.counters is not null)
-    return none if o.package is not null
+    return none if o.package is not null || o.linkObjects.length > 0
     return none if !(t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn")))
     let head = t9KeyHead(command, by: o.mode, for: target, as: o.all, through: ref d, cpu: o.cpu)
     return none if head == ""
@@ -689,6 +700,8 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
         Io.stdout.write(t5EmitC(ref compiled, by: o.mode))
         return exitOk
     }
+    // Spec 034 B5: read before the front end runs, so a wrong name fails at once.
+    let linkLines = t9LinkObjectLines(in o.linkObjects) ?? return exitUsage
     let target = o.target ?? t5HostTarget()
     // Plan 026: a project keyed before the front end; a hit copies the cached executable to `-o` or the stored output.
     let project = t5ProjectKey(in o, by: "build", for: target, through: ref d, deps: deps.key ?? "?")
@@ -793,7 +806,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             }
         }
     }
-    let source = sourceBuf.finish()
+    let source = t9WithLinkObjects(sourceBuf.finish(), by: linkLines)
     let output = outputBuf.finish()
     let name = nameBuf.finish()
     let native = Io.monotonicNanos()
@@ -844,10 +857,10 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     return exitOk
 }
 
-/// CliApp.cs:403 `ReportToolchain`: its `--diagnostics json` branch (:411-415), BYN4001 as one `DiagnosticJson.Render` line;
+/// CliApp.cs:403 `ReportToolchain`: its `--diagnostics json` branch (:411-415), BYN4001 (or BYN4004) as one `DiagnosticJson.Render` line;
 /// the text is cc.byn `ccReportToolchainBy`, in the stderr style.
 void t5ReportToolchain(NativeBuild result, by bool json, for semantics.T26Symbols symbols) uses alloc, console {
-    if !(json && result.rejected) {
+    if !(json && (result.rejected || result.unusable)) {
         ccReportToolchainBy(result, by: in symbols)
         return
     }
@@ -857,12 +870,12 @@ void t5ReportToolchain(NativeBuild result, by bool json, for semantics.T26Symbol
         diagnostics: List<CcDiag>(),
         bags: List<semantics.DiagBag>(),
     }
-    // DiagnosticCodes.cs:330 BYN4001, with no file and no span; `CcCtx` and the other aliases are cc.byn's (a qualified struct literal does not parse).
+    // No file and no span; `CcCtx` and the other aliases are cc.byn's (a qualified struct literal does not parse).
     c.diagnostics.append(CcDiag {
-        code: "BYN4001",
+        code: ccFailedCode(in result),
         span: CcSpan { start: 0, length: 0 },
         fixSpan: CcSpan { start: 0, length: 0 },
-        message: "internal compiler error: the C compiler rejected the generated C; this is a bug in the Bayan compiler",
+        message: ccFailedMessage(in result),
         help: result.errors,
         related: List<CcRelated>(),
     })

@@ -28,6 +28,9 @@ enum T5Role {
 
 const string t5ZigUrl = "https://ziglang.org"
 
+/// The commands the `C compiler` row speaks for (spec 034 R4).
+const string t5CcUsers = "`bayan build` and `bayan cc`"
+
 /// `Style.Paint` (Style.cs:68) with the palette of `style` (`t7Prefix`) when `style.color`.
 string t5Paint(T5Role role, by DStyle style, for string text) uses alloc {
     unless style.color {
@@ -184,8 +187,8 @@ T5Check t5CCompilerCheck(List<string> compiler, bool fromEnv) uses alloc, env, f
     return T5Check {
         level: .broken,
         name: "C compiler",
-        detail: ccRelativeMessage(in compiler),
-        fix: "give BAYAN_CC an absolute path or a command name found on PATH",
+        detail: $"{ccRelativeReason(in compiler)}; {ccRelativeFix}",
+        fix: ccRelativeFix,
     } if fromEnv && ccIsRelative(in compiler, for: null)
     var args = List<string>()
     for i in 1..compiler.length {
@@ -193,7 +196,7 @@ T5Check t5CCompilerCheck(List<string> compiler, bool fromEnv) uses alloc, env, f
     }
     args.append("--version")
     if let found = t5Version(compiler[0], by: in args) {
-        return T5Check { level: .ok, name: "C compiler", detail: $"{command} ({found})" }
+        return T5Check { level: .ok, name: "C compiler", detail: $"{command} ({found}), used by {t5CcUsers}" }
     }
     return T5Check {
         level: .broken,

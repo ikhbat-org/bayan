@@ -26,23 +26,23 @@ test "driver t29: ccFindOnPath on Windows, and targetHostFrom with no os, no arc
 
 test "driver t29: ccRefusal names an unknown target and a cross build without zig" {
     t29Same(
-        ccRefusal(boundList(["cc"]), for: "t29"),
+        ccRefusal(boundList(["cc"]), for: "t29").errors,
         as: "unknown target `t29`; targets are linux-x64, linux-arm64, macos-x64, macos-arm64, windows-x64, windows-arm64, wasm32",
     )
     t29Same(
-        ccRefusal(boundList(["cc"]), for: null),
+        ccRefusal(boundList(["cc"]), for: null).errors,
         as: "unknown target ``; targets are linux-x64, linux-arm64, macos-x64, macos-arm64, windows-x64, windows-arm64, wasm32",
     )
     let other = t29CcOther()
     t29Same(
-        ccRefusal(boundList(["/bin/zig", "ar"]), for: other),
-        as: $"building for {other} on this machine needs zig (https://ziglang.org); the C compiler is `/bin/zig ar`",
+        ccRefusal(boundList(["/bin/zig", "ar"]), for: other).errors,
+        as: "building for another target needs zig; the C compiler is `/bin/zig ar`\nhelp: install zig (https://ziglang.org)\n",
     )
     t29Same(
-        ccRefusal(boundList(["/bin/gcc", "cc"]), for: other),
-        as: $"building for {other} on this machine needs zig (https://ziglang.org); the C compiler is `/bin/gcc cc`",
+        ccRefusal(boundList(["/bin/gcc", "cc"]), for: other).errors,
+        as: "building for another target needs zig; the C compiler is `/bin/gcc cc`\nhelp: install zig (https://ziglang.org)\n",
     )
-    t29Same(ccRefusal(boundList(["/bin/zig", "cc"]), for: other), as: "")
+    t29Same(ccRefusal(boundList(["/bin/zig", "cc"]), for: other).errors, as: "")
 }
 
 test "driver t29: ccRuntimeArguments and ccArguments for the host, a cross target and Windows" {

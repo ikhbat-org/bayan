@@ -2241,7 +2241,8 @@ PATH=<repo>/tmp/t3/bin-no-exec
 === expected.exitcode
 4
 === expected.stderr
-bayan: cannot run the C compiler `<repo>/tmp/t3/bin-no-exec/cc`
+error BYN4004: no usable C compiler for this machine
+cannot run the C compiler `<repo>/tmp/t3/bin-no-exec/cc`
 === expected.stdout
 === input/bin-no-exec/cc
 #!/bin/sh
@@ -2771,12 +2772,12 @@ test "`stderr-prefix` compares stderr up to its first \"`:\" for SelfhostDriverT
     let r = goldenCliPair(
         "SelfhostDriverT3Tests/ACompilerThatCannotBeStartedIsReportedAsToolchain",
         as: goldenCliSpecStderrPrefix,
-        from: "bayan: cannot run",
-        to: "bayan: cannot start",
+        from: "cannot run",
+        to: "cannot start",
     )
     assert(r[0] == "")
     assert(r[1].contains(
-        "expected.stderr\nexpected line 1: bayan: cannot start the C compiler `<repo>/tmp/t3/bin-no-exec/cc`",
+        "expected.stderr\nexpected line 2: cannot start the C compiler `<repo>/tmp/t3/bin-no-exec/cc`",
     ))
 }
 
