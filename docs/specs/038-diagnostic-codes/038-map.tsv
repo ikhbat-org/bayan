@@ -301,6 +301,7 @@ old	new	name
 3223	3315	CapturingLambdaStored
 2899	3316	ClosureNeedsMove
 2909	3317	ClosureCaptureAssigned
+3227	3318	FunctionParameterKept
 3004	3323	ModifiedWhileBorrowed
 3006	3324	MovedWhileBorrowed
 2783	3325	MutateBorrow

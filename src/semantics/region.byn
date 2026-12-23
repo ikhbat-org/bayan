@@ -120,6 +120,9 @@ struct Regions {
     List<Borrow>            contexts          = []
     List<(i64, i64)>        reported          = []
     List<RestTail>          restTails         = []
+    /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
+    /// lambda captured. It is also in `environments`; keeping one is BYN3227 (`t41FunctionKept`).
+    List<Region>            lentFunctions     = []
     i64                     depth             = 0
     i64                     iteration         = 0
     List<Region>            environments      = []
@@ -499,6 +502,11 @@ void runRegions(ref Regions r, through ref Ctx c) {
             if mayBorrow(ref c, for: type, by: ref seen) {
                 r.locals[p] = t25Region(0, as: "the caller's data")
             }
+            if t41LentParameter(c, for: p) {
+                let caller = t25Region(0, as: "the caller's data")
+                let own = t41LentFunction(ref r, through: c, for: p)
+                r.locals[p] = unionBorrow(caller, by: own)
+            }
         }
         // A `rest` tail is borrowed for the call only (J62): it lives in the caller's frame for this statement.
         if let x = syntax[i].syntax {
@@ -845,9 +853,16 @@ BExpr t25StripConversions(Ctx c, for BExpr e) =>
 // ── Expressions: RegionAnalysis.cs:245 Expr, :251 Compute, :367 Builtin ──────
 
 Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
-    let result = computeBorrow(ref r, through: ref c, for: e)
+    var result = computeBorrow(ref r, through: ref c, for: e)
     var seen = List<Type>()
     let type = exprType(c, for: e)
+    // Only a value that can hold a function value carries one: `f()` and `xs.sorted(by: f)` do not.
+    if r.lentFunctions.length > 0 && result.regions.length > 0 {
+        var seenHolds = List<Type>()
+        if kindOf(type) != .function && !t41HoldsFunction(ref c, for: type, by: ref seenHolds) {
+            result.regions = t41WithoutLent(r, for: result.regions)
+        }
+    }
     return move result if mayBorrow(ref c, for: type, by: ref seen) || r.summary && occurs(ref c, by: type)
     return t25None()
 }
@@ -859,6 +874,11 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             let local = c.bLocals[i].local
             t25Read(ref r, for: local)
             return t25Copy(r.locals[local]) if r.locals.contains(local)
+            // A plain function value this lambda captured: the lambda borrows it for its own call.
+            return t41LentFunction(ref r, through: c, for: local) if !r.summary
+                && c.functions[r.fn].kind == .lambda
+                && !r.declaredAt.contains(local)
+                && kindOf(c.locals[local].type) == .function
             return t25None()
         case .thisRef:
             return t41Source(regionThis) if r.summary

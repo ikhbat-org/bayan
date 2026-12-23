@@ -1,0 +1,64 @@
+// Decision 035 item 1: a plain function parameter is for the call only. Storing it, returning it inside a value or
+// capturing it in a stored closure is BYN3227 where that happens, whatever the caller passes; calling it, passing it on
+// and holding it in a local of its own type are fine, and so is keeping a `dyn` one.
+type Step = i64 -> i64
+
+struct Row {
+    Step step
+}
+
+struct Table {
+    List<Step> steps
+    List<dyn (i64 -> i64)> kept
+
+    void add(ref this, by Step f) {
+        this.steps.append(f)
+    }
+
+    void addOwned(ref this, by Step f) {
+        this.kept.append(move n => f(n))
+    }
+
+    void keep(ref this, by move dyn (i64 -> i64) f) {
+        this.kept.append(move f)
+    }
+}
+
+void assign(ref Row row, by Step f) {
+    row.step = f
+}
+
+void hand(by Step f, to out Step g) {
+    g = f
+}
+
+Row wrap(by Step f) => Row { step: f }
+
+void viaLocal(ref Row row, by Step f) {
+    let g = f
+    row.step = g
+}
+
+void localRow(by Step f) {
+    let row = Row { step: f }
+    print($"{row.step(1)}")
+}
+
+void slot(ref Map<string, Step> steps, by Step f) {
+    steps["a"] = f
+}
+
+i64 apply(by Step f) => f(1)
+
+i64 fine(by Step f) {
+    let g = f
+    return apply(by: g) + apply(by: n => f(n) + 1) + f(2)
+}
+
+i64 double(i64 n) => n * 2
+
+void main() {
+    var table = Table { steps: [], kept: [] }
+    table.keep(by: double)
+    print($"{fine(by: double)}")
+}
