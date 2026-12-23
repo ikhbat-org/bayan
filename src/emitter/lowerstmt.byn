@@ -393,6 +393,9 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         }
         return
     }
+    // Q1417: `if let ys = f()` holds the value to the end of the `if`. Not `readOnly`: the bodies run inside the statement.
+    let bound = ldLetValue(c, for: c.bIfs[i].condition)
+    ldMarkTemporary(ref c, through: ref l, for: bound, readOnly: false) if bound != -1
     let condition = lowerExpr(ref c, through: ref l, for: c.bIfs[i].condition)
     return if isNeverExpr(condition)
     captureBegin(ref l)
@@ -498,8 +501,20 @@ void lowerWhile(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let loopBody = c.bWhiles[i].body
     let labels = enterLoop(ref l, for: c.bWhiles[i].target)
     captureBegin(ref l)
+    // Q1417: the value `while let ys = f()` binds is held in a scope of its own round each pass, so the pass's end,
+    // `continue`, `break` and every exit release it. A pass that finds null leaves nothing to release.
+    l.scopes.append(LScope {})
+    let bound = ldLetValue(c, for: condition)
+    if bound != -1 {
+        let outer = l.tempsOn
+        l.tempsOn = l.fiberScopes.length == 0 && l.generator < 0
+        ldMarkTemporary(ref c, through: ref l, for: bound, keepForBlock: true, readOnly: false)
+        l.tempsOn = outer
+    }
     exitUnless(ref c, through: ref l, for: condition, to: labels.brk)
     lowerStatement(ref c, through: ref l, for: loopBody)
+    emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+    l.scopes.remove(at: l.scopes.length - 1)
     t3Label(ref l, at: span, for: labels.cont)
     let body = captureEnd(ref l)
     t3Loop(ref c, through: ref l, at: span, for: move body)
