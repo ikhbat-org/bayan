@@ -1,5 +1,5 @@
 == diags.diag/ref-out-escape-lambda-loop
 BYN3227 2:9 `f` is a plain function value, borrowed for the call, and cannot be kept
-  help put `move dyn` before the function type of `f`, and keep that
+  help write `move dyn` before the function type of `f`, and keep that
 returns pass
 store pass 0 1 59..60

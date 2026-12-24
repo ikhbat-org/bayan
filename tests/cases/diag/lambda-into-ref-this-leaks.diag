@@ -3,7 +3,7 @@ error BYN3227: `g` is a plain function value, borrowed for the call, and cannot 
   30 │     h = g
      │         ^
      │
-  help: put `move dyn` before the function type of `g`, and keep that
+  help: write `move dyn` before the function type of `g`, and keep that
 
 error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`, which borrows it
 
