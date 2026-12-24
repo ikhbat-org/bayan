@@ -139,7 +139,7 @@ void main() {
 <span class="gut">  7 │</span>     let (i32 -&gt; i32) f = <span class="hl">loud</span>
 <span class="gut">    │</span>                          <span class="hl">^^^^ uses `console`</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> add `console` to the function type’s `uses`, or pass a function without it</pre>
+<span class="gut">  help:</span> add `console` to the function type's `uses`, or pass a function without it</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <p>The bound in the type allows it: <code>let (i32 -&gt; i32 uses console) f = loud</code> compiles.</p>
