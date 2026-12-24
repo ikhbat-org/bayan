@@ -943,7 +943,9 @@ struct T12Param {
 
 /// What `Overlap` reads of a parameter's C# `Syntax`: its particle, default and `...`.
 struct T12Syntax {
+    /// A particle, or the parameter's own name as its label (Q1312): a call must write `label`.
     bool hasParticle
+    bool ownName     = false
     bool hasDefault
     bool isRest
 }
@@ -1041,11 +1043,22 @@ List<T12Param> t12Params(in Ctx c, for FuncId fn) {
     return result
 }
 
+/// Whether `fn`'s parameters take no labels: an `extern` function, or an `@exportC` one, whose signature a C caller fixes.
+bool labelsExempt(in Ctx c, for FuncId fn) =>
+    (c.functions[fn].modifiers & 128) != 0
+        || c.exportCNames.contains(declKey(c.functions[fn].file, at: c.functions[fn].declIndex))
+
 List<T12Param> t12FromSyntax(in Ctx c, for FuncId fn, from in List<parser.Param> ps) {
     let f = c.functions[fn].file
+    let exempt = labelsExempt(in c, for: fn)
+    var hasObject = false
     var result = List<T12Param>()
     for p in c.functions[fn].parameters {
         let o = c.locals[p].ordinal
+        // The first plain parameter is the object; a later one is labeled by its own name (spec §10, Q1312).
+        let plain = ps[o].particle is null && ps[o].defaultKeyword is .none && !ps[o].rest && !isBool(c.locals[p].type)
+        let ownName = plain && hasObject && !exempt
+        hasObject = hasObject || plain
         var label = c.locals[p].name
         if let part = ps[o].particle {
             label = t12Text(in c, from: f, at: part)
@@ -1053,7 +1066,8 @@ List<T12Param> t12FromSyntax(in Ctx c, for FuncId fn, from in List<parser.Param>
         result.append(T12Param {
             label: label,
             syntax: T12Syntax {
-                hasParticle: ps[o].particle is not null,
+                hasParticle: ps[o].particle is not null || ownName,
+                ownName: ownName,
                 hasDefault: ps[o].defaultKeyword is not .none,
                 isRest: ps[o].rest,
             },

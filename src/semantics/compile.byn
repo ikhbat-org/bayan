@@ -451,7 +451,20 @@ string styleLintName(string code) => code switch {
     "BYN1085" => "imports.qualified",
     "BYN5108" => "particles.through",
     "BYN5109" => "params.resultStruct",
+    "BYN5110" => "particles.ownName",
     _         => "",
+}
+
+/// Whether `name` is a style lint, one `lints` in `package.byn` takes.
+public bool isStyleLint(string name) uses alloc => listContainsString(t10LintNames(), by: name)
+
+/// How often the style lint `name` fires in the compiled program, whatever its severity (`bayan check --count-lint`).
+public i64 styleLintCount(in Ctx c, for string name) {
+    var i64 n = 0
+    for d in c.styleLints {
+        n += 1 if styleLintName(d.code) == name
+    }
+    return n
 }
 
 /// Compilation.cs: StyleLintsAt, the style lints at the severity of `manifest`'s `lints` (the defaults without one): `.none`
@@ -460,8 +473,8 @@ public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? quali
     var lints = List<Diag>()
     for d in c.styleLints {
         let name = styleLintName(d.code)
-        let offByDefault = name is "functions.length" or "imports.qualified" or "particles.through" or "params.resultStruct"
-        var severity = offByDefault ? LintSeverity.none : LintSeverity.suggestion
+        let offByDefault = name is "functions.length" or "imports.qualified" or "params.resultStruct"
+        var severity = offByDefault ? LintSeverity.none : name == "particles.through" ? LintSeverity.warning : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
         } else if name == "imports.qualified" {

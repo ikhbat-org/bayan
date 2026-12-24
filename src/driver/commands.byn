@@ -238,6 +238,12 @@ i32 checkCommand(in List<string> kept, by in DCtx d) {
     let clock = Io.monotonicNanos()
     let args = t2Rest(kept)
     let o = t5ParseBuildOptions(in args, by: false, for: false, allowHolesFlag: true) ?? return exitUsage
+    if let lint = o.countLint {
+        unless semantics.isStyleLint(lint) {
+            Io.stderr.write($"bayan: `--count-lint` takes a style lint name, not `{lint}`\n")
+            return exitUsage
+        }
+    }
     let symbols = t19Symbols(in d.styleErr)
     // Spec §19.2: a failed `rev` check is an error at the `Dep` here, and the compile goes on.
     let deps = t5Deps(
@@ -261,7 +267,7 @@ i32 checkCommand(in List<string> kept, by in DCtx d) {
         ascii: d.styleErr.ascii,
         width: d.styleErr.width,
         isTty: d.stderrTty,
-        styleLints: true,
+        styleLints: o.countLint is null,
         deps: in deps.graph,
     )
     if !ok && o.allowHoles {
@@ -279,8 +285,19 @@ i32 checkCommand(in List<string> kept, by in DCtx d) {
             ok = true
         }
     }
+    if o.countLint is not null && !ok {
+        // A library has no entry point (BYN2014); its lints are counted all the same.
+        ok = true
+        for r in reported {
+            ok = false if !r.isWarning && !r.isNote && r.code != "BYN2014"
+        }
+    }
     unless ok {
         return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
+    }
+    if let lint = o.countLint {
+        Io.stdout.write($"{lint}: {semantics.styleLintCount(in c, for: lint)}\n")
+        return exitOk
     }
     unless o.json {
         let dot = semantics.t26Symbols(d.styleOut.ascii).dot

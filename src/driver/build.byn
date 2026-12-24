@@ -42,6 +42,8 @@ struct T5Options {
     List<string> linkObjects   = []
     /// `--allow-holes` (`bayan check` only, D4): exit 0 when typed holes (BYN2249) are the only errors.
     bool         allowHoles    = false
+    /// `--count-lint <name>` (`bayan check` only, decision 033 P3): print how often the style lint fires, whatever its severity.
+    string?      countLint     = null
 }
 
 /// The C# `Directory.Exists`: `path` lists.
@@ -74,6 +76,7 @@ T5Options? t5ParseBuildOptions(
     var string? counters = null
     var split = false
     var allowHoles = false
+    var string? countLint = null
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
@@ -148,6 +151,9 @@ T5Options? t5ParseBuildOptions(
             all = true
         } else if a == "--allow-holes" && allowHolesFlag {
             allowHoles = true
+        } else if a == "--count-lint" && allowHolesFlag && i + 1 < args.length {
+            i += 1
+            countLint = args[i]
         } else if (a is "-v" or "--verbose") && allowVerbose {
             verbose = true
         } else if a == "--package" && i + 1 < args.length {
@@ -217,6 +223,7 @@ T5Options? t5ParseBuildOptions(
         linkObjects: move linkObjects,
         split: split,
         allowHoles: allowHoles,
+        countLint: countLint,
     }
 }
 

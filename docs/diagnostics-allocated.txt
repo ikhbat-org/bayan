@@ -18,6 +18,8 @@ retired BYN2113 RecursiveStruct Superseded by BYN2761 since M21, which names the
 retired BYN2224 InterpolationNotAllowed `$"…"` is an expression anywhere since M14 (docs/diagnostics/BYN2224.md); the descriptor stays.
 retired BYN2247 OptionalMethodWins `take` on a narrowed optional returns the payload since plan 028 (docs/diagnostics/BYN2247.md); the descriptor stays.
 retired BYN2707 RecursiveUnion Superseded by BYN2761 since M21 (docs/diagnostics/BYN2707.md); the descriptor stays.
+retired BYN5004 ParticleRequired A second unlabeled parameter is labeled by its own name since 0.5.9 (Q1312, docs/diagnostics/BYN5004.md); the descriptor stays.
+retired BYN5006 ParameterNeedsParticle A parameter without a particle is labeled by its own name since 0.5.9 (Q1312, docs/diagnostics/BYN5006.md); the descriptor stays.
 reserved BYN2116 RefThisOnOperator Not reported yet: operator declarations are spec-only (spec §2); the code is reserved for when they arrive (docs/diagnostics/BYN2116.md).
 plan BYN1088 ProvideAllocatorForm Error: `provide allocator:` is an input form; write `provide alloc:`. Spec §7.7, §21.5; revision 0028.
 plan BYN2834 ShadowsCoreType Warning: `{0}` is the name of a core type; in this module it hides `core.{0}`. Spec §3.3, §19.1; revision 0028.

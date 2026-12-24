@@ -360,15 +360,13 @@ old	new	name
 2233	4903	UnlikelyOnErrorReturn
 6015	4904	DeferFailingSkipsCancel
 5002	5003	StateMemberMutates
-5003	5004	TryWrongReturn
+5003	5005	TryWrongReturn
 5007	5013	LogLevelAsVerb
 5009	5014	ParticleAsMemberName
 5010	5015	EventOnPrefix
 5008	5101	UnknownParticle
 5013	5102	RepeatedParticle
-5004	5103	ParticleRequired
 5005	5104	ArgumentNeedsParticle
-5006	5105	ParameterNeedsParticle
 2008	5203	TypeCasing
 2009	5204	ValueCasing
 2800	5205	InterfaceName
@@ -381,6 +379,7 @@ old	new	name
 5105	5912	CountName
 5014	5921	UnknownWord
 5108	5931	ThroughNotInclusiveEnd
+5110	5932	OwnNameSaysParticle
 6003	6001	UnknownEffect
 6002	6003	EffectNotDeclared
 6004	6004	CapabilityExceeded
@@ -491,3 +490,5 @@ old	new	name
 2762	retired	SharedStorageCopy
 3221	retired	ChannelItemNotRelocatable
 6013	retired	WorkersNotOne
+5004	retired	ParticleRequired
+5006	retired	ParameterNeedsParticle
