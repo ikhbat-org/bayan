@@ -1,0 +1,1 @@
+- Trimmed `docs/lessons/for-ai.md` and the coordination board (owner asked: context cost). The board is no longer listed at session start: the `board` skill (`.claude/skills/board/`, linked from `.pi/skills/`) loads it on demand.
