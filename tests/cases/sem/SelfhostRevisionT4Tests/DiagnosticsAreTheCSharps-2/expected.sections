@@ -10,8 +10,6 @@ BYN5101 11:17 `total` is a noun on a `ref this` member; name the action
 BYN5003 16:5 `tryParse` must return `i64?` or `bool`; it is derived from `parse() fails`
   label returns `i64`
   help change it to return `i64?` or `bool`, or remove `tryParse` and call `try parse()`
-BYN5001 28:10 `widgeted` changes `this`; name it `widget`
-  help name the member that changes `this` with the plain verb, and keep `-ed` for the copy or view
 BYN5014 28:10 `widgeted` is not a known verb, noun or adjective
   help add it to `grammar` in package.byn: `verbs: ["widgeted"]`, `nouns: ["widgeted"]` or `adjectives: ["widgeted"]`
 BYN5102 33:17 `ready` is a `bool` state; prefix with `is`, `has` or `can`

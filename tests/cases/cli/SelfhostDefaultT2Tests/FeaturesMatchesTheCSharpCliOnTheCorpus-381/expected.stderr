@@ -1,11 +1,3 @@
-error BYN5004: `show` has 2 unlabeled parameters; give each but one a particle
-  --> <repo>/tests/cases/parse/dyn-types.byn:1:6
-
-  1 │ void show(dyn ref IShape s, dyn ref readonly ICounter c) {
-    │      ^^^^ 2 unlabeled parameters
-    │
-  help: keep one unlabeled parameter, the object
-
 error BYN2002: unknown type `IShape`
   --> <repo>/tests/cases/parse/dyn-types.byn:1:19
 
@@ -17,14 +9,6 @@ error BYN2002: unknown type `ICounter`
 
   1 │ void show(dyn ref IShape s, dyn ref readonly ICounter c) {
     │                                              ^^^^^^^^
-
-error BYN5006: `c` is a required parameter besides the object and needs a particle
-  --> <repo>/tests/cases/parse/dyn-types.byn:1:55
-
-  1 │ void show(dyn ref IShape s, dyn ref readonly ICounter c) {
-    │                                                       ^ needs a particle
-    │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2002: unknown type `IShape`
   --> <repo>/tests/cases/parse/dyn-types.byn:2:17

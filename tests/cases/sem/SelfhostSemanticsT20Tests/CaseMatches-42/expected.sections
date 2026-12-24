@@ -1,3 +1,4 @@
 == req.r1
 call|void|-1|guarded|-|2353:13|literal:i64=0,literal:i64=1
+BYN5005 129:25 `k` is passed without its label `k:` |needs `k:`|add `k:` before the argument|fix 2364..2364 k: 
 BYN2321 129:22 `0` violates `requires n > k` of `guarded` |fails the contract|pass a value that meets `requires n > k`|

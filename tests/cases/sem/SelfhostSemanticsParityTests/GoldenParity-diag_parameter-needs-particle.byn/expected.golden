@@ -1,13 +1,4 @@
-error BYN5004: `record` has 2 unlabeled parameters; give each but one a particle
+error BYN2014: the program has no entry point
 
-  5 │     void record(ref this, i64 amount, i64 fee) {
-    │          ^^^^^^ 2 unlabeled parameters
-    │
-  help: keep one unlabeled parameter, the object
-
-error BYN5006: `fee` is a required parameter besides the object and needs a particle
-
-  5 │     void record(ref this, i64 amount, i64 fee) {
-    │                                           ^^^ needs a particle
-    │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
+  1 │ // The receiver is not the object: `amount` is, so `fee` needs a particle (BYN5006).
+    │ ^

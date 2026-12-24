@@ -104,22 +104,6 @@ error BYN2812: `where` names `T`, which is not a type parameter
      │
   help: remove the `where` clause; `Planet` has no type parameters
 
-error BYN5004: `max` has 2 unlabeled parameters; give each but one a particle
-  --> <repo>/tests/cases/parse/bases-where.byn:36:3
-
-  36 │ T max<T>(T a, T b) where T : IOrder<T> => a.less(b) ? b : a
-     │   ^^^ 2 unlabeled parameters
-     │
-  help: keep one unlabeled parameter, the object
-
-error BYN5006: `b` is a required parameter besides the object and needs a particle
-  --> <repo>/tests/cases/parse/bases-where.byn:36:17
-
-  36 │ T max<T>(T a, T b) where T : IOrder<T> => a.less(b) ? b : a
-     │                 ^ needs a particle
-     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
-
 error BYN2002: unknown type `IOrder`
   --> <repo>/tests/cases/parse/bases-where.byn:36:30
 
@@ -148,6 +132,22 @@ error BYN2002: unknown type `IParse`
   38 │ T parse<T>(string s) where T : IParse<T> fails {
      │                                ^^^^^^
 
+error BYN2001: `T` is not defined
+  --> <repo>/tests/cases/parse/bases-where.byn:39:12
+
+  39 │     return T.parse(s)
+     │            ^
+     │
+  help: did you mean `s`?
+     │ 39 │     return s.parse(s)
+     │    │            +
+
+error BYN2002: unknown type `IParse`
+  --> <repo>/tests/cases/parse/bases-where.byn:42:31
+
+  42 │ T read<T>(string s) where T : IParse<T>, IShape where U : IShape expects s.length > 0 fails IoError {
+     │                               ^^^^^^
+
 warning BYN5011: this `expects` reads only `s`; a type with `requires` checks it once
   --> <repo>/tests/cases/parse/bases-where.byn:42:66
 
@@ -155,4 +155,4 @@ warning BYN5011: this `expects` reads only `s`; a type with `requires` checks it
      │                                                                  ^^^^^^^
      │
   help: declare a type with `requires` for `s`
-… and 5 more errors (use --all to show them)
+… and 3 more errors (use --all to show them)

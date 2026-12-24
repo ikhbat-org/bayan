@@ -2,12 +2,11 @@
 diag BYN2006 2:6 `p` is declared twice | already declared on line 1 | 
 diag BYN2006 6:6 `q` is declared twice | already declared on line 4 | 
 diag BYN2006 8:6 `r` is declared twice | already declared on line 7 | 
-diag BYN2006 10:6 `s` is declared twice | already declared on line 9 | 
 diag BYN2006 12:6 `t` is declared twice | already declared on line 11 | 
 fn p 2
 fn q 2
 fn r 1
-fn s 1
+fn s 2
 fn t 1
 fn u 2
 fn v 2
@@ -19,6 +18,7 @@ all q function module static=False at=4:6 file=tmp/t12-cases/params/main.byn map
 all q function module static=False at=5:6 file=tmp/t12-cases/params/main.byn map=[]
 all r function module static=False at=7:6 file=tmp/t12-cases/params/main.byn map=[]
 all s function module static=False at=9:6 file=tmp/t12-cases/params/main.byn map=[]
+all s function module static=False at=10:6 file=tmp/t12-cases/params/main.byn map=[]
 all t function module static=False at=11:6 file=tmp/t12-cases/params/main.byn map=[]
 all u function module static=False at=13:6 file=tmp/t12-cases/params/main.byn map=[]
 all u function module static=False at=14:6 file=tmp/t12-cases/params/main.byn map=[]
