@@ -427,12 +427,13 @@ bool goldenUpdate() uses alloc, env {
     return value == "1" || value == "true"
 }
 
-/// Golden.cs:35 `Compare`: in update mode (`goldenUpdate`, R5) a differing or missing expected file is rewritten with `actual` (LF) and null
-/// returned, unless a `.pending` file sits beside it (RunTests.cs:58); else `goldenDiffer` with `host`.
+/// Golden.cs:35 `Compare`: in update mode (`goldenUpdate`, R5) an expected file that is missing or fails `goldenDiffer` is rewritten with `actual`
+/// (LF) and null returned, unless a `.pending` file sits beside it (RunTests.cs:58); else `goldenDiffer` with `host`.
 string? goldenCompare(string actual, for string input, at string expected, by string? host = null) uses alloc, env, fs {
     if goldenUpdate() && !Fs.fileExists(goldenExpected(expected, for: ".pending")) {
+        // A file that passes as it is stays: a refresh on Linux must not write its host's name over the `macos-arm64` of the export.
+        return null if goldenDiffer(actual, for: input, at: expected, by: host) is null
         let lf = goldenLf(actual)
-        return null if Fs.fileExists(expected) && goldenLf(Io.readText(expected) catch "") == lf
         Io.writeFile(expected, lf.bytes) catch return $"{input}\ncannot write {expected}"
         return null
     }
@@ -4989,6 +4990,24 @@ test "BAYAN_UPDATE=1 with --jobs 4 rewrites only the differing expected files, l
     assert(changed == (Io.readText(Path.fullPath("tests/cases/lex/bad-chars.tokens")) catch "-"))
     assert(stdout == goldenLf(Io.readText(Path.fullPath("tests/cases/run/arithmetic.stdout")) catch "-"))
     assert(sameAfter == sameBefore && pendingAfter == pendingBefore)
+}
+
+test "BAYAN_UPDATE=1 leaves an expected file that passes as it is, though the output's words differ from it" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-update-masked")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "diag/no-module.byn", as: "import std.nope\n\nvoid main() { }\n")
+    let first = goldenUpdateRun(root, as: "1", by: "1")
+    let path = Path.combine(root, "diag/no-module.diag")
+    let printed = Io.readText(path) catch ""
+    let masked = goldenStdModules(printed, by: "<std modules>")
+    goldenWrite(root, for: "diag/no-module.diag", as: masked)
+    let second = goldenUpdateRun(root, as: "1", by: "1")
+    let kept = Io.readText(path) catch ""
+    deleteWorkDir(root)
+    assert(first.stdout.contains("    rewrote "))
+    assert(masked.contains("import one of <std modules>") && masked != printed)
+    assert(!second.stdout.contains("    rewrote "))
+    assert(kept == masked)
 }
 
 // L042: a run without BAYAN_UPDATE writes nothing under the cases directory
