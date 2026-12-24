@@ -41,7 +41,7 @@ void collectTryStep(in parser.Expr e, to ref List<TextSpan> steps) {
 }
 
 /// Step `index` of the chain a `try` covers: a failing call is propagated here, as `(try a()).b()` would.
-BExpr bindTryStep(ref Binder b, through ref Ctx c, for in parser.Expr e, at i64 index, to Type expected) {
+BExpr bindTryStep(ref Binder b, with ref Ctx c, for in parser.Expr e, at i64 index, to Type expected) {
     let span = b.trySteps[index]
     b.trySteps[index] = TextSpan { start: -1, length: 0 }
     let saved = b.handled

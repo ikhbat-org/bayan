@@ -815,7 +815,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
     if b.trySteps.length > 0 && handles(in e) {
         let span = parser.exprSpan(in e)
         for i in 0..b.trySteps.length {
-            return bindTryStep(ref b, through: ref c, for: in e, at: i, to: expected) if b.trySteps[i] == span
+            return bindTryStep(ref b, with: ref c, for: in e, at: i, to: expected) if b.trySteps[i] == span
         }
     }
     switch e {
