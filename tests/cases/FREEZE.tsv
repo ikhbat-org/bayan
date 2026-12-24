@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	927
+cases	run	935
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -28007,7 +28007,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	22ff67534b0b6f2d93495fb5adf0a9346b8ac6cf	tests/cases/emit/run-c.sha256
+file	3b1bb1b51ab68f7276f6621245293eff87a8613c	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49603,10 +49603,18 @@ file	e0d310b05ca7fca271fa851ad533e4bb9335d1b3	tests/cases/run/channel-capacity-d
 file	21e643ce3a960ea04034c6dd7115b061793c54cd	tests/cases/run/channel-closed.stdout
 file	5c1624862a2953547835412f6e8e44f7613140b8	tests/cases/run/channel-map-arena-reset.stdout
 file	8ff485e820c539827aba4897cb249ab7ba66f331	tests/cases/run/channel-map-from-child.stdout
+file	88941c959a85469bb3b0cc0fe46820fc1e4e78f9	tests/cases/run/channel-move-handles-released.stdout
+file	559d1a3552308f18979ec94ab98b929247da1941	tests/cases/run/channel-move-list.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/channel-move-panic.exitcode
+file	34016f2076697fc9c18f48a77559e451fd31c125	tests/cases/run/channel-move-panic.stderr
+file	56377b778db8368ac198d055acc7b5d8d27f9e80	tests/cases/run/channel-move-panic.stdout
+file	5e1910da9b9f3495e667cb57423e20ed1048ddd9	tests/cases/run/channel-move-receiver-canceled.stdout
 file	18ec2b30d8014cc18a2693c7751233bfbaaf28c3	tests/cases/run/channel-send-handle-with-move.stdout
+file	8eb9cf4f6c4eb6dc1514b08209ba2781f23ff71e	tests/cases/run/channel-send-keeps-list.stdout
 file	a63f828c3a1c75c0959789f1974dc37020510f26	tests/cases/run/channel-sender-close.stdout
 file	e68771f06d3ff06363ca9e3c07c988f06b0f7fbe	tests/cases/run/channel-streaming-bounded.stdout
 file	93d6a1a7e1d0cb36f59b9cbaec7dc6bdf9425cac	tests/cases/run/channel-three-senders.stdout
+file	423b339866dc344dd25796dc5f92b83595b7583b	tests/cases/run/channel-try-send-list.stdout
 file	8a1341bc8af6466443a3bf38e1bb478008308546	tests/cases/run/channel-try-send.stdout
 file	4629e36e72b736adc9b0817f0585afb7137340b8	tests/cases/run/channel-union-payload.stdout
 file	d97ae8642ffd77368241796e4744c2d38f8ba68e	tests/cases/run/child-combined-read.stdout
@@ -50273,6 +50281,7 @@ file	ded68de125e533f27f36ad5be98ab10d19faecb4	tests/cases/run/move-after-borrow-
 file	556b305471c13e075b29b63c65ac375c476337e7	tests/cases/run/move-narrowed.stdout
 file	19e3801b022bb5d5e1e4cfaaee2953c6cbb6e4a6	tests/cases/run/move-this-returns-and-stores.stdout
 file	8bb26481d4cb557d389c5b54f6a2cf6a3fdb1648	tests/cases/run/mutable-span.stdout
+file	5a289ef2608e8888c253d5ea69b28efe161e57f2	tests/cases/run/mutex-move-out.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/mutex-relock-panics.exitcode
 file	cdff480715393ceeb0dff15d0341222281a030fb	tests/cases/run/mutex-relock-panics.stderr
 file	38860e927114e1dc844a27ba65ed343775139ccf	tests/cases/run/mutex-relock-panics.stdout
@@ -50615,6 +50624,7 @@ file	f121bdbff4df6ff03e927c8d84e230da55fb1c0b	tests/cases/run/symbol-text-outliv
 file	093d2d7df1c8a3c4c4708e9c406e0f6c53cd272f	tests/cases/run/take.stdout
 file	b692f80917a38273eeeb2fa561e9426946fa6abf	tests/cases/run/target-enums.stdout
 file	6b8d042dada4a010667e736fb3537db66cf04c52	tests/cases/run/target-host.stdout
+file	2bc620c8a2de3e6b02f1b4a73d3622f5dd119d5f	tests/cases/run/task-move-list.stdout
 file	49dbaa49c0f326541850573cf010e6f1e11979af	tests/cases/run/temp-stored-out-of-sight.stdout
 file	f7b3b9adc26203cbd2ada08f7630a9c2720c5aeb	tests/cases/run/temp-stored-through-result.stdout
 file	8297d6c064a42ca780c5a6d8b85a170c879d8367	tests/cases/run/temp-stored-through-span.stdout

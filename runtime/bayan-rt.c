@@ -13859,7 +13859,15 @@ uint32_t byn_task_join(byn_task* t) {
     /* A child of t's scope ending wakes the owner while the scope waits; another child's end only loops. */
     while (!t->done && !f->cancel) byn_scope_park(t->scope, "join");
     if (f->cancel) return BYN_STATUS_CANCELED;
+    t->read = true;
     return t->status;
+}
+
+/* Releases t's result if its child ended well and no join read it, while the arena its parts may lie in is there. */
+static void byn_task_unread(byn_task* t) {
+    if (!t->drop || !t->done || t->status != 0 || t->read) return;
+    t->read = true;
+    t->drop(t);
 }
 
 void byn_task_release(byn_task* t) {
@@ -13867,6 +13875,7 @@ void byn_task_release(byn_task* t) {
     if (t->prev) t->prev->next = t->next;
     else *t->list = t->next;
     if (t->next) t->next->prev = t->prev;
+    byn_task_unread(t);
     free(t->payload);
     if (t->arena) byn_arena_free(t->arena);
     free(t);
@@ -13875,6 +13884,7 @@ void byn_task_release(byn_task* t) {
 void byn_task_keep(byn_task* t) {
     if (!t->done) return;
     t->joined = true;
+    byn_task_unread(t);
     free(t->payload);
     t->payload = NULL;
     if (t->arena) byn_arena_free(t->arena);
@@ -13885,6 +13895,7 @@ void byn_task_free_all(byn_task** list) {
     byn_task* t = *list;
     while (t) {
         byn_task* next = t->next;
+        byn_task_unread(t);
         free(t->payload);
         if (t->arena) byn_arena_free(t->arena);
         free(t);
@@ -14268,20 +14279,31 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
     return closed_code; /* only the receiver's drop wakes a sender without sending */
 }
 
+uint32_t byn_channel_try_room(byn_channel* ch, uint32_t closed_code, bool* room) {
+    byn_lock_take(&ch->lock);
+    bool gone = ch->receiver_gone;
+    *room = !gone && ch->count < ch->capacity && !ch->first;
+    byn_lock_give(&ch->lock);
+    return gone ? closed_code : 0;
+}
+
 uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
     *queued = false;
-    if (ch->receiver_gone) return closed_code;
-    if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
+    byn_lock_take(&ch->lock);
+    if (ch->receiver_gone) {
+        byn_lock_give(&ch->lock);
+        return closed_code;
+    }
+    if (ch->count >= ch->capacity || ch->first) { /* full, or parked senders are ahead of this item */
+        byn_lock_give(&ch->lock);
+        return 0;
+    }
     int64_t i = (ch->head + ch->count) % ch->capacity;
     if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
     ch->count++;
     *queued = true;
-    if (ch->receiver) {
-        byn_fiber* r = ch->receiver;
-        ch->receiver = NULL;
-        r->chan = NULL;
-        byn_sched_push(r);
-    }
+    byn_channel_wake_receiver(ch);
+    byn_lock_give(&ch->lock);
     return 0;
 }
 

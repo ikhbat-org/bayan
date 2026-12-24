@@ -599,6 +599,10 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         ref c,
         from: BCall { span: span, function: function, receiver: receiver, arguments: move arguments, type: type },
     )
+    if c.functions[function].builtin is .senderSend or .senderTrySend
+            && ldGivesUp(c, for: c.bCalls[i].arguments[0]) {
+        l.tree.takenSends[copy & 0xFFFFFFFF] = true
+    }
     return t5Copied(ref c, from: e, as: copy)
 }
 

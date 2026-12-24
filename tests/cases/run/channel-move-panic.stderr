@@ -1,0 +1,2 @@
+panic: between send and receive
+  at channel-move-panic.byn:8

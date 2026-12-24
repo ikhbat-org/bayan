@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 39
+#define BYN_RUNTIME_VERSION 40
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -1400,6 +1400,8 @@ struct byn_task {
     byn_task* prev;
     byn_task* next;
     byn_arena* arena; /* a `.compute` child's arena, which its result and a collected payload point into, or NULL */
+    void (*drop)(byn_task* t); /* releases the result of a child that ended with 0 when no join read it, or NULL */
+    bool read; /* a join returned the child's status, so its caller has the result */
 };
 /* byn_scope_spawn of fn(arg) into s that fills t when the child ends, and links t into the list at *list. Returns 0, or
  * BYN_STATUS_CANCELED (nothing spawned, t not linked) when a cancel is pending. */
@@ -1501,8 +1503,8 @@ void byn_scope_attach(byn_scope* s, byn_cancel_cell* c);
 /* ── Channels (spec 027 T85, R9, D5) ────────────────────────────────────── */
 
 /* A channel of fixed-size items on the runtime heap: a ring of `capacity` slot buffers of item_size bytes each, a
- * count of live senders and one receiver. The emitter relocates an item's heap data into what the slot holds before
- * byn_channel_send copies the item in, and out of it after byn_channel_receive copies it out (plan Decision 5). Parked
+ * count of live senders and one receiver. The emitter puts what an item reaches into the general heap, owned by the item
+ * alone, before byn_channel_send copies the item in; byn_channel_receive hands that ownership to the receiver. Parked
  * senders are served in the order they parked: a receive that frees a slot moves the first parked sender's item into
  * it. The channel is freed once the receiver and every sender are dropped. */
 typedef struct byn_channel byn_channel;
@@ -1515,6 +1517,9 @@ void byn_channel_share(byn_channel* ch);
  * waits, with nothing sent; BYN_STATUS_CANCELED, nothing sent, when a cancel is pending on entry or wakes it. A send
  * that must park outside a scheduled fiber panics. */
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code);
+/* Whether a byn_channel_try_send now would queue: sets *room when a slot is free and no sender is parked, so the caller
+ * prepares an item only when it will be taken. Returns closed_code when the receiver is gone. */
+uint32_t byn_channel_try_room(byn_channel* ch, uint32_t closed_code, bool* room);
 /* Sender.trySend (callbacks rule 22): copies item_size bytes from item into a slot and sets *queued when one is free
  * and no sender is parked; otherwise returns 0 with *queued false (the channel is full). Returns closed_code when the
  * receiver is gone. Never parks and checks no cancel, so it runs outside a fiber too; wakes a parked receiver. */
