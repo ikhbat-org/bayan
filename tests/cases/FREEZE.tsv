@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4560
-cases	diag	1523
+cases	diag	1524
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -2355,7 +2355,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1T
 file	71fc89ef5307b1a0916b67ca2d36e533f732ff46	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-24/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-240/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-240/expected.stderr
-file	fe6e3bd7695d15209cfd19e587e9f1e3397b52df	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-240/expected.stdout
+file	947cdcbdd3176421900cef217d6da4499de5ad70	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-240/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-241/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-241/expected.stderr
 file	32decf6448574100644a8ece1022b9fa696262c3	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-241/expected.stdout
@@ -2505,7 +2505,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1T
 file	4e82bd595aa296a5c3c433865e35e24e27c9733d	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-285/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-286/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-286/expected.stderr
-file	45bd858e64d0e73e7986453d50b9d665a2f02b49	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-286/expected.stdout
+file	adbc6bb4b9d9c89a655d50ad139648b36942f7e3	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-286/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-287/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-287/expected.stderr
 file	d0f5178bc2eafe41903fbaf56ac72d02654478dc	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-287/expected.stdout
@@ -14625,7 +14625,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-script-unboun
 file	de8b813e853eab881cb8ba5d768146909c034087	tests/cases/diag/dep-sees-no-importer/src/app/main.diag
 file	03387476c30db53e98dae934e52a503ca276ebb0	tests/cases/diag/dep-self/src/app/main.diag
 file	28cb70d70e3b06bf5a45f1a99ad86ed0c8a83c51	tests/cases/diag/dep-two-paths/src/app/main.diag
-file	6c5fa49b00d4e81797a06f360673d8f372bb44d3	tests/cases/diag/discardable-misplaced.diag
+file	cad816bb72dd2e9a4c88beb28eb0e50f5a56eca8	tests/cases/diag/discardable-misplaced.diag
 file	041e43b96b0757bee7738f6e7f9c317ea032d8aa	tests/cases/diag/distinct-bare-literal.diag
 file	1bb1697a1c020145645b6dc071affadf4f17710f	tests/cases/diag/distinct-requires-field-write.diag
 file	5259a42f4d5bdfe0f24256299dbfb62979ee7a0b	tests/cases/diag/division-by-zero.diag
@@ -15083,6 +15083,7 @@ file	952269d1b76695ca014949fded2c0029fea24a92	tests/cases/diag/log-level-as-verb
 file	d8dda6cca460cce747c19e23fcfdc7a492fb3613	tests/cases/diag/loop-item-field-list-cleared.diag
 file	4204d22d1dccc2c18a092168f892c1fb93377b6c	tests/cases/diag/loop-item-iterable-cleared.diag
 file	3782d44e950417e58c473400738bfaf5e2d54f8f	tests/cases/diag/loop-item-user-iteration-escapes.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/loop-scan-deep-nesting.diag
 file	fe7a5b517def20a7aa284c5304b9dcf73236b61c	tests/cases/diag/map-copy.diag
 file	79a9dc57ea5065ad4974b79f49778de03e7971e7	tests/cases/diag/map-key-part.diag
 file	255f7fa3e54d2423e68beab6ce813b641a0085d1	tests/cases/diag/map-key-string-part.diag
