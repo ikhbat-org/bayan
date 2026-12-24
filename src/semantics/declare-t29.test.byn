@@ -173,8 +173,6 @@ test "declare t29: struct members, interfaces and enum parameters" {
         BYN2724 enum parameter `r` must be a number, `bool`, `rune`, `string` or a plain enum
         BYN2724 enum parameter `s` must be a number, `bool`, `rune`, `string` or a plain enum
         BYN2022 this kind of struct member is not supported in v0.1
-        BYN5004 `C` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `c` is a required parameter besides the object and needs a particle
         BYN2022 overloaded constructors is not supported in v0.1
 
         """
@@ -285,8 +283,6 @@ test "declare t29: members named twice, positional counts and a duplicate in ano
         BYN2006 `n` is declared twice
         BYN2006 `g` is declared twice
         BYN2006 `Item` is declared twice
-        BYN5004 `k` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `b` is a required parameter besides the object and needs a particle
         BYN2006 `dup` is declared twice
         false false 
         """

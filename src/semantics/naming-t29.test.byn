@@ -107,8 +107,6 @@ test "naming t29: return spans and parameters of every kind of function" {
     }
     sb.append($"{packageFileIndex(in c.files)}\n")
     let expected = """
-        BYN5004 `S` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `b` is a required parameter besides the object and needs a particle
         print 0+0 0
         top 191+4 2
         main 221+4 0

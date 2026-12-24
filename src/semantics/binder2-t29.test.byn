@@ -144,7 +144,7 @@ test "binder2 t29: writable dyn ref loops over borrowed and owned places" {
             """
     assert t29b2Is(
         text,
-        as: "BYN5004 222+2 `t1` has 2 unlabeled parameters; give each but one a particle | BYN5006 240+1 `n` is a required parameter besides the object and needs a particle | BYN2106 269+29 cannot modify this value | BYN2104 447+7 `t` is immutable | BYN2106 605+16 cannot modify this value | BYN2106 762+14 cannot modify this value | BYN2780 417+1 implicit copy of a unique value: `List<C>` is unique: it owns its storage",
+        as: "BYN2106 269+29 cannot modify this value | BYN2104 447+7 `t` is immutable | BYN2106 605+16 cannot modify this value | BYN2106 762+14 cannot modify this value | BYN2780 417+1 implicit copy of a unique value: `List<C>` is unique: it owns its storage",
     )
 }
 
