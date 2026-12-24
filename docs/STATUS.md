@@ -78,6 +78,7 @@ Status values:
 | `Fs.entries`, `DirEntry` | `docs/design/2026-12-17-std-dir-entries.md` | built | 0.5.7; `run/fs-entries.byn`, `run/fs-entries-windows.byn` |
 | `std.time` | SPEC §16.5; spec 028 | partial | `Uptime` (`run/uptime-arithmetic.byn`) with the core time units and `Duration`; the built-in `Instant` (`now`, `fromNanos`, `nanos`; `Fs.modified`) is a wall-clock reading; its arithmetic, `Date`, `Time`, `DateTime`, `Offset`, `TimeZone`, formatting and parsing are spec-only |
 | `std.regex` | SPEC §15.4; spec 015 S3 | built | `lib/std/regex/regex.test.byn`; 0.5.7 adds `(?i)`/`(?m)` flags, Unicode `\w`, `\d`, `\b` (Q1391), `Match.groupSpan`, `find(from:)` |
+| `std.text` | SPEC §16.4; rev 0003 | partial | 0.5.9; `lib/std/text/text.test.byn`: full case mapping and folding, `equalsCaseless`, NFC and NFD, grapheme clusters, Unicode 16.0.0 (Q1429 to Q1432); `words`, `truncated`, `wrapped`, `slugged`, `Utf16.decode` and the other members are spec-only |
 | `Test.skip(reason)` | SPEC §20 | built | 0.5.7; `run/test-skip.test.byn`, `diag/test-skip-outside.test.byn` (BYN2876) |
 | Proposals in `docs/bayan-shorthands-proposal.md` | that file only | proposed | Items not listed one by one (unverified) |
 | Proposals in `docs/bayan-style-proposal.md` | that file only | proposed | Items not listed one by one (unverified) |

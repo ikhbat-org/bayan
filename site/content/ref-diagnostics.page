@@ -2360,7 +2360,8 @@ void main() {
 <span class="gut">  1 │</span> import std.nope
 <span class="gut">    │</span>        ^^^^^^^^
 <span class="gut">    │</span>
-  help: import one of `std.encoding`, `std.fs`, `std.json`, `std.path`, `std.regex`, `std.time`</pre>
+  help: import one of `std.encoding`, `std.fs`, `std.json`, `std.path`, `std.regex`, `std.text`,
+        `std.time`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2032</code> prints the long form.</figcaption>
 </figure>
 

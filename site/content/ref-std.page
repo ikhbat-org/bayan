@@ -4,7 +4,7 @@ order: 70
 template: docs
 ---
 <p>The compiler provides these without an import: free functions, the <code>Io</code> namespace, codecs, and members of strings, spans, lists, maps and a few other built-in types. Each entry: signature, behaviour, failure mode, cost. Every example ran with the compiler; the output is real.</p>
-<p>Modules you import (<code>std.json</code>, <code>std.regex</code>, <code>std.encoding</code>, <code>std.fs</code>, <code>std.path</code>, <code>std.time</code>) are documented in their source under <code>lib/std/</code>. Names designed but not compiled (the rest of <code>Fs</code>, <code>Env</code> and <code>Path</code>, the numeric members, the remaining collection queries) are under <a href="#planned">Planned</a>; calling one errors.</p>
+<p>Modules you import (<code>std.json</code>, <code>std.regex</code>, <code>std.encoding</code>, <code>std.fs</code>, <code>std.path</code>, <code>std.time</code>) are documented in their source under <code>lib/std/</code>; <code>std.text</code> is <a href="#text">below</a>. Names designed but not compiled (the rest of <code>Fs</code>, <code>Env</code> and <code>Path</code>, the numeric members, the remaining collection queries) are under <a href="#planned">Planned</a>; calling one errors.</p>
 
 <h2 id="notation">How signatures are written</h2>
 <p>Signatures read as declared: return type, name, parameters; a role particle labels the argument (see <a href="parameters.html">Parameters and arguments</a>). <code>fails E</code>: the call can fail with an <code>E</code> error and needs <code>try</code> or <code>catch</code>; <code>T?</code>: the result may be <code>null</code>; <code>= x</code>: an optional parameter.</p>
@@ -215,7 +215,7 @@ i64? position(string text, i64 from = 0)
 i64? lastPosition(string text)
 i64 count(string text)
 bool equals(string text, Comparison as = .ordinal)</code></pre>
-<p>None allocates. <code>position</code> and <code>lastPosition</code> return a byte offset or <code>null</code>; <code>count</code> counts non-overlapping occurrences; <code>equals(text, as: .caseless)</code> ignores the case of ASCII letters only. <code>Comparison</code> has <code>.ordinal</code> and <code>.caseless</code>.</p>
+<p>None allocates. <code>position</code> and <code>lastPosition</code> return a byte offset or <code>null</code>; <code>count</code> counts non-overlapping occurrences; <code>equals(text, as: .caseless)</code> ignores the case of ASCII letters only; <a href="#text"><code>Text.equalsCaseless</code></a> knows all letters. <code>Comparison</code> has <code>.ordinal</code> and <code>.caseless</code>.</p>
 <example name="std-string-queries"/>
 <p><code>héllo, world</code> is 13 bytes and 12 characters because <code>é</code> takes two bytes; the third line's offsets are bytes too.</p>
 
@@ -247,6 +247,26 @@ string skip(i64 count)                 // on s.runes
 string takeLast(i64 count)             // on s.runes</code></pre>
 <p><code>parts</code>, <code>lines</code> and <code>runes</code> are views: loop with <code>for</code>; nothing is copied. A <code>limit</code> of 0 means none; 2 stops after the first separator and leaves the rest in the last part. <code>joined(by:)</code> builds one new string from a span or list of strings.</p>
 <example name="std-string-views"/>
+
+<h3 id="text"><code>Text</code> (<code>import std.text</code>)</h3>
+<pre><code class="byn">string Text.uppercased(string text)
+string Text.lowercased(string text)
+string Text.titlecased(string text)
+string Text.caseFolded(string text)
+bool   Text.equalsCaseless(string text, to string other)
+string Text.normalized(string text, as NormalForm form)     // .nfc, .nfd
+bool   Text.isNormalized(string text, as NormalForm form)
+Graphemes Text.graphemes(string text)
+rune   Text.simpleUppercase(rune r)     // and simpleLowercase, simpleTitlecase, simpleCaseFold</code></pre>
+<p>Unicode 16.0.0 text operations, the same for every language and machine. All but <code>titlecased</code> return the text itself, without a copy, when nothing changes; call <code>copy()</code> to keep the result longer than the text.</p>
+<ul>
+<li><code>uppercased</code>, <code>lowercased</code> and <code>titlecased</code> may change the number of characters: <code>ß</code> gives <code>SS</code>. The string members <code>uppercased()</code> and <code>lowercased()</code> map one character to one character.</li>
+<li><code>titlecased</code> starts each word with a capital and puts the rest in lower case. A file extension after a digit is a word of its own, so pass the name without it.</li>
+<li><code>equalsCaseless</code> compares without the differences of case and builds no string. <code>caseFolded</code> gives the text it compares, for a key.</li>
+<li><code>normalized</code> gives one spelling to text that looks the same: <code>é</code> is one character in <code>.nfc</code> and two in <code>.nfd</code>. File names from macOS are often <code>.nfd</code>, so normalize both sides before you compare.</li>
+<li><code>graphemes</code> loops over what a reader sees as one character, each a view of the text.</li>
+</ul>
+<example name="std-text"/>
 
 <h2 id="collections">Collections</h2>
 <p>Three sequence kinds: the fixed array <code>T[N]</code> (lives where declared), the span <code>Span&lt;T&gt;</code> and <code>ReadOnlySpan&lt;T&gt;</code> (a view of someone else's elements), and the growable <code>List&lt;T&gt;</code>. <code>Map&lt;K, V&gt;</code> holds key and value pairs.</p>
@@ -341,7 +361,7 @@ void arena.reset()</code></pre>
 <li>The rest of <code>Fs</code>, <code>Env</code> and <code>Path</code>, and <code>Target</code>: directory walks, temporary files, <code>Path.join(rest parts)</code> (specification section 10). <code>Target.os</code> and <code>Target.arch</code> work only in <code>comptime if</code>.</li>
 <li>Numeric members: <code>abs</code>, <code>sqrt</code>, <code>floor</code>, <code>ceiling</code>, <code>rounded()</code>, <code>truncated()</code>, <code>clamped(from:, through:)</code>, <code>pow</code>, and the free functions <code>min</code> and <code>max</code> (specification section 16.2).</li>
 <li>List and sequence queries beyond <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code>: <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>all</code>, <code>select</code>, <code>sumBy</code>, <code>sorted</code>, <code>reversed</code>, <code>prepend</code>, <code>insert</code>, <code>Set</code>, <code>Deque</code> (section 16).</li>
-<li>Text beyond the string members above: full Unicode case folding, normalization, grapheme handling (section 16.4).</li>
+<li>Text beyond the string members and <code>std.text</code>: words, cutting to a length, wrapping (section 16.4).</li>
 <li>The calendar side of <code>std.time</code>: <code>Instant</code>, <code>Date</code>, <code>DateTime</code>, <code>Offset</code>, <code>TimeZone</code>, formatting and parsing (section 16.5).</li>
 <li><code>Event&lt;T&gt;</code> for in-process notification (section 16.1) and <code>std.db</code> (section 16.3).</li>
 </ul>

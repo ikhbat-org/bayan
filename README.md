@@ -202,6 +202,7 @@ The standard library is compiled in, so no package manager is needed:
 | `Test` | Helpers inside `test` blocks: `Test.tempDir`, `Test.skip(reason)` |
 | `std.json` | A JSON reader and a `Json` value type: `import std.json` |
 | `std.regex` | Regular expressions that run in linear time, with Unicode `\w`, `\d`, `\b` and `(?i)`, `(?m)` flags: `import std.regex` |
+| `std.text` | Unicode text for every language: full upper, lower and title case, caseless comparison, normal forms, grapheme clusters: `import std.text` |
 | `std.encoding` | Base64: `import std.encoding` |
 | `std.fs`, `std.path` | Glob matching over files and paths |
 | `std.time` | `Uptime`, a monotonic clock reading (`Uptime.now()`): `import std.time`. The time units and `Duration` need no import |
