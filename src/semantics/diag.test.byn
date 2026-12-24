@@ -1596,7 +1596,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     )
     want.append("BYN4003\t0\ttarget `{0}` has no monotonic clock that counts suspend time\n")
     want.append("BYN4004\t0\tno usable C compiler for {0}\n")
-    want.append("BYN5001\t0\t`{0}` changes `this`; name it `{1}`\n")
+    want.append("BYN5001\t1\t`{0}` changes `this`; name it `{1}`\n")
     want.append("BYN5002\t0\t`{0}` reads as state but modifies `this`\n")
     want.append("BYN5003\t0\t`try{0}` must return `{1}?` or `bool`; it is derived from `{2}() fails`\n")
     want.append("BYN5004\t0\t`{0}` has {1} unlabeled parameters; give each but one a particle\n")

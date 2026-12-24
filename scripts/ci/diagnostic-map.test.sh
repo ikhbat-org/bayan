@@ -5,7 +5,7 @@
 #   unique     no new number twice, none equal to a number that is retired today
 #   group      the first three digits are a declared group
 #   ones       in x0xx-x7xx (all of 9xxx), 1 is "no such X" and 2 is a duplicate or conflict, by name
-#   lint       a live warning or note is in x9xx, and x9xx holds no live error (BYN5001 until task T2 makes it a lint)
+#   lint       a live warning or note is in x9xx, and x9xx holds no live error
 # A new code gets its row in the map in the change that adds it.
 # usage: diagnostic-map.test.sh
 set -euo pipefail
@@ -39,7 +39,7 @@ run() {
       if (!plain && o == "1" && $3 !~ /Unknown|Undefined|NotFound/) bad("ones", row)
       if (!plain && o == "2" && $3 !~ /Duplicate|Repeated|Conflict|Ambiguous|Two/) bad("ones", row)
       if (plain && o == "0") bad("ones", row)
-      if (status[$1] == "live" && k != "9" && $1 != "5001" && (h == "9") != (sev[$1] != "Error")) bad("lint", row " (" sev[$1] ")")
+      if (status[$1] == "live" && k != "9" && (h == "9") != (sev[$1] != "Error")) bad("lint", row " (" sev[$1] ")")
     }
     END {
       for (c in known) if (!(c in seen)) bad("coverage", c " has no row")

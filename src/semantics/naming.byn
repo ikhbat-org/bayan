@@ -225,7 +225,7 @@ void checkMembersWith(ref Ctx c, for StructId s, by in Grammar grammar) {
         let ret = c.functions[fn].returnType
         let noArgs = !isStatic && c.functions[fn].parameters.length == 0
         let isPublic = structPublic && c.functions[fn].access == .publicKeyword
-        if isMutating && !isBool(ret) {
+        if isPublic && isMutating && !isBool(ret) {
             checkParticiple(ref c, by: grammar, from: f, at: name, for: text)
         }
         checkParticleName(ref c, for: s, from: f, at: name, by: text, isStatic: isStatic)
@@ -970,6 +970,7 @@ string matchCase(string like, as string word) {
 }
 
 /// BYN5001: an `-ed` name is a changed copy or a view, so a member that takes `ref this` is a plain verb (revision 0005).
+/// A lint on the public API (revision 0028, L9).
 void checkParticiple(ref Ctx c, by in Grammar grammar, from FileId f, at TextSpan name, for string text) {
     var stems = List<string>()
     // A form is read by its word's class: the -ed spelling for a verb only, the plural for a noun (revision 0021 Part 3).

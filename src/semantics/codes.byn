@@ -1217,7 +1217,7 @@ string messageFormat(SemaCode code) => code switch {
 bool isWarning(SemaCode code) => code switch {
     .sameTypeShadowing or .spanParameterNeverWritten or .neverReassignedVar or
         .unreachableCode or .wildcardOnLocalUnion or .expectsSingleParameter or .unknownWord or
-        .nounOnMutator
+        .nounOnMutator or .participleChangesThis
         or .boolWithoutPrefix
         or .lineJoinIndent
         or .numberAgreement

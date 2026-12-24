@@ -29,9 +29,9 @@ facts() { awk -F'\t' -v OFS='\t' -v k="$1" '$1 == k { $1 = ""; sub(/^\t/, ""); p
 facts desc > "$t/desc"; facts severity > "$t/sev"
 facts retired | cell | sort -k1,1 > "$t/retired"; facts reserved | cell | sort -k1,1 > "$t/reserved"; facts round4 | cell | sort -k1,1 > "$t/round4"
 # code, member, message, warning-or-empty for every case of the three message tables (lexer, parser, semantics), in
-# declaration order; a lexer code is its ordinal + 1 (blockComment is BYN1047), the others are `codeText`'s strings.
+# declaration order; a code is the string `codeText` gives it.
 for f in lexer/diagnostics parser/codes semantics/codes; do
-  awk -v lex="$([ "$f" = lexer/diagnostics ] && echo 1 || echo 0)" '
+  awk '
     /^(public )?enum / { en = 1; n = 0; next }
     en && /^}/ { en = 0; next }
     en { sub(/[ \t]*\/\/.*/, ""); gsub(/[ \t]/, ""); if ($0 != "" && $0 !~ /^\/\//) { order[++n] = $0; ord[$0] = n } next }
@@ -45,7 +45,6 @@ for f in lexer/diagnostics parser/codes semantics/codes; do
       v = substr($0, RSTART + RLENGTH); sub(/",? *$/, "", v)
       if (fn == "code") code[m] = v; else msg[m] = v }
     END { for (i = 1; i <= n; i++) { m = order[i]
-            if (lex) code[m] = (m == "blockComment") ? "BYN1047" : sprintf("BYN%04d", i)
             if (m in code && m in msg) print code[m] "\t" m "\t" msg[m] "\t" ((m in warn) ? "Warning" : "") } }' "$root/src/$f.byn"
 done > "$t/byn"
 [ -s "$t/byn" ] || die "no message tables in src/lexer, src/parser, src/semantics"

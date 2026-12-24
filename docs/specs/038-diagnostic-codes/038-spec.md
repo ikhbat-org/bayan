@@ -170,10 +170,10 @@ Each group shows (slots used; free running slots).
 ## Tasks
 
 - [x] T1 Owner answers the choices (2026-12-23); revision 0038 drafted.
-- [ ] T2 Build decision L9 (revision 0028): BYN5001 becomes a lint. The map puts it among the lints (`5905`).
+- [x] T2 Build decision L9 (revision 0028): BYN5001 becomes a lint. The map puts it among the lints (`5905`).
 - [x] T3a Groups table and map check (`scripts/ci/diagnostic-map.test.sh`), reader text.
-- [ ] T3b The new `alloc-id.sh diag` (R6), with tests.
-- [ ] T4 Replace code tables built from arithmetic with explicit ones (`src/lexer/diagnostics.byn:28-29`, `scripts/docs/gen-diagnostics.sh:48`).
+- [x] T3b The new `alloc-id.sh diag` (R6), with tests.
+- [x] T4 Replace code tables built from arithmetic with explicit ones (`src/lexer/diagnostics.byn:28-29`, `scripts/docs/gen-diagnostics.sh:48`).
 - [ ] T5 The rewriting tool, a Bayān program in `tools/`, with a dry run and the R5 proof.
 - [ ] T6 By hand: ranges such as "BYN1072–BYN1080", names such as `doc2787`, code lists in scripts and tests.
 - [ ] T7 `explain` for old numbers (R2).
