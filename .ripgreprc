@@ -1,0 +1,3 @@
+# Long matching lines flood agent context; show a preview instead.
+--max-columns=200
+--max-columns-preview

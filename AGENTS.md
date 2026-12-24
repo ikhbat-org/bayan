@@ -31,5 +31,7 @@ These files are large (the spec alone is about 360 KB). Search them (semble with
 ## Sessions
 
 - Scratch goes in `tmp/` (gitignored).
-- At the end of a working session write `docs/progress-log.d/<date>-<slug>.md` and, for a user-visible change, `changelog.d/<date>-<slug>.md` (first line `section: Added|Changed|Fixed|Removed`, then the bullet). Never edit `CHANGELOG.md` or `docs/bayan-progress-log.md` directly.
+- One task per session. Read `work/status/current.md` first. When the task is done or the context passes about 90k tokens, hand off there and tell the owner to run `/new`.
+- Before ending a session or merging: load the `finish` skill (`.claude/skills/finish/`): progress log, changelog, handoff.
+- Each turn rereads the whole context: run independent reads and searches in one turn. Cap output (`git log --oneline -20`, `--stat` before a diff). Search `work/todo.md` and other big files, never read them whole.
 - Lawh and Midad depend on Bayān (bayan → lawh → midad); never edit another repo's files. They move their own Bayān pins. Don't read the coordination board at session start: load it with the `board` skill (`.claude/skills/board/`) after a merge or release, before an ask to another repo, or when the user mentions it.
