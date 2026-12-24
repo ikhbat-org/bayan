@@ -436,7 +436,6 @@ BExpr t34Catch(
 
 // ── switch expressions ───────────────────────────────────────────────────────
 
-/// BinderCalls.cs:1141 BindSwitchExpr.
 /// Whether an arm's pattern makes its name the owner though the subject `value` is not `move x`: `not null let y` on a new
 /// value, by the rule of `if let y = value` (`ownsLetValue`, Q1387). Any other pattern there binds views.
 bool ownsPresent(ref Ctx c, for parser.Pattern pattern, by BExpr value) {
@@ -447,6 +446,7 @@ bool ownsPresent(ref Ctx c, for parser.Pattern pattern, by BExpr value) {
     }
 }
 
+/// BinderCalls.cs:1141 BindSwitchExpr.
 BExpr bindSwitchExpr(ref Binder b, through ref Ctx c, for in parser.SwitchExpr s, to Type expected) {
     let subj = bindSwitchSubject(ref b, through: ref c, for: in s.value)
     let value = subj.value

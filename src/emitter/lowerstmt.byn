@@ -1017,7 +1017,11 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     if !isRepeatable(in c, through: in l, for: value) {
         value = spill(ref c, through: ref l, for: value)
     }
-    let owner = ldSwitchOwner(c, through: in l, for: si, at: value)
+    var patterns = List<BPattern>()
+    for section in c.bSwitches[si].sections {
+        patterns.append(section.pattern)
+    }
+    let owner = ldSwitchOwner(c, through: in l, for: c.bSwitches[si].value, at: value, by: patterns)
     let end = newLabel(ref l, for: "switch_end")
     l.targets[c.bSwitches[si].target] = LTarget { breakLabel: end, depth: l.scopes.length }
     var fallback = -1

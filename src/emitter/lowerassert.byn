@@ -927,6 +927,16 @@ public BExpr lowerSwitchExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses al
     unless isRepeatable(c, through: l, for: value) {
         value = spill(ref c, through: ref l, for: value)
     }
+    // A result that can hold a view of the subject keeps the subject alive: only a plain one lets the arms release it.
+    // `(move x) switch` keeps its own rule: what its arms bind is not released yet.
+    var LocalId owner = -1
+    if ldDetached(ref c, for: type) && semantics.boundKind(c.bSwitchExprs[si].value) != .moveExpr {
+        var patterns = List<BPattern>()
+        for arm in c.bSwitchExprs[si].arms {
+            patterns.append(arm.pattern)
+        }
+        owner = ldSwitchOwner(c, through: l, for: c.bSwitchExprs[si].value, at: value, by: patterns)
+    }
     let LocalId result = semantics.isNever(type) ? -1 : newTemp(ref c, through: ref l, for: type)
     let end = newLabel(ref l, for: "switch_end")
     for k in 0..c.bSwitchExprs[si].arms.length {
@@ -934,11 +944,20 @@ public BExpr lowerSwitchExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses al
         let match = lowerMatch(ref c, through: ref l, for: arm.pattern, at: value)
         captureBegin(ref l)
         lowerClaim(ref c, through: ref l, for: arm.pattern)
+        if owner != -1 {
+            l.scopes.append(LScope {})
+            t81NoteBindingDrops(ref c, through: ref l, for: arm.pattern)
+            ldSwitchArm(ref c, through: ref l, for: arm.pattern, at: value, by: owner, from: arm.span)
+        }
         let v = lowerExpr(ref c, through: ref l, for: arm.value)
         if result != -1 {
             emitAssign(ref c, through: ref l, to: localExpr(ref c, at: arm.span, for: result), as: v)
         } else {
             emitEffect(ref c, through: ref l, for: v)
+        }
+        if owner != -1 {
+            emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+            l.scopes.remove(at: l.scopes.length - 1)
         }
         emit(ref l, for: ltree.addLGoto(ref l.tree, from: T5LGoto { span: arm.span, label: end }))
         let body = captureEnd(ref l)
