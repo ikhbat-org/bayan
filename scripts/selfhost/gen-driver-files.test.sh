@@ -18,7 +18,7 @@ cp "$root/$s/038-map.tsv" "$w/$s/"; cp "$root/src/semantics/codes.byn" "$w/src/s
 g="$w/scripts/selfhost/gen-driver-files.sh"
 bash "$g" --check || fail "the scratch copy is not fresh"
 
-doc="$(ls "$w"/docs/diagnostics/BYN*.md | head -n 1)"; [ -f "$doc" ] || fail "no page in docs/diagnostics"
+pages=("$w"/docs/diagnostics/BYN*.md); doc="${pages[0]}"; [ -f "$doc" ] || fail "no page in docs/diagnostics"
 printf 'a "quoted" \\ line\twith a tab\001\n' >> "$doc"
 if bash "$g" --check 2> "$tmp/err"; then fail "a changed docs/diagnostics file passed --check"; fi
 grep -q 'src/driver/diagdocs.byn' "$tmp/err" || fail "--check did not name diagdocs.byn: $(cat "$tmp/err")"
