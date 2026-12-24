@@ -225,6 +225,7 @@ public enum BuiltinFunction {
     fsSetExtendedAttribute
     fsExtendedAttributes
     fsRemoveExtendedAttribute
+    fsClone
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

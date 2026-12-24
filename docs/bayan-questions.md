@@ -844,3 +844,8 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      Linux. (d) A link is followed; there is no option for a link's own attributes, which a program that copies links on macOS
      would need. (e) Windows is `unsupported`; NTFS streams are not a stand-in. (f) `Fs.copy` still does not copy them. *Who
      decides:* the owner. Status: open.
+1428. **A copy that shares blocks (2026-12-24, 0.5.9, asked by Dalil).** *Conservative options in force:* (a) a call of its own,
+     `Fs.clone(path, to: target)`, that never copies bytes; `Fs.copy` does not try it by itself. (b) It refuses a taken name, as
+     `clonefile` does, where `Fs.copy` replaces. (c) A directory is `isDirectory`: Apple advises against cloning a tree in one
+     call. (d) Linux and Windows are `unsupported`; `FICLONE` (btrfs, XFS) and ReFS block cloning could follow. *Who decides:* the
+     owner. Status: open.

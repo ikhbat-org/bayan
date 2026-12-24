@@ -144,6 +144,7 @@ dup2
 execvp
 exit
 fchmod
+fclonefileat
 fclose
 fcntl
 ferror

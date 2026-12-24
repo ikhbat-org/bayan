@@ -855,6 +855,10 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest);
  * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A system or file system without that step is `unsupported`; there
  * is no check followed by a rename. */
 uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
+/* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,
+ * times and extended attributes (macOS fclonefileat, on APFS). A taken `dest` is `alreadyExists`, a directory `isDirectory`,
+ * another volume `crossDevice`; a file system that cannot, and any other system, is `unsupported`. It never copies the bytes. */
+uint32_t byn_fs_clone(byn_str path, byn_str dest);
 /* `Fs.syncDirectory`: flushes a directory's names to the device (fsync, as `File.sync()` does for a file). Windows has no such
  * call: the path is checked and nothing is flushed. A path that is not a directory is `notADirectory`; a file system that cannot
  * do it, `unsupported`. */

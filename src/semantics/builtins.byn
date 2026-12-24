@@ -964,6 +964,16 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         at: "Fs.removeExtendedAttribute",
     )
     t9Fails(ref c, for: removeAttribute, by: ioError)
+    let clone = t9Make(
+        ref c,
+        by: m,
+        for: "clone",
+        as: .fsClone,
+        to: prim(.void),
+        from: t9Two("path", as: prim(.string), for: "to", to: prim(.string)),
+        at: "Fs.clone",
+    )
+    t9Fails(ref c, for: clone, by: ioError)
 }
 
 /// The option whose name selects another form of the builtin function `f`, and that form; null when `f` has one form.
@@ -1904,7 +1914,8 @@ FuncId findFs(ref Ctx c, for string name) {
             or "extendedAttribute"
             or "setExtendedAttribute"
             or "extendedAttributes"
-            or "removeExtendedAttribute": return t9Function(ref c, for: $"Fs.{name}")
+            or "removeExtendedAttribute"
+            or "clone": return t9Function(ref c, for: $"Fs.{name}")
     }
     return -1
 }

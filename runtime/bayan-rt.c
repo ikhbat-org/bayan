@@ -66,6 +66,8 @@ int renameatx_np(int fromfd, const char* from, int tofd, const char* to, unsigne
 #ifndef RENAME_EXCL
 #define RENAME_EXCL 0x00000004
 #endif
+/* In <sys/clonefile.h>, hidden the same way. */
+int fclonefileat(int from, int tofd, const char* to, uint32_t flags);
 /* In <sys/xattr.h>, which does not compile under _POSIX_C_SOURCE, and <sys/errno.h>. */
 ssize_t getxattr(const char* path, const char* name, void* value, size_t size, uint32_t position, int options);
 int setxattr(const char* path, const char* name, const void* value, size_t size, uint32_t position, int options);
@@ -5863,6 +5865,41 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
     if (e == EEXIST || e == ENOTEMPTY) return BYN_IO_ALREADY_EXISTS;
     if (e == ENOTSUP || e == EOPNOTSUPP) return BYN_IO_UNSUPPORTED;
     return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_clone(byn_str path, byn_str dest) {
+    if (byn_has_nul(path) || byn_has_nul(dest)) return BYN_IO_INVALID_INPUT;
+#ifdef __APPLE__
+    /* Through an open file, so what was checked is what is cloned. O_NONBLOCK: a fifo does not wait for a writer. */
+    char* from = byn_cstr(path);
+    int fd;
+    do fd = open(from, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(from);
+    if (fd < 0) return byn_io_error(e);
+    struct stat st;
+    if (fstat(fd, &st) != 0) {
+        e = errno;
+        close(fd);
+        return byn_io_error(e);
+    }
+    if (!S_ISREG(st.st_mode)) {
+        close(fd);
+        return S_ISDIR(st.st_mode) ? BYN_IO_IS_DIRECTORY : BYN_IO_INVALID_INPUT;
+    }
+    char* to = byn_cstr(dest);
+    int rc = fclonefileat(fd, AT_FDCWD, to, 0);
+    e = rc == 0 ? 0 : errno;
+    free(to);
+    close(fd);
+    if (rc == 0) return 0;
+    if (e == EEXIST) return BYN_IO_ALREADY_EXISTS;
+    if (e == ENOTSUP) return BYN_IO_UNSUPPORTED;
+    return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#else
+    return BYN_IO_UNSUPPORTED;
 #endif
 }
 

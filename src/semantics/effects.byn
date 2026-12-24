@@ -1079,6 +1079,7 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .fsInfo
         or .fsSetExtendedAttribute
         or .fsRemoveExtendedAttribute
+        or .fsClone
         or .fsCopy
         or .fsModified
         or .fsFileSize
