@@ -36,3 +36,7 @@ src/driver/diagdocs.byn
 src/driver/oldcodes.byn
 tests/cases/FREEZE.tsv
 tests/cases/emit/run-c.sha256
+# they name old and new numbers side by side
+scripts/selfhost/gen-driver-files.sh
+scripts/selfhost/gen-driver-files.test.sh
+src/driver/explain-t29.test.byn
