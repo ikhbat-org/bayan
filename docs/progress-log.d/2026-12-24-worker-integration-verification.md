@@ -1,0 +1,1 @@
+Regenerated the merged 0.5.9 bootstrap on wp1 and verified 37 distinct focused cases, including two BYN2802 regressions for generic and reordered interface labels. Refreshed and verified all 937 emitted-C digest entries. Review of the interrupted worker patches and full host gates remain; `dev` is unchanged.

@@ -17,7 +17,7 @@ Collected on `integrate/059-worker-handoff`, based on `dev` at `de332f3703`. The
 
 | Merge | Source | What remains |
 |---|---|---|
-| `536f73fcf7` | `worker/lead-z05l` at `70bddfa31d` | Worker hit its usage limit without a completion report. Review the changes to label binding, overload selection and prefix `try` cleanup. Add regression cases and expected output for the reviewed defects, including the compiler panic and silently swapped arguments from the [earlier handoff](2026-12-24-release-059.md). The merge kept the named `Fs` option dispatch and the instance-aware overload lookup. |
+| `536f73fcf7` | `worker/lead-z05l` at `70bddfa31d` | Worker hit its usage limit without a completion report. Two BYN2802 regressions now cover the generic-instantiation panic and silently reordered labels from the [earlier handoff](2026-12-24-release-059.md). Review and test the remaining label binding, overload selection and prefix `try` cleanup changes. The merge kept the named `Fs` option dispatch and the instance-aware overload lookup. |
 | `7739a44c5e` | `worker/lead-v0v8` at `29ad57b9bd` | Worker hit its usage limit after committing source changes, before a completion report or regression fixtures. Check its attempted fixes for review findings 3–6: moved closure captures, copied owning state payloads, `switch move` of copied errors and handles used after close. The merge kept both state invalidation and the mutex-guard transfer rule. Findings 7–8 were outside that patch. |
 
 Read worker reports in `~/.pi/workers/jobs/<id>/result-*.md`; `lead-v0v8/result-2.md` is the review that defines the finding numbers. Start on `61c43c9a9c` if validating the completed work separately from the interrupted patches.
@@ -31,6 +31,8 @@ Read worker reports in `~/.pi/workers/jobs/<id>/result-*.md`; `lead-v0v8/result-
 
 ## Verification and landing
 
-- `freeze-check.sh HEAD` passed (58,128 frozen files); the manifest was rewritten from the merged tree, without re-generating expected content. API index, libc inventory, printer boundary and inventory checks passed. `git diff --check` passed outside existing expected-output whitespace in the imported fixtures.
-- **Bootstrap freshness fails** on the combined branch. After reviewing and testing the interrupted patches, regenerate on wp1, refresh the goldens (including the entire `emit/run-c` digest), and run the Linux/Windows, runtime and release gates on the resulting exact SHA. No compiler build, golden run or suite was run on mb1 for this merge. Follow the project landing procedure, not a direct merge of this collection into `dev`.
+- Bootstrap regeneration on wp1 passed (`aa87ceed0f`), including a compiler self-build and refreshed runtime copies. Bootstrap freshness now passes.
+- 37 distinct focused cases passed on wp1, including the two new BYN2802 regressions. The complete `emit/run-c` case initially failed on the stale digest; it passes with the regenerated 937-entry digest (`6cfa07fc77`). This does not validate the full golden suite.
+- Freeze and golden-commit history checks pass. API index, libc inventory, printer boundary and inventory checks passed at the merge. `git diff --check` passed outside expected-output whitespace in imported fixtures.
+- Finish review and regression coverage for the interrupted patches. Then run the full Linux/Windows, runtime and release gates on the resulting exact SHA. No compiler build, golden run or suite was run on mb1. Follow the project landing procedure rather than merging this collection directly into `dev`.
 - Still open: the debug ownership table race, Q1320 writable-view invalidation, and the Windows `bayan clean` link-following risk. See the earlier release handoff for the spec 038 renumbering and the decision brief for owner questions. No coordination ask was closed by this collection.
