@@ -13131,6 +13131,7 @@ uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void*
 uint32_t byn_task_join(byn_task* t) {
     byn_fiber* f = byn_fiber_self();
     if (f != t->scope->owner) byn_panic("join of a task from a fiber that does not own its scope", NULL, 0);
+    if (t->joined) byn_panic("join of a task that was already joined", NULL, 0);
     /* A child of t's scope ending wakes the owner while the scope waits; another child's end only loops. */
     while (!t->done && !f->cancel) byn_scope_park(t->scope, "join");
     if (f->cancel) return BYN_STATUS_CANCELED;
@@ -13145,6 +13146,15 @@ void byn_task_release(byn_task* t) {
     free(t->payload);
     if (t->arena) byn_arena_free(t->arena);
     free(t);
+}
+
+void byn_task_keep(byn_task* t) {
+    if (!t->done) return;
+    t->joined = true;
+    free(t->payload);
+    t->payload = NULL;
+    if (t->arena) byn_arena_free(t->arena);
+    t->arena = NULL;
 }
 
 void byn_task_free_all(byn_task** list) {

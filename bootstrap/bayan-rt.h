@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 37
+#define BYN_RUNTIME_VERSION 38
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -1344,6 +1344,7 @@ struct byn_task {
     void* arg;
     bool collect;
     bool done;
+    bool joined; /* byn_task_keep ran: another join panics */
     uint32_t status;
     void* payload;
     byn_task** list; /* the list's head, NULL until spawned */
@@ -1367,6 +1368,9 @@ uint32_t byn_task_join(byn_task* t);
  * that spawns and joins keeps no block per round; a child still running (a join that returned the cancel status)
  * leaves t to byn_task_free_all. */
 void byn_task_release(byn_task* t);
+/* byn_task_release for a join through a place that still names t afterwards (a list element, a field, a loop variable):
+ * t stays on its list, so another byn_task_join of it panics instead of reading freed memory. */
+void byn_task_keep(byn_task* t);
 /* Frees each task left on the list at *list, its payload and its arena, then empties the list. Called after the tasks'
  * scope has exited, when every child has ended. */
 void byn_task_free_all(byn_task** list);
