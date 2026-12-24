@@ -33,8 +33,8 @@ out="$(for i in 1 2 3 4 5 6; do bash "$a" q --for p$i & done; wait)"
 rc=0; bash "$a" bogus --for x > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "bad kind exited $rc"
 rc=0; bash "$a" diag --for x > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "diag without a range exited $rc"
 # --group (spec 038 R6)
-s=docs/specs/038-diagnostic-codes; mkdir -p $s
-printf 'group\thundred\ttitle\n230\ttypes\tt\n590\tlints\tl\n900\tinternal\ti\n' > $s/038-groups.tsv
+s=docs/specs/038-diagnostic-codes; mkdir -p $s scripts/docs/data
+printf 'group\thundred\ttitle\n230\ttypes\tt\n590\tlints\tl\n900\tinternal\ti\n' > scripts/docs/data/diagnostic-groups.tsv
 printf 'old\tnew\tname\n2202\t2300\tTypeMismatch\n2203\t2303\tA\n2304\tretired\tB\n5001\t5901\tC\n4001\t9000\tD\n' > $s/038-map.tsv
 printf '    .typeMismatch => "BYN2202",\n    .x => "BYN2305",\n' >> src/semantics/codes.byn
 git add -A; git commit -qm map

@@ -6,7 +6,7 @@
 #   rt    runtime version: BYN_RUNTIME_VERSION in runtime/bayan-rt.h, rows `{<n>,` in runtime/tests/runtime-version.c
 #   diag  BYN code in --range (required): BYNnnnn in docs/diagnostics-allocated.txt and src/semantics/codes.byn
 #         With --group, a number of the scheme of spec 038 instead: the lowest free one of that tens group of
-#         038-groups.tsv. Digits 3-9 run, and 1-9 in an old-spelling or lint group (x8xx, x9xx outside area 9). --digit
+#         diagnostic-groups.tsv. Digits 3-9 run, and 1-9 in an old-spelling or lint group (x8xx, x9xx outside area 9). --digit
 #         asks for 0 (the general error), 1 ("no such X") or 2 ("X twice, or in conflict"), which are never given unasked.
 #         Until the renumbering (T8) it is the `new` column of the code's row in 038-map.tsv, and --range gives `old`.
 # The other answers are max over the refs (read with `git show <ref>:<file>`, no checkout) and over the reservations, plus one.
@@ -59,8 +59,8 @@ show() { local r; for r in $refs; do git show "$r:$1" 2> /dev/null; done; }
 # reservations. The map is applied when TypeMismatch, old 2202, has its new number in the sources.
 if [ "$kind" = group ]; then
   s=docs/specs/038-diagnostic-codes
-  groups="$(show "$s/038-groups.tsv" | cut -f1)"
-  grep -qxF "$group" <<<"$groups" || { echo "alloc-id: $group is no group of $s/038-groups.tsv" >&2; exit 1; }
+  groups="$(show "scripts/docs/data/diagnostic-groups.tsv" | cut -f1)"
+  grep -qxF "$group" <<<"$groups" || { echo "alloc-id: $group is no group of scripts/docs/data/diagnostic-groups.tsv" >&2; exit 1; }
   taken="$( { show "$s/038-map.tsv" | awk -F'\t' '$2 == "retired" { print $1; next } $2 ~ /^[0-9]+$/ { print $2 }'
               show docs/diagnostics-allocated.txt | sed -n 's/^retired BYN\([0-9]*\).*/\1/p'
               src="$(show src/semantics/codes.byn; show src/parser/codes.byn; show src/lexer/diagnostics.byn)"

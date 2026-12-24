@@ -126,7 +126,7 @@ Each group shows (slots used; free running slots).
    uses Bayān, so only our own records are affected. R2 covers looking up an old number.
 2. **Naming lints move from `51xx` to `59xx`,** so that `x9xx` is a lint everywhere (revision 0038).
 3. **The last digit** carries the rule above, not a full meaning.
-4. **The scheme is closed.** The groups in `038-groups.tsv` have 558 free numbers beside the 479 in use. A new error takes one
+4. **The scheme is closed.** The groups in `scripts/docs/data/diagnostic-groups.tsv` have 558 free numbers beside the 479 in use. A new error takes one
    of them; a new group needs a revision. The free hundreds (`21xx`, `95xx`) stay free.
 
 ## Requirements
@@ -142,7 +142,7 @@ Each group shows (slots used; free running slots).
   `tests/cases/emit/run-c.sha256`, and every sorted listing.
 - **R5** Only numbers change. Proof: with every code replaced by a placeholder, the trees before and after are identical
   outside a short explicit list; and the old compiler's JSON output over the `diag` cases, mapped, equals the new one's.
-- **R6** `scripts/ci/diagnostic-codes.test.sh` checks the scheme from `038-groups.tsv`: the tens group is declared; ones digit 1
+- **R6** `scripts/ci/diagnostic-codes.test.sh` checks the scheme from `scripts/docs/data/diagnostic-groups.tsv`: the tens group is declared; ones digit 1
   or 2 only for its meaning; a warning or note only in `x9xx`; no retired number used. Until the renumbering,
   `scripts/ci/diagnostic-map.test.sh` checks the same rules on the map, and a new code needs its row there. `scripts/agents/alloc-id.sh diag`
   gives the lowest free number of a named group instead of the highest plus one.
