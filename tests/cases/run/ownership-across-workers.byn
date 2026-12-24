@@ -1,0 +1,27 @@
+// The ownership checker of a debug build under tasks on every worker: its table is shared, so each claim and release
+// takes a lock. Without it the table lost entries or was freed while another worker read it.
+i64 made(i64 n) uses alloc {
+    var kept = List<List<i64>>()
+    var i64 sum = 0
+    for i in 0..3000 {
+        var xs = List<i64>()
+        xs.append(i + n)
+        kept.append(move xs)
+    }
+    for xs in kept {
+        sum += xs.length
+    }
+    return sum
+}
+
+void main() uses alloc, console {
+    scope(workers: .compute) {
+        let a = spawn made(1)
+        let b = spawn made(2)
+        let c = spawn made(3)
+        let d = spawn made(4)
+        let e = spawn made(5)
+        let f = spawn made(6)
+        print($"{a.join() + b.join() + c.join() + d.join() + e.join() + f.join()}")
+    }
+}
