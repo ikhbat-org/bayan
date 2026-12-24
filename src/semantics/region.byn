@@ -25,9 +25,9 @@ const i64 regionResult = -2
 struct StorePair {
     i64       source
     i64       target
-    TextSpan? site  = null
+    TextSpan? site   = null
     /// The stored value may point into the source's own storage, not only where the source points.
-    bool      lends = false
+    bool      lends  = false
     /// Q367 (e): the source reaches the target only by being called (`body(ref this)`), so it carries what a function
     /// value's captures borrow, never its environment.
     bool      called = false
@@ -635,14 +635,21 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
         case .ifStmt:
             let then = c.bIfs[i].then
             let elseBranch = c.bIfs[i].elseBranch
+            let held = letHoldsValue(in c, for: c.bIfs[i].condition) ? 1 : 0
+            r.depth += held
             let _ = exprRegions(ref r, through: ref c, for: c.bIfs[i].condition)
             stmtRegions(ref r, through: ref c, for: then)
+            r.depth -= held
             if elseBranch != -1 {
                 stmtRegions(ref r, through: ref c, for: elseBranch)
             }
         case .whileStmt:
             let body = c.bWhiles[i].body
-            iterateRegions(ref r, through: ref c, at: r.depth + 1, for: body, from: c.bWhiles[i].condition)
+            let held = letHoldsValue(in c, for: c.bWhiles[i].condition) ? 1 : 0
+            let depth = r.depth + 1
+            r.depth += held
+            iterateRegions(ref r, through: ref c, at: depth, for: body, from: c.bWhiles[i].condition)
+            r.depth -= held
         case .doWhile:
             iterateRegions(
                 ref r,
@@ -701,6 +708,34 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             }
         default:
             return
+    }
+}
+
+/// Whether `condition` is the test of an `if let` or `while let` whose value, or a value it is part of, may be new: the
+/// statement releases it at its end (each round, for a loop), so a borrow of the bound name must not outlive that.
+bool letHoldsValue(in Ctx c, for BExpr condition) {
+    return false if boundKind(condition) != .isExpr
+    let i = boundIndex(condition)
+    return boundKind(c.bIses[i].pattern) == .propertyPattern && partOfNewValue(in c, for: c.bIses[i].value)
+}
+
+/// Whether `e` can give a new value or a part of one, rather than what a place holds.
+bool partOfNewValue(in Ctx c, for BExpr e) {
+    let i = boundIndex(e)
+    return boundKind(e) switch {
+        .local or .thisRef or .staticArray or .literal or .defaultValue => false,
+        .conversion   => partOfNewValue(in c, for: c.bConversions[i].operand),
+        .field        => partOfNewValue(in c, for: c.bFields[i].receiver),
+        .tupleElement => partOfNewValue(in c, for: c.bTupleElements[i].receiver),
+        .index        => partOfNewValue(in c, for: c.bIndexes[i].target),
+        .builtinCall => isFreshValue(in c, for: e)
+            || c.bBuiltinCalls[i].receiver == -1
+            || partOfNewValue(in c, for: c.bBuiltinCalls[i].receiver),
+        .conditional => partOfNewValue(in c, for: c.bConditionals[i].whenTrue)
+            || partOfNewValue(in c, for: c.bConditionals[i].whenFalse),
+        .coalesce => partOfNewValue(in c, for: c.bCoalesces[i].left)
+            || partOfNewValue(in c, for: c.bCoalesces[i].right),
+        _ => !isNever(exprType(in c, for: e)),
     }
 }
 

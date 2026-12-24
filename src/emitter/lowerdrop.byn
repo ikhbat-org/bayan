@@ -831,9 +831,10 @@ void ldMarkTemporary(
                     or .listAsSpan)
                 core = c.bBuiltinCalls[i].receiver
             case .conditional:
-                // Release 0.5.8 (G5): the arm that ran may have built its text; the other arm's temporary stays empty,
-                // which a release leaves alone.
-                return if c.bConditionals[i].type != semantics.prim(.string)
+                // Release 0.5.8 (G5), 0.5.9 for every type: the arm that ran may have made its value; the other arm's
+                // temporary stays empty, which a release leaves alone.
+                let type = c.bConditionals[i].type
+                return if type != semantics.prim(.string) && !ldOwnsHeap(c, for: type)
                 for arm in [c.bConditionals[i].whenTrue, c.bConditionals[i].whenFalse] {
                     ldMarkTemporary(
                         ref c,
@@ -860,7 +861,7 @@ void ldMarkTemporary(
                 return
             case .catchExpr:
                 // Release 0.5.8: `f() catch v` of a Bayān function: the temporary `lowerCatch` puts the value in owns
-                // it either way, as a handler's value that owns storage is new or moved in (a copy is BYN2780).
+                // it either way when the handler's value is new; else a second local holds the call's (`ldOwnedPart`).
                 if ldFreshCall(c, for: c.bCatches[i].operand) && ldOwnsHeap(c, for: c.bCatches[i].type) {
                     l.tempCalls[core] = true
                     l.scopeTempCalls[core] = true if keepForBlock
@@ -871,10 +872,8 @@ void ldMarkTemporary(
                 // for `catch` above. The verifier follows the call, whose value that temporary takes.
                 let left = ldStrip(in c, for: c.bCoalesces[i].left)
                 let right = ldStrip(in c, for: c.bCoalesces[i].right)
-                let ends = semantics.isNever(semantics.exprType(in c, for: right))
                 if ldFreshCall(c, for: left)
                         && !c.functions[c.bCalls[i64(left & 0xFFFFFFFF)].function].hasFails
-                        && (ends || ldFreshComposite(c, for: right))
                         && ldOwnsHeap(c, for: c.bCoalesces[i].type) {
                     l.tempCalls[core] = true
                     l.scopeTempCalls[core] = true if keepForBlock
@@ -1174,6 +1173,19 @@ bool ldFreshCall(Ctx c, for BExpr e) {
 /// member, interpolation, `move` of a local, or nested fresh composite), so owning it as a temporary cannot double free.
 bool ldFreshComposite(Ctx c, for BExpr e) => ldFreshPart(c, for: e, at: 0)
 
+/// Whether `e`, the handler of a `catch` or the right side of a `??`, gives no value or a fresh one. Any other `e` may
+/// read a place, which goes on owning what it holds.
+bool ldFreshOtherwise(Ctx c, for BExpr e, at i64 depth = 0) =>
+    semantics.isNever(semantics.exprType(in c, for: ldStrip(in c, for: e))) || ldFreshPart(c, for: e, at: depth)
+
+/// A local for the call's value of the marked `catch` or `??` expression `e`, when its other side `otherwise` may read a
+/// place (`f() catch own`): the result then owns its storage only when it is the call's, so the lowering releases this
+/// local instead, which is empty when the other side ran. Else -1: the result itself is released.
+LocalId ldOwnedPart(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr otherwise) uses alloc {
+    return -1 if !l.tempsOn || !l.tempCalls.contains(e) || ldFreshOtherwise(c, for: otherwise)
+    return newTemp(ref c, through: ref l, for: semantics.exprType(in c, for: e))
+}
+
 bool ldFreshPart(Ctx c, for BExpr e, at i64 depth) {
     return false if depth >= 16 || e == -1
     let core = ldStrip(in c, for: e)
@@ -1191,6 +1203,7 @@ bool ldFreshPart(Ctx c, for BExpr e, at i64 depth) {
             return ldFreshCall(c, for: c.bTries[i].operand)
         case .catchExpr:
             return ldFreshCall(c, for: c.bCatches[i].operand)
+                && ldFreshOtherwise(c, for: c.bCatches[i].handler, at: depth + 1)
         case .moveExpr:
             let op = ldStrip(in c, for: c.bMoves[i].operand)
             return !ltree.isLowered(op) && semantics.boundKind(op) == .local

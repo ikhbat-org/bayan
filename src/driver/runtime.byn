@@ -6794,7 +6794,8 @@ static uint32_t byn_io_error(int e) {
     }
 }
 
-/* Opens a UTF-8 path; NULL with errno set on failure. */
+/* Opens a UTF-8 path, `mode` "rb" or "wb"; NULL with errno set on failure. On POSIX the descriptor is close-on-exec from
+ * the start, so a program that another thread starts meanwhile is not given it. */
 static FILE* byn_io_open(byn_str path, const char* mode) {
     if (memchr(path.ptr, 0, (size_t)path.len)) {
         errno = ENOENT;
@@ -6816,8 +6817,15 @@ static FILE* byn_io_open(byn_str path, const char* mode) {
     if (!cpath) byn_panic("out of memory", NULL, 0);
     memcpy(cpath, path.ptr, (size_t)path.len);
     cpath[path.len] = 0;
-    FILE* f = fopen(cpath, mode);
+    int fd = open(cpath, mode[0] == 'r' ? O_RDONLY | O_CLOEXEC : O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
     free(cpath);
+    if (fd < 0) return NULL;
+    FILE* f = fdopen(fd, mode);
+    if (!f) {
+        int e = errno;
+        close(fd);
+        errno = e;
+    }
     return f;
 #endif
 }
@@ -9039,9 +9047,25 @@ static int byn_resolve_program(const char* name, char** path) {
 /* ── Close-on-exec pipes ──
  * A pipe end that a program started by another thread inherits keeps the pipe open until that program ends, so a reader
  * waits for it. Where there is no pipe2 (macOS), opening a pipe and marking it exclude every start: byn_pipe takes the
- * lock for writing, a start (byn_spawn_begin … byn_spawn_end) for reading, so starts still run side by side. */
+ * lock for writing, a start (byn_spawn_begin … byn_spawn_end) for reading, so starts still run side by side.
+ * The ends are never 0, 1 or 2: a process started without a standard stream would get one there, and a child's own streams
+ * are moved onto those numbers. */
+static int byn_pipe_above(int ends[2]) {
+    for (int i = 0; i < 2; i++) {
+        if (ends[i] > 2) continue;
+        int up = fcntl(ends[i], F_DUPFD_CLOEXEC, 3);
+        int e = errno;
+        close(ends[i]);
+        ends[i] = up;
+        if (up >= 0) continue;
+        close(ends[1 - i]);
+        errno = e;
+        return -1;
+    }
+    return 0;
+}
 #if defined(__linux__) || defined(__FreeBSD__)
-static int byn_pipe(int ends[2]) { return pipe2(ends, O_CLOEXEC); }
+static int byn_pipe(int ends[2]) { return pipe2(ends, O_CLOEXEC) == 0 ? byn_pipe_above(ends) : -1; }
 static void byn_spawn_begin(void) {}
 static void byn_spawn_end(void) {}
 #else
@@ -9053,7 +9077,7 @@ static int byn_pipe(int ends[2]) {
     for (int i = 0; rc == 0 && i < 2; i++) fcntl(ends[i], F_SETFD, FD_CLOEXEC);
     pthread_rwlock_unlock(&byn_spawn_lock);
     errno = e;
-    return rc;
+    return rc == 0 ? byn_pipe_above(ends) : rc;
 }
 static void byn_spawn_begin(void) { pthread_rwlock_rdlock(&byn_spawn_lock); }
 static void byn_spawn_end(void) {
@@ -9094,10 +9118,11 @@ static void byn_nosigpipe_end(byn_nosigpipe* q) {
     sigset_t set;
     sigpending(&set);
     if (!q->pending && sigismember(&set, SIGPIPE) == 1) {
-        int sig;
+        /* No wait: a SIGPIPE sent to the process may have gone to another thread since. */
+        struct timespec none = {0, 0};
         sigemptyset(&set);
         sigaddset(&set, SIGPIPE);
-        sigwait(&set, &sig);
+        while (sigtimedwait(&set, NULL, &none) < 0 && errno == EINTR) {}
     }
     pthread_sigmask(SIG_SETMASK, &q->mask, NULL);
 #endif
@@ -9108,15 +9133,21 @@ static void byn_nosigpipe_end(byn_nosigpipe* q) {
  * entry written with the forwarded signals blocked from before the start, and removed, again blocked, with the reap.
  * The handler forwards a signal to every listed group, waits for them (SIGKILL after the grace of this depth, or at once on
  * a second signal), then exits by that signal. Threads start children side by side, so a slot is reserved under a lock before
- * the start; the handler reads only the entries. */
-#define BYN_GROUPS_MAX 8
+ * the start; the handler takes no lock.
+ * Once the handler runs, the process ends, so it first sets byn_dying: a start that has no slot yet then never happens (its
+ * thread waits for the end), and the handler waits for the starts that have one, so that their children are listed. Every
+ * child is then in the list the handler goes through, and no slot is used again. The flag, the entries' `group` and the
+ * reservations are sequentially consistent atomics: a start sees the flag, or the handler sees its reservation. */
+#define BYN_GROUPS_MAX 256
 typedef struct byn_group_entry {
     pid_t group; /* 0: free */
     bool run_group;
     bool reaped;
 } byn_group_entry;
 static volatile byn_group_entry byn_groups[BYN_GROUPS_MAX];
-static bool byn_group_reserved[BYN_GROUPS_MAX]; /* under byn_group_lock: a start holds the slot, `group` not set yet */
+static int byn_group_reserved[BYN_GROUPS_MAX]; /* a start holds the slot, `group` not set yet; set under byn_group_lock */
+static int byn_dying; /* the handler runs, on byn_dying_thread: the process is ending */
+static pthread_t byn_dying_thread;
 static pthread_mutex_t byn_group_lock = PTHREAD_MUTEX_INITIALIZER;
 static const int byn_forwarded[4] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
 static bool byn_forward_installed = false;
@@ -9137,7 +9168,7 @@ static int64_t byn_handler_ms(void) {
 static bool byn_handler_poll(bool* done) {
     bool all = true;
     for (int i = 0; i < BYN_GROUPS_MAX; i++) {
-        pid_t g = byn_groups[i].group;
+        pid_t g = __atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST);
         if (g == 0 || done[i]) continue;
         if (!byn_groups[i].reaped) {
             int status;
@@ -9166,6 +9197,15 @@ static bool byn_handler_wait(bool* done, int64_t until_ms, bool second) {
     }
 }
 
+/* Waits until every start that had its slot before byn_dying was set has listed its child or failed, or `until_ms` passes. */
+static void byn_handler_wait_starts(int64_t until_ms) {
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        while (__atomic_load_n(&byn_group_reserved[i], __ATOMIC_SEQ_CST) && byn_handler_ms() < until_ms) {
+            struct timespec tick = {0, 1000000};
+            nanosleep(&tick, NULL);
+        }
+}
+
 static bool byn_signal_claimed(int sig);
 static int byn_signal_case(int sig);
 
@@ -9177,10 +9217,13 @@ static void byn_forward_handler(int sig) {
         errno = saved;
         return;
     }
+    byn_dying_thread = pthread_self();
+    __atomic_store_n(&byn_dying, 1, __ATOMIC_SEQ_CST);
+    byn_handler_wait_starts(byn_handler_ms() + 1000);
     bool done[BYN_GROUPS_MAX] = {false};
     bool any = false;
     for (int i = 0; i < BYN_GROUPS_MAX; i++) {
-        pid_t g = byn_groups[i].group;
+        pid_t g = __atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST);
         if (g == 0) continue;
         any = true;
         kill(-g, byn_groups[i].run_group ? SIGTERM : sig);
@@ -9244,6 +9287,7 @@ struct byn_sigrecv {
 #endif
 static const int byn_signal_numbers[7] = {SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT};
 static byn_sigrecv* volatile byn_signal_owner[7];
+static int byn_signal_readers; /* handlers, on any thread, that may hold an owner */
 
 static int byn_signal_case(int sig) {
     for (int k = 0; k < 7; k++)
@@ -9253,11 +9297,16 @@ static int byn_signal_case(int sig) {
 
 static bool byn_signal_claimed(int sig) {
     int k = byn_signal_case(sig);
-    byn_sigrecv* r = k < 0 ? NULL : byn_signal_owner[k];
-    if (!r) return false;
+    __atomic_add_fetch(&byn_signal_readers, 1, __ATOMIC_SEQ_CST);
+    byn_sigrecv* r = k < 0 ? NULL : __atomic_load_n(&byn_signal_owner[k], __ATOMIC_SEQ_CST);
+    if (!r) {
+        __atomic_sub_fetch(&byn_signal_readers, 1, __ATOMIC_SEQ_CST);
+        return false;
+    }
     __atomic_fetch_or(&r->pending, (int64_t)1 << k, __ATOMIC_SEQ_CST);
     ssize_t w = write(r->pipe[1], "s", 1);
     (void)w; /* EAGAIN: a wake is already pending */
+    __atomic_sub_fetch(&byn_signal_readers, 1, __ATOMIC_SEQ_CST);
     return true;
 }
 
@@ -9332,10 +9381,15 @@ void byn_sigrecv_close(byn_sigrecv* r) {
     pthread_sigmask(SIG_BLOCK, &all, &prev);
     for (int k = 0; k < 7; k++) {
         if (!(r->claimed & (1u << k))) continue;
-        byn_signal_owner[k] = NULL;
+        __atomic_store_n(&byn_signal_owner[k], NULL, __ATOMIC_SEQ_CST);
         bool fatal = k >= 3;
         if (fatal && byn_forward_installed && r->old[k].sa_handler != SIG_IGN) continue; /* the dispatcher stays */
         sigaction(byn_signal_numbers[k], &r->old[k], NULL);
+    }
+    /* A handler on another thread may still be writing to it; none on this one, whose signals are blocked. */
+    while (__atomic_load_n(&byn_signal_readers, __ATOMIC_SEQ_CST) != 0) {
+        struct timespec tick = {0, 100000};
+        nanosleep(&tick, NULL);
     }
     pthread_sigmask(SIG_SETMASK, &prev, NULL);
     close(r->pipe[0]);
@@ -9348,35 +9402,38 @@ void byn_signals_stop_now(void) {
 }
 
 /* Called with the forwarded signals blocked. Reserves a free slot and returns its index, or -1 when the list is full (the
- * spawn is refused). byn_group_add ends the reservation. */
+ * spawn is refused). byn_group_add ends the reservation. Does not return once the process is ending, except in the thread
+ * that ends it (a `Process.cleanup` function may start a program). */
 static int byn_group_reserve(void) {
     int slot = -1;
     pthread_mutex_lock(&byn_group_lock);
+    byn_forward_install(); /* before the start, so that no child runs unlisted under the default disposition */
     for (int i = 0; i < BYN_GROUPS_MAX && slot < 0; i++)
-        if (byn_groups[i].group == 0 && !byn_group_reserved[i]) slot = i;
-    if (slot >= 0) byn_group_reserved[slot] = true;
+        if (__atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST) == 0 && !__atomic_load_n(&byn_group_reserved[i], __ATOMIC_SEQ_CST)) slot = i;
+    if (slot >= 0) __atomic_store_n(&byn_group_reserved[slot], 1, __ATOMIC_SEQ_CST);
     pthread_mutex_unlock(&byn_group_lock);
+    if (__atomic_load_n(&byn_dying, __ATOMIC_SEQ_CST) && !pthread_equal(byn_dying_thread, pthread_self())) {
+        if (slot >= 0) __atomic_store_n(&byn_group_reserved[slot], 0, __ATOMIC_SEQ_CST);
+        for (;;) (void)poll(NULL, 0, 1000);
+    }
     return slot;
 }
 
 /* Called with the forwarded signals blocked, after the start: lists the child's group in its reserved slot, or with
  * `group` 0 (nothing started) only frees the slot. */
 static void byn_group_add(int slot, pid_t group, bool run_group) {
-    pthread_mutex_lock(&byn_group_lock);
     if (group != 0) {
         byn_groups[slot].run_group = run_group;
         byn_groups[slot].reaped = false;
-        byn_groups[slot].group = group;
-        byn_forward_install();
+        __atomic_store_n(&byn_groups[slot].group, group, __ATOMIC_SEQ_CST);
     }
-    byn_group_reserved[slot] = false;
-    pthread_mutex_unlock(&byn_group_lock);
+    __atomic_store_n(&byn_group_reserved[slot], 0, __ATOMIC_SEQ_CST);
 }
 
-/* Called with the forwarded signals blocked. */
-static void byn_group_remove(pid_t group) {
-    for (int i = 0; i < BYN_GROUPS_MAX; i++)
-        if (byn_groups[i].group == group) byn_groups[i].group = 0;
+/* Called with the forwarded signals blocked. Frees `*slot` once (another thread may hold it right after) and sets it to -1. */
+static void byn_group_remove(int* slot) {
+    if (*slot >= 0) __atomic_store_n(&byn_groups[*slot].group, 0, __ATOMIC_SEQ_CST);
+    *slot = -1;
 }
 
 int byn_rt_interrupt_groups(void) {
@@ -10074,18 +10131,21 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
             close(pipes[i][1]);
         }
     pid_t pid = 0;
+    int slot = 0; /* the child's entry in byn_groups, when it leads a group */
     if (err == 0) {
         int in = npipes == 3 ? pipes[2][0] : -1;
         /* With a timeout the child leads its own process group, so the kill reaches its children too; without one it
          * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN).
          * A `runGroup` child leads its own group too, with no timeout. Either group is listed for forwarding: the
-         * forwarded signals are blocked from before the start until the entry is written, and the child gets the mask
-         * back (fork path: before exec; spawn path: POSIX_SPAWN_SETSIGMASK). A full list refuses the start. */
+         * forwarded signals are blocked from before the start until the entry is written. A full list refuses the start.
+         * The child always starts with an empty mask (§13.11): a worker thread blocks every signal, and a child that
+         * inherited that could not be ended by SIGTERM. */
         bool group = timeout_ms >= 0 || run_group;
         sigset_t forward;
         sigset_t mask;
+        sigset_t none;
+        sigemptyset(&none);
         byn_forward_set(&forward);
-        int slot = 0;
         if (group) {
             pthread_sigmask(SIG_BLOCK, &forward, &mask);
             slot = byn_group_reserve();
@@ -10098,7 +10158,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
         bool fork_path = run_group;
 #endif
         if (slot < 0) rc = EAGAIN;
-        else rc = byn_spawn_posix(&a, fork_path, group, false, timeout_ms >= 0, group ? &mask : NULL, in, pipes[0][1], pipes[1][1], &pid);
+        else rc = byn_spawn_posix(&a, fork_path, group, false, timeout_ms >= 0, &none, in, pipes[0][1], pipes[1][1], &pid);
         if (group) {
             if (slot >= 0) byn_group_add(slot, rc == 0 ? pid : 0, run_group);
             pthread_sigmask(SIG_SETMASK, &mask, NULL);
@@ -10192,7 +10252,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
         pthread_sigmask(SIG_BLOCK, &forward, &mask);
         pid_t done = waitpid(pid, &status, WNOHANG);
         int e = errno;
-        if (done == pid) byn_group_remove(pid);
+        if (done == pid) byn_group_remove(&slot);
         pthread_sigmask(SIG_SETMASK, &mask, NULL);
         if (done == pid) break;
         if (done < 0 && e != EINTR) {
@@ -10212,7 +10272,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     if (timeout_ms >= 0) {
         /* Left unreaped (it could not be killed) or a failed wait: the entry goes all the same. */
         pthread_sigmask(SIG_BLOCK, &forward, &mask);
-        byn_group_remove(pid);
+        byn_group_remove(&slot);
         pthread_sigmask(SIG_SETMASK, &mask, NULL);
     }
     if (stage > 0 && outcome != BYN_WAIT_FAILED) outcome = BYN_WAIT_TIMED_OUT;
@@ -10226,7 +10286,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
                 break;
             }
         pthread_sigmask(SIG_BLOCK, &forward, &mask);
-        byn_group_remove(pid);
+        byn_group_remove(&slot);
         while (!failed && waitpid(pid, &status, 0) < 0)
             if (errno != EINTR) failed = true;
         pthread_sigmask(SIG_SETMASK, &mask, NULL);
@@ -12807,7 +12867,12 @@ static void byn_io_hosted_start(byn_sched_state* st) {
     pthread_mutex_init(&h->lock, NULL);
     pthread_cond_init(&h->cond, NULL);
     st->hosted = h;
-    if (pthread_create(&h->thread, NULL, byn_hosted_main, h) != 0) byn_panic("cannot start the Io.Hosted helper thread", NULL, 0);
+    sigset_t all, old;
+    sigfillset(&all);
+    pthread_sigmask(SIG_SETMASK, &all, &old); /* as for workers: signals go to threads that run user code */
+    int started = pthread_create(&h->thread, NULL, byn_hosted_main, h);
+    pthread_sigmask(SIG_SETMASK, &old, NULL);
+    if (started != 0) byn_panic("cannot start the Io.Hosted helper thread", NULL, 0);
     byn_io_hosted_arm(st);
 }
 
