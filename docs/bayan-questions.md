@@ -53,7 +53,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1287 | 0.4.0 audit 05 (B): the failing path of a `try` or `catch` on a call of a `never … fails` function | see the entry | the failing path starts unreachable, as in csharp-final and dev | the user (designer) |
 | Q1288 | 0.4.0 audit 10 #2: restore the frontend skip for multi-module scripts with a full key | see the entry | a script that imports a module of its own is compiled on every run and never remembered | the user (designer) |
 | Q1289 | 0.4.0 audit 07 #3/#4: a `Span` argument or slice from a value that is not a writable place | see the entry | rejected, like a direct write: `fill(make())` and `fill(m["a"])` give BYN2106, `fill(m["a"][0..2])` gives a `ReadOnlySpan` (BYN2202) | the user (designer) |
-| Q1312 | Approvals 2026-12-04 L4: what BYN5006 reports once a parameter may be labelled by its own name | see the entry | BYN5006 reports nothing for a missing particle; stays allocated | the user (designer) |
 | Q1313 | Approvals 2026-12-04 L5c: can source write `core.Symbol`? | see the entry | `core.` is not source syntax | the user (designer) |
 | Q1314 | Approvals 2026-12-04 L8: `try` with `catch`, and `catch` precedence | see the entry | §8 silent on `try … catch` and on `catch` precedence | the user (designer) |
 | Q1315 | Approvals 2026-12-04 L11: which structs are namespace structs | see the entry | at least one member, all static; empty structs are ordinary | the user (designer) |
@@ -286,9 +285,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q1312
 
-1312. **Approvals 2026-12-04 L4: what BYN5006 reports once a parameter may be labelled by its own name.** *Decided 2026-12-19 (decision 033, P2), not yet built:* implement SPEC §10 as written: an own-name label compiles and BYN5006 stops reporting it; a `.suggestion` lint for own-name labels `source`/`src`, `destination`/`dest`, `via`/`using`; ships in 0.5.9 with the BYN5108 default flip (Q1407). *Was open:* BYN5006 ("needs a particle") fired on every required parameter after the object that had no particle. With the L4 rule (a particle when one fits, otherwise the parameter's own name as label, fixed at the declaration) a compiler cannot tell whether a particle "fits", so nothing is left for BYN5006 to reject. *Conservative option:* BYN5006 reports nothing for a missing particle and stays allocated; its explain page and `docs/bayan-grammar.md` §15 keep the old text until the compiler change lands (spec §10 says so). *Options:* (a) retire BYN5006; (b) a `BYN51xx` lint suggesting a particle when the parameter's name is a near-synonym of a particle word (`source` → `from`, `destination` → `to`); (c) keep BYN5006 for a parameter of type `Path`, `Index` or similar role types. Status: open.
-1312. **Approvals 2026-12-04 L4: what BYN5006 reports once a parameter may be labelled by its own name.** *Open:* BYN5006 ("needs a particle") fired on every required parameter after the object that had no particle. With the L4 rule (a particle when one fits, otherwise the parameter's own name as label, fixed at the declaration) a compiler cannot tell whether a particle "fits", so nothing is left for BYN5006 to reject. *Conservative option (intended, not yet in the compiler: as of 0.5.8 BYN5006 still reports a required parameter without a particle, `tests/cases/diag/particle-required`):* BYN5006 reports nothing for a missing particle and stays allocated; its explain page and `docs/bayan-grammar.md` §15 keep the old text until the compiler change lands (spec §10 says so). *Options:* (a) retire BYN5006; (b) a `BYN51xx` lint suggesting a particle when the parameter's name is a near-synonym of a particle word (`source` → `from`, `destination` → `to`); (c) keep BYN5006 for a parameter of type `Path`, `Index` or similar role types. Status: open.
-1312. **Approvals 2026-12-04 L4: what BYN5006 reports once a parameter may be labelled by its own name.** *Decided 2026-12-19 (decision 033, P2), not yet built:* implement SPEC §10 as written: an own-name label compiles and BYN5006 stops reporting it; a `.suggestion` lint for own-name labels `source`/`src`, `destination`/`dest`, `via`/`using`; ships in one release with the BYN5108 default flip (Q1407). *Was open:* BYN5006 ("needs a particle") fired on every required parameter after the object that had no particle. With the L4 rule (a particle when one fits, otherwise the parameter's own name as label, fixed at the declaration) a compiler cannot tell whether a particle "fits", so nothing is left for BYN5006 to reject. *Conservative option:* BYN5006 reports nothing for a missing particle and stays allocated; its explain page and `docs/bayan-grammar.md` §15 keep the old text until the compiler change lands (spec §10 says so). *Options:* (a) retire BYN5006; (b) a `BYN51xx` lint suggesting a particle when the parameter's name is a near-synonym of a particle word (`source` → `from`, `destination` → `to`); (c) keep BYN5006 for a parameter of type `Path`, `Index` or similar role types. Status: open.
+1312. **Approvals 2026-12-04 L4: what BYN5006 reports once a parameter may be labelled by its own name.** *Decided 2026-12-19 (decision 033, P2), built in 0.5.9 (`feat/059-particles`):* nothing. An own-name label compiles, and BYN5004 and BYN5006 are no longer reported and stay allocated; the call writes the label (BYN5005). The style lint BYN5110 (`particles.ownName`, `.suggestion`) reports the own names `source`/`src`, `destination`/`dest` and `via`/`using`. Shipped with the BYN5108 default flip (Q1407). Status: closed.
 
 ### Q1313
 
@@ -312,7 +309,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q1319
 
-1319. **Approvals 2026-12-04 L9: which BYN50xx codes become public-API lints.** *Open:* L9 says the English naming rules ("the BYN5001 family") apply only to public package API, as lints. §5.2 lists BYN5001 (`-ed`), BYN5002 (`isX`), BYN5003 (`tryX`), BYN5007, BYN5009 and BYN5010 as errors that apply to all code (O15), and lints are `BYN51xx` (never block builds). It does not say which of these move, or whether they get new `BYN51xx` numbers. *Conservative option:* only the `-ed` rule (BYN5001) is reported as a lint, only for public declarations, and keeps its number until the compiler change decides; BYN5002, BYN5003, BYN5007, BYN5009 and BYN5010 are unchanged because derived forms depend on them. *Options:* (a) that; (b) every BYN5001-family naming check moves to a new `BYN51xx` lint. Status: open.
+1319. **Approvals 2026-12-04 L9: which BYN50xx codes become public-API lints.** *Open:* L9 says the English naming rules ("the BYN5001 family") apply only to public package API, as lints. §5.2 lists BYN5001 (`-ed`), BYN5002 (`isX`), BYN5003 (`tryX`), BYN5007, BYN5009 and BYN5010 as errors that apply to all code (O15), and lints are `BYN51xx` (never block builds). It does not say which of these move, or whether they get new `BYN51xx` numbers. *Conservative option:* only the `-ed` rule (BYN5001) is reported as a lint, only for public declarations, and keeps its number until the compiler change decides; BYN5002, BYN5003, BYN5007, BYN5009 and BYN5010 are unchanged because derived forms depend on them. *Options:* (a) that; (b) every BYN5001-family naming check moves to a new `BYN51xx` lint. *Built 2026-12-24 as (a)* (spec 038 T2): BYN5001 is a warning on public members of public structs, and becomes `5905` in the renumbering. Status: closed.
 
 ### Q1326
 
@@ -698,7 +695,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 ### Q1407
 
-1407. **When `particles.through` (BYN5108) turns on, and what counts as an ordered type (2026-12-19, 0.5.8, decision 2026-12-18-032 item 6).** *Decided 2026-12-19 (decision 033, P3), not yet built:* default `.warning`; Bayān's `src/package.byn` opts out; a count-only mode of `bayan check` that also counts `lib/std`, and a CI ratchet; ships in 0.5.9 with Q1312, announced on the coordination board first. The lint reports a `through` parameter passed by `ref`/`out` or whose type has no order. *Conservative option implemented:* the lint is off by default (`lints: ["particles.through": .warning]` turns it on), since lib/ and src/ still hold the misuses and renaming them was out of scope; the standard library is never checked. "Has an order" is read broadly to avoid false reports: integers, floats, `dec`, `rune`, `string`, enums, units, distinct types, type parameters, and an optional of one. A struct (`TextSpan`, `Path`) counts as having no order, because Bayān 0.5 has no user-defined comparison. Open: (a) default `.warning` once the call sites are renamed, and (b) whether `string` and floats should count as inclusive ends. *No fix-it:* the help only says to label the parameter by its role (`with`, `into`, `by`, …); the right particle depends on intent (companion value, filled container, means) and the call sites also carry `through:` labels, so an automatic rewrite would be a guess and could change which overloads resolve. Left manual.
+1407. **When `particles.through` (BYN5108) turns on, and what counts as an ordered type (2026-12-19, 0.5.8, decision 2026-12-18-032 item 6).** *Decided 2026-12-19 (decision 033, P3), built in 0.5.9 (`feat/059-particles`; `bayan check --count-lint`, ratchet in `scripts/ci/std-naming-lints.test.sh`):* default `.warning`; Bayān's `src/package.byn` opts out; a count-only mode of `bayan check` that also counts `lib/std`, and a CI ratchet; ships in 0.5.9 with Q1312, announced on the coordination board first. The lint reports a `through` parameter passed by `ref`/`out` or whose type has no order. *Conservative option until then:* the lint is off by default (`lints: ["particles.through": .warning]` turns it on), since lib/ and src/ still hold the misuses and renaming them was out of scope; the standard library is never checked. "Has an order" is read broadly to avoid false reports: integers, floats, `dec`, `rune`, `string`, enums, units, distinct types, type parameters, and an optional of one. A struct (`TextSpan`, `Path`) counts as having no order, because Bayān 0.5 has no user-defined comparison. Open: (a) default `.warning` once the call sites are renamed, and (b) whether `string` and floats should count as inclusive ends. *No fix-it:* the help only says to label the parameter by its role (`with`, `into`, `by`, …); the right particle depends on intent (companion value, filled container, means) and the call sites also carry `through:` labels, so an automatic rewrite would be a guess and could change which overloads resolve. Left manual.
 
 ### Q1410
 
@@ -742,7 +739,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     statement temporaries inside a cleanup body within that statement (they never outlive it), with ASan on every
     `defer` case; 0.5.8 if it lands with the leak work, else 0.5.9.
 
-1415. **The ownership verifier in Bayān `test` blocks (2026-12-20, plan 058).** With `BAYAN_VERIFY_OWNERSHIP=1` over
+1415. **Fixed (2026-12-24, `fix/059-verifier`: cases `run/leak-shape-fresh-operands`, `run/builtin-list-operands`; `bayan test` honors the variable; the text of an item used without a `let`, `out.append(names()[1])`, is still reported).** **The ownership verifier in Bayān `test` blocks (2026-12-20, plan 058).** With `BAYAN_VERIFY_OWNERSHIP=1` over
     the test blocks of `src/` and `lib/std/` (a full suite on wp1, verifier-review branch), the verifier reports leaks
     in `src/parser/literals-t29.test.byn:56` (`List<rune>`), `lib/std/json/json.test.byn:198` (`JsonValue`),
     `lib/std/regex/regex.test.byn:242` (`Match?`), `tools/quality-baseline.byn:376` (`JsonValue`) and the L048
@@ -767,7 +764,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     still pointed to the list, until the record was corrected (`handsOverStorage`). `run/list-drop-return` leaks 2,112 B.
     *Conservative default (in force):* the leak stays, with a row in `scripts/hardening/lsan-ratchet.tsv`. *Proposed:* the
     `if let` owns the optional and releases it when the statement ends, unless the body moves the binding; 0.5.9.
-1418. **The LeakSanitizer ratchet counts what stale pointers let it see (2026-12-22, 0.5.8 leak work).** LSan scans stacks
+1418. **Fixed (2026-12-24, `fix/059-verifier`: `sanitize.sh` sets `use_stacks=0:use_registers=0`, and the ratchet is seeded again with it).** **The LeakSanitizer ratchet counts what stale pointers let it see (2026-12-22, 0.5.8 leak work).** LSan scans stacks
      and registers, so a leaked block whose old address still lies in a dead frame counts as reachable, and a row moves
      when only the frame layout does. Measured with `use_stacks=0:use_registers=0`: `list-remove-owned` leaks 128 bytes in
      0.5.7 and now (its row said 80, CI measured 112), `suq-packing` 752 then and 705 now (673), `for-temp-list-kept-items`
@@ -782,3 +779,29 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      and `dist`; (b) `@link(object: "glue.o")` beside the `extern c` block, which needs a rule for one path per target;
      (c) a `package.byn` field listing C sources, compiled with `bayan cc`'s flags for each target (`build.addCSource`,
      spec §18). *Proposed:* (c) later, (a) if Lawh needs it before. *Who decides:* the owner. Status: open.
+1420. **Fixed (2026-12-24, `fix/move-this-borrowed`; cases `diag/move-this-on-borrowed-part`, `diag/if-let-owner-used-after-move`,
+     `run/if-let-owner-closed`).** **A `move this` method could be called on part of a borrowed value (Lawh, 2026-12-23).**
+     `move x.f` was refused, but `x.f.finish()` with `finish(move this)` was not, so the owner went on to read or release
+     what the method had ended: freed memory for a `List`, `channel sender dropped twice` for a `Sender`. Also, after Q1417,
+     `if let pipe = child.takeStdin() { pipe.close() }` closed the pipe twice. *Done:* (1) the receiver of a `move this`
+     method must be movable, else BYN2782; a built-in `close`, `wait` or `unlock` may also be called on a field,
+     tuple item or list element that can be written, which it empties (not on a map entry or an `Owned` value, which are read
+     as copies). (2) The name `if let` and `while let` bind to a new unique value owns it. (3) `join` may be called on any
+     task, `for t in tasks { t.join() }` too: a task joined in place keeps its record until the scope ends, and a second join
+     panics (`byn_task_keep`, runtime 38; it read freed memory before; cases `run/join-in-place`, `run/join-twice-panics`). *Left open:* a `move this` method
+     may call another one on the whole of `this`, and a later read of `this` in the same body is not refused yet.
+     *Who decides:* nobody; the rest is work. Status: open for the last point.
+1421. **Must a call label a function's only required parameter when it is not the object? (2026-12-24, 0.5.9, from building
+     Q1312.)** Spec §10 calls `string? readLine(i64 max)` as `readLine(max: 4096)`, where `max` is not what the call acts on.
+     The declaration does not say so: the first plain required parameter is read as the object, and nothing marks one that is
+     not. *Conservative option in force:* the first one may be written with or without its name, so `readLine(max: 4096)` and
+     `readLine(4096)` both compile; every later one must be labeled. *Alternatives:* (a) a mark at the declaration for "always
+     labeled"; (b) a style lint when a sole number or `bool`-like value is passed bare; (c) leave it. *Proposed:* (c).
+     *Who decides:* the owner. Status: open.
+
+1422. **The `try` rule of revision 0028 (L8) is in the spec and not in the compiler (2026-12-24, found while writing
+     `skills/bayan/SKILL.md`).** Spec §8 makes `try` a prefix operator over the postfix chain after it, so
+     `try f() + try g()`, `try f() + 1` and `assert try f() == 42` compile. The compiler still reads everything to its right
+     as the operand and reports BYN1054 (`diag/try-covers-more`). *In force:* the old rule; `(try f()) + 1` compiles under both.
+     *Proposed:* build it before the 0.5.9 freeze, since it also narrows BYN1054, and mark §8 as not built until then.
+     *Who decides:* the owner, when. Status: open.

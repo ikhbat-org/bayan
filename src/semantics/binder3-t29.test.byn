@@ -153,7 +153,7 @@ test "binder3 t29: Panic.handler set to functions of the wrong shape" {
             """
     assert t29b3Is(
         text,
-        as: "BYN5004 5+3 `two` has 2 unlabeled parameters; give each but one a particle | BYN5006 22+1 `n` is a required parameter besides the object and needs a particle | BYN2614 130+18 `Panic.handler` may be set only as the first statement of `main` | BYN2202 186+3 expected `void f(Panic p)`, found `void two(Panic, i64)` | BYN2202 210+1 expected `void f(Panic p)`, found `i32` | BYN2614 194+17 `Panic.handler` may be set only as the first statement of `main` | BYN2202 232+7 expected `void f(Panic p)`, found `void failing(Panic)` | BYN2614 216+23 `Panic.handler` may be set only as the first statement of `main` | BYN2202 260+3 expected `void f(Panic p)`, found `void gen(Panic)` | BYN2614 244+19 `Panic.handler` may be set only as the first statement of `main` | BYN2230 274+7 `onPanic` is now `handler` | BYN2614 268+18 `Panic.handler` may be set only as the first statement of `main`",
+        as: "BYN2614 130+18 `Panic.handler` may be set only as the first statement of `main` | BYN2202 186+3 expected `void f(Panic p)`, found `void two(Panic, i64)` | BYN2202 210+1 expected `void f(Panic p)`, found `i32` | BYN2614 194+17 `Panic.handler` may be set only as the first statement of `main` | BYN2202 232+7 expected `void f(Panic p)`, found `void failing(Panic)` | BYN2614 216+23 `Panic.handler` may be set only as the first statement of `main` | BYN2202 260+3 expected `void f(Panic p)`, found `void gen(Panic)` | BYN2614 244+19 `Panic.handler` may be set only as the first statement of `main` | BYN2230 274+7 `onPanic` is now `handler` | BYN2614 268+18 `Panic.handler` may be set only as the first statement of `main`",
     )
 }
 

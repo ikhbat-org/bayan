@@ -1388,15 +1388,24 @@ FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
     return -1
 }
 
+/// Whether `receiver` still names its task after `join()`: a list element, a field, a loop variable or a borrow (Q1420).
+/// Such a join keeps the task's record until the scope ends, so a second one panics instead of reading freed memory.
+bool t9KeepsTask(ref Ctx c, for BExpr receiver) {
+    let place = t24StripConversions(in c, for: receiver)
+    return t24IsPlace(ref c, for: place) && !t24IsMovable(in c, for: place)
+}
+
 /// `task.join()` (spec 027 R3): `join` of the receiver's type, failing with the error sets of the function the task
 /// was spawned from, made once per type and function. -1 when `receiver` is not a `Task<T>`.
 FuncId t9TaskJoin(ref Ctx c, for BExpr receiver) {
     let t = exprType(in c, for: receiver)
     let base = t9Member(ref c, for: t, by: "join")
     return base if base < 0
-    let fn = t9SpawnedFunction(in c, for: receiver)
-    return base if fn < 0 || !c.functions[fn].hasFails
-    let key = $"join@{t}@{fn}"
+    let spawned = t9SpawnedFunction(in c, for: receiver)
+    let fn = spawned >= 0 && c.functions[spawned].hasFails ? spawned : -1
+    let kept = t9KeepsTask(ref c, for: receiver)
+    return base if fn < 0 && !kept
+    let key = $"join@{t}@{fn}{kept ? "@kept" : ""}"
     let found = t9Function(ref c, for: key)
     return found if found >= 0
     let f = t9Make(
@@ -1409,6 +1418,10 @@ FuncId t9TaskJoin(ref Ctx c, for BExpr receiver) {
         at: key,
     )
     c.functions[f].moveThis = TextSpan { start: 0, length: 0 }
+    if kept {
+        c.keptJoins[f] = 1
+    }
+    return f if fn < 0
     if c.functions[fn].infersErrors {
         // Spawned from a function whose `fails` is inferred: the join fails with whatever it infers.
         c.functions[f].hasFails = true
@@ -2471,7 +2484,7 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                 returns: type,
                 mutating: true,
             } if name == "take"
-                && t9IsUnique(ref c, for: c.optionalTypes[i])
+                && isUnique(ref c, for: c.optionalTypes[i])
         // `t.floor<U>()`, `t.ceiling<U>()`, `t.rounded<U>()`: `bindBuiltinMethodCall` checks `U` and returns it (spec 028 D-U5).
         case .unitType:
             switch name {

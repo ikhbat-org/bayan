@@ -33,8 +33,9 @@ uncompilable="BYN0001 BYN0005 BYN0015 BYN0016 BYN1030 BYN1032 BYN1049 BYN2005 BY
   BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2015 BYN2026 BYN2033 BYN2035 BYN2113 BYN2116 BYN2224 BYN2247 BYN2307 BYN2322 BYN2707 BYN2762 BYN2787 BYN3100
   BYN3101 BYN3102 BYN3103 BYN3104 BYN3201 BYN3213 BYN3215 BYN3217 BYN3221 BYN4001 BYN4002 BYN4003 BYN4004 BYN6004 BYN6012 BYN6013
   BYN2854 BYN2855 BYN2856 BYN2857 BYN2858 BYN2859 BYN2860 BYN2861 BYN2862 BYN2863 BYN2864 BYN2865 BYN2866 BYN2867 BYN2868 BYN2869 BYN2870 BYN2871 BYN2872 BYN2906
-  BYN3105 BYN3106 BYN5108 BYN5109"
-# Bayan only: BYN5108 (`particles.through`) and BYN5109 (`params.resultStruct`) are style lints off by default, so a lone example with no `package.byn` reports nothing.
+  BYN3105 BYN3106 BYN5004 BYN5006 BYN5109"
+# Bayan only: BYN5109 (`params.resultStruct`) is a style lint off by default, so a lone example with no `package.byn` reports nothing.
+# Bayan only: BYN5004 and BYN5006 are retired (Q1312, 0.5.9): a second unlabeled parameter is labeled by its own name.
 # Bayan only: BYN3105-BYN3106 (plan 036) are `package.byn` diagnostics like BYN3100-BYN3104; their examples are manifests, not programs.
 # Bayan only: BYN2906 (spec 031 D8) fires only on a compiler whose own machine is no Bayān target, so its example reports nothing
 # on a supported host; tests/cases/diag/comptime-if-no-build-target.byn reaches it through an unknown `// target:`.
@@ -45,7 +46,7 @@ structural="BYN0001 BYN0005 BYN0015 BYN0016 BYN1072 BYN1073 BYN1074 BYN1075 BYN1
   BYN2015 BYN2033 BYN3100 BYN3101 BYN3102 BYN3103 BYN3104 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN4004 BYN6004 BYN6012
   BYN2854 BYN2855 BYN2856 BYN2857 BYN2858 BYN2859 BYN2860 BYN2861 BYN2862 BYN2863 BYN2864 BYN2865 BYN2866 BYN2867 BYN2868 BYN2869 BYN2870 BYN2871 BYN2872
   BYN3105 BYN3106"
-extras="BYN1066/BYN1016 BYN5004/BYN5006 BYN5006/BYN5004"
+extras="BYN1066/BYN1016"
 # Bayan only (BYN2745, Decision 2026-11-19): its doc example `G<i64> {}` also leaves the field `g` unset (BYN2109).
 extras="$extras BYN2745/BYN2109"
 no_entry=BYN2014
@@ -193,5 +194,22 @@ found="$(for f in "$docs"/*.md; do
     inb && bayan && !skipping && /;[ \t]*(\}|$)/ { print code ":" NR }' "$f"
 done)"
 [ -z "$found" ] || fail "no-doc-bayan-block-ends-a-line-with-a-semicolon: \`;\` ends a statement in a Bayan block: $(tr '\n' ' ' <<<"$found")"
+
+# every-skill-example-compiles: the ```bayan blocks of skills/bayan/SKILL.md, the guide for an agent that writes Bayān. A block
+# whose declarations stand alone (its tests) has no entry point.
+n="$(awk -v p="$work/skill-" '
+  /^```bayan$/ { open = 1; n++; f = p n; printf "" > f; next }
+  /^```/ { if (open) { open = 0; close(f) } next }
+  open { print > f }
+  END { print n + 0 }' skills/bayan/SKILL.md)"
+[ "$n" -gt 0 ] || fail "every-skill-example-compiles: skills/bayan/SKILL.md has no example"
+b=1
+while [ "$b" -le "$n" ]; do
+  errs="$(compile main "$work/skill-$b" "skill-$b" | awk -v ne="$no_entry" '$1 != ne { print $1 }' | tr '\n' ' ')"
+  [ -z "$errs" ] || failures="$failures
+skills/bayan/SKILL.md block $b reports [${errs% }]"
+  b=$((b + 1))
+done
+[ -z "$failures" ] || fail "every-skill-example-compiles:$failures"
 
 echo "diagnostic-codes: ok ($(wc -w <<<"$registered" | tr -d ' ') codes, $total docs)"

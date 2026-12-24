@@ -540,6 +540,9 @@ public struct Ctx {
     /// `@sendable because "…"`, with the reason (T228).
     public List<SendableMark>   sendableMarks     = []
     public Map<Type, string>    sendableBecause   = []
+    /// Decision 035 item 7b: the methods marked `@discardable`, by `declKey` of the file and the name's start, with the
+    /// attribute's span.
+    public Map<i64, TextSpan>   discardable       = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
@@ -565,6 +568,8 @@ public struct Ctx {
     /// Each `task.join()` builtin made for a function whose `fails` is inferred, to that function: the join's sets are
     /// inferred with it (`inferErrorSets`).
     public Map<i64, i64>            inferredJoins       = []
+    /// Q1420: the `join` functions called on a task its place still names afterwards (`t9KeepsTask`).
+    public Map<i64, i64>            keptJoins           = []
     /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
     public Map<i64, i64>            scopeBodies         = []
     /// The `scope` bodies with `workers: .compute`, keyed like `scopeBodies`.

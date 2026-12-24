@@ -1,0 +1,3 @@
+### 2026-12-24: own-name labels and the `through:` default (decision 033 P2, P3)
+
+`t12FromSyntax` gives every plain required parameter after the first its own name as label, so matching, overloads and BYN5005 needed no change of their own; BYN5004 and BYN5006 are retired (Q1312). A sole parameter may be written with or without its name (Q1421, open). BYN5108 is a warning by default; `src/package.byn` opts out, and `scripts/ci/std-naming-lints.test.sh` fails when the count of misused `through:` labels in `src/` and `lib/std` goes over 843. The spec 038 map moves BYN5003 to 5005, since 5004 is now a retired number.

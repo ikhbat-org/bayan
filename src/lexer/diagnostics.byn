@@ -22,11 +22,25 @@ enum DiagnosticCode {
     blockComment
 }
 
-/// `BYN0001` for the first code, and so on; `blockComment` is the parser-range BYN1047.
-string codeText(DiagnosticCode code) {
-    return "BYN1047" if code == .blockComment
-    let n = code.ordinal + 1
-    return n < 10 ? $"BYN000{n}" : $"BYN00{n}"
+/// The `BYN####` text of a code.
+string codeText(DiagnosticCode code) => code switch {
+    .bidiControl             => "BYN0001",
+    .unexpectedCharacter     => "BYN0002",
+    .unterminatedString      => "BYN0003",
+    .unterminatedComment     => "BYN0004",
+    .identifierNotNfc        => "BYN0005",
+    .invalidEscape           => "BYN0006",
+    .emptyCharLiteral        => "BYN0007",
+    .unterminatedCharLiteral => "BYN0008",
+    .charLiteralTooLong      => "BYN0009",
+    .invalidNumber           => "BYN0010",
+    .suffixOnHexOrBinary     => "BYN0011",
+    .reservedKeyword         => "BYN0012",
+    .invalidUnicodeEscape    => "BYN0013",
+    .unescapedCloseBrace     => "BYN0014",
+    .invalidUtf8             => "BYN0015",
+    .interpolationTooDeep    => "BYN0016",
+    .blockComment            => "BYN1047",
 }
 
 /// The message template, in `string.Format` syntax.

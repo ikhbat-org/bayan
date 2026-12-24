@@ -17,7 +17,8 @@ i32 explainCommand(List<string> kept) uses alloc, console {
     return exitUsage
 }
 
-/// CliApp.cs:1107 `ExplainText`: the document for a code, matched case-insensitively; null when the code is malformed or has none.
+/// CliApp.cs:1107 `ExplainText`: the document for a code, matched case-insensitively, and its old meaning; null when the code
+/// is malformed or has neither.
 string? explainText(string code) uses alloc {
     let name = t1Trim(code).uppercased()
     return null if name.length != 7 || !name.startsWith("BYN")
@@ -25,7 +26,16 @@ string? explainText(string code) uses alloc {
         let b = name.bytes[i]
         return null if b is < 0x30 or > 0x39
     }
-    return diagDoc(name)
+    return withOldCode(diagDoc(name), for: name, as: oldCode(name))
+}
+
+/// The page of `name`, then what the number meant before 0.5.9 (spec 038 R2); that line alone for a number of the old
+/// numbering only, null when there is neither.
+string? withOldCode(string? page, for string name, as string? old) uses alloc {
+    let meaning = old ?? return page
+    let line = $"Before 0.5.9, {name} was {meaning}.\n"
+    let text = page ?? return line
+    return $"{text}\n{line}"
 }
 
 /// `char.IsWhiteSpace` for a code point of the Basic Multilingual Plane (the set `string.Trim` removes).

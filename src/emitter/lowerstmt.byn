@@ -400,7 +400,11 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     return if isNeverExpr(condition)
     captureBegin(ref l)
     if !isNeverIf {
+        l.scopes.append(LScope {})
+        ldOwnLetBinding(ref c, through: ref l, for: c.bIfs[i].condition)
         lowerStatement(ref c, through: ref l, for: thenStmt)
+        emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+        l.scopes.remove(at: l.scopes.length - 1)
     } else {
         // The panic is a cleanup of the block, so a `return`, `break`, `continue` or failure inside it still panics.
         l.scopes.append(LScope {})
@@ -512,6 +516,7 @@ void lowerWhile(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         l.tempsOn = outer
     }
     exitUnless(ref c, through: ref l, for: condition, to: labels.brk)
+    ldOwnLetBinding(ref c, through: ref l, for: condition)
     lowerStatement(ref c, through: ref l, for: loopBody)
     emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
     l.scopes.remove(at: l.scopes.length - 1)

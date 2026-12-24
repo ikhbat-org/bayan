@@ -1033,10 +1033,11 @@ public BExpr lowerCoalesce(ref Ctx c, through ref LCtx l, for BExpr e) uses allo
     // coverage-exempt: Q774
     if pre.length == 0 && !isNeverExpr(right) && !semantics.isNever(t2Type(in c, through: in l, for: right)) {
         let has = ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: left })
-        return semantics.addConditional(
+        let value = semantics.addConditional(
             ref c,
             from: BConditional { span: span, condition: has, whenTrue: present, whenFalse: right, type: type },
         )
+        return ldTemporary(ref c, through: ref l, for: e, as: value)
     }
     let result = newTemp(ref c, through: ref l, for: type)
     let target = localExpr(ref c, at: span, for: result)
@@ -1061,6 +1062,7 @@ public BExpr lowerCoalesce(ref Ctx c, through ref LCtx l, for BExpr e) uses allo
             },
         ),
     )
+    ldHoldTemporary(ref c, through: ref l, for: e, as: target)
     return target
 }
 
@@ -1216,7 +1218,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             unless ok {
                 return ltree.addLNever(ref l.tree, from: T4LNever { span: span, type: type })
             }
-            return t4Keep(
+            let n = t4Keep(
                 ref c,
                 from: e,
                 to: semantics.addCollection(
@@ -1224,6 +1226,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     from: BCollection { span: span, type: type, elements: move elements },
                 ),
             )
+            return ldTemporary(ref c, through: ref l, for: e, as: n)
     }
 }
 

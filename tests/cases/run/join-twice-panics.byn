@@ -1,0 +1,15 @@
+// Q1420: joining a task a second time through the list that still holds it panics; it read freed memory.
+i64 twice(i64 n) => n * 2
+
+void main() {
+    scope {
+        var tasks = List<Task<i64>>()
+        tasks.append(spawn twice(4))
+        for t in tasks {
+            print($"{t.join()}")
+        }
+        for t in tasks {
+            print($"{t.join()}, not reached")
+        }
+    }
+}

@@ -16,7 +16,7 @@ For any new member, take the first question that answers yes.
 1. **Acts on `this`?** Plain verb on `ref this`: `void sort(ref this)`. The `-ed` form (`sorted`) names a changed copy or a view and never takes `ref this` (item 2). Mutating time variables follows the same rule: `x += 1w`, `x.add(1w)` on a `var`.
    - A body that modifies `this` without `ref this`: [BYN2115](diagnostics/BYN2115.md).
    - Calling a `ref this` member on a `let`: [BYN2104](diagnostics/BYN2104.md) (fix: `var`; for time values the help is planned to say "write `a + 1w`", Q1243).
-   - `-ed` member that takes `ref this` (`void sorted(ref this)`): [BYN5001](diagnostics/BYN5001.md).
+   - `-ed` member that takes `ref this` (`void sorted(ref this)`): [BYN5001](diagnostics/BYN5001.md) (lint).
    - A noun on a `ref this` member: [BYN5101](diagnostics/BYN5101.md) (lint).
 2. **Returns a changed copy or a view of `this`?** `-ed` form: `trimmed`, `sorted`, `lowercased`. The `-ed` form does not require a mutating verb to exist: an immutable type (`string`) has `trimmed()` and `lowercased()` with no `trim` or `lowercase`. A mutable type with both forms keeps both (`xs.sort()` / `xs.sorted()`). A result that is not a changed copy of the receiver is a noun or a plain static verb (`join`, `split`). For `std.time` values, canonical arithmetic uses operators (`a + 1d`, `a - 1d`), while `-ed` copies (`a.added(1mo)`, `a.subtracted(1w)`) serve method chains. Strict forms returning `T?` rather than clamping or wrapping use `tryAdded` / `trySubtracted` (`a.tryAdded(1mo)`, item 4).
 3. **Boolean property, no arguments?** `is` / `has` / `can`: `isEmpty`, `hasItems`, `canRetry`. Never a `?` suffix.
@@ -287,7 +287,7 @@ Go down the table and take the first row whose question the parameter answers. T
 | `for` | For whom, or to what end? | beneficiary, purpose, the action a control triggers | the real object pushed out by a context |
 | `as` | In what form or role? | format, role, mode (`as: .hex`) | a settings struct (`with`) |
 | `with` | What does the callee use alongside, unconsumed and unfilled? | service, context, scratch state, configuration, partner | a replacement or fill value (`by`), a filled container (`into`) |
-| own name (from the release with Q1312) | none of the above | counts, sizes, flags, keys, policies | `source`/`src`, `destination`/`dest`, `via`/`using` |
+| own name | none of the above | counts, sizes, flags, keys, policies | `source`/`src`, `destination`/`dest`, `via`/`using` |
 
 | Before | After | Row |
 |---|---|---|
@@ -295,7 +295,7 @@ Go down the table and take the first row whose question the parameter answers. T
 | `render(page, for: options)` | `render(page, with: options)` | `with`: configuration |
 | `replace(at: r, with: text)` | `replace(at: r, by: text)` | `by`: replacement |
 | `fill(text, to: ref diags)` | `fill(text, into: ref diags)` | `into` |
-| `sb.appendRepeated(' ', by: n)` | `sb.appendRepeated(' ', count: n)` | own name (from the release with Q1312) |
+| `sb.appendRepeated(' ', by: n)` | `sb.appendRepeated(' ', count: n)` | own name |
 | `buildSchema(ref c, for: schema)` | `buildSchema(schema, with: ref c)` | `with`: a context the module does not own |
 | `continues(bytes, at: p, from: 0x80, through: 0xBF)` | unchanged | `through`: inclusive end |
 
@@ -311,7 +311,7 @@ lines.insert(x, at: 3)
 xs.remove(from: 2, until: 5)
 ```
 
-- A function has at most one unlabeled parameter: the object. The receiver does not count. Every other required parameter takes a particle, and call sites write it. Optional settings are named parameters with defaults; one may take a particle that fits its role (`log(m, as: .debug)`, `FakeClock(at: …)`), otherwise it uses its name (`void run(Path program, List<Arg> args = [])`, `timeout: 5s`).
+- A function has at most one unlabeled parameter: the object. The receiver does not count. Every other required parameter takes a label, the particle that fits its role or else its own name, and call sites write it. Optional settings are named parameters with defaults; one may take a particle that fits its role (`log(m, as: .debug)`, `FakeClock(at: …)`), otherwise it uses its name (`void run(Path program, List<Arg> args = [])`, `timeout: 5s`).
 - **Exempt:** a `rest` tail (`print(rest ReadOnlySpan<IDisplay> items)`); the generated constructor of a struct marked `@positional` (every field in declaration order, revision 0008), whose components are the same kind and universally ordered (`Point(3, 4)`, not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations; operator declarations; union and state payloads; laws.
 - **A particle appears at most once per signature.** Group the values in a struct or choose another particle ([BYN5013](diagnostics/BYN5013.md)).
 - Particle words are not member names (§1).
@@ -320,7 +320,7 @@ xs.remove(from: 2, until: 5)
 - The set is closed for user code and grows only through spec revisions (`with` and `into` came in 0.5.8). Pick the particle by role: `replace(at: r, by: text)` (replacement), `log(msg, as: .debug)` (role), `render(page, with: options)` (companion, configuration, service or context; never a replacement), `format(value, into: ref buffer)` (the container filled in place). `until` and `through` name the two ends of a range; `through` is for the inclusive end only, never for `ref`/`out` scratch state or a result ([BYN5108](diagnostics/BYN5108.md), a lint). `xInto(ref dst)` keeps its own form (tree 5).
 - `with` is a keyword elsewhere (`x with { … }`); as a particle it appears only in label position (`with:`) or before a parameter's type.
 
-Enforced by [BYN5004](diagnostics/BYN5004.md) (more than one unlabeled parameter), [BYN5005](diagnostics/BYN5005.md) (call site without the particle), [BYN5006](diagnostics/BYN5006.md) (required parameter without a particle), [BYN5008](diagnostics/BYN5008.md) (not a particle) and [BYN5013](diagnostics/BYN5013.md) (particle repeated); the lint [BYN5108](diagnostics/BYN5108.md) keeps `through` for an inclusive end.
+Enforced by [BYN5005](diagnostics/BYN5005.md) (call site without the label), [BYN5008](diagnostics/BYN5008.md) (not a particle) and [BYN5013](diagnostics/BYN5013.md) (particle repeated); the lint [BYN5108](diagnostics/BYN5108.md) keeps `through` for an inclusive end, and [BYN5110](diagnostics/BYN5110.md) reports an own name that says what a particle says.
 
 ## 9. Effects
 
@@ -403,7 +403,7 @@ For error doc comments: the first line of a `///` comment on an error case is it
 |---|---|---|
 | Plain verb returns a new value (tree 2) | Arabic Form I (base verb) | |
 | Verb on `ref this` mutates (tree 1) | Arabic Form V (tafaʿʿala, reflexive) | [BYN2115](diagnostics/BYN2115.md), [BYN5101](diagnostics/BYN5101.md) (lint) |
-| `-ed` changed copy or view (tree 2) | Arabic mafʿūl (passive participle) | [BYN5001](diagnostics/BYN5001.md) |
+| `-ed` changed copy or view (tree 2) | Arabic mafʿūl (passive participle) | [BYN5001](diagnostics/BYN5001.md) (lint) |
 | `is` / `has` / `can` property (tree 3) | Arabic ṣifa (attribute) | [BYN5002](diagnostics/BYN5002.md), [BYN5102](diagnostics/BYN5102.md) (lint) |
 | `tryX` (tree 4) | Arabic Form X (istafʿala, attempt) | [BYN5003](diagnostics/BYN5003.md) |
 | `xInto(ref dst)` (tree 5) | Arabic particle إلى (ilā, "into") | none yet |
@@ -431,10 +431,10 @@ The built-in checker (`BYN5xxx`) runs on the members of every struct. Errors (`B
 
 | Code | Rule | What the checker looks at |
 |---|---|---|
-| [BYN5001](diagnostics/BYN5001.md) | An `-ed` member does not take `ref this`: "`{0}` changes `this`; name it `{1}`" (tree 1, 2) | One lowercase word of five letters or more ending in `-ed`, on a member that takes `ref this` and does not return `bool`. The suggested name is the plain verb: the name minus `-ed` (`sorted` → `sort`), minus `d` (`reversed` → `reverse`), with a doubled consonant undone (`trimmed` → `trim`) or `-ied` → `-y` (`copied` → `copy`). Not participles: `-eed` words (`need`, `speed`, `seed`), shorter words (`red`, `bed`, `used`), and `hundred`, `embed`, `shred`, `naked`, `wicked`, `sacred`, `kindred`. Typestate `state` names are not members and are not checked (§10). |
+| [BYN5001](diagnostics/BYN5001.md) (lint) | An `-ed` member does not take `ref this`: "`{0}` changes `this`; name it `{1}`" (tree 1, 2) | One lowercase word of five letters or more ending in `-ed`, on a `public` member that takes `ref this` and does not return `bool`. The suggested name is the plain verb: the name minus `-ed` (`sorted` → `sort`), minus `d` (`reversed` → `reverse`), with a doubled consonant undone (`trimmed` → `trim`) or `-ied` → `-y` (`copied` → `copy`). Not participles: `-eed` words (`need`, `speed`, `seed`), shorter words (`red`, `bed`, `used`), and `hundred`, `embed`, `shred`, `naked`, `wicked`, `sacred`, `kindred`. Typestate `state` names are not members and are not checked (§10). |
 | [BYN5002](diagnostics/BYN5002.md) | A boolean property does not modify `this` (tree 3) | A `ref this` member with no arguments named `is`, `has` or `can` followed by a capital. |
 | [BYN5003](diagnostics/BYN5003.md) | A hand-written `tryX` returns `T?` or `bool` (tree 4) | `tryX` on a type with an `x()` that `fails`. |
-| [BYN5004](diagnostics/BYN5004.md), [BYN5005](diagnostics/BYN5005.md), [BYN5006](diagnostics/BYN5006.md) | Particles (§8) | Parameter lists and call sites; `rest` tails, `@positional` constructors, `extern`, operators and payloads are exempt. |
+| [BYN5005](diagnostics/BYN5005.md) | Labels: a particle or the parameter's own name (§8) | Parameter lists and call sites; `rest` tails, `@positional` constructors, `extern`, operators and payloads are exempt. |
 | [BYN5007](diagnostics/BYN5007.md) | A level is not the act (§10) | `Log.{level}` member access. |
 | [BYN5009](diagnostics/BYN5009.md) | A particle word is not a member name, and no instance member spells a conversion with `to` or `as` (§1) | Member names equal to a particle (`at`, `by`, `from`), and instance members named `toX` or `asX` (`toList`, `asSpan`); static `fromX` factories are not checked. |
 | BYN5010 (plan) | An event or stored function field has no `on` prefix (§1) | Fields of type `Event<T>` or a function type whose name starts with `on` and a capital. |

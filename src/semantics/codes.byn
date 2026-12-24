@@ -412,6 +412,7 @@ enum SemaCode {
     spawnFileTemporary         // docs/design/2026-12-17-std-file-handle.md
     throughNotInclusiveEnd     // 0.5.8 particles, owner decision 2026-12-18-032 item 6
     resultThroughParams        // decision 033 P6
+    ownNameSaysParticle        // decision 033 P2
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -759,6 +760,7 @@ string codeText(SemaCode code) => code switch {
     .countName                   => "BYN5105",
     .throughNotInclusiveEnd      => "BYN5108",
     .resultThroughParams         => "BYN5109",
+    .ownNameSaysParticle         => "BYN5110",
     .doerWithoutVerb             => "BYN5106",
     .instrumentChangesThis       => "BYN5107",
     .noallocRemoved              => "BYN6001",
@@ -1130,7 +1132,7 @@ string messageFormat(SemaCode code) => code switch {
     .stateMemberMutates => "`{0}` reads as state but modifies `this`",
     .tryWrongReturn => "`try{0}` must return `{1}?` or `bool`; it is derived from `{2}() fails`",
     .particleRequired => "`{0}` has {1} unlabeled parameters; give each but one a particle",
-    .argumentNeedsParticle => "`{0}` is passed without its particle `{1}:`",
+    .argumentNeedsParticle => "`{0}` is passed without its {2} `{1}:`",
     .parameterNeedsParticle => "`{0}` is a required parameter besides the object and needs a particle",
     .logLevelAsVerb => "`Log.{0}` names a level, not the act; write `log(…, as: .{0})`",
     .unknownParticle => "`{0}` is not a particle",
@@ -1208,13 +1210,14 @@ string messageFormat(SemaCode code) => code switch {
     .spawnFileTemporary => "the task `{0}` borrows a `File` that no local holds",
     .throughNotInclusiveEnd => "`through` marks an inclusive end; `{0}` {1}",
     .resultThroughParams => "`{0}` is written back through `ref`/`out`; return a value or a result struct",
+    .ownNameSaysParticle => "`{0}` says what the particle `{1}` says",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.
 bool isWarning(SemaCode code) => code switch {
     .sameTypeShadowing or .spanParameterNeverWritten or .neverReassignedVar or
         .unreachableCode or .wildcardOnLocalUnion or .expectsSingleParameter or .unknownWord or
-        .nounOnMutator
+        .nounOnMutator or .participleChangesThis
         or .boolWithoutPrefix
         or .lineJoinIndent
         or .numberAgreement

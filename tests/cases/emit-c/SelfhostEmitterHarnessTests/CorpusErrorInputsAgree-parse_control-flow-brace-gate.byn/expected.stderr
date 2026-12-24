@@ -1,11 +1,3 @@
-error BYN5004: `g` has 2 unlabeled parameters; give each but one a particle
-  --> input.byn:1:6
-
-  1 │ void g(bool Ready, Shape s, List<i64> Items) {
-    │      ^ 2 unlabeled parameters
-    │
-  help: keep one unlabeled parameter, the object
-
 error BYN2009: `Ready` must be camelCase
   --> input.byn:1:13
 
@@ -31,14 +23,6 @@ error BYN2009: `Items` must be camelCase
   help: rename it `items`; only types are PascalCase
     │ 1 │ void g(bool Ready, Shape s, List<i64> items) {
     │   │                                       +
-
-error BYN5006: `Items` is a required parameter besides the object and needs a particle
-  --> input.byn:1:39
-
-  1 │ void g(bool Ready, Shape s, List<i64> Items) {
-    │                                       ^^^^^ needs a particle
-    │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 
 error BYN2001: `Circle` is not defined
   --> input.byn:4:13
@@ -76,5 +60,5 @@ error BYN2001: `other` is not defined
   8 │     switch s { default: other() }
     │                         ^^^^^
 
-✗ build failed: 11 errors, 0 warnings
-  explain: bayan explain BYN5004
+✗ build failed: 9 errors, 0 warnings
+  explain: bayan explain BYN2009

@@ -9,7 +9,7 @@ const string runtimeHeader = """/* Bayan runtime: the C support every compiled p
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 37
+#define BYN_RUNTIME_VERSION 38
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -1346,6 +1346,7 @@ struct byn_task {
     void* arg;
     bool collect;
     bool done;
+    bool joined; /* byn_task_keep ran: another join panics */
     uint32_t status;
     void* payload;
     byn_task** list; /* the list's head, NULL until spawned */
@@ -1369,6 +1370,9 @@ uint32_t byn_task_join(byn_task* t);
  * that spawns and joins keeps no block per round; a child still running (a join that returned the cancel status)
  * leaves t to byn_task_free_all. */
 void byn_task_release(byn_task* t);
+/* byn_task_release for a join through a place that still names t afterwards (a list element, a field, a loop variable):
+ * t stays on its list, so another byn_task_join of it panics instead of reading freed memory. */
+void byn_task_keep(byn_task* t);
 /* Frees each task left on the list at *list, its payload and its arena, then empties the list. Called after the tasks'
  * scope has exited, when every child has ended. */
 void byn_task_free_all(byn_task** list);
@@ -2253,6 +2257,18 @@ void byn_log(byn_builtin_LogLevel level, byn_str text) {
     fflush(stderr);
 }
 
+/* The most bytes a StrBuf asks its allocator for: an i64 that keeps its value as a size_t. */
+#define BYN_STRBUF_MAX ((uint64_t)SIZE_MAX < (uint64_t)INT64_MAX ? (int64_t)SIZE_MAX : INT64_MAX)
+
+/* The capacity that a block of `cap` bytes holding `len` grows to so it takes `n` more: doubled, at least 16 and len + n,
+ * never past `limit` (at least 16). -1 when len + n passes `limit`. */
+static int64_t byn_strbuf_grown(int64_t cap, int64_t len, int64_t n, int64_t limit) {
+    if (len > limit || n > limit - len) return -1;
+    int64_t grown = cap < 16 ? 16 : cap > limit / 2 ? limit : cap * 2;
+    if (grown < len + n) grown = len + n;
+    return grown;
+}
+
 void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
     while (n > 0) {
         int64_t room = w->cap - w->len;
@@ -2285,8 +2301,8 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
         case BYN_WRITE_STRICT:
             byn_panic("StrBuf is full", w->file, w->line);
         case BYN_WRITE_TEMP: {
-            int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
-            if (grown < w->len + n) grown = w->len + n;
+            int64_t grown = byn_strbuf_grown(w->cap, w->len, n, BYN_STRBUF_MAX);
+            if (grown < 0) byn_panic("out of memory", NULL, 0);
             w->buf = (uint8_t*)w->alloc->resize(w->alloc, w->buf, w->cap, grown);
             w->cap = grown;
             break;
@@ -2294,8 +2310,9 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
         case BYN_WRITE_OWN:
         case BYN_WRITE_OVER:
         case BYN_WRITE_GROW: {
-            int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
-            if (grown < w->len + n) grown = w->len + n;
+            /* One below the limit: the block holds the viewed mark at buf[cap]. */
+            int64_t grown = byn_strbuf_grown(w->cap, w->len, n, BYN_STRBUF_MAX - 1);
+            if (grown < 0) byn_panic("out of memory", NULL, 0);
             uint8_t* old = w->buf;
             uint8_t* fresh;
             if (w->mode == BYN_WRITE_OWN && !byn_strbuf_viewed(w)) {
@@ -6524,7 +6541,7 @@ void byn_map_copy(const byn_map_hdr* src, const void* keys, int64_t ksize, void*
 byn_writer byn_strbuf_sized(int64_t n, byn_alloc* alloc) {
     byn_writer w = byn_strbuf_grow(alloc);
     if (n <= 0) return w;
-    if (n == INT64_MAX) byn_panic("out of memory", NULL, 0);
+    if (n >= BYN_STRBUF_MAX) byn_panic("out of memory", NULL, 0);
     w.buf = (uint8_t*)alloc->resize(alloc, NULL, 0, n + 1);
     w.buf[n] = 0;
     w.cap = n;
@@ -9019,11 +9036,79 @@ static int byn_resolve_program(const char* name, char** path) {
 #define BYN_NSIG 65
 #endif
 
+/* ── Close-on-exec pipes ──
+ * A pipe end that a program started by another thread inherits keeps the pipe open until that program ends, so a reader
+ * waits for it. Where there is no pipe2 (macOS), opening a pipe and marking it exclude every start: byn_pipe takes the
+ * lock for writing, a start (byn_spawn_begin … byn_spawn_end) for reading, so starts still run side by side. */
+#if defined(__linux__) || defined(__FreeBSD__)
+static int byn_pipe(int ends[2]) { return pipe2(ends, O_CLOEXEC); }
+static void byn_spawn_begin(void) {}
+static void byn_spawn_end(void) {}
+#else
+static pthread_rwlock_t byn_spawn_lock = PTHREAD_RWLOCK_INITIALIZER;
+static int byn_pipe(int ends[2]) {
+    pthread_rwlock_wrlock(&byn_spawn_lock);
+    int rc = pipe(ends);
+    int e = errno;
+    for (int i = 0; rc == 0 && i < 2; i++) fcntl(ends[i], F_SETFD, FD_CLOEXEC);
+    pthread_rwlock_unlock(&byn_spawn_lock);
+    errno = e;
+    return rc;
+}
+static void byn_spawn_begin(void) { pthread_rwlock_rdlock(&byn_spawn_lock); }
+static void byn_spawn_end(void) {
+    int e = errno;
+    pthread_rwlock_unlock(&byn_spawn_lock);
+    errno = e;
+}
+#endif
+
+/* ── Writes without SIGPIPE ──
+ * Writes to `fd` between begin and end fail with EPIPE and raise no signal, for this thread only: the disposition belongs
+ * to the process, and another thread would restore it under our writes. macOS has a switch on the descriptor (hidden by
+ * _POSIX_C_SOURCE); elsewhere the signal goes to the writing thread, which blocks it and takes one that came. */
+typedef struct byn_nosigpipe {
+    sigset_t mask;
+    bool pending; /* one was pending before, and is not ours to take */
+} byn_nosigpipe;
+
+static void byn_nosigpipe_begin(byn_nosigpipe* q, int fd) {
+#ifdef __APPLE__
+    (void)q;
+    fcntl(fd, 73 /* F_SETNOSIGPIPE */, 1);
+#else
+    (void)fd;
+    sigset_t set;
+    sigpending(&set);
+    q->pending = sigismember(&set, SIGPIPE) == 1;
+    sigemptyset(&set);
+    sigaddset(&set, SIGPIPE);
+    pthread_sigmask(SIG_BLOCK, &set, &q->mask);
+#endif
+}
+
+static void byn_nosigpipe_end(byn_nosigpipe* q) {
+#ifdef __APPLE__
+    (void)q;
+#else
+    sigset_t set;
+    sigpending(&set);
+    if (!q->pending && sigismember(&set, SIGPIPE) == 1) {
+        int sig;
+        sigemptyset(&set);
+        sigaddset(&set, SIGPIPE);
+        sigwait(&set, &sig);
+    }
+    pthread_sigmask(SIG_SETMASK, &q->mask, NULL);
+#endif
+}
+
 /* ── Interrupt forwarding (spec 029 R6, decisions 2026-12-03-016 and -017) ──
  * The process groups this process created and has not reaped (timed children, `Rt.Internal.runGroup` children), each
  * entry written with the forwarded signals blocked from before the start, and removed, again blocked, with the reap.
  * The handler forwards a signal to every listed group, waits for them (SIGKILL after the grace of this depth, or at once on
- * a second signal), then exits by that signal. 0.x runs one child at a time, plus a `runGroup` child. */
+ * a second signal), then exits by that signal. Threads start children side by side, so a slot is reserved under a lock before
+ * the start; the handler reads only the entries. */
 #define BYN_GROUPS_MAX 8
 typedef struct byn_group_entry {
     pid_t group; /* 0: free */
@@ -9031,6 +9116,8 @@ typedef struct byn_group_entry {
     bool reaped;
 } byn_group_entry;
 static volatile byn_group_entry byn_groups[BYN_GROUPS_MAX];
+static bool byn_group_reserved[BYN_GROUPS_MAX]; /* under byn_group_lock: a start holds the slot, `group` not set yet */
+static pthread_mutex_t byn_group_lock = PTHREAD_MUTEX_INITIALIZER;
 static const int byn_forwarded[4] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
 static bool byn_forward_installed = false;
 
@@ -9194,14 +9281,13 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
         }
     byn_sigrecv* r = (byn_sigrecv*)calloc(1, sizeof *r);
     if (!r) byn_panic("out of memory", NULL, 0);
-    if (pipe(r->pipe) != 0) {
+    if (byn_pipe(r->pipe) != 0) {
         pthread_sigmask(SIG_SETMASK, &prev, NULL);
         free(r);
         byn_panic("cannot open a signal receiver's pipe", NULL, 0);
     }
     for (int i = 0; i < 2; i++) {
         fcntl(r->pipe[i], F_SETFL, fcntl(r->pipe[i], F_GETFL) | O_NONBLOCK);
-        fcntl(r->pipe[i], F_SETFD, FD_CLOEXEC);
     }
     r->claimed = want;
     for (int k = 0; k < 7; k++) {
@@ -9261,19 +9347,30 @@ void byn_signals_stop_now(void) {
     raise(SIGSTOP);
 }
 
-/* Called with the forwarded signals blocked. A free slot's index, or -1 when the list is full (the spawn is refused). */
-static int byn_group_free(void) {
-    for (int i = 0; i < BYN_GROUPS_MAX; i++)
-        if (byn_groups[i].group == 0) return i;
-    return -1;
+/* Called with the forwarded signals blocked. Reserves a free slot and returns its index, or -1 when the list is full (the
+ * spawn is refused). byn_group_add ends the reservation. */
+static int byn_group_reserve(void) {
+    int slot = -1;
+    pthread_mutex_lock(&byn_group_lock);
+    for (int i = 0; i < BYN_GROUPS_MAX && slot < 0; i++)
+        if (byn_groups[i].group == 0 && !byn_group_reserved[i]) slot = i;
+    if (slot >= 0) byn_group_reserved[slot] = true;
+    pthread_mutex_unlock(&byn_group_lock);
+    return slot;
 }
 
-/* Called with the forwarded signals blocked. */
+/* Called with the forwarded signals blocked, after the start: lists the child's group in its reserved slot, or with
+ * `group` 0 (nothing started) only frees the slot. */
 static void byn_group_add(int slot, pid_t group, bool run_group) {
-    byn_groups[slot].run_group = run_group;
-    byn_groups[slot].reaped = false;
-    byn_groups[slot].group = group;
-    byn_forward_install();
+    pthread_mutex_lock(&byn_group_lock);
+    if (group != 0) {
+        byn_groups[slot].run_group = run_group;
+        byn_groups[slot].reaped = false;
+        byn_groups[slot].group = group;
+        byn_forward_install();
+    }
+    byn_group_reserved[slot] = false;
+    pthread_mutex_unlock(&byn_group_lock);
 }
 
 /* Called with the forwarded signals blocked. */
@@ -9304,20 +9401,20 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
     int resolved = byn_resolve_program(argv[0], &file);
     if (resolved != 0) return resolved;
     int report[2];
-    if (pipe(report) != 0) {
+    if (byn_pipe(report) != 0) {
         int e = errno;
         free(file);
         return e;
     }
-    fcntl(report[0], F_SETFD, FD_CLOEXEC);
-    fcntl(report[1], F_SETFD, FD_CLOEXEC);
     /* Blocked across the fork, so no handler of ours runs in the child before its dispositions are reset. */
     sigset_t all, none, old;
     sigfillset(&all);
     sigemptyset(&none);
     if (defaults) pthread_sigmask(SIG_SETMASK, &all, &old);
     pid_t parent = getpid();
+    byn_spawn_begin();
     pid_t p = fork();
+    if (p != 0) byn_spawn_end();
     if (p < 0) {
         int e = errno;
         if (defaults) pthread_sigmask(SIG_SETMASK, &old, NULL);
@@ -9541,6 +9638,7 @@ static int byn_spawn_posix(const byn_spawn_args* a, bool fork_path, bool group, 
     posix_spawn_file_actions_adddup2(&actions, err, 2);
     posix_spawnattr_t attr;
     bool use = group || defaults || mask;
+    byn_spawn_begin();
     int rc = use ? posix_spawnattr_init(&attr) : 0;
     if (use && rc == 0) {
         rc = posix_spawnattr_setflags(&attr, (short)((group ? POSIX_SPAWN_SETPGROUP : 0) | (defaults ? POSIX_SPAWN_SETSIGDEF : 0)
@@ -9558,6 +9656,7 @@ static int byn_spawn_posix(const byn_spawn_args* a, bool fork_path, bool group, 
         /* A started child must still be waited for, so a failed destroy is an error only when nothing started. */
         if (destroyed != 0 && rc == 0 && *pid == 0) rc = destroyed;
     } else if (rc == 0) rc = posix_spawnp(pid, a->argv[0], &actions, NULL, a->argv, a->envp);
+    byn_spawn_end();
     posix_spawn_file_actions_destroy(&actions);
     return rc;
 }
@@ -9965,7 +10064,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     int pipes[3][2];
     int made = 0;
     for (; made < npipes; made++)
-        if (pipe(pipes[made]) != 0) {
+        if (byn_pipe(pipes[made]) != 0) {
             err = byn_io_error(errno);
             break;
         }
@@ -9976,10 +10075,6 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
         }
     pid_t pid = 0;
     if (err == 0) {
-        for (int i = 0; i < npipes; i++) {
-            fcntl(pipes[i][0], F_SETFD, FD_CLOEXEC);
-            fcntl(pipes[i][1], F_SETFD, FD_CLOEXEC);
-        }
         int in = npipes == 3 ? pipes[2][0] : -1;
         /* With a timeout the child leads its own process group, so the kill reaches its children too; without one it
          * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN).
@@ -9993,7 +10088,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
         int slot = 0;
         if (group) {
             pthread_sigmask(SIG_BLOCK, &forward, &mask);
-            slot = byn_group_free();
+            slot = byn_group_reserve();
         }
         int rc;
 #ifdef __linux__
@@ -10005,7 +10100,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
         if (slot < 0) rc = EAGAIN;
         else rc = byn_spawn_posix(&a, fork_path, group, false, timeout_ms >= 0, group ? &mask : NULL, in, pipes[0][1], pipes[1][1], &pid);
         if (group) {
-            if (rc == 0) byn_group_add(slot, pid, run_group);
+            if (slot >= 0) byn_group_add(slot, rc == 0 ? pid : 0, run_group);
             pthread_sigmask(SIG_SETMASK, &mask, NULL);
         }
         close(pipes[0][1]);
@@ -10023,18 +10118,14 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     /* Drain both pipes and feed stdin together, so a child that fills one while we block on another cannot deadlock.
      * A child that exits without reading all its input must not kill us with SIGPIPE: the write fails instead. */
     struct pollfd fds[3] = {{pipes[0][0], POLLIN, 0}, {pipes[1][0], POLLIN, 0}, {-1, POLLOUT, 0}};
-    struct sigaction ignore;
-    struct sigaction previous;
+    byn_nosigpipe quiet;
     int64_t sent = 0;
     if (npipes == 3) {
         if (ninput == 0) close(pipes[2][1]);
         else {
             fds[2].fd = pipes[2][1];
             fcntl(fds[2].fd, F_SETFL, fcntl(fds[2].fd, F_GETFL) | O_NONBLOCK);
-            memset(&ignore, 0, sizeof ignore);
-            ignore.sa_handler = SIG_IGN;
-            sigemptyset(&ignore.sa_mask);
-            sigaction(SIGPIPE, &ignore, &previous);
+            byn_nosigpipe_begin(&quiet, fds[2].fd);
         }
     }
     /* With a timeout, each expiry of the deadline moves one stage on (byn_run_expire); after the last we stop draining,
@@ -10087,7 +10178,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     }
     for (int i = 0; i < 3; i++)
         if (fds[i].fd >= 0) close(fds[i].fd);
-    if (npipes == 3 && ninput > 0) sigaction(SIGPIPE, &previous, NULL);
+    if (npipes == 3 && ninput > 0) byn_nosigpipe_end(&quiet);
     /* A child can close both streams and run on, so with a timeout the reap keeps the same deadline: poll for its exit
      * every few milliseconds, expiring as above; once the last deadline passes the child is left unreaped (it could not
      * be killed) and the call is still `timeout`. Without a timeout a blocking wait reaps it. */
@@ -11323,12 +11414,11 @@ static void byn_wake_take(int fds[2]) {
         return;
     }
     int p[2];
-    if (pipe(p) != 0) {
+    if (byn_pipe(p) != 0) {
         pthread_mutex_unlock(&byn_wake_lock);
         byn_panic("cannot create the wake pipe", NULL, 0);
     }
     for (int i = 0; i < 2; i++) {
-        fcntl(p[i], F_SETFD, FD_CLOEXEC);
         fcntl(p[i], F_SETFL, fcntl(p[i], F_GETFL) | O_NONBLOCK);
     }
     byn_wake_chunk* c = &byn_wake_first;
@@ -12710,10 +12800,9 @@ static void byn_io_hosted_start(byn_sched_state* st) {
     h->drop = byn_hosted_next_drop;
     byn_hosted_next = NULL;
     byn_loop_wake_open(); /* byn_sched_wake and SIGCHLD reach the helper through it */
-    if (pipe(h->ctl) != 0) byn_panic("cannot create the Io.Hosted control pipe", NULL, 0);
+    if (byn_pipe(h->ctl) != 0) byn_panic("cannot create the Io.Hosted control pipe", NULL, 0);
     for (int k = 0; k < 2; k++) {
         fcntl(h->ctl[k], F_SETFL, fcntl(h->ctl[k], F_GETFL) | O_NONBLOCK);
-        fcntl(h->ctl[k], F_SETFD, FD_CLOEXEC);
     }
     pthread_mutex_init(&h->lock, NULL);
     pthread_cond_init(&h->cond, NULL);
@@ -13097,16 +13186,12 @@ static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
     int made = 0;
     uint32_t err = 0;
     for (; made < 3; made++)
-        if (pipe(p[made]) != 0) {
+        if (byn_pipe(p[made]) != 0) {
             err = byn_io_error(errno);
             break;
         }
     pid_t pid = 0;
     if (err == 0) {
-        for (int i = 0; i < 3; i++) {
-            fcntl(p[i][0], F_SETFD, FD_CLOEXEC);
-            fcntl(p[i][1], F_SETFD, FD_CLOEXEC);
-        }
         int rc = byn_spawn_posix(a, false, false, true, false, NULL, p[0][0], p[1][1], p[2][1], &pid);
         if (rc != 0) err = byn_io_error(rc);
     }
@@ -14004,19 +14089,15 @@ uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, 
 uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
     byn_child_pipe_check(p, false);
     if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
-    struct sigaction ignore, previous;
-    memset(&ignore, 0, sizeof ignore);
-    ignore.sa_handler = SIG_IGN;
-    sigemptyset(&ignore.sa_mask);
+    byn_nosigpipe quiet;
     int64_t sent = 0;
     while (sent < n) {
-        /* SIGPIPE is ignored only around the write itself, so no other fiber runs with it ignored; a SIGPIPE raised
-         * while ignored is discarded, and the write fails with EPIPE instead. */
-        sigaction(SIGPIPE, &ignore, &previous);
+        /* Only around the write itself, so no other fiber of this thread runs with SIGPIPE blocked. */
+        byn_nosigpipe_begin(&quiet, p->fd);
         int64_t want = n - sent > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : n - sent;
         ssize_t put = write(p->fd, ptr + sent, (size_t)want);
         int e = errno;
-        sigaction(SIGPIPE, &previous, NULL);
+        byn_nosigpipe_end(&quiet);
         if (put > 0) {
             sent += put;
             continue;
@@ -14822,6 +14903,7 @@ uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void*
 uint32_t byn_task_join(byn_task* t) {
     byn_fiber* f = byn_fiber_self();
     if (f != t->scope->owner) byn_panic("join of a task from a fiber that does not own its scope", NULL, 0);
+    if (t->joined) byn_panic("join of a task that was already joined", NULL, 0);
     /* A child of t's scope ending wakes the owner while the scope waits; another child's end only loops. */
     while (!t->done && !f->cancel) byn_scope_park(t->scope, "join");
     if (f->cancel) return BYN_STATUS_CANCELED;
@@ -14836,6 +14918,15 @@ void byn_task_release(byn_task* t) {
     free(t->payload);
     if (t->arena) byn_arena_free(t->arena);
     free(t);
+}
+
+void byn_task_keep(byn_task* t) {
+    if (!t->done) return;
+    t->joined = true;
+    free(t->payload);
+    t->payload = NULL;
+    if (t->arena) byn_arena_free(t->arena);
+    t->arena = NULL;
 }
 
 void byn_task_free_all(byn_task** list) {

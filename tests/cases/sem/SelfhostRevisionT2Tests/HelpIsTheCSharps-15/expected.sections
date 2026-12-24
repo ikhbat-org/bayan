@@ -1,10 +1,4 @@
 == diags.nested
-BYN5004 15:5 `run` has 2 unlabeled parameters; give each but one a particle
-  label 2 unlabeled parameters
-  help keep one unlabeled parameter, the object
-BYN5006 15:28 `other` is a required parameter besides the object and needs a particle
-  label needs a particle
-  help label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
 BYN7001 18:20 `ship` needs `order` to be `.paid`, but it is `Order`
   help `isPaid` doesn't narrow; write `if order is .paid`
 BYN7001 18:35 `ship` needs `other` to be `.paid`, but it is `Order`

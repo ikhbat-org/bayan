@@ -8,7 +8,7 @@ warning BYN5104: `criterion` holds a collection; name it with a plural, `criteri
      │ 10 │     public List<Rule> criteria
      │    │                              +
 
-error BYN5001: `reground` changes `this`; name it `regrind`
+warning BYN5001: `reground` changes `this`; name it `regrind`
   --> <repo>/tmp/t2/diag/grammar-forms-class/main/main.byn:13:17
 
   13 │     public void reground(ref this) {
@@ -24,6 +24,3 @@ warning BYN5014: `zorby` is not a known verb, noun or adjective
      │
   help: add it to `grammar` in package.byn: `adjectives: ["zorby"]`, `verbs: ["zorby"]` or
         `nouns: ["zorby"]`
-
-✗ build failed: 1 error, 2 warnings
-  explain: bayan explain BYN5001

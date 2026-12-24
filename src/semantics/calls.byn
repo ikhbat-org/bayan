@@ -1979,9 +1979,11 @@ List<BExpr> t21BindArgumentList(
             let pname = c.locals[p].name
             let param = t20Param(c, for: p)
             var needsParticle = false
+            var kindOfLabel = "particle"
             if enforceNames {
                 if let x = param.syntax {
                     needsParticle = x.hasParticle
+                    kindOfLabel = "label" if x.ownName
                 }
             }
             if needsParticle {
@@ -1991,7 +1993,7 @@ List<BExpr> t21BindArgumentList(
                     through: ref c,
                     for: .argumentNeedsParticle,
                     at: argSpan,
-                    by: (pname, particle, "", "", ""),
+                    by: (pname, particle, kindOfLabel, "", ""),
                     label: $"needs `{particle}:`",
                     help: $"add `{particle}:` before the argument",
                     hasFix: true,

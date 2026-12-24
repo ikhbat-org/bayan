@@ -95,12 +95,6 @@ test "calls3 t29: try, catch and patterns that do not fit" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN5004 `pats` has 6 unlabeled parameters; give each but one a particle
-        BYN5006 `p` is a required parameter besides the object and needs a particle
-        BYN5006 `t` is a required parameter besides the object and needs a particle
-        BYN5006 `n` is a required parameter besides the object and needs a particle
-        BYN5006 `text` is a required parameter besides the object and needs a particle
-        BYN5006 `o` is a required parameter besides the object and needs a particle
         BYN2605 `try` needs a call that can fail
         BYN2411 `F` cannot match `E`
         BYN2410 `switch` does not handle every `E`
@@ -276,13 +270,6 @@ test "calls3 t29: owning switches and member patterns" {
     let c = t29s1Compile(text)
     let expected = """
         BYN2609 error enum `G` has no variants
-        BYN5004 `pats` has 7 unlabeled parameters; give each but one a particle
-        BYN5006 `o` is a required parameter besides the object and needs a particle
-        BYN5006 `n` is a required parameter besides the object and needs a particle
-        BYN5006 `f` is a required parameter besides the object and needs a particle
-        BYN5006 `text` is a required parameter besides the object and needs a particle
-        BYN5006 `q` is a required parameter besides the object and needs a particle
-        BYN5006 `l` is a required parameter besides the object and needs a particle
         BYN2411 `null` cannot match `List<i64>`
         BYN2411 `null` cannot match `List<i64>`
         BYN2712 `_` hides future cases of `Box`, declared in this package

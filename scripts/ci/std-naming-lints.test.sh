@@ -26,6 +26,20 @@ done < <(find lib/std -type d | LC_ALL=C sort)
 [ "$n" -gt 0 ] || fail "no directory under lib/std holds a .byn file"
 actual="$(printf '%s' "$hits" | grep -v '^$' | LC_ALL=C sort || true)"
 [ "$actual" = "$known" ] || fail "std-sources-have-only-the-known-naming-lint-hits: expected [$known], found [$(tr '\n' ';' <<<"$actual")]"
+# The `through:` ratchet (decision 033 P3): how many `through:` labels in `src/` and `lib/std` mark no inclusive end (BYN5108, off in
+# src/package.byn). More than the number here fails; lower the number when labels are renamed. At zero, src/package.byn drops its opt-out.
+through_max="${BAYAN_THROUGH_MAX:-843}"
+count_through() { "$bayan" check --count-lint particles.through "$@" 2>/dev/null | sed -n 's/^particles\.through: \([0-9][0-9]*\)$/\1/p'; }
+through="$(count_through --package src src/driver)"
+[ -n "$through" ] || fail "through-ratchet: src was not counted"
+while IFS= read -r d; do
+  ls "$d"/*.byn >/dev/null 2>&1 || continue
+  k="$(count_through "$d")"
+  [ -n "$k" ] || fail "through-ratchet: $d was not counted"
+  through=$((through + k))
+done < <(find lib/std -type d | LC_ALL=C sort)
+[ "$through" -le "$through_max" ] || fail "through-ratchet: $through \`through:\` labels mark no inclusive end, at most $through_max allowed; label new ones by their role (bayan explain BYN5108)"
+[ "$through" -eq "$through_max" ] || echo "through-ratchet: $through, below $through_max; lower through_max"
 # Ported from SelfhostStdImportTests.StdIsNotCheckedByTheNamingLints (spec 019 T26): the test's generated main.byn (MainSource, verbatim)
 # replaces src/semantics/main.byn and runs its `lint-std` and `lint-user` cases over the test's fixture trees; a std module is not
 # checked by the naming lints (no ` BYN510` line in `== path lint-std`), the same declarations in user code are (`diag BYN5104 `,

@@ -635,6 +635,8 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
                     if isUnique(ref c, for: c.locals[moved].type) {
                         t24Set(ref state.moved, for: moved, at: c.bLocals[boundIndex(receiver)].span)
                     }
+                } else if c.functions[function].moveThis is not null {
+                    t24CheckConsumed(ref a, through: ref c, for: receiver, by: function)
                 }
             }
             var outs = List<LocalId>()
@@ -673,7 +675,8 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
         case .blockExpr:
             return t24Statement(ref a, through: ref c, for: c.bBlockExprs[i].block, by: move state)
         case .isExpr:
-            return t24Expr(ref a, through: ref c, for: c.bIses[i].value, by: move state)
+            state = t24Expr(ref a, through: ref c, for: c.bIses[i].value, by: move state)
+            return t24Bind(in c, for: c.bIses[i].pattern, by: move state)
         default:
             return t24Default(ref a, through: ref c, for: e, by: move state)
     }
@@ -883,6 +886,55 @@ bool t24IsSelfWith(in Ctx c, for BExpr value, by LocalId local) {
         default:
             return false
     }
+}
+
+/// A `move this` member called on part of a value, or on a borrowed one, would end a value its owner still holds (BYN2782,
+/// as `move` of the same place; Q1420). A builtin such as `close` empties the place it is called on, so it may end a field,
+/// tuple item or list element of something that can be written; a map entry or an `Owned` value is read as a copy.
+/// A `move this` method may give up the whole of `this`.
+void t24CheckConsumed(ref Ownership a, through ref Ctx c, for BExpr receiver, by FuncId member) {
+    // A task joined through a place it stays in is only marked as joined (`t9KeepsTask`).
+    return if c.functions[member].builtin == .taskJoin
+    let place = t24StripConversions(in c, for: receiver)
+    return if !t24IsPlace(ref c, for: place) || whyUnique(ref c, for: exprType(in c, for: place)) is null
+    var root = place
+    while boundKind(root) is .field or .tupleElement or .index or .conversion {
+        let i = boundIndex(root)
+        root = boundKind(root) switch {
+            .field        => c.bFields[i].receiver,
+            .tupleElement => c.bTupleElements[i].receiver,
+            .index        => c.bIndexes[i].target,
+            _             => c.bConversions[i].operand,
+        }
+    }
+    let empties = c.functions[member].builtin != .none
+    var owner = "its owner"
+    if boundKind(root) == .thisRef {
+        let ends = c.functions[a.fn].moveThis is not null
+        return if ends && (empties || place == root)
+        return if empties && c.functions[a.fn].refThis is not null
+        owner = "`this`"
+    } else if boundKind(root) == .local {
+        let l = c.bLocals[boundIndex(root)].local
+        let writable = t24IsMovable(in c, for: root)
+            || (c.locals[l].isParameter && c.locals[l].modifier is .refKeyword or .outKeyword)
+        return if empties && writable
+        owner = $"`{c.locals[l].name}`"
+    } else if empties && !t24IsPlace(ref c, for: root) {
+        return
+    }
+    let span = nodeSpan(in c, for: place)
+    let text = $"{getText(c.files[a.file].text.span, at: span)}"
+    let name = c.functions[member].name
+    t24Report(
+        ref a,
+        through: ref c,
+        for: .cannotMove,
+        at: span,
+        by: $"`{text}`",
+        label: $"`{name}` takes `move this`, and {owner} still holds this value",
+        help: $"take the value out first (`.take()` on an optional), or call `{name}` on a local variable that owns it",
+    )
 }
 
 /// A local or `move` parameter this function owns, which `move` can hand over.

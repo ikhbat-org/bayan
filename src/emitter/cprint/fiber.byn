@@ -663,14 +663,16 @@ string t56TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
 /// `task.join()` of a `Task<T>` with `T` = `type` (`failing`: the join can fail, so it returns the error and writes the
 /// result through `out`); the helper's name. A collected failure's payload becomes the error; a cancel, or a task a
 /// pending cancel never started (a NULL handle), returns a zero value, and the cancel point after the call unwinds.
-string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing) uses alloc {
+/// `kept`: the receiver still names the task afterwards, so its record is marked, not freed (Q1420).
+string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing, bool kept) uses alloc {
     let head = t56TaskOf(ref cc, from: ref c, for: type)
     let value = head != "byn_task"
     let ctype = value ? cType(ref cc, from: ref c, for: type) : "void"
     let task = value ? "&k->task" : "k"
     let payload = value ? "k->task.payload" : "k->payload"
     let arena = value ? "k->task.arena" : "k->arena"
-    let suffix = value ? $"{type}" : "void"
+    let suffix = $"{value ? $"{type}" : "void"}{kept ? "_kept" : ""}"
+    let end = kept ? "byn_task_keep" : "byn_task_release"
     if failing {
         let err = errorCType(ref cc, from: ref c)
         let name = $"bynh_join_{suffix}_e"
@@ -690,7 +692,7 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
         }
         body.append($"        free({payload});\n        {payload} = NULL;\n")
         body.append(
-            $"    }} else if (st != 0) {{\n        e.code = st;\n    }}\n    byn_task_release({task});\n    return e;\n}}\n",
+            $"    }} else if (st != 0) {{\n        e.code = st;\n    }}\n    {end}({task});\n    return e;\n}}\n",
         )
         return helper(ref cc, for: name, from: $"static {err} {name}(void* p{outParam})", as: body.finish())
     }
@@ -700,10 +702,10 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
     if value {
         let joined = t235Joined(ref cc, from: ref c, for: type, at: arena)
         body.append(
-            $"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    byn_task_release({task});\n    return r;\n}}\n",
+            $"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    {end}({task});\n    return r;\n}}\n",
         )
     } else {
-        body.append($"    if (!k) return;\n    (void)byn_task_join({task});\n    byn_task_release({task});\n}}\n")
+        body.append($"    if (!k) return;\n    (void)byn_task_join({task});\n    {end}({task});\n}}\n")
     }
     return helper(ref cc, for: name, from: $"static {ctype} {name}(void* p)", as: body.finish())
 }

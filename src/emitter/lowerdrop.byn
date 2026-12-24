@@ -723,6 +723,17 @@ void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         }
         return
     }
+    if semantics.kindOf(type) == .array {
+        // Release 0.5.9 (Q1415): `for xs in [make(1), make(2)]`: the loop reads the array in place, as it reads a list.
+        let core = ldStrip(in c, for: e)
+        return if !l.tempsOn || ltree.isLowered(core) || semantics.boundKind(core) != .collection
+        return if !ldOwnsHeap(c, for: type)
+        for item in t4Copy(in c.bCollections[i64(core & 0xFFFFFFFF)].elements) {
+            return if semantics.boundKind(item) == .spread || !ldFreshComposite(c, for: item)
+        }
+        l.tempCalls[core] = true
+        return
+    }
     return if semantics.kindOf(type) != .list
     let blockKeep = ldBlockKeepsBorrows(ref c, through: in l)
     ldMarkTemporary(ref c, through: ref l, for: e, readOnly: false, blockRead: blockKeep)
@@ -855,6 +866,22 @@ void ldMarkTemporary(
                     l.scopeTempCalls[core] = true if keepForBlock
                 }
                 return
+            case .coalesce:
+                // Release 0.5.9 (Q1415): `f() ?? v` of a Bayān function: the result temporary owns the value either way, as
+                // for `catch` above. The verifier follows the call, whose value that temporary takes.
+                let left = ldStrip(in c, for: c.bCoalesces[i].left)
+                let right = ldStrip(in c, for: c.bCoalesces[i].right)
+                let ends = semantics.isNever(semantics.exprType(in c, for: right))
+                if ldFreshCall(c, for: left)
+                        && !c.functions[c.bCalls[i64(left & 0xFFFFFFFF)].function].hasFails
+                        && (ends || ldFreshComposite(c, for: right))
+                        && ldOwnsHeap(c, for: c.bCoalesces[i].type) {
+                    l.tempCalls[core] = true
+                    l.scopeTempCalls[core] = true if keepForBlock
+                    l.verifyHeld[left] = true if l.verifyOwnership
+                    l.verifyHeld[right] = true if l.verifyOwnership
+                }
+                return
             case .collection:
                 // Release 0.5.6/0.5.8: a list or map literal of plain items is a new buffer nothing else holds;
                 // one with owning items is owned when every owning item is itself fresh (`ldFreshComposite`).
@@ -925,6 +952,18 @@ BExpr ldLetValue(Ctx c, for BExpr condition) {
     let bound = c.bPropertyPatterns[i64(pattern & 0xFFFFFFFF)].designation
     return -1 if bound == -1 || !c.locals[bound].borrowsSubject
     return ldOwnsHeap(c, for: semantics.exprType(in c, for: c.bIses[i].value)) ? c.bIses[i].value : -1
+}
+
+/// Q1420: when the condition of an `if let` or `while let` binds an owner (`semantics.ownsLetValue`), claims it and
+/// registers its release at the end of the innermost block, as an arm of `switch move` does.
+void ldOwnLetBinding(ref Ctx c, through ref LCtx l, for BExpr condition) uses alloc {
+    return if ltree.isLowered(condition) || semantics.boundKind(condition) != .isExpr
+    let pattern = c.bIses[i64(condition & 0xFFFFFFFF)].pattern
+    return if semantics.boundKind(pattern) != .propertyPattern
+    let bound = c.bPropertyPatterns[i64(pattern & 0xFFFFFFFF)].designation
+    return if bound == -1 || c.locals[bound].borrowsSubject
+    lowerClaim(ref c, through: ref l, for: pattern)
+    t81NoteBindingDrops(ref c, through: ref l, for: pattern)
 }
 
 /// What the pre-pass of `ldScanBoundBorrows` has seen.
@@ -1066,6 +1105,12 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     let i = i64(core & 0xFFFFFFFF)
     // Release 0.5.9: `let w = make().span` borrows the list the same way.
     if semantics.boundKind(core) == .builtinCall && c.bBuiltinCalls[i].member == .listAsSpan {
+        ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: true)
+        return
+    }
+    // Q1415: `let w = words()[3]` and `let s = make().name` borrow the text of an item or field the same way.
+    if semantics.boundKind(core) is .index or .field or .tupleElement
+            && semantics.isString(semantics.exprType(in c, for: core)) {
         ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: true)
         return
     }
@@ -1364,6 +1409,15 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
                 readOnly: detached,
                 blockRead: blockKeep,
             )
+        }
+        return
+    }
+    // Release 0.5.9 (Q1415): the text `Hex.encode` returns and the output `Io.run` returns are new. An `IoError` may name
+    // the program, so a text argument of `Io.run` is kept.
+    if builtin is .hexEncode or .ioRun {
+        for argument in t4Copy(in c.bCalls[i].arguments) {
+            continue if semantics.isString(semantics.exprType(in c, for: argument))
+            ldMarkTemporary(ref c, through: ref l, for: argument, readOnly: builtin == .hexEncode)
         }
         return
     }
@@ -2459,7 +2513,8 @@ bool ldVerifyTakes(ref Ctx c, by BNode parent, for BNode child, as bool owned) {
             or .jump:
             return true
         case .conditional or .coalesce or .blockExpr or .errorVariant: return owned
-        case .catchExpr: return child == c.bCatches[i].operand || owned
+        // The `catch` is a producer of its own, checked in its place: its temporary takes either value.
+        case .catchExpr: return true
         case .switchExpr: return child != c.bSwitchExprs[i].value && owned
         case .call:
             let fn = c.bCalls[i].function

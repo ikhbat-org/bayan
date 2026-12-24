@@ -1,0 +1,62 @@
+error BYN1016: `@discardable` is not allowed here
+
+  15 │     @discardable
+     │     ^^^^^^^^^^^^
+     │
+  help: `count` returns `i64`; only a struct of plain values, such as an id, may be dropped
+
+error BYN1016: `@discardable` is not allowed here
+
+  21 │     @discardable
+     │     ^^^^^^^^^^^^
+     │
+  help: `rename` returns `Named`; only a struct of plain values, such as an id, may be dropped
+
+error BYN1016: `@discardable` is not allowed here
+
+  27 │     @discardable
+     │     ^^^^^^^^^^^^
+     │
+  help: `reset` returns `void`; only a struct of plain values, such as an id, may be dropped
+
+error BYN1016: `@discardable` is not allowed here
+
+  32 │     @discardable
+     │     ^^^^^^^^^^^^
+     │
+  help: put `@discardable` on a `ref this` method that returns a handle to what it added
+
+error BYN1016: `@discardable` is not allowed here
+
+  35 │     @discardable
+     │     ^^^^^^^^^^^^
+     │
+  help: remove `@discardable`: a method that `fails` has a result to look at
+
+error BYN1016: `@discardable` is not allowed here
+
+  42 │     @discardable("why")
+     │     ^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `@discardable` with no arguments and no `because`
+
+error BYN1016: `@discardable` is not allowed here
+
+  55 │ @discardable
+     │ ^^^^^^^^^^^^
+     │
+  help: put `@discardable` on a `ref this` method that returns a handle to what it added
+
+error BYN1016: `@discardable` is not allowed here
+
+  58 │ @discardable
+     │ ^^^^^^^^^^^^
+     │
+  help: put `@discardable` on a `ref this` method that returns a handle to what it added
+
+error BYN3201: the value of this `ui.insert()` is unused
+
+  65 │     ui.insert()
+     │     ^^^^^^^^^^^ value dropped
+     │
+  help: assign it with `let _ = …`, or remove the expression

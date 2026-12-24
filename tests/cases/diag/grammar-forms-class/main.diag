@@ -8,7 +8,7 @@ warning BYN5104: `criterion` holds a collection; name it with a plural, `criteri
      │ 10 │     public List<Rule> criteria
      │    │                              +
 
-error BYN5001: `reground` changes `this`; name it `regrind`
+warning BYN5001: `reground` changes `this`; name it `regrind`
   --> main.byn:13:17
 
   13 │     public void reground(ref this) {

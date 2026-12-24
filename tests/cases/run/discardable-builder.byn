@@ -1,0 +1,38 @@
+// Decision 035 item 7b: the result of a `@discardable` method may be left out; the call still runs, and may be kept.
+struct NodeId {
+    public i32 slot
+    public u32 tag  = 0
+}
+
+struct Ui {
+    List<string> names = []
+
+    @discardable
+    public NodeId label(ref this, string text) uses alloc {
+        names.append(text)
+        return NodeId { slot: i32(names.length) }
+    }
+
+    public string joined() uses alloc => names.joined(by: ", ")
+}
+
+struct Shelf<T> {
+    public i64 count = 0
+
+    @discardable
+    public NodeId put(ref this, T item) {
+        count += 1
+        return NodeId { slot: i32(count) }
+    }
+}
+
+void main() {
+    var ui = Ui {}
+    ui.label("one")
+    let two = ui.label("two")
+    ui.label("three") if two.slot == 2
+    var shelf = Shelf<string> {}
+    shelf.put("a")
+    shelf.put("b")
+    print($"{ui.joined()} {two.slot} {shelf.count}")
+}

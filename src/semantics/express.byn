@@ -104,7 +104,7 @@ BExpr bindStatementExpression(ref Binder b, through ref Ctx c, for in parser.Exp
     let bound = bindExpr(ref b, through: ref c, for: in e)
     let t = exprType(in c, for: bound)
     // A bare `spawn f(…)` is allowed whatever `f` returns (spec 027 R3).
-    if !isVoid(t) && !isNever(t) && !isError(t) && !(e is .spawnExpr(_)) {
+    if !isVoid(t) && !isNever(t) && !isError(t) && !(e is .spawnExpr(_)) && !t035IsDiscardable(in c, for: bound) {
         let span = parser.exprSpan(in e)
         let text = t15Text(in c, from: b.file, at: span)
         report(

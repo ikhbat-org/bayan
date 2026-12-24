@@ -126,7 +126,7 @@ Each group shows (slots used; free running slots).
    uses Bayān, so only our own records are affected. R2 covers looking up an old number.
 2. **Naming lints move from `51xx` to `59xx`,** so that `x9xx` is a lint everywhere (revision 0038).
 3. **The last digit** carries the rule above, not a full meaning.
-4. **The scheme is closed.** The groups in `038-groups.tsv` have 558 free numbers beside the 479 in use. A new error takes one
+4. **The scheme is closed.** The groups in `scripts/docs/data/diagnostic-groups.tsv` have 558 free numbers beside the 479 in use. A new error takes one
    of them; a new group needs a revision. The free hundreds (`21xx`, `95xx`) stay free.
 
 ## Requirements
@@ -142,7 +142,7 @@ Each group shows (slots used; free running slots).
   `tests/cases/emit/run-c.sha256`, and every sorted listing.
 - **R5** Only numbers change. Proof: with every code replaced by a placeholder, the trees before and after are identical
   outside a short explicit list; and the old compiler's JSON output over the `diag` cases, mapped, equals the new one's.
-- **R6** `scripts/ci/diagnostic-codes.test.sh` checks the scheme from `038-groups.tsv`: the tens group is declared; ones digit 1
+- **R6** `scripts/ci/diagnostic-codes.test.sh` checks the scheme from `scripts/docs/data/diagnostic-groups.tsv`: the tens group is declared; ones digit 1
   or 2 only for its meaning; a warning or note only in `x9xx`; no retired number used. Until the renumbering,
   `scripts/ci/diagnostic-map.test.sh` checks the same rules on the map, and a new code needs its row there. `scripts/agents/alloc-id.sh diag`
   gives the lowest free number of a named group instead of the highest plus one.
@@ -170,15 +170,19 @@ Each group shows (slots used; free running slots).
 ## Tasks
 
 - [x] T1 Owner answers the choices (2026-12-23); revision 0038 drafted.
-- [ ] T2 Build decision L9 (revision 0028): BYN5001 becomes a lint. The map puts it among the lints (`5905`).
+- [x] T2 Build decision L9 (revision 0028): BYN5001 becomes a lint. The map puts it among the lints (`5905`).
 - [x] T3a Groups table and map check (`scripts/ci/diagnostic-map.test.sh`), reader text.
-- [ ] T3b The new `alloc-id.sh diag` (R6), with tests.
-- [ ] T4 Replace code tables built from arithmetic with explicit ones (`src/lexer/diagnostics.byn:28-29`, `scripts/docs/gen-diagnostics.sh:48`).
-- [ ] T5 The rewriting tool, a Bayān program in `tools/`, with a dry run and the R5 proof.
-- [ ] T6 By hand: ranges such as "BYN1072–BYN1080", names such as `doc2787`, code lists in scripts and tests.
-- [ ] T7 `explain` for old numbers (R2).
-- [ ] T7b The old C# comparison data: `scripts/docs/data/csharp-facts.tsv`, `tests/parity` CLI files; whether `run-c.sha256` depends on code order; whether a CI job still builds the C# compiler.
-- [ ] T7c The documentation of R8, prepared as edits the renumbering change applies.
+- [x] T3b The new `alloc-id.sh diag` (R6), with tests.
+- [x] T4 Replace code tables built from arithmetic with explicit ones (`src/lexer/diagnostics.byn:28-29`, `scripts/docs/gen-diagnostics.sh:48`).
+- [x] T5 The rewriting tool, a Bayān program in `tools/`, with a dry run and the R5 proof.
+- [x] T6 By hand: ranges such as "BYN1072–BYN1080", names such as `doc2787`, code lists in scripts and tests.
+- [x] T7 `explain` for old numbers (R2).
+- [x] T7b The old C# comparison data. `csharp-facts.tsv` and the `tests/parity` files are rewritten like the rest; `run-c.sha256` is
+  regenerated. The weekly ddc job still builds the C# compiler, which knows only the old numbers: it runs `renumber-codes.sh --undo`
+  on its checkout before `reexport-check.sh`.
+- [x] T7c The documentation of R8, prepared as edits the renumbering change applies. T6 and T7c are kept outside the tree until
+  T8, in `tmp/kept-038/` of the main checkout: `hand.patch` over the output of `renumber-codes.sh --write`, then `ranges.py --write` for
+  ranges added since, then `finish.py` for the site index, the table of old codes and the group lines.
 - [ ] T8 Last change before the 0.5.9 freeze: update the map with codes added since, post the table (R7), run, regenerate (R4), prove (R5), full suites on wp1 and in CI. `golden-commit-check.sh` refuses expected files and source in one commit, so they are two commits, landed together.
 
 ## Cost

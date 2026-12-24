@@ -1,0 +1,23 @@
+note BYN5110: `via` says what the particle `with` says
+  --> main.byn:6:38
+
+  6 │ string rendered(string page, Options via) uses alloc => $"{page} {via.width}"
+    │                                      ^^^ label it `with`
+    │
+  help: write `with` before the parameter's type
+
+note BYN5110: `source` says what the particle `from` says
+  --> main.byn:8:34
+
+  8 │ string moved(string file, string source, string dest) uses alloc => $"{file} {source} {dest}"
+    │                                  ^^^^^^ label it `from`
+    │
+  help: write `from` before the parameter's type
+
+note BYN5110: `dest` says what the particle `to` says
+  --> main.byn:8:49
+
+  8 │ string moved(string file, string source, string dest) uses alloc => $"{file} {source} {dest}"
+    │                                                 ^^^^ label it `to`
+    │
+  help: write `to` before the parameter's type

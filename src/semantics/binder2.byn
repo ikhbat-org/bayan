@@ -629,7 +629,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             // scope; a use after the scope, or after a `break` out of it, would read it absent. Ending it here is the
             // simple, conservative rule.
             var ends = List<LoopEnd>()
-            scanLoopStmt(in b, through: in c, for: in d.value.body, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in d.value.body, to: ref ends)
             for i in held {
                 for end in ends {
                     if loopEnds(ref c, by: in end, for: in b.nonNullPaths[i]) {
@@ -1379,8 +1379,8 @@ bool pathNames(in Binder b, through in Ctx c, for in parser.Expr e, to ref List<
 
 /// Appends a `LoopEnd` when `e` is a path.
 void addLoopEnd(
-    in Binder b,
-    through in Ctx c,
+    ref Binder b,
+    through ref Ctx c,
     for in parser.Expr e,
     at TextSpan span,
     as i64 kind,
@@ -1397,14 +1397,14 @@ void addLoopEnd(
 /// Whether the unbound `e` is a `T`, not a `T?`: a literal other than `null`, a string with holes, a struct or collection
 /// literal, or a path (`declaredType`) whose declared type is not optional. A call is not one: a local declared in the loop
 /// before it may hide the function, and the loop's locals are not bound yet.
-bool storesValue(in Binder b, through in Ctx c, for in parser.Expr e) {
+bool storesValue(ref Binder b, through ref Ctx c, for in parser.Expr e) {
     switch e {
         case .literalExpr(let l):
             return l.value.kind != .nullKeyword
         case .interpolatedExpr(_) or .structLiteralExpr(_) or .collectionExpr(_):
             return true
         case .parenExpr(let p):
-            return storesValue(in b, through: in c, for: in p.value.inner)
+            return storesValue(ref b, through: ref c, for: in p.value.inner)
         case .nameExpr(_) or .memberExpr(_):
             let t = declaredType(in b, through: in c, for: in e)
             return t != -1 && kindOf(t) != .optional
@@ -1444,25 +1444,27 @@ Type declaredType(in Binder b, through in Ctx c, for in parser.Expr e) {
 }
 
 /// The statements in `s` that may end a narrowing, in source order, nested loops and lambdas included.
-void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref List<LoopEnd> ends) {
+/// `ref`, though nothing is written: `in` copies the binder and the context into every frame (300 KB a level, so 26 nested
+/// blocks overflowed an 8 MB stack).
+void scanLoopStmt(ref Binder b, through ref Ctx c, for in parser.Stmt s, to ref List<LoopEnd> ends) {
     switch s {
         case .blockStmt(let x):
             for t in x.value.statements {
-                scanLoopStmt(in b, through: in c, for: in t, to: ref ends)
+                scanLoopStmt(ref b, through: ref c, for: in t, to: ref ends)
             }
         case .localDecl(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.init, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.init, to: ref ends)
         case .exprStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.expr, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.expr, to: ref ends)
         case .assignStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.target, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.target, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
             // Storing a `T` ends only the longer paths (spec §7.2); only a value seen to be one here, before it is bound.
             if x.value.op == .assign {
-                let kind = storesValue(in b, through: in c, for: in x.value.value) ? 1 : 0
+                let kind = storesValue(ref b, through: ref c, for: in x.value.value) ? 1 : 0
                 addLoopEnd(
-                    in b,
-                    through: in c,
+                    ref b,
+                    through: ref c,
                     for: in x.value.target,
                     at: x.value.span,
                     as: kind,
@@ -1471,76 +1473,76 @@ void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref Li
                 )
             }
         case .incDecStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.target, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.target, to: ref ends)
         case .returnStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
         case .failStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.error, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.error, to: ref ends)
         case .yieldStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
         case .becomeStmt(let x):
-            scanLoopArgs(in b, through: in c, for: in x.value.args, to: ref ends)
+            scanLoopArgs(ref b, through: ref c, for: in x.value.args, to: ref ends)
         case .ifStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.condition, to: ref ends)
-            scanLoopStmt(in b, through: in c, for: in x.value.then, to: ref ends)
-            scanLoopStmt(in b, through: in c, for: in x.value.elseKeyword, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.condition, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.then, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.elseKeyword, to: ref ends)
         case .unlessStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.condition, to: ref ends)
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.condition, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         case .guardedStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.condition, to: ref ends)
-            scanLoopStmt(in b, through: in c, for: in x.value.statement, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.condition, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.statement, to: ref ends)
         case .whileStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.condition, to: ref ends)
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.condition, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         case .doWhileStmt(let x):
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.condition, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.condition, to: ref ends)
         case .whileLetStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         case .forStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.iterable, to: ref ends)
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.iterable, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         case .labeledStmt(let x):
-            scanLoopStmt(in b, through: in c, for: in x.value.statement, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.statement, to: ref ends)
         case .switchStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
             for section in x.value.sections {
-                scanLoopExpr(in b, through: in c, for: in section.label.guard, to: ref ends)
+                scanLoopExpr(ref b, through: ref c, for: in section.label.guard, to: ref ends)
                 for t in section.statements {
-                    scanLoopStmt(in b, through: in c, for: in t, to: ref ends)
+                    scanLoopStmt(ref b, through: ref c, for: in t, to: ref ends)
                 }
             }
         case .deferStmt(let x):
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         case .assertStmt(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.condition, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.failsKeyword, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.condition, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.failsKeyword, to: ref ends)
         case .contextStmt(let x):
             for v in x.value.values {
-                scanLoopExpr(in b, through: in c, for: in v.value, to: ref ends)
+                scanLoopExpr(ref b, through: ref c, for: in v.value, to: ref ends)
             }
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         case .scopeStmt(let x):
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         case .shieldStmt(let x):
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         case .unsafeStmt(let x):
-            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.body, to: ref ends)
         default:
     }
 }
 
 /// `scanLoopStmt` for call arguments: a `ref`, `out` or `move` argument is a `LoopEnd`.
-void scanLoopArgs(in Binder b, through in Ctx c, for in List<parser.Argument> args, to ref List<LoopEnd> ends) {
+void scanLoopArgs(ref Binder b, through ref Ctx c, for in List<parser.Argument> args, to ref List<LoopEnd> ends) {
     for a in args {
-        scanLoopExpr(in b, through: in c, for: in a.value, to: ref ends)
+        scanLoopExpr(ref b, through: ref c, for: in a.value, to: ref ends)
         switch a.modifier {
             case .refKeyword:
                 addLoopEnd(
-                    in b,
-                    through: in c,
+                    ref b,
+                    through: ref c,
                     for: in a.value,
                     at: a.span,
                     as: 0,
@@ -1549,8 +1551,8 @@ void scanLoopArgs(in Binder b, through in Ctx c, for in List<parser.Argument> ar
                 )
             case .outKeyword:
                 addLoopEnd(
-                    in b,
-                    through: in c,
+                    ref b,
+                    through: ref c,
                     for: in a.value,
                     at: a.span,
                     as: 0,
@@ -1558,33 +1560,33 @@ void scanLoopArgs(in Binder b, through in Ctx c, for in List<parser.Argument> ar
                     to: ref ends,
                 )
             case .moveKeyword:
-                addLoopEnd(in b, through: in c, for: in a.value, at: a.span, as: 1, by: "moved here", to: ref ends)
+                addLoopEnd(ref b, through: ref c, for: in a.value, at: a.span, as: 1, by: "moved here", to: ref ends)
             default:
         }
     }
 }
 
 /// `scanLoopStmt` for an expression.
-void scanLoopExpr(in Binder b, through in Ctx c, for in parser.Expr e, to ref List<LoopEnd> ends) {
+void scanLoopExpr(ref Binder b, through ref Ctx c, for in parser.Expr e, to ref List<LoopEnd> ends) {
     switch e {
         case .interpolatedExpr(let x):
             for part in x.value.parts {
                 switch part {
                     case .interpolationHole(let h):
-                        scanLoopExpr(in b, through: in c, for: in h.value.expr, to: ref ends)
+                        scanLoopExpr(ref b, through: ref c, for: in h.value.expr, to: ref ends)
                     default:
                 }
             }
         case .memberExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.target, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.target, to: ref ends)
         case .callExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.callee, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.callee, to: ref ends)
             switch x.value.callee {
                 case .memberExpr(let m):
                     let method = t15Text(in c, from: b.file, at: m.value.member)
                     addLoopEnd(
-                        in b,
-                        through: in c,
+                        ref b,
+                        through: ref c,
                         for: in m.value.target,
                         at: x.value.span,
                         as: 2,
@@ -1594,44 +1596,44 @@ void scanLoopExpr(in Binder b, through in Ctx c, for in parser.Expr e, to ref Li
                     )
                 default:
             }
-            scanLoopArgs(in b, through: in c, for: in x.value.args, to: ref ends)
+            scanLoopArgs(ref b, through: ref c, for: in x.value.args, to: ref ends)
         case .indexExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.target, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.index, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.target, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.index, to: ref ends)
         case .unaryExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.operand, to: ref ends)
         case .binaryExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.left, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.right, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.left, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.right, to: ref ends)
         case .rangeExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.start, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.end, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.start, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.end, to: ref ends)
         case .conditionalExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.condition, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.whenTrue, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.whenFalse, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.condition, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.whenTrue, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.whenFalse, to: ref ends)
         case .castExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.operand, to: ref ends)
         case .isExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
         case .exceptExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
         case .inExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.range, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.range, to: ref ends)
         case .switchExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
             for arm in x.value.arms {
-                scanLoopExpr(in b, through: in c, for: in arm.guard, to: ref ends)
-                scanLoopExpr(in b, through: in c, for: in arm.value, to: ref ends)
+                scanLoopExpr(ref b, through: ref c, for: in arm.guard, to: ref ends)
+                scanLoopExpr(ref b, through: ref c, for: in arm.value, to: ref ends)
             }
         case .tryExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.operand, to: ref ends)
         case .moveExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.operand, to: ref ends)
             addLoopEnd(
-                in b,
-                through: in c,
+                ref b,
+                through: ref c,
                 for: in x.value.operand,
                 at: x.value.span,
                 as: 1,
@@ -1639,41 +1641,41 @@ void scanLoopExpr(in Binder b, through in Ctx c, for in parser.Expr e, to ref Li
                 to: ref ends,
             )
         case .spawnExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.operand, to: ref ends)
         case .catchExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.handler, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.operand, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.handler, to: ref ends)
         case .jumpExpr(let x):
-            scanLoopStmt(in b, through: in c, for: in x.value.jump, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.jump, to: ref ends)
         case .blockExpr(let x):
-            scanLoopStmt(in b, through: in c, for: in x.value.block, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.block, to: ref ends)
         case .structLiteralExpr(let x):
             for f in x.value.fields {
-                scanLoopExpr(in b, through: in c, for: in f.value, to: ref ends)
+                scanLoopExpr(ref b, through: ref c, for: in f.value, to: ref ends)
             }
         case .withExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.target, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.target, to: ref ends)
             for f in x.value.fields {
-                scanLoopExpr(in b, through: in c, for: in f.value, to: ref ends)
+                scanLoopExpr(ref b, through: ref c, for: in f.value, to: ref ends)
             }
         case .spreadExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.operand, to: ref ends)
         case .mapEntryExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.key, to: ref ends)
-            scanLoopExpr(in b, through: in c, for: in x.value.value, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.key, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.value, to: ref ends)
         case .collectionExpr(let x):
             for el in x.value.elements {
-                scanLoopExpr(in b, through: in c, for: in el, to: ref ends)
+                scanLoopExpr(ref b, through: ref c, for: in el, to: ref ends)
             }
         case .tupleExpr(let x):
             for el in x.value.elements {
-                scanLoopExpr(in b, through: in c, for: in el.value, to: ref ends)
+                scanLoopExpr(ref b, through: ref c, for: in el.value, to: ref ends)
             }
         case .parenExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.inner, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.inner, to: ref ends)
         case .lambdaExpr(let x):
-            scanLoopExpr(in b, through: in c, for: in x.value.body, to: ref ends)
-            scanLoopStmt(in b, through: in c, for: in x.value.block, to: ref ends)
+            scanLoopExpr(ref b, through: ref c, for: in x.value.body, to: ref ends)
+            scanLoopStmt(ref b, through: ref c, for: in x.value.block, to: ref ends)
         default:
     }
 }
@@ -1716,8 +1718,8 @@ string loopEndCall(ref Ctx c, by in LoopEnd end, for in NonNullPath p) {
 /// before it and is not scanned) may end, so the loop checks every iteration as it may find the path.
 void endLoopNarrowings(ref Binder b, through ref Ctx c, for in parser.Stmt body, by in parser.Expr cond) {
     var ends = List<LoopEnd>()
-    scanLoopExpr(in b, through: in c, for: in cond, to: ref ends)
-    scanLoopStmt(in b, through: in c, for: in body, to: ref ends)
+    scanLoopExpr(ref b, through: ref c, for: in cond, to: ref ends)
+    scanLoopStmt(ref b, through: ref c, for: in body, to: ref ends)
     return if ends.length == 0
     for i in 0..b.nonNullPaths.length {
         continue if b.nonNullPaths[i].ended || !scopeOpen(in b, for: b.nonNullPaths[i].scope)
@@ -2351,7 +2353,7 @@ BStmt bindWhileLet(ref Binder b, through ref Ctx c, for in parser.WhileLetStmt w
     let cond = recordNodeSyntax(ref c, for: addIs(ref c, from: BIs {
         span: w.span,
         value: value,
-        pattern: bindPresent(ref b, through: ref c, at: w.variable, as: valType),
+        pattern: bindPresent(ref b, through: ref c, at: w.variable, as: valType, owns: ownsLetValue(ref c, for: value)),
     }), as: .whileLetStmt, at: w.span)
     b.targets.append(target)
     let body = bindBody(ref b, through: ref c, for: in w.body)
@@ -2385,7 +2387,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
     let cond = recordNodeSyntax(ref c, for: addIs(ref c, from: BIs {
         span: i.span,
         value: value,
-        pattern: bindPresent(ref b, through: ref c, at: i.variable, as: valType),
+        pattern: bindPresent(ref b, through: ref c, at: i.variable, as: valType, owns: ownsLetValue(ref c, for: value)),
     }), as: .ifStmt, at: i.span)
     // Each branch starts from the facts after the value; the code after gets their join.
     let before = b.stateFacts.copy()
@@ -2498,9 +2500,42 @@ bool isBorrowedPlace(ref Ctx c, for BExpr e) {
     }
 }
 
+/// Whether `if let y = value` and `while let y = value` make `y` the owner (Q1420): the value is unique and nothing else
+/// holds it, so `y` may be moved or closed, and is released at the end of its block. Any other `y` is a view.
+bool ownsLetValue(ref Ctx c, for BExpr value) => isUnique(ref c, for: exprType(in c, for: value)) && isFreshValue(in c, for: value)
+
+/// Whether every value `e` can give is new: a call's result, a value taken out of its place, or `null`.
+bool isFreshValue(in Ctx c, for BExpr e) {
+    let i = boundIndex(e)
+    return true if isNever(exprType(in c, for: e))
+    return boundKind(e) switch {
+        .call or .moveExpr or .literal => true,
+        .builtinCall                   => c.bBuiltinCalls[i].member is .listTake
+            or .mapTake
+            or .strBufTake
+            or .optionalTake
+            or .listCopy
+            or .mapCopy
+            or .spanCopy
+            or .listRemoveLast,
+        .conversion                    => isFreshValue(in c, for: c.bConversions[i].operand),
+        .tryExpr                       => isFreshValue(in c, for: c.bTries[i].operand),
+        .catchExpr                     => isFreshValue(in c, for: c.bCatches[i].operand)
+            && isFreshValue(in c, for: c.bCatches[i].handler),
+        _                              => false,
+    }
+}
+
 /// The pattern `{ } x`: on an optional, matches a present value and binds it unwrapped. `discard`: `name` is a tuple
 /// `for try` variable's group, the C# parser's `_` (`declareDiscard`).
-BPattern bindPresent(ref Binder b, through ref Ctx c, at TextSpan name, as Type input, bool discard = false) {
+BPattern bindPresent(
+    ref Binder b,
+    through ref Ctx c,
+    at TextSpan name,
+    as Type input,
+    bool discard = false,
+    bool owns = false
+) {
     let local = discard ? declareDiscard(
         ref b,
         through: ref c,
@@ -2508,7 +2543,7 @@ BPattern bindPresent(ref Binder b, through ref Ctx c, at TextSpan name, as Type 
         as: unwrap(ref c, for: input),
         for: .patternVariable,
     ) : declareLocal(ref b, through: ref c, at: name, as: unwrap(ref c, for: input), for: .patternVariable)
-    c.locals[local].borrowsSubject = true
+    c.locals[local].borrowsSubject = !owns
     return recordNodeSyntax(ref c, for: addPropertyPattern(ref c, from: BPropertyPattern {
         span: name,
         inputType: input,

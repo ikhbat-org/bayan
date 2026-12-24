@@ -1,5 +1,7 @@
 # BYN5001: `-ed` member that takes `ref this`
 
+A lint: it never blocks a build. It checks the public API only, a `public` member of a `public` struct; a name the module keeps to itself is not checked (grammar guide §1, checker scope).
+
 **What.** A member is named with the `-ed` form of a verb (`sorted`, `trimmed`, `joined`) but takes `ref this`, so it changes `this`.
 
 **Why.** The `-ed` name is reserved (spec §5.2, [grammar guide](../bayan-grammar.md) tree 1 and 2): it names a changed copy or a view of `this` and never changes it. A member that acts on `this` is a plain verb on `ref this` (`sort`, `trim`). The `-ed` form does not need a plain verb to exist: an immutable type such as `string` has `trimmed()` with no `trim`.
@@ -13,19 +15,19 @@
 **Example.**
 
 ```
-struct Words {
+public struct Words {
     string text
-    void sorted(ref this) { }
+    public void sorted(ref this) { }
 }
 ```
 
 **Fix.** Name the member that changes `this` with the plain verb, and keep `-ed` for the copy or the view:
 
 ```
-struct Words {
+public struct Words {
     string text
 
-    void sort(ref this) { … }
+    public void sort(ref this) { … }
 }
 ```
 

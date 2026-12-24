@@ -1,26 +1,8 @@
-error BYN5004: `transfer` has 3 unlabeled parameters; give each but one a particle
-  --> <repo>/tmp/t2/diag/particle-required/particle-required.byn:2:6
+error BYN2014: the program has no entry point
+  --> <repo>/tmp/t2/diag/particle-required/particle-required.byn:1:1
 
-  2 │ void transfer(i64 amount, i64 payer, i64 payee) {
-    │      ^^^^^^^^ 3 unlabeled parameters
-    │
-  help: keep one unlabeled parameter, the object
+  1 │ // A function has one unlabeled required parameter, the object (BYN5004); each other one needs a particle (BYN5006).
+    │ ^
 
-error BYN5006: `payer` is a required parameter besides the object and needs a particle
-  --> <repo>/tmp/t2/diag/particle-required/particle-required.byn:2:31
-
-  2 │ void transfer(i64 amount, i64 payer, i64 payee) {
-    │                               ^^^^^ needs a particle
-    │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
-
-error BYN5006: `payee` is a required parameter besides the object and needs a particle
-  --> <repo>/tmp/t2/diag/particle-required/particle-required.byn:2:42
-
-  2 │ void transfer(i64 amount, i64 payer, i64 payee) {
-    │                                          ^^^^^ needs a particle
-    │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
-
-✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN5004
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN2014

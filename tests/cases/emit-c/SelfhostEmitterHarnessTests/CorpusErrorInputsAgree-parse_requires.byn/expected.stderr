@@ -1,18 +1,8 @@
-error BYN5004: `discount` has 2 unlabeled parameters; give each but one a particle
-  --> input.byn:1:5
+error BYN2014: the program has no entry point
+  --> input.byn:1:1
 
   1 │ i32 discount(i32 total, i32 percent)
-    │     ^^^^^^^^ 2 unlabeled parameters
-    │
-  help: keep one unlabeled parameter, the object
-
-error BYN5006: `percent` is a required parameter besides the object and needs a particle
-  --> input.byn:1:29
-
-  1 │ i32 discount(i32 total, i32 percent)
-    │                             ^^^^^^^ needs a particle
-    │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
+    │ ^
 
 warning BYN5011: this `expects` reads only `percent`; a type with `requires` checks it once
   --> input.byn:2:5
@@ -38,5 +28,5 @@ warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it
     │
   help: declare a type with `requires` for `n`
 
-✗ build failed: 2 errors, 3 warnings
-  explain: bayan explain BYN5004
+✗ build failed: 1 error, 3 warnings
+  explain: bayan explain BYN2014

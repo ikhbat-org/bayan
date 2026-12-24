@@ -225,7 +225,7 @@ void checkMembersWith(ref Ctx c, for StructId s, by in Grammar grammar) {
         let ret = c.functions[fn].returnType
         let noArgs = !isStatic && c.functions[fn].parameters.length == 0
         let isPublic = structPublic && c.functions[fn].access == .publicKeyword
-        if isMutating && !isBool(ret) {
+        if isPublic && isMutating && !isBool(ret) {
             checkParticiple(ref c, by: grammar, from: f, at: name, for: text)
         }
         checkParticleName(ref c, for: s, from: f, at: name, by: text, isStatic: isStatic)
@@ -970,6 +970,7 @@ string matchCase(string like, as string word) {
 }
 
 /// BYN5001: an `-ed` name is a changed copy or a view, so a member that takes `ref this` is a plain verb (revision 0005).
+/// A lint on the public API (revision 0028, L9).
 void checkParticiple(ref Ctx c, by in Grammar grammar, from FileId f, at TextSpan name, for string text) {
     var stems = List<string>()
     // A form is read by its word's class: the -ed spelling for a verb only, the plural for a noun (revision 0021 Part 3).
@@ -1457,14 +1458,13 @@ TextSpan typeSyntaxSpan(in parser.TypeSyntax t) => t switch {
 
 // ── Particles.cs ─────────────────────────────────────────────────────────────
 
-/// The particle rule at a declaration (spec §10): one unlabeled required parameter, the object; every other
-/// takes a particle (BYN5004, BYN5006); a particle appears once (BYN5013). The receiver is not a parameter
-/// here, and a `bool` parameter is passed by name, so neither counts. The parameters are read from the tree
-/// through `fn`'s `declIndex`/`memberIndex`, in `fn.parameters` order (Q552). Exempt: `extern` declarations
-/// and a `rest` tail, which takes no label (J39), and `@exportC` functions, whose signature a C caller fixes.
+/// The particle rule at a declaration (spec §10): the first plain required parameter is the object; each later one takes
+/// a particle or, without one, its own name as its label (`t12FromSyntax`, Q1312), so BYN5004 and BYN5006 are no longer
+/// reported. A particle appears once (BYN5013). The parameters are read from the tree through `fn`'s
+/// `declIndex`/`memberIndex`, in `fn.parameters` order (Q552). Exempt: `extern` and `@exportC` functions
+/// (`labelsExempt`) and a `rest` tail, which takes no label (J39).
 void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
-    return if c.functions[fn].template >= 0 || (c.functions[fn].modifiers & 128) != 0
-        || c.exportCNames.contains(declKey(f, at: c.functions[fn].declIndex))
+    return if c.functions[fn].template >= 0 || labelsExempt(in c, for: fn)
     let params = paramFacts(ref c, for: fn)
     let fnName = $"{c.functions[fn].name}"
     var seen = List<string>()
@@ -1488,36 +1488,40 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
     }
     lintThrough(ref c, from: f, for: fn, by: params)
     lintResultStruct(ref c, from: f, for: fn, by: params)
-    var unlabeled = List<i64>()
+    lintOwnNames(ref c, from: f, for: fn, by: params)
+}
+
+/// BYN5110 (`particles.ownName`, a style lint reported by `bayan check` only): a parameter labeled by its own name, where
+/// the name says the relation a particle says: `source` and `src` (`from`), `destination` and `dest` (`to`), `via` and
+/// `using` (`with`). A std file has none.
+void lintOwnNames(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params) {
+    return if c.quiet || c.modules[c.files[f].module].directory.startsWith("<std>/")
+    var hasObject = false
     for i in 0..params.length {
-        let isBoolParam = i < c.functions[fn].parameters.length && isBool(c.locals[c.functions[fn].parameters[i]].type)
-        if params[i].isPlain && !isBoolParam {
-            unlabeled.append(i)
+        // The rule of `t12FromSyntax`: the first plain parameter is the object, a later one takes its own name.
+        let flag = i < c.functions[fn].parameters.length && isBool(c.locals[c.functions[fn].parameters[i]].type)
+        continue if !params[i].isPlain || flag
+        let isObject = !hasObject
+        hasObject = true
+        continue if isObject
+        let name = $"{getText(c.files[f].text.span, at: params[i].name)}"
+        let particle = name switch {
+            "source" or "src"       => "from",
+            "destination" or "dest" => "to",
+            "via" or "using"        => "with",
+            _                       => "",
         }
-    }
-    return if unlabeled.length < 2
-    let name = c.functions[fn].kind == .constructor ? $"{c.structs[c.functions[fn].owner].name}" : fnName
-    report(
-        ref c,
-        for: .particleRequired,
-        from: f,
-        at: c.functions[fn].nameSpan,
-        by: (a0: name, a1: $"{unlabeled.length}", a2: "", a3: "", a4: ""),
-        label: $"{unlabeled.length} unlabeled parameters",
-        help: "keep one unlabeled parameter, the object",
-    )
-    for k in 1..unlabeled.length {
-        let at = params[unlabeled[k]].name
-        let paramName = $"{getText(c.files[f].text.span, at: at)}"
-        report(
-            ref c,
-            for: .parameterNeedsParticle,
-            from: f,
-            at: at,
-            by: (a0: paramName, a1: "", a2: "", a3: "", a4: ""),
-            label: "needs a particle",
-            help: "label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`",
-        )
+        continue if particle == ""
+        c.styleLints.append(Diag {
+            code: codeText(.ownNameSaysParticle),
+            file: f,
+            span: params[i].name,
+            message: format(messageFormat(.ownNameSaysParticle), by: (name, particle, "", "", "")),
+            label: $"label it `{particle}`",
+            help: $"write `{particle}` before the parameter's type",
+            fixSpan: TextSpan { start: 0, length: 0 },
+            related: List<Related>(),
+        })
     }
 }
 
@@ -1555,6 +1559,7 @@ void lintThroughAt(ref Ctx c, from FileId f, for FuncId fn, at i64 i, by ParamFa
         }
     }
     return if why == ""
+    let help = throughHelp(ref c, for: fn, at: i, by: param.modifier)
     let paramName = $"{getText(c.files[f].text.span, at: param.name)}"
     c.styleLints.append(Diag {
         code: codeText(.throughNotInclusiveEnd),
@@ -1562,10 +1567,26 @@ void lintThroughAt(ref Ctx c, from FileId f, for FuncId fn, at i64 i, by ParamFa
         span: particle,
         message: format(messageFormat(.throughNotInclusiveEnd), by: (paramName, why, "", "", "")),
         label: "not an inclusive end",
-        help: "keep `through` for the last value of a range; label this parameter by its role (`with`, `into`, `by`, …)",
+        help: $"keep `through` for the last value of a range; {help}",
         fixSpan: TextSpan { start: 0, length: 0 },
         related: List<Related>(),
     })
+}
+
+/// What to write in place of a `through` that marks no end, by how the parameter is passed (decision 033 §3.2).
+string throughHelp(ref Ctx c, for FuncId fn, at i64 i, by parser.ParamModifier modifier) {
+    return "return the value instead of writing it through `out`" if modifier == .outKeyword
+    var fills = false
+    var flag = false
+    if i < c.functions[fn].parameters.length {
+        let type = c.locals[c.functions[fn].parameters[i]].type
+        fills = (kindOf(type) is .list or .map) || type == builtinType(.strBuf)
+        flag = isBool(type)
+    }
+    return "label the container this call fills `into`" if fills && modifier == .refKeyword
+    return "label the state this call works with `with`" if modifier == .refKeyword
+    return "leave the label out; a `bool` is passed by its own name" if flag
+    return "label it `with`, or leave the label out and it takes its own name"
 }
 
 /// BYN5109 (`params.resultStruct`, a style lint reported by `bayan check` only): a function hands results back through
