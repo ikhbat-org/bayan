@@ -8628,6 +8628,36 @@ struct Logged : IPricer {
   <figcaption>The compiler's message for this program. <code>bayan explain BYN6007</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn6008">BYN6008: a contract with an effect</h3>
+<p><strong>Why.</strong> An <code>expects</code> clause or a <code>requires</code> rule finds bugs in the program. How often it runs, and on which side of the call, is not specified, so it must not change anything or ask the outside world. <code>log</code> and <code>panic</code> are allowed. A <code>requires</code> rule may also make new memory; an <code>expects</code> may not.</p>
+<p><strong>Fix.</strong> Compare only the arguments, and check the rest in the body:</p>
+<pre><code class="byn">void transfer(i64 amount, from i64 payer, to i64 payee)
+    expects payer != payee
+    uses console fails LedgerError {
+    fail .unknownAccount unless lookup(payer)
+    print($"{amount}")
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">bool lookup(i64 account) {
+    print("looking up")
+    return account &gt; 0
+}
+
+void transfer(i64 amount, from i64 payer, to i64 payee)
+    expects payer != payee &amp;&amp; lookup(payer) {
+    print($"{amount}")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN6008:</span> `expects` must be pure, but this uses `console`
+  --&gt; main.byn:7:31
+
+  7 │     expects payer != payee &amp;&amp; lookup(payer) {
+    │                               ^^^^^^^^^^^^^ uses `console`
+    │
+  help: compare the arguments only; check anything else in the body, as in `fail .notFound unless …`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN6008</code> prints the long form.</figcaption>
+</figure>
+
 <h3 id="byn6009">BYN6009: <code>spawn</code> outside a <code>scope</code></h3>
 <p><strong>Why.</strong> A task started with <code>spawn</code> belongs to the <code>scope</code> block it is written in, and the block does not end until every task it started has finished. A <code>spawn</code> with no <code>scope</code> around it has no block to wait for it, so it is not allowed.</p>
 <p><strong>Fix.</strong> Put the <code>spawn</code> inside a <code>scope</code> block:</p>

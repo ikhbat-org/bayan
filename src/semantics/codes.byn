@@ -368,6 +368,7 @@ enum SemaCode {
     effectBoundExceeded
     contextBlockInput
     unknownHandler
+    expectsNotPure
     spawnOutsideScope       // target: 6xxx concurrency
     spawnFailureLost        // target: 6xxx concurrency
     countBelowOne           // target: 6xxx concurrency
@@ -770,6 +771,7 @@ string codeText(SemaCode code) => code switch {
     .effectBoundExceeded         => "BYN6005",
     .contextBlockInput           => "BYN6006",
     .unknownHandler              => "BYN6007",
+    .expectsNotPure              => "BYN6008",
     .spawnOutsideScope           => "BYN6009",
     .spawnFailureLost            => "BYN6010",
     .countBelowOne               => "BYN6011",
@@ -1166,6 +1168,7 @@ string messageFormat(SemaCode code) => code switch {
     .effectBoundExceeded => "`{0}` uses `{1}`, beyond the bound `{2}` declared by `{3}`",
     .contextBlockInput => "`context (…) {{ }}` is now `provide … {{ }}`",
     .unknownHandler => "`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`",
+    .expectsNotPure => "`{0}` must be pure, but this uses `{1}`",
     .spawnOutsideScope => "`spawn` is allowed only inside a `scope` block",
     .spawnFailureLost => "`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost",
     .countBelowOne => "`{0}` must be at least 1",

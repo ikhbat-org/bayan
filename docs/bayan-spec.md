@@ -1453,7 +1453,7 @@ struct SignupForm {
   | Checked | Once, at construction; the proof travels with the value | Every call, in every build mode |
 
   - The clause must be `bool`, a violation is a bug that **panics in every build mode** (`contract violated: <text>`), and a constant argument that violates it is a compile error. When the caller has proven it (for example, the argument's type carries the rule), the check is removed.
-  - The clause is pure (not in 0.5: BYN6008 is not checked yet): it calls only functions whose declared or inferred effects are empty. Ambient `log` and `panic` are allowed. For an effect-polymorphic call (§14), the effects of the function passed at that call site count. How many times the check runs, and on which side of the call, is unspecified. (rev 0022)
+  - The clause is pure (BYN6008): it calls only functions whose declared or inferred effects are empty, and builds no text or collection (`alloc`). A `requires` rule of a type is pure as well, but may allocate. Ambient `log` and `panic` are allowed. For an effect-polymorphic call (§14), the effects of the function passed at that call site count. How many times the check runs, and on which side of the call, is unspecified. (rev 0022)
   - An outside-world fact is a business outcome, not a bug: check it in the body with `fail .x unless …`. (rev 0022)
   - `requires` on a function is an input form for `expects` (BYN1063).
   - An `expects` that reads an `Untrusted<T>` value is a compile error (BYN8006): trapping on outside data would let a request crash the program.

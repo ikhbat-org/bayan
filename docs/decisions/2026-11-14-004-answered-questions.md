@@ -3483,3 +3483,7 @@ Question numbers not used in the 011 range (748–890): 794–797, 821–822 and
 ### Q1084
 
 1084. **017 T3: `clean` on Windows still follows a directory symlink.** Fixed on 2026-12-24: `t3RemoveEntry` (`src/driver/cache.byn`) tries `Io.removeDirectory` before it looks inside a directory. On Windows that removes a link or junction and keeps its target, and it fails on a directory that holds anything. Run on Windows with a junction: the old code deleted the target's file, the new one keeps it.
+
+### Q1273
+
+1273. **BYN6008 and the purity of `expects` and `requires` (revision 0022 Part C).** Built on 2026-12-24, as the owner scheduled it on 2026-11-12: `t23PureConditions` in `src/semantics/effects.byn`. An `expects` may use no effect, `alloc` included. A `requires` rule may allocate, since its check already does (Q338), and use no other effect: until now `requires lookup(it)` hid the effects of `lookup` from every caller.

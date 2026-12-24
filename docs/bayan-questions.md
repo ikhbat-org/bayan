@@ -41,7 +41,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1242 | std.time: which API takes the range labels | see the entry | no further API in Phase 1a; the bullet says the rest is open. | the user (designer) |
 | Q1243 | std.time: BYN2104 help for time values | see the entry | the text stays planned; the implementing phase adds it to the binder and the doc. | the user (designer) |
 | Q1272 | `expects` messages say `requires` (BYN2320, BYN2321) | see the entry | the messages stay; the user decides whether they say `expects` for an `expects` clause. | the user (designer) |
-| Q1273 | BYN6008 and the purity of `expects` and `requires` (revision 0022 Part C) | see the entry | no compiler change; the user schedules the task (code, `docs/diagnostics/BYN6008.md`, `docs/DIAGNOSTICS.md`, four goldens listed in revision 0022). | the user (designer) |
 | Q1278 | Spec 022 T10: the format landed unattended | see the entry | the format stays landed; undoing it is a revert of 2b80105c and its two regeneration commits. | the user |
 | Q1279 | Spec 022: the `functions.length` bound is fixed at 60 lines | see the entry | the bound stays fixed at 60. | the user (designer) |
 | Q1280 | Spec 022: should a parameter list take a trailing comma? | see the entry | grammar unchanged; a wrapped parameter list has no trailing comma. | the user (designer) |
@@ -213,10 +212,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 ### Q1272
 
 1272. **`expects` messages say `requires` (BYN2320, BYN2321).** SPEC §7.9 cites BYN2320 and BYN2321 for `expects`, but a non-bool `expects x` reports "a `requires` clause must be `bool`, got `i32`" and a constant argument that violates a clause reports "`5` violates `requires start <= end` of `width`" (revision 0022, D-1). Rewording changes the `.diag` goldens in both compilers. *Conservative option:* the messages stay; the user decides whether they say `expects` for an `expects` clause.
-
-### Q1273
-
-1273. **BYN6008 and the purity of `expects` and `requires` (revision 0022 Part C).** SPEC §7.9 records that an `expects` clause is pure, tagged not in 0.2. The check needs `EffectAnalysis.cs` to analyze `expects` and `requires` expressions, which it ignores today, so it is more than a small change. *Conservative option:* no compiler change; the user schedules the task (code, `docs/diagnostics/BYN6008.md`, `docs/DIAGNOSTICS.md`, four goldens listed in revision 0022). The purity sentence for `requires` rules waits for it.
 
 ### Q1278
 
