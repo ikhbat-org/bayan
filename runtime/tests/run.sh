@@ -190,8 +190,11 @@ fi
 if [ $windows = 1 ]; then skip io-run-threads.c "POSIX only"
 else
     check io-run-threads "pipes: failed 0 inherited 0
-groups: failed 0 listed 8 left 0
+groups: failed 0 listed 12 left 0
 input: failed 0
+blocked: survived 0
+no streams: exit 0
+interrupt: signal 2 started yes alive 0
 "
 fi
 

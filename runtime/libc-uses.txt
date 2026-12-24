@@ -143,6 +143,7 @@ exit
 fchmod
 fclose
 fcntl
+fdopen
 ferror
 fflush
 fileno
@@ -212,6 +213,7 @@ pthread_cond_init
 pthread_cond_signal
 pthread_cond_wait
 pthread_create
+pthread_equal
 pthread_join
 pthread_mutex_destroy
 pthread_mutex_init
@@ -221,6 +223,7 @@ pthread_mutex_unlock
 pthread_rwlock_rdlock
 pthread_rwlock_unlock
 pthread_rwlock_wrlock
+pthread_self
 pthread_sigmask
 putchar
 pwrite
@@ -242,7 +245,7 @@ sigemptyset
 sigfillset
 sigismember
 sigpending
-sigwait
+sigtimedwait
 snprintf
 stat
 strchr
