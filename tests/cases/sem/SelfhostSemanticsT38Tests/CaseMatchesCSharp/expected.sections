@@ -6,9 +6,6 @@ diag BYN2002 18:17 unknown type `Missing` |  |  | none
 diag BYN2022 19:10 `ref this` outside a struct is not supported in v0.1 |  | remove `ref this`; only an instance method has a `this` to change | none
 diag BYN2002 20:10 unknown type `Missing` |  |  | none
 diag BYN2009 21:14 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase | 21:14+3 "bad"
-diag BYN5004 23:6 `f14` has 3 unlabeled parameters; give each but one a particle | 3 unlabeled parameters | keep one unlabeled parameter, the object | none
-diag BYN5006 23:30 `o` is a required parameter besides the object and needs a particle | needs a particle | label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into` | none
-diag BYN5006 23:41 `r` is a required parameter besides the object and needs a particle | needs a particle | label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into` | none
 diag BYN2822 24:1 a function type is not supported as a return type yet |  | take the function as a parameter instead | none
 diag BYN2006 25:35 `a` is declared twice | already declared on line 25 |  | none
 states 0

@@ -47,20 +47,6 @@ error BYN2782: cannot move out of `link.report`
   help: take the value out first (`.take()` on an optional), or call `close` on a local variable
         that owns it
 
-error BYN5004: `closedCopies` has 2 unlabeled parameters; give each but one a particle
-
-  43 │ void closedCopies(ref Map<string, Link> links, ref Owned<Link> box) uses suspend {
-     │      ^^^^^^^^^^^^ 2 unlabeled parameters
-     │
-  help: keep one unlabeled parameter, the object
-
-error BYN5006: `box` is a required parameter besides the object and needs a particle
-
-  43 │ void closedCopies(ref Map<string, Link> links, ref Owned<Link> box) uses suspend {
-     │                                                                ^^^ needs a particle
-     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
-
 error BYN2782: cannot move out of `links["a"].report`
 
   44 │     links["a"].report.close()

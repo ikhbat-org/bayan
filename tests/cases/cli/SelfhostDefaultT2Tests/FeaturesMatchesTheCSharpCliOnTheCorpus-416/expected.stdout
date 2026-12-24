@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "nodes": [
+    "BinaryExpr",
+    "BlockStmt",
+    "CallExpr",
+    "ExprStmt",
+    "FunctionDecl",
+    "InExpr",
+    "InterpolatedExpr",
+    "LiteralExpr",
+    "NameExpr",
+    "RangeExpr"
+  ],
+  "builtins": [
+    "Panic",
+    "Print"
+  ],
+  "diagnostics": [
+    "BYN5011"
+  ]
+}
