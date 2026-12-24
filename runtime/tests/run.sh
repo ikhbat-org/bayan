@@ -1082,6 +1082,11 @@ ok
 "
 fi
 
+# own-table-threads.c: the ownership table of a debug build has a lock.
+if [ $windows = 1 ]; then skip own-table-threads.c "POSIX only (the driver uses pthreads)"
+else check own-table-threads "ok
+"; fi
+
 # symbol-intern-threads.c (spec 027 T215, P8): eight threads intern 5000 overlapping texts in their own orders while
 # reading texts back as the table grows: one id per text on every thread, distinct ids, each text reads back, literals
 # from byn_sym_init keep their ids. Plain threads, so the ThreadSanitizer run (T260) sees every access.
