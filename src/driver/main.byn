@@ -17,7 +17,7 @@ const string version = "0.5.9-dev"
 /// `bayan --help`, `-h` and `help` (owner decision 2026-11-16): one line per command; `commandHelp` has each command's options.
 /// `mutate` and `cache` are left out to stay within 28 lines: `bayan help test` and `bayan help clean` name them, and
 /// `bayan help mutate` and `bayan help cache` describe them. `mcp` (experimental) is left out too; `bayan help mcp` describes it,
-/// and so is `cc` (spec 034 phase A); `bayan help cc` describes it.
+/// and so is `cc` (spec 034 phase A); `bayan help cc` describes it. `bayan help dist` names `bundle`.
 const string usageText = """
 Usage: bayan <command> [options]
 
@@ -380,7 +380,8 @@ Options:
             body = """
 Usage: bayan dist [<dir>] [options]
 
-Build release binaries into dist/<version>/.
+Build release binaries into dist/<version>/. `bayan bundle --dev` makes a
+macOS app for testing.
 
 Options:
   --target <t>|all     build for target <t>, or for every target
@@ -394,6 +395,30 @@ Options:
   --allow-dirty        build from a dirty git tree
   --dep <name>=<path>  read the dependency <name> from <path> (absolute); its
                        `rev` is still checked; repeatable
+"""
+        case "bundle":
+            compile = true
+            deps = true
+            body = """
+Usage: bayan bundle --dev [<dir>] [--id <identifier>] [options]
+
+Build the package in <dir> (default: the current directory) into a macOS app
+for testing, out/<mode>/<target>/<name>.app, signed ad hoc, so it can use what
+macOS gives only to apps (notifications, the Dock, permissions). A `locales`
+directory of the package goes with it, beside the executable. Needs macOS.
+An app this command made before is replaced once the new one is complete;
+anything else at that path is left alone.
+
+Options:
+  --dev                make a development app; required, since release bundles
+                       are not built yet
+  --id <identifier>    the app's identifier, e.g. org.example.tally; default:
+                       `bundle: Bundle { id: "…" }` in package.byn
+  --mode debug|safe|fast
+                       the build mode (default: safe)
+  --cpu baseline|native
+                       the CPU to build for, as in `bayan build`
+  --link-object <file> link this object file or static library; repeatable
 """
         case "deps":
             body = """
@@ -553,6 +578,8 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             return scaffoldNew(newArgs.span)
         case "dist":
             return distCommand(in kept, by: ref d)
+        case "bundle":
+            return bundleCommand(in kept, by: ref d)
         case "lsp":
             return lspCommand(in kept)
         case "mcp":

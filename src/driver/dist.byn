@@ -409,6 +409,9 @@ struct DistWalk {
     i64                 dirCount  = 0
     i64                 bytes     = 0
     bool                over      = false
+    /// What is being walked, for the line of a crossed budget: the command, and what its copy holds.
+    string              command   = "dist"
+    string              copied    = "a release"
 }
 
 const i64 distMaxFiles = 20000
@@ -419,7 +422,7 @@ const i64 distMaxBytes = 67108864
 /// The one line of a crossed budget (every caller returns at once, so a walk says it once).
 void distStop(string what, through ref DistWalk w) uses alloc, console {
     w.over = true
-    Io.stderr.write($"bayan: dist: {what}; stopped (docs/memory-leaks.md rule 1)\n")
+    Io.stderr.write($"bayan: {w.command}: {what}; stopped (docs/memory-leaks.md rule 1)\n")
 }
 
 /// `AttributesToSkip = ReparsePoint` (Dist.cs:151) without `lstat`: `path` is under a resolved directory, so it is a link exactly when its
@@ -582,12 +585,12 @@ void distCopyDirectory(string from, to string dest, through ref DistWalk w, at i
         uses alloc, console, fs
         fails IoError {
     if depth > distMaxDepth {
-        distStop("a release is nested deeper than 64 directories", through: ref w)
+        distStop($"{w.copied} is nested deeper than 64 directories", through: ref w)
         return
     }
     w.dirCount += 1
     if w.dirCount > distMaxDirs {
-        distStop("a release holds more than 4000 directories", through: ref w)
+        distStop($"{w.copied} holds more than 4000 directories", through: ref w)
         return
     }
     try Io.createDirectory(dest)
@@ -599,7 +602,7 @@ void distCopyDirectory(string from, to string dest, through ref DistWalk w, at i
         } else {
             w.fileCount += 1
             if w.fileCount > distMaxFiles {
-                distStop("a release holds more than 20000 files", through: ref w)
+                distStop($"{w.copied} holds more than 20000 files", through: ref w)
                 return
             }
             try Fs.copy(Path.combine(from, name), to: Path.combine(dest, name))

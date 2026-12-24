@@ -1,0 +1,2 @@
+section: Added
+- `bayan bundle --dev` builds a package into an ad-hoc-signed macOS app, `out/<mode>/<target>/<name>.app`, so a program can test what macOS gives only to apps (notifications, the Dock, permissions). The identifier comes from `bundle: Bundle { id: "org.example.tally" }` in `package.byn` or from `--id`. A `locales` directory of the package goes with it. Release bundles are not built yet.
