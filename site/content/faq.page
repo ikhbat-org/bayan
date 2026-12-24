@@ -23,7 +23,7 @@ template: docs
 <p>There isn't one (<a href="ref-diagnostics.html#byn1015">BYN1015</a>); loop over a range or collection, or use <code>while</code>.</p>
 
 <h3 id="named">Why must I name my arguments?</h3>
-<p>Two same-typed arguments are easy to write backwards; a name or particle such as <code>from</code> or <code>to</code> makes the call readable (<a href="ref-diagnostics.html#byn2305">BYN2305</a>).</p>
+<p>Two same-typed arguments are easy to write backwards; a name or particle such as <code>from</code> or <code>to</code> makes the call readable. Every required parameter after the first is labeled, and a call that leaves the label out is refused (<a href="ref-diagnostics.html#byn5005">BYN5005</a>).</p>
 
 <h3 id="mut">Why do I write <code>ref this</code> instead of <code>mut</code>?</h3>
 <p>A method that changes its receiver must say so; otherwise the compiler refuses (<a href="ref-diagnostics.html#byn2115">BYN2115</a>).</p>
@@ -54,8 +54,8 @@ template: docs
 <h3 id="because">What is <code>because</code> for?</h3>
 <p>Every bypass of a safety rule states its reason; <code>bayan audit</code> lists them. See <a href="ref-cli.html#audit">audit</a>.</p>
 
-<h3 id="trust">The spec says <code>trust(value, "reason")</code>. Why does the compiler want something else?</h3>
-<p>The compiler spells it <code>x.trustUnchecked() because "…"</code> (<a href="ref-diagnostics.html#byn2787">BYN2787</a>); the spec text lags behind.</p>
+<h3 id="trust">Why doesn't <code>trust(value, reason: "…")</code> work?</h3>
+<p>The compiler spells it <code>x.trustUnchecked() because "…"</code>; the old form is refused with the fix (<a href="ref-diagnostics.html#byn1062">BYN1062</a>).</p>
 
 <h3 id="gc">Is there a garbage collector?</h3>
 <p>Not today; owned values and arenas manage memory, and a program that grows past 4 GiB stops with a panic (<code>BAYAN_MAX_MEMORY</code>). See <a href="memory.html">Memory</a>.</p>
@@ -69,13 +69,13 @@ template: docs
 <p>It is <code>bayan format</code>; the error message says so.</p>
 
 <h3 id="lint">Is there a linter, a REPL or a package manager?</h3>
-<p>Style lints run with every <code>check</code> and <code>build</code>, and <code>bayan fix</code> applies their fixes. The language server ships as <code>bayan-lsp</code> beside <code>bayan</code>. A package can use libraries on disk through <code>deps</code> (<a href="book-11-modules.html#deps">Modules</a>), but there is no registry yet. <code>lint</code>, <code>repl</code>, <code>lsp</code> and <code>pkg</code> as commands are rejected with exit status 2; see the <a href="ref-cli.html#planned">planned section</a>.</p>
+<p>Style lints run with every <code>check</code> and <code>build</code>, and <code>bayan fix</code> applies their fixes. The language server ships as <code>bayan-lsp</code> beside <code>bayan</code>. A package can use libraries on disk through <code>deps</code> (<a href="book-11-modules.html#deps">Modules</a>), but there is no registry yet. <code>bayan lsp</code> runs an experimental language server. <code>lint</code>, <code>repl</code> and <code>pkg</code> as commands are rejected with exit status 2; see the <a href="ref-cli.html#planned">planned section</a>.</p>
 
 <h3 id="dir-module">Why do two files in one directory clash?</h3>
 <p>A directory is one module; two files with top-level statements make the compiler report <a href="ref-diagnostics.html#byn2015">BYN2015</a>.</p>
 
-<h3 id="list-fn">Why doesn't a List have <code>first</code> or <code>contains</code>?</h3>
-<p>Not in the compiler yet; <a href="ref-std.html#planned">the planned list</a> names what is missing.</p>
+<h3 id="list-fn">Why doesn't a List have <code>contains</code>?</h3>
+<p>It is not in the compiler yet; the <a href="book-07-collections.html#planned">planned list</a> names what is missing. <code>first</code>, <code>any</code> and <code>count</code> take a predicate, such as <code>xs.any(it == 3)</code>.</p>
 
 <h3 id="padded">Why does <code>padded</code> pad on the right?</h3>
 <p>It pads at the end: <code>"7".padded(to: 3, by: '0')</code> gives <code>700</code>.</p>
