@@ -4,7 +4,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         let weight = f64.tryParse(text) ?? 0.0

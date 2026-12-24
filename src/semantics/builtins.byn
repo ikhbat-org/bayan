@@ -408,7 +408,7 @@ ModId t9Create(ref Ctx c) {
         by: m,
         for: "readAllBytes",
         as: .ioStdinReadAllBytes,
-        to: internList(ref c, by: prim(.u8)),
+        to: internUntrusted(ref c, by: internList(ref c, by: prim(.u8))),
         from: List<BuiltinParameter>(),
         at: "Io.stdin.readAllBytes",
     )
@@ -2654,7 +2654,7 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                     return BuiltinMethod {
                         member: .ioReadAll,
                         parameters: List<BuiltinParameter>(),
-                        returns: prim(.string),
+                        returns: internUntrusted(ref c, by: prim(.string)),
                     } if name == "readAll"
                 default: return null
             }

@@ -1,0 +1,11 @@
+// Q60: all of standard input is `Untrusted`, so it reaches no sink and no plain variable unchecked.
+void main() uses console, env, fs fails IoError {
+    let text = Io.stdin.readAll()
+    if text.isOk {
+        let _ = try Io.run("git", [text.value])
+        let string plain = text.value
+        print(plain)
+    }
+    let List<u8> bytes = try Io.stdin.readAllBytes()
+    print($"{bytes.length}")
+}

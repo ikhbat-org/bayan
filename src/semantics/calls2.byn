@@ -613,6 +613,9 @@ BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call
         ) if t == -1
             || isError(t)
     }
+    // Marking twice is marking once: `Untrusted(x)` of an untrusted `x` is `x`, so a source can write
+    // `Untrusted(x).trustUnchecked()` whether or not `x` is already marked.
+    return value if inner == -1 && kindOf(t) == .untrusted
     return recordSyntaxNode(
         ref c,
         for: addCall(

@@ -41,7 +41,7 @@ void main() {
         return
     }
     var i64 total = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let word = line.trimmed()
         continue if word.isEmpty
         let prayer = prayerNamed(word)

@@ -91,7 +91,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q60
 
-60. **Taint sources (spec 002).** *Current choice:* `Untrusted<T>` is a type plus sinks only: `Io.runBatch` and `Io.run` reject it in the program, path or any argument (BYN2786; `Io.run` since 2026-10-21, Q67) and `trust(x, reason:)` unwraps it (BYN2787 for an empty reason). Sources (`args`, `Io.stdin`, file reads, environment) return plain values, not `Untrusted<T>`. *Open:* which sources wrap their results, and which other sinks (SQL, paths) reject it.
+60. **Taint sources (spec 002).** *Current choice:* `Untrusted<T>` is a type plus sinks only: `Io.runBatch` and `Io.run` reject it in the program, path or any argument (BYN2786; `Io.run` since 2026-10-21, Q67) and `trust(x, reason:)` unwraps it (BYN2787 for an empty reason). Sources (`args`, `Io.stdin`, file reads, environment) return plain values, not `Untrusted<T>`. *Open:* which sources wrap their results, and which other sinks (SQL, paths) reject it. *Answered 2026-12-25 (owner), in part:* all of standard input is `Untrusted` (`readAll`, `readAllBytes`, as `readLine`); arguments and files later.
 
 ### Q64
 

@@ -20,7 +20,7 @@ void main() {
     var first = true
     var nextName = ""
     var i64 nextAt = -1
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         if first {
