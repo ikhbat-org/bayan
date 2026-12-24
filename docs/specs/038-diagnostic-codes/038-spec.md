@@ -176,7 +176,7 @@ Each group shows (slots used; free running slots).
 - [x] T4 Replace code tables built from arithmetic with explicit ones (`src/lexer/diagnostics.byn:28-29`, `scripts/docs/gen-diagnostics.sh:48`).
 - [x] T5 The rewriting tool, a Bayān program in `tools/`, with a dry run and the R5 proof.
 - [ ] T6 By hand: ranges such as "BYN1072–BYN1080", names such as `doc2787`, code lists in scripts and tests.
-- [ ] T7 `explain` for old numbers (R2).
+- [x] T7 `explain` for old numbers (R2).
 - [ ] T7b The old C# comparison data: `scripts/docs/data/csharp-facts.tsv`, `tests/parity` CLI files; whether `run-c.sha256` depends on code order; whether a CI job still builds the C# compiler.
 - [ ] T7c The documentation of R8, prepared as edits the renumbering change applies.
 - [ ] T8 Last change before the 0.5.9 freeze: update the map with codes added since, post the table (R7), run, regenerate (R4), prove (R5), full suites on wp1 and in CI. `golden-commit-check.sh` refuses expected files and source in one commit, so they are two commits, landed together.
