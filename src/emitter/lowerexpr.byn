@@ -362,15 +362,35 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 fields.append(u.field)
                 updates.append(u.value)
             }
+            // The copy owns what a fresh target holds, so an update that leaves releases it.
+            var guards = List<LocalId>()
+            let owned = ldOwnedCopy(c, through: in l, for: copy, by: target, from: c.bWiths[i].target)
+            ldGuardLocal(
+                ref l,
+                for: copy,
+                at: span,
+                to: ref guards,
+            ) if owned && ldLaterLeaves(in c, for: in updates, from: 0)
             for k in 0..fields.length {
                 let v = lowerExpr(ref c, through: ref l, for: updates[k])
-                return t4Never(ref c, through: ref l, for: e) if isNeverExpr(v)
+                if isNeverExpr(v) {
+                    ldUnguard(ref l, from: guards)
+                    return t4Never(ref c, through: ref l, for: e)
+                }
                 let field = semantics.addField(
                     ref c,
                     from: BField { span: span, receiver: localExpr(ref c, at: span, for: copy), field: fields[k] },
                 )
+                // Nothing else holds what the field had.
+                ldReleasePlace(
+                    ref c,
+                    through: ref l,
+                    at: span,
+                    for: field,
+                ) if owned && ldOwnsHeap(c, for: semantics.exprType(in c, for: field))
                 emitAssign(ref c, through: ref l, to: field, as: v)
             }
+            ldUnguard(ref l, from: guards)
             return localExpr(ref c, at: span, for: copy)
         case .tuple:
             let ops = t4Copy(in c.bTuples[i].elements)
@@ -1097,6 +1117,14 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ),
             )
             emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: list), as: empty)
+            // What the literal holds already is released when a later element leaves.
+            var guards = List<LocalId>()
+            if ldLaterLeaves(in c, for: in elements0, from: 1) {
+                let held = localExpr(ref c, at: span, for: list)
+                if ldLoneTemp(c, through: in l, for: held, from: e) != -1 {
+                    ldGuardLocal(ref l, for: list, at: span, to: ref guards)
+                }
+            }
             for element in elements0 {
                 let spread = semantics.boundKind(element) == .spread
                 let v = lowerExpr(
@@ -1104,7 +1132,10 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     through: ref l,
                     for: spread ? c.bSpreads[i64(element & 0xFFFFFFFF)].operand : element,
                 )
-                return ltree.addLNever(ref l.tree, from: T4LNever { span: span, type: type }) if isNeverExpr(v)
+                if isNeverExpr(v) {
+                    ldUnguard(ref l, from: guards)
+                    return ltree.addLNever(ref l.tree, from: T4LNever { span: span, type: type })
+                }
                 if spread {
                     lowerAddEach(
                         ref c,
@@ -1130,6 +1161,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 )
                 emit(ref l, for: semantics.addExprStmt(ref c, from: BExprStmt { span: span, expr: add }))
             }
+            ldUnguard(ref l, from: guards)
             ldHoldTemporary(ref c, through: ref l, for: e, as: localExpr(ref c, at: span, for: list))
             return localExpr(ref c, at: span, for: list)
         case .map:
@@ -1145,6 +1177,13 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             )
             emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: map), as: empty)
             let valueType = c.mapTypes[i64(type & 0xFFFFFFFF)].value
+            var guards = List<LocalId>()
+            if ldLaterLeaves(in c, for: in elements0, from: 2) {
+                let held = localExpr(ref c, at: span, for: map)
+                if ldLoneTemp(c, through: in l, for: held, from: e) != -1 {
+                    ldGuardLocal(ref l, for: map, at: span, to: ref guards)
+                }
+            }
             var i64 k = 0
             while k < elements0.length {
                 var ops = List<BExpr>()
@@ -1152,6 +1191,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ops.append(elements0[k + 1])
                 var entry = List<BExpr>()
                 unless operands(ref c, through: ref l, for: in ops, as: in List<bool>(), to: ref entry) {
+                    ldUnguard(ref l, from: guards)
                     return ltree.addLNever(ref l.tree, from: T4LNever { span: span, type: type })
                 }
                 var args = List<BExpr>()
@@ -1175,6 +1215,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 )
                 k += 2
             }
+            ldUnguard(ref l, from: guards)
             ldHoldTemporary(ref c, through: ref l, for: e, as: localExpr(ref c, at: span, for: map))
             return localExpr(ref c, at: span, for: map)
         case .span:
@@ -1605,7 +1646,12 @@ BExpr lowerTry(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let span = c.bTries[i].span
     let r = lowerFailingCall(ref c, through: ref l, for: c.bTries[i].operand)
         ?? return ltree.addLNever(ref l.tree, from: T4LNever { span: span, type: c.bTries[i].type })
+    // A value its `requires` refused has no owner, so the failure releases it.
+    var guards = List<LocalId>()
+    let rejected = ldRejected(c, through: in l, for: c.bTries[i].operand, as: r.result)
+    ldGuardLocal(ref l, for: rejected, at: span, to: ref guards) if rejected != -1
     let propagate = lowerPropagate(ref c, through: ref l, at: span, for: r.error, by: e)
+    ldUnguard(ref l, from: guards)
     emit(
         ref l,
         for: semantics.addIf(
@@ -1632,6 +1678,11 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         ?? return ltree.addLNever(ref l.tree, from: T4LNever { span: span, type: c.bCatches[i].type })
     // coverage-exempt: Q774
     let target = !ltree.isLowered(r.result) && semantics.boundKind(r.result) == .local ? r.result : -1
+    // A value its `requires` refused is released before the handler, whose own value takes its temporary.
+    captureBegin(ref l)
+    let rejected = ldRejected(c, through: in l, for: c.bCatches[i].operand, as: r.result)
+    ldRelease(ref c, through: ref l, at: span, for: rejected) if rejected != -1
+    var handled = captureEnd(ref l)
     captureBegin(ref l)
     let binding = c.bCatches[i].binding
     // Q311: the caught error's payload is released when the handler ends (lowerdrop.byn).
@@ -1679,7 +1730,12 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     }
     var handler = captureEnd(ref l)
     let variant = c.bCatches[i].variant
-    if variant != -1 {
+    if rejected != -1 && variant == -1 {
+        for s in handler {
+            handled.append(s)
+        }
+        handler = move handled
+    } else if variant != -1 {
         let caught = semantics.addErrorVariant(ref c, from: BErrorVariant { span: span, variant: variant })
         let other = semantics.addBinary(
             ref c,
@@ -1692,7 +1748,7 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             },
         )
         let propagate = lowerPropagate(ref c, through: ref l, at: span, for: r.error, by: e)
-        var checkedBody = List<BStmt>()
+        var checkedBody = move handled
         checkedBody.append(
             semantics.addIf(
                 ref c,

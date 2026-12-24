@@ -41,6 +41,8 @@ public struct T26Options {
     public bool    spans  = false
     /// `--target` of `build` and `run` (012 T5, CliApp.cs:284 `Target: o.Target`); `check` and `types` leave it null.
     public string? target = null
+    /// `check --count-lint`: a library, which has no entry point, is counted like a program, so BYN2014 is left out.
+    public bool    counting = false
 }
 
 /// A reported diagnostic as `Failed` reads it: its sort key (path, start), code and severity.
@@ -322,6 +324,16 @@ public bool t26StyleLints(
 /// CliApp.cs:298 `Report` for the compilation's diagnostics.
 public void t26Report(in T26Options o, by in T26Symbols symbols, for ref Ctx c, to ref List<T26Reported> reported)
         uses alloc, console {
+    if o.counting {
+        var i = 0
+        while i < c.diagnostics.length {
+            if c.diagnostics[i].code == "BYN2014" {
+                c.diagnostics.remove(at: i)
+            } else {
+                i += 1
+            }
+        }
+    }
     for d in c.diagnostics {
         reported.append(
             T26Reported { path: pathOf(in c, for: in d), start: d.span.start, code: d.code, isWarning: d.isWarning },

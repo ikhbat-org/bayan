@@ -195,7 +195,7 @@ void conform(ref Ctx c, for StructId s) {
                             mName,
                             $"{typeDisplay(ref c, by: fType)} {c.fields[field].name}",
                             iName,
-                            t14SignatureText(ref c, for: in expected)
+                            t14SignatureText(ref c, for: in expected, from: member)
                         ),
                         label: $"does not match `{iName}`",
                         help: $"change the field's type to `{typeDisplay(ref c, by: expectedType)}`",
@@ -241,11 +241,18 @@ void conform(ref Ctx c, for StructId s) {
                 let methods = findMethods(ref c, by: s, for: mName)
                 if methods.length > 0 {
                     own = methods[0]
+                    // The labels are part of the name, so they pick the overload that stands for the member.
+                    for m in methods {
+                        if t14LabelMismatch(in c, for: m, to: member, by: iName) is null {
+                            own = m
+                            break
+                        }
+                    }
                 }
             }
             if own == -1 {
                 if field != -1 {
-                    let sig = t14SignatureText(ref c, for: in expected)
+                    let sig = t14SignatureText(ref c, for: in expected, from: member)
                     report(
                         ref c,
                         for: .missingInterfaceMember,
@@ -261,7 +268,7 @@ void conform(ref Ctx c, for StructId s) {
                         ref c,
                         by: interfaceTypeOf(t14LaterDefault(ref c, for: s, from: i, by: mName)),
                     )
-                    let sig = t14SignatureText(ref c, for: in expected)
+                    let sig = t14SignatureText(ref c, for: in expected, from: member)
                     report(
                         ref c,
                         for: .interfaceMemberMismatch,
@@ -272,8 +279,8 @@ void conform(ref Ctx c, for StructId s) {
                         help: $"add `{sig}` to `{sName}` to choose one",
                     )
                 } else if c.functions[member].isAbstract {
-                    let sig = t14SignatureText(ref c, for: in expected)
-                    let fix = t14InsertMember(ref c, for: s, by: in expected)
+                    let sig = t14SignatureText(ref c, for: in expected, from: member)
+                    let fix = t14InsertMember(ref c, for: s, by: in expected, from: member)
                     report(
                         ref c,
                         for: .missingInterfaceMember,
@@ -298,7 +305,7 @@ void conform(ref Ctx c, for StructId s) {
             // the spec does not say which wins, so the struct must choose.
             if cloned.contains(own) {
                 let firstName = typeDisplay(ref c, by: interfaceTypeOf(cloned[own]))
-                let sig = t14SignatureText(ref c, for: in expected)
+                let sig = t14SignatureText(ref c, for: in expected, from: member)
                 report(
                     ref c,
                     for: .interfaceMemberMismatch,
@@ -313,8 +320,8 @@ void conform(ref Ctx c, for StructId s) {
             let span = c.functions[own].nameSpan
             let ownView = t14View(in c, for: own)
             if !t14SameShape(in c, for: in ownView, to: in expected) {
-                let ownSig = t14SignatureText(ref c, for: in ownView)
-                let sig = t14SignatureText(ref c, for: in expected)
+                let ownSig = t14SignatureText(ref c, for: in ownView, from: own)
+                let sig = t14SignatureText(ref c, for: in expected, from: member)
                 report(
                     ref c,
                     for: .interfaceMemberMismatch,
@@ -338,6 +345,18 @@ void conform(ref Ctx c, for StructId s) {
                     hasFix: fix.hasFix,
                     fixSpan: fix.fixSpan,
                     fixReplacement: fix.replacement,
+                )
+            } else if let why = t14LabelMismatch(in c, for: own, to: member, by: iName) {
+                let ownSig = t14SignatureText(ref c, for: in ownView, from: own)
+                let sig = t14SignatureText(ref c, for: in expected, from: member)
+                report(
+                    ref c,
+                    for: .interfaceMemberMismatch,
+                    from: file,
+                    at: span,
+                    by: (sName, mName, ownSig, iName, sig),
+                    label: why,
+                    help: $"change the signature to `{sig}`",
                 )
             } else if let why = t14ReceiverMismatch(ref c, for: own, to: member, by: iName) {
                 var related = List<Related>()
@@ -375,7 +394,7 @@ void conform(ref Ctx c, for StructId s) {
                     sName: sName,
                     mName: mName,
                     iName: iName,
-                    sig: t14SignatureText(ref c, for: expected),
+                    sig: t14SignatureText(ref c, for: expected, from: member),
                     sets: copyIds(expected.errorSets),
                     excluded: copyIds(expected.excludedErrors),
                 })
@@ -574,6 +593,26 @@ bool t14SameShape(in Ctx c, for in FunctionSymbol own, to in FunctionSymbol expe
         && t14SetEquals(in own.excludedErrors, to: in expected.excludedErrors)
 }
 
+/// Why a call written with the interface's labels does not fit the conformer's method `own`, or null. A call through a
+/// type parameter is bound again on the conformer, so the two must label each parameter alike, and `own` must keep the
+/// member's `rest` tail and defaults. The object's name is free, since a call can leave it out: a call that writes the
+/// interface's name for it is resolved by `parameterLabeled`.
+string? t14LabelMismatch(in Ctx c, for FuncId own, to FuncId member, by string iName) {
+    let a = t12Params(in c, for: own)
+    let b = t12Params(in c, for: member)
+    return "takes other parameters" if a.length != b.length
+    for k in 0..a.length {
+        let x = a[k].syntax ?? continue
+        let y = b[k].syntax ?? continue
+        let name = c.locals[c.functions[own].parameters[k]].name
+        return y.isRest ? $"`{name}` is a `rest` tail in `{iName}`" : $"`{name}` is not a `rest` tail in `{iName}`" if x.isRest != y.isRest
+        return $"`{name}` has a default in `{iName}`" if y.hasDefault && !x.hasDefault
+        continue if x.isRest || x.isObject && y.isObject || a[k].label == b[k].label
+        return $"labeled `{a[k].label}:` here, `{b[k].label}:` in `{iName}`"
+    }
+    return null
+}
+
 /// A caller through the interface has no state facts and cannot track a transition, so a witness may not require a
 /// receiver state or declare `becomes`; `move this` must be on both sides or neither. Null when the receivers match.
 T14ReceiverWhy? t14ReceiverMismatch(ref Ctx c, for FuncId own, to FuncId member, by string iName) {
@@ -654,7 +693,7 @@ void t14CheckInferredWitnesses(ref Ctx c) {
             for: .interfaceMemberMismatch,
             from: c.inferredWitnesses[k].file,
             at: c.inferredWitnesses[k].span,
-            by: (sName, mName, t14SignatureText(ref c, for: ownView), iName, sig),
+            by: (sName, mName, t14SignatureText(ref c, for: ownView, from: witness), iName, sig),
             label: why,
             help: $"change the signature to `{sig}` and handle the other errors inside `{sName}.{mName}`",
         )
@@ -698,8 +737,9 @@ bool t14Has(in List<i64> xs, by i64 x) {
 bool t14Same(Type a, as Type b) => isError(a) || isError(b) || a == b
 
 /// Conformance.cs:207 SignatureText: `f32 area()`, `i64 next(ref this)`, `i64 count { get }`.
-string t14SignatureText(ref Ctx c, for in FunctionSymbol f) =>
-    t14SignatureWith(ref c, for: f, at: f.isMutating ? "ref this" : "", by: "")
+/// `f` is a view of `decl`, whose declaration gives the particles, `rest` and defaults.
+string t14SignatureText(ref Ctx c, for in FunctionSymbol f, from FuncId decl) =>
+    t14SignatureWith(ref c, for: f, from: decl, at: f.isMutating ? "ref this" : "", by: "")
 
 /// A BYN2802 receiver mismatch shows the receiver as declared (`ref this is .ajar`, `move this`) and `becomes`, which
 /// `t14SignatureText` leaves out; without them the two signatures in the message read the same.
@@ -717,11 +757,13 @@ string t14ReceiverSignatureText(ref Ctx c, for FuncId fn, as FunctionSymbol view
     if let b = decl.becomes {
         becomes = $" becomes .{t15Text(c, from: c.functions[fn].file, at: b)}"
     }
-    return t14SignatureWith(ref c, for: view, at: receiver, by: becomes)
+    return t14SignatureWith(ref c, for: view, from: fn, at: receiver, by: becomes)
 }
 
-string t14SignatureWith(ref Ctx c, for FunctionSymbol f, at string receiver, by string becomes) {
+string t14SignatureWith(ref Ctx c, for FunctionSymbol f, from FuncId decl, at string receiver, by string becomes) {
     let name = f.name
+    let file = c.functions[decl].file
+    let facts = paramFacts(ref c, for: decl)
     return $"{typeDisplay(ref c, by: f.returnType)} {name} {{ get }}" if f.kind == .getter
     var parameters = StrBuf()
     var first = true
@@ -729,11 +771,21 @@ string t14SignatureWith(ref Ctx c, for FunctionSymbol f, at string receiver, by 
         parameters.append(receiver)
         first = false
     }
-    for p in f.parameters {
+    for k in 0..f.parameters.length {
+        let p = f.parameters[k]
         if !first {
             parameters.append(", ")
         }
         first = false
+        if k < facts.length {
+            if let particle = facts[k].particle {
+                parameters.append(t15Text(c, from: file, at: particle))
+                parameters.append(" ")
+            }
+            if facts[k].isRest {
+                parameters.append("rest ")
+            }
+        }
         switch c.locals[p].modifier {
             case .refKeyword: parameters.append("ref ")
             case .moveKeyword: parameters.append("move ")
@@ -744,6 +796,12 @@ string t14SignatureWith(ref Ctx c, for FunctionSymbol f, at string receiver, by 
         parameters.append(typeDisplay(ref c, by: c.locals[p].type))
         parameters.append(" ")
         parameters.append(c.locals[p].name)
+        if k < facts.length {
+            if let value = facts[k].defaultValue {
+                parameters.append(" = ")
+                parameters.append(t15Text(c, from: file, at: value))
+            }
+        }
     }
     var failsText = ""
     if f.hasFails {
@@ -759,9 +817,9 @@ string t14SignatureWith(ref Ctx c, for FunctionSymbol f, at string receiver, by 
 }
 
 /// Conformance.cs:217 InsertMember: the missing member before the struct's closing brace, with a `todo` body.
-T14Fix t14InsertMember(ref Ctx c, for StructId s, by in FunctionSymbol expected) {
+T14Fix t14InsertMember(ref Ctx c, for StructId s, by in FunctionSymbol expected, from FuncId member) {
     let name = expected.name
-    let text = expected.kind == .getter ? $"{typeDisplay(ref c, by: expected.returnType)} {name} => todo(\"{name}\")" : $"{t14SignatureText(ref c, for: in expected)} => todo(\"{name}\")"
+    let text = expected.kind == .getter ? $"{typeDisplay(ref c, by: expected.returnType)} {name} => todo(\"{name}\")" : $"{t14SignatureText(ref c, for: in expected, from: member)} => todo(\"{name}\")"
     let file = c.structs[s].file
     switch c.files[file].unit.members[c.structs[s].declIndex] {
         case .structDecl(let n):
