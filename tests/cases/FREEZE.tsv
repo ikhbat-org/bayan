@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4564
-cases	diag	1541
+cases	diag	1542
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	945
+cases	run	946
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15152,6 +15152,7 @@ file	e31473794b4cffd505e5ae438b9d757a1662c37a	tests/cases/diag/mutex-guard-param
 file	e31473794b4cffd505e5ae438b9d757a1662c37a	tests/cases/diag/mutex-guard-param-ref.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/mutex-guard-param-unlocked.diag
 file	5194f3d2116493a45f94b1759aa5ff9f8b2e9deb	tests/cases/diag/mutex-guard-used-after-unlock.diag
+file	071acebe49e205bbbbe75f68c4a4a4c5d68f61e1	tests/cases/diag/namespace-struct-construct.diag
 file	03ba7e54f131cffc68d318b8fc2614f1fd4f3b85	tests/cases/diag/naming-grammar-ordinary.diag
 file	463d1c0883c69fbfeaca16da7ef78e1541ee4f35	tests/cases/diag/naming-grammar-participles.diag
 file	94840a3a451c62babbf88d5c826b76fc277819e0	tests/cases/diag/naming-package-empty/main.diag
@@ -28022,7 +28023,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	38e5148239353b413ca6804feef1f78d0401651a	tests/cases/emit/run-c.sha256
+file	d74da6646a2a1a68ec0d487cf0d6464b327124e3	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49763,6 +49764,7 @@ file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/dyn-ref-this-list-
 file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/dyn-ref-this-map-slot.stdout
 file	51993f072d5832f20b98b6bd0cf763fb8b4c8a1b	tests/cases/run/dyn-ref-this-region.stdout
 file	965ee616ec83895819c2cc8f291a9dbdeedc168f	tests/cases/run/dyn-ref-unique.stdout
+file	55db0f5bc957b12d2c3f5fac8511ac79ff345045	tests/cases/run/empty-struct-constructed.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/ensures-identifier.stdout
 file	d0e79dd76585d226152471eaee32821d9a27d95c	tests/cases/run/enum-statics/main.stdout
 file	c69c3d208b2af1dd74ac91d4b86d977c134f1a5d	tests/cases/run/enums.stdout

@@ -1,0 +1,13 @@
+error BYN2836: `Tools` has only static members and is never constructed
+
+  7 │     let a = Tools {}
+    │             ^^^^^^^^
+    │
+  help: call a member on the type: `Tools.…`
+
+error BYN2836: `Tools` has only static members and is never constructed
+
+  8 │     let b = Tools()
+    │             ^^^^^^^
+    │
+  help: call a member on the type: `Tools.…`
