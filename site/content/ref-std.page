@@ -120,6 +120,13 @@ if info.kind == .symlink {
 <p><code>Fs.info</code> reads one path in one call. It follows a link unless told not to; a dangling link is <code>.notFound</code> when followed. <code>size</code> is a file's byte count and 0 for any other kind; <code>changed</code> is the last change of the content or of a fact such as the mode; <code>mode</code> holds the permission bits, which <code>{mode, as: .octal}</code> shows the usual way, and is null on Windows. <code>created</code> is null on Linux. <code>device</code> and <code>file</code> together tell whether two paths are the same file.</p>
 <p><code>Fs.readLink</code> gives the text in a link as it is; <code>Fs.realPath</code> follows it to the end. <code>Fs.symlink(path, to: target)</code> makes the link <code>path</code>, whether or not the target exists. On Windows it needs developer mode or an administrator, and fails <code>.permissionDenied</code> without.</p>
 
+<h3 id="fs-extended-attributes">Extended attributes</h3>
+<pre><code class="byn">List&lt;u8&gt;? Fs.extendedAttribute(string path, name: string) uses fs, alloc fails IoError
+void Fs.setExtendedAttribute(string path, name: string, to: ReadOnlySpan&lt;u8&gt; bytes) uses fs fails IoError
+List&lt;string&gt; Fs.extendedAttributes(string path) uses fs, alloc fails IoError
+void Fs.removeExtendedAttribute(string path, name: string) uses fs fails IoError</code></pre>
+<p>Named bytes the file system keeps beside a file, on macOS and Linux; on Windows each call fails <code>.unsupported</code>. Reading one that is not there gives <code>null</code>; removing it fails <code>.notFound</code>. On Linux a program's own names start with <code>user.</code>. macOS adds some of its own, such as <code>com.apple.provenance</code>, so expect names you did not set.</p>
+
 <h3 id="io-file">Open files</h3>
 <pre><code class="byn">File Io.open(string path) uses fs, alloc fails IoError
 File Io.create(string path, replacing: bool = true) uses fs, alloc fails IoError

@@ -837,3 +837,10 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      (`07777`). (e) No owner or group. (f) `Fs.symlink(path, to: target)`: the link comes first, as in `Fs.rename` and `Fs.copy`
      `path` comes first; `ln -s` has them the other way round. (g) `Fs.readLink` of what is not a link is `invalidInput`. (h) On
      Windows a target that does not exist makes a file link. *Who decides:* the owner. Status: open.
+1427. **Extended attributes (2026-12-24, 0.5.9, asked by Dalil).** No name was decided. *Conservative options in force:* (a) the full
+     words `extendedAttribute`, `setExtendedAttribute`, `extendedAttributes`, `removeExtendedAttribute`, after `Fs.modified` and
+     `Fs.setModified`; a bare `attribute` reads as the Windows file attributes. (b) One that is not there is null when read, as
+     `Env.get` gives, and `notFound` when removed, as `Io.remove` does. (c) A name is passed as given: no `user.` is added on
+     Linux. (d) A link is followed; there is no option for a link's own attributes, which a program that copies links on macOS
+     would need. (e) Windows is `unsupported`; NTFS streams are not a stand-in. (f) `Fs.copy` still does not copy them. *Who
+     decides:* the owner. Status: open.

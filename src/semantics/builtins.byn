@@ -922,6 +922,48 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         at: "Fs.info(followingLinks)",
     )
     t9Fails(ref c, for: infoOf, by: ioError)
+    let attribute = t9Make(
+        ref c,
+        by: m,
+        for: "extendedAttribute",
+        as: .fsExtendedAttribute,
+        to: internOptional(ref c, by: internList(ref c, by: prim(.u8))),
+        from: t9Two("path", as: prim(.string), for: "name", to: prim(.string)),
+        at: "Fs.extendedAttribute",
+    )
+    t9Fails(ref c, for: attribute, by: ioError)
+    var setParameters = t9Two("path", as: prim(.string), for: "name", to: prim(.string))
+    setParameters.append(BuiltinParameter { name: "to", type: internSpan(ref c, by: prim(.u8), readOnly: true) })
+    let setAttribute = t9Make(
+        ref c,
+        by: m,
+        for: "setExtendedAttribute",
+        as: .fsSetExtendedAttribute,
+        to: prim(.void),
+        from: move setParameters,
+        at: "Fs.setExtendedAttribute",
+    )
+    t9Fails(ref c, for: setAttribute, by: ioError)
+    let attributes = t9Make(
+        ref c,
+        by: m,
+        for: "extendedAttributes",
+        as: .fsExtendedAttributes,
+        to: internList(ref c, by: prim(.string)),
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.extendedAttributes",
+    )
+    t9Fails(ref c, for: attributes, by: ioError)
+    let removeAttribute = t9Make(
+        ref c,
+        by: m,
+        for: "removeExtendedAttribute",
+        as: .fsRemoveExtendedAttribute,
+        to: prim(.void),
+        from: t9Two("path", as: prim(.string), for: "name", to: prim(.string)),
+        at: "Fs.removeExtendedAttribute",
+    )
+    t9Fails(ref c, for: removeAttribute, by: ioError)
 }
 
 /// The option whose name selects another form of the builtin function `f`, and that form; null when `f` has one form.
@@ -1858,7 +1900,11 @@ FuncId findFs(ref Ctx c, for string name) {
             or "syncDirectory"
             or "readLink"
             or "symlink"
-            or "info": return t9Function(ref c, for: $"Fs.{name}")
+            or "info"
+            or "extendedAttribute"
+            or "setExtendedAttribute"
+            or "extendedAttributes"
+            or "removeExtendedAttribute": return t9Function(ref c, for: $"Fs.{name}")
     }
     return -1
 }

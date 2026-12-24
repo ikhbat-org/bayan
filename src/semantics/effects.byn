@@ -1062,6 +1062,8 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .fsEntries
         or .fsRealPath
         or .fsReadLink
+        or .fsExtendedAttribute
+        or .fsExtendedAttributes
         or .rtInternalExecutablePath
         or .testTempDir
     return ["alloc"] if f == .testFuzzInput
@@ -1075,6 +1077,8 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .fsSyncDirectory
         or .fsSymlink
         or .fsInfo
+        or .fsSetExtendedAttribute
+        or .fsRemoveExtendedAttribute
         or .fsCopy
         or .fsModified
         or .fsFileSize

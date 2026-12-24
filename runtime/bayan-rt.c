@@ -47,6 +47,7 @@
 #include <sys/random.h>
 #include <sys/syscall.h>
 #include <sys/vfs.h>
+#include <sys/xattr.h>
 #else
 /* In <stdlib.h>, but hidden by _POSIX_C_SOURCE on macOS. */
 void arc4random_buf(void* buf, size_t n);
@@ -64,6 +65,14 @@ int flock(int fd, int op);
 int renameatx_np(int fromfd, const char* from, int tofd, const char* to, unsigned int flags);
 #ifndef RENAME_EXCL
 #define RENAME_EXCL 0x00000004
+#endif
+/* In <sys/xattr.h>, which does not compile under _POSIX_C_SOURCE, and <sys/errno.h>. */
+ssize_t getxattr(const char* path, const char* name, void* value, size_t size, uint32_t position, int options);
+int setxattr(const char* path, const char* name, const void* value, size_t size, uint32_t position, int options);
+ssize_t listxattr(const char* path, char* names, size_t size, int options);
+int removexattr(const char* path, const char* name, int options);
+#ifndef ENOATTR
+#define ENOATTR 93
 #endif
 /* In <unistd.h>, hidden the same way; <sys/attr.h>, with its types and values, does not compile under _POSIX_C_SOURCE. */
 int getattrlistbulk(int dirfd, void* attrs, void* buf, size_t size, uint64_t options);
@@ -6723,6 +6732,144 @@ uint32_t byn_fs_info_of(byn_str path, bool follow, byn_fs_info* out) {
 #endif
     if (out) *out = info;
     return 0;
+}
+
+/* ── Extended attributes ─────────────────────────────────────────────────── */
+
+#if defined(__APPLE__) || defined(__linux__)
+/* The errno for "no such attribute", and the calls without the arguments only macOS has; each follows a link at `path`. */
+#ifdef __APPLE__
+#define BYN_NO_XATTR ENOATTR
+#define BYN_XATTR_GET(path, name, value, size) getxattr(path, name, value, size, 0, 0)
+#define BYN_XATTR_SET(path, name, value, size) setxattr(path, name, value, size, 0, 0)
+#define BYN_XATTR_LIST(path, names, size) listxattr(path, names, size, 0)
+#define BYN_XATTR_REMOVE(path, name) removexattr(path, name, 0)
+#else
+#define BYN_NO_XATTR ENODATA
+#define BYN_XATTR_GET(path, name, value, size) getxattr(path, name, value, size)
+#define BYN_XATTR_SET(path, name, value, size) setxattr(path, name, value, size, 0)
+#define BYN_XATTR_LIST(path, names, size) listxattr(path, names, size)
+#define BYN_XATTR_REMOVE(path, name) removexattr(path, name)
+#endif
+
+static uint32_t byn_xattr_error(int e) {
+    return e == ENOTSUP || e == EOPNOTSUPP ? BYN_IO_UNSUPPORTED : byn_io_error(e);
+}
+
+/* The value of `name`, or with `name` NULL the list of names, each ending in NUL, into `*out` from malloc: its length, or -1 with
+   errno set. Asked for the size and then read, again if it grew in between. */
+static ssize_t byn_xattr_read(const char* path, const char* name, char** out) {
+    for (;;) {
+        ssize_t size = name ? BYN_XATTR_GET(path, name, NULL, 0) : BYN_XATTR_LIST(path, NULL, 0);
+        if (size < 0) return -1;
+        char* p = (char*)malloc((size_t)size + 1);
+        if (!p) byn_panic("out of memory", NULL, 0);
+        /* A size of 0 would only ask again, so there is always room for one byte: a value that grew since is seen. */
+        ssize_t got = name ? BYN_XATTR_GET(path, name, p, (size_t)size + 1) : BYN_XATTR_LIST(path, p, (size_t)size + 1);
+        if (got >= 0) {
+            *out = p;
+            return got;
+        }
+        int e = errno;
+        free(p);
+        errno = e;
+        if (e != ERANGE) return -1;
+    }
+}
+#endif
+
+uint32_t byn_fs_xattr_get(byn_str path, byn_str name, bool* has, uint8_t** ptr, int64_t* len, byn_alloc* alloc) {
+    *has = false;
+    *ptr = NULL;
+    *len = 0;
+    if (byn_has_nul(path) || byn_has_nul(name)) return BYN_IO_INVALID_INPUT;
+#if defined(__APPLE__) || defined(__linux__)
+    char* cpath = byn_cstr(path);
+    char* cname = byn_cstr(name);
+    char* value = NULL;
+    ssize_t n = byn_xattr_read(cpath, cname, &value);
+    int e = n < 0 ? errno : 0;
+    free(cpath);
+    free(cname);
+    if (n < 0) return e == BYN_NO_XATTR ? 0 : byn_xattr_error(e);
+    *has = true;
+    *len = (int64_t)n;
+    if (n > 0) {
+        *ptr = (uint8_t*)alloc->resize(alloc, NULL, 0, (int64_t)n);
+        memcpy(*ptr, value, (size_t)n);
+    }
+    free(value);
+    return 0;
+#else
+    (void)alloc;
+    return BYN_IO_UNSUPPORTED;
+#endif
+}
+
+uint32_t byn_fs_xattr_set(byn_str path, byn_str name, const uint8_t* ptr, int64_t len) {
+    if (byn_has_nul(path) || byn_has_nul(name)) return BYN_IO_INVALID_INPUT;
+#if defined(__APPLE__) || defined(__linux__)
+    char* cpath = byn_cstr(path);
+    char* cname = byn_cstr(name);
+    int rc = BYN_XATTR_SET(cpath, cname, len > 0 ? (const void*)ptr : "", (size_t)len);
+    int e = rc == 0 ? 0 : errno;
+    free(cpath);
+    free(cname);
+    return rc == 0 ? 0 : byn_xattr_error(e);
+#else
+    (void)ptr;
+    (void)len;
+    return BYN_IO_UNSUPPORTED;
+#endif
+}
+
+uint32_t byn_fs_xattr_list(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#if defined(__APPLE__) || defined(__linux__)
+    char* cpath = byn_cstr(path);
+    char* all = NULL;
+    ssize_t size = byn_xattr_read(cpath, NULL, &all);
+    int e = size < 0 ? errno : 0;
+    free(cpath);
+    if (size < 0) return byn_xattr_error(e);
+    byn_str* names = NULL;
+    int64_t n = 0, cap = 0;
+    for (ssize_t at = 0; at < size;) {
+        int64_t length = (int64_t)strnlen(all + at, (size_t)(size - at));
+        if (!byn_list_dir_add(&names, &n, &cap, all + at, length, alloc)) {
+            free(all);
+            byn_list_dir_free(names, n, alloc);
+            return BYN_IO_INVALID_UTF8;
+        }
+        at += (ssize_t)length + 1;
+    }
+    free(all);
+    if (n > 1) qsort(names, (size_t)n, sizeof(byn_str), byn_str_order);
+    *ptr = names;
+    *len = n;
+    return 0;
+#else
+    (void)ptr;
+    (void)len;
+    (void)alloc;
+    return BYN_IO_UNSUPPORTED;
+#endif
+}
+
+uint32_t byn_fs_xattr_remove(byn_str path, byn_str name) {
+    if (byn_has_nul(path) || byn_has_nul(name)) return BYN_IO_INVALID_INPUT;
+#if defined(__APPLE__) || defined(__linux__)
+    char* cpath = byn_cstr(path);
+    char* cname = byn_cstr(name);
+    int rc = BYN_XATTR_REMOVE(cpath, cname);
+    int e = rc == 0 ? 0 : errno;
+    free(cpath);
+    free(cname);
+    if (rc == 0) return 0;
+    return e == BYN_NO_XATTR ? BYN_IO_NOT_FOUND : byn_xattr_error(e);
+#else
+    return BYN_IO_UNSUPPORTED;
+#endif
 }
 
 /* ── File (Io.open, Io.create) ───────────────────────────────────────────── */

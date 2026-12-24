@@ -1145,6 +1145,8 @@ public bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .fsRealPath
     or .fsReadLink
     or .fsInfo
+    or .fsExtendedAttribute
+    or .fsExtendedAttributes
     or .rtInternalExecutablePath
     or .testTempDir
     or .testFuzzInput

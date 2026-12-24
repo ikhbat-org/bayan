@@ -221,6 +221,10 @@ public enum BuiltinFunction {
     fsSymlink
     /// `Fs.info(path)` and `Fs.info(path, followingLinks:)`.
     fsInfo
+    fsExtendedAttribute
+    fsSetExtendedAttribute
+    fsExtendedAttributes
+    fsRemoveExtendedAttribute
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

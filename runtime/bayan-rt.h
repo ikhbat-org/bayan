@@ -916,6 +916,16 @@ typedef struct byn_fs_info {
 } byn_fs_info;
 uint32_t byn_fs_info_of(byn_str path, bool follow, byn_fs_info* out);
 
+/* `Fs.extendedAttribute(path, name:)`: `*has` false when the file has none of that name, else its bytes from `alloc`.
+ * `Fs.setExtendedAttribute`: makes or replaces one. `Fs.extendedAttributes`: the names, sorted in byte order, as
+ * byn_io_list_dir gives a directory's. `Fs.removeExtendedAttribute`: one that is not there is `notFound`. All follow a link at
+ * `path`, take a name as the system spells it (Linux: with its namespace, `user.`), and are `unsupported` on Windows and
+ * where the file system keeps none. */
+uint32_t byn_fs_xattr_get(byn_str path, byn_str name, bool* has, uint8_t** ptr, int64_t* len, byn_alloc* alloc);
+uint32_t byn_fs_xattr_set(byn_str path, byn_str name, const uint8_t* ptr, int64_t len);
+uint32_t byn_fs_xattr_list(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc);
+uint32_t byn_fs_xattr_remove(byn_str path, byn_str name);
+
 /* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
  * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
  * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a
