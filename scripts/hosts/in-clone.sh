@@ -9,7 +9,7 @@
 #   4. the step, under systemd-run --user --scope -p MemoryMax=<mem>
 #   5. zig's global cache is shared by every clone of the host, ~/code/.hosts/zig-cache (ZIG_GLOBAL_CACHE_DIR; zig's cache is
 #      safe for concurrent use), kept between runs and deleted before a run when it exceeds 4 GB; the local cache is
-#      <clone>/tmp/zig-local. Before the disk test (after the flock, so one run per clone): this clone's tmp/hosts-stale/*
+#      <clone>/tmp/zig-local, deleted before a run over 8 GB. Before the disk test (after the flock, so one run per clone): this clone's tmp/hosts-stale/*
 #      and tmp/test.* older than 24 h are deleted, and when free disk under $HOME is below --disk-gb + 10 GB,
 #      scripts/cleanup/remote-test-clones.sh --all-idle --idle-hours 24 deletes idle test clones (not this one, not warm).
 #      Both are logged as "in-clone: pruned ..." / "in-clone: prune: ..." lines. --keep-zig-cache is accepted and does nothing.
@@ -106,6 +106,9 @@ zmb=$(du -sm "$zcache" 2>/dev/null | cut -f1)
 if [ "${zmb:-0}" -gt 4096 ]; then echo "in-clone: zig cache $zmb MB over 4096 MB, removed"; rm -rf "$zcache"; fi
 mkdir -p "$zcache"
 export ZIG_GLOBAL_CACHE_DIR=$zcache
+# the clone's local cache holds only what can be made again; a suite and a golden run add about 10 GB, and nothing else trims it
+lmb=$(du -sm "$d/tmp/zig-local" 2>/dev/null | cut -f1)
+if [ "${lmb:-0}" -gt 8192 ]; then echo "in-clone: zig local cache $lmb MB over 8192 MB, removed"; rm -rf "$d/tmp/zig-local"; fi
 # the golden programs and the compiler's C cache they are built with are shared by the clones of this host too: entries are
 # content-addressed and renamed into place whole; the golden runner's age sweep keeps them bounded. --no-shared-cache opts out.
 if [ "$noshare" = 1 ]; then unset BAYAN_SHARED_CACHE; export BAYAN_NO_SHARED_CACHE=1
