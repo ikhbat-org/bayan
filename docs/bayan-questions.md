@@ -764,7 +764,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     still pointed to the list, until the record was corrected (`handsOverStorage`). `run/list-drop-return` leaks 2,112 B.
     *Conservative default (in force):* the leak stays, with a row in `scripts/hardening/lsan-ratchet.tsv`. *Proposed:* the
     `if let` owns the optional and releases it when the statement ends, unless the body moves the binding; 0.5.9.
-1418. **The LeakSanitizer ratchet counts what stale pointers let it see (2026-12-22, 0.5.8 leak work).** LSan scans stacks
+1418. **Fixed (2026-12-24, `fix/059-verifier`: `sanitize.sh` sets `use_stacks=0:use_registers=0`, and the ratchet is seeded again with it).** **The LeakSanitizer ratchet counts what stale pointers let it see (2026-12-22, 0.5.8 leak work).** LSan scans stacks
      and registers, so a leaked block whose old address still lies in a dead frame counts as reachable, and a row moves
      when only the frame layout does. Measured with `use_stacks=0:use_registers=0`: `list-remove-owned` leaks 128 bytes in
      0.5.7 and now (its row said 80, CI measured 112), `suq-packing` 752 then and 705 now (673), `for-temp-list-kept-items`
