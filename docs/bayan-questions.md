@@ -798,3 +798,10 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      `readLine(4096)` both compile; every later one must be labeled. *Alternatives:* (a) a mark at the declaration for "always
      labeled"; (b) a style lint when a sole number or `bool`-like value is passed bare; (c) leave it. *Proposed:* (c).
      *Who decides:* the owner. Status: open.
+
+1422. **The `try` rule of revision 0028 (L8) is in the spec and not in the compiler (2026-12-24, found while writing
+     `skills/bayan/SKILL.md`).** Spec §8 makes `try` a prefix operator over the postfix chain after it, so
+     `try f() + try g()`, `try f() + 1` and `assert try f() == 42` compile. The compiler still reads everything to its right
+     as the operand and reports BYN1054 (`diag/try-covers-more`). *In force:* the old rule; `(try f()) + 1` compiles under both.
+     *Proposed:* build it before the 0.5.9 freeze, since it also narrows BYN1054, and mark §8 as not built until then.
+     *Who decides:* the owner, when. Status: open.

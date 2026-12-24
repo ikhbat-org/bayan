@@ -195,4 +195,21 @@ found="$(for f in "$docs"/*.md; do
 done)"
 [ -z "$found" ] || fail "no-doc-bayan-block-ends-a-line-with-a-semicolon: \`;\` ends a statement in a Bayan block: $(tr '\n' ' ' <<<"$found")"
 
+# every-skill-example-compiles: the ```bayan blocks of skills/bayan/SKILL.md, the guide for an agent that writes Bayān. A block
+# whose declarations stand alone (its tests) has no entry point.
+n="$(awk -v p="$work/skill-" '
+  /^```bayan$/ { open = 1; n++; f = p n; printf "" > f; next }
+  /^```/ { if (open) { open = 0; close(f) } next }
+  open { print > f }
+  END { print n + 0 }' skills/bayan/SKILL.md)"
+[ "$n" -gt 0 ] || fail "every-skill-example-compiles: skills/bayan/SKILL.md has no example"
+b=1
+while [ "$b" -le "$n" ]; do
+  errs="$(compile main "$work/skill-$b" "skill-$b" | awk -v ne="$no_entry" '$1 != ne { print $1 }' | tr '\n' ' ')"
+  [ -z "$errs" ] || failures="$failures
+skills/bayan/SKILL.md block $b reports [${errs% }]"
+  b=$((b + 1))
+done
+[ -z "$failures" ] || fail "every-skill-example-compiles:$failures"
+
 echo "diagnostic-codes: ok ($(wc -w <<<"$registered" | tr -d ' ') codes, $total docs)"
