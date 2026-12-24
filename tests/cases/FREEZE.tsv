@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	920
+cases	run	921
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -27995,7 +27995,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	dfbeefde74fe3d6bbc2546d65672d559c82cfd61	tests/cases/emit/run-c.sha256
+file	1c70f513fb4a055b00cf58927bacd8f194ca1a1f	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49917,6 +49917,7 @@ file	a0f07d2a073a9a8d56ff5b91f413a3dd22277077	tests/cases/run/fs-file-size.stdou
 file	9c88751475293cf565fd5f6ee070e76c259a8a22	tests/cases/run/fs-modified.stdout
 file	0ede831897ef34e7a9533b55086ff6d11951ca6f	tests/cases/run/fs-real-path.stdout
 file	b070b86206d22c6e3617539c68aedea59b0a48fb	tests/cases/run/fs-rename-exists.stdout
+file	08e92b0e99c098ebcea8989d4b7e34c13c8cfea7	tests/cases/run/fs-rename-replacing.stdout
 file	bf6f836c4c9dd53e0b5fe78078ca115235d97b4d	tests/cases/run/fs-rename.stdout
 file	b91da6a79a6483439fee752dded797b184f55a70	tests/cases/run/fs-set-modified.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-nested-fails.stdout
