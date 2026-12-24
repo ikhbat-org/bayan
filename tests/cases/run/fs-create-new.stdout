@@ -1,0 +1,10 @@
+new: made
+again: already exists
+one
+a directory: already exists
+no folder: not found
+replacing: made
+three
+sync a file: not a directory
+sync a missing path: not found
+sync a NUL: invalid input

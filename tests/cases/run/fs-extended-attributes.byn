@@ -1,0 +1,50 @@
+// os: unix
+// Extended attributes: set, read back, list, replace and remove. One that is not there is null when read and `notFound` when
+// removed; a missing file is `notFound` in every call. macOS adds attributes of its own, so only the names set here are shown.
+void main() uses fs, console, alloc fails IoError {
+    let path = "fs-extended-attributes.tmp"
+    try Io.writeFile(path, "x".bytes)
+    print($"before: {try value(path, name: "user.bayan.b")}")
+    try Fs.setExtendedAttribute(path, name: "user.bayan.b", to: "second".bytes)
+    try Fs.setExtendedAttribute(path, name: "user.bayan.a", to: "first".bytes)
+    try Fs.setExtendedAttribute(path, name: "user.bayan.empty", to: "".bytes)
+    print($"a: {try value(path, name: "user.bayan.a")}")
+    print($"empty: {try value(path, name: "user.bayan.empty")}")
+    for name in try Fs.extendedAttributes(path) {
+        if name.startsWith("user.bayan.") {
+            print(name)
+        }
+    }
+    try Fs.setExtendedAttribute(path, name: "user.bayan.b", to: "replaced, and longer".bytes)
+    print($"b: {try value(path, name: "user.bayan.b")}")
+    try Fs.removeExtendedAttribute(path, name: "user.bayan.b")
+    print($"after: {try value(path, name: "user.bayan.b")}")
+    print($"removed twice: {removed(path, name: "user.bayan.b")}")
+    print($"nul: {removed(path, name: "user.\0")}")
+    // A result nobody keeps is released.
+    let _ = try Fs.extendedAttribute(path, name: "user.bayan.a")
+    let _ = try Fs.extendedAttributes(path)
+    try Io.remove(path)
+    print($"missing: {removed(path, name: "user.bayan.a")}")
+    let names = Fs.extendedAttributes(path) catch switch {
+        .notFound => List<string>(),
+        _ => panic("another error"),
+    }
+    print($"names of a missing file: {names.length}")
+}
+
+string value(string path, string name) uses fs, alloc fails IoError {
+    if let bytes = try Fs.extendedAttribute(path, name: name) {
+        return $"{bytes.length} bytes, {Utf8.decode(bytes.span) catch "not text"}"
+    }
+    return "none"
+}
+
+string removed(string path, string name) uses fs {
+    Fs.removeExtendedAttribute(path, name: name) catch switch {
+        .notFound => return "not found",
+        .invalidInput => return "invalid input",
+        _ => return "other",
+    }
+    return "removed"
+}

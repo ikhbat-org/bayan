@@ -509,7 +509,7 @@ public string call(
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
             return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
         // `Io.open`, `Io.create` and the `File` members (cprint/file.byn).
-        case .ioOpen or .ioCreate or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity:
+        case .ioOpen or .ioCreate or .ioCreateFile or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity:
             return fileCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:
@@ -805,6 +805,71 @@ public string call(
         case .fsRename:
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_fs_rename({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        case .fsRenameTo:
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            let target = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+            return $"byn_fs_rename_to({path}, {target}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[2])})"
+        case .fsSyncDirectory:
+            return $"byn_fs_sync_directory({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .fsReadLink:
+            return $"byn_fs_read_link({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, byn_context)"
+        case .fsSymlink:
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"byn_fs_symlink({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        // `Fs.info`: the runtime's record as a `FileInfo`.
+        case .fsInfo:
+            let info = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_fs_info",
+                from: $"static uint32_t bynh_fs_info(byn_str path, bool follow, {info}* out)",
+                as: $"{{\n    byn_fs_info i;\n    uint32_t err = byn_fs_info_of(path, follow, &i);\n    if (err != 0 || !out) return err;\n    *out = ({info}){{0}};\n    out->kind = i.kind;\n    out->size = i.size;\n    out->modified.nanos = i.modified;\n    out->accessed.nanos = i.accessed;\n    out->changed.has = i.has_changed;\n    out->changed.value.nanos = i.changed;\n    out->created.has = i.has_created;\n    out->created.value.nanos = i.created;\n    out->mode.has = i.has_mode;\n    out->mode.value = i.mode;\n    out->device = i.device;\n    out->file = i.file;\n    return 0;\n}}\n",
+            )
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            var follow = "true"
+            if c.bCalls[n].arguments.length > 1 {
+                follow = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+            }
+            return $"{name}({path}, {follow}, {outArg})"
+        // An attribute's bytes move into the optional list; a discarded result releases them.
+        case .fsExtendedAttribute:
+            let returnType = c.functions[fn].returnType
+            let opt = cType(ref cc, from: ref c, for: returnType)
+            let list = cType(ref cc, from: ref c, for: c.optionalTypes[returnType & 0xFFFFFFFF])
+            let name = helper(
+                ref cc,
+                for: "bynh_fs_xattr_get",
+                from: $"static uint32_t bynh_fs_xattr_get(byn_str path, byn_str name, {opt}* out)",
+                as: $"{{\n    uint8_t* p = NULL;\n    int64_t n = 0;\n    bool has = false;\n    uint32_t err = byn_fs_xattr_get(path, name, &has, &p, &n, byn_context);\n    if (err != 0) return err;\n    if (out) *out = ({opt}){{has, ({list}){{p, n, n, byn_context}}}};\n    else byn_release(byn_context, p);\n    return 0;\n}}\n",
+            )
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])}, {outArg})"
+        case .fsSetExtendedAttribute:
+            let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[2]].type)
+            let name = helper(
+                ref cc,
+                for: "bynh_fs_xattr_set",
+                from: $"static uint32_t bynh_fs_xattr_set(byn_str path, byn_str name, {span} bytes)",
+                as: "{\n    return byn_fs_xattr_set(path, name, bytes.ptr, bytes.len);\n}\n",
+            )
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            let key = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+            return $"{name}({path}, {key}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[2])})"
+        case .fsExtendedAttributes:
+            let list = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_fs_xattr_list",
+                from: $"static uint32_t bynh_fs_xattr_list(byn_str path, {list}* out)",
+                as: $"{{\n    byn_str* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_fs_xattr_list(path, &p, &n, byn_context);\n    if (err != 0) return err;\n    if (out) {{\n        *out = ({list}){{p, n, n, byn_context}};\n        return 0;\n    }}\n    for (int64_t i = 0; i < n; i++) byn_release(byn_context, (void*)p[i].ptr);\n    byn_release(byn_context, p);\n    return 0;\n}}\n",
+            )
+            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
+        case .fsRemoveExtendedAttribute:
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"byn_fs_xattr_remove({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        case .fsClone:
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"byn_fs_clone({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
         case .fsCopy:
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_fs_copy({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"

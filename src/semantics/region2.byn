@@ -500,6 +500,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             || builtin == .hexEncode
             || builtin == .envGet
             || builtin == .fsRealPath
+            || builtin == .fsReadLink
             || builtin == .rtInternalExecutablePath
             || builtin == .testTempDir
             || builtin == .testFuzzInput
@@ -1142,6 +1143,10 @@ public bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .hexDecode
     or .envGet
     or .fsRealPath
+    or .fsReadLink
+    or .fsInfo
+    or .fsExtendedAttribute
+    or .fsExtendedAttributes
     or .rtInternalExecutablePath
     or .testTempDir
     or .testFuzzInput
@@ -1154,6 +1159,7 @@ public bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .pathFullPath
     or .ioOpen
     or .ioCreate
+    or .ioCreateFile
     or .fileSize
     or .fileRead
     or .fileIdentity
