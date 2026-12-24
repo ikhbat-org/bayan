@@ -25,3 +25,12 @@ error BYN1093: `is { } m` is not Bayān; bind the optional with `if let m = …`
      │                          ^^^^^ an empty pattern that binds
      │
   help: write `if let m = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `{ } s` is not Bayān; bind the value with `not null let s`
+
+  31 │         case { } s:
+     │              ^^^^^ an empty pattern that binds
+     │
+  help: write `case not null let s:`
+     │ 31 │         case not null let s:
+     │    │              ++++++++++++

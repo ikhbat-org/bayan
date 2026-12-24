@@ -1,0 +1,28 @@
+error BYN3008: `xs` is used while another argument holds a writable view of it
+
+  15 │     replace(xs.mutableSpan(), from: xs.span)
+     │                                     ^^^^^^^ `xs.mutableSpan()` can change `xs` during the
+     │                                             call
+     │
+  help: pass only one of them, or pass a copy of what the call needs from `xs`
+
+error BYN3008: `xs` is used while another argument holds a writable view of it
+
+  16 │     replace(xs, from: xs)
+     │                       ^^ `xs` is also passed as a writable view
+     │
+  help: pass only one of them, or pass a copy of what the call needs from `xs`
+
+error BYN3008: `xs` is used while another argument holds a writable view of it
+
+  17 │     show(xs, by: xs.mutableSpan())
+     │          ^^ `xs.mutableSpan()` can change `xs` during the call
+     │
+  help: pass only one of them, or pass a copy of what the call needs from `xs`
+
+error BYN3008: `xs` is used while another argument holds a writable view of it
+
+  19 │     replace(s, from: xs.span)
+     │                      ^^^^^^^ `s` can change `xs` during the call
+     │
+  help: pass only one of them, or pass a copy of what the call needs from `xs`

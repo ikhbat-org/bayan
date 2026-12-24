@@ -114,6 +114,8 @@ bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
         case .bindPattern:
             let local = c.bBindPatterns[i].local
             return local != -1 && !c.locals[local].borrowsSubject && ldOwnsHeap(c, for: c.locals[local].type)
+        case .propertyPattern:
+            return true if ldOwningBind(c, for: c.bPropertyPatterns[i].designation)
         default: break
     }
     for child in semantics.children(in c, for: n) {
@@ -126,8 +128,10 @@ bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
 /// holding one is a view of the subject): an arm can store it past the switch (`case let s: got.append(s)`), so the subject
 /// is not held and released at the end of the switch statement.
 bool ldSwitchBindsView(ref Ctx c, at BNode n) uses alloc {
-    if semantics.boundKind(n) == .bindPattern {
-        let local = c.bBindPatterns[i64(n & 0xFFFFFFFF)].local
+    let kind = semantics.boundKind(n)
+    if kind is .bindPattern or .propertyPattern {
+        let i = i64(n & 0xFFFFFFFF)
+        let local = kind == .bindPattern ? c.bBindPatterns[i].local : c.bPropertyPatterns[i].designation
         // An owning binding (`let xs` of a `List`) cannot be copied out (BYN2780), so only a copyable view counts.
         if local != -1 {
             let type = c.locals[local].type

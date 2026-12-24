@@ -1,0 +1,42 @@
+// Q1320: writes to a list with a live writable view, and a writable view taken while another borrow is live (BYN3004).
+struct Table {
+    List<List<i64>> rows = []
+
+    void reset(ref this) {
+        let s = rows.mutableSpan()
+        s[0] = [7]
+    }
+
+    void show(ref this) {
+        let v = rows[0].span
+        reset()
+        print($"{v[0]}")
+    }
+}
+
+void main() {
+    var List<List<i64>> xs = [[1, 2, 3], [4]]
+    let s = xs.mutableSpan()
+    xs[0] = [5]
+    s[0] = [6]
+
+    let last = xs.mutableSpan()
+    last[0] = xs.removeLast()
+
+    // A store through the view frees what `v` reads.
+    let v = xs[0].span
+    let w = xs.mutableSpan()
+    w[0] = [7, 7]
+    print($"{v[0]}")
+
+    for row in xs {
+        let inner = xs.mutableSpan()
+        inner[0] = []
+        print($"{row.length}")
+    }
+
+    let gone = xs.mutableSpan()
+    let ys = move xs
+    gone[0] = []
+    print($"{ys.length}")
+}

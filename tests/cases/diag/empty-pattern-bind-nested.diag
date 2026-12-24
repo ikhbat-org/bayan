@@ -1,28 +1,34 @@
-error BYN1093: `{ } k` is not Bayān; test the value with `not null`
+error BYN1093: `{ } k` is not Bayān; bind the value with `not null let k`
 
   14 │     if (f is Foo { bar: { } k }) {
      │                         ^^^^^ an empty pattern that binds
      │
-  help: write `not null` in its place, then read the value after the match
+  help: write `not null let k`
+     │ 14 │     if (f is Foo { bar: not null let k }) {
+     │    │                         ++++++++++++
 
 error BYN2022: list patterns is not supported in v0.1
 
   18 │     if (xs is [{ } a, ..]) {
      │               ^^^^^^^^^^^
 
-error BYN1093: `{ } a` is not Bayān; test the value with `not null`
+error BYN1093: `{ } a` is not Bayān; bind the value with `not null let a`
 
   18 │     if (xs is [{ } a, ..]) {
      │                ^^^^^ an empty pattern that binds
      │
-  help: write `not null` in its place, then read the value after the match
+  help: write `not null let a`
+     │ 18 │     if (xs is [not null let a, ..]) {
+     │    │                ++++++++++++
 
-error BYN1093: `{ } r` is not Bayān; test the value with `not null`
+error BYN1093: `{ } r` is not Bayān; bind the value with `not null let r`
 
   22 │     if (s is .circle({ } r)) {
      │                      ^^^^^ an empty pattern that binds
      │
-  help: write `not null` in its place, then read the value after the match
+  help: write `not null let r`
+     │ 22 │     if (s is .circle(not null let r)) {
+     │    │                      ++++++++++++
 
 error BYN2022: this expression is not supported in v0.1
 

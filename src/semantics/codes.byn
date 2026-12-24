@@ -299,6 +299,7 @@ enum SemaCode {
     borrowOutlivesSource
     borrowReturned
     modifiedWhileBorrowed
+    usedWhileViewed
     refAndValue
     movedWhileBorrowed
     unusedValue
@@ -700,6 +701,7 @@ string codeText(SemaCode code) => code switch {
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
     .modifiedWhileBorrowed       => "BYN3004",
+    .usedWhileViewed             => "BYN3008",
     .refAndValue                 => "BYN3005",
     .movedWhileBorrowed          => "BYN3006",
     .unusedValue                 => "BYN3201",
@@ -1101,6 +1103,7 @@ string messageFormat(SemaCode code) => code switch {
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
     .modifiedWhileBorrowed => "`{0}` is modified while {1} still borrows it",
+    .usedWhileViewed => "`{0}` is used while {1} holds a writable view of it",
     .refAndValue => "`{0}` is passed by `ref` and again in the same call",
     .movedWhileBorrowed => "`{0}` is moved while {1} still borrows it",
     .unusedValue => "the value of this `{0}` is unused",

@@ -1,0 +1,57 @@
+// Q1320: a list may be used again after the last use of its writable view, and through the view while it lives.
+struct Table {
+    List<List<i64>> rows = []
+    i64 cleared = 0
+
+    void clear(ref this) {
+        let s = rows.mutableSpan()
+        for i in 0..s.length {
+            // Another field, and a method that reads only that field, are not the viewed list.
+            cleared += 1
+            s[i] = [count(), s[i].length]
+        }
+        print($"{rows.length} rows, first {rows[0][0]} {rows[0][1]}")
+    }
+
+    i64 count() => cleared
+}
+
+void fill(Span<i64> items, with i64 value, i64 count) {
+    for i in 0..count {
+        items[i] = value
+    }
+}
+
+void main() {
+    var List<List<i64>> xs = [[1, 2, 3], [4]]
+    let s = xs.mutableSpan()
+    s[0] = [7, 7, 7, 7]
+    s[1] = [s[0].length]
+    print($"{xs.length} {xs[0][3]} {xs[1][0]}")
+    let v = xs[0].span
+    print($"{v[0]}")
+
+    // A new view once the old one is done, and a view stored over an old one.
+    var t = xs.mutableSpan()
+    t[0] = [1]
+    t = xs.mutableSpan()
+    t[0] = [2]
+    for i in 0..2 {
+        let u = xs.mutableSpan()
+        u[i] = [i]
+        print($"{xs[i][0]}")
+    }
+
+    // A plain value read beside the view in the same call is read before it, as beside `ref xs`.
+    var i64[4] numbers = [1, 2, 3, 4]
+    fill(numbers, with: 9, count: numbers.length - 1)
+    fill(numbers.mutableSpan(), with: 8, count: numbers.length - 2)
+    print($"{numbers[0]} {numbers[2]} {numbers[3]}")
+
+    // A read-only view allows reads.
+    let ReadOnlySpan<List<i64>> r = xs.mutableSpan()
+    print($"{xs.length} {r.length}")
+
+    var table = Table { rows: [[1, 2], [3]] }
+    table.clear()
+}

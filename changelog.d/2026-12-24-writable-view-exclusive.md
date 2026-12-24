@@ -1,0 +1,2 @@
+section: Changed
+- **Breaking: a value with a live writable view is out of reach.** While `let s = xs.mutableSpan()`, a `Span<T>` from a slice or a writable `dyn ref` is still used later, any other use of `xs` (a read, `xs.length`, another view) is BYN3008, and one call cannot take a writable view of a list and the list. Taking a writable view of a list of lists while another borrow is live is BYN3004. Before, `let v = xs[0].span; s[0] = [7]; print($"{v[0]}")` compiled and read freed memory. Use the view (`s.length`), or use `xs` before it or after its last use (Q1320).

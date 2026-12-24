@@ -1,0 +1,31 @@
+// Q1320: a writable `dyn ref` is a writable view of the value behind it (BYN3008).
+interface ICounter {
+    void bump(ref this)
+    i64 count()
+}
+
+struct Cell : ICounter {
+    i64 n
+
+    void bump(ref this) {
+        n += 1
+    }
+
+    i64 count() => n
+}
+
+void main() {
+    var cell = Cell { n: 1 }
+    let dyn ref ICounter d = cell
+    d.bump()
+    print($"{cell.n}")
+    d.bump()
+    print($"{cell.n} {cell.count()}")
+
+    var cells = [Cell { n: 1 }, Cell { n: 2 }]
+    for dyn ref ICounter each in cells {
+        print($"{cells.length}")
+        each.bump()
+    }
+    print($"{cells[0].n}")
+}

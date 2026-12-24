@@ -1,0 +1,69 @@
+error BYN3008: `rows` is used while `s` holds a writable view of it
+
+  9 │         let v = rows[0].span
+    │                 ^^^^^^^^^^^^ `s` is used again on line 12
+    │
+  help: use `s` instead, or move this before `s` is taken or after its last use
+
+error BYN3008: `rows` is used while `s` holds a writable view of it
+
+  11 │         let w = head()
+     │                 ^^^^^^ `s` is used again on line 12
+     │
+  help: use `s` instead, or move this before `s` is taken or after its last use
+
+error BYN3008: `xs` is used while `s` holds a writable view of it
+
+  20 │     let v = xs[0].span
+     │             ^^^^^^^^^^ `s` is used again on line 21
+     │
+  help: use `s` instead, or move this before `s` is taken or after its last use
+
+error BYN3008: `xs` is used while `lengths` holds a writable view of it
+
+  26 │     for i in 0..xs.length {
+     │                 ^^ `lengths` is used again on line 28
+     │
+  help: use `lengths` instead, or move this before `lengths` is taken or after its last use
+
+error BYN3008: `xs` is used while `first` holds a writable view of it
+
+  31 │     let second = xs.mutableSpan()
+     │                  ^^^^^^^^^^^^^^^^ `first` is used again on line 32
+     │
+  help: use `first` instead, or move this before `first` is taken or after its last use
+
+error BYN3008: `xs` is used while `rest` holds a writable view of it
+
+  37 │     rest[0] = [xs.length]
+     │                ^^ `rest` is used again on line 37
+     │
+  help: use `rest` instead, or move this before `rest` is taken or after its last use
+
+error BYN3008: `xs` is used while `kept` holds a writable view of it
+
+  42 │         print($"{xs.length}")
+     │                  ^^ `kept` is used again on line 43
+     │
+  help: use `kept` instead, or move this before `kept` is taken or after its last use
+
+error BYN3008: `xs` is used while `count` holds a writable view of it
+
+  52 │     print($"{xs.length}")
+     │              ^^ `count` is used again on line 53
+     │
+  help: use `count` instead, or move this before `count` is taken or after its last use
+
+error BYN3008: `xs` is used while `part` holds a writable view of it
+
+  57 │     print($"{xs.length}")
+     │              ^^ `part` is used again on line 58
+     │
+  help: use `part` instead, or move this before `part` is taken or after its last use
+
+error BYN3008: `table` is used while `rows` holds a writable view of it
+
+  61 │     print($"{table.head().length}")
+     │              ^^^^^^^^^^^^ `rows` is used again on line 62
+     │
+  help: use `rows` instead, or move this before `rows` is taken or after its last use

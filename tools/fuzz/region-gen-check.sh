@@ -7,7 +7,7 @@
 # Cases go to tmp/fuzz/<seed>/case-NNNN/main.byn (tmp/fuzz/<family>-<seed>/ for a non-region family), each with its
 # check output in check.log beside it. The generator runs twice and the two outputs must be byte-identical. Prints
 # counts only: cases, accepted (no diagnostic), rejected per expected code, and other-code failures (any other
-# diagnostic or a check failure without one) with the first failing case path. Expected codes: region BYN3001-BYN3007;
+# diagnostic or a check failure without one) with the first failing case path. Expected codes: region BYN3001-BYN3008;
 # narrowing BYN2202, BYN2211, BYN2740 and the codes the diag/narrow* and diag/if-let* cases use (BYN2246, warnings
 # BYN2248, BYN2311); generators BYN2840-BYN2849. `note` and `hint` lines (style, e.g. BYN1072, BYN1080) are not
 # diagnostics here: only `error` and `warning` lines count. Exits 1 on any other-code failure or a byte difference.
@@ -190,7 +190,7 @@ while [ "$i" -lt "$count" ]; do
     else
         for c in $found; do
             case $family:$c in
-                region:BYN300[1-7]) echo "$c" >> "$codes" ;;
+                region:BYN300[1-8]) echo "$c" >> "$codes" ;;
                 region:BYN3217|region:BYN3220) if [ -n "$tasks" ]; then echo "$c" >> "$codes"; else bad=1; fi ;;
                 narrowing:BYN2202|narrowing:BYN2211|narrowing:BYN2740|narrowing:BYN2246|narrowing:BYN2248|narrowing:BYN2311) echo "$c" >> "$codes" ;;
                 generators:BYN284[0-9]) echo "$c" >> "$codes" ;;
