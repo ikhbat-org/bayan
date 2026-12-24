@@ -133,7 +133,7 @@ void showSameShape(ref Ctx c, for FuncId own, to FuncId expected, by string labe
 
 void showSignature(ref Ctx c, for FuncId f) {
     let v = t14View(in c, for: f)
-    print(t14SignatureText(ref c, for: in v))
+    print(t14SignatureText(ref c, for: in v, from: f))
 }
 
 void showFix(by string name, for in T14Fix f) {
