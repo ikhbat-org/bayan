@@ -37,7 +37,7 @@ template: docs
 <p>A view is a noun (<code>xs.span</code>), an owned copy is <code>copy()</code>, and a conversion is the type applied to a value (<code>i32(a)</code>). Do not abbreviate: <code>message</code>, not <code>msg</code>.</p>
 
 <h2 id="particles">Particles: label the second argument</h2>
-<p>A function with more than one required parameter labels all but the first with one of eight words: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>. Choose the word that makes the call read as a sentence, and use each at most once per signature.</p>
+<p>A function with more than one required parameter labels all but the first. Use one of ten particles when it fits: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code>. A parameter without one is labeled by its own name, as in <code>readLine(max: 4096)</code>. Choose the word that makes the call read as a sentence, and use each at most once per signature.</p>
 <table>
 <tr><th>Particle</th><th>Means</th><th>Call</th></tr>
 <tr><td><code>at</code></td><td>a position or key</td><td><code>m.tryGet(at: name)</code></td></tr>
@@ -45,8 +45,10 @@ template: docs
 <tr><td><code>from</code>, <code>to</code></td><td>a source and a destination</td><td><code>xs.copy(to: arena)</code></td></tr>
 <tr><td><code>until</code>, <code>through</code></td><td>an end that is excluded, or included</td><td><code>remove(from: a, through: b)</code></td></tr>
 <tr><td><code>as</code></td><td>the form something is shown or read in</td><td><code>i64.tryParse(s, as: .hex)</code></td></tr>
+<tr><td><code>with</code></td><td>a companion, setting or context</td><td><code>render(page, with: options)</code></td></tr>
+<tr><td><code>into</code></td><td>a container the call fills</td><td><code>format(value, into: ref buffer)</code></td></tr>
 </table>
-<p>The compiler checks that the label is there (BYN5006) and on the right argument (BYN5005); choosing the word is your job. The <a href="parameters.html">parameters page</a> has the full rules.</p>
+<p>The compiler checks that each call writes the declared label (BYN5005); choosing the word is your job. The <a href="parameters.html">parameters page</a> has the full rules.</p>
 
 <h2 id="choose-failure">Fail, optional or panic</h2>
 <p>Three ways to say "this did not work", each with one use.</p>
