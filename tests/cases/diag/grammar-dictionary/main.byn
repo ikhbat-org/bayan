@@ -1,4 +1,4 @@
-struct Catalog {
+public struct Catalog {
     i64 count
 
     void upsertRow(ref this) {
@@ -10,7 +10,7 @@ struct Catalog {
     bool isIdempotent => true
 
     // `forms` gives the irregular `-ed` spelling, so this member changes `this` under an `-ed` name.
-    void reground(ref this) {
+    public void reground(ref this) {
         count += 1
     }
 
