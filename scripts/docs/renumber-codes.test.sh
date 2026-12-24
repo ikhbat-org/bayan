@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/docs/renumber-codes.sh on a small repository under tmp/: the codes of text and names, two codes that swap,
 # a retired and an unknown code, a range left by hand, skipped paths, an input blob and its trees renamed by their new
-# hashes, a misnamed blob that keeps its name, and the proof, which must fail when more than a code changed.
+# hashes, a misnamed blob that keeps its name, the proof, which must fail when more than a code changed, and --undo, which gives the tree back.
 #   bash scripts/docs/renumber-codes.test.sh
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
@@ -27,6 +27,7 @@ printf 'sub\ttree:%s\n' "$tree" > b; outer="$(h b)"; mv b "$i/trees/$outer.tsv"
 lost=$(printf '%064d' 7); printf 'BYN1001 misnamed\n' > "$i/files/$lost"
 printf 'tree:%s file:%s\n' "$outer" "$lost" > tests/cases/a/in
 git add -A; git commit -qm 'test: base'
+mkdir -p tmp; if run --undo > /dev/null 2>&1; then fail "--undo before --write"; fi
 
 out="$(run)"
 [ -z "$(git status --porcelain)" ] || fail "the dry run wrote: $(git status --porcelain)"
@@ -51,4 +52,8 @@ if run --prove HEAD > tmp/out; then fail "the proof missed a changed line"; fi
 grep -qx docs/text.md tmp/out || fail "the proof does not name the file: $(cat tmp/out)"
 if run --write > tmp/out 2>&1; then fail "applied twice"; fi
 [ "$(printf 'x BYN2202\n' | run --map-text)" = 'x BYN2300' ] || fail "--map-text"
+# --undo gives a committed tree back, names and all; a retired number stays.
+git checkout -q -- . ; git clean -fdq; run --write > /dev/null; git add -A; git commit -qm 'test: renumbered'
+run --undo > /dev/null || fail "--undo"
+git add -A; git diff --cached --quiet HEAD~1 || fail "--undo left: $(git diff --cached --name-status HEAD~1)"
 echo "renumber-codes.test: ok"

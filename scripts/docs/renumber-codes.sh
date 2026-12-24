@@ -3,6 +3,8 @@
 #   scripts/docs/renumber-codes.sh [--root DIR]            dry run: counts, codes without a row, and what is left by hand
 #   scripts/docs/renumber-codes.sh [--root DIR] --write    rewrites the tracked files; then the input blobs and trees of
 #                                                          tests/cases/inputs get the names of their new contents
+#   scripts/docs/renumber-codes.sh [--root DIR] --undo     the reverse of --write, for a throwaway checkout: the C# compiler of
+#                                                          the weekly ddc job knows only the old numbers
 #   scripts/docs/renumber-codes.sh [--root DIR] --prove REF   R5: with codes and hashes masked, the tracked and new files
 #                                                          differ from those at REF only in the files it prints
 #   scripts/docs/renumber-codes.sh --map-text              filter: rewrites the codes of standard input (to map the old
@@ -12,13 +14,14 @@
 set -euo pipefail
 export LC_ALL=C
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-usage() { echo "usage: scripts/docs/renumber-codes.sh [--root DIR] [--write | --prove REF | --map-text]" >&2; exit 2; }
+usage() { echo "usage: scripts/docs/renumber-codes.sh [--root DIR] [--write | --undo | --prove REF | --map-text]" >&2; exit 2; }
 die() { echo "renumber-codes: $*" >&2; exit 1; }
-root="$repo"; mode=dry; ref=""
+root="$repo"; mode=dry; ref=""; undo=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) [ $# -ge 2 ] || usage; root="$(cd "$2" && pwd)"; shift 2 ;;
     --write) mode=write; shift ;;
+    --undo) mode=write; undo=1; shift ;;
     --prove) [ $# -ge 2 ] || usage; mode=prove; ref="$2"; shift 2 ;;
     --map-text) mode=text; shift ;;
     *) usage ;;
@@ -32,6 +35,7 @@ grep -vE '^(#|$)' "$spec/038-skip.txt" > "$work/skip"
 unskipped() { awk 'FILENAME == s { skip[++n] = $0; next } { for (i = 1; i <= n; i++) if (index($0, skip[i]) == 1) next; print }' s="$work/skip" "$work/skip" -; }
 # A retired number stays: its row maps it to itself.
 awk -F'\t' 'NR > 1 { print "BYN" $1 "\tBYN" ($2 == "retired" ? $1 : $2) }' "$spec/038-map.tsv" > "$work/codes.tsv"
+if [ -n "$undo" ]; then awk -F'\t' '{ print $2 "\t" $1 }' "$work/codes.tsv" > "$work/undo.tsv"; mv "$work/undo.tsv" "$work/codes.tsv"; fi
 
 if [ "$mode" = text ]; then
   cat > "$work/text"
@@ -54,7 +58,11 @@ if [ "$mode" = prove ]; then
 fi
 
 # Applied twice, the table would move the new numbers again. TypeMismatch, old 2202, tells.
-if grep -q '"BYN2300"' src/semantics/codes.byn; then die "the map is applied already"; fi
+if grep -q '"BYN2300"' src/semantics/codes.byn; then
+  [ -n "$undo" ] || die "the map is applied already"
+else
+  [ -z "$undo" ] || die "the map is not applied: nothing to undo"
+fi
 { git -c core.quotePath=false grep -lEia 'byn[0-9]{4}|BYN[0-9][0-9x]+x' -- . || true; git -c core.quotePath=false ls-files | grep -iE 'byn[0-9]{4}' || true; } | sort -u | unskipped > "$work/files"
 inputs=tests/cases/inputs
 hashed() { tr '\n' '\0' | xargs -0 bash -c 'if command -v sha256sum > /dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi' _; }
@@ -89,4 +97,5 @@ while [ -s "$work/rehash" ]; do
   # Only a tree whose contents changed needs a new name; a renamed file is in the list too, and hashes to its name.
   cut -f2 "$work/changed-$round" | grep "^$inputs/trees/" > "$work/rehash" || true
 done
+[ -z "$undo" ] || { echo "renumber-codes: undone; make the generated files again (038-skip.txt)"; exit 0; }
 echo "renumber-codes: written; make the generated files again (038-skip.txt), then --prove"

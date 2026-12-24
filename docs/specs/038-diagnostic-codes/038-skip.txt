@@ -1,6 +1,14 @@
 # Paths the renumbering leaves alone (spec 038 R3, R4), one prefix per line.
 # History: it keeps the numbers of its time; `bayan explain` translates them.
 CHANGELOG.md
+bench/results/
+docs/bayan-design-round
+docs/bayan-feature-history.md
+docs/bayan-shorthands-proposal.md
+docs/bayan-style-proposal.md
+docs/misc/
+docs/suq-round3-review-response.md
+scripts/ci/golden-commit-allow.txt
 changelog.d/
 docs/audits/
 docs/bayan-progress-log.md
