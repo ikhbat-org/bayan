@@ -192,6 +192,7 @@ open
 opendir
 pause
 pipe
+pipe2
 poll
 posix_spawn_file_actions_adddup2
 posix_spawn_file_actions_destroy
@@ -217,6 +218,9 @@ pthread_mutex_init
 pthread_mutex_lock
 pthread_mutex_trylock
 pthread_mutex_unlock
+pthread_rwlock_rdlock
+pthread_rwlock_unlock
+pthread_rwlock_wrlock
 pthread_sigmask
 putchar
 pwrite
@@ -238,6 +242,7 @@ sigemptyset
 sigfillset
 sigismember
 sigpending
+sigwait
 snprintf
 stat
 strchr
