@@ -14,7 +14,7 @@ template: landing
     <example name="fizzbuzz"/>
 
     <h3>Structs and enums</h3>
-    <p class="note">Methods mutate with <code>ref this</code>; other arguments take a particle, <code>by:</code>.</p>
+    <p class="note">Methods mutate with <code>ref this</code>; other arguments are labeled, here with the particle <code>by:</code>.</p>
     <example name="shapes"/>
 
     <h3>Errors are values</h3>

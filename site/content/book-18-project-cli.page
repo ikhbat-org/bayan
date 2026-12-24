@@ -35,7 +35,7 @@ exit 2: usage error or unreadable file</code></pre>
 <p><code>lowercased()</code> makes new strings, so it says <code>uses alloc</code>.</p>
 
 <h2 id="search">Step 3: search one file</h2>
-<p><code>search</code> takes the text, the options, an output name and whether to prefix lines with it. Bayan allows one plain parameter, the object; the rest need a particle (<code>by</code>, <code>as</code>, <code>to</code>). Without one:</p>
+<p><code>search</code> takes the text, the options, an output name and whether to prefix lines with it. The first plain parameter is the object; every other one is labeled at the call, by a particle (<code>by</code>, <code>as</code>, <code>to</code>) or else by its own name. Leave a label out and the call is refused:</p>
 <pre><code class="byn">i64 search(string text, string name) {
     return text.length + name.length
 }
@@ -44,27 +44,21 @@ void main() uses console {
     print($"{search("a", "b")}")
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN5004:</span> `search` has 2 unlabeled parameters; give each but one a particle
-<span class="gut">  --&gt;</span> two-params.byn:1:5
+<pre><span class="err">error BYN5005:</span> `name` is passed without its label `name:`
+  <span class="gut">--&gt;</span> two-params.byn:6:26
 
-<span class="gut">  1 │</span> i64 <span class="hl">search</span>(string text, string name) {
-<span class="gut">    │</span>     <span class="hl">^^^^^^ 2 unlabeled parameters</span>
+<span class="gut">  6 │</span>     print($"{search("a", <span class="hl">"b"</span>)}")
+<span class="gut">    │</span>                          <span class="hl">^^^ needs `name:`</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> keep one unlabeled parameter, the object
+<span class="gut">  help:</span> add `name:` before the argument
+<span class="gut">    │ 6 │</span>     print($"{search("a", <span class="add">name: </span>"b")}")
+<span class="gut">    │   │</span>                          <span class="add">++++++</span>
 
-<span class="err">error BYN5006:</span> `name` is a required parameter besides the object and needs a particle
-<span class="gut">  --&gt;</span> two-params.byn:1:32
-
-<span class="gut">  1 │</span> i64 search(string text, string <span class="hl">name</span>) {
-<span class="gut">    │</span>                                <span class="hl">^^^^ needs a particle</span>
-<span class="gut">    │</span>
-<span class="gut">  help:</span> label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
-
-<span class="gut">✗ build failed: 2 errors, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN5004</span></pre>
+<span class="gut">✗ build failed: 1 error, 0 warnings</span>
+<span class="gut">  explain: bayan explain BYN5005</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>two-params.byn</code>.</figcaption>
     </figure>
-<p>The final program fixes it: <code>search(string text, by Options opts, as string name, to bool showName)</code>; a call reads <code>search(text, by: opts, as: path, to: true)</code>.</p>
+<p>The final program picks particles that say what each argument is: <code>search(string text, by Options opts, as string name, to bool showName)</code>; a call reads <code>search(text, by: opts, as: path, to: true)</code>.</p>
 <p>The whole tool in one file, runnable as is: with no arguments it writes a small file and searches it; the loop uses <code>text.lines</code>, and <code>Io.readText</code>'s <code>catch</code> reports the problem on standard error and moves to the next file.</p>
 <example name="book-18-bgrep"/>
 <p>The demo ran <code>-n -i APPLE</code>: <code>-i</code> matched <code>Green Apple</code>, <code>-n</code> numbered the line. The exit code is <code>main</code>'s return value: 0, two lines matched.</p>
@@ -135,8 +129,9 @@ test "search counts matching lines" {
 <details class="quiz"><summary>2. What exit code does <code>bgrep zzz fruit.txt</code> return with no match?
 <ol type="a"><li>0</li><li>1</li><li>2</li></ol></summary>
 <p>b: 0 is a match, 2 is for usage errors and unreadable files; no match is not an error.</p></details>
-<details class="quiz"><summary>3. Why does <code>search(string text, string name)</code> not compile?</summary>
-<p>Two unlabeled parameters (BYN5004); keep the object plain and give <code>name</code> a particle such as <code>as</code> (BYN5006).</p></details>
+<details class="quiz"><summary>3. Why does <code>search("a", "b")</code> not compile for <code>search(string text, string name)</code>?</summary>
+  <p><code>name</code> is not the object, so the call must label it (BYN5005): <code>search("a", name: "b")</code>. A particle in the declaration, such as <code>as string name</code>, makes the label <code>as:</code>.</p>
+</details>
 <details class="quiz"><summary>4. The package builds locally but BYN6004 appears when you add <code>Io.readText</code>. What is missing?</summary>
 <p><code>capabilities: [.fs]</code> in <code>package.byn</code>: the functions say <code>uses fs</code>; the package has not allowed it.</p></details>
 

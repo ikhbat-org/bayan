@@ -42,7 +42,7 @@ template: docs
 <tr><td>Parse an integer</td><td><code>strconv.Atoi(s)</code></td><td><code>i64.tryParse(s)</code> (<code>i64?</code>) or <code>i64.parse(s)</code> (fails)</td></tr>
 <tr><td>Sort</td><td><code>sort.Ints(xs)</code></td><td><code>xs.sort()</code></td></tr>
 <tr><td>Command-line arguments</td><td><code>os.Args[1:]</code></td><td><code>void main(ReadOnlySpan&lt;string&gt; args)</code></td></tr>
-<tr><td>Run a command</td><td><code>exec.Command("echo", "hi").Output()</code></td><td><code>try Io.run("echo", args.span)</code></td></tr>
+<tr><td>Run a command</td><td><code>exec.Command("echo", "hi").Output()</code></td><td><code>try Io.run("echo", args: args.span)</code></td></tr>
 <tr><td>Exit code</td><td><code>os.Exit(3)</code></td><td><code>i32 main()</code> returns it</td></tr>
 <tr><td>A test</td><td><code>func TestX(t *testing.T)</code></td><td><code>test "x" { assert … }</code></td></tr>
 <tr><td>Module file</td><td><code>go.mod</code></td><td><code>package.byn</code></td></tr>
@@ -125,7 +125,7 @@ func Total[T Shape](shapes []T) float64 {
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p><b>Why:</b> a matching method name is not a promise; a declaration is, and readers look there for every implementer.</p>
-<p>Generics are checked at definition: inside <code>total</code>, <code>T</code> is limited by its bound. A bare <code>T</code> can be copied, compared with <code>==</code>, passed and returned, nothing more. No <code>constraints.Ordered</code> yet, so a generic <code>max</code> is not writable.</p>
+<p>Generics are checked at definition: inside <code>total</code>, <code>T</code> is limited by its bound. A bare <code>T</code> can be compared with <code>==</code>, passed, and handed on with <code>move</code>; it may stand for a unique type, so it is not copied. No <code>constraints.Ordered</code> yet, so a generic <code>max</code> is not writable.</p>
 
 <h2 id="defer">defer</h2>
 <p><code>defer</code> runs at scope end, last registered first. The scope is the enclosing block, not the whole function, so one in a loop body runs at each pass's end, not when the function returns.</p>
