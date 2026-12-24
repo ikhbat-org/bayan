@@ -121,6 +121,13 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     if recv != -1 && mutating {
         mutateBorrow(ref r, through: ref c, for: recv, at: span)
     }
+    // It frees a state payload when it declares `becomes`, or when what has the states is somewhere inside its receiver.
+    if recv != -1 && mutating {
+        let owner = c.functions[fn].owner
+        if owner == -1 || !c.states.contains(owner) || c.functions[fn].becomes is not null {
+            t25StateChanges(ref r, through: ref c, for: recv, at: span)
+        }
+    }
     // A `move this` method takes its receiver away: a change of it for an enclosing call's earlier arguments (L072).
     if recv != -1 && c.functions[fn].moveThis is not null {
         argChange(ref r, through: ref c, for: recv, at: span)
@@ -162,6 +169,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             i += 1
             continue
         }
+        t25StateChanges(ref r, through: ref c, for: written, at: argSpan)
         // Writing an element through `ref xs[i]` does not reallocate `xs`; only what the callee can reach may change.
         var seen = List<Type>()
         if mayBorrow(ref c, for: exprType(in c, for: written), by: ref seen) {
@@ -176,7 +184,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 && mayBorrow(ref c, for: exprType(in c, for: written), by: ref seenThis)
                 && r.reporting
                 && c.functions[r.fn].owner != -1 {
-            let ownerFields = copyIds(c.structs[c.functions[r.fn].owner].fields)
+            let ownerFields = t37AllFields(c, for: c.functions[r.fn].owner)
             for field in ownerFields {
                 let local = fieldLocal(ref r, through: ref c, for: field)
                 r.mutations.append(Mutation { target: local, span: argSpan })
@@ -211,7 +219,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 whole = boundKind(written) == .thisRef
                 root = t41Root(ref r, through: ref c, for: written)
                 if whole && c.functions[r.fn].owner != -1 {
-                    let ownerFields = copyIds(c.structs[c.functions[r.fn].owner].fields)
+                    let ownerFields = t37AllFields(c, for: c.functions[r.fn].owner)
                     for field in ownerFields {
                         hit.append(fieldLocal(ref r, through: ref c, for: field))
                     }
@@ -1060,6 +1068,9 @@ bool t41PlainValue(ref Ctx c, for Type t, at i64 depth) {
             for k in 0..c.structs[i].fields.length {
                 return false unless t41PlainValue(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
             }
+            if let states = c.states.tryGet(at: i) {
+                return t41PlainValue(ref c, for: unionTypeOf(states), at: depth + 1)
+            }
             return true
         case .unionType:
             for j in 0..c.unions[i].variants.length {
@@ -1310,7 +1321,9 @@ void t25NoteShare(ref Regions r, through ref Ctx c, for LocalId local, from BExp
     var path = List<i64>()
     return if !argPath(ref c, for: subject, to: ref path)
     r.loans.append(Loan { owner: local, holder: local, created: at, loopEnd: 0, share: true })
-    r.shares.append(Share { local: local, path: move path })
+    let type = exprType(in c, for: subject)
+    let state = kindOf(type) == .state || (kindOf(type) == .structType && c.states.contains(typeIndex(type)))
+    r.shares.append(Share { local: local, path: move path, state: state })
 }
 
 /// Q1380 leftovers: the assignment over `target` at `span` frees its old storage; each share whose subject's place it
@@ -1330,6 +1343,24 @@ void t25ShareChanges(ref Regions r, through ref Ctx c, for BExpr target, at Text
     }
     for k in 0..r.shares.length {
         continue if !argConflicts(r.shares[k].path, by: path, as: false)
+        let root = r.shares[k].path[0]
+        let name = root == argPathThis ? "this" : root >= 0 ? c.locals[root].name : ""
+        r.mutations.append(Mutation { target: r.shares[k].local, span: span, shown: name })
+    }
+}
+
+/// The value at `place` may leave the state it is in at `span`, which frees that state's payload: each binding that views
+/// a payload in it is changed.
+void t25StateChanges(ref Regions r, through ref Ctx c, for BExpr place, at TextSpan span) {
+    return if !r.reporting || r.shares.length == 0
+    var path = List<i64>()
+    return if !argPath(ref c, for: place, to: ref path)
+    t25StatePathChanges(ref r, through: ref c, for: path, at: span)
+}
+
+void t25StatePathChanges(ref Regions r, through ref Ctx c, for List<i64> path, at TextSpan span) {
+    for k in 0..r.shares.length {
+        continue if !r.shares[k].state || !argConflicts(r.shares[k].path, by: path, as: false)
         let root = r.shares[k].path[0]
         let name = root == argPathThis ? "this" : root >= 0 ? c.locals[root].name : ""
         r.mutations.append(Mutation { target: r.shares[k].local, span: span, shown: name })
@@ -1451,6 +1482,11 @@ bool t41HoldsFunction(ref Ctx c, for Type t, by ref List<Type> seen) {
             var types = List<Type>()
             for f in c.structs[i].fields {
                 types.append(c.fields[f].type)
+            }
+            // A struct's state payloads live in it too.
+            let states = statesOf(ref c, for: i)
+            if states != -1 {
+                types.append(unionTypeOf(states))
             }
             for ft in types {
                 return true if t41HoldsFunction(ref c, for: ft, by: ref seen)
@@ -2380,6 +2416,8 @@ LocalId rootLocal(ref Ctx c, for BExpr e) {
             return rootLocal(ref c, for: c.bFields[i].receiver)
         case .tupleElement:
             return rootLocal(ref c, for: c.bTupleElements[i].receiver)
+        case .unionField:
+            return rootLocal(ref c, for: c.bUnionFields[i].receiver)
         case .index:
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             return rootLocal(ref c, for: c.bIndexes[i].target) if k is .array or .list
@@ -2403,6 +2441,8 @@ bool isThisRooted(in Ctx c, for BExpr e) {
             return isThisRooted(in c, for: c.bFields[i].receiver)
         case .tupleElement:
             return isThisRooted(in c, for: c.bTupleElements[i].receiver)
+        case .unionField:
+            return isThisRooted(in c, for: c.bUnionFields[i].receiver)
         case .index:
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             return isThisRooted(in c, for: c.bIndexes[i].target) if k is .array or .list
@@ -2448,6 +2488,8 @@ void t41Roots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<LocalId
             t41Roots(ref r, through: ref c, for: c.bFields[i].receiver, to: ref roots)
         case .tupleElement:
             t41Roots(ref r, through: ref c, for: c.bTupleElements[i].receiver, to: ref roots)
+        case .unionField:
+            t41Roots(ref r, through: ref c, for: c.bUnionFields[i].receiver, to: ref roots)
         case .index:
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             if k is .array or .list {
@@ -2484,8 +2526,23 @@ string t41RootName(Regions r, through Ctx c, for LocalId root) {
     return c.locals[root].name
 }
 
+/// The `FieldId` that stands for the state payloads of a struct, which are no fields: a `become` changes all of them.
+const FieldId statePayload = -2
+
+/// The fields of struct `s` a callee that gets all of it may change, its state payloads (`statePayload`) included.
+List<FieldId> t37AllFields(Ctx c, for StructId s) {
+    var fields = copyIds(in c.structs[s].fields)
+    fields.append(statePayload) if c.states.contains(s)
+    return fields
+}
+
 LocalId fieldLocal(ref Regions r, through ref Ctx c, for FieldId field) {
     return r.thisFields[field] if r.thisFields.contains(field)
+    if field == statePayload {
+        c.locals.append(LocalSymbol { name: "the state's payload", kind: .parameter })
+        r.thisFields[field] = c.locals.length - 1
+        return c.locals.length - 1
+    }
     c.locals.append(LocalSymbol { name: c.fields[field].name, type: c.fields[field].type, kind: .parameter })
     let local = c.locals.length - 1
     r.thisFields[field] = local
@@ -2499,6 +2556,9 @@ FieldId t41LocalField(Ctx c, for BExpr e) {
         case .field:
             return c.bFields[i].field if boundKind(c.bFields[i].receiver) == .local
             return t41LocalField(c, for: c.bFields[i].receiver)
+        case .unionField:
+            return statePayload if boundKind(c.bUnionFields[i].receiver) == .local
+            return t41LocalField(c, for: c.bUnionFields[i].receiver)
         case .tupleElement:
             return t41LocalField(c, for: c.bTupleElements[i].receiver)
         case .index:
@@ -2521,6 +2581,9 @@ FieldId thisFieldSymbol(in Ctx c, for BExpr e) {
         case .field:
             return c.bFields[i].field if boundKind(c.bFields[i].receiver) == .thisRef
             return thisFieldSymbol(in c, for: c.bFields[i].receiver)
+        case .unionField:
+            return statePayload if boundKind(c.bUnionFields[i].receiver) == .thisRef
+            return thisFieldSymbol(in c, for: c.bUnionFields[i].receiver)
         case .tupleElement:
             return thisFieldSymbol(in c, for: c.bTupleElements[i].receiver)
         case .index:
@@ -2607,7 +2670,7 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
     if c.functions[fn].body == -1 {
         // Unknown: it may change any of them.
         if owner != -1 {
-            t37UnionIds(ref fields, by: in c.structs[owner].fields)
+            t37UnionIds(ref fields, by: t37AllFields(c, for: owner))
         }
         return T37Changes { fields: move fields, callees: move callees }
     }
@@ -2615,6 +2678,10 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
     for node in nodes {
         let i = boundIndex(node)
         switch boundKind(node) {
+            case .becomeStmt:
+                if !t37HasId(in fields, for: statePayload) {
+                    fields.append(statePayload)
+                }
             case .builtinCall:
                 let m = c.bBuiltinCalls[i].member
                 let changes = m is .listAdd
@@ -2672,7 +2739,7 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
                             fields.append(argument)
                         }
                     } else if boundKind(written) == .thisRef && owner != -1 {
-                        t37UnionIds(ref fields, by: in c.structs[owner].fields)
+                        t37UnionIds(ref fields, by: t37AllFields(c, for: owner))
                     }
                 }
             default: {}
@@ -2827,6 +2894,11 @@ bool mayLend(ref Ctx c, for Type t, by ref List<Type> seen) {
             for f in c.structs[i].fields {
                 types.append(c.fields[f].type)
             }
+            // A struct's state payloads live in it too.
+            let states = statesOf(ref c, for: i)
+            if states != -1 {
+                types.append(unionTypeOf(states))
+            }
             for ft in types {
                 return true if mayLend(ref c, for: ft, by: ref seen)
             }
@@ -2877,6 +2949,11 @@ bool containsList(ref Ctx c, for Type t, by ref List<Type> seen) {
             var types = List<Type>()
             for f in c.structs[i].fields {
                 types.append(c.fields[f].type)
+            }
+            // A struct's state payloads live in it too.
+            let states = statesOf(ref c, for: i)
+            if states != -1 {
+                types.append(unionTypeOf(states))
             }
             for ft in types {
                 return true if containsList(ref c, for: ft, by: ref seen)
@@ -3039,6 +3116,9 @@ bool holdsFile(in Ctx c, for Type type, at i64 depth) {
         case .structType:
             for f in c.structs[i].fields {
                 return true if holdsFile(in c, for: c.fields[f].type, at: depth + 1)
+            }
+            if let states = c.states.tryGet(at: i) {
+                return holdsFile(in c, for: unionTypeOf(states), at: depth + 1)
             }
             return false
         case .unionType:
@@ -3449,6 +3529,9 @@ bool typeHoldsTask(ref Ctx c, for Type t, by ref List<Type> seen) {
             seen.append(t)
             for f in c.structs[i].fields {
                 parts.append(c.fields[f].type)
+            }
+            if let states = c.states.tryGet(at: i) {
+                parts.append(unionTypeOf(states))
             }
         case .unionType:
             return false if t37HasId(in seen, for: t)

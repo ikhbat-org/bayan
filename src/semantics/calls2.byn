@@ -1234,7 +1234,8 @@ SwitchSubjectResult t21SwitchSubject(
                         || lk == .varKeyword
                         || lk == .patternVariable
                         || (c.locals[l].isParameter && c.locals[l].modifier == .moveKeyword) {
-                    let owns = !c.locals[l].borrowsSubject
+                    // Copies of an error value share its payload, so only a unique subject gives its parts away.
+                    let owns = !c.locals[l].borrowsSubject && isUnique(ref c, for: c.locals[l].type)
                     return SwitchSubjectResult {
                         value: t21BindMove(
                             ref b,

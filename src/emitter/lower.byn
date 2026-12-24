@@ -466,6 +466,7 @@ bool isLvalue(in Ctx c, through in LCtx l, for BExpr e) {
                 through: in l,
                 for: l.tree.optionalValues[ltree.lIndexOf(e)].optional,
             )
+            case .unionField: return isLvalue(in c, through: in l, for: l.tree.unionFields[ltree.lIndexOf(e)].unionValue)
             default: return false
         }
     }
@@ -539,6 +540,17 @@ void lowerBecome(ref Ctx c, through ref LCtx l, for BStmt b) uses alloc {
         ref c,
         from: BThis { span: span, type: semantics.makeType(.structType, at: c.functions[l.fn].owner) },
     )
+    // The old state's payload ends here: `take()` left empty what the new one took from it.
+    let type = semantics.structTypeOf(c.functions[l.fn].owner)
+    if ltree.payloadOwnsHeap(c, for: type) {
+        emit(
+            ref l,
+            for: ltree.addLFiber(
+                ref l.tree,
+                from: LdLFiber { span: span, op: .release, value: self, type: type, payload: true },
+            ),
+        )
+    }
     for k in 0..values.length {
         let field = ltree.addLUnionField(
             ref l.tree,
@@ -615,6 +627,9 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
             return semantics.generatorStatePlain(ref c, by: g, at: depth + 1) if g >= 0
             for k in 0..c.structs[i].fields.length {
                 return false unless plainValue(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
+            }
+            if let states = c.states.tryGet(at: i) {
+                return plainValue(ref c, for: semantics.makeType(.unionType, at: states), at: depth + 1)
             }
             return true
         case .unionType:
@@ -797,8 +812,16 @@ bool sourceOperands(
 /// With `reads`, an index or key that is no constant is stored as well, read before a later operand changes it (L072).
 BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e, bool reads, bool slots) uses alloc {
     if ltree.isLowered(e) {
-        return e unless ltree.lKindOf(e) == .optionalValue
         let i = ltree.lIndexOf(e)
+        if ltree.lKindOf(e) == .unionField {
+            let field = l.tree.unionFields[i]
+            let owner = hoistLvalue(ref c, through: ref l, for: field.unionValue, reads: reads, slots: slots)
+            return ltree.addLUnionField(
+                ref l.tree,
+                from: LUnionField { span: field.span, unionValue: owner, variant: field.variant, index: field.index },
+            )
+        }
+        return e unless ltree.lKindOf(e) == .optionalValue
         let span = l.tree.optionalValues[i].span
         let type = l.tree.optionalValues[i].type
         let optional = hoistLvalue(

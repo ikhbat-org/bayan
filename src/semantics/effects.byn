@@ -1037,7 +1037,8 @@ bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
             for f in fields {
                 return true if t42HoldsChild(ref c, for: c.fields[f].type, through: ref seen)
             }
-            return false
+            let states = statesOf(ref c, for: typeIndex(t))
+            return states != -1 && t42HoldsChild(ref c, for: unionTypeOf(states), through: ref seen)
         case .unionType:
             return false if listContains(in seen, by: t)
             seen.append(t)

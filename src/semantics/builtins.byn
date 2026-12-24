@@ -1388,22 +1388,23 @@ FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
     return -1
 }
 
-/// Whether `receiver` still names its task after `join()`: a list element, a field, a loop variable or a borrow (Q1420).
+/// Whether `receiver` still names its task after `join()` in function `fn`: a list element, a field, a loop variable, a
+/// borrow (Q1420) or what a closure captured.
 /// Such a join keeps the task's record until the scope ends, so a second one panics instead of reading freed memory.
-bool t9KeepsTask(ref Ctx c, for BExpr receiver) {
+bool t9KeepsTask(ref Ctx c, for BExpr receiver, by FuncId fn) {
     let place = t24StripConversions(in c, for: receiver)
-    return t24IsPlace(ref c, for: place) && !t24IsMovable(in c, for: place)
+    return t24IsPlace(ref c, for: place) && (!t24IsMovable(in c, for: place) || t24IsCapture(c, by: fn, for: place))
 }
 
 /// `task.join()` (spec 027 R3): `join` of the receiver's type, failing with the error sets of the function the task
 /// was spawned from, made once per type and function. -1 when `receiver` is not a `Task<T>`.
-FuncId t9TaskJoin(ref Ctx c, for BExpr receiver) {
+FuncId t9TaskJoin(ref Ctx c, for BExpr receiver, by FuncId caller) {
     let t = exprType(in c, for: receiver)
     let base = t9Member(ref c, for: t, by: "join")
     return base if base < 0
     let spawned = t9SpawnedFunction(in c, for: receiver)
     let fn = spawned >= 0 && c.functions[spawned].hasFails ? spawned : -1
-    let kept = t9KeepsTask(ref c, for: receiver)
+    let kept = t9KeepsTask(ref c, for: receiver, by: caller)
     return base if fn < 0 && !kept
     let key = $"join@{t}@{fn}{kept ? "@kept" : ""}"
     let found = t9Function(ref c, for: key)

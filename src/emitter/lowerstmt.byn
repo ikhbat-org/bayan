@@ -1108,6 +1108,27 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
                     type: c.bFields[i].type,
                 },
             )
+        // `take()` and a built-in `close` of a state's payload act on it in place.
+        case .unionField:
+            let receiver = c.bUnionFields[i].receiver
+            let owner = isLvalueShape(
+                ref c,
+                through: ref l,
+                for: receiver,
+            ) ? lowerLvalue(
+                ref c,
+                through: ref l,
+                for: receiver,
+            ) : spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: receiver))
+            return ltree.addLUnionField(
+                ref l.tree,
+                from: LUnionField {
+                    span: c.bUnionFields[i].span,
+                    unionValue: owner,
+                    variant: c.bUnionFields[i].variant,
+                    index: c.bUnionFields[i].index,
+                },
+            )
         case .tupleElement:
             let receiver = c.bTupleElements[i].receiver
             let lowered = isLvalueShape(
@@ -1202,6 +1223,8 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
             return isLvalueShape(ref c, through: ref l, for: c.bFields[i].receiver)
         case .tupleElement:
             return isLvalueShape(ref c, through: ref l, for: c.bTupleElements[i].receiver)
+        case .unionField:
+            return isLvalueShape(ref c, through: ref l, for: c.bUnionFields[i].receiver)
         case .conversion:
             return c.bConversions[i].kind == .narrow
                 && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand)

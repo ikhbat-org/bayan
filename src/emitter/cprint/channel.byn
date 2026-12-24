@@ -185,7 +185,18 @@ string t86Call(
     if builtin == .channelOpen {
         return t86Open(ref cc, for: ref f, from: ref c, through: t, at: e)
     }
-    let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    var receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    if builtin is .senderSend or .senderTrySend or .senderShare {
+        receiver = openHandle(
+            ref cc,
+            for: f,
+            from: ref c,
+            at: c.bCalls[n].receiver,
+            as: receiver,
+            by: "sender used after close",
+            with: c.bCalls[n].span,
+        )
+    }
     switch builtin {
         case .cancelSourceShare: return $"byn_cancel_source_share({receiver})"
         case .cancelSourceCancel: return $"byn_cancel_cell_cancel({receiver})"

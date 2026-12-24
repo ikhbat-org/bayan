@@ -11551,7 +11551,12 @@ static void byn_child_pipe_close_handle(byn_child* c, int which) {
 #endif
 }
 
+static void byn_child_open_check(const byn_child* c) {
+    if (!c) byn_panic("child used after wait", NULL, 0);
+}
+
 byn_child_pipe* byn_child_take(byn_child* c, int which) {
+    byn_child_open_check(c);
 #ifdef _WIN32
     if (!c->pipes[which]) return NULL;
 #else
@@ -11620,6 +11625,7 @@ static uint32_t byn_child_result(int status, int32_t* code, int64_t* detail) {
 }
 
 uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail) {
+    byn_child_open_check(c);
     *code = 0;
     /* A child reading its stdin sees its end now; a taken ChildStdin stays open until its own close. */
     byn_child_pipe_close_handle(c, BYN_CHILD_STDIN);
@@ -12086,6 +12092,7 @@ static int64_t byn_child_read_once(HANDLE h, bool sched, uint8_t* buf, int64_t w
 }
 
 uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
+    byn_child_open_check(c);
     byn_child_check_buffer(len);
     *from = 0, *got = 0;
     if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
@@ -12151,6 +12158,7 @@ static uint32_t byn_child_pipe_fill(byn_child_pipe* p, int64_t want) {
 }
 
 static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
+    if (!p) byn_panic("child stdin used after close", NULL, 0);
     if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
 }
 
@@ -12252,6 +12260,7 @@ static int64_t byn_child_read_once(int fd, uint8_t* buf, int64_t want) {
 }
 
 uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
+    byn_child_open_check(c);
     byn_child_check_buffer(len);
     *from = 0, *got = 0;
     if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
@@ -12321,6 +12330,7 @@ static void byn_child_pipe_consume(byn_child_pipe* p, int64_t n) {
 }
 
 static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
+    if (!p) byn_panic("child stdin used after close", NULL, 0);
     if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
 }
 
@@ -13524,7 +13534,13 @@ static void byn_channel_free(byn_channel* ch) {
     free(ch);
 }
 
+/* Generated code checks a handle where its place may have been closed and names the line; this catches the rest. */
+static void byn_channel_open_check(const byn_channel* ch) {
+    if (!ch) byn_panic("sender used after close", NULL, 0);
+}
+
 void byn_channel_share(byn_channel* ch) {
+    byn_channel_open_check(ch);
     byn_lock_take(&ch->lock);
     ch->senders++;
     byn_lock_give(&ch->lock);
@@ -13575,6 +13591,7 @@ static uint32_t byn_channel_park(byn_channel* ch, byn_chan_wait* w) {
 }
 
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code) {
+    byn_channel_open_check(ch);
     if (byn_fiber_check_canceled()) return BYN_STATUS_CANCELED;
     byn_lock_take(&ch->lock);
     if (ch->receiver_gone) {
@@ -13609,6 +13626,7 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
 }
 
 uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
+    byn_channel_open_check(ch);
     *queued = false;
     if (ch->receiver_gone) return closed_code;
     if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
@@ -14705,6 +14723,7 @@ byn_mutex* byn_mutex_new(int64_t size, const char* file, int line) {
 }
 
 void* byn_mutex_value(byn_mutex* m) {
+    if (!m) byn_panic("lock guard used after unlock", NULL, 0);
     return (unsigned char*)m + BYN_LOCK_PAYLOAD(byn_mutex);
 }
 
@@ -14770,6 +14789,7 @@ byn_async_mutex* byn_async_mutex_new(int64_t size, const char* file, int line) {
 }
 
 void* byn_async_mutex_value(byn_async_mutex* m) {
+    if (!m) byn_panic("lock guard used after unlock", NULL, 0);
     return (unsigned char*)m + BYN_LOCK_PAYLOAD(byn_async_mutex);
 }
 

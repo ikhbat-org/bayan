@@ -38,7 +38,9 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
     }
     let shared = n.local == -1 && t246InShared(in c, through: in t, for: n.value)
     var rel = ""
-    if n.ownedText {
+    if n.payload {
+        rel = ldStateReleaseHelper(ref cc, from: ref c, for: n.type)
+    } else if n.ownedText {
         rel = ldTextListReleaseHelper(ref cc, from: ref c, for: n.type)
     } else if shared {
         rel = t291ReleaseHelper(ref cc, from: ref c, for: n.type)
@@ -107,6 +109,9 @@ List<Type> ldInside(ref Ctx c, for Type type) uses alloc {
         case .structType:
             for field in c.structs[i].fields {
                 found.append(c.fields[field].type)
+            }
+            if let states = c.states.tryGet(at: i) {
+                found.append(semantics.makeType(.unionType, at: states))
             }
         default: break
     }
@@ -293,33 +298,13 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             }
             body.append($"    *p = ({ct}){{0}};\n")
         case .unionType:
-            // The payload of the case it holds, its fields last first.
-            body.append("    switch (p->tag) {\n")
-            for j in 0..c.unions[i].variants.length {
-                let v = c.unions[i].variants[j]
-                var held = List<string>()
-                var k = c.unionVariants[v].fields.length - 1
-                while k >= 0 {
-                    let field = c.unionVariants[v].fields[k]
-                    if ltree.ownsHeap(c, for: c.locals[field].type) {
-                        let at = $"&p->u.{fieldName(c.unionVariants[v].name)}.{fieldName(c.locals[field].name)}"
-                        held.append(
-                            $"{ldReleaseCall(ref cc, from: ref c, for: c.locals[field].type, by: ring, at: at)};",
-                        )
-                    }
-                    k -= 1
-                }
-                continue if held.length == 0
-                body.append($"    case {c.unionVariants[v].tag}:\n")
-                for h in held {
-                    body.append($"        {h}\n")
-                }
-                body.append("        break;\n")
-            }
-            body.append("    default: break;\n    }\n")
+            ldPayloadReleases(ref cc, from: ref c, for: i, by: ring, to: ref body)
             body.append($"    *p = ({ct}){{0}};\n")
         default:
-            // A struct: its fields that own storage, last declared first.
+            // A struct: the payload of the state it is in, then its fields that own storage, last declared first.
+            if ltree.payloadOwnsHeap(c, for: type) {
+                ldPayloadReleases(ref cc, from: ref c, for: c.states[i], by: ring, to: ref body)
+            }
             var k = c.structs[i].fields.length - 1
             while k >= 0 {
                 let field = c.structs[i].fields[k]
@@ -333,6 +318,53 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     }
     ldRingClose(ref cc, by: ring, with: name, from: proto, as: ref body)
     return name
+}
+
+/// The C lines that release the payload of the case that the tagged value `*p` holds, its fields last first; `u` is a
+/// union, or the one of a struct's states.
+void ldPayloadReleases(
+    ref CCtx cc,
+    from ref Ctx c,
+    for semantics.UnionId u,
+    by in Map<Type, bool> ring,
+    to ref StrBuf body
+) uses alloc {
+    body.append("    switch (p->tag) {\n")
+    for j in 0..c.unions[u].variants.length {
+        let v = c.unions[u].variants[j]
+        var held = List<string>()
+        var k = c.unionVariants[v].fields.length - 1
+        while k >= 0 {
+            let field = c.unionVariants[v].fields[k]
+            if ltree.ownsHeap(c, for: c.locals[field].type) {
+                let at = $"&p->u.{fieldName(c.unionVariants[v].name)}.{fieldName(c.locals[field].name)}"
+                held.append(
+                    $"{ldReleaseCall(ref cc, from: ref c, for: c.locals[field].type, by: ring, at: at)};",
+                )
+            }
+            k -= 1
+        }
+        continue if held.length == 0
+        body.append($"    case {c.unionVariants[v].tag}:\n")
+        for h in held {
+            body.append($"        {h}\n")
+        }
+        body.append("        break;\n")
+    }
+    body.append("    default: break;\n    }\n")
+}
+
+/// The helper that releases the payload of the state a `*p` of the struct `type` is in, for a `become`; its fields stay.
+string ldStateReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let name = $"bynh_relp_{key(ref c, for: type)}"
+    let proto = $"static void {name}({cType(ref cc, from: ref c, for: type)}* p)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append("{\n")
+    let ring = Map<Type, bool>()
+    ldPayloadReleases(ref cc, from: ref c, for: c.states[i64(type & 0xFFFFFFFF)], by: ring, to: ref body)
+    body.append("}\n")
+    return helperFill(ref cc, for: name, from: proto, as: body.finish())
 }
 
 /// Spec 036 R1, R3: the helper that releases a `Result`: the payload of the error it holds, else its value, then
