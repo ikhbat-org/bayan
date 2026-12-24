@@ -9,7 +9,7 @@ const string runtimeHeader = """/* Bayan runtime: the C support every compiled p
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 39
+#define BYN_RUNTIME_VERSION 40
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -1402,6 +1402,8 @@ struct byn_task {
     byn_task* prev;
     byn_task* next;
     byn_arena* arena; /* a `.compute` child's arena, which its result and a collected payload point into, or NULL */
+    void (*drop)(byn_task* t); /* releases the result of a child that ended with 0 when no join read it, or NULL */
+    bool read; /* a join returned the child's status, so its caller has the result */
 };
 /* byn_scope_spawn of fn(arg) into s that fills t when the child ends, and links t into the list at *list. Returns 0, or
  * BYN_STATUS_CANCELED (nothing spawned, t not linked) when a cancel is pending. */
@@ -1503,8 +1505,8 @@ void byn_scope_attach(byn_scope* s, byn_cancel_cell* c);
 /* ── Channels (spec 027 T85, R9, D5) ────────────────────────────────────── */
 
 /* A channel of fixed-size items on the runtime heap: a ring of `capacity` slot buffers of item_size bytes each, a
- * count of live senders and one receiver. The emitter relocates an item's heap data into what the slot holds before
- * byn_channel_send copies the item in, and out of it after byn_channel_receive copies it out (plan Decision 5). Parked
+ * count of live senders and one receiver. The emitter puts what an item reaches into the general heap, owned by the item
+ * alone, before byn_channel_send copies the item in; byn_channel_receive hands that ownership to the receiver. Parked
  * senders are served in the order they parked: a receive that frees a slot moves the first parked sender's item into
  * it. The channel is freed once the receiver and every sender are dropped. */
 typedef struct byn_channel byn_channel;
@@ -1517,6 +1519,9 @@ void byn_channel_share(byn_channel* ch);
  * waits, with nothing sent; BYN_STATUS_CANCELED, nothing sent, when a cancel is pending on entry or wakes it. A send
  * that must park outside a scheduled fiber panics. */
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code);
+/* Whether a byn_channel_try_send now would queue: sets *room when a slot is free and no sender is parked, so the caller
+ * prepares an item only when it will be taken. Returns closed_code when the receiver is gone. */
+uint32_t byn_channel_try_room(byn_channel* ch, uint32_t closed_code, bool* room);
 /* Sender.trySend (callbacks rule 22): copies item_size bytes from item into a slot and sets *queued when one is free
  * and no sender is parked; otherwise returns 0 with *queued false (the channel is full). Returns closed_code when the
  * receiver is gone. Never parks and checks no cancel, so it runs outside a fiber too; wakes a parked receiver. */
@@ -15616,7 +15621,15 @@ uint32_t byn_task_join(byn_task* t) {
     /* A child of t's scope ending wakes the owner while the scope waits; another child's end only loops. */
     while (!t->done && !f->cancel) byn_scope_park(t->scope, "join");
     if (f->cancel) return BYN_STATUS_CANCELED;
+    t->read = true;
     return t->status;
+}
+
+/* Releases t's result if its child ended well and no join read it, while the arena its parts may lie in is there. */
+static void byn_task_unread(byn_task* t) {
+    if (!t->drop || !t->done || t->status != 0 || t->read) return;
+    t->read = true;
+    t->drop(t);
 }
 
 void byn_task_release(byn_task* t) {
@@ -15624,6 +15637,7 @@ void byn_task_release(byn_task* t) {
     if (t->prev) t->prev->next = t->next;
     else *t->list = t->next;
     if (t->next) t->next->prev = t->prev;
+    byn_task_unread(t);
     free(t->payload);
     if (t->arena) byn_arena_free(t->arena);
     free(t);
@@ -15632,6 +15646,7 @@ void byn_task_release(byn_task* t) {
 void byn_task_keep(byn_task* t) {
     if (!t->done) return;
     t->joined = true;
+    byn_task_unread(t);
     free(t->payload);
     t->payload = NULL;
     if (t->arena) byn_arena_free(t->arena);
@@ -15642,6 +15657,7 @@ void byn_task_free_all(byn_task** list) {
     byn_task* t = *list;
     while (t) {
         byn_task* next = t->next;
+        byn_task_unread(t);
         free(t->payload);
         if (t->arena) byn_arena_free(t->arena);
         free(t);
@@ -16025,20 +16041,31 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
     return closed_code; /* only the receiver's drop wakes a sender without sending */
 }
 
+uint32_t byn_channel_try_room(byn_channel* ch, uint32_t closed_code, bool* room) {
+    byn_lock_take(&ch->lock);
+    bool gone = ch->receiver_gone;
+    *room = !gone && ch->count < ch->capacity && !ch->first;
+    byn_lock_give(&ch->lock);
+    return gone ? closed_code : 0;
+}
+
 uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
     *queued = false;
-    if (ch->receiver_gone) return closed_code;
-    if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
+    byn_lock_take(&ch->lock);
+    if (ch->receiver_gone) {
+        byn_lock_give(&ch->lock);
+        return closed_code;
+    }
+    if (ch->count >= ch->capacity || ch->first) { /* full, or parked senders are ahead of this item */
+        byn_lock_give(&ch->lock);
+        return 0;
+    }
     int64_t i = (ch->head + ch->count) % ch->capacity;
     if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
     ch->count++;
     *queued = true;
-    if (ch->receiver) {
-        byn_fiber* r = ch->receiver;
-        ch->receiver = NULL;
-        r->chan = NULL;
-        byn_sched_push(r);
-    }
+    byn_channel_wake_receiver(ch);
+    byn_lock_give(&ch->lock);
     return 0;
 }
 

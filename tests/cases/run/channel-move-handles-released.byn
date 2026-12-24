@@ -1,0 +1,112 @@
+// A list of `Sender`s nobody receives is released with every sender in it, so the inner channel ends (`receive` would wait
+// forever if one were left): sent on a channel whose receiver is gone, buffered when the receiver is dropped, held by a
+// `send` parked on a full channel that is canceled or whose receiver goes, and received with nobody left to use it.
+List<Sender<i64>> pair(Sender<i64> tx) {
+    var xs = List<Sender<i64>>()
+    xs.append(tx.share())
+    xs.append(tx.share())
+    return xs
+}
+
+void drop(move Receiver<List<Sender<i64>>> rx) {
+}
+
+void ended(move Sender<i64> tx, by string what, from Receiver<i64> rx) {
+    tx.close()
+    var got = 0
+    while let n = rx.receive() {
+        got += n
+    }
+    print($"{what}: ended, got {got}")
+}
+
+void sendBoth(move Sender<List<Sender<i64>>> sink, by Sender<i64> tx) {
+    for i in 0..2 {
+        sink.send(pair(tx)) catch {
+            print($"send {i}: closed")
+            return
+        }
+        print($"send {i}: sent")
+    }
+}
+
+void closed() {
+    let outer = Channel<List<Sender<i64>>>.open(capacity: 1)
+    let inner = Channel<i64>.open(capacity: 4)
+    switch move inner {
+        case (let itx, let irx):
+            switch move outer {
+                case (let tx, let rx):
+                    drop(move rx)
+                    let xs = pair(itx)
+                    tx.send(move xs) catch {
+                        print("closed: send failed")
+                    }
+            }
+            ended(move itx, by: "closed", from: irx)
+    }
+}
+
+void buffered() fails ChannelError {
+    let outer = Channel<List<Sender<i64>>>.open(capacity: 2)
+    let inner = Channel<i64>.open(capacity: 4)
+    switch move inner {
+        case (let itx, let irx):
+            switch move outer {
+                case (let tx, let rx):
+                    try tx.send(pair(itx))
+                    try tx.send(pair(itx))
+                    if let xs = rx.receive() {
+                        try xs[1].send(5)
+                    }
+                    drop(move rx)
+            }
+            ended(move itx, by: "buffered", from: irx)
+    }
+}
+
+void parkedReceiverGone() {
+    let outer = Channel<List<Sender<i64>>>.open(capacity: 1)
+    let inner = Channel<i64>.open(capacity: 4)
+    switch move inner {
+        case (let itx, let irx):
+            switch move outer {
+                case (let tx, let rx):
+                    scope {
+                        spawn sendBoth(move tx, by: itx)
+                        Fiber.sleep(for: 2ms)
+                        drop(move rx)
+                    }
+            }
+            ended(move itx, by: "receiver gone", from: irx)
+    }
+}
+
+void parkedCanceled() {
+    let src = CancelSource()
+    let stop = src.share()
+    let outer = Channel<List<Sender<i64>>>.open(capacity: 1)
+    let inner = Channel<i64>.open(capacity: 4)
+    switch move inner {
+        case (let itx, let irx):
+            switch move outer {
+                case (let tx, let rx):
+                    scope(cancel: src) {
+                        spawn sendBoth(move tx, by: itx)
+                        Fiber.sleep(for: 2ms)
+                        stop.cancel()
+                        Fiber.yieldNow()
+                        print("not reached")
+                    }
+                    drop(move rx)
+            }
+            ended(move itx, by: "canceled", from: irx)
+    }
+}
+
+void main() fails ChannelError {
+    closed()
+    try buffered()
+    parkedReceiverGone()
+    parkedCanceled()
+}

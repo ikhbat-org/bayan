@@ -1232,6 +1232,15 @@ bool ldFreshPart(Ctx c, for BExpr e, at i64 depth) {
     }
 }
 
+/// Whether a sent value `e` is the channel's to take: a `move` of a local or a fresh value (`ldFreshPart`), which nothing
+/// else owns. The checker lets `send` read any other list or map (`send(xs)`, `send(a ?? b)`), which stays its owner's; a
+/// `catch` may yield such a place, so it is not taken either.
+bool ldGivesUp(Ctx c, for BExpr e) {
+    let core = ldStrip(in c, for: e)
+    return false if core == -1 || ltree.isLowered(core) || semantics.boundKind(core) == .catchExpr
+    return ldFreshPart(c, for: core, at: 0)
+}
+
 /// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,
 /// tuple, optional, fixed array and union compositions of them (no `string`, span, `Owned`, type parameter or other
 /// handle that could point into another value). A call result of such a type keeps nothing of an operand it borrowed:
@@ -2526,6 +2535,7 @@ bool ldVerifyTakes(ref Ctx c, by BNode parent, for BNode child, as bool owned) {
         case .call:
             let fn = c.bCalls[i].function
             return !(c.functions[fn].moveThis is null) if child == c.bCalls[i].receiver
+            return ldGivesUp(c, for: child) if c.functions[fn].builtin is .senderSend or .senderTrySend
             let parameters = c.functions[fn].parameters.length
             for k in 0..c.bCalls[i].arguments.length {
                 if c.bCalls[i].arguments[k] == child {
