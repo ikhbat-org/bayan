@@ -807,3 +807,11 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      after the chain belongs to it, so `try f with { password: p }` still handles the check the `with` runs, though `with`
      binds looser than the other prefix operators. *Alternative:* require `try (f with { … })`, which contradicts
      "parentheses hide the chain". *Who decides:* the owner, on the `with` point. Status: open.
+1423. **`Fs.rename` that refuses to replace (2026-12-24, 0.5.9, asked by Dalil).** The reply to Lawh and Dalil of 2026-12-18
+     (`docs/handoffs/2026-12-18-reply-lawh-harf.md`, row 16) proposes `Fs.rename(path, to: target, replacing: false)` over a
+     second name such as `Fs.renameExclusive`. *Conservative options in force:* that spelling, with `replacing` true when left
+     out; `unsupported` where the system or file system has no such rename (on Linux also a directory moved into itself, which
+     gives the same `EINVAL`). *Open:* (a) a rename onto the same file is the system's answer: macOS succeeds, which lets a
+     rename that only changes letter case work, and Linux says `alreadyExists`; (b) `Fs.swap(path, with: other)`, in the same
+     reply, is not built; (c) the message of `IoError.alreadyExists` still says "a rename onto a non-empty directory", and
+     changing it rewrites frozen expected files. *Who decides:* the owner. Status: open.

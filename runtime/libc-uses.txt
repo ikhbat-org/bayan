@@ -228,6 +228,7 @@ readlink
 realloc
 realpath
 rename
+renameatx_np
 rmdir
 sched_yield
 setjmp
@@ -243,6 +244,7 @@ stat
 strchr
 strcmp
 strlen
+syscall
 sysconf
 task_info
 unlink

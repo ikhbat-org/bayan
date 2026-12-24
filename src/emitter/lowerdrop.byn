@@ -1041,6 +1041,7 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
                         or .ioRemoveDirectory
                         or .fsFileExists
                         or .fsRename
+                        or .fsRenameTo
                         or .fsCopy
                         or .pathIsRooted)
             }

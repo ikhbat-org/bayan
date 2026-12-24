@@ -212,6 +212,8 @@ public enum BuiltinFunction {
     /// `Io.Hosted(by:)` and `Io.turn()` (spec §18.1 rules 23, 24).
     ioHosted
     ioTurn
+    /// `Fs.rename(path, to:, replacing:)`.
+    fsRenameTo
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

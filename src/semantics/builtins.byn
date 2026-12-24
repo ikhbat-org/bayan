@@ -837,7 +837,33 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "Signals.stopNow",
     )
+    t9Files(ref c, by: m, at: ioError)
     return m
+}
+
+/// The file-system functions of 0.5.9 (spec §15.1), last so every earlier builtin keeps its id. A form with one more
+/// parameter, always given by its name, is a function of its own under `"Fs.rename(replacing)"` (see `t9NamedForm`).
+void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
+    var renameParameters = t9Two("path", as: prim(.string), for: "to", to: prim(.string))
+    renameParameters.append(BuiltinParameter { name: "replacing", type: prim(.bool) })
+    let rename = t9Make(
+        ref c,
+        by: m,
+        for: "rename",
+        as: .fsRenameTo,
+        to: prim(.void),
+        from: move renameParameters,
+        at: "Fs.rename(replacing)",
+    )
+    t9Fails(ref c, for: rename, by: ioError)
+}
+
+/// The option whose name selects another form of the builtin function `f`, and that form; null when `f` has one form.
+(string option, FuncId form)? t9NamedForm(ref Ctx c, for FuncId f) {
+    switch c.functions[f].builtin {
+        case .fsRename: return (option: "replacing", form: t9Function(ref c, for: "Fs.rename(replacing)"))
+        default: return null
+    }
 }
 
 /// `struct DirEntry { string name; EntryKind kind; i64 size; Instant modified; bool hidden }`, `Fs.entries`'s element, with

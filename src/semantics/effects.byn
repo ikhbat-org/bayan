@@ -1070,6 +1070,7 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .ioRemoveDirectory
         or .fsFileExists
         or .fsRename
+        or .fsRenameTo
         or .fsCopy
         or .fsModified
         or .fsFileSize

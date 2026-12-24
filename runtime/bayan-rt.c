@@ -45,6 +45,7 @@
 #ifdef __linux__
 #include <sys/prctl.h>
 #include <sys/random.h>
+#include <sys/syscall.h>
 #include <sys/vfs.h>
 #else
 /* In <stdlib.h>, but hidden by _POSIX_C_SOURCE on macOS. */
@@ -57,6 +58,13 @@ int flock(int fd, int op);
 #endif
 #ifndef _SC_NPROCESSORS_ONLN
 #define _SC_NPROCESSORS_ONLN 58
+#endif
+#ifdef __APPLE__
+/* In <sys/stdio.h>, hidden the same way. */
+int renameatx_np(int fromfd, const char* from, int tofd, const char* to, unsigned int flags);
+#ifndef RENAME_EXCL
+#define RENAME_EXCL 0x00000004
+#endif
 #endif
 #endif
 extern char** environ;
@@ -5785,6 +5793,44 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest) {
     free(to);
     if (rc == 0) return 0;
     if (e == EEXIST || e == ENOTEMPTY) return BYN_IO_ALREADY_EXISTS;
+    return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
+    if (replacing) return byn_fs_rename(path, dest);
+    if (byn_has_nul(path) || byn_has_nul(dest)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    /* No MOVEFILE_REPLACE_EXISTING: the file system itself refuses an existing `dest`, a file or a directory. */
+    wchar_t* wfrom = byn_wide(path.ptr, path.len);
+    wchar_t* wto = byn_wide(dest.ptr, dest.len);
+    BOOL ok = MoveFileExW(wfrom, wto, 0);
+    DWORD e = ok ? 0 : GetLastError();
+    free(wfrom);
+    free(wto);
+    if (ok) return 0;
+    if (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS) return BYN_IO_ALREADY_EXISTS;
+    return e == ERROR_NOT_SAME_DEVICE ? BYN_IO_CROSS_DEVICE : byn_win_error(e);
+#else
+    char* from = byn_cstr(path);
+    char* to = byn_cstr(dest);
+    int rc = -1;
+    int e = ENOTSUP;
+#ifdef __APPLE__
+    rc = renameatx_np(AT_FDCWD, from, AT_FDCWD, to, RENAME_EXCL);
+    e = rc == 0 ? 0 : errno;
+#elif defined(__linux__) && defined(SYS_renameat2)
+    /* The system call itself: glibc before 2.28 and older musl have no renameat2. The flag is RENAME_NOREPLACE. */
+    rc = (int)syscall(SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 1u);
+    e = rc == 0 ? 0 : errno;
+    /* EINVAL is a file system without the flag, and also a directory moved into itself; ENOSYS a kernel before 3.15. */
+    if (e == EINVAL || e == ENOSYS) e = ENOTSUP;
+#endif
+    free(from);
+    free(to);
+    if (rc == 0) return 0;
+    if (e == EEXIST || e == ENOTEMPTY) return BYN_IO_ALREADY_EXISTS;
+    if (e == ENOTSUP || e == EOPNOTSUPP) return BYN_IO_UNSUPPORTED;
     return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
 #endif
 }
