@@ -176,10 +176,11 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
 /// the whole condition is parsed so the statement still ends where it should.
 Pattern parseExceptPattern(ref Parser p) {
     let outer = p.innerPattern
+    let outerExcept = p.exceptPattern
     p.innerPattern = true
     p.exceptPattern = true
     let pattern = parsePattern(ref p)
-    p.exceptPattern = false
+    p.exceptPattern = outerExcept
     p.innerPattern = outer
     var i64 constantStart = -1
     switch pattern {
