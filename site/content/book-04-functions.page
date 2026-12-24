@@ -29,7 +29,7 @@ template: docs
 </figure>
 
 <h2 id="particles">Particles: labelled arguments</h2>
-<p>A function may have one unlabeled parameter, the thing it works on. Every other required parameter carries a particle, one of <code>from to until through at by for as</code>, before the type in the declaration and a colon label at the call.</p>
+<p>A function may have one unlabeled parameter, the thing it works on. Every other required parameter is labeled at the call. Its label is a particle written before the type in the declaration, one of <code>from to until through at by for as with into</code>, or, when it has no particle, its own name.</p>
 <example name="book-04-particles"/>
 <ul>
   <li><code>transfer(200, from: "Aisha", to: "Ali")</code> reads as a sentence; <code>200</code> is the unlabeled argument.</li>
@@ -62,29 +62,23 @@ template: docs
 <figcaption>Real output from the compiler (<code>bayan check particle.byn</code>). The path is shortened to <code>particle.byn</code>.</figcaption>
 </figure>
 <p>Each argument gets its own error with the exact edit; the suggestions come one at a time; apply both.</p>
-<p>Particle-less parameters are reported at the declaration:</p>
+<p>A particle is not required. A parameter without one is labeled by its name, and a call that leaves the name out is refused:</p>
 <figure class="diag">
-<pre><span class="err">error BYN5004:</span> `announce` has 2 unlabeled parameters; give each but one a particle
-  <span class="gut">--&gt;</span> twoplain.byn:1:6
+<pre><span class="err">error BYN5005:</span> `value` is passed without its label `value:`
+  <span class="gut">--&gt;</span> twoplain.byn:4:15
 
-<span class="gut">  1 │</span> void announce(string label, i32 value) {
-<span class="gut">    │</span>      ^^^^^^^^ 2 unlabeled parameters
+<span class="gut">  4 │</span> announce("a", 2)
+<span class="gut">    │</span>               ^ needs `value:`
 <span class="gut">    │</span>
-<span class="gut">  help: keep one unlabeled parameter, the object</span>
+<span class="gut">  help: add `value:` before the argument</span>
+<span class="gut">    │ 4 │</span> announce("a", value: 2)
+<span class="gut">    │   │</span><span class="add">               +++++++</span>
 
-<span class="err">error BYN5006:</span> `value` is a required parameter besides the object and needs a particle
-  <span class="gut">--&gt;</span> twoplain.byn:1:33
-
-<span class="gut">  1 │</span> void announce(string label, i32 value) {
-<span class="gut">    │</span>                                 ^^^^^ needs a particle
-<span class="gut">    │</span>
-<span class="gut">  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`</span>
-
-<span class="gut">✗ build failed: 2 errors, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN5004</span></pre>
-<figcaption>Real output from the compiler (<code>bayan check twoplain.byn</code>). The path is shortened to <code>twoplain.byn</code>.</figcaption>
+<span class="gut">✗ build failed: 1 error, 0 warnings</span>
+<span class="gut">  explain: bayan explain BYN5005</span></pre>
+<figcaption>Real output from the compiler (<code>bayan check twoplain.byn</code>), where <code>announce</code> is declared <code>void announce(string label, i32 value)</code>. The path is shortened to <code>twoplain.byn</code>.</figcaption>
 </figure>
-<p>The first error says what is wrong, the second what each other parameter needs. Pick by role: <code>from</code>/<code>to</code> source and destination, <code>until</code>/<code>through</code> exclusive and inclusive ends, <code>at</code> position, <code>by</code> method or step, <code>for</code> subject, <code>as</code> representation.</p>
+<p>When a particle fits the parameter's role, use it: <code>from</code>/<code>to</code> source and destination, <code>until</code>/<code>through</code> exclusive and inclusive ends, <code>at</code> position, <code>by</code> method or step, <code>for</code> subject, <code>as</code> representation, <code>with</code> a companion or setting, <code>into</code> a container the call fills.</p>
 
 <h2 id="mistakes">Wrong arguments</h2>
 <p>A wrong type:</p>
@@ -150,9 +144,9 @@ template: docs
 <p>Inside, <code>numbers</code> is a <code>ReadOnlySpan&lt;i32&gt;</code>, walked with <code>for</code>; calling with no values is allowed.</p>
 
 <h2 id="overloads">Overloads</h2>
-<p>Functions can share a name when their particle sets differ:</p>
+<p>Functions can share a name when their label sets differ:</p>
 <example name="book-04-overloads"/>
-<p>The compiler picks the one whose particles match; overloads differing only by an unlabeled parameter's type are not accepted:</p>
+<p>The compiler picks the one whose labels match; overloads differing only by an unlabeled parameter's type are not accepted:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2006:</span> `show` is declared twice
   <span class="gut">--&gt;</span> overload.byn:2:8
@@ -164,20 +158,20 @@ template: docs
 <span class="gut">  explain: bayan explain BYN2006</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check overload.byn</code>). The path is shortened to <code>overload.byn</code>.</figcaption>
 </figure>
-<p>The second is a duplicate: give the functions different names (<code>showNumber</code>, <code>showText</code>) or particles.</p>
+<p>The second is a duplicate: give the functions different names (<code>showNumber</code>, <code>showText</code>) or different labels.</p>
 
 <h2 id="discard">Ignoring a result</h2>
 <p>An unneeded result can be bound to <code>_</code>:</p>
 <pre><code class="byn">let _ = list.removeLast()</code></pre>
-<p>Some calls, such as <code>removeLast()</code>, must have their result bound or used; otherwise the compiler reports <code>BYN3201</code>. Help text sometimes suggests <code>_ = f()</code>; that form does not work yet, so write <code>let _ = f()</code>.</p>
+<p>The result of a call must be used or bound like this, such as the value <code>removeLast()</code> returns; otherwise the compiler reports <code>BYN3201</code>. Only a method marked <code>@discardable</code> lets you leave it out. Help text sometimes suggests <code>_ = f()</code>; that form does not work yet, so write <code>let _ = f()</code>.</p>
 
 <h2 id="recap">What you have now</h2>
 <ul>
   <li>Type first: <code>i32 square(i32 x)</code>; <code>=&gt;</code> for one-expression bodies.</li>
-  <li>One unlabeled parameter; every other required parameter has a particle.</li>
+  <li>One unlabeled parameter; every other required parameter is labeled, by a particle or by its name.</li>
   <li>Defaults are passed by name; <code>ref</code> is written at the declaration and at the call.</li>
   <li>Parameters are read-only unless <code>ref</code>.</li>
-  <li>Overloads differ by particle set.</li>
+  <li>Overloads differ by label set.</li>
 </ul>
 <p>The full rules are in <a href="parameters.html">Parameters and arguments</a>.</p>
 
@@ -188,7 +182,7 @@ template: docs
   <p>Prints:</p>
 <pre><code>[plain] a
 [bold] b</code></pre>
-  <p>The first call omits <code>as:</code>, so <code>style</code> defaults to <code>plain</code>; the second passes <code>as: "bold"</code>. <code>label("b", "bold")</code> would not compile: the argument needs its particle.</p>
+  <p>The first call omits <code>as:</code>, so <code>style</code> defaults to <code>plain</code>; the second passes <code>as: "bold"</code>. <code>label("b", "bold")</code> would not compile: the argument needs its label.</p>
 </details>
 <example name="book-04-q2" output="no"/>
 <details class="quiz">
@@ -198,8 +192,8 @@ template: docs
   <p><code>var b = a</code> copies the number; <code>bump(ref b)</code> changes only <code>b</code>, so <code>a</code> stays 1 and <code>b</code> becomes 11. <code>11 11</code> assumes one shared value, which numbers are not.</p>
 </details>
 <details class="quiz">
-  <summary>You write <code>void move(string name, i32 steps)</code>. What does the compiler say, and what is a fix?</summary>
-  <p><code>BYN5004</code> and <code>BYN5006</code>: one unlabeled parameter only, and the second needs a particle. Write <code>void move(string name, by i32 steps)</code> and call <code>move("Aisha", by: 3)</code>; a default on <code>steps</code> also compiles, with the call <code>move("Aisha", steps: 3)</code>.</p>
+  <summary>You write <code>void walk(string name, i32 steps)</code> and call <code>walk("Aisha", 3)</code>. What does the compiler say, and what is a fix?</summary>
+  <p><code>BYN5005</code>: <code>steps</code> is passed without its label. Call <code>walk("Aisha", steps: 3)</code>, or declare <code>void walk(string name, by i32 steps)</code> and call <code>walk("Aisha", by: 3)</code>.</p>
 </details>
 <details class="quiz">
   <summary>A function body says <code>n -= 1</code> where <code>n</code> is a parameter. Why is it refused, and what are the two fixes?</summary>

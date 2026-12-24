@@ -81,10 +81,16 @@ print($"{clampTo(25)}")</code></pre>
   --&gt; let-in-fn.byn:2:27
 
 <span class="gut">  2 │</span> i32 clampTo(i32 x) =&gt; x &gt; limit ? limit : x
-<span class="gut">    │</span>                           <span class="hl">^^^^^</span></pre>
+<span class="gut">    │</span>                           <span class="hl">^^^^^</span>
+
+<span class="err">error BYN2001:</span> `limit` is not defined
+  --&gt; let-in-fn.byn:2:35
+
+<span class="gut">  2 │</span> i32 clampTo(i32 x) =&gt; x &gt; limit ? limit : x
+<span class="gut">    │</span>                                   <span class="hl">^^^^^</span></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: module-level <code>var</code> of type <code>Atomic&lt;T&gt;</code>, <code>Mutex&lt;T&gt;</code> or <code>@threadLocal</code>, and <code>static let x = lazy load()</code> for run-once setup, are specified but not in the compiler: <code>Atomic</code> is an unknown type, <code>static let</code> a syntax error. No static initializer runs before <code>main</code>.</note>
+<note>Planned: module-level <code>var</code> of type <code>Atomic&lt;T&gt;</code>, <code>Mutex&lt;T&gt;</code> or <code>@threadLocal</code>, and <code>static let x = lazy load()</code> for run-once setup, are specified but not in the compiler: a top-level <code>var</code> is a script local, and <code>static let</code> a syntax error. No static initializer runs before <code>main</code>.</note>
 
 <h2 id="visibility">Visibility</h2>
 <div class="tablewrap"><table>
@@ -152,7 +158,8 @@ m.n = 5</code></pre>
     <tr><td><code>@cases(…)</code>, <code>@pairwise</code>, <code>@nightly</code>, <code>@serial</code></td><td>Tests, in <a href="book-12-testing.html">Testing</a>. <code>@pairwise</code>, <code>@nightly</code> and <code>@serial</code> go only on a test block and take no arguments (BYN2837).</td></tr>
     <tr><td><code>@cLayout</code>, <code>@cName</code>, <code>@link</code>, <code>@exportC</code>, <code>@blocking</code></td><td>C interop, in <a href="#extern">extern c</a>.</td></tr>
     <tr><td>An unknown attribute</td><td>BYN2770; the help lists the known ones.</td></tr>
-    <tr><td>An attribute on a statement</td><td>BYN1016, except <code>@unobservable</code> in tests.</td></tr>
+    <tr><td><code>@discardable</code></td><td>On a <code>ref this</code> method that cannot fail and returns a struct of plain values, such as an id: a caller may leave out the result.</td></tr>
+    <tr><td>An attribute on a statement</td><td>BYN1069, except <code>@unobservable</code> in tests.</td></tr>
     <tr><td>A line starting with <code>[</code></td><td>A collection literal, not an attribute; <code>[Name(args)]</code> is rejected (BYN1045).</td></tr>
   </tbody>
 </table></div>
@@ -172,13 +179,13 @@ struct A { i32 x }</code></pre>
 <pre><code class="byn">@sealed
 print("x")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1016:</span> `@sealed` is not allowed here
+<pre><span class="err">error BYN1069:</span> attribute `@sealed` is not allowed before a statement
   --&gt; stmt-attr.byn:1:1
 
 <span class="gut">  1 │</span> @sealed
-<span class="gut">    │</span> <span class="hl">^^^^^^^</span>
+<span class="gut">    │</span> <span class="hl">^^^^^^^ before a statement</span>
 <span class="gut">    │</span>
-  help: put `@sealed` on a struct</pre>
+  help: remove the attribute; only `@unobservable` may come before a statement</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <note>Planned: <code>@derive(Json, Row, …)</code> and the <code>derivation</code> declaration (equality, hashing, <code>Json</code>, <code>Builder</code> and the rest), <code>@noEquality</code>, <code>@noDefault</code>, <code>@threadLocal</code> and user-written attributes (<code>struct attribute Route { string path }</code>); each is an unknown attribute today. Equality and hashing already work for every struct whose fields support them.</note>
@@ -220,7 +227,8 @@ public struct P { bool ok }</code></pre>
   help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: only <code>trustUnchecked() because</code> works today; <code>@allow</code> is an unknown attribute even with a reason, and <code>@json(expose)</code> and <code>unsafe because</code> are not recognized. <code>bayan audit</code>, which lists every bypass with its reason, is planned.</note>
+<p><code>bayan audit</code> lists every bypass in a program with its reason.</p>
+<note>Planned: <code>@allow</code> and <code>@json(expose)</code> are unknown attributes today, even with a reason; <code>trustUnchecked() because</code> and <code>unsafe because</code> work.</note>
 
 <h2 id="extern">extern c</h2>
 <p>An <code>extern c</code> block declares C functions, C constants and opaque C structs. Calling one, or reading a constant, needs <code>unsafe because "…"</code> (<a href="ref-memory.html#unsafe">unsafe</a>). The types allowed in a signature are in <a href="ref-types.html#c-types">Types</a>.</p>

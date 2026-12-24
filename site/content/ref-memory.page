@@ -20,7 +20,7 @@ template: docs
     <tr><td><code>let b = a</code></td><td>A <code>List</code> has one owner; this is a compile error.</td><td>BYN2780; the help suggests <code>move</code>.</td></tr>
     <tr><td><code>move a</code></td><td>Hands the value over.</td><td>BYN2781 when <code>a</code> is used afterwards.</td></tr>
     <tr><td><code>f(move a)</code></td><td>A parameter marked <code>move</code> takes ownership.</td><td></td></tr>
-    <tr><td><code>x.take()</code></td><td>Moves a field out and leaves it empty; collections, not structs.</td><td>BYN2788 on a struct.</td></tr>
+    <tr><td><code>x.take()</code></td><td>Moves a value out of a field and leaves it empty: a collection, or an optional of a unique type, such as a struct that holds a <code>List</code>.</td><td>BYN2788 on anything else.</td></tr>
     <tr><td><code>x.copy()</code></td><td>Makes an independent owned value.</td><td></td></tr>
   </tbody>
 </table></div>
@@ -121,9 +121,8 @@ panic: index out of range
 <p>Pointer types (<code>T*</code>, <code>T*?</code>, <code>readonly T*</code>) are written only in <code>extern</code> declarations (BYN1067). The C types, NULL and callbacks are in <a href="ref-types.html#c-types">Types</a>; <a href="book-19-c.html">Talking to C</a> teaches them.</p>
 <note>Planned: not in the compiler yet. Pointer arithmetic, and a private <code>T*</code> field of a <code>struct unique</code> touched only in <code>unsafe</code>.</note>
 
-<h2 id="gc">The optional collector</h2>
-<p>No garbage collector today. The specification allows one later as an allocator plus a <code>Gc&lt;T&gt;</code> handle that a package opts into with the <code>gc</code> capability; it would never be a build mode. The names <code>Gc</code> and <code>gc</code> are reserved now.</p>
-<note>Planned: not in the compiler, and not in v1. <code>Gc&lt;i64&gt;</code> is an unknown type (BYN2002).</note>
+<h2 id="gc">No garbage collector</h2>
+<p>There is no garbage collector and no collected tier: no <code>Gc&lt;T&gt;</code> handle, and <code>Gc</code> and <code>gc</code> are ordinary names. <code>Gc&lt;i64&gt;</code> is an unknown type (BYN2002).</p>
 
 <h2 id="planned">Other planned features</h2>
 <note>Planned: not in the compiler. <code>stackalloc u8[16] uninit</code> is BYN1005; <code>Pool</code> and <code>Handle</code> are BYN2002.</note>

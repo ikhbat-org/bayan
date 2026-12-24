@@ -42,7 +42,7 @@ any(xs, by: x =&gt; x &gt; 5)</code></pre>
 <pre><code class="byn">void transfer(i32 amount, from Account payer, to Account payee)
 
 transfer(200, from: aisha, to: maryam)</code></pre>
-<p>A required parameter after the first takes a role word: before the type in the declaration, a label with a colon in the call. The words are <code>from to until through at by for as</code>. A call that leaves one out or writes the wrong one does not compile.</p>
+<p>A required parameter after the first is labeled with a colon in the call. A role word before the type in the declaration is the label; the words are <code>from to until through at by for as with into</code>. Without one, the label is the parameter's own name: <code>readLine(max: 4096)</code>. A call that leaves a label out or writes the wrong one does not compile.</p>
 <pre><code class="byn">i32 clamp(i32 x, to i32 max) =&gt; x &gt; max ? max : x
 
 clamp(12, to: 10)</code></pre>

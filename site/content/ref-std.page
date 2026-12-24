@@ -8,7 +8,7 @@ template: docs
 
 <h2 id="notation">How signatures are written</h2>
 <p>Signatures read as declared: return type, name, parameters; a role particle labels the argument (see <a href="parameters.html">Parameters and arguments</a>). <code>fails E</code>: the call can fail with an <code>E</code> error and needs <code>try</code> or <code>catch</code>; <code>T?</code>: the result may be <code>null</code>; <code>= x</code>: an optional parameter.</p>
-<p>Effects and capabilities (<code>uses fs</code>, <code>uses net</code>) are unchecked for built-ins yet; entries say when a call reaches outside the program.</p>
+<p>The effects of built-ins are checked like those of your own functions: a <code>public</code> function that calls <code>Io.readText</code> declares <code>uses fs, alloc</code> (see <a href="ref-effects.html">Effects</a>). Not every signature below writes its clause.</p>
 
 <h2 id="free-functions">Free functions</h2>
 
@@ -56,6 +56,13 @@ T value.trustUnchecked() because "reason"</code></pre>
 <tr><td><code>.other</code></td><td>An input or output operation failed.</td></tr>
 <tr><td><code>.invalidInput</code></td><td>An argument cannot be passed exactly, so nothing was done.</td></tr>
 <tr><td><code>.unsupported</code></td><td>The operation is not available on this platform.</td></tr>
+<tr><td><code>.crossDevice</code></td><td>The source and the destination are on different devices.</td></tr>
+<tr><td><code>.isDirectory</code></td><td>The path is a directory where a file is needed.</td></tr>
+<tr><td><code>.alreadyExists</code></td><td>The destination already exists, such as a rename onto a directory that is not empty.</td></tr>
+<tr><td><code>.closed</code></td><td>The other end of the pipe is closed.</td></tr>
+<tr><td><code>.lineTooLong(limit)</code></td><td>A line is longer than <code>readLine(max:)</code> allows.</td></tr>
+<tr><td><code>.signaled(signal, stdout, stderr)</code></td><td>A signal ended a child process.</td></tr>
+<tr><td><code>.timeout(after, stdout, stderr)</code></td><td>A child process ran longer than its limit and was stopped.</td></tr>
 </table>
 <example name="std-io-errors"/>
 
@@ -147,6 +154,7 @@ let n = try file.read(at: 3 * 4096, to: page)   // 0 at or past the end</code></
 <h3 id="io-run">Running programs</h3>
 <pre><code class="byn">ProcessResult Io.run(string program, ReadOnlySpan&lt;string&gt; args) fails IoError
 ProcessResult Io.runBatch(string path, ReadOnlySpan&lt;string&gt; args) fails IoError</code></pre>
+<p><code>run</code> also takes these optional arguments by name: <code>directory:</code> (where the program starts), <code>input:</code> (bytes for its standard input), <code>env:</code> (a <code>Map&lt;string, string?&gt;</code> of changes to the environment; <code>null</code> removes a variable) and <code>timeout:</code> (a <code>Duration</code>).</p>
 <p><code>run</code> starts the program with the arguments, waits, and returns its result. Arguments pass as they are; no shell is involved. It fails if the program cannot start. A started program's non-zero exit is not a failure: check <code>exitCode</code>. <code>runBatch</code> runs a <code>.bat</code> or <code>.cmd</code> file through <code>cmd.exe</code>, on Windows.</p>
 <p><code>ProcessResult</code> has three read-only members:</p>
 <table>
@@ -157,6 +165,17 @@ ProcessResult Io.runBatch(string path, ReadOnlySpan&lt;string&gt; args) fails Io
 </table>
 <example name="std-io-run"/>
 
+<h3 id="io-child">Streaming a child process</h3>
+<pre><code class="byn">Child Io.start(string program, args: ReadOnlySpan&lt;string&gt; args, string? directory = null) uses process, suspend, alloc fails IoError
+ChildStdin? child.takeStdin()
+ChildReader? child.takeStdout()
+ChildReader? child.takeStderr()
+i32 child.wait(move this) fails IoError
+void childStdin.write(ReadOnlySpan&lt;u8&gt; bytes) fails IoError
+void childStdin.close(move this)
+Untrusted&lt;string&gt;? childReader.readLine(max: i64) fails IoError</code></pre>
+<p><code>start</code> returns while the program runs; it follows the rules of <code>run</code> and also takes <code>env:</code>. Each <code>take</code> method gives its end of the pipe once, then <code>null</code>. <code>childReader.read(to: buffer)</code> and <code>child.read(to: buffer)</code> read the next bytes into an <code>Untrusted</code> buffer, the second from standard output or standard error, whichever is ready. A read returns <code>null</code> at the end. Dropping a running <code>Child</code> kills it.</p>
+
 <h3 id="io-streams">Standard streams and the clock</h3>
 <pre><code class="byn">IoStream Io.stdout
 IoStream Io.stderr
@@ -165,8 +184,11 @@ IoInput Io.stdin
 Result&lt;string, IoError&gt; stdin.readAll()
 Untrusted&lt;ReadOnlySpan&lt;u8&gt;&gt;? stdin.read(to: Untrusted&lt;Span&lt;u8&gt;&gt; buffer) uses console, suspend fails IoError
 Untrusted&lt;string&gt;? stdin.readLine(max: i64) uses console, suspend fails IoError
+List&lt;u8&gt; stdin.readAllBytes() fails IoError
+u64 Io.randomU64() uses random
 i64 Io.monotonicNanos()
 Instant Instant.now() uses clock
+Instant Instant.fromNanos(i64 nanos)
 Uptime Uptime.now() uses clock   // import std.time</code></pre>
 <p><code>Io.stdout.write(text)</code> and <code>Io.stderr.write(text)</code> write text as is, no newline. <code>Io.stdin.readAll()</code> reads standard input to the end and returns a result: read <code>value</code> or <code>err</code> after <code>isOk</code>; no <code>fails</code> call, so no <code>try</code>.</p>
 <pre><code class="byn">let input = Io.stdin.readAll()
@@ -176,7 +198,7 @@ if input.isOk {
 <p><code>Io.stdin.read(to:)</code> fills a buffer you own with the bytes available now, without waiting for the end of input, and returns the filled part, or <code>null</code> at the end; an empty buffer stops the program. <code>readLine(max:)</code> returns one line without its line break, and fails <code>IoError.lineTooLong</code> past <code>max</code> bytes. Both results are <code>Untrusted</code>, and both let other fibers run while they wait.</p>
 <pre><code class="byn">let buffer = Untrusted(stackalloc u8[4096])
 let chunk = Io.stdin.read(to: buffer) catch return</code></pre>
-<p><code>Io.monotonicNanos()</code> is a forward-only nanosecond clock. The start point is unspecified, so subtract two readings. <code>Uptime.now()</code> is the same kind of reading as a typed value: <code>later - start</code> is a <code>Duration</code>. <code>Instant.now()</code> reads the wall clock, the type <code>Fs.modified</code> returns. See the <a href="cookbook-time.html">time cookbook</a>.</p>
+<p><code>Io.monotonicNanos()</code> is a forward-only nanosecond clock. The start point is unspecified, so subtract two readings. <code>Uptime.now()</code> is the same kind of reading as a typed value: <code>later - start</code> is a <code>Duration</code>. <code>Instant.now()</code> reads the wall clock, the type <code>Fs.modified</code> returns; <code>Instant.fromNanos(n)</code> makes one from nanoseconds since 1970. <code>readAllBytes()</code> returns the rest of standard input without checking it is UTF-8. <code>Io.randomU64()</code> gives 64 random bits from the operating system. See the <a href="cookbook-time.html">time cookbook</a>.</p>
 
 <h2 id="tasks">Fibers, tasks and channels</h2>
 <pre><code class="byn">void Fiber.sleep(for: Duration d) uses suspend
@@ -191,7 +213,33 @@ Sender&lt;T&gt; sender.share()
 void sender.close(move this)
 T? receiver.receive() uses suspend
 string Test.tempDir()                        // in a test block</code></pre>
-<p><code>trySend</code> never waits: <code>null</code> when the value is queued, the value back when the channel is full. <code>receive()</code> returns <code>null</code> once every sender is gone and the buffer is empty. <code>Test.tempDir()</code> gives each test block a directory of its own. <a href="book-17-concurrency.html">Concurrency</a> explains <code>scope</code> and <code>spawn</code>.</p>
+<p><code>trySend</code> never waits: <code>null</code> when the value is queued, the value back when the channel is full. <code>receive()</code> returns <code>null</code> once every sender is gone and the buffer is empty. <code>Test.tempDir()</code> gives each test block a directory of its own. <code>Test.skip(reason)</code> ends the running test block and reports it as skipped. <a href="book-17-concurrency.html">Concurrency</a> explains <code>scope</code> and <code>spawn</code>.</p>
+
+<h3 id="sharing">Locks, shared values and cancel</h3>
+<pre><code class="byn">Mutex&lt;T&gt; Mutex(move T value) uses alloc
+MutexGuard&lt;T&gt; mutex.lock()
+AsyncMutex&lt;T&gt; AsyncMutex(move T value) uses alloc
+AsyncMutexGuard&lt;T&gt; asyncMutex.lock() uses suspend
+void guard.unlock(move this)
+Arc&lt;T&gt; Arc(move T value) uses alloc
+Arc&lt;T&gt; arc.share()
+Atomic&lt;T&gt; Atomic(T value)                   // T is bool or an integer
+T atomic.load()
+void atomic.store(T value)
+T atomic.add(T value)                       // returns the old value
+T atomic.exchange(T value)                  // returns the old value
+bool atomic.compareExchange(expect: T old, to: T new)
+CancelSource CancelSource() uses alloc
+CancelSource source.share()
+void source.cancel()</code></pre>
+<p><code>guard.value</code> and <code>arc.value</code> reach the content; an <code>Arc</code>'s is read-only. A lock is released when its guard's block ends, or by <code>unlock()</code>. A <code>Mutex</code> guard may not be held where the function can suspend (BYN6020); use <code>AsyncMutex</code> there. A <code>CancelSource</code> is attached to a <code>scope(cancel:)</code>.</p>
+
+<h3 id="signals">Signals</h3>
+<pre><code class="byn">SignalReceiver Signals.open(ReadOnlySpan&lt;Signal&gt; signals, capacity: i64) fails IoError
+Signal? receiver.receive() uses suspend
+void receiver.close(move this)
+void Signals.stopNow() uses process</code></pre>
+<p>A receiver claims the listed signals, such as <code>.interrupt</code>; opening one already claimed fails <code>.alreadyExists</code>. Not on Windows yet, where <code>open</code> panics.</p>
 
 <h2 id="codecs">Codecs and parsing</h2>
 
@@ -309,6 +357,8 @@ rune   Text.simpleUppercase(rune r)     // and simpleLowercase, simpleTitlecase,
 <tr><td><code>xs[i]</code></td><td>The element. Panics if <code>i</code> is out of range.</td></tr>
 <tr><td><code>tryGet(at: i)</code></td><td>The element, or <code>null</code> if out of range.</td></tr>
 <tr><td><code>append(item)</code></td><td>Add at the end. Needs a <code>var</code>.</td></tr>
+<tr><td><code>appendAll(items)</code></td><td>Add a span or list of items at the end. Not for element types that own memory.</td></tr>
+<tr><td><code>reserve(n)</code></td><td>Make room for <code>n</code> more elements.</td></tr>
 <tr><td><code>removeLast()</code></td><td>Remove and return the last element.</td></tr>
 <tr><td><code>remove(at: i)</code>, <code>remove(at: range)</code>, <code>remove(from: a, until: b)</code></td><td>Remove one element or a range.</td></tr>
 <tr><td><code>replace(at: range, by: span)</code></td><td>Replace a range with copies of the items. Not for element types that own memory.</td></tr>
@@ -319,6 +369,7 @@ rune   Text.simpleUppercase(rune r)     // and simpleLowercase, simpleTitlecase,
 <tr><td><code>first(pred)</code>, <code>first()</code></td><td>The first element for which <code>pred</code> is true (or the first element), or <code>null</code>. Not for element types that own memory.</td></tr>
 <tr><td><code>any(pred)</code></td><td>Whether <code>pred</code> is true for some element; <code>false</code> on an empty list.</td></tr>
 <tr><td><code>count(pred)</code></td><td>How many elements <code>pred</code> is true for. The size is <code>length</code>.</td></tr>
+<tr><td><code>select(f)</code></td><td>A new list of <code>f</code> of each element, in order. Allocates.</td></tr>
 <tr><td><code>span</code></td><td>A read-only view. A property, allowed on a <code>let</code>.</td></tr>
 <tr><td><code>mutableSpan()</code></td><td>A writable view. Needs a <code>var</code>.</td></tr>
 <tr><td><code>copy()</code>, <code>copy(to: arena)</code></td><td>An independent list.</td></tr>
@@ -335,6 +386,7 @@ rune   Text.simpleUppercase(rune r)     // and simpleLowercase, simpleTitlecase,
 <tr><th>Member</th><th>Meaning</th></tr>
 <tr><td><code>Map&lt;K, V&gt;()</code></td><td>An empty map.</td></tr>
 <tr><td><code>m[k]</code>, <code>m[k] = v</code></td><td>Read (panics if the key is missing) and set or insert.</td></tr>
+<tr><td><code>ref m.slot(k)</code></td><td>The stored value, to change in place; inserts a default if the key is missing.</td></tr>
 <tr><td><code>tryGet(at: k)</code></td><td>The value, or <code>null</code>. Does not insert.</td></tr>
 <tr><td><code>contains(k)</code></td><td>True if the key is present.</td></tr>
 <tr><td><code>remove(k)</code></td><td>True if the key was present.</td></tr>
@@ -383,17 +435,20 @@ void arena.reset()</code></pre>
 <tr><td><code>rune</code></td><td><code>value</code></td><td>The code point as a <code>u32</code>.</td></tr>
 <tr><td><code>Result&lt;T, E&gt;</code></td><td><code>isOk</code>, <code>value</code>, <code>err</code></td><td>Test and read a result.</td></tr>
 <tr><td><code>T?</code> of a move-only type</td><td><code>take()</code></td><td>Move the value out, leaving <code>null</code>.</td></tr>
+<tr><td><code>dec</code></td><td><code>rounded(digits)</code>, <code>floor()</code>, <code>ceiling()</code></td><td>Round to 0 to 28 digits after the point (0 if left out), down, or up.</td></tr>
+<tr><td>units</td><td><code>floor&lt;U&gt;()</code>, <code>ceiling&lt;U&gt;()</code>, <code>rounded&lt;U&gt;()</code></td><td>Convert to the coarser unit <code>U</code>.</td></tr>
+<tr><td><code>Target</code></td><td><code>os</code>, <code>arch</code></td><td>What the program is built for, such as <code>.macos</code> and <code>.arm64</code>.</td></tr>
 </table>
 <example name="std-enum-members"/>
 
 <h2 id="planned">Planned</h2>
 <note>Planned: not in the compiler yet. Each is specified and an error today (BYN2001 unknown namespace, BYN2003 unknown member).</note>
 <ul>
-<li>The rest of <code>Fs</code>, <code>Env</code> and <code>Path</code>, and <code>Target</code>: directory walks, temporary files, <code>Path.join(rest parts)</code> (specification section 10). <code>Target.os</code> and <code>Target.arch</code> work only in <code>comptime if</code>.</li>
+<li>The rest of <code>Fs</code>, <code>Env</code> and <code>Path</code>: directory walks, temporary files, <code>Path.join(rest parts)</code> (specification section 10).</li>
 <li>Numeric members: <code>abs</code>, <code>sqrt</code>, <code>floor</code>, <code>ceiling</code>, <code>rounded()</code>, <code>truncated()</code>, <code>clamped(from:, through:)</code>, <code>pow</code>, and the free functions <code>min</code> and <code>max</code> (specification section 16.2).</li>
-<li>List and sequence queries beyond <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code>: <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>all</code>, <code>select</code>, <code>sumBy</code>, <code>sorted</code>, <code>reversed</code>, <code>prepend</code>, <code>insert</code>, <code>Set</code>, <code>Deque</code> (section 16).</li>
+<li>List and sequence queries beyond <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code>: <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>all</code>, <code>sumBy</code>, <code>sorted</code>, <code>reversed</code>, <code>prepend</code>, <code>insert</code>, <code>Set</code>, <code>Deque</code> (section 16).</li>
 <li>Text beyond the string members and <code>std.text</code>: words, cutting to a length, wrapping (section 16.4).</li>
-<li>The calendar side of <code>std.time</code>: <code>Instant</code>, <code>Date</code>, <code>DateTime</code>, <code>Offset</code>, <code>TimeZone</code>, formatting and parsing (section 16.5).</li>
+<li>The calendar side of <code>std.time</code>: <code>Date</code>, <code>DateTime</code>, <code>Offset</code>, <code>TimeZone</code>, formatting and parsing (section 16.5).</li>
 <li><code>Event&lt;T&gt;</code> for in-process notification (section 16.1) and <code>std.db</code> (section 16.3).</li>
 </ul>
 <pre><code class="byn">let joined = Path.join(root, "orders", $"{id}.json")

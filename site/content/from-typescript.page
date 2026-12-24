@@ -48,7 +48,7 @@ template: docs
 <tr><td>Read a file</td><td><code>await fs.readFile(p, "utf8")</code></td><td><code>try Io.readText(p)</code></td></tr>
 <tr><td>Arguments</td><td><code>process.argv.slice(2)</code></td><td><code>void main(ReadOnlySpan&lt;string&gt; args)</code></td></tr>
 <tr><td>Sort</td><td><code>[...xs].sort((a, b) =&gt; a - b)</code></td><td><code>var ys = xs.copy()</code>, then <code>ys.sort()</code></td></tr>
-<tr><td>Map, filter, reduce</td><td><code>xs.map(…)</code>, <code>xs.filter(…)</code></td><td><code>xs.where(…)</code> for a filter; a <code>for</code> loop for map and reduce (<code>select</code>, <code>sumBy</code> are planned)</td></tr>
+<tr><td>Map, filter, reduce</td><td><code>xs.map(…)</code>, <code>xs.filter(…)</code></td><td><code>xs.where(…)</code> for a filter, <code>xs.select(…)</code> for a map; a <code>for</code> loop for reduce (<code>sumBy</code> is planned)</td></tr>
 <tr><td>Async</td><td><code>await fetch(url)</code></td><td><code>scope { let t = spawn f(); … t.join() }</code>: no <code>await</code> keyword; see the note under Promises</td></tr>
 <tr><td>A test</td><td><code>test("sum", () =&gt; expect(…))</code></td><td><code>test "sum" { assert … }</code></td></tr>
 <tr><td>Manifest</td><td><code>package.json</code></td><td><code>package.byn</code></td></tr>
@@ -129,13 +129,13 @@ applyTwice(5, (n) =&gt; n * 3);</code></pre>
 <p>Write the type: <code>let (i64 -&gt; i64) inc = x =&gt; x + 1</code>.</p>
 
 <h2 id="loops">map, filter and reduce</h2>
-<p>Callback array methods are not in the compiler yet; a <code>for</code> loop does the same, with a postfix <code>if</code> or <code>continue if</code> to filter on one line, and <code>break</code> where TypeScript uses <code>.find</code>.</p>
+<p>A <code>List</code> has <code>where</code> and <code>select</code> (filter and map) and <code>first</code> (<code>.find</code>); there is no <code>reduce</code>. A <code>for</code> loop does all of it in one pass, with a postfix <code>if</code> or <code>continue if</code> to filter on one line, and <code>break</code> to stop at the first match.</p>
 <pre><code class="other" data-lang="TypeScript">const total = prices.reduce((a, p) =&gt; a + p, 0);
 const cheap = prices.filter((p) =&gt; p &lt; 10);
 const doubled = prices.map((p) =&gt; p * 2);
 const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
 <example name="guide-ts-loops"/>
-<note><code>events.where(it.isValid)</code> works and builds a new list; <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take <code>it</code> too. Planned: lazy queries, <code>select</code> and <code>sumBy</code> (BYN2003 today).</note>
+<note><code>events.where(it.isValid)</code> works and builds a new list; <code>select</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take <code>it</code> too. Planned: lazy queries and <code>sumBy</code> (BYN2003 today).</note>
 
 <h2 id="surprises">What will surprise you</h2>
 

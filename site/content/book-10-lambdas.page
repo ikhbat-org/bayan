@@ -159,7 +159,7 @@ i64 count(ReadOnlySpan&lt;i64&gt; xs, by Pred check) {
 <tr><td>Allowed</td><td>a parameter, a local, the target of a <code>type</code> alias, a struct field, a list or array element, a map value</td></tr>
 <tr><td>Not allowed (BYN2822)</td><td>a return type, a constant, a union payload</td></tr>
 </table>
-<p>A named function, or a lambda that captures nothing, can be stored in a field or a collection and called later. Here each shop keeps its own pricing rule, and a list holds steps that take a <code>ref</code> parameter:</p>
+<p>A named function, or a lambda that captures nothing, can be stored in a field or a collection and called later. A plain function <em>parameter</em> is different: it is for the call only. Storing it, returning it inside a value or capturing it in a stored closure is BYN3227; a function that keeps what it is given takes <code>dyn (A -&gt; B)</code>. Here each shop keeps its own pricing rule, and a list holds steps that take a <code>ref</code> parameter:</p>
 <example name="ref-types-stored-function"/>
 <p>A parameter of a function type may be <code>ref</code> or <code>out</code>: <code>(ref i64) -&gt; void</code>. A lambda of that type repeats the modifier, <code>(ref n) =&gt; { … }</code>; leaving it out is BYN2853.</p>
 <p>A lambda that captures a local borrows the frame that made it, so it can be passed down but not stored:</p>
@@ -182,12 +182,13 @@ void main() {
 <span class="gut">    │</span>                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 9 captures a local of its
 <span class="gut">    │</span>                                              frame
 <span class="gut">    │</span>
-<span class="gut">  help: store a named function or a lambda that captures nothing, and keep the state in data</span>
+<span class="gut">  help: write `move` before the lambda and give the field a `dyn` function type, such as</span>
+        `dyn (i64 -&gt; void)`
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN3223</span></pre>
 </figure>
-<p>The help gives the cure: keep the state in data (a field such as <code>i64 discount</code>) and store a function that takes it as a parameter.</p>
+<p>There are two cures. Keep the state in data (a field such as <code>i64 discount</code>) and store a function that takes it as a parameter, or store an owned closure: give the field the type <code>dyn (i64 -&gt; i64)</code> and write <code>move</code> before the lambda.</p>
 
 <h2 id="errors">Lambdas and errors</h2>
 <p>A function type can list its errors after the result: <code>string -&gt; i64 fails ParseError</code>. A lambda given that type may fail too, and its caller handles it as usual; a failing call inside a lambda still needs <code>try</code> or <code>catch</code>.</p>
@@ -210,16 +211,14 @@ void main() {
 <p>The first call passes <code>number</code> by name and sums 4 and 5, so <code>9</code>. The second list holds <code>"x"</code>, which fails, so <code>parseAll</code> fails and its caller falls back to <code>-1</code>; the first <code>catch 0</code> never runs.</p>
 
 <h2 id="planned">What is planned</h2>
-<note>Planned: not in the compiler yet. <code>List</code> takes lambdas in <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> (<a href="ref-std.html#list">reference</a>); <code>select</code>, <code>sumBy</code> and the other collection methods that take a lambda are specified but not built, so write the loop once as a function taking a function type. A lambda can outlive its frame only as an owned closure, <code>dyn (A -&gt; B)</code>, filled with a <code>move</code> lambda that moves the values it captures in (specification section 3.16). Unavailable too: function types with a type parameter (<code>type Predicate&lt;T&gt;</code>), typed lambda parameters, <code>ref</code> captures of a <code>var</code>, plain function-typed return values.</note>
-<pre><code class="byn">let big = xs.where(it &gt; 3)
-let doubled = xs.select(x =&gt; x * 2)
-let total = lines.sumBy(it.price * it.qty)</code></pre>
+<note>Planned: not in the compiler yet. <code>List</code> takes lambdas in <code>where</code>, <code>select</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> (<a href="ref-std.html#list">reference</a>); <code>sumBy</code> and the other collection methods that take a lambda are specified but not built, so write the loop once as a function taking a function type. A lambda can outlive its frame only as an owned closure, <code>dyn (A -&gt; B)</code>, filled with a <code>move</code> lambda that moves the values it captures in (specification section 3.16). Unavailable too: function types with a type parameter (<code>type Predicate&lt;T&gt;</code>), typed lambda parameters, <code>ref</code> captures of a <code>var</code>, plain function-typed return values.</note>
+<pre><code class="byn">let total = lines.sumBy(it.price * it.qty)</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2003:</span> `where` is not a member of `List&lt;i64&gt;`
-<span class="gut">  --&gt;</span> l12.byn:3:17
+<pre><span class="err">error BYN2003:</span> `sumBy` is not a member of `List&lt;i64&gt;`
+  <span class="gut">--&gt;</span> l12.byn:2:12
 
-<span class="gut">  3 │</span>     let ys = xs.where(it &gt; 1)
-<span class="gut">    │</span>                 <span class="hl">^^^^^</span>
+<span class="gut">  2 │</span> let t = xs.sumBy(it)
+<span class="gut">    │</span>            <span class="hl">^^^^^</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2003</span></pre>
