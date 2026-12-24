@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4560
-cases	diag	1526
+cases	diag	1530
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	918
+cases	run	920
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14807,6 +14807,7 @@ file	69bcd3657e1567902866e832b6a748e5a45726a1	tests/cases/diag/for-dyn-ref-varia
 file	fc53fe3fbf2c11eaaeac23c549c8bef5141393f0	tests/cases/diag/for-dyn-ref-with.diag
 file	52b0bc294048765ac24e1d727fea94c51ba508d8	tests/cases/diag/for-let-enumerator.diag
 file	8f3dbe3ff9e26f39976000a43065c1bc4214cdd7	tests/cases/diag/for-name-first.diag
+file	5a1a3f22a1ad284793fe7d35e5a3d57e73446846	tests/cases/diag/for-new-list-spawn-escapes.diag
 file	564379d190d6668e57dfc072d57fe4deeb81b227	tests/cases/diag/for-this-list-field-modified.diag
 file	de6474551efb954612bd6f1de16e7b3453ae3e13	tests/cases/diag/for-try-iterable.diag
 file	da1099f5b714b6cfd0e844dc87d07e566d3cbb12	tests/cases/diag/for-try-next-not-visible/main.diag
@@ -14914,6 +14915,7 @@ file	e8ca4932fa692a1b70640e79e1f301d782b2b705	tests/cases/diag/grammar-forms-cla
 file	ace60ec1b91bffaeee5d353105b5646435ce0a50	tests/cases/diag/hashmap-not-supported.diag
 file	0951f77312686057c57cb36db7c5135bd56c9c90	tests/cases/diag/hashmap-type-argument-count.diag
 file	8e7209f13b72ea243578bc4d6f5784296d129fbe	tests/cases/diag/if-let-and-or.diag
+file	75ab2e701e43cdae9b7b76173ffd1762dd5f6274	tests/cases/diag/if-let-borrow-escapes.diag
 file	d23df3f2eb43cec9c84a9bbbf787b5c1053eb828	tests/cases/diag/if-let-declared-not-optional.diag
 file	9c209f031a974627ecb552bcb13592477767aba7	tests/cases/diag/if-let-name-after.diag
 file	db468d6e25c88734abdaa6e131aafbc35c7cda79	tests/cases/diag/if-let-name-in-else.diag
@@ -14922,6 +14924,7 @@ file	39383a7d1a59be04162b8cf688e8f93bfbc9a70f	tests/cases/diag/if-let-not-option
 file	5b53a07eb21e4ae3ebf9f94bacf128f3ea22f472	tests/cases/diag/if-let-owner-used-after-move.diag
 file	6a6fb9618e91d3e782b0002935ad0deb0f318c5e	tests/cases/diag/if-let-postfix-same-line.diag
 file	247a1b24d2141a458d79aee0737430c9edb7e95f	tests/cases/diag/if-let-second-binding.diag
+file	677886ac1cf8e89be251cbf07593212e2dda7994	tests/cases/diag/if-let-spawn-escapes.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
 file	9eb1fdcef4cd602cc5052e8211255bf682ec9ed9	tests/cases/diag/import-cycle/main.diag
 file	65cabb7e2b713f0474a992186e6d6e86f03082dc	tests/cases/diag/import-name-collision-qualified/main.diag
@@ -15920,6 +15923,7 @@ file	c6e91a2789579536f31ae24bb7a462785180996c	tests/cases/diag/variant-needs-pay
 file	2f600458f80a9c66e2442bc9a390a0f1a61624ff	tests/cases/diag/void-value.diag
 file	e19ab40e1448e3b3aa6d282e8f9c104ce8e1456a	tests/cases/diag/where-struct-unique.diag
 file	35a516a2c52de95e8adbbe3c26a7303dd17abb6f	tests/cases/diag/where-unknown-parameter.diag
+file	c7f04f66661c4682850de65e53342107734a6856	tests/cases/diag/while-let-borrow-escapes.diag
 file	21e21e1f42023a887fb6778fbda841ef4aabdefe	tests/cases/diag/while-let-not-optional.diag
 file	489c3d88e6583261a6ada4c6a095666b60f38f48	tests/cases/diag/wildcard-on-local-union.diag
 file	1871da3c81fde67b44bdbe86344956ee355bcee4	tests/cases/diag/with-unique-copy.diag
@@ -49580,6 +49584,7 @@ file	bcc2537b08ca3d365bcfff2cbe5f16ec9a2f9dbd	tests/cases/run/cancel-source-oute
 file	2895b921e102c4cd0978a157522b0d5780330801	tests/cases/run/cancel-source-returned-from-child.stdout
 file	2ed013956b5049acde9623b4e666f2b462b91032	tests/cases/run/cancel-source-two-scopes.stdout
 file	f2cf038e5fcd63e2ac0c3be2bb9d3f0e6b85da5b	tests/cases/run/cancel-status-propagates.stdout
+file	7f3afe75ff10c339b750c0186dedd245623d0c7f	tests/cases/run/catch-place-or-new.stdout
 file	8253c6c3df1762477a1877780996580e6d5291c2	tests/cases/run/catch-switch-block-arm.stdout
 file	782d135995d77a16a5f20eb870c6a85c5f05b0d1	tests/cases/run/channel-across-workers.stdout
 file	5fa4bfe72758ad329a262a822ae658ff0c80d47b	tests/cases/run/channel-cancel-parked.stdout
@@ -49966,6 +49971,7 @@ file	090b3768f09967b2ba0a060b107c3b736cf89499	tests/cases/run/if-let-conditional
 file	9de28e52868653ffcbd16a8fee9f52753ab0cc90	tests/cases/run/if-let-narrowed.stdout
 file	af82a611acc1f649881b61782d77f0b18ac7f306	tests/cases/run/if-let-owned-optional.stdout
 file	c22f4b640cc048fdefcf133d6975ac8bc422c3fb	tests/cases/run/if-let-owner-closed.stdout
+file	db418926cc57af78b2dcfcc6ba351b0c3030c50e	tests/cases/run/if-let-place-borrow.stdout
 file	6971a3799bfc30b906d647304503786bbd555cac	tests/cases/run/if-let.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/if-never-return.exitcode
 file	b274e272b105133b9f1dc1a78d4c5baf36bf5930	tests/cases/run/if-never-return.stderr

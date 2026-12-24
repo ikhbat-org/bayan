@@ -1,0 +1,17 @@
+4 4 1
+let 2
+cond 3
+2 3 2
+let 1
+cond 2
+4 4 1
+let 2
+cond 3
+2 3 2
+let 1
+cond 2
+while 3
+while 3
+while 2
+while 3
+4 4 false

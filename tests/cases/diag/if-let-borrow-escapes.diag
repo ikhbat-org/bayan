@@ -1,0 +1,6 @@
+error BYN3002: `a` does not live as long as `kept`, which borrows it
+
+  14 │         kept = a.span
+     │                ^^^^^^ `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
