@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4564
-cases	diag	1530
+cases	diag	1532
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -14995,9 +14995,11 @@ file	ec588015046ad7c9bf202c582273f01d4f62c765	tests/cases/diag/interface-default
 file	dd0148c2e75f90b625daf4d35ebebf259cb10b2e	tests/cases/diag/interface-field-not-method.diag
 file	929aea844baeb3369d1065fd2e0b36f3f3344193	tests/cases/diag/interface-field-type-mismatch.diag
 file	ef2cba0ec8b579131bbab1a5a299f39d0b382caa	tests/cases/diag/interface-generic-bases.diag
+file	b7dfcf7112f2b0891bf0684212d9b6a8f6a9f294	tests/cases/diag/interface-generic-parameter-label-mismatch.diag
 file	3eb6fd8e4712ee0ec70e3d7cbe51483be44a596a	tests/cases/diag/interface-get-input.diag
 file	f0e3972c768444258c608fd69e2ff2146a8e818c	tests/cases/diag/interface-member-mismatch.diag
 file	27f5bfc37311d8cab966baf4247c2a8ac5aa84d0	tests/cases/diag/interface-name.diag
+file	d4b1b79725b78de53d996bc829ec52d54ed8e00b	tests/cases/diag/interface-reordered-parameter-labels.diag
 file	a601c8afc7813e74f7392242f01d7e8861566b4c	tests/cases/diag/interface-static-witness.diag
 file	72f5a6bf92916006be10b5ef129ef2947734a014	tests/cases/diag/interface-unique-field-witness-constraint.diag
 file	72f5a6bf92916006be10b5ef129ef2947734a014	tests/cases/diag/interface-unique-field-witness-dyn.diag

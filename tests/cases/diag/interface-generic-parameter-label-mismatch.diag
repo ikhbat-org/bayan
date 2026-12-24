@@ -1,0 +1,7 @@
+error BYN2802: `Counter.put` is `i64 put(i64 key, i64 amount)` but `IStore` requires
+`i64 put(i64 key, i64 value)`
+
+  7 │     i64 put(i64 key, i64 amount) => this.base + key * 10 + amount
+    │         ^^^ labeled `amount:` here, `value:` in `IStore`
+    │
+  help: change the signature to `i64 put(i64 key, i64 value)`
