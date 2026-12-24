@@ -31,7 +31,7 @@ error BYN1016: `@discardable` is not allowed here
   35 │     @discardable
      │     ^^^^^^^^^^^^
      │
-  help: a method that `fails` has a result to look at; remove `@discardable`
+  help: remove `@discardable`: a method that `fails` has a result to look at
 
 error BYN1016: `@discardable` is not allowed here
 

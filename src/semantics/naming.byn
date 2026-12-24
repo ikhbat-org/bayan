@@ -1488,19 +1488,24 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
     }
     lintThrough(ref c, from: f, for: fn, by: params)
     lintResultStruct(ref c, from: f, for: fn, by: params)
-    lintOwnNames(ref c, from: f, for: fn)
+    lintOwnNames(ref c, from: f, for: fn, by: params)
 }
 
 /// BYN5110 (`particles.ownName`, a style lint reported by `bayan check` only): a parameter labeled by its own name, where
 /// the name says the relation a particle says: `source` and `src` (`from`), `destination` and `dest` (`to`), `via` and
 /// `using` (`with`). A std file has none.
-void lintOwnNames(ref Ctx c, from FileId f, for FuncId fn) {
+void lintOwnNames(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params) {
     return if c.quiet || c.modules[c.files[f].module].directory.startsWith("<std>/")
-    let params = t12Params(in c, for: fn)
+    var hasObject = false
     for i in 0..params.length {
-        let syntax = params[i].syntax ?? continue
-        continue unless syntax.ownName
-        let particle = params[i].label switch {
+        // The rule of `t12FromSyntax`: the first plain parameter is the object, a later one takes its own name.
+        let flag = i < c.functions[fn].parameters.length && isBool(c.locals[c.functions[fn].parameters[i]].type)
+        continue if !params[i].isPlain || flag
+        let isObject = !hasObject
+        hasObject = true
+        continue if isObject
+        let name = $"{getText(c.files[f].text.span, at: params[i].name)}"
+        let particle = name switch {
             "source" or "src"       => "from",
             "destination" or "dest" => "to",
             "via" or "using"        => "with",
@@ -1510,8 +1515,8 @@ void lintOwnNames(ref Ctx c, from FileId f, for FuncId fn) {
         c.styleLints.append(Diag {
             code: codeText(.ownNameSaysParticle),
             file: f,
-            span: c.locals[c.functions[fn].parameters[i]].span,
-            message: format(messageFormat(.ownNameSaysParticle), by: (params[i].label, particle, "", "", "")),
+            span: params[i].name,
+            message: format(messageFormat(.ownNameSaysParticle), by: (name, particle, "", "", "")),
             label: $"label it `{particle}`",
             help: $"write `{particle}` before the parameter's type",
             fixSpan: TextSpan { start: 0, length: 0 },
@@ -1524,6 +1529,8 @@ void lintOwnNames(ref Ctx c, from FileId f, for FuncId fn) {
 struct ParamFacts {
     TextSpan?            particle = null
     TextSpan             name
+    /// No particle, no default and not a `rest` tail.
+    bool                 isPlain  = false
     parser.ParamModifier modifier = .none
 }
 
@@ -1739,6 +1746,7 @@ List<ParamFacts> paramFactsOf(in List<parser.Param> params) {
         facts.append(ParamFacts {
             particle: p.particle,
             name: p.name,
+            isPlain: p.particle is null && p.defaultKeyword is .none && !p.rest,
             modifier: p.modifier,
         })
     }
