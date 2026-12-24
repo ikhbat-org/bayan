@@ -204,7 +204,7 @@ if s == null { print("x") }</code></pre>
 <p>These operators handle expression failures; error sets and <code>fail</code> are in <a href="errors.html">Errors</a> and <a href="ref-types.html#error-sets">Types</a>.</p>
 <ul>
   <li><code>try f()</code> passes failure to the caller, whose <code>fails</code> clause must list the error.</li>
-  <li><strong><code>try</code> covers the whole expression to its right.</strong> Parenthesize the failing part: <code>(try f()) * 2</code>; otherwise BYN1054.</li>
+  <li><strong><code>try</code> is a prefix operator.</strong> It covers the chain after it: calls, <code>.member</code>, <code>[index]</code> and a <code>with { … }</code>. <code>try f() * 2</code> is <code>(try f()) * 2</code>, and each failing operand needs its own: <code>try f() + try g()</code>. On an operand that cannot fail, or on parentheses, it is BYN1054.</li>
   <li><code>f() catch v</code> gives <code>v</code> on failure.</li>
   <li><code>f() catch switch { … }</code> handles each case and must cover all.</li>
   <li><code>f() catch { … }</code> runs a block; if <code>f</code> returns a value, the block must end in <code>return</code>, <code>break</code>, <code>continue</code> or a panic (BYN2611).</li>
@@ -215,18 +215,18 @@ if s == null { print("x") }</code></pre>
     nan
 }
 i64 parse(string s) fails Bad =&gt; i64.tryParse(s) ?? fail Bad.nan
-i64 twice(string s) fails Bad =&gt; try parse(s) * 2
+i64 twice(string s) fails Bad =&gt; try (parse(s) * 2)
 print("x")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `parse(s) * 2`, which cannot fail
+<pre><span class="err">error BYN1054:</span> `try` covers `(parse(s) * 2)`, which cannot fail
   --&gt; x-trymid.byn:5:38
 
-<span class="gut">  5 │</span> i64 twice(string s) fails Bad =&gt; try parse(s) * 2
-<span class="gut">    │</span>                                      <span class="hl">^^^^^^^^^^^^ cannot fail</span>
+<span class="gut">  5 │</span> i64 twice(string s) fails Bad =&gt; try (parse(s) * 2)
+<span class="gut">    │</span>                                      <span class="hl">^^^^^^^^^^^^^^ cannot fail</span>
 <span class="gut">    │</span>
-  help: wrap the part that fails in parentheses: `(try parse(s))`
-<span class="gut">    │</span> 5 │ i64 twice(string s) fails Bad =&gt; (try parse(s)) * 2
-<span class="gut">    │</span>   │                                  +++++++++++++</pre>
+  help: write `try` on the part that fails: `try parse(s)`
+<span class="gut">    │</span> 5 │ i64 twice(string s) fails Bad =&gt; (try parse(s) * 2)
+<span class="gut">    │</span>   │                                  +++++</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <pre><code class="byn">union error Bad {

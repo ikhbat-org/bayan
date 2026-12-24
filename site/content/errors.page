@@ -30,7 +30,7 @@ let c = lookup ?? fail .closed</code></pre>
 <tr><td><code>f() catch switch { … }</code></td><td>Matches on the error; must be exhaustive.</td></tr>
 </table>
 <example name="errors-basic"/>
-<p><code>try</code> covers the whole expression to its right; for a part, add parentheses: <code>(try f()) + g()</code>.</p>
+<p><code>try</code> covers the call after it and its chain, as in <code>try load().port</code>. Each failing operand needs its own: <code>try f() + try g()</code>.</p>
 
 <h2 id="composing">Composing and matching error sets</h2>
 <p>A set can be built from others. The result is flat: <code>SignupError</code> below has the cases of both sets, and a component converts to it implicitly. Two components cannot share a case name.</p>

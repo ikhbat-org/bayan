@@ -1,0 +1,53 @@
+// `try` handles a failing step in the middle of its chain (spec §8), whichever way it is called: through a `dyn`, a type
+// parameter, a function value or a generic function, or a literal whose struct has `requires`.
+union error E {
+    bad
+}
+
+struct Box {
+    i64  v
+    i64? maybe
+}
+
+struct Range {
+    i64 low
+    i64 high
+    requires low <= high at.high
+
+    i64 size() => this.high - this.low
+}
+
+interface ILoader {
+    Box load(i64 n) fails E
+}
+
+struct Real : ILoader {
+    i64 base
+
+    Box load(i64 n) fails E {
+        fail .bad if n < 0
+        return Box { v: this.base + n, maybe: null }
+    }
+}
+
+Box g(i64 n) fails E {
+    fail .bad if n < 0
+    return Box { v: n, maybe: n }
+}
+
+T same<T>(move T v, i64 n) fails E {
+    fail .bad if n < 0
+    return v
+}
+
+i64 viaDyn(dyn ref ILoader l, i64 n) fails E => try l.load(n).v
+i64 viaGeneric<L>(L l, i64 n) where L : ILoader fails E => try l.load(n).v
+i64 viaValue((i64) -> Box fails E f, i64 n) fails E => try f(n).v
+i64 viaSame(i64 n) fails E => try same(Box { v: n, maybe: null }, n: n).v
+i64 literal(i64 n) fails ValidationError<Range> => try Range { low: 0, high: n }.size()
+var real = Real { base: 1 }
+print($"{viaDyn(real, n: 2) catch -1} {viaDyn(real, n: -2) catch -1}")
+print($"{viaGeneric(Real { base: 1 }, n: 2) catch -1} {viaGeneric(Real { base: 1 }, n: -2) catch -1}")
+print($"{viaValue(g, n: 2) catch -1} {viaValue(g, n: -2) catch -1}")
+print($"{viaSame(2) catch -1} {viaSame(-2) catch -1}")
+print($"{literal(2) catch -1} {literal(-2) catch -1}")

@@ -7,16 +7,28 @@ i64 parse(string s) fails ParseError {
     return s.length
 }
 
+bool isOpen(string s) fails ParseError => try parse(s) > 0
+
 i64 one() => 1
 
-i64 total(string s) fails ParseError {
-    return try parse(s) + 1
+i64 twice(i64 n) => n * 2
+
+i64 inParens(string s) fails ParseError {
+    return try (one() + parse(s))
 }
 
-i64 wrapped(string s) fails ParseError {
-    return try one() + parse(s)
+bool afterNot(string s) fails ParseError {
+    return try !isOpen(s)
+}
+
+i64 inArgument(string s) fails ParseError {
+    return try twice(parse(s))
+}
+
+i64 otherOperand(string s) fails ParseError {
+    return try parse(s) + parse(s)
 }
 
 i64 fine(string s) fails ParseError {
-    return (try parse(s)) + try parse(s)
+    return try parse(s) + try parse(s) + twice(try parse(s))
 }

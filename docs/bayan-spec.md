@@ -865,7 +865,7 @@ C# operators and precedence, plus the operators below, with one exception: `a..b
 | `xs except p` | Subtract a pattern from a sequence, set or error set (§6.8) |
 | `!` `&&` `\|\|` / `not` `and` `or` | Boolean operators, two spellings (§7.2) |
 
-`with` binds looser than every prefix operator, as in C#: `move tx with { … }` is `(move tx) with { … }` (revision 0008). Whether an operand of `move` can be moved is a semantic check (BYN2782). Calling a `move this` method ends its receiver, so the same check applies to the receiver; a built-in one (`close`, `join`, `wait`, `unlock`) empties the place it is called on, and may also end a field, tuple item or list element of something that can be written (Q1420).
+`with` binds looser than every prefix operator, as in C#: `move tx with { … }` is `(move tx) with { … }` (revision 0008). `try` is the exception: `try f with { password: p }` handles the check that the `with` runs (§8, Q1422). Whether an operand of `move` can be moved is a semantic check (BYN2782). Calling a `move this` method ends its receiver, so the same check applies to the receiver; a built-in one (`close`, `join`, `wait`, `unlock`) empties the place it is called on, and may also end a field, tuple item or list element of something that can be written (Q1420).
 
 No user-defined operator symbols. Operator implementations must not allocate, suspend or fail (checked). Overloading and equality: §6.7.
 
@@ -1500,6 +1500,7 @@ let resp = signUp(form) catch switch {
   - **The chain only.** `try` reaches nothing inside call arguments or index brackets: `f(try g())`, `arr[try idx()]`, never `try f(g())` for a failing `g` alone. It is legal when at least one step of the chain can fail (`try loadConfig().port`, `try parse(s)!`).
   - **Each failing operand needs its own `try`:** `let total = try count("1") + try count("2")`, `try a() ?? try b()`, `try a() and try b()`. Without it the operand's failure is not handled (the call's `fails` is BYN2602). `try x is T` is `(try x) is T`, and `return try f() + 1` is `return (try f()) + 1`.
   - **Prefix operators.** `!try f()` and `-try f()` are fine. `try !f()` and `try -f()` are BYN1054 with the fix-it `!try f()`; `try` before a prefix operator is legal only when that operator can fail.
+  - **`with` belongs to the chain.** In `try f with { password: p }` the copy re-checks the `requires` of its struct (§9), and `try` handles that failure as well as one of `f` (Q1422).
   - **Parentheses hide the chain.** `try` never looks inside them: `try (a() + b())` is BYN1054.
   - BYN1054 is "`try` on an operand that cannot fail". How `try` meets `catch` (`try f() catch g()`) is not settled (Q1314).
 - Debug builds record **error return traces**.

@@ -1140,11 +1140,11 @@ i64 total(i64 price) =&gt; price</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1053</code> prints the long form.</figcaption>
 </figure>
 
-<h3 id="byn1054">BYN1054: <code>try</code> covers more than the call that fails</h3>
-<p><strong>Why.</strong> <code>try</code> covers the whole expression to its right, down to <code>??</code> (spec §8): one scope rule, with no exceptions to memorize. When the part that can fail is only a piece of that expression, the reader would take <code>try</code> to apply to the whole, so the compiler asks for parentheses around the failing piece.</p>
-<p><strong>Fix.</strong> Wrap the part that fails in parentheses, with <code>try</code> inside:</p>
+<h3 id="byn1054">BYN1054: <code>try</code> on an operand that cannot fail</h3>
+<p><strong>Why.</strong> <code>try</code> is a prefix operator over the postfix chain after it: calls, member access and indexing (spec §8). It is legal when at least one step of that chain can fail. When nothing in the chain fails, <code>try</code> marks nothing, and the reader would look for a failure that is not there. Parentheses hide what is in them, and <code>try !f()</code> starts at the <code>!</code>.</p>
+<p><strong>Fix.</strong> Put <code>try</code> on the operand that fails; a prefix operator goes in front of it, as in <code>!try isOpen(s)</code>:</p>
 <pre><code class="byn">i64 total(string s) fails ParseError {
-    return (try parse(s)) + 1
+    return one() + try parse(s)
 }</code></pre>
 <p>The diagnostic carries a machine-applicable fix. <code>bayan format</code> does not apply it: the code is a binder error, not an input form.</p>
 <p>A program that triggers it:</p>
@@ -1160,26 +1160,22 @@ i64 parse(string s) fails ParseError {
 i64 one() =&gt; 1
 
 i64 total(string s) fails ParseError {
-    return try parse(s) + 1
-}
-
-i64 wrapped(string s) fails ParseError {
-    return try one() + parse(s)
+    return try (one() + parse(s))
 }
 
 i64 fine(string s) fails ParseError {
-    return (try parse(s)) + try parse(s)
+    return try parse(s) + try parse(s)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `parse(s) + 1`, which cannot fail
+<pre><span class="err">error BYN1054:</span> `try` covers `(one() + parse(s))`, which cannot fail
   --&gt; main.byn:13:16
 
-  13 │     return try parse(s) + 1
-     │                ^^^^^^^^^^^^ cannot fail
+  13 │     return try (one() + parse(s))
+     │                ^^^^^^^^^^^^^^^^^^ cannot fail
      │
-  help: wrap the part that fails in parentheses: `(try parse(s))`
-     │ 13 │     return (try parse(s)) + 1
-     │    │            +++++++++++++</pre>
+  help: write `try` on the part that fails: `try parse(s)`
+     │ 13 │     return (one() + try parse(s))
+     │    │            ++++++++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1054</code> prints the long form.</figcaption>
 </figure>
 
