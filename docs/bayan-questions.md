@@ -287,7 +287,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q1315
 
-1315. **Approvals 2026-12-04 L11: which structs are namespace structs.** *Open:* L11 approves "a namespace struct (only static members) refuses construction (`Json {}` → error)". Open: whether a struct with no members at all, or only `const` members, counts; and whether `Json()` and `Json { }` give one code. *Conservative option:* a struct with at least one member, all of them `static` (functions, constants), is a namespace struct; both constructor forms are BYN2836 (draft allocation); an empty struct is an ordinary struct. *Options:* (a) that; (b) an empty struct is a namespace struct too. Status: open.
+1315. **Approvals 2026-12-04 L11: which structs are namespace structs.** *Open:* L11 approves "a namespace struct (only static members) refuses construction (`Json {}` → error)". Open: whether a struct with no members at all, or only `const` members, counts; and whether `Json()` and `Json { }` give one code. *Conservative option:* a struct with at least one member, all of them `static` (functions, constants), is a namespace struct; both constructor forms are BYN2836 (draft allocation); an empty struct is an ordinary struct. *Options:* (a) that; (b) an empty struct is a namespace struct too. Status: answered 2026-12-25 (owner): (a), built as BYN2836.
 
 ### Q1316
 

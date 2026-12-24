@@ -404,7 +404,7 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 - A type is **defaultable** only if every field has a default and the type is not `@noDefault`.
 - Equality, hashing and debug formatting are derived automatically for every struct whose fields support them (override with `@equality(by: .id)`; opt out of `==` with `@noEquality`, §6.7).
 - Structs have **no default `format()`**; see §6.6.
-- **A namespace struct** has only static members (`Json`, `Utf8`, `Hex`): it groups functions and is never constructed. `Json {}` and `Json()` are BYN2836 (Q1315). (revision 0028)
+- **A namespace struct** has at least one member and only `static` members (`Json`, `Utf8`, `Hex`): it groups functions and is never constructed. A struct with no members is an ordinary struct and is constructible (`Marker {}`). `Json {}` and `Json()` are BYN2836 (Q1315). (revision 0028)
 
 > Round 2 §9, §2, §13: mutation is declared with `ref this`, not inferred; `@noEquality` is the opt-out; display is never implicit. Codes: BYN2115, BYN2117.
 

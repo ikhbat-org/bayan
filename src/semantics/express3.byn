@@ -1485,6 +1485,32 @@ BExpr unitConversion(
 
 // ── Composite values ─────────────────────────────────────────────────────────
 
+/// Q1315: a struct with at least one member, all of them `static`, only groups functions. A struct with no members is
+/// an ordinary struct.
+bool isNamespaceStruct(in Ctx c, for StructId st) {
+    let s = c.structs[st].template == -1 ? st : c.structs[st].template
+    return false if c.structs[s].fields.length > 0 || c.structs[s].constructors.length > 0
+    for m in c.structs[s].methods {
+        return false if !c.functions[m].isStatic
+    }
+    for p in c.structs[s].properties {
+        return false if (c.properties[p].modifiers & 4) == 0 // the parser's `modifierStatic`
+    }
+    return c.structs[s].methods.length + c.structs[s].properties.length > 0
+}
+
+void reportNamespaceStruct(ref Binder b, through ref Ctx c, for StructId st, at TextSpan span) {
+    let name = c.structs[st].name
+    report(
+        ref b,
+        through: ref c,
+        for: .namespaceStructConstructed,
+        at: span,
+        by: (name, "", "", "", ""),
+        help: $"call a member on the type: `{name}.…`",
+    )
+}
+
 BExpr bindStructLiteral(
     ref Binder b,
     through ref Ctx c,
@@ -1534,6 +1560,10 @@ BExpr bindStructLiteral(
     }
     let st = typeIndex(type)
     let stName = c.structs[st].name
+    if isNamespaceStruct(in c, for: st) {
+        reportNamespaceStruct(ref b, through: ref c, for: st, at: s.span)
+        return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: s.span }), from: in syntax)
+    }
     if c.structs[st].constructors.length > 0 && st != b.owner {
         let ctor = c.structs[st].constructors[0]
         var parameters = StrBuf()

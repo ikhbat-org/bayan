@@ -36,6 +36,15 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
     switch kindOf(type) {
         case .structType:
             let s = typeIndex(type)
+            if isNamespaceStruct(in c, for: s) {
+                reportNamespaceStruct(ref b, through: ref c, for: s, at: call.span)
+                bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+                return recordSyntaxNode(
+                    ref c,
+                    for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+                    at: syntaxOfCall(ref c, from: in call),
+                )
+            }
             if c.structs[s].constructors.length > 0 {
                 let ctor = c.structs[s].constructors[0]
                 checkAccess(
