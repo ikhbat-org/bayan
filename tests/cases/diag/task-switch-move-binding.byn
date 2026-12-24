@@ -15,7 +15,7 @@ Task<i32>? someArm() {
     scope {
         let Task<i32>? t = spawn work(2)
         switch move t {
-            case { } x: return x
+            case not null let x: return x
             case null: return null
         }
     }

@@ -1,0 +1,37 @@
+// Q1387: `not null let x` in arms and nested patterns.
+struct Party {
+    List<string> names
+}
+
+i64? find(i64 n) => n > 0 ? n : null
+
+void keep(move Party p) {
+    print($"{p.names.length}")
+}
+
+void main() {
+    // Never null.
+    let i64 plain = 4
+    switch plain {
+        case not null let k: print($"{k}")
+        default: print("no")
+    }
+    // `null` is not covered.
+    let text = find(1) switch {
+        not null let k => $"{k}",
+    }
+    print(text)
+    // The subject is a place, so `party` is a view of it.
+    let Party? held = Party { names: [] }
+    switch held {
+        case not null let party: keep(move party)
+        case null: print("none")
+    }
+    switch find(2) {
+        case not null let k or null: print("any")
+    }
+    switch find(3) {
+        case not null let k: k = 2
+        case null: {}
+    }
+}

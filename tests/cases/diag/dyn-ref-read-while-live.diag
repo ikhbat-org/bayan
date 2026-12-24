@@ -1,0 +1,13 @@
+error BYN3008: `cell` is used while `d` holds a writable view of it
+
+  21 │     print($"{cell.n}")
+     │              ^^^^^^ `d` is used again on line 22
+     │
+  help: use `d` instead, or move this before `d` is taken or after its last use
+
+error BYN3008: `cells` is used while `each` holds a writable view of it
+
+  27 │         print($"{cells.length}")
+     │                  ^^^^^ `each` is used again on line 28
+     │
+  help: use `each` instead, or move this before `each` is taken or after its last use

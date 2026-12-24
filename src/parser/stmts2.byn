@@ -113,9 +113,12 @@ SwitchLabel parseSwitchLabel(ref Parser p) {
 /// The pattern of a `case` or a switch arm: `except` is not allowed there (BYN1051).
 Pattern parseArmPattern(ref Parser p, for string head) {
     let outer = p.armPattern
+    let outerLabel = p.caseLabel
     p.armPattern = true
+    p.caseLabel = !head.isEmpty
     let pattern = parseArmPatternBody(ref p, for: head)
     p.armPattern = outer
+    p.caseLabel = outerLabel
     return move pattern
 }
 

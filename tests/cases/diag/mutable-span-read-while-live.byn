@@ -1,0 +1,63 @@
+// Q1320: while a writable view of a list is live, only the view may use the list (BYN3008).
+struct Table {
+    List<List<i64>> rows = []
+
+    ReadOnlySpan<i64> head() => rows[0].span
+
+    void reset(ref this) {
+        let s = rows.mutableSpan()
+        let v = rows[0].span
+        s[0] = [7]
+        let w = head()
+        s[0] = [8]
+        print($"{v[0]} {w[0]}")
+    }
+}
+
+void main() {
+    var List<List<i64>> xs = [[1, 2, 3], [4]]
+    let s = xs.mutableSpan()
+    let v = xs[0].span
+    s[0] = [7, 7, 7, 7]
+    let List<i64> other = [8, 8, 8]
+    print($"{v[0]} {other.length}")
+
+    let lengths = xs.mutableSpan()
+    for i in 0..xs.length {
+        lengths[i] = []
+    }
+
+    let first = xs.mutableSpan()
+    let second = xs.mutableSpan()
+    first[0] = []
+    second[0] = []
+
+    // The value is computed before the view stores it.
+    let rest = xs.mutableSpan()
+    rest[0] = [xs.length]
+
+    // A view kept from one turn of a loop to the next.
+    var Span<List<i64>>? kept = null
+    for i in 0..3 {
+        print($"{xs.length}")
+        if let k = kept {
+            k[0] = [i]
+        }
+        kept = xs.mutableSpan()
+    }
+
+    // Held in a function value.
+    let numbers = xs.mutableSpan()
+    let () -> i64 count = () => numbers.length
+    print($"{xs.length}")
+    print($"{count()}")
+
+    // A part of it, and a field's list.
+    let part = xs.mutableSpan()[0..1]
+    print($"{xs.length}")
+    part[0] = []
+    var table = Table { rows: [[1]] }
+    let rows = table.rows.mutableSpan()
+    print($"{table.head().length}")
+    rows[0] = []
+}

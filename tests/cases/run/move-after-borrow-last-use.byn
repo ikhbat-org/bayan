@@ -18,8 +18,9 @@ void main() {
     xs.append(42)
     var s = S { xs: move xs }
     let dyn ref IThing d = s
+    let first = d.get()
     let ReadOnlySpan<i64> sp = s.xs.span
-    print($"{d.get()} {sp[0]}")
+    print($"{first} {sp[0]}")
     var t = move s
     t.xs.append(1)
     keep(move t)

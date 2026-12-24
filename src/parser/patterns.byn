@@ -52,11 +52,23 @@ Pattern parseNotPattern(ref Parser p) {
     if p.accept(.notKeyword) {
         // C# takes the span before it parses the operand, so it covers `not` alone (Q511).
         let span = p.spanFrom(start)
+        // Q1387: `not null let x` binds the present value where no `if let` reaches, in an arm or inside another pattern.
+        if p.kind() == .nullKeyword && p.peek(1) == .letKeyword && !p.peekToken(1).hasNewlineBefore && bindsPresent(p) {
+            let _ = p.advance()
+            let _ = p.advance()
+            let name = expectName(ref p, "a variable name")
+            return Pattern.propertyPattern(Owned(PropertyPattern {
+                span: p.spanFrom(start), type: .none, properties: [], designation: name, notNull: true,
+            }))
+        }
         let operand = parseNotPattern(ref p)
         return Pattern.notPattern(Owned(NotPattern { span: span, operand: move operand }))
     }
     return parsePrimaryPattern(ref p)
 }
+
+/// Whether `not null let x` may bind where the parser is.
+bool bindsPresent(Parser p) => (p.armPattern || p.innerPattern) && !p.exceptPattern
 
 Pattern parsePrimaryPattern(ref Parser p) {
     let start = p.current().start
@@ -195,10 +207,22 @@ Pattern parsePropertyPattern(ref Parser p, at i64 start, by move TypeSyntax type
     let span = p.spanFrom(start)
     // #123 (decision 023): `{ } k` is the removed optional bind; it still parses, so `bayan fix` can rewrite it.
     if let k = designation {
-        if type is .none && properties.length == 0 && !p.armPattern {
+        if type is .none && properties.length == 0 {
             let name = p.lexed.source.getText(k)
-            if p.innerPattern {
-                // Neither `if let` nor `bayan fix` reaches a pattern inside another or after `except`.
+            if bindsPresent(p) {
+                let _ = p.reportFix(
+                    .emptyPatternArm,
+                    at: span,
+                    through: span,
+                    by: $"not null let {name}",
+                    arg0: name,
+                    label: "an empty pattern that binds",
+                    help: p.innerPattern || !p.caseLabel
+                        ? $"write `not null let {name}`"
+                        : $"write `case not null let {name}:`",
+                )
+            } else if p.innerPattern {
+                // Neither `if let` nor a binding pattern reaches the pattern after `except`.
                 let _ = p.report(
                     .emptyPatternInner,
                     at: span,

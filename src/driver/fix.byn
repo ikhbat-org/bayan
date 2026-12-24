@@ -144,6 +144,12 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
                     fixes.append(T8Fix { span: lint.fixSpan, replacement: lint.fixReplacement })
                 }
             }
+            // Q1387: `case { } k:` and a nested `{ } k` become `not null let k`.
+            for d in p.lexed.diagnostics {
+                if d.hasFix && d.code == "BYN1093" {
+                    fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
+                }
+            }
             for t in typed {
                 if t.path == real {
                     fixes.append(t.fix)
