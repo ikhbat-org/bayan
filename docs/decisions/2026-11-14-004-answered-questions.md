@@ -3491,3 +3491,11 @@ Question numbers not used in the 011 range (748–890): 794–797, 821–822 and
 ### Q1379
 
 1379. **A function-typed field in a `@cLayout` struct (2026-12-11, Lawh ask, coordination board).** *Open:* should a `@cLayout` field of function type become a plain C function pointer (non-capturing only, same rules as extern callback parameters, pointer parameters allowed), for COM and UIA vtables? Before this, such a field was laid out as the Bayān function value `{fn, env}`, which is not C layout, with no error. *Conservative option implemented:* the field is refused, new BYN2890 (`cLayoutFunctionField`); the help says to keep the function table in C or pass the function as an `extern` callback parameter. A fixed array of function types is refused the same way; an optional function type is already refused by BYN2822. **Answered: yes, shipped in 0.5.8** (`run/ffi-clayout-function-field`, `CHANGELOG.md`): the field and a fixed array of them are C function pointers; BYN2890 is left for one inside an optional.
+
+### Q1320
+
+1320. **A list used while a writable view of it is live (BYN3004 review 2026-12-05).** Answered 2026-12-24 (owner, option (c)): while a `mutableSpan()` or a writable `dyn ref` view is live, any other access to what it views is an error until the view's last use, reads included. Built the same day as BYN3008 (`addPlaceUses`, `checkBesideView` in `src/semantics/region2.byn`); taking a writable view of items that own storage while another borrow is alive is BYN3004. This also refuses L072 edge (1), `show(xs, by: set(s))`. Edge (2) stays as it was: `greet(names[0], by: rename(ref names[1]))` is BYN3004, since element indices are not told apart.
+
+### Q1387
+
+1387. **`case { } k:` in a switch arm.** Answered 2026-12-24 (owner, option (b)), replacing the 2026-12-15 decision 025: `if let` and `while let` stay; `not null let x` binds the present value in a `case`, a switch arm and inside another pattern; `{ } x` is BYN1093 there too, with a fix. `X is not null let x` is not a form.

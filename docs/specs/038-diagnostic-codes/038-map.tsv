@@ -306,6 +306,7 @@ old	new	name
 3006	3324	MovedWhileBorrowed
 2783	3325	MutateBorrow
 3005	3326	RefAndValue
+3008	3327	UsedWhileViewed
 3201	3403	UnusedValue
 2311	3901	NeverReassignedVar
 2310	3902	SpanParameterNeverWritten

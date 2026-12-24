@@ -1108,6 +1108,17 @@ Patterns combine with words only: `is not null`, `.removed or .backordered`, `no
 
 An empty property pattern with no type does not bind: `X is { } k` is an error (BYN1093). Bind an optional with `if let k = X`, `while let k = X` or `let k = X ?? return …`; `X is { }` alone stays a non-null test. `bayan fix` rewrites the old form (revision 0036).
 
+**`not null let x`** matches a present value and binds it unwrapped, as a `T`, in a `case`, an arm of a `switch` expression and inside another pattern, where no `if let` reaches (Q1387):
+
+```
+switch db.find(id) {
+    case not null let guest: seat(guest)
+    case null: print("no such guest")
+}
+```
+
+It covers what `not null` covers, so `null` still needs its case, and on a value that is never null it is the same error (BYN2411). Ownership follows `if let` (§7.2): on a `switch` subject that is a new unique value, `x` owns it; under `switch move v`, `x` owns the value `v` gave up; otherwise `x` is a view of the subject. A nested one owns its part only under `switch move`. `case { } x:` is BYN1093 there too, and `bayan fix` rewrites it. As the whole pattern after `is` it is not a form: write `if let x = X`.
+
 **Named patterns** are `const` values of pattern type, named in camelCase. `pattern` is a contextual keyword, valid only after `=` in a `const` declaration:
 
 ```csharp
@@ -1560,6 +1571,7 @@ let resp = signUp(form) catch switch {
 3. **A borrow cannot be stored anywhere that outlives its region.** Fix: `.copy()` or `.copy(to: arena)` (strings, §3.2; collections, §16) or `move` into an `Owned`.
 4. A returned borrow derives from **all** borrowed arguments unless narrowed: `string head(string s, at string sep) borrows s`.
 5. **While any borrow into a value is alive, the value cannot be structurally modified.** Passing `x` and `ref x` in one call is an error. A call to a `ref this` method modifies its receiver's root local, so `lexer.push(t)` is an error while a borrow of `lexer` is alive. Loans are tracked per root local, not per field.
+   **A writable view is exclusive** (Q1320). From where a `Span<T>` or a writable `dyn ref` is taken until its last use, only the view may use the place it views: a read, a `length`, another view or a pass-on is BYN3008; a write is BYN3004 and a move BYN3006. The view may be used freely, and other fields of the same struct may be read. A writable view of a list or array whose items own storage may not be taken while another borrow of it is alive (BYN3004), since a store through the view frees the item it replaces. One call may not take a writable view of a place and also the place or another view of it (BYN3008); a plain value read for the same call (`fill(xs.mutableSpan(), count: xs.length)`) is legal, as beside `ref xs` (rule 9).
    A method whose return type is a span may return a borrow of its own receiver's fields: in `struct Lexer` with a field `List<Token> tokenList`, a property `ReadOnlySpan<Token> tokens => tokenList.span`. At the call site the result borrows the receiver, and rules 3 and 5 apply to it as to any borrow of the receiver. A `string` view of an own field, a span inside a returned tuple, and a borrow of a local's storage are still rejected (BYN3003).
 6. `arena.reset()` requires exclusive access.
 7. Literals and `const` data are static and may go anywhere.
@@ -2217,7 +2229,7 @@ Function `expects` contracts (§7.9) detect bugs and panic in every build mode (
 - Read-only queries and views take `ReadOnlySpan<T>` parameters (a `Span<T>`, `List<T>`, array or, for bytes, `string` converts implicitly).
 - **Queries beside `where`:** `except` subtracts a pattern from a sequence and narrows its element type (`events.where(it.isValid) except .heartbeat`, §6.8).
 - `fromBounds(start, until: end)` names the exclusive end.
-- **Views and copies (no `toX` or `asX` members):** `xs.span` is a read-only view (a property, allowed on a `let`); `xs.mutableSpan()` is mutating access (`ref this`, `var` only; calling it on a `let` is the usual `ref this` error); `xs.copy()` returns an owned `List<T>` and `uses alloc`, on spans and lists alike; a sequence becomes a list with `List(seq)`; a cursor's own member `rows.all()` consumes it. While a `mutableSpan()` view is live, no other access to `xs` is allowed (§9.4). Strings have the views `s.bytes`, `s.runes` and `s.utf16` (§3.2).
+- **Views and copies (no `toX` or `asX` members):** `xs.span` is a read-only view (a property, allowed on a `let`); `xs.mutableSpan()` is mutating access (`ref this`, `var` only; calling it on a `let` is the usual `ref this` error); `xs.copy()` returns an owned `List<T>` and `uses alloc`, on spans and lists alike; a sequence becomes a list with `List(seq)`; a cursor's own member `rows.all()` consumes it. While a `mutableSpan()` view is live, no other access to `xs` is allowed (§9.4 rule 5, BYN3008). Strings have the views `s.bytes`, `s.runes` and `s.utf16` (§3.2).
 - **Lookups:** `get(at:)` is declared once as the operator method behind `[]`, so call sites write `xs[i]`; `tryGet(at:)` is derived and returns `T?`. Lists and maps share the shape: `prices.tryGet(at: sku) ?? 0g` replaces `getOr`.
 - Collections copy explicitly: `xs.copy()` for `List`, and `x.copy(to: arena)` for `List`, `Map` and `StrBuf`, returns an independent value of the same type (not allowed when an element, key or value holds a `List`, `Map`, `StrBuf` or `Owned`).
 - Compile-time work: bounds checks removed when provably in range; constant slices of fixed arrays have type `T[N]`; `xs[^1]` lowers to `xs[xs.length - 1]`; slice chains fuse.
@@ -3506,6 +3518,10 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 - **Local and loop bindings are type first** (decided 2026-12-04, L22): `let Grams w = 0g`, `var List<i64> xs = []`, `const string name = …`, `for Item item in items`, the same order as fields and parameters (§3, §7.1). The name-first typed forms are input forms (BYN1043); `bayan format` rewrites them. Revision `docs/revisions/0035-l22-type-first-locals.md`.
 
 - **No `X is { } k`** (decided 2026-12-13, #123; revision 0036): an optional binds with `if let`, `while let` or `?? exit`; the empty-pattern bind is BYN1093.
+
+- **`if let` and `while let` stay; `not null let x` binds in arms and nested patterns only** (decided 2026-12-24, Q1387; replaces the 2026-12-15 plan to retire `if let`): `case { } x:` is BYN1093, and `X is not null let x` is not a second spelling of `if let x = X`.
+
+- **A writable view is exclusive** (decided 2026-12-24, Q1320): while a `mutableSpan()` or writable `dyn ref` view is live, any other use of what it views is an error (§9.4 rule 5). `greet(names[0], by: rename(ref names[1]))` stays refused: element indices are not told apart.
 
 > Round 3, Rejected and "Resolved 2026-10-22": recorded here so they are not re-proposed.
 

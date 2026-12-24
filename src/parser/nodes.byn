@@ -1406,6 +1406,8 @@ public struct PropertyPattern {
     public TypeSyntax type
     public List<PropertySubpattern> properties
     public TextSpan?  designation
+    /// Written `not null let x` (Q1387): `designation` is `x`, and there is no type and no property.
+    public bool       notNull = false
 }
 
 /// `Name(p, q)` or `(p, q)`.
