@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	918
+cases	run	920
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15765,7 +15765,7 @@ file	1eb656ba41b7e3ec790d308578a6d99c12d24419	tests/cases/diag/top-level-stateme
 file	c3e807cac4686e3a79ce1af1a98577f696b53267	tests/cases/diag/trust-input.diag
 file	5efc8978336a5d55fc1ed3ca670d50a62a47bc7f	tests/cases/diag/trust-reason.diag
 file	23b8f6374cce2918bb9804f909b7c7690fa2001a	tests/cases/diag/trust-unchecked-because.diag
-file	6617f25d9ffa2cd6302995983050cc8eb54a3b29	tests/cases/diag/try-covers-more.diag
+file	1561576970635c185e45a2b171c5eae76f62ae1b	tests/cases/diag/try-covers-more.diag
 file	9b77c940515ba7f2431bc89aa895f12a0de0289b	tests/cases/diag/try-in-defer.diag
 file	0b69f00a5c4a2848bfd40c32abf85e5c59d41abd	tests/cases/diag/try-wrong-return.diag
 file	4ddef3cea653c9ddfcbb54e751f9a1edf308fc5a	tests/cases/diag/tuple-name-mismatch.diag
@@ -50620,6 +50620,8 @@ file	d28df75f82493c1bd536052eb29aff48a1d57716	tests/cases/run/to-hex.stdout
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/run/todo.exitcode
 file	4c5b5ea9d27ee011135262c36b6a1a17dd44ae76	tests/cases/run/todo.stderr
 file	a05d2fd553190a5751b3684b1edd322a15fac00d	tests/cases/run/todo.stdout
+file	9058ea521470f0e7e7ab186e9875adfebdc37ce6	tests/cases/run/try-prefix-calls.stdout
+file	85c61f94487c982719a287f05fadca8924c20fea	tests/cases/run/try-prefix.stdout
 file	6cfbb13edfb75b466aeb963ec33d83da7d6328ff	tests/cases/run/tryfrom-float-bounds.stdout
 file	2326c0b3a481666acd1476c17ad5eb20a0b5e7e7	tests/cases/run/tryfrom-float-fraction.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/type-alias-static-call.stdout
