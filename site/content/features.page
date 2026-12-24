@@ -17,7 +17,7 @@ template: docs
 <tr><td><code>fail .x</code></td><td>Leaves with an error.</td></tr>
 <tr><td><code>try f()</code></td><td>Passes a failure up.</td></tr>
 <tr><td><code>f() catch value</code></td><td>Uses a fallback.</td></tr>
-<tr><td><code>f() catch { … }</code></td><td>Runs a block that must leave: <code>return</code>, <code>break</code> or <code>continue</code>.</td></tr>
+<tr><td><code>f() catch { … }</code></td><td>Runs a block. When <code>f()</code> returns a value, the block must leave: <code>return</code>, <code>break</code>, <code>continue</code> or a panic.</td></tr>
 <tr><td><code>f() catch switch { … }</code></td><td>Matches the error exhaustively.</td></tr>
 </table>
 <example name="features-errors"/>
