@@ -884,7 +884,7 @@ uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
 /* `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): one folder entry. `kind` is the `EntryKind` ordinal (`byn_builtin_EntryKind`). The
  * entry itself is read, not a link's target (`lstat`; Windows `FindFirstFileW`, where a symbolic link or a junction is a
  * link). `size` is the byte count of a file and 0 for any other kind; `modified` is the last write in nanoseconds since
- * the Unix epoch; `hidden` is a leading `.` on POSIX and FILE_ATTRIBUTE_HIDDEN on Windows. */
+ * the Unix epoch; `hidden` is a leading `.` on POSIX (on macOS also the UF_HIDDEN flag) and FILE_ATTRIBUTE_HIDDEN on Windows. */
 typedef int32_t byn_builtin_EntryKind;
 enum { BYN_FS_ENTRY_FILE = 0, BYN_FS_ENTRY_DIRECTORY = 1, BYN_FS_ENTRY_SYMLINK = 2, BYN_FS_ENTRY_OTHER = 3 };
 typedef struct byn_fs_entry {
@@ -8075,6 +8075,10 @@ static wchar_t* byn_fs_entries_folder(byn_str path, size_t* wn, uint32_t* err) {
 }
 #endif
 
+#ifdef __APPLE__
+#define BYN_UF_HIDDEN 0x00008000u /* <sys/stat.h> UF_HIDDEN, which _POSIX_C_SOURCE hides */
+#endif
+
 #ifndef _WIN32
 /* Reads the entry `name` of the open folder `dfd` itself, not a link's target: 0 or an errno. */
 static int byn_fs_entry_stat(int dfd, const char* name, byn_fs_entry* out) {
@@ -8093,6 +8097,7 @@ static int byn_fs_entry_stat(int dfd, const char* name, byn_fs_entry* out) {
     }
 #ifdef __APPLE__
     entry.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
+    entry.hidden = (st.st_flags & BYN_UF_HIDDEN) != 0;
 #else
     entry.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
 #endif
@@ -8121,7 +8126,7 @@ static int byn_fs_entries_each(DIR* d, int dfd, byn_fs_listing* l) {
         /* An entry removed since readdir named it is left out. */
         if (e == ENOENT) continue;
         if (e != 0) return e;
-        entry.hidden = name[0] == '.';
+        entry.hidden = entry.hidden || name[0] == '.';
         if (!byn_fs_entries_add(&l->items, &l->n, &l->cap, name, (int64_t)strlen(name), entry, l->alloc)) {
             l->invalid = true;
             return EILSEQ;
@@ -8206,6 +8211,7 @@ static int byn_fs_entries_bulk(int dfd, byn_fs_listing* l) {
                     : type == VNODE_LINK ? BYN_FS_ENTRY_SYMLINK : BYN_FS_ENTRY_OTHER;
                 if (type == VNODE_FILE && size > 0) entry.size = byn_fs_size_i64((uint64_t)size);
                 entry.modified = byn_ns_from_parts(modified.tv_sec, modified.tv_nsec);
+                entry.hidden = (flags & BYN_UF_HIDDEN) != 0;
             } else {
                 int one = byn_fs_entry_stat(dfd, name, &entry);
                 /* Removed since the folder named it. */
@@ -8215,7 +8221,7 @@ static int byn_fs_entries_bulk(int dfd, byn_fs_listing* l) {
                     break;
                 }
             }
-            entry.hidden = name[0] == '.';
+            entry.hidden = entry.hidden || name[0] == '.';
             if (!byn_fs_entries_add(&l->items, &l->n, &l->cap, name, (int64_t)strlen(name), entry, l->alloc)) {
                 l->invalid = true;
                 e = EILSEQ;

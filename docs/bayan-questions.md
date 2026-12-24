@@ -813,7 +813,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      any the file system answers in part, are still read with one `fstatat` each, so the results are what they were; only
      `ENOTSUP` for the call as a whole sends the folder down the old road, and any other error is the result. *Open:* the bulk
      call also gives `UF_HIDDEN`, so Q1392 (a), the Finder's hidden flag, could now be answered at no cost; not done, since the
-     results would change. *Who decides:* the owner, on that point. Status: open.
+     results would change. *Who decides:* the owner, on that point. Status: answered 2026-12-25 (owner): report it; `hidden` is true for `UF_HIDDEN` on macOS too (Q1392).
 1426. **Links and `Fs.info` (2026-12-24, 0.5.9, asked by Dalil, Lawh and Midad).** `Fs.readLink` and `Fs.symlink` were named in the
      ask; nothing named the stat. *Conservative options in force:* (a) `Fs.info(path)` gives a `FileInfo`, following links as
      `Fs.modified` does, with `followingLinks: false` for the link itself. (b) `FileKind` is a new enum; `EntryKind` keeps
