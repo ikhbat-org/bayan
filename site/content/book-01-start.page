@@ -117,7 +117,7 @@ bayan doctor</code></pre>
   cd demo
   bayan run
   bayan test</code></pre>
-<p>It creates this layout (plus a <code>README.md</code>, an <code>.editorconfig</code> and <code>.gitignore</code>):</p>
+<p>It creates this layout (plus a <code>README.md</code>, an <code>.editorconfig</code>, <code>.gitignore</code> and <code>.gitattributes</code>):</p>
 <pre><code>demo/
   package.byn
   src/app/main.byn
@@ -156,9 +156,9 @@ print(greeting())</code></pre>
 <p>Put the word counter from <a href="book-02-project-words.html">chapter 2</a>, which reads a file, in a new project's <code>main.byn</code>: the first <code>bayan run</code> stops:</p>
 <figure class="diag">
 <pre>error BYN6004: `main` uses `fs`, which package `local/wc` does not declare in `capabilities`
-  --&gt; src/app/main.byn:38:6
+  --&gt; src/app/main.byn:40:6
 
-  38 │ void main(ReadOnlySpan&lt;string&gt; args) fails IoError {
+  40 │ void main(ReadOnlySpan&lt;string&gt; args) fails IoError {
      │      ^^^^ uses `fs`
      │
   help: add `.fs` to `capabilities`, or remove the use
