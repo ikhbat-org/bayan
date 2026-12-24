@@ -65,6 +65,23 @@ int renameatx_np(int fromfd, const char* from, int tofd, const char* to, unsigne
 #ifndef RENAME_EXCL
 #define RENAME_EXCL 0x00000004
 #endif
+/* In <unistd.h>, hidden the same way; <sys/attr.h>, with its types and values, does not compile under _POSIX_C_SOURCE. */
+int getattrlistbulk(int dirfd, void* attrs, void* buf, size_t size, uint64_t options);
+typedef struct byn_attr_set {
+    uint32_t common, volume, dir, file, fork; /* attribute_set_t */
+} byn_attr_set;
+typedef struct byn_attr_list {
+    uint16_t count, reserved; /* struct attrlist */
+    byn_attr_set want;
+} byn_attr_list;
+#define BYN_ATTR_NAME 0x00000001u
+#define BYN_ATTR_OBJTYPE 0x00000008u
+#define BYN_ATTR_MODTIME 0x00000400u
+#define BYN_ATTR_FLAGS 0x00040000u
+#define BYN_ATTR_ERROR 0x20000000u
+#define BYN_ATTR_RETURNED 0x80000000u
+#define BYN_ATTR_DIR_MOUNT 0x00000004u
+#define BYN_ATTR_FILE_LENGTH 0x00000200u
 #endif
 #endif
 extern char** environ;
@@ -6215,12 +6232,166 @@ static wchar_t* byn_fs_entries_folder(byn_str path, size_t* wn, uint32_t* err) {
 }
 #endif
 
+#ifndef _WIN32
+/* Reads the entry `name` of the open folder `dfd` itself, not a link's target: 0 or an errno. */
+static int byn_fs_entry_stat(int dfd, const char* name, byn_fs_entry* out) {
+    struct stat st;
+    if (fstatat(dfd, name, &st, AT_SYMLINK_NOFOLLOW) != 0) return errno;
+    byn_fs_entry entry = {0};
+    if (S_ISLNK(st.st_mode)) {
+        entry.kind = BYN_FS_ENTRY_SYMLINK;
+    } else if (S_ISDIR(st.st_mode)) {
+        entry.kind = BYN_FS_ENTRY_DIRECTORY;
+    } else if (S_ISREG(st.st_mode)) {
+        entry.kind = BYN_FS_ENTRY_FILE;
+        entry.size = st.st_size < 0 ? 0 : byn_fs_size_i64((uint64_t)st.st_size);
+    } else {
+        entry.kind = BYN_FS_ENTRY_OTHER;
+    }
+#ifdef __APPLE__
+    entry.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
+#else
+    entry.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
+#endif
+    *out = entry;
+    return 0;
+}
+
+/* What reading a folder adds to: the entries so far, and why it stopped. */
+typedef struct {
+    byn_fs_entry* items;
+    int64_t n, cap;
+    byn_alloc* alloc;
+    bool invalid; /* a name that is not UTF-8 */
+} byn_fs_listing;
+
+/* Every entry of `d`, one fstatat per name: 0, or an errno (with `l->invalid`, any value but 0). */
+static int byn_fs_entries_each(DIR* d, int dfd, byn_fs_listing* l) {
+    for (;;) {
+        errno = 0;
+        struct dirent* ent = readdir(d);
+        if (!ent) return errno;
+        const char* name = ent->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+        byn_fs_entry entry;
+        int e = byn_fs_entry_stat(dfd, name, &entry);
+        /* An entry removed since readdir named it is left out. */
+        if (e == ENOENT) continue;
+        if (e != 0) return e;
+        entry.hidden = name[0] == '.';
+        if (!byn_fs_entries_add(&l->items, &l->n, &l->cap, name, (int64_t)strlen(name), entry, l->alloc)) {
+            l->invalid = true;
+            return EILSEQ;
+        }
+    }
+}
+
+#ifdef __APPLE__
+#define BYN_FS_BULK_BUFFER 65536
+/* Every entry of the open folder `dfd`, many per system call with getattrlistbulk, as byn_fs_entries_each gives them. The call
+   answers for the folder's own record of a name, which for three kinds of entry is not what fstatat reads: a mount point (the
+   covered folder, not the mounted one), a trigger that mounts when looked at, and a firmlink. Those, an entry whose attributes
+   could not be read, and one the file system did not answer in full, are read with fstatat. 0 or an errno; ENOTSUP when the file
+   system has no such call. */
+static int byn_fs_entries_bulk(int dfd, byn_fs_listing* l) {
+    /* From <sys/vnode.h> (VREG, VDIR, VLNK) and <sys/stat.h> (SF_FIRMLINK), which _POSIX_C_SOURCE hides. */
+    enum { VNODE_FILE = 1, VNODE_DIRECTORY = 2, VNODE_LINK = 5 };
+    const uint32_t firmlink = 0x00800000u;
+    const uint32_t common = BYN_ATTR_NAME | BYN_ATTR_OBJTYPE | BYN_ATTR_MODTIME | BYN_ATTR_FLAGS;
+    byn_attr_list want = {5, 0, {BYN_ATTR_RETURNED | BYN_ATTR_ERROR | common, 0, BYN_ATTR_DIR_MOUNT, BYN_ATTR_FILE_LENGTH, 0}};
+    char* buffer = (char*)malloc(BYN_FS_BULK_BUFFER);
+    if (!buffer) byn_panic("out of memory", NULL, 0);
+    int e = 0;
+    for (;;) {
+        int count;
+        do count = getattrlistbulk(dfd, &want, buffer, BYN_FS_BULK_BUFFER, 0);
+        while (count < 0 && errno == EINTR);
+        if (count < 0) e = errno;
+        if (count <= 0) break;
+        const char* record = buffer;
+        for (int i = 0; i < count && e == 0; i++) {
+            /* The attributes asked for and returned follow each other in bit order, each on a 4-byte boundary. */
+            uint32_t length;
+            memcpy(&length, record, sizeof length);
+            const char* p = record + sizeof length;
+            byn_attr_set got;
+            memcpy(&got, p, sizeof got);
+            p += sizeof got;
+            uint32_t failed = 0;
+            if (got.common & BYN_ATTR_ERROR) {
+                memcpy(&failed, p, sizeof failed);
+                p += sizeof failed;
+            }
+            if (!(got.common & BYN_ATTR_NAME)) {
+                e = failed != 0 ? (int)failed : EIO;
+                break;
+            }
+            /* An attrreference_t: where the name's bytes are, from here, and their count with the NUL. */
+            struct { int32_t offset; uint32_t length; } at;
+            memcpy(&at, p, sizeof at);
+            const char* name = p + at.offset;
+            p += sizeof at;
+            uint32_t type = 0, flags = 0, mount = 0;
+            struct timespec modified = {0, 0};
+            off_t size = 0;
+            if (got.common & BYN_ATTR_OBJTYPE) {
+                memcpy(&type, p, sizeof type);
+                p += sizeof type;
+            }
+            if (got.common & BYN_ATTR_MODTIME) {
+                memcpy(&modified, p, sizeof modified);
+                p += sizeof modified;
+            }
+            if (got.common & BYN_ATTR_FLAGS) {
+                memcpy(&flags, p, sizeof flags);
+                p += sizeof flags;
+            }
+            if (got.dir & BYN_ATTR_DIR_MOUNT) {
+                memcpy(&mount, p, sizeof mount);
+                p += sizeof mount;
+            }
+            if (got.file & BYN_ATTR_FILE_LENGTH) memcpy(&size, p, sizeof size);
+            record += length;
+            if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+            byn_fs_entry entry = {0};
+            bool whole = failed == 0 && (got.common & common) == common && (flags & firmlink) == 0
+                && (type != VNODE_FILE || (got.file & BYN_ATTR_FILE_LENGTH))
+                && (type != VNODE_DIRECTORY || ((got.dir & BYN_ATTR_DIR_MOUNT) && mount == 0));
+            if (whole) {
+                entry.kind = type == VNODE_FILE ? BYN_FS_ENTRY_FILE
+                    : type == VNODE_DIRECTORY ? BYN_FS_ENTRY_DIRECTORY
+                    : type == VNODE_LINK ? BYN_FS_ENTRY_SYMLINK : BYN_FS_ENTRY_OTHER;
+                if (type == VNODE_FILE && size > 0) entry.size = byn_fs_size_i64((uint64_t)size);
+                entry.modified = byn_ns_from_parts(modified.tv_sec, modified.tv_nsec);
+            } else {
+                int one = byn_fs_entry_stat(dfd, name, &entry);
+                /* Removed since the folder named it. */
+                if (one == ENOENT) continue;
+                if (one != 0) {
+                    e = one;
+                    break;
+                }
+            }
+            entry.hidden = name[0] == '.';
+            if (!byn_fs_entries_add(&l->items, &l->n, &l->cap, name, (int64_t)strlen(name), entry, l->alloc)) {
+                l->invalid = true;
+                e = EILSEQ;
+            }
+        }
+        if (e != 0) break;
+    }
+    free(buffer);
+    return e;
+}
+#endif
+#endif
+
 uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc) {
     byn_fs_entry* items = NULL;
     int64_t n = 0;
-    int64_t cap = 0;
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
 #ifdef _WIN32
+    int64_t cap = 0;
     size_t wn = 0;
     uint32_t ferr = 0;
     wchar_t* pattern = byn_fs_entries_folder(path, &wn, &ferr);
@@ -6288,52 +6459,26 @@ uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_allo
         closedir(d);
         return byn_io_error(e);
     }
-    e = 0;
-    for (;;) {
-        errno = 0;
-        struct dirent* ent = readdir(d);
-        if (!ent) {
-            e = errno;
-            break;
-        }
-        const char* name = ent->d_name;
-        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
-        size_t nlen = strlen(name);
-        struct stat st;
-        /* An entry removed since readdir named it is left out. */
-        if (fstatat(dfd, name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
-            if (errno == ENOENT) continue;
-            e = errno;
-            break;
-        }
-        byn_fs_entry entry = {0};
-        if (S_ISLNK(st.st_mode)) {
-            entry.kind = BYN_FS_ENTRY_SYMLINK;
-        } else if (S_ISDIR(st.st_mode)) {
-            entry.kind = BYN_FS_ENTRY_DIRECTORY;
-        } else if (S_ISREG(st.st_mode)) {
-            entry.kind = BYN_FS_ENTRY_FILE;
-            entry.size = st.st_size < 0 ? 0 : byn_fs_size_i64((uint64_t)st.st_size);
-        } else {
-            entry.kind = BYN_FS_ENTRY_OTHER;
-        }
+    byn_fs_listing l = {NULL, 0, 0, alloc, false};
 #ifdef __APPLE__
-        entry.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
-#else
-        entry.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
-#endif
-        entry.hidden = name[0] == '.';
-        if (!byn_fs_entries_add(&items, &n, &cap, name, (int64_t)nlen, entry, alloc)) {
-            closedir(d);
-            byn_fs_entries_free(items, n, alloc);
-            return BYN_IO_INVALID_UTF8;
-        }
+    e = byn_fs_entries_bulk(dfd, &l);
+    if (e == ENOTSUP) {
+        /* Only this answer, "the file system has no bulk call", takes the other road; any other error is the result. */
+        byn_fs_entries_free(l.items, l.n, alloc);
+        l = (byn_fs_listing){NULL, 0, 0, alloc, false};
+        rewinddir(d);
+        e = byn_fs_entries_each(d, dfd, &l);
     }
+#else
+    e = byn_fs_entries_each(d, dfd, &l);
+#endif
     closedir(d);
     if (e != 0) {
-        byn_fs_entries_free(items, n, alloc);
-        return byn_io_error(e);
+        byn_fs_entries_free(l.items, l.n, alloc);
+        return l.invalid ? BYN_IO_INVALID_UTF8 : byn_io_error(e);
     }
+    items = l.items;
+    n = l.n;
 #endif
     if (n > 1) qsort(items, (size_t)n, sizeof(byn_fs_entry), byn_fs_entry_order);
     *ptr = items;

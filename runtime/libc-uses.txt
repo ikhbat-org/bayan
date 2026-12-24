@@ -162,6 +162,7 @@ fsync
 ftell
 ftruncate
 fwrite
+getattrlistbulk
 getcwd
 getenv
 getpgrp
@@ -229,6 +230,7 @@ realloc
 realpath
 rename
 renameatx_np
+rewinddir
 rmdir
 sched_yield
 setjmp

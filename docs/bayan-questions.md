@@ -821,3 +821,10 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      `Io.createDirectory`; like `sync()` it is `fsync`, which on macOS does not empty the drive's own cache (Q1390 (d)). (c) On
      Windows it fails for a path that is not a directory and otherwise does nothing, instead of failing `unsupported`, so a
      program that saves safely needs no branch. *Who decides:* the owner. Status: open.
+1425. **`Fs.entries` read in bulk on macOS (2026-12-24, 0.5.9, asked by Dalil).** `getattrlistbulk` answers with the folder's own
+     record of a name. For a mount point, a mount trigger and a firmlink that record is another object than the one `fstatat`
+     reads (15 entries of `/` and `/System/Volumes` had another `modified`). *Conservative option in force:* those entries, and
+     any the file system answers in part, are still read with one `fstatat` each, so the results are what they were; only
+     `ENOTSUP` for the call as a whole sends the folder down the old road, and any other error is the result. *Open:* the bulk
+     call also gives `UF_HIDDEN`, so Q1392 (a), the Finder's hidden flag, could now be answered at no cost; not done, since the
+     results would change. *Who decides:* the owner, on that point. Status: open.
