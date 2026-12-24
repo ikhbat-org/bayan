@@ -35,7 +35,7 @@ template: docs
 <p>A type that owns a resource is <code>unique</code>: it cannot be copied, only moved. Every allocator-backed collection is <code>unique</code>, as is a struct with a <code>unique</code> field or one marked <code>struct unique File</code>. A <code>unique</code> value is cleaned up exactly once, when its single owner goes away.</p>
 <p><code>move</code> hands a value to a new owner; using the old name is then a compile error. An ownership-taking parameter is declared <code>move xs</code>, and the call writes <code>move d</code>.</p>
 <example name="memory-move"/>
-<p>Only a local or a <code>move</code> parameter can be moved from; moving out of a field or element would leave a half-moved value and is an error. <code>x.take()</code> moves a value out of a writable place, leaving an empty one, on <code>List</code>, <code>Map</code> and <code>StrBuf</code>.</p>
+<p>Only a local or a <code>move</code> parameter can be moved from; moving out of a field or element would leave a half-moved value and is an error. <code>x.take()</code> moves a value out of a writable place, leaving an empty one, on <code>List</code>, <code>Map</code>, <code>StrBuf</code> and an optional of a unique type.</p>
 <p>An implicit copy of a <code>unique</code> value is error BYN2780, fixed by <code>move x</code>, <code>x.copy(to: alloc)</code> or <code>ref</code>. Debug builds also check ownership at run time: a second owner, or a read through a moved-from local, panics with both source locations.</p>
 
 <h2 id="freed">What is freed, and what still leaks</h2>
@@ -81,5 +81,4 @@ template: docs
 <h2 id="later">Planned</h2>
 <ul>
 <li><code>Pool&lt;T&gt;</code> with <code>Handle&lt;T&gt;</code>, a generation-checked index that detects stale handles, added when a program shows a need; typed indices cover trees and graphs first.</li>
-<li>A garbage collector: if added, an allocator plus a <code>Gc&lt;T&gt;</code> handle a package opts into, never a language mode. <code>Gc</code> and <code>gc</code> are reserved words now.</li>
 </ul>
