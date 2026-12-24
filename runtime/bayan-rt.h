@@ -893,6 +893,29 @@ typedef struct byn_fs_entry {
  * allocated from `alloc`. Fails as `Io.listDir` does; an entry removed between the listing and its `lstat` is left out. */
 uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc);
 
+/* `Fs.readLink`: the text in the link `path`, not resolved, copied into `*out` from `alloc` (a Windows junction's too, without the
+ * NT prefix). A path that is not a link is `invalidInput`. `out` may be NULL. */
+uint32_t byn_fs_read_link(byn_str path, byn_str* out, byn_alloc* alloc);
+/* `Fs.symlink(path, to: target)`: makes the link `path` holding `target`, which need not exist. A taken `path` is
+ * `alreadyExists`. On Windows `/` in the target becomes `\`, and the link is a folder link when the target is a folder now. */
+uint32_t byn_fs_symlink(byn_str path, byn_str target);
+/* `Fs.info`: what `path` is (`FileKind`'s ordinal), or with `follow` what the link there leads to. Times are nanoseconds since the
+ * Unix epoch; `size` is 0 for anything but a file; `mode` is the permission bits (07777), absent on Windows; `created` is
+ * absent on Linux, whose stat does not give it; `changed` is absent where a Windows file system keeps none. */
+typedef int32_t byn_builtin_FileKind;
+enum {
+    BYN_FS_FILE = 0, BYN_FS_DIRECTORY = 1, BYN_FS_SYMLINK = 2, BYN_FS_FIFO = 3, BYN_FS_SOCKET = 4, BYN_FS_CHARACTER_DEVICE = 5,
+    BYN_FS_BLOCK_DEVICE = 6, BYN_FS_OTHER = 7
+};
+typedef struct byn_fs_info {
+    byn_builtin_FileKind kind;
+    int64_t size, modified, accessed, changed, created;
+    uint64_t device, file;
+    uint32_t mode;
+    bool has_changed, has_created, has_mode;
+} byn_fs_info;
+uint32_t byn_fs_info_of(byn_str path, bool follow, byn_fs_info* out);
+
 /* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
  * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
  * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a

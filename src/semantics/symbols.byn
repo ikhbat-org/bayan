@@ -217,6 +217,10 @@ public enum BuiltinFunction {
     /// `Io.create(path, replacing:)`.
     ioCreateFile
     fsSyncDirectory
+    fsReadLink
+    fsSymlink
+    /// `Fs.info(path)` and `Fs.info(path, followingLinks:)`.
+    fsInfo
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

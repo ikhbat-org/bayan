@@ -79,6 +79,11 @@ const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,
 /// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): what a folder entry is, and the entry.
 const string entryKindSource = "public enum EntryKind {\n    file,\n    directory,\n    symlink,\n    other,\n}"
 
+/// `Fs.info` (docs/design/2026-12-24-std-file-system.md): what a path is, and its facts.
+const string fileKindSource = "public enum FileKind {\n    file,\n    directory,\n    symlink,\n    fifo,\n    socket,\n    characterDevice,\n    blockDevice,\n    other,\n}"
+
+const string fileInfoSource = "public struct FileInfo {\n    /// What the path is.\n    FileKind kind\n    /// The byte count of a file; 0 for any other kind.\n    i64 size\n    /// The last write.\n    Instant modified\n    /// The last read, as far as the file system keeps it.\n    Instant accessed\n    /// The last change of the content or of a fact about it, where the file system keeps it.\n    Instant? changed\n    /// When it was made, where the system tells; never on Linux.\n    Instant? created\n    /// The POSIX permission bits ; null on Windows.\n    u32? mode\n    /// The device (Windows: the volume) the file is on.\n    u64 device\n    /// The file's number on its device; with `device`, its identity.\n    u64 file\n}"
+
 /// §13.11: the signals a `SignalReceiver` can claim (POSIX: SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT).
 const string signalSource = "public enum Signal {\n    resize,\n    stop,\n    resume,\n    interrupt,\n    terminate,\n    hangup,\n    quit,\n}"
 
@@ -876,6 +881,47 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         at: "Fs.syncDirectory",
     )
     t9Fails(ref c, for: sync, by: ioError)
+    let readLink = t9Make(
+        ref c,
+        by: m,
+        for: "readLink",
+        as: .fsReadLink,
+        to: prim(.string),
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.readLink",
+    )
+    t9Fails(ref c, for: readLink, by: ioError)
+    let symlink = t9Make(
+        ref c,
+        by: m,
+        for: "symlink",
+        as: .fsSymlink,
+        to: prim(.void),
+        from: t9Two("path", as: prim(.string), for: "to", to: prim(.string)),
+        at: "Fs.symlink",
+    )
+    t9Fails(ref c, for: symlink, by: ioError)
+    let fileInfo = structTypeOf(t9FileInfo(ref c, by: m, as: enumTypeOf(t9Enum(ref c, from: fileKindSource, by: m))))
+    let info = t9Make(
+        ref c,
+        by: m,
+        for: "info",
+        as: .fsInfo,
+        to: fileInfo,
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.info",
+    )
+    t9Fails(ref c, for: info, by: ioError)
+    let infoOf = t9Make(
+        ref c,
+        by: m,
+        for: "info",
+        as: .fsInfo,
+        to: fileInfo,
+        from: t9Two("path", as: prim(.string), for: "followingLinks", to: prim(.bool)),
+        at: "Fs.info(followingLinks)",
+    )
+    t9Fails(ref c, for: infoOf, by: ioError)
 }
 
 /// The option whose name selects another form of the builtin function `f`, and that form; null when `f` has one form.
@@ -883,14 +929,43 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
     switch c.functions[f].builtin {
         case .fsRename: return (option: "replacing", form: t9Function(ref c, for: "Fs.rename(replacing)"))
         case .ioCreate: return (option: "replacing", form: t9Function(ref c, for: "Io.create(replacing)"))
+        case .fsInfo: return (option: "followingLinks", form: t9Function(ref c, for: "Fs.info(followingLinks)"))
         default: return null
     }
 }
 
-/// `struct DirEntry { string name; EntryKind kind; i64 size; Instant modified; bool hidden }`, `Fs.entries`'s element, with
-/// its fields declared here (a builtin file is not in any module's list, so the declare pass does not see it).
+/// `struct DirEntry { string name; EntryKind kind; i64 size; Instant modified; bool hidden }`, `Fs.entries`'s element.
 StructId t9DirEntry(ref Ctx c, by ModId m, as Type kind) {
-    let file = t9Parse(ref c, for: dirEntrySource, by: m)
+    var types = List<Type>()
+    types.append(prim(.string))
+    types.append(kind)
+    types.append(prim(.i64))
+    types.append(builtinType(.time))
+    types.append(prim(.bool))
+    return t9Struct(ref c, from: dirEntrySource, by: m, as: types)
+}
+
+/// `struct FileInfo`, the result of `Fs.info`; `kind` is `FileKind`.
+StructId t9FileInfo(ref Ctx c, by ModId m, as Type kind) {
+    let time = builtinType(.time)
+    let maybe = internOptional(ref c, by: time)
+    var types = List<Type>()
+    types.append(kind)
+    types.append(prim(.i64))
+    types.append(time)
+    types.append(time)
+    types.append(maybe)
+    types.append(maybe)
+    types.append(internOptional(ref c, by: prim(.u32)))
+    types.append(prim(.u64))
+    types.append(prim(.u64))
+    return t9Struct(ref c, from: fileInfoSource, by: m, as: types)
+}
+
+/// The public struct `source` declares, its fields of `types` in order, declared here (a builtin file is not in any
+/// module's list, so the declare pass does not see it).
+StructId t9Struct(ref Ctx c, from string source, by ModId m, as List<Type> types) {
+    let file = t9Parse(ref c, for: source, by: m)
     let name = t9DeclName(ref c, for: file, at: 0)
     let s = newStruct(
         ref c,
@@ -904,12 +979,6 @@ StructId t9DirEntry(ref Ctx c, by ModId m, as Type kind) {
             access: .publicKeyword,
         },
     )
-    var types = List<Type>()
-    types.append(prim(.string))
-    types.append(kind)
-    types.append(prim(.i64))
-    types.append(builtinType(.time))
-    types.append(prim(.bool))
     var spans = List<TextSpan>()
     var indexes = List<i64>()
     switch c.files[file].unit.members[0] {
@@ -922,7 +991,7 @@ StructId t9DirEntry(ref Ctx c, by ModId m, as Type kind) {
                     default: continue
                 }
             }
-        default: panic("`DirEntry` is declared by a `struct`")
+        default: panic("a builtin struct is declared by a `struct`")
     }
     for k in 0..spans.length {
         let field = newField(
@@ -1786,7 +1855,10 @@ FuncId findFs(ref Ctx c, for string name) {
             or "setModified"
             or "realPath"
             or "entries"
-            or "syncDirectory": return t9Function(ref c, for: $"Fs.{name}")
+            or "syncDirectory"
+            or "readLink"
+            or "symlink"
+            or "info": return t9Function(ref c, for: $"Fs.{name}")
     }
     return -1
 }

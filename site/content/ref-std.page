@@ -103,6 +103,23 @@ string? Env.get(string name) uses env, alloc</code></pre>
 <p><code>Fs.rename</code> replaces an existing file. With <code>replacing: false</code> it fails <code>.alreadyExists</code> instead and moves nothing; the system decides in one step, so no other program can take the name in between. A file system that cannot do that fails <code>.unsupported</code>.</p>
 <p>To save a file so that a power cut leaves the old content or the new: write a new file beside it, call its <code>sync()</code>, rename it over the old one, then call <code>Fs.syncDirectory</code> on the folder. On Windows <code>syncDirectory</code> only checks the path: the system has no such call and keeps its own journal of names.</p>
 
+<h3 id="fs-info">Links and file facts</h3>
+<pre><code class="byn">FileInfo Fs.info(string path, followingLinks: bool = true) uses fs fails IoError
+string Fs.readLink(string path) uses fs, alloc fails IoError
+void Fs.symlink(string path, to: string target) uses fs fails IoError
+
+struct FileInfo {
+    FileKind kind; i64 size; Instant modified; Instant accessed; Instant? changed; Instant? created
+    u32? mode; u64 device; u64 file
+}
+enum FileKind { file, directory, symlink, fifo, socket, characterDevice, blockDevice, other }</code></pre>
+<pre><code class="byn">let info = try Fs.info(path, followingLinks: false)
+if info.kind == .symlink {
+    print($"{path} -> {try Fs.readLink(path)}")
+}</code></pre>
+<p><code>Fs.info</code> reads one path in one call. It follows a link unless told not to; a dangling link is <code>.notFound</code> when followed. <code>size</code> is a file's byte count and 0 for any other kind; <code>changed</code> is the last change of the content or of a fact such as the mode; <code>mode</code> holds the permission bits, which <code>{mode, as: .octal}</code> shows the usual way, and is null on Windows. <code>created</code> is null on Linux. <code>device</code> and <code>file</code> together tell whether two paths are the same file.</p>
+<p><code>Fs.readLink</code> gives the text in a link as it is; <code>Fs.realPath</code> follows it to the end. <code>Fs.symlink(path, to: target)</code> makes the link <code>path</code>, whether or not the target exists. On Windows it needs developer mode or an administrator, and fails <code>.permissionDenied</code> without.</p>
+
 <h3 id="io-file">Open files</h3>
 <pre><code class="byn">File Io.open(string path) uses fs, alloc fails IoError
 File Io.create(string path, replacing: bool = true) uses fs, alloc fails IoError

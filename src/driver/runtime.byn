@@ -895,6 +895,29 @@ typedef struct byn_fs_entry {
  * allocated from `alloc`. Fails as `Io.listDir` does; an entry removed between the listing and its `lstat` is left out. */
 uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc);
 
+/* `Fs.readLink`: the text in the link `path`, not resolved, copied into `*out` from `alloc` (a Windows junction's too, without the
+ * NT prefix). A path that is not a link is `invalidInput`. `out` may be NULL. */
+uint32_t byn_fs_read_link(byn_str path, byn_str* out, byn_alloc* alloc);
+/* `Fs.symlink(path, to: target)`: makes the link `path` holding `target`, which need not exist. A taken `path` is
+ * `alreadyExists`. On Windows `/` in the target becomes `\`, and the link is a folder link when the target is a folder now. */
+uint32_t byn_fs_symlink(byn_str path, byn_str target);
+/* `Fs.info`: what `path` is (`FileKind`'s ordinal), or with `follow` what the link there leads to. Times are nanoseconds since the
+ * Unix epoch; `size` is 0 for anything but a file; `mode` is the permission bits (07777), absent on Windows; `created` is
+ * absent on Linux, whose stat does not give it; `changed` is absent where a Windows file system keeps none. */
+typedef int32_t byn_builtin_FileKind;
+enum {
+    BYN_FS_FILE = 0, BYN_FS_DIRECTORY = 1, BYN_FS_SYMLINK = 2, BYN_FS_FIFO = 3, BYN_FS_SOCKET = 4, BYN_FS_CHARACTER_DEVICE = 5,
+    BYN_FS_BLOCK_DEVICE = 6, BYN_FS_OTHER = 7
+};
+typedef struct byn_fs_info {
+    byn_builtin_FileKind kind;
+    int64_t size, modified, accessed, changed, created;
+    uint64_t device, file;
+    uint32_t mode;
+    bool has_changed, has_created, has_mode;
+} byn_fs_info;
+uint32_t byn_fs_info_of(byn_str path, bool follow, byn_fs_info* out);
+
 /* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
  * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
  * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a
@@ -7485,14 +7508,19 @@ static bool byn_has_nul(byn_str s) {
 /* 100 ns ticks from 1601-01-01 to 1970-01-01. */
 #define BYN_FILETIME_EPOCH ((int64_t)116444736000000000)
 
-/* A handle to `path`, a file or a directory, opened for `access`; INVALID_HANDLE_VALUE, with the error kept for GetLastError, on failure. */
-static HANDLE byn_fs_handle(byn_str path, DWORD access) {
+/* A handle to `path`, a file or a directory, opened for `access`; INVALID_HANDLE_VALUE, with the error kept for GetLastError, on failure.
+   `self`: a link itself, not what it points to. */
+static HANDLE byn_fs_handle_of(byn_str path, DWORD access, bool self) {
     wchar_t* w = byn_wide(path.ptr, path.len);
-    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | (self ? FILE_FLAG_OPEN_REPARSE_POINT : 0), NULL);
     DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     free(w);
     if (h == INVALID_HANDLE_VALUE) SetLastError(e);
     return h;
+}
+
+static HANDLE byn_fs_handle(byn_str path, DWORD access) {
+    return byn_fs_handle_of(path, access, false);
 }
 
 /* Closes `h`: `r`, or the close's error when `r` is 0 and the close fails. */
@@ -8203,6 +8231,240 @@ uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_allo
     if (n > 1) qsort(items, (size_t)n, sizeof(byn_fs_entry), byn_fs_entry_order);
     *ptr = items;
     *len = n;
+    return 0;
+}
+
+/* ── Links and Fs.info ───────────────────────────────────────────────────── */
+
+#if defined(_WIN32) || defined(BYN_RT_WIN_TEST)
+/* A path's `FileKind` on Windows, from what byn_fs_win_entry_kind reads. */
+static int32_t byn_fs_win_file_kind(uint32_t attrs, uint32_t tag) {
+    switch (byn_fs_win_entry_kind(attrs, tag)) {
+    case BYN_FS_ENTRY_FILE: return BYN_FS_FILE;
+    case BYN_FS_ENTRY_DIRECTORY: return BYN_FS_DIRECTORY;
+    case BYN_FS_ENTRY_SYMLINK: return BYN_FS_SYMLINK;
+    default: break;
+    }
+    if (attrs & 0x400u /* FILE_ATTRIBUTE_REPARSE_POINT */) {
+        if (tag == 0x80000023u /* AF_UNIX */) return BYN_FS_SOCKET;
+        if (tag == 0x80000024u /* LX_FIFO */) return BYN_FS_FIFO;
+        if (tag == 0x80000025u /* LX_CHR */) return BYN_FS_CHARACTER_DEVICE;
+        if (tag == 0x80000026u /* LX_BLK */) return BYN_FS_BLOCK_DEVICE;
+    }
+    return BYN_FS_OTHER;
+}
+
+static uint32_t byn_fs_le(const uint8_t* p, int n) {
+    uint32_t v = 0;
+    for (int i = n - 1; i >= 0; i--) v = (v << 8) | p[i];
+    return v;
+}
+
+/* The target in a REPARSE_DATA_BUFFER of `n` bytes, a symbolic link's or a junction's, as UTF-16 units into `out` (room for
+   n / 2 units): the substitute name, an absolute one without the NT prefix (`\??\C:\x` is `C:\x`, `\??\UNC\server\share` is
+   `\\server\share`, `\??\Volume{…}` is `\\?\Volume{…}`). The count, or -1 for another kind of reparse point or a buffer that
+   does not hold what it says. */
+static int64_t byn_fs_win_link_target(const uint8_t* b, size_t n, uint16_t* out) {
+    if (n < 16) return -1;
+    uint32_t tag = byn_fs_le(b, 4);
+    bool link = tag == 0xA000000Cu;
+    if (!link && tag != 0xA0000003u) return -1;
+    size_t base = link ? 20 : 16; /* a symbolic link has a flags word before its names */
+    size_t offset = byn_fs_le(b + 8, 2), bytes = byn_fs_le(b + 10, 2);
+    if (bytes % 2 != 0 || base + offset + bytes > n) return -1;
+    bool relative = link && (byn_fs_le(b + 16, 4) & 1u) != 0; /* SYMLINK_FLAG_RELATIVE */
+    const uint8_t* p = b + base + offset;
+    size_t units = bytes / 2, at = 0;
+#define BYN_UNIT(i) byn_fs_le(p + 2 * (i), 2)
+    if (!relative && units >= 4 && BYN_UNIT(0) == '\\' && BYN_UNIT(1) == '?' && BYN_UNIT(2) == '?' && BYN_UNIT(3) == '\\') {
+        bool unc = units >= 8 && BYN_UNIT(4) == 'U' && BYN_UNIT(5) == 'N' && BYN_UNIT(6) == 'C' && BYN_UNIT(7) == '\\';
+        bool drive = units >= 6 && BYN_UNIT(5) == ':';
+        size_t skip = unc ? 8 : 4;
+        const char* prefix = unc ? "\\\\" : drive ? "" : "\\\\?\\";
+        for (; *prefix; prefix++) out[at++] = (uint16_t)*prefix;
+        p += 2 * skip;
+        units -= skip;
+    }
+    for (size_t i = 0; i < units; i++) out[at++] = (uint16_t)BYN_UNIT(i);
+#undef BYN_UNIT
+    return (int64_t)at;
+}
+#endif
+
+uint32_t byn_fs_read_link(byn_str path, byn_str* out, byn_alloc* alloc) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    HANDLE h = byn_fs_handle_of(path, FILE_READ_ATTRIBUTES, true);
+    if (h == INVALID_HANDLE_VALUE) return byn_win_error(GetLastError());
+    enum { LIMIT = 16384 }; /* MAXIMUM_REPARSE_DATA_BUFFER_SIZE */
+    uint8_t* raw = (uint8_t*)malloc(LIMIT);
+    uint16_t* units = (uint16_t*)malloc(LIMIT);
+    if (!raw || !units) byn_panic("out of memory", NULL, 0);
+    DWORD got = 0;
+    uint32_t r = 0;
+    int64_t n = -1;
+    if (!DeviceIoControl(h, 0x000900A8 /* FSCTL_GET_REPARSE_POINT */, NULL, 0, raw, LIMIT, &got, NULL)) {
+        DWORD e = GetLastError();
+        r = e == 4390 /* ERROR_NOT_A_REPARSE_POINT */ ? BYN_IO_INVALID_INPUT : byn_win_error(e);
+    } else {
+        n = byn_fs_win_link_target(raw, got, units);
+        if (n < 0) r = BYN_IO_INVALID_INPUT;
+    }
+    r = byn_fs_close(h, r);
+    int un = r == 0 && n > 0 ? WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const wchar_t*)units, (int)n, NULL, 0, NULL, NULL) : 0;
+    if (r == 0 && n > 0 && un <= 0) r = BYN_IO_INVALID_UTF8;
+    char* s = un > 0 ? (char*)malloc((size_t)un) : NULL;
+    if (un > 0 && !s) byn_panic("out of memory", NULL, 0);
+    if (un > 0) WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const wchar_t*)units, (int)n, s, un, NULL, NULL);
+    if (r == 0 && out) *out = byn_str_copy((byn_str){(const uint8_t*)s, un}, alloc);
+    free(s);
+    free(units);
+    free(raw);
+    return r;
+#else
+    char* c = byn_cstr(path);
+    size_t cap = 256;
+    for (;;) {
+        char* target = (char*)malloc(cap);
+        if (!target) byn_panic("out of memory", NULL, 0);
+        ssize_t n = readlink(c, target, cap);
+        int e = n < 0 ? errno : 0;
+        if (n >= 0 && (size_t)n == cap) { /* it may be cut short */
+            free(target);
+            cap *= 2;
+            continue;
+        }
+        free(c);
+        uint32_t r = 0;
+        if (n < 0) r = e == EINVAL ? BYN_IO_INVALID_INPUT : byn_io_error(e);
+        else if (!byn_utf8_valid((const uint8_t*)target, (int64_t)n)) r = BYN_IO_INVALID_UTF8;
+        else if (out) *out = byn_str_copy((byn_str){(const uint8_t*)target, (int64_t)n}, alloc);
+        free(target);
+        return r;
+    }
+#endif
+}
+
+uint32_t byn_fs_symlink(byn_str path, byn_str target) {
+    if (byn_has_nul(path) || byn_has_nul(target)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    if (target.len == 0) return BYN_IO_NOT_FOUND; /* as POSIX symlink(2) */
+    wchar_t* wpath = byn_wide(path.ptr, path.len);
+    wchar_t* wtarget = byn_wide(target.ptr, target.len);
+    /* `/` is not a separator inside a link. */
+    for (wchar_t* p = wtarget; *p; p++)
+        if (*p == L'/') *p = L'\\';
+    /* Windows keeps in the link whether it leads to a file or a folder, so the target is looked at: a relative one from the
+       link's own folder. One that does not exist makes a file link. */
+    size_t pn = wcslen(wpath), tn = wcslen(wtarget), folder = 0;
+    bool whole = wtarget[0] == L'\\' || (wtarget[0] && wtarget[1] == L':');
+    if (!whole)
+        for (size_t i = 0; i < pn; i++)
+            if (wpath[i] == L'\\' || wpath[i] == L'/' || (i == 1 && wpath[i] == L':')) folder = i + 1;
+    wchar_t* full = (wchar_t*)malloc(sizeof(wchar_t) * (folder + tn + 1));
+    if (!full) byn_panic("out of memory", NULL, 0);
+    memcpy(full, wpath, sizeof(wchar_t) * folder);
+    memcpy(full + folder, wtarget, sizeof(wchar_t) * (tn + 1));
+    DWORD attrs = GetFileAttributesW(full);
+    free(full);
+    DWORD flags = 0x2; /* SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE: enough in developer mode */
+    if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) flags |= 0x1; /* SYMBOLIC_LINK_FLAG_DIRECTORY */
+    BOOL ok = CreateSymbolicLinkW(wpath, wtarget, flags) != 0;
+    DWORD e = ok ? 0 : GetLastError();
+    free(wpath);
+    free(wtarget);
+    if (ok) return 0;
+    if (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS) return BYN_IO_ALREADY_EXISTS;
+    if (e == ERROR_PRIVILEGE_NOT_HELD) return BYN_IO_PERMISSION_DENIED;
+    /* A file system without links, such as FAT. */
+    return e == ERROR_INVALID_FUNCTION || e == ERROR_NOT_SUPPORTED ? BYN_IO_UNSUPPORTED : byn_win_error(e);
+#else
+    char* cpath = byn_cstr(path);
+    char* ctarget = byn_cstr(target);
+    int rc = symlink(ctarget, cpath);
+    int e = rc == 0 ? 0 : errno;
+    free(cpath);
+    free(ctarget);
+    if (rc == 0) return 0;
+    if (e == EEXIST) return BYN_IO_ALREADY_EXISTS;
+    return e == ENOTSUP ? BYN_IO_UNSUPPORTED : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_info_of(byn_str path, bool follow, byn_fs_info* out) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+    byn_fs_info info = {0};
+#ifdef _WIN32
+    /* The path itself first. Only a link is followed: a socket or another reparse point is read as it is, since opening
+       through it can fail (AF_UNIX) or fetch a cloud file. */
+    HANDLE h = byn_fs_handle_of(path, FILE_READ_ATTRIBUTES, true);
+    if (h == INVALID_HANDLE_VALUE) return byn_win_error(GetLastError());
+    BY_HANDLE_FILE_INFORMATION b;
+    for (;;) {
+        if (!GetFileInformationByHandle(h, &b)) return byn_fs_close(h, byn_win_error(GetLastError()));
+        FILE_ATTRIBUTE_TAG_INFO t = {0};
+        if ((b.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+            && !GetFileInformationByHandleEx(h, FileAttributeTagInfo, &t, sizeof t))
+            return byn_fs_close(h, byn_win_error(GetLastError()));
+        info.kind = byn_fs_win_file_kind(b.dwFileAttributes, t.ReparseTag);
+        if (!follow || info.kind != BYN_FS_SYMLINK) break;
+        follow = false;
+        uint32_t closed = byn_fs_close(h, 0);
+        if (closed != 0) return closed;
+        h = byn_fs_handle_of(path, FILE_READ_ATTRIBUTES, false);
+        if (h == INVALID_HANDLE_VALUE) return byn_win_error(GetLastError());
+    }
+    FILE_BASIC_INFO times;
+    if (!GetFileInformationByHandleEx(h, FileBasicInfo, &times, sizeof times)) return byn_fs_close(h, byn_win_error(GetLastError()));
+    uint32_t r = byn_fs_close(h, 0);
+    if (r != 0) return r;
+    if (info.kind == BYN_FS_FILE) info.size = byn_fs_size_i64(((uint64_t)b.nFileSizeHigh << 32) | b.nFileSizeLow);
+    info.modified = byn_ns_from_filetime((uint64_t)times.LastWriteTime.QuadPart);
+    info.accessed = byn_ns_from_filetime((uint64_t)times.LastAccessTime.QuadPart);
+    /* 0 is a time the file system does not keep. */
+    info.has_changed = times.ChangeTime.QuadPart != 0;
+    if (info.has_changed) info.changed = byn_ns_from_filetime((uint64_t)times.ChangeTime.QuadPart);
+    info.has_created = times.CreationTime.QuadPart != 0;
+    if (info.has_created) info.created = byn_ns_from_filetime((uint64_t)times.CreationTime.QuadPart);
+    info.device = b.dwVolumeSerialNumber;
+    info.file = ((uint64_t)b.nFileIndexHigh << 32) | b.nFileIndexLow;
+#else
+    char* c = byn_cstr(path);
+    struct stat st;
+    int rc = follow ? stat(c, &st) : lstat(c, &st);
+    int e = rc == 0 ? 0 : errno;
+    free(c);
+    if (rc != 0) return byn_io_error(e);
+    switch (st.st_mode & S_IFMT) {
+    case S_IFREG: info.kind = BYN_FS_FILE; break;
+    case S_IFDIR: info.kind = BYN_FS_DIRECTORY; break;
+    case S_IFLNK: info.kind = BYN_FS_SYMLINK; break;
+    case S_IFIFO: info.kind = BYN_FS_FIFO; break;
+    case S_IFSOCK: info.kind = BYN_FS_SOCKET; break;
+    case S_IFCHR: info.kind = BYN_FS_CHARACTER_DEVICE; break;
+    case S_IFBLK: info.kind = BYN_FS_BLOCK_DEVICE; break;
+    default: info.kind = BYN_FS_OTHER; break;
+    }
+    if (info.kind == BYN_FS_FILE && st.st_size > 0) info.size = byn_fs_size_i64((uint64_t)st.st_size);
+#ifdef __APPLE__
+    info.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
+    info.accessed = byn_ns_from_parts(st.st_atime, st.st_atimensec);
+    info.changed = byn_ns_from_parts(st.st_ctime, st.st_ctimensec);
+    /* 0 is a creation time the file system does not keep. */
+    info.has_created = st.st_birthtime != 0 || st.st_birthtimensec != 0;
+    if (info.has_created) info.created = byn_ns_from_parts(st.st_birthtime, st.st_birthtimensec);
+#else
+    info.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
+    info.accessed = byn_ns_from_parts(st.st_atim.tv_sec, st.st_atim.tv_nsec);
+    info.changed = byn_ns_from_parts(st.st_ctim.tv_sec, st.st_ctim.tv_nsec);
+#endif
+    info.has_changed = true;
+    info.has_mode = true;
+    info.mode = (uint32_t)st.st_mode & 07777u;
+    info.device = (uint64_t)st.st_dev;
+    info.file = (uint64_t)st.st_ino;
+#endif
+    if (out) *out = info;
     return 0;
 }
 

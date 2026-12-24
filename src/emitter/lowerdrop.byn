@@ -1043,6 +1043,7 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
                         or .fsRename
                         or .fsRenameTo
                         or .fsCopy
+                        or .fsSymlink
                         or .pathIsRooted)
             }
             return false if (c.functions[fn].modifiers & 128) != 0

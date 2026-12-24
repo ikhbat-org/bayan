@@ -811,6 +811,26 @@ public string call(
             return $"byn_fs_rename_to({path}, {target}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[2])})"
         case .fsSyncDirectory:
             return $"byn_fs_sync_directory({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .fsReadLink:
+            return $"byn_fs_read_link({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, byn_context)"
+        case .fsSymlink:
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"byn_fs_symlink({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        // `Fs.info`: the runtime's record as a `FileInfo`.
+        case .fsInfo:
+            let info = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_fs_info",
+                from: $"static uint32_t bynh_fs_info(byn_str path, bool follow, {info}* out)",
+                as: $"{{\n    byn_fs_info i;\n    uint32_t err = byn_fs_info_of(path, follow, &i);\n    if (err != 0 || !out) return err;\n    *out = ({info}){{0}};\n    out->kind = i.kind;\n    out->size = i.size;\n    out->modified.nanos = i.modified;\n    out->accessed.nanos = i.accessed;\n    out->changed.has = i.has_changed;\n    out->changed.value.nanos = i.changed;\n    out->created.has = i.has_created;\n    out->created.value.nanos = i.created;\n    out->mode.has = i.has_mode;\n    out->mode.value = i.mode;\n    out->device = i.device;\n    out->file = i.file;\n    return 0;\n}}\n",
+            )
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            var follow = "true"
+            if c.bCalls[n].arguments.length > 1 {
+                follow = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+            }
+            return $"{name}({path}, {follow}, {outArg})"
         case .fsCopy:
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_fs_copy({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"

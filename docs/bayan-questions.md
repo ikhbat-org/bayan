@@ -828,3 +828,12 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      `ENOTSUP` for the call as a whole sends the folder down the old road, and any other error is the result. *Open:* the bulk
      call also gives `UF_HIDDEN`, so Q1392 (a), the Finder's hidden flag, could now be answered at no cost; not done, since the
      results would change. *Who decides:* the owner, on that point. Status: open.
+1426. **Links and `Fs.info` (2026-12-24, 0.5.9, asked by Dalil, Lawh and Midad).** `Fs.readLink` and `Fs.symlink` were named in the
+     ask; nothing named the stat. *Conservative options in force:* (a) `Fs.info(path)` gives a `FileInfo`, following links as
+     `Fs.modified` does, with `followingLinks: false` for the link itself. (b) `FileKind` is a new enum; `EntryKind` keeps
+     `other` for a fifo, socket or device, since adding cases there would change `Fs.entries` and break a full `switch`. (c) What a
+     system does not tell is null, not 0: `mode` on Windows, `changed` where a Windows file system keeps none, `created` on
+     Linux (its `stat` lacks it; `statx` has it and can fill it later without a break). (d) `mode` is the permission bits alone
+     (`07777`). (e) No owner or group. (f) `Fs.symlink(path, to: target)`: the link comes first, as in `Fs.rename` and `Fs.copy`
+     `path` comes first; `ln -s` has them the other way round. (g) `Fs.readLink` of what is not a link is `invalidInput`. (h) On
+     Windows a target that does not exist makes a file link. *Who decides:* the owner. Status: open.
