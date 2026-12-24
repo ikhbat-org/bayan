@@ -2034,7 +2034,7 @@ void checkBesideView(
     return if t41PlainValue(ref c, for: exprType(c, for: other), at: 0)
     var path = List<i64>()
     let isPlace = argPath(ref c, for: other, to: ref path)
-    let fields = fn >= 0 && isPlace ? touchedFields(ref c, by: fn) : null
+    let fields = fn >= 0 && isPlace ? touchedFields(ref r, through: ref c, by: fn) : null
     let holder = rootLocal(ref c, for: view)
     for v in views {
         var hit = isPlace && argConflicts(v.path, by: path, as: false)
@@ -2073,9 +2073,19 @@ void checkBesideView(
     }
 }
 
+/// The `FieldId` that stands for "not known" in `Regions.touched`.
+const FieldId touchedUnknown = -3
+
 /// The fields of `this` that `fn` reads or writes, through the methods it calls on `this` too; null when that is not known
-/// (`this` itself passed on, or no body).
-List<FieldId>? touchedFields(ref Ctx c, by FuncId fn) {
+/// (`this` itself passed on, or no body). Computed once per method.
+List<FieldId>? touchedFields(ref Regions r, through ref Ctx c, by FuncId fn) {
+    if !r.touched.contains(fn) {
+        r.touched[fn] = findTouched(ref c, by: fn) ?? [touchedUnknown]
+    }
+    return t37HasId(r.touched[fn], for: touchedUnknown) ? null : copyIds(r.touched[fn])
+}
+
+List<FieldId>? findTouched(ref Ctx c, by FuncId fn) {
     var fields = List<FieldId>()
     var seen = List<FuncId>()
     var next = List<FuncId>()
@@ -2139,7 +2149,7 @@ void addPlaceUses(ref Regions r, through ref Ctx c) {
             let recv = c.bCalls[i].receiver
             var path = List<i64>()
             if argPath(ref c, for: recv, to: ref path) {
-                if let touched = touchedFields(ref c, by: c.bCalls[i].function) {
+                if let touched = touchedFields(ref r, through: ref c, by: c.bCalls[i].function) {
                     inner[recv] = true
                     for f in touched {
                         var part = copyIds(path)
@@ -2632,6 +2642,8 @@ void checkMutations(ref Regions r, through ref Ctx c) {
         let mSpan = r.mutations[mi].span
         let moved = r.mutations[mi].moved
         let through = r.mutations[mi].through
+        // `storedBeforeUse` of this mutation, by holder: a view name bound again n times has n loans.
+        var Map<LocalId, bool> replaced = []
         for li in 0..r.loans.length {
             let holder = r.loans[li].holder
             let created = r.loans[li].created
@@ -2648,15 +2660,20 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             // A share's loan on its own binding (`t25NoteShare`) is broken only by a change of the subject's place.
             continue if r.loans[li].share != (r.mutations[mi].shown.length > 0)
             // The view may be replaced before anything reads it again.
-            continue if used && useOf.contains(holder) && storedBeforeUse(
-                holder,
-                until: mSpan,
-                from: useLists[useOf[holder]],
-                as: stores,
-                at: loops,
-                by: defers,
-                through: jumps,
-            )
+            if used && useOf.contains(holder) {
+                if !replaced.contains(holder) {
+                    replaced[holder] = storedBeforeUse(
+                        holder,
+                        until: mSpan,
+                        from: useLists[useOf[holder]],
+                        as: stores,
+                        at: loops,
+                        by: defers,
+                        through: jumps,
+                    )
+                }
+                continue if replaced[holder]
+            }
             var i64 end = -1
             if created >= mSpan.end {
                 // A loan made after the mutation in the same loop is still held when the next iteration mutates.

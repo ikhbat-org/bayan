@@ -163,6 +163,8 @@ struct Regions {
     Map<BExpr, Borrow>      viewBases         = []
     /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
     Map<LocalId, List<i64>> spanPaths         = []
+    /// `touchedFields` of each method asked for (Q1320): `[touchedUnknown]` when it is not known.
+    Map<FuncId, List<FieldId>> touched        = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
