@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 38
+#define BYN_RUNTIME_VERSION 39
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -850,6 +850,19 @@ byn_time byn_time_now(void);
 /* `Fs.rename`: POSIX `rename`, Windows `MoveFileExW` replacing an existing file. Across devices it fails `crossDevice`; nothing is copied.
  * Onto a non-empty directory it fails `alreadyExists`. */
 uint32_t byn_fs_rename(byn_str path, byn_str dest);
+/* `Fs.rename(path, to:, replacing:)`: with `replacing` false the rename itself refuses an existing `dest` of any kind, in one
+ * step (macOS renameatx_np RENAME_EXCL, Linux renameat2 RENAME_NOREPLACE, Windows MoveFileExW without
+ * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A system or file system without that step is `unsupported`; there
+ * is no check followed by a rename. */
+uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
+/* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,
+ * times and extended attributes (macOS fclonefileat, on APFS). A taken `dest` is `alreadyExists`, a directory `isDirectory`,
+ * another volume `crossDevice`; a file system that cannot, and any other system, is `unsupported`. It never copies the bytes. */
+uint32_t byn_fs_clone(byn_str path, byn_str dest);
+/* `Fs.syncDirectory`: flushes a directory's names to the device (fsync, as `File.sync()` does for a file). Windows has no such
+ * call: the path is checked and nothing is flushed. A path that is not a directory is `notADirectory`; a file system that cannot
+ * do it, `unsupported`. */
+uint32_t byn_fs_sync_directory(byn_str path);
 
 /* `Fs.copy`: a file's bytes and permission bits, not its times; an existing `dest` is replaced, a directory source fails `isDirectory`, and `dest` that is the source (by file identity) fails `invalidInput`. */
 uint32_t byn_fs_copy(byn_str path, byn_str dest);
@@ -884,6 +897,39 @@ typedef struct byn_fs_entry {
  * allocated from `alloc`. Fails as `Io.listDir` does; an entry removed between the listing and its `lstat` is left out. */
 uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc);
 
+/* `Fs.readLink`: the text in the link `path`, not resolved, copied into `*out` from `alloc` (a Windows junction's too, without the
+ * NT prefix). A path that is not a link is `invalidInput`. `out` may be NULL. */
+uint32_t byn_fs_read_link(byn_str path, byn_str* out, byn_alloc* alloc);
+/* `Fs.symlink(path, to: target)`: makes the link `path` holding `target`, which need not exist. A taken `path` is
+ * `alreadyExists`. On Windows `/` in the target becomes `\`, and the link is a folder link when the target is a folder now. */
+uint32_t byn_fs_symlink(byn_str path, byn_str target);
+/* `Fs.info`: what `path` is (`FileKind`'s ordinal), or with `follow` what the link there leads to. Times are nanoseconds since the
+ * Unix epoch; `size` is 0 for anything but a file; `mode` is the permission bits (07777), absent on Windows; `created` is
+ * absent on Linux, whose stat does not give it; `changed` is absent where a Windows file system keeps none. */
+typedef int32_t byn_builtin_FileKind;
+enum {
+    BYN_FS_FILE = 0, BYN_FS_DIRECTORY = 1, BYN_FS_SYMLINK = 2, BYN_FS_FIFO = 3, BYN_FS_SOCKET = 4, BYN_FS_CHARACTER_DEVICE = 5,
+    BYN_FS_BLOCK_DEVICE = 6, BYN_FS_OTHER = 7
+};
+typedef struct byn_fs_info {
+    byn_builtin_FileKind kind;
+    int64_t size, modified, accessed, changed, created;
+    uint64_t device, file;
+    uint32_t mode;
+    bool has_changed, has_created, has_mode;
+} byn_fs_info;
+uint32_t byn_fs_info_of(byn_str path, bool follow, byn_fs_info* out);
+
+/* `Fs.extendedAttribute(path, name:)`: `*has` false when the file has none of that name, else its bytes from `alloc`.
+ * `Fs.setExtendedAttribute`: makes or replaces one. `Fs.extendedAttributes`: the names, sorted in byte order, as
+ * byn_io_list_dir gives a directory's. `Fs.removeExtendedAttribute`: one that is not there is `notFound`. All follow a link at
+ * `path`, take a name as the system spells it (Linux: with its namespace, `user.`), and are `unsupported` on Windows and
+ * where the file system keeps none. */
+uint32_t byn_fs_xattr_get(byn_str path, byn_str name, bool* has, uint8_t** ptr, int64_t* len, byn_alloc* alloc);
+uint32_t byn_fs_xattr_set(byn_str path, byn_str name, const uint8_t* ptr, int64_t len);
+uint32_t byn_fs_xattr_list(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc);
+uint32_t byn_fs_xattr_remove(byn_str path, byn_str name);
+
 /* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
  * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
  * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a
@@ -903,6 +949,9 @@ typedef struct byn_file_identity {
  * WRITE and DELETE); the descriptor is close-on-exec (POSIX O_CLOEXEC; Windows handles are not inherited). A path
  * holding NUL fails BYN_IO_INVALID_INPUT, a directory BYN_IO_IS_DIRECTORY. 0 with *out set, or an IoError code. */
 uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
+/* `Io.create(path, replacing:)`: with `replacing` true as `Io.create(path)`; with it false the file is made only if nothing has
+ * the name, a dangling link included (O_CREAT | O_EXCL, CREATE_NEW), and one that is there fails `alreadyExists`, untouched. */
+uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out);
 /* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
 uint32_t byn_file_size(byn_file* f, int64_t* out);
 /* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of

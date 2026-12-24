@@ -1061,6 +1061,9 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .ioListDir
         or .fsEntries
         or .fsRealPath
+        or .fsReadLink
+        or .fsExtendedAttribute
+        or .fsExtendedAttributes
         or .rtInternalExecutablePath
         or .testTempDir
     return ["alloc"] if f == .testFuzzInput
@@ -1070,6 +1073,13 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .ioRemoveDirectory
         or .fsFileExists
         or .fsRename
+        or .fsRenameTo
+        or .fsSyncDirectory
+        or .fsSymlink
+        or .fsInfo
+        or .fsSetExtendedAttribute
+        or .fsRemoveExtendedAttribute
+        or .fsClone
         or .fsCopy
         or .fsModified
         or .fsFileSize
@@ -1079,7 +1089,7 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .rtInternalTryLockFile
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     // docs/design/2026-12-17-std-file-handle.md: the handle is on the runtime heap, as a `Child` is.
-    return ["fs", "alloc"] if f is .ioOpen or .ioCreate
+    return ["fs", "alloc"] if f is .ioOpen or .ioCreate or .ioCreateFile
     // §13.11: the receiver is on the runtime heap; `receive` parks on its pipe.
     return ["process", "alloc"] if f == .signalsOpen
     return ["process"] if f is .signalsStopNow or .signalReceiverClose

@@ -274,6 +274,19 @@ BExpr bindCall(
             explicit: explicit,
         ) if fn == t9Function(ref c, for: "Path.combine")
             && call.args.length == 1
+        // `Fs.rename(path, to: target, replacing: false)` and the like: the option's name selects the form that takes it.
+        if let named = t9NamedForm(ref c, for: fn) {
+            return t20BindGroupCall(
+                ref b,
+                through: ref c,
+                for: call,
+                from: call.callee,
+                at: syntax,
+                by: named.form,
+                as: -1,
+                explicit: explicit,
+            ) if t20HasArgument(c, from: b.file, for: call, by: named.option)
+        }
         let chosen = t20Overload(ref c, for: fn, from: b.file, by: call)
         // Spec 031 R6: a bare `f(…)` needs the selected overload on every target of the site.
         switch call.callee {

@@ -1,0 +1,227 @@
+#!/usr/bin/env bayan
+// Runs `std.text` against every row of the official files of one Unicode version, for a new version or a change of the
+// module; `lib/std/text/text.test.byn` keeps a few of the rows.
+//
+//     bayan run tools/unicode/check-text.byn -- <ucd directory>
+//
+// Run it with a compiler built from this tree: `std.text` is embedded in it. The directory is the one
+// tools/unicode/gen-text-tables.byn reads, with NormalizationTest.txt and auxiliary/GraphemeBreakTest.txt added.
+// Prints the rows passed of the rows of each file and the first failures. Exit 0 all passed, 1 failures, 2 usage or an
+// unreadable file.
+
+import std.text
+
+union error CheckError {
+    failed(string message)
+}
+
+/// The count of one file.
+struct Tally {
+    string file
+    i64    rows   = 0
+    i64    passed = 0
+
+    void addRow(ref this, bool isPassed, string line) uses console, alloc {
+        rows += 1
+        if isPassed {
+            passed += 1
+        } else if rows - passed <= 5 {
+            print($"FAIL {file}: {line}")
+        }
+    }
+
+    bool finish() uses console, alloc {
+        print($"{file}: {passed} of {rows} rows passed")
+        return passed == rows
+    }
+}
+
+string load(string directory, string name) uses fs, alloc fails CheckError {
+    let path = Path.combine(directory, name)
+    let bytes = Io.readFile(path) catch { fail .failed(message: $"cannot read {path}") }
+    return Utf8.decode(bytes) catch { fail .failed(message: $"{path} is not UTF-8") }
+}
+
+u32 hex(string text) uses alloc fails CheckError {
+    return u32.parse(text, as: .hex) catch { fail .failed(message: $"not a code point: {text}") }
+}
+
+/// The text of code points written in hexadecimal and separated by spaces.
+string textOf(string points) uses alloc fails CheckError {
+    var buf = StrBuf()
+    for part in points.trimmed().parts(by: " ") {
+        buf.append(rune(try hex(part))) if !part.isEmpty
+    }
+    return buf.finish()
+}
+
+/// The `;` fields of a line without its comment.
+List<string> fieldsOf(string line) uses alloc {
+    var fields = List<string>()
+    let end = line.position("#") ?? line.length
+    for field in line[0..end].parts(by: ";") {
+        fields.append(field.trimmed())
+    }
+    return fields
+}
+
+bool isSurrogate(u32 cp) => cp >= 0xD800 && cp <= 0xDFFF
+
+/// Fields 12 to 14 of a UnicodeData.txt line; a missing titlecase mapping is the uppercase one.
+bool isCased(string line) uses alloc fails CheckError {
+    let fields = fieldsOf(line)
+    let cp = try hex(fields[0])
+    return true if isSurrogate(cp)
+    let upper = fields[12].isEmpty ? cp : try hex(fields[12])
+    let lower = fields[13].isEmpty ? cp : try hex(fields[13])
+    let title = fields[14].isEmpty ? upper : try hex(fields[14])
+    let r = rune(cp)
+    return Text.simpleUppercase(r) == rune(upper)
+        && Text.simpleLowercase(r) == rune(lower)
+        && Text.simpleTitlecase(r) == rune(title)
+}
+
+/// A SpecialCasing.txt line. Of a rule for one language only the absence is checked: the text maps as without it.
+bool isSpecial(List<string> fields) uses alloc fails CheckError {
+    let source = try textOf(fields[0])
+    let lower = try textOf(fields[1])
+    let title = try textOf(fields[2])
+    let upper = try textOf(fields[3])
+    if fields.length == 5 {
+        return Text.uppercased(source) == upper && Text.lowercased(source) == lower && Text.titlecased(source) == title
+    }
+    if fields[4] == "Final_Sigma" {
+        return Text.lowercased($"a{source}") == $"a{lower}" && Text.lowercased($"a{source}a") != $"a{lower}a"
+            && Text.uppercased(source) == upper && Text.titlecased(source) == title
+    }
+    return Text.lowercased(source) != lower || Text.uppercased(source) != upper
+}
+
+/// A CaseFolding.txt line. A Turkic one (`T`) has to be left out.
+bool isFolded(List<string> fields) uses alloc fails CheckError {
+    let source = try textOf(fields[0])
+    let folded = try textOf(fields[2])
+    var simple = StrBuf()
+    simple.append(Text.simpleCaseFold(rune(try hex(fields[0]))))
+    let isFull = Text.caseFolded(source) == folded && Text.equalsCaseless(source, to: folded)
+    return fields[1] switch {
+        "C" => isFull && simple.finish() == folded,
+        "F" => isFull,
+        "S" => simple.finish() == folded,
+        _   => !isFull && simple.finish() != folded,
+    }
+}
+
+/// The invariants in the header of NormalizationTest.txt.
+bool isNormalizing(List<string> fields) uses alloc fails CheckError {
+    var c = List<string>()
+    for i in 0..5 {
+        c.append(try textOf(fields[i]))
+    }
+    for i in 0..5 {
+        return false if Text.normalized(c[i], as: .nfc) != c[i < 3 ? 1 : 3]
+        return false if Text.normalized(c[i], as: .nfd) != c[i < 3 ? 2 : 4]
+        return false if Text.isNormalized(c[i], as: .nfc) != (c[i] == c[i < 3 ? 1 : 3])
+        return false if Text.isNormalized(c[i], as: .nfd) != (c[i] == c[i < 3 ? 2 : 4])
+    }
+    return true
+}
+
+/// A GraphemeBreakTest.txt line: `÷` a boundary, `×` none, between code points.
+bool isClustered(string line) uses alloc fails CheckError {
+    var whole = StrBuf()
+    var expected = List<string>()
+    let end = line.position("#") ?? line.length
+    for cluster in line[0..end].parts(by: "÷") {
+        let text = try textOf(cluster.replaced("×", by: " ").trimmed())
+        whole.append(text)
+        expected.append(text) if !text.isEmpty
+    }
+    var i = 0
+    for g in Text.graphemes(whole.finish()) {
+        return false if i >= expected.length || expected[i] != g
+        i += 1
+    }
+    return i == expected.length
+}
+
+/// Whether neither form changes the character `cp`.
+bool isStable(u32 cp) uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        var buf = StrBuf()
+        buf.append(rune(cp))
+        let text = buf.finish()
+        return Text.normalized(text, as: .nfc) == text && Text.normalized(text, as: .nfd) == text
+    }
+}
+
+bool check(string directory) uses fs, alloc, console fails CheckError {
+    var isPassed = true
+
+    var unicodeData = Tally { file: "UnicodeData.txt" }
+    for line in (try load(directory, name: "UnicodeData.txt")).lines {
+        unicodeData.addRow(isPassed: try isCased(line), line: line) if !line.isEmpty
+    }
+    isPassed = unicodeData.finish() && isPassed
+
+    var special = Tally { file: "SpecialCasing.txt" }
+    for line in (try load(directory, name: "SpecialCasing.txt")).lines {
+        let fields = fieldsOf(line)
+        special.addRow(isPassed: try isSpecial(fields), line: line) if fields.length >= 5
+    }
+    isPassed = special.finish() && isPassed
+
+    var folding = Tally { file: "CaseFolding.txt" }
+    for line in (try load(directory, name: "CaseFolding.txt")).lines {
+        let fields = fieldsOf(line)
+        folding.addRow(isPassed: try isFolded(fields), line: line) if fields.length >= 3
+    }
+    isPassed = folding.finish() && isPassed
+
+    var normalization = Tally { file: "NormalizationTest.txt" }
+    var stable = Tally { file: "NormalizationTest.txt, code points not in part 1" }
+    var isPartOne = false
+    var listed = u32(0)
+    for line in (try load(directory, name: "NormalizationTest.txt")).lines {
+        if line.startsWith("@") {
+            isPartOne = line.startsWith("@Part1")
+        }
+        let fields = fieldsOf(line)
+        continue if fields.length < 6
+        normalization.addRow(isPassed: try isNormalizing(fields), line: line)
+        if isPartOne {
+            // Part 1 is sorted by code point.
+            let cp = try hex(fields[0])
+            for other in listed..cp {
+                stable.addRow(isPassed: isStable(other), line: $"U+{string(other, as: .hex)}") if !isSurrogate(other)
+            }
+            listed = cp + 1
+        }
+    }
+    for other in listed..u32(0x110000) {
+        stable.addRow(isPassed: isStable(other), line: $"U+{string(other, as: .hex)}") if !isSurrogate(other)
+    }
+    isPassed = normalization.finish() && isPassed
+    isPassed = stable.finish() && isPassed
+
+    var graphemes = Tally { file: "GraphemeBreakTest.txt" }
+    for line in (try load(directory, name: "GraphemeBreakTest.txt")).lines {
+        graphemes.addRow(isPassed: try isClustered(line), line: line) if line.startsWith("÷")
+    }
+    return graphemes.finish() && isPassed
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, alloc, console {
+    if argv.length != 1 {
+        print("usage: check-text <ucd directory>", to: .stderr)
+        return 2
+    }
+    let isPassed = check(argv[0]) catch switch {
+        .failed(let message) => {
+            print($"check-text: {message}", to: .stderr)
+            return 2
+        },
+    }
+    return isPassed ? 0 : 1
+}

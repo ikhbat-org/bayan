@@ -18,9 +18,11 @@ CreateJobObjectW
 CreateNamedPipeA
 CreatePipe
 CreateProcessW
+CreateSymbolicLinkW
 CreateThread
 DeleteFiber
 DeleteFileW
+DeviceIoControl
 FindClose
 FindFirstFileW
 FindNextFileW
@@ -37,6 +39,7 @@ GetExitCodeProcess
 GetFileAttributesExW
 GetFileAttributesW
 GetFileInformationByHandle
+GetFileInformationByHandleEx
 GetFileSizeEx
 GetFileTime
 GetFileType
@@ -141,6 +144,7 @@ dup2
 execvp
 exit
 fchmod
+fclonefileat
 fclose
 fcntl
 ferror
@@ -162,6 +166,7 @@ fsync
 ftell
 ftruncate
 fwrite
+getattrlistbulk
 getcwd
 getenv
 getpgrp
@@ -169,7 +174,9 @@ getpid
 getppid
 getrandom
 getrlimit
+getxattr
 kill
+listxattr
 longjmp
 lstat
 mach_continuous_time
@@ -227,11 +234,15 @@ readdir
 readlink
 realloc
 realpath
+removexattr
 rename
+renameatx_np
+rewinddir
 rmdir
 sched_yield
 setjmp
 setpgid
+setxattr
 sigaction
 sigaddset
 sigemptyset
@@ -243,6 +254,9 @@ stat
 strchr
 strcmp
 strlen
+strnlen
+symlink
+syscall
 sysconf
 task_info
 unlink

@@ -1041,7 +1041,12 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
                         or .ioRemoveDirectory
                         or .fsFileExists
                         or .fsRename
+                        or .fsRenameTo
                         or .fsCopy
+                        or .fsSymlink
+                        or .fsSetExtendedAttribute
+                        or .fsRemoveExtendedAttribute
+                        or .fsClone
                         or .pathIsRooted)
             }
             return false if (c.functions[fn].modifiers & 128) != 0
@@ -1145,6 +1150,8 @@ bool ldFreshBuiltin(semantics.BuiltinFunction b) =>
     or .childTakeStderr
     or .ioListDir
     or .fsEntries
+    or .fsExtendedAttribute
+    or .fsExtendedAttributes
     or .ioReadFile
     or .ioStdinReadAllBytes
     or .hexDecode
