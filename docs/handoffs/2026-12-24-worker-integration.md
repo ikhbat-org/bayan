@@ -1,5 +1,9 @@
 # Bayān 0.5.9 worker integration — 2026-12-24
 
+Status: continued on `fix/059-finish`
+Release: 0.5.9
+Sources: the six merged branches and their worker reports
+
 Collected on `integrate/059-worker-handoff`, based on `dev` at `de332f3703`. There are six `--no-ff` merges. `dev`, the original worker branches, and their worktrees were not changed. Nothing was pushed. This branch gathers work for review; it is not ready to land or release.
 
 ## Complete worker deliverables

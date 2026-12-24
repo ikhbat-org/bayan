@@ -2,6 +2,7 @@
 
 Status: option B implemented 2026-12-24 (runtime 40); texts still copied, see *What still copies*
 Release: 0.5.9
+Snapshot: 2026-12-24
 Asked by: Lawh (channels, `Mutex`), Dalil (a list into a background task and back)
 
 ## In short
