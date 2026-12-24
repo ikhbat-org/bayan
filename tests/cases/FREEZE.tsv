@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	914
+cases	run	916
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50046,6 +50046,10 @@ file	efeb6313ddf23e63dccbb87b470a2a8596b29077	tests/cases/run/iter-view-escape-k
 file	8583360b2185f4824a2e2da63686886f4b9b8246	tests/cases/run/iter-view-query-lambda-kept.stdout
 file	8e566a2a2bedbc19f112058f29a0955b4574c70d	tests/cases/run/iter-view-span-param-kept.stdout
 file	e25fb2167a568077b6f72ece4e0f88a865702f93	tests/cases/run/join-failing-canceled-zero.stdout
+file	3c09d8bd07ff52cee47220ae2c86279a5033e49d	tests/cases/run/join-in-place.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/join-twice-panics.exitcode
+file	9814ceb29560ef1aa01c8ef3c25aa1a6fb925db8	tests/cases/run/join-twice-panics.stderr
+file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/join-twice-panics.stdout
 file	dbf97266aa0ce773c153c1d914f94f0b3f5e6761	tests/cases/run/l053-unit-round-trip.stdout
 file	91d951f328b571b9c5b1f718bcb79f50521cc6ac	tests/cases/run/l054-rounding-bracket.stdout
 file	bbb7d1f3d12e18c775fd803a857c6b9379331854	tests/cases/run/l055-uptime-monotonic.stdout
