@@ -1,0 +1,61 @@
+// Q1436: items that own storage are changed freely through a writable view, its copies, calls and lambdas once no borrow
+// of an item is used again, and a borrow taken after the change is fine.
+struct Party {
+    string name
+    List<i64> seats
+}
+
+void fill(Span<List<i64>> rows) {
+    let copy = rows
+    for i in 0..rows.length {
+        rows[i] = [i]
+        copy[i].append(i + 10)
+    }
+    let first = rows[0].span
+    print($"fill {first[0]} {first.length}")
+    rows[0] = [5]
+    rows[1] = rows[0].copy()
+}
+
+i64 clear(Span<List<i64>> rows) {
+    rows[0] = []
+    return 1
+}
+
+void show(List<i64> row, i64 first, i64 by) {
+    print($"{row.length} {first} {by}")
+}
+
+void main() {
+    var List<List<i64>> xs = [[1, 2, 3], [4, 5, 6]]
+    let s = xs.mutableSpan()
+    let t = s
+    s[0] = [1]
+    t[0] = [2]
+    s[1].append(s[0][0])
+    fill(s)
+    fill(t)
+    // A copy and a number read out of an item do not borrow it.
+    show(s[0].copy(), first: s[0][0], by: clear(s))
+    s[0] = [5]
+    let n = s[0][0]
+    s[0] = [n, n]
+    print($"{s[0].length} {t[0][1]} {s[1][0]}")
+
+    var parties = [Party { name: "Aisha", seats: [1] }, Party { name: "Bilal", seats: [2] }]
+    let p = parties.mutableSpan()
+    let name = p[0].name
+    p[0] = Party { name: "Zayd", seats: [3] }
+    let seats = p[0].seats.span
+    print($"{name} {seats[0]} {p[1].seats.length}")
+    p[0].seats.append(4)
+    print($"{p[0].seats.length}")
+
+    // Items that own nothing are written in place: a read-only view stays good.
+    var List<i64> ys = [1, 2, 3]
+    let w = ys.mutableSpan()
+    let ReadOnlySpan<i64> r = w
+    let (i64) -> void put = k => { w[0] = k }
+    put(7)
+    print($"{r[0]}")
+}

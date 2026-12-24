@@ -1,0 +1,111 @@
+// Q1436: an item changed through a writable view, a copy of it, a call or a lambda that holds it, while a borrow of the
+// item's storage is live (BYN3004).
+interface IRow {
+    ReadOnlySpan<i64> all()
+}
+
+struct Row : IRow {
+    List<i64> cells
+
+    ReadOnlySpan<i64> all() => cells.span
+}
+
+void fill(Span<List<i64>> rows) {
+    let copy = rows
+    let v = rows[0].span
+    copy[0] = [7]
+    print($"{v[0]}")
+}
+
+void fillPair((Span<List<i64>>, i64) pair) {
+    pair.item1[0] = [pair.item2]
+}
+
+i64 clear(Span<List<i64>> rows) {
+    rows[0].clear()
+    return 0
+}
+
+void show(List<i64> row, i64 by) {
+    print($"{row.length} {by}")
+}
+
+void both(Span<List<i64>> rows, List<i64> by) {
+    rows[0] = [by.length]
+}
+
+void stores() {
+    var List<List<i64>> xs = [[1, 2, 3], [4, 5, 6]]
+    let s = xs.mutableSpan()
+    let a = s[0].span
+    s[0] = [7]
+    print($"{a[0]}")
+    let b = s[0].span
+    s[0].append(8)
+    print($"{b[0]}")
+    let t = s
+    let c = s[0].span
+    t[0] = [9]
+    print($"{c[0]}")
+    let d = s[0].span
+    xs[0] = [10]
+    print($"{d[0]}")
+}
+
+void calls() {
+    var List<List<i64>> xs = [[1, 2, 3], [4, 5, 6]]
+    let s = xs.mutableSpan()
+    let a = s[0].span
+    fill(s)
+    print($"{a[0]}")
+    let (i64) -> void uses alloc put = n => { s[0] = [n] }
+    let b = s[0].span
+    put(7)
+    print($"{b[0]}")
+    let pair = (s, i64(1))
+    let c = s[0].span
+    fillPair(pair)
+    print($"{c[0]}")
+    show(s[0], by: clear(s))
+    both(s, by: s[0])
+}
+
+void loops() {
+    var List<List<i64>> xs = [[1, 2, 3], [4, 5, 6]]
+    let s = xs.mutableSpan()
+    for row in s {
+        s[0] = [7]
+        print($"{row[0]}")
+    }
+    for cell in s[0] {
+        s[0] = [cell]
+    }
+}
+
+void nested() {
+    var List<List<List<i64>>> xs = [[[1, 2, 3]], [[4, 5, 6]]]
+    let s = xs.mutableSpan()
+    let inner = s[0].mutableSpan()
+    let a = inner[0].span
+    inner[0] = [7]
+    print($"{a[0]}")
+    s[0] = []
+    inner[0] = [8]
+}
+
+void throughInterface() {
+    var List<Row> xs = [Row { cells: [1, 2] }]
+    let s = xs.mutableSpan()
+    let dyn ref IRow d = s[0]
+    let v = d.all()
+    s[0] = Row { cells: [3] }
+    print($"{v[0]}")
+}
+
+void main() {
+    stores()
+    calls()
+    loops()
+    nested()
+    throughInterface()
+}
