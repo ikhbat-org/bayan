@@ -378,7 +378,9 @@ Expr parsePrefixed(ref Parser p) {
         while p.kind() == .withKeyword && p.peek(1) == .openBrace && !stopsHere(ref p) {
             let _ = p.advance()
             let fields = parseFieldInits(ref p)
-            covered = Expr.withExpr(Owned(WithExpr { span: p.spanFrom(chain), target: move covered, fields: move fields }))
+            covered = Expr.withExpr(
+                Owned(WithExpr { span: p.spanFrom(chain), target: move covered, fields: move fields }),
+            )
         }
         return Expr.tryExpr(Owned(TryExpr { span: p.spanFrom(start), operand: move covered }))
     }
