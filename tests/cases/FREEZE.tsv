@@ -14909,8 +14909,8 @@ file	5f325d7f26b2936d9ba816c91f38e1b2184089d1	tests/cases/diag/getter-mutates.di
 file	31addfefc3fd04e4f72330a057b9feeb7690dbc1	tests/cases/diag/getter-named-like-method.diag
 file	221152aebd5c4d67a7919f1cc1c4f439756340d4	tests/cases/diag/goto-case.diag
 file	2cdeaa0cce22c80925acf31c247a57b617d401bb	tests/cases/diag/goto.diag
-file	daced51d2039b987d55a3780882e215f84f81886	tests/cases/diag/grammar-dictionary/main.diag
-file	bf7d630f8323d7664ecb64f9f69bab07f84bed92	tests/cases/diag/grammar-forms-class/main.diag
+file	ac4d03feafc9f0c7cb2ba9a5b4b87ae9af51869d	tests/cases/diag/grammar-dictionary/main.diag
+file	e8ca4932fa692a1b70640e79e1f301d782b2b705	tests/cases/diag/grammar-forms-class/main.diag
 file	ace60ec1b91bffaeee5d353105b5646435ce0a50	tests/cases/diag/hashmap-not-supported.diag
 file	0951f77312686057c57cb36db7c5135bd56c9c90	tests/cases/diag/hashmap-type-argument-count.diag
 file	8e7209f13b72ea243578bc4d6f5784296d129fbe	tests/cases/diag/if-let-and-or.diag
@@ -15129,7 +15129,7 @@ file	e31473794b4cffd505e5ae438b9d757a1662c37a	tests/cases/diag/mutex-guard-param
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/mutex-guard-param-unlocked.diag
 file	d80ffbe8e7a3c61a2b5f713bda0e016ea1b34020	tests/cases/diag/mutex-guard-used-after-unlock.diag
 file	03ba7e54f131cffc68d318b8fc2614f1fd4f3b85	tests/cases/diag/naming-grammar-ordinary.diag
-file	a41174e38863b632fc25593ff45bedd17d02b9ed	tests/cases/diag/naming-grammar-participles.diag
+file	463d1c0883c69fbfeaca16da7ef78e1541ee4f35	tests/cases/diag/naming-grammar-participles.diag
 file	94840a3a451c62babbf88d5c826b76fc277819e0	tests/cases/diag/naming-package-empty/main.diag
 file	39298d60934f20340833b65d1764456ddfcd7dba	tests/cases/diag/narrowing-and-or.diag
 file	bb74bc46ec3c3456da9688c566f420050cc8c6b9	tests/cases/diag/narrowing-argument-take-before.diag
@@ -15299,7 +15299,7 @@ file	013e1e3ae38032ff720bbe448657f91a8956501a	tests/cases/diag/panic-handler-res
 file	f16c401921d46bd2cfc48654faf207d42454cd51	tests/cases/diag/panic-handler-strbuf-over.diag
 file	023c8a03ff091e7dd0a947932271102ee749776b	tests/cases/diag/panic-handler-symbol-intern.diag
 file	32dcfef154eaf003206dbeae7edfaf23195ab0a2	tests/cases/diag/panic-on-panic-renamed.diag
-file	07bc089b1d0c2a00d0d585acc042d15ef9d4d538	tests/cases/diag/participle-changes-this.diag
+file	fd65e6d414f8695b0152030f93efef37ec17ef4e	tests/cases/diag/participle-changes-this.diag
 file	62f18aa7d4204a9b1c28b8fd391555e2693da828	tests/cases/diag/particle-as-member-name.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/particle-exemptions.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/particle-required.diag
