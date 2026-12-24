@@ -22,7 +22,7 @@ Finish the 2026-12-24 handoff (regen, suite, merge and push, renumbering last be
 
 In `.worktrees/lang`, branch `feat/059-language-answers` (from 15dc255fbf; workers merge into it):
 
-- `lead-1x02` (Opus): Q1320 writable views, Q1387 `not null let x`.
+- `lead-1x02` (Opus): finished and merged into `feat/059-language-answers` (503b438b42): Q1320 (new BYN3008), Q1387. To check in review: Q1436, two use-after-free cases still open (through the view itself, ASan-confirmed; a `this` method assigning a borrowed item, not reproduced); fuzz self-test `channel of tasks…` fails on BYN6017, as the old compiler does; `run/ffi-callback-reserve-in-call` mismatch not rechecked; new BYN3008 in five `narrowing-*dyn-ref*` cases. Report: `/Users/sy/.pi/workers/jobs/lead-1x02/result-1.md`.
 - `builder-u0e9`: stopped early, not merged; branch `worker/builder-u0e9`. Q1314 is committed (BYN1094, bootstrap not regenerated). Q1332 is uncommitted in its worktree at `tmp/q1332.patch` and needs a new frozen input file, because `u8(300.0)` in one is referenced by 119 golden cases (rewriting it on wp1 is the normal golden procedure). Q1315, Q60, Q1391, Q1330, Q1392 and the spec sentences are not started. It also found a BYN4001 bug: a value-returning `catch` fallback inside an interpolation in `void main()`.
 
 ## Next steps
