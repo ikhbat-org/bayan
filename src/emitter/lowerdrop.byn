@@ -491,6 +491,9 @@ bool ldHoldsFile(Ctx c, for Type type, at i64 depth) {
             for f in c.structs[i].fields {
                 return true if ldHoldsFile(c, for: c.fields[f].type, at: depth + 1)
             }
+            if let states = c.states.tryGet(at: i) {
+                return ldHoldsFile(c, for: semantics.makeType(.unionType, at: states), at: depth + 1)
+            }
             return false
         case .unionType:
             for v in c.unions[i].variants {
@@ -804,6 +807,8 @@ void ldMarkTemporary(
                 core = c.bFields[i].receiver
             case .tupleElement:
                 core = c.bTupleElements[i].receiver
+            case .unionField:
+                core = c.bUnionFields[i].receiver
             case .index:
                 core = c.bIndexes[i].target
             case .builtinCall:
@@ -1288,6 +1293,9 @@ bool ldSelfContained(ref Ctx c, for Type type, at i64 depth) {
             return false if semantics.generatorStructIndex(in c, for: i) >= 0
             for k in 0..c.structs[i].fields.length {
                 return false unless ldSelfContained(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
+            }
+            if let states = c.states.tryGet(at: i) {
+                return ldSelfContained(ref c, for: semantics.makeType(.unionType, at: states), at: depth + 1)
             }
             return true
         case .unionType:

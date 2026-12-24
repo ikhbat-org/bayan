@@ -2,6 +2,7 @@
 // `LineOf`, `Loc`, `MapLine`). Registration order is byte-visible (D5).
 
 import semantics
+import emitter.ltree
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -286,6 +287,35 @@ public string helper(ref CCtx cc, for string name, from string proto, as string 
         let _ = helperFill(ref cc, for: name, from: proto, as: body)
     }
     return name
+}
+
+/// `value`, the C text of the handle `receiver` of a call at `span`. `close`, `wait` and `unlock` clear the place they are
+/// called on, so where the checker cannot follow that place (a field, an element, a capture, a borrow) a cleared handle
+/// panics with `after` ("… used after close"). A `let` local or `move` parameter is followed (BYN2781); one that was
+/// empty when it was moved in is caught by the runtime.
+string openHandle(
+    ref CCtx cc,
+    for CFunc f,
+    from ref Ctx c,
+    at semantics.BExpr receiver,
+    as string value,
+    by string after,
+    with semantics.TextSpan span
+) uses alloc {
+    if !ltree.isLowered(receiver) && semantics.boundKind(receiver) == .local && !semantics.t24IsCapture(c, by: f.fn, for: receiver) {
+        let local = c.bLocals[i64(receiver & 0xFFFFFFFF)].local
+        let kind = c.locals[local].kind
+        return value if !c.locals[local].borrowsSubject && kind is .letKeyword or .patternVariable
+        return value if kind == .varKeyword && !c.locals[local].written
+        return value if c.locals[local].isParameter && c.locals[local].modifier == .moveKeyword
+    }
+    let name = helper(
+        ref cc,
+        for: "bynh_open",
+        from: "static void* bynh_open(void* h, const char* after, const char* file, int line)",
+        as: "{\n    if (!h) byn_panic(after, file, line);\n    return h;\n}\n",
+    )
+    return $"{name}({value}, \"{after}\", {loc(in c, by: in f, at: span)})"
 }
 
 // ── Lines ────────────────────────────────────────────────────────────────────

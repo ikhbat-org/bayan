@@ -403,7 +403,7 @@ BExpr bindCall(
         }
         var spawned = t9Member(ref c, for: receiverType, by: name)
         if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
-            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
+            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver, by: b.fn)
         }
         return bindFunctionCall(
             ref b,

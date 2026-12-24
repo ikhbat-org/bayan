@@ -69,6 +69,8 @@ struct Mutation {
 struct Share {
     LocalId   local
     List<i64> path
+    /// The subject is a struct with states, whose payload a `become` or a `take()` of it ends.
+    bool      state = false
 }
 
 /// A change of a place, whatever its type, by its `argPath` (L072).
@@ -706,6 +708,12 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                     t41CheckOutlives(ref r, through: ref c, for: value, by: 0, as: "this", at: nodeSpan(in c, for: p))
                 }
             }
+            // The payload of the old state is released.
+            if r.reporting {
+                let old = fieldLocal(ref r, through: ref c, for: statePayload)
+                r.mutations.append(Mutation { target: old, span: c.bBecomes[i].span })
+                t25StatePathChanges(ref r, through: ref c, for: [argPathThis], at: c.bBecomes[i].span)
+            }
         default:
             return
     }
@@ -860,6 +868,9 @@ bool t25FreesStorage(Ctx c, for Type type) {
         case .structType:
             for f in c.structs[i].fields {
                 return true if t25FreesStorage(c, for: c.fields[f].type)
+            }
+            if let states = c.states.tryGet(at: i) {
+                return t25FreesStorage(c, for: unionTypeOf(states))
             }
             return false
         case .state: return t25FreesStorage(c, for: makeType(.structType, at: c.stateTypes[i].s))
@@ -1289,6 +1300,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             return t25WithoutOwners(receiver)
         case .listTake or .mapTake or .strBufTake or .optionalTake:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span, moved: true)
+            t25StateChanges(ref r, through: ref c, for: receiverExpr, at: span)
             // Spec §13.10: what a lock holds lives in the general heap and refers to nothing outside itself, so a value
             // moved out of it borrows neither the lock nor its guard.
             return t25None() if t246SharedPlace(ref c, for: receiverExpr)

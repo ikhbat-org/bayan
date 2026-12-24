@@ -287,7 +287,8 @@ bool holdsUniqueHandle(ref Ctx c, for Type t, through ref List<Type> seen) {
             for f in fields {
                 return true if holdsUniqueHandle(ref c, for: c.fields[f].type, through: ref seen)
             }
-            return false
+            let states = statesOf(ref c, for: i)
+            return states != -1 && holdsUniqueHandle(ref c, for: unionTypeOf(states), through: ref seen)
         case .unionType:
             return false if listContains(in seen, by: t)
             seen.append(t)
@@ -376,6 +377,18 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
                 if let found = t6Find(ref c, for: ft, through: ref seen) {
                     let why = $"`{typeDisplay(ref c, by: t)}` is unique because field `{c.fields[f].name}` is a `{typeDisplay(ref c, by: ft)}`"
                     return T6Unique { part: found.part, why: why }
+                }
+            }
+            // A struct's state payloads live in it too.
+            let states = statesOf(ref c, for: s)
+            return null if states == -1
+            for v in copyIds(in c.unions[states].variants) {
+                for f in copyIds(in c.unionVariants[v].fields) {
+                    let ft = c.locals[f].type
+                    if let found = t6Find(ref c, for: ft, through: ref seen) {
+                        let why = $"`{typeDisplay(ref c, by: t)}` is unique because state `{c.unionVariants[v].name}` holds a `{typeDisplay(ref c, by: ft)}`"
+                        return T6Unique { part: found.part, why: why }
+                    }
                 }
             }
             return null

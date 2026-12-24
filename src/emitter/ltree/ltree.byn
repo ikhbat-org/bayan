@@ -74,6 +74,10 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)
             }
+            // Its state payloads live in it too.
+            if let states = c.states.tryGet(at: i) {
+                return ownsHeap(c, for: semantics.makeType(.unionType, at: states))
+            }
             return false
         case .state: return ownsHeap(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
         case .optional: return ownsHeap(c, for: c.optionalTypes[i])
@@ -98,6 +102,12 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
     }
 }
 
+/// Whether a state payload of the struct `type` owns storage (`ownsHeap`), which a `become` releases.
+public bool payloadOwnsHeap(semantics.Ctx c, for Type type) {
+    let states = c.states.tryGet(at: i64(type & 0xFFFFFFFF)) ?? return false
+    return ownsHeap(c, for: semantics.makeType(.unionType, at: states))
+}
+
 /// Plan 058 task 5: `ownsHeap` as the ownership verifier follows it. Release 0.5.9: every `Owned` box counts.
 public bool verifyOwns(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
@@ -108,6 +118,10 @@ public bool verifyOwns(semantics.Ctx c, for Type type) {
         case .structType:
             for f in c.structs[i].fields {
                 return true if verifyOwns(c, for: c.fields[f].type)
+            }
+            // Its state payloads live in it too.
+            if let states = c.states.tryGet(at: i) {
+                return verifyOwns(c, for: semantics.makeType(.unionType, at: states))
             }
             return false
         case .state: return verifyOwns(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
@@ -495,6 +509,8 @@ public struct LFiber {
     public bool     compute        = false
     /// T81: on a `scopeOpen`, the scope has `cancel:` (declares `byn_sN_cell`).
     public bool     cell           = false
+    /// On a `release` of `this`: only the payload of the state it is in (a `become` is about to store the next one).
+    public bool     payload        = false
     /// T81, T86: the local a `drop` drops.
     public LocalId  local          = -1
     public bool     tasks          = false
