@@ -6,7 +6,7 @@ template: docs
 <p>Each feature exists in other languages; the combination does not. Every example is a complete program that compiles and runs. Features in the specification but not the compiler are marked "planned" and shown as fragments.</p>
 
 <h2 id="particles">Particles: argument roles in the name</h2>
-<p>A required parameter after the first carries a role word: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code> or <code>as</code>; the call writes the same word. The particle is part of the name: <code>transfer(from:to:)</code>.</p>
+<p>A required parameter after the first carries a role word: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code> or <code>into</code>; the call writes the same word. Without a role word, the call writes the parameter's name. The particle is part of the name: <code>transfer(from:to:)</code>.</p>
 <example name="features-particles"/>
 <p>Swapping the accounts swaps the labels, so the mistake shows in the text. A particle appears at most once per signature; a <code>bool</code> argument must be named.</p>
 
