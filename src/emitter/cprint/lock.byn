@@ -269,70 +269,154 @@ string t291ReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc 
     return name
 }
 
-/// Moves a value `v` of `type` into `&byn_general` for `Arc(move v)` / `Mutex(move v)` / `AsyncMutex(move v)`:
-/// takes ownership of `List` and `Map` buffers already on `&byn_general` without copying (avoiding leaking the moved
-/// source buffers), while copying arena-backed buffers and strings into `&byn_general`.
-string t246MoveToGeneral(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
-    return v if semantics.t68Shape(ref c, for: type, at: 0) == 0
+/// Where `t68Move` puts the parts of a moved value it cannot take as they are.
+enum T68MoveTo {
+    /// `&byn_general`, for a lock's or an `Arc`'s `T` and a channel item in transit: text is copied.
+    general
+    /// The allocator `a`: text is copied.
+    allocator
+    /// The allocator `a`, from a value that lives in `byn_general` alone (a channel item in transit): each text is copied
+    /// into `a` and its `byn_general` block freed. Not called when `a` is `byn_general`, where such a value stays as it is.
+    arrival
+}
+
+/// Whether a value of `type` (`t68Shape` not -1) holds a `string`, whose type does not say who owns its bytes.
+bool t68HoldsText(ref Ctx c, for Type type) uses alloc {
+    let i = i64(type & 0xFFFFFFFF)
+    var parts = List<Type>()
+    switch semantics.kindOf(type) {
+        case .primitive: return type == semantics.prim(.string)
+        case .unitType: return t68HoldsText(ref c, for: c.units[i].storage)
+        case .untrusted: return t68HoldsText(ref c, for: c.untrustedTypes[i])
+        case .optional: return t68HoldsText(ref c, for: c.optionalTypes[i])
+        case .array: return t68HoldsText(ref c, for: c.arrayTypes[i].element)
+        case .list: return t68HoldsText(ref c, for: c.listTypes[i])
+        case .map:
+            parts.append(c.mapTypes[i].key)
+            parts.append(c.mapTypes[i].value)
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    parts.append(c.locals[f].type)
+                }
+            }
+        case .structType:
+            for f in c.structs[i].fields {
+                parts.append(c.fields[f].type)
+            }
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                parts.append(f.type)
+            }
+        default: return false
+    }
+    for p in parts {
+        return true if t68HoldsText(ref c, for: p)
+    }
+    return false
+}
+
+/// Moves a value `v` of `type` into `&byn_general` (`t68Move`), for `Arc(move v)`, `Mutex(move v)`, `AsyncMutex(move v)`
+/// and a channel's `send(move v)`.
+string t246MoveToGeneral(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc =>
+    t68Move(ref cc, from: ref c, for: type, as: v, to: "&byn_general", by: .general)
+
+/// The C expression of `v`, a value of `type` its giver has moved out of (nothing else owns its lists and maps), as
+/// `to` wants it: a `List` or `Map` buffer on `byn_general` is taken as it is (any thread may use and free it, and it is
+/// freed through the value's own `alloc`), one in an arena is copied into `a`, since the arena may end or be used by
+/// another fiber; each `string` is copied into `a`, since its type does not say who owns its bytes. A taken buffer's
+/// texts are replaced in place, so `v` must not be read afterwards.
+string t68Move(ref CCtx cc, from ref Ctx c, for Type type, as string v, to string a, by T68MoveTo to) uses alloc {
+    return v if !t68Moves(ref c, for: type, by: to)
     let i = i64(type & 0xFFFFFFFF)
     let kind = semantics.kindOf(type)
-    return $"byn_str_copy({v}, &byn_general)" if kind == .primitive
-    return t246MoveToGeneral(ref cc, from: ref c, for: c.units[i].storage, as: v) if kind == .unitType
-    return t246MoveToGeneral(ref cc, from: ref c, for: c.untrustedTypes[i], as: v) if kind == .untrusted
+    if kind == .primitive {
+        return $"byn_str_copy({v}, {a})" if to != .arrival
+        let name = helper(
+            ref cc,
+            for: "bynh_arrive_str",
+            from: "static byn_str bynh_arrive_str(byn_str v, byn_alloc* a)",
+            as: "{\n    byn_str r = byn_str_copy(v, a);\n    byn_release(&byn_general, (void*)v.ptr);\n    return r;\n}\n",
+        )
+        return $"{name}({v}, {a})"
+    }
+    return t68Move(ref cc, from: ref c, for: c.units[i].storage, as: v, to: a, by: to) if kind == .unitType
+    return t68Move(ref cc, from: ref c, for: c.untrustedTypes[i], as: v, to: a, by: to) if kind == .untrusted
     let ct = cType(ref cc, from: ref c, for: type)
-    let name = $"bynh_shared_move_{key(ref c, for: type)}"
-    let proto = $"static {ct} {name}({ct} v)"
-    return $"{name}({v})" if !helperReserve(ref cc, for: name, from: proto)
+    let prefix = to == .general ? "bynh_shared_move" : to == .allocator ? "bynh_move" : "bynh_arrive"
+    let name = $"{prefix}_{key(ref c, for: type)}"
+    let proto = to == .general ? $"static {ct} {name}({ct} v)" : $"static {ct} {name}({ct} v, byn_alloc* a)"
+    let call = to == .general ? $"{name}({v})" : $"{name}({v}, {a})"
+    return call if !helperReserve(ref cc, for: name, from: proto)
+    let into = to == .general ? "&byn_general" : "a"
     var body = StrBuf()
     body.append($"{{\n    {ct} r = v;\n")
     switch kind {
         case .optional:
             let inner = c.optionalTypes[i]
             body.append(
-                $"    if (v.has) r.value = {t246MoveToGeneral(ref cc, from: ref c, for: inner, as: "v.value")};\n",
+                $"    if (v.has) r.value = {t68Move(ref cc, from: ref c, for: inner, as: "v.value", to: into, by: to)};\n",
             )
         case .array:
             let element = c.arrayTypes[i].element
-            let one = t246MoveToGeneral(ref cc, from: ref c, for: element, as: "v.v[k]")
+            let one = t68Move(ref cc, from: ref c, for: element, as: "v.v[k]", to: into, by: to)
             body.append($"    for (int64_t k = 0; k < {c.arrayTypes[i].length}; k++) r.v[k] = {one};\n")
         case .list:
             let element = c.listTypes[i]
             let et = cType(ref cc, from: ref c, for: element)
-            let relocElem = semantics.t68Shape(ref c, for: element, at: 0) > 0
-            body.append("    if (v.alloc == &byn_general) {\n")
-            if relocElem {
-                let one = t246MoveToGeneral(ref cc, from: ref c, for: element, as: "r.ptr[k]")
-                body.append($"        for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
+            let relocElem = t68Moves(ref c, for: element, by: to)
+            if to == .arrival {
+                let one = t68Move(ref cc, from: ref c, for: element, as: "r.ptr[k]", to: into, by: to)
+                body.append($"    for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
+            } else {
+                // A buffer already in `a` stays too: `a` is where the value is to live.
+                body.append(
+                    to == .general
+                        ? "    if (v.alloc == &byn_general) {\n"
+                        : "    if (v.alloc == &byn_general || v.alloc == a) {\n",
+                )
+                if relocElem {
+                    let one = t68Move(ref cc, from: ref c, for: element, as: "r.ptr[k]", to: into, by: to)
+                    body.append($"        for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
+                }
+                body.append("    } else {\n")
+                body.append($"        r.alloc = {into};\n        r.cap = v.len;\n        r.ptr = NULL;\n")
+                body.append("        if (v.len > 0) {\n")
+                body.append(
+                    $"            r.ptr = ({et}*)byn_copy_bytes(v.ptr, v.len * (int64_t)sizeof({et}), {into});\n",
+                )
+                if relocElem {
+                    let one = t68Move(ref cc, from: ref c, for: element, as: "v.ptr[k]", to: into, by: to)
+                    body.append($"            for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
+                }
+                body.append("        }\n    }\n")
             }
-            body.append("    } else {\n")
-            body.append("        r.alloc = &byn_general;\n        r.cap = v.len;\n        r.ptr = NULL;\n")
-            body.append("        if (v.len > 0) {\n")
-            body.append($"            r.ptr = ({et}*)byn_copy_bytes(v.ptr, v.len * (int64_t)sizeof({et}), &byn_general);\n")
-            if relocElem {
-                let one = t246MoveToGeneral(ref cc, from: ref c, for: element, as: "v.ptr[k]")
-                body.append($"            for (int64_t k = 0; k < v.len; k++) r.ptr[k] = {one};\n")
-            }
-            body.append("        }\n    }\n")
         case .map:
             let kt = c.mapTypes[i].key
             let vt = c.mapTypes[i].value
             let kct = cType(ref cc, from: ref c, for: kt)
             let vct = cType(ref cc, from: ref c, for: vt)
-            let relocK = semantics.t68Shape(ref c, for: kt, at: 0) > 0
-            let relocV = semantics.t68Shape(ref c, for: vt, at: 0) > 0
-            body.append("    if (v.h.alloc != &byn_general) {\n")
-            body.append(
-                $"        byn_map_copy(&v.h, v.keys, (int64_t)sizeof({kct}), (void**)&r.keys, v.vals, (int64_t)sizeof({vct}), (void**)&r.vals, &r.h, &byn_general);\n",
-            )
-            body.append("    }\n")
+            let relocK = t68Moves(ref c, for: kt, by: to)
+            let relocV = t68Moves(ref c, for: vt, by: to)
+            if to != .arrival {
+                body.append(
+                    to == .general
+                        ? "    if (v.h.alloc != &byn_general) {\n"
+                        : "    if (v.h.alloc != &byn_general && v.h.alloc != a) {\n",
+                )
+                body.append(
+                    $"        byn_map_copy(&v.h, v.keys, (int64_t)sizeof({kct}), (void**)&r.keys, v.vals, (int64_t)sizeof({vct}), (void**)&r.vals, &r.h, {into});\n",
+                )
+                body.append("    }\n")
+            }
             if relocK || relocV {
                 body.append("    for (int64_t k = 0; k < r.h.len; k++) {\n        if (r.h.dead[k]) continue;\n")
                 if relocK {
-                    let one = t246MoveToGeneral(ref cc, from: ref c, for: kt, as: "r.keys[k]")
+                    let one = t68Move(ref cc, from: ref c, for: kt, as: "r.keys[k]", to: into, by: to)
                     body.append($"        r.keys[k] = {one};\n")
                 }
                 if relocV {
-                    let one = t246MoveToGeneral(ref cc, from: ref c, for: vt, as: "r.vals[k]")
+                    let one = t68Move(ref cc, from: ref c, for: vt, as: "r.vals[k]", to: into, by: to)
                     body.append($"        r.vals[k] = {one};\n")
                 }
                 body.append("    }\n")
@@ -346,10 +430,10 @@ string t246MoveToGeneral(ref CCtx cc, from ref Ctx c, for Type type, as string v
                 let fields = t9Copy(c.unionVariants[variant].fields)
                 for f in fields {
                     let ft = c.locals[f].type
-                    if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
+                    if t68Moves(ref c, for: ft, by: to) {
                         let place = $"u.{vname}.{fieldName(c.locals[f].name)}"
                         moves.append(
-                            $"            r.{place} = {t246MoveToGeneral(ref cc, from: ref c, for: ft, as: $"v.{place}")};\n",
+                            $"            r.{place} = {t68Move(ref cc, from: ref c, for: ft, as: $"v.{place}", to: into, by: to)};\n",
                         )
                     }
                 }
@@ -363,9 +447,11 @@ string t246MoveToGeneral(ref CCtx cc, from ref Ctx c, for Type type, as string v
             let fields = t9Copy(c.structs[i].fields)
             for f in fields {
                 let ft = c.fields[f].type
-                if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
+                if t68Moves(ref c, for: ft, by: to) {
                     let n = fieldName(c.fields[f].name)
-                    body.append($"    r.{n} = {t246MoveToGeneral(ref cc, from: ref c, for: ft, as: $"v.{n}")};\n")
+                    body.append(
+                        $"    r.{n} = {t68Move(ref cc, from: ref c, for: ft, as: $"v.{n}", to: into, by: to)};\n",
+                    )
                 }
             }
         default:
@@ -374,18 +460,22 @@ string t246MoveToGeneral(ref CCtx cc, from ref Ctx c, for Type type, as string v
                 types.append(f.type)
             }
             for k in 0..types.length {
-                if semantics.t68Shape(ref c, for: types[k], at: 0) > 0 {
+                if t68Moves(ref c, for: types[k], by: to) {
                     let n = $"item{k + 1}"
                     body.append(
-                        $"    r.{n} = {t246MoveToGeneral(ref cc, from: ref c, for: types[k], as: $"v.{n}")};\n",
+                        $"    r.{n} = {t68Move(ref cc, from: ref c, for: types[k], as: $"v.{n}", to: into, by: to)};\n",
                     )
                 }
             }
     }
     body.append("    return r;\n}\n")
     let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
-    return $"{name}({v})"
+    return call
 }
+
+/// Whether `t68Move` to `to` changes anything in a value of `type`: with `.arrival` only a text moves.
+bool t68Moves(ref Ctx c, for Type type, by T68MoveTo to) uses alloc =>
+    to == .arrival ? t68HoldsText(ref c, for: type) : semantics.t68Shape(ref c, for: type, at: 0) > 0
 
 /// `g.value`: the `T` in the lock's block, a place.
 string t246Value(ref CCtx cc, from ref Ctx c, for Type guard, as Type item, by string g) uses alloc {
