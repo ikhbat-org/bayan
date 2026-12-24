@@ -889,3 +889,5 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      known. *Conservative option in force:* the payload first. *Alternatives:* (a) refuse a payload field named `name` in a
      `union error`, a breaking change; (b) a lint at such a field. Also open: `.name` on a plain union is in spec §3.12 and
      not built; there an unknown case with such a payload reports BYN2704 today. *Who decides:* the owner. Status: open.
+
+1435. **Closing a field of a `let` in place (2026-12-24, review of the ownership rules).** `tx.close()` on a local uses it up, and a later use is BYN2781. On a field it does not: `link.sender.close()` compiles even when `link` is a `let`, and a later `link.sender.send(3)` panics with a message that the sender was closed (`run/channel-place-send-after-close`). *Open:* should closing a field need a `var`, as other changes of a field do? *Conservative option in force:* allowed, with the panic. *Who decides:* the owner. Status: open.
