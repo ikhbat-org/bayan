@@ -2043,7 +2043,7 @@ void t035MarkDiscardable(ref Ctx c, from FileId file, for in parser.Decl decl, a
             if !bare {
                 help = "write `@discardable` with no arguments and no `because`"
             } else if f.value.failsKeyword is not null {
-                help = "a method that `fails` has a result to look at; remove `@discardable`"
+                help = "remove `@discardable`: a method that `fails` has a result to look at"
             } else if f.value.refThis is not null {
                 c.discardable[declKey(file, at: f.value.name.start)] = span
                 return

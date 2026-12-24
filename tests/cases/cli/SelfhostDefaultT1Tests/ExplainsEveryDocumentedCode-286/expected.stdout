@@ -24,3 +24,5 @@ void main() {
 ```
 
 There is no automatic fix: whether the value belongs to the line above or is not needed is a choice.
+
+To drop a call's result on purpose, write `let _ = f()`. A builder method marked `@discardable` (spec §4.4) needs neither.
