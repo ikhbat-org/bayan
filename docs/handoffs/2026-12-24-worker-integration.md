@@ -26,7 +26,7 @@ Read worker reports in `~/.pi/workers/jobs/<id>/result-*.md`; `lead-v0v8/result-
 
 - `archive/worker-lead-api-iwe0` (`f4b4d53a79`) snapshots 72 uncommitted emitted-C fixtures from the older unique-Arena worktree. That worker's committed source and fixtures are already reachable from `dev`; the additional generated drafts were not validated against 0.5.9.
 - `archive/worker-byn3004-lent-take` (`00c2f296ec`) snapshots six uncommitted files from the old 0.4.3-era worktree. Review the change against current ownership semantics before porting. Both original worktrees are unchanged.
-- `release-fix/058-integration` retains the separate 0.5.8 recovery history (`builder-gpt-3zfj`, `builder-gpt-dfob`, `builder-gpt-jw8j`, `builder-lzu5`/`lead-y0pr`, `leak-058`, `leak-g3-harden`, `leak-g4g5`). That train has independent changes as well as overlaps with `dev`; don't merge it wholesale into 0.5.9. The earlier `neon/*` alternatives remain on their own refs.
+- `release-fix/058-integration` holds nothing that is missing: its `src/` and `runtime/` equal the released `v0.5.8` except for the version string (checked on 2026-12-24), so the train landed squashed (`8157756386`), and `v0.5.8` is in `dev`. Only the commit history is separate. The earlier `neon/*` alternatives remain on their own refs.
 - Other non-ancestor worker refs were not reapplied: regex embedding and harness research have patch equivalents; the mutation runner, ownership-gap and Windows `Fs.entries` work landed in revised form. See `3929059777`, `d5775363ae`, `b368ff463d`, and `51a7fe1cbf` for the latter landings.
 
 ## Verification and landing
