@@ -15,10 +15,13 @@ template: docs
 <tr><td><a href="#run"><code>run</code></a></td><td>Compile and run.</td></tr>
 <tr><td><a href="#test"><code>test</code></a></td><td>Compile and run the tests.</td></tr>
 <tr><td><a href="#dist"><code>dist</code></a></td><td>Build release binaries.</td></tr>
-<tr><td><a href="#format"><code>format</code></a></td><td>Rewrite input forms into canonical code.</td></tr>
+<tr><td><a href="#format"><code>format</code></a>, <a href="#fix"><code>fix</code></a></td><td>Rewrite input forms into canonical code; apply the lints' fixes.</td></tr>
 <tr><td><a href="#audit"><code>audit</code></a></td><td>List every safety bypass with its reason.</td></tr>
 <tr><td><a href="#explain"><code>explain</code></a></td><td>Explain a diagnostic code.</td></tr>
 <tr><td><a href="#inspect"><code>lex</code>, <code>parse</code>, <code>types</code>, <code>features</code></a></td><td>Show what the compiler sees.</td></tr>
+<tr><td><a href="#cc"><code>cc</code></a></td><td>Run the C compiler for a program's glue code.</td></tr>
+<tr><td><a href="#deps-command"><code>deps</code></a></td><td>List a package's dependencies.</td></tr>
+<tr><td><a href="#mcp"><code>mcp</code></a>, <a href="#lsp"><code>lsp</code></a></td><td>Serve coding agents and editors. Experimental.</td></tr>
 <tr><td><a href="#housekeeping"><code>doctor</code>, <code>clean</code>, <code>cache</code></a></td><td>Check the toolchain, remove outputs.</td></tr>
 </table>
 <p><code>check</code>, <code>types</code>, <code>build</code>, <code>run</code>, <code>test</code> and <code>features</code> take a path. The path is one of:</p>
@@ -48,7 +51,7 @@ created app `local/my-app` in `my-app`
 <pre><code>my-app/
   package.byn          the manifest: name, version, kind, dependencies, dist settings
   README.md
-  .gitignore           /out/, /dist/, /gen/
+  .gitignore           /out/, /dist/, /gen/, /package.local.byn
   .gitattributes
   .editorconfig
   src/app/main.byn     the entry module
@@ -79,7 +82,7 @@ created app `local/my-app` in `my-app`
 <h2 id="build-commands">Building and running</h2>
 
 <h3 id="check"><code>bayan check &lt;path&gt;</code></h3>
-<p>Parses and checks the program and prints its diagnostics. It builds nothing. It exits 0 when there are no errors and 1 when there are.</p>
+<p>Parses and checks the program and prints its diagnostics. It builds nothing. It exits 0 when there are no errors and 1 when there are. <code>--allow-holes</code> exits 0 when typed holes (BYN2249) are the only errors, and <code>--count-lint &lt;name&gt;</code> prints how often a style lint fires, even one that is off.</p>
 <pre><code>$ bayan check
 ◆ checked my-app in 0.00s</code></pre>
 
@@ -149,10 +152,10 @@ running 1 test in 1 module
 <tr><td><code>--nightly</code></td><td>Also run the test blocks marked <code>@nightly</code>. Without it they are skipped and counted: <code>(1 nightly skipped, run them with --nightly)</code>.</td></tr>
 <tr><td><code>-v</code></td><td>Also list the passing and pending tests.</td></tr>
 <tr><td><code>--changed</code></td><td>Run only the modules with a file that differs from <code>HEAD</code>, untracked files included. A changed <code>package.byn</code> runs everything. It reads git and never writes to it, and it fails outside a git repository.</td></tr>
-<tr><td><code>--base &lt;ref&gt;</code></td><td>With <code>--changed</code>, compare with this git ref instead of <code>HEAD</code>.</td></tr>
+<tr><td><code>--base &lt;ref&gt;</code></td><td>With <code>--changed</code>, compare with this git ref instead of <code>HEAD</code>. <code>--since &lt;ref&gt;</code> is the same.</td></tr>
 <tr><td><code>--coverage</code></td><td>Print line, branch and error-path coverage per file. A project can set a minimum in its manifest; a score below it exits 3.</td></tr>
 <tr><td><code>--dep</code>, <code>--dep-unpinned</code></td><td>As for <code>build</code>.</td></tr>
-<tr><td><code>--mutate</code></td><td>Change the program one small way at a time and check that the tests notice. Reports killed, survived, timed-out and not-reached mutants. Add <code>--run &lt;cmd&gt;</code> to run a command once per mutant instead of the tests, with <code>BAYAN_MUTANT</code> set (exit 0 means the mutant survived).</td></tr>
+<tr><td><code>--mutate</code></td><td>Change the program one small way at a time and check that the tests notice. Reports killed, survived, timed-out and not-reached mutants. Add <code>--run &lt;cmd&gt;</code> to run a command once per mutant instead of the tests, with <code>BAYAN_MUTANT</code> set (exit 0 means the mutant survived). Only the project's own code is mutated. <code>--no-cache</code> runs every mutant again instead of reusing a cached result, as <code>BAYAN_RESULT_CACHE=off</code> does.</td></tr>
 </table>
 <pre><code>$ bayan test -v --only greets
 running 1 test in 1 module
@@ -196,7 +199,7 @@ local/greetings ../greetings v0.1.0</code></pre>
 <h2 id="source-tools">Source tools</h2>
 
 <h3 id="format"><code>bayan format &lt;path&gt;</code></h3>
-<p>Rewrites the input forms in a <code>.byn</code> file, or in every <code>.byn</code> file of a directory, into canonical syntax. An input form is an alternate spelling, such as a trailing <code>;</code>, that the compiler rejects with a machine-applicable fix. <code>format</code> applies those fixes, and also rewrites booleans and primitive type names to the <code>style</code> set in <code>package.byn</code>. <code>--check</code> writes nothing: it lists each file that would change and exits 1 if any would.</p>
+<p>Rewrites the input forms in a <code>.byn</code> file, or in every <code>.byn</code> file of a directory, into canonical syntax. An input form is an alternate spelling, such as a trailing <code>;</code>, that the compiler rejects with a machine-applicable fix. <code>format</code> applies those fixes, and also rewrites booleans and primitive type names to the <code>style</code> set in <code>package.byn</code>. <code>--check</code> writes nothing: it lists each file that would change and exits 1 if any would. <code>--input-forms</code> rewrites only the declarations written in the wrong order (BYN1043).</p>
 <pre><code>$ cat f.byn
 let a = 1;
 print($"{a}")
@@ -213,7 +216,7 @@ print($"{a}")</code></pre>
 <p>Applies every style lint's fix, whatever its severity in <code>lints</code>, to <code>.byn</code> files or directories of them (the current directory by default). It does not format; run <code>bayan format</code> for that.</p>
 
 <h3 id="audit"><code>bayan audit &lt;path&gt;</code></h3>
-<p>Lists every place the program turns off a safety check: each <code>because</code> bypass, each <code>unsafe</code> and <code>extern</code> declaration, with the reason written next to it. A project with none prints <code>0 bypasses in .</code>.</p>
+<p>Lists every place the program turns off a safety check: each <code>because</code> bypass, each <code>unsafe</code> and <code>extern</code> declaration, with the reason written next to it. A project with none prints <code>0 bypasses in .</code>. <code>--sendable</code> instead lists whether each public type may move to another thread.</p>
 
 <h3 id="explain"><code>bayan explain &lt;code&gt;</code></h3>
 <p>Prints the long explanation of a diagnostic: why it exists, an example, how to fix it. It works offline. An unknown code exits 2. <a href="ref-diagnostics.html">The diagnostics index</a> lists every code.</p>
@@ -236,9 +239,9 @@ print($"{a}")</code></pre>
 <h3 id="doctor"><code>bayan doctor</code></h3>
 <p>Checks the compiler, the host target, the C compiler, <code>zig</code>, <code>git</code> and the build cache. Each line is a ◆ when the check passes. A failure prints how to fix it, and the command exits 4.</p>
 <pre><code>$ bayan doctor
-◆ bayan       0.5.8
+◆ bayan       0.5.9-dev
 ◆ host        macos-arm64
-◆ C compiler  /Users/sy/.local/bin/zig cc (clang version 22.1.8)
+◆ C compiler  /Users/sy/.local/bin/zig cc (clang version 22.1.8), used by `bayan build` and `bayan cc`
 ◆ zig         /Users/sy/.local/bin/zig (0.17.0)
 ◆ git         /opt/homebrew/bin/git (git version 2.56.1)
 ◆ cache       /Users/sy/Library/Caches/bayan (writable, 1218 programs, 2039.8 MB)</code></pre>
@@ -248,6 +251,9 @@ print($"{a}")</code></pre>
 
 <h3 id="mcp"><code>bayan mcp [--root &lt;dir&gt;] [--allow-write]</code></h3>
 <p>Experimental: its tools, arguments and results may change in any release. Runs the MCP server <code>bayan-mcp</code> over standard input and output, for coding agents: <code>$BAYAN_MCP</code> when set, else <code>bayan-mcp</code> on <code>PATH</code>; it exits 2 when neither is found. Every path argument must lie inside <code>--root</code> (default: the current directory). <code>--allow-write</code> adds the <code>format</code> and <code>fix</code> tools, which rewrite files.</p>
+
+<h3 id="lsp"><code>bayan lsp</code></h3>
+<p>Experimental. Runs a language server over standard input and output, which reports diagnostics as files are opened and changed.</p>
 
 <h3 id="cache"><code>bayan cache stats</code></h3>
 <p>Prints the cache's location, the number of compiled programs and scripts, and the size. One cache serves every project, worktree and process on the machine. Its place is <code>$BAYAN_CACHE</code> if set, else <code>~/Library/Caches/bayan</code> on macOS, <code>%LOCALAPPDATA%\bayan\cache</code> on Windows, and <code>$XDG_CACHE_HOME/bayan</code> or <code>~/.cache/bayan</code> elsewhere. A cache key covers the compiler version, mode, target, C compiler, flags and the emitted C, and the emitted C names files relative to the project root, so a second worktree or a moved project compiles nothing. A cached entry whose executable no longer matches its recorded SHA-256 is rebuilt.</p>
@@ -279,7 +285,7 @@ print($"{a}")</code></pre>
 <h2 id="planned">Planned</h2>
 <note>Planned: not in the compiler yet. Each of these is an unknown command or option today (exit 2).</note>
 <ul>
-<li>Commands: <code>lint</code>, <code>doc</code>, <code>repl</code>, <code>lsp</code>, <code>pkg</code> (<code>add</code>, <code>audit</code>, <code>export --json</code>), <code>expand</code>, <code>migrate</code> and <code>new test</code>.</li>
+<li>Commands: <code>lint</code>, <code>doc</code>, <code>repl</code>, <code>pkg</code> (<code>add</code>, <code>audit</code>, <code>export --json</code>), <code>expand</code>, <code>migrate</code> and <code>new test</code>.</li>
 <li><code>--mode small</code> for <code>build</code>.</li>
 <li>Test options from the specification: <code>--tier</code>, <code>--explore</code>, <code>--sanitize</code>, <code>--update</code> and <code>--triage</code>.</li>
 <li>Prose translation: <code>format --prose</code>, <code>--from-prose</code>, <code>--check-prose</code>.</li>

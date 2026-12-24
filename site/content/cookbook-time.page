@@ -13,7 +13,7 @@ work()
 elapsed = time.monotonic_ns() - start</code></pre>
 
 <h2 id="now">Get the current time and the epoch timestamp</h2>
-<p><strong>Runnable.</strong> <code>Instant.now()</code> reads the wall clock under <code>uses clock</code>; its <code>nanos</code> is the <code>i64</code> count of nanoseconds since the Unix epoch, so <code>Instant.now().nanos / 1000000000</code> is Unix seconds. <code>Instant.fromNanos(n)</code> goes back, and <code>Fs.modified(path)</code> returns a <code>Time</code>. Replacing the clock with a fake in tests (§7.7) is not built yet; the spec's <code>Instant</code> (§16.5) is not built either.</p>
+<p><strong>Runnable.</strong> <code>Instant.now()</code> reads the wall clock under <code>uses clock</code>; its <code>nanos</code> is the <code>i64</code> count of nanoseconds since the Unix epoch, so <code>Instant.now().nanos / 1000000000</code> is Unix seconds. <code>Instant.fromNanos(n)</code> goes back, and <code>Fs.modified(path)</code> returns an <code>Instant</code>. Replacing the clock with a fake in tests (§7.7) is not built yet.</p>
 <pre><code class="byn">let seconds = Instant.now().nanos / 1000000000</code></pre>
 
 <h2 id="parse-format">Parse and format dates</h2>

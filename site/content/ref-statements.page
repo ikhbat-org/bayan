@@ -3,7 +3,7 @@ nav: Reference
 order: 45
 template: docs
 ---
-<p>Covers bindings, conditionals, postfix forms, loops, <code>switch</code>, <code>defer</code>, <code>requires</code> and <code>expects</code>. Attributes before a statement are rejected except <code>@unobservable</code> in tests (BYN1016, BYN1069).</p>
+<p>Covers bindings, conditionals, postfix forms, loops, <code>switch</code>, <code>defer</code>, <code>requires</code> and <code>expects</code>. Attributes before a statement are rejected except <code>@unobservable</code> in tests (BYN1069).</p>
 
 <h2 id="bindings">Bindings</h2>
 <ul>
@@ -133,6 +133,7 @@ print("slow") unless fast</code></pre>
 <ul>
   <li><code>defer stmt</code> runs when the scope ends, however it ends.</li>
   <li><code>defer failing stmt</code> runs only on a failing exit, only in a function with a <code>fails</code> clause (BYN2606).</li>
+  <li><code>defer canceling stmt</code> runs only when the task is canceled.</li>
   <li><code>defer panicking stmt</code> runs only during a panic.</li>
   <li>Deferred statements run in reverse registration order; they cannot fail, so no <code>try</code>.</li>
   <li>A panic does not unwind; only <code>defer panicking</code> runs, not plain <code>defer</code> or <code>defer failing</code>.</li>
@@ -151,10 +152,11 @@ f()</code></pre>
 <span class="gut">  2 │</span>     defer failing print("x")
 <span class="gut">    │</span>     <span class="hl">^^^^^^^^^^^^^</span>
 <span class="gut">    │</span>
-  help: remove `failing` to run it on every exit, or add a `fails` clause to the function</pre>
+  help: remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation,
+        or add a `fails` clause to the function</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: <code>defer panicking</code> and the process-wide <code>Panic.handler</code> were not checked here.</note>
+<p><code>Panic.handler = onCrash</code>, as the first statement of <code>main</code>, names a <code>void onCrash(Panic p)</code> that runs on any panic, after the <code>defer panicking</code> statements.</p>
 
 <h2 id="requires">Validation: requires</h2>
 <p>On a type or field, <code>requires</code> is checked at construction, so invalid values cannot exist.</p>
@@ -171,14 +173,24 @@ f()</code></pre>
 let c = try Count(3) catch Count(1)</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2605:</span> `catch` needs a call that can fail
+  --&gt; st-tryscript.byn:2:9
+
+<span class="gut">  2 │</span> let c = try Count(3) catch Count(1)
+<span class="gut">    │</span>         <span class="hl">^^^^^^^^^^^^</span>
+
+<span class="err">error BYN2605:</span> `try` needs a call that can fail
   --&gt; st-tryscript.byn:2:13
 
 <span class="gut">  2 │</span> let c = try Count(3) catch Count(1)
-<span class="gut">    │</span>             <span class="hl">^^^^^^^^</span></pre>
+<span class="gut">    │</span>             <span class="hl">^^^^^^^^</span>
+<span class="gut">    │</span>
+<span class="gut">    │</span> 2 │ let c = try Count(3) catch Count(1)
+<span class="gut">    │</span>   │         ----</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <note>In a script, top-level <code>try Count(3)</code> is BYN2605 (no <code>fails</code> clause). Put construction in a function. The example ends at top-level <code>return</code>, so its last line never prints.</note>
-<note>Planned: <code>requires it.matches(re)</code> (needs a regex library), <code>T.rules</code> as data, <code>T.Patch</code> / <code>complete()</code>, <code>at .field</code> on a struct-level rule, and decoders collecting every violation. The error has no message text.</note>
+<p>A rule over several fields may name the one it reports, <code>requires n &lt; m at .m</code>. The error's <code>violations</code> lists each rule that failed, with its field.</p>
+<note>Planned: <code>requires it.matches(re)</code>, <code>T.rules</code> as data, <code>T.Patch</code> / <code>complete()</code>, and decoders collecting every violation.</note>
 
 <h2 id="expects">Preconditions: expects</h2>
 <p><code>expects</code> states a parameter relation. A violation is a bug and panics in every build mode with <code>contract violated: …</code>; a constant argument that violates it is a compile error (BYN2321). <code>requires</code> on a function is rejected for <code>expects</code> (BYN1063). An <code>expects</code> reading one parameter warns, suggesting a type with <code>requires</code> (BYN5011).</p>

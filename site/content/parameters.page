@@ -18,7 +18,7 @@ template: docs
 </table></div>
 
 <h2 id="particles">Argument particles</h2>
-<p>A closed set of role particles labels every required parameter after the object.</p>
+<p>Every required parameter after the object is labeled: by a role particle when one fits, otherwise by its own name. The particles are a closed set.</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Particle</th><th scope="col">Role</th></tr></thead>
   <tbody>
@@ -31,6 +31,8 @@ template: docs
     <tr><td><code>by</code></td><td>Means or replacement</td></tr>
     <tr><td><code>for</code></td><td>Beneficiary or purpose</td></tr>
     <tr><td><code>as</code></td><td>Role</td></tr>
+    <tr><td><code>with</code></td><td>A companion, configuration or scratch state</td></tr>
+    <tr><td><code>into</code></td><td>A container the call fills</td></tr>
   </tbody>
 </table></div>
 <p>The particle comes before the type in a declaration and before the value in a call:</p>
@@ -39,10 +41,14 @@ public void insert(ref this, T item, at Index i) uses alloc
 
 copy(from: old, to: backup)
 xs.insert(item, at: 0)</code></pre>
+<p>A parameter with no particle keeps its own name as the label:</p>
+<pre><code class="byn">void transfer(i64 amount, from string payer, i64 fee) { print($"{amount} {payer} {fee}") }
+
+transfer(5, from: "Amal", fee: 1)</code></pre>
 <ul>
-  <li>A function has at most one unlabeled parameter, the object (BYN5004); the receiver does not count.</li>
-  <li>Every other required parameter takes a particle (BYN5006), written at the call (BYN5005).</li>
-  <li>Particles are part of the name (<code>copy(from:to:)</code>); <code>bool</code> parameters pass by name.</li>
+  <li>The first required parameter without a particle is the object, and a call may leave its name out; the receiver does not count.</li>
+  <li>Every other required parameter is written with its label at the call; leaving it out is BYN5005.</li>
+  <li>Particles are part of the name (<code>copy(from:to:)</code>); <code>bool</code> parameters pass by name (BYN2305).</li>
 </ul>
 
 <h2 id="overloads">Overloading by particle set</h2>
@@ -77,7 +83,7 @@ void shift(i32 a, by i32 d, to i32 e = 0) { print("by2") }</code></pre>
 <span class="gut">  help:</span> group the values in a struct, or choose another particle</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<p>The set is closed: a word outside the eight is BYN5008, and the message lists them:</p>
+<p>The set is closed: a word outside the ten is BYN5008, and the message lists them:</p>
 <pre><code class="byn">void shift(i32 a, over i32 b) {
     print($"{a} {b}")
 }</code></pre>
@@ -103,6 +109,7 @@ print($"{width(end, start)}")
 print($"{width(start, until: end)}")</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN5005:</span> `end` is passed without its particle `until:`
+  --&gt; arguments-swapped.byn:6:21
 
 <span class="gut">  6 │</span> print($"{width(end, <span class="hl">start</span>)}")
 <span class="gut">    │</span>                     <span class="hl">^^^^^ needs `until:`</span>
@@ -186,7 +193,7 @@ void main() {
 <p>Store the changing argument in a local first: <code>let host = rename(ref guest)</code>, then <code>greet(guest, by: host)</code>. The reverse order, <code>f(ref c, by: g(ref c))</code>, stays legal, and a method call whose argument changes its receiver (<code>b.m(ref b)</code>, BYN3005) follows the same rule.</p>
 
 <h2 id="out">out parameters</h2>
-<p>An <code>out</code> parameter hands a value back through the argument; the call writes <code>out</code> before the variable, after its particle. It is a required parameter, so it takes a particle unless it is the object. Prefer an optional or a tuple: <code>out</code> is for interop. <code>in</code> is accepted, ignored, and removed by the formatter.</p>
+<p>An <code>out</code> parameter hands a value back through the argument; the call writes <code>out</code> before the variable, after its particle. It is a required parameter, so it takes a label unless it is the object. Prefer an optional or a tuple: <code>out</code> is for interop. <code>in</code> is accepted, ignored, and removed by the formatter.</p>
 <example name="param-out"/>
 
 <h2 id="rest">Variable argument lists: rest</h2>
@@ -212,7 +219,7 @@ void main() {
 <span class="gut">  help:</span> copy it first: `items.copy()`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note><code>params</code> from other languages is rejected as BYN5008 (“<code>params</code> is not a particle”), not the specification’s BYN1058 hint (section 10).</note>
+<p><code>params</code> from other languages is rejected with the <code>rest</code> form to write instead (BYN1058).</p>
 
 <h2 id="positional">@positional structs</h2>
 <p><code>@positional</code> gives a struct a constructor that takes its fields in order, with no particles or names. Use it only when the fields are the same kind and their order universal, such as a point. A struct without the attribute has no constructor call (BYN2112): build it with a struct literal, which works on both.</p>
