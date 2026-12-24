@@ -1264,8 +1264,8 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             return t25WithoutOwners(receiver)
         case .mapIndex or .mapTryGet or .listTryGet:
             return t25WithoutOwners(receiver)
-        // An interned `Symbol`'s text lives until exit, like a literal.
-        case .mapLength or .mapContains or .symbolText:
+        // An interned `Symbol`'s text lives until exit, like a literal; an error's case name is one.
+        case .mapLength or .mapContains or .symbolText or .errorName:
             return t25None()
         case .mapRemove or .mapClear or .listRemoveRange or .listRemoveThrough or .listRemoveAt
             or .listRemoveAtRange or .listSort:

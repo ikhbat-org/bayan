@@ -1,0 +1,125 @@
+// `bayan bundle --dev` (Q1433). The bundle itself is made and run on macOS only; nothing opens it.
+
+import semantics
+
+/// tmp/bundle/<name> under the working directory, emptied, holding a package `local/tally` with `manifest`'s extra fields.
+string bundleTestDir(string name, by string manifest) uses alloc, fs {
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "bundle"), name)
+    deleteWorkDir(dir)
+    goldenWrite(
+        dir,
+        for: "package.byn",
+        as: $"Package {{ name: \"local/tally\", version: \"1.2.0-rc.1\", capabilities: [.fs, .env], {manifest} }}\n",
+    )
+    goldenWrite(dir, for: "src/app/main.byn", as: "void main() {\n    print(\"one\")\n}\n")
+    return dir
+}
+
+/// The names under `dir`, sorted, joined by spaces.
+string bundleTestNames(string dir) uses alloc, fs {
+    var names = List<string>()
+    for entry in Fs.entries(dir) catch { panic($"cannot list {dir}") } {
+        names.append(entry.name)
+    }
+    return names.joined(by: " ")
+}
+
+i32 bundleTestExit(string program, by List<string> args) uses alloc, process {
+    let r = Io.run(program, args.span) catch { panic($"cannot run {program}") }
+    return r.exitCode
+}
+
+test "bundle: the property list escapes XML and keeps CFBundleVersion numeric" {
+    let text = bundlePlist("a&b<c>", by: "org.example.tally", for: "1.2.0-rc.1+x-2")
+    assert text.contains("<key>CFBundleName</key><string>a&amp;b&lt;c&gt;</string>\n")
+    assert text.contains("<key>CFBundleShortVersionString</key><string>1.2.0-rc.1+x-2</string>\n")
+    assert text.contains("<key>CFBundleVersion</key><string>1.2.0</string>\n")
+    assert bundlePlist("a", by: "b", for: "1.2.0+x-2").contains("<key>CFBundleVersion</key><string>1.2.0</string>\n")
+    assert bundlePlist("a", by: "b", for: "0.1.0").contains("<key>CFBundleVersion</key><string>0.1.0</string>\n")
+}
+
+test "bundle: only macOS makes one" {
+    assert bundleHostFault("macos") is null
+    assert (bundleHostFault("linux") ?? "").endsWith("this is linux")
+}
+
+test "bundle: what stands in the app's place" {
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "bundle"), "place")
+    deleteWorkDir(dir)
+    goldenWrite(dir, for: "file.app", as: "x")
+    goldenWrite(dir, for: "bare.app/x", as: "x")
+    goldenWrite(dir, for: "other.app/Contents/Info.plist", as: "<plist></plist>\n")
+    goldenWrite(dir, for: "mine.app/Contents/Info.plist", as: bundlePlist("mine", by: "a.b", for: "1.0.0"))
+    let want = [
+        ("none", BundlePlace.empty),
+        ("file", .foreign),
+        ("bare", .foreign),
+        ("other", .foreign),
+        ("mine", .ours),
+    ]
+    for (name, place) in want {
+        assert (bundlePlaceAt(dir, for: $"{name}.app") catch { panic("cannot list") }) == place
+    }
+    deleteWorkDir(dir)
+}
+
+@serial because "tmp/bundle and one build of a program each"
+test "bundle: a package becomes a signed app, replaced only when it is ours" {
+    if Target.os is not .macos {
+        return
+    }
+    let dir = bundleTestDir("whole", by: "bundle: Bundle { id: \"org.example.tally\" }")
+    goldenWrite(dir, for: "locales/ar/main.ftl", as: "salam = one\n")
+    let made = helpRun(["bundle", "--dev", dir, "--mode", "debug"])
+    print(made.stderr)
+    assert made.exitCode == exitOk
+    let folder = Path.combine(dir, $"out/debug/{t5HostTarget()}")
+    let app = Path.combine(folder, "tally.app")
+    assert made.stdout.contains($"bundled out/debug/{t5HostTarget()}/tally.app (org.example.tally)")
+    assert bundleTestNames(folder) == "tally.app"
+    assert bundleTestNames(Path.combine(app, "Contents")) == "Info.plist MacOS Resources _CodeSignature"
+    assert bundleTestNames(Path.combine(app, "Contents/MacOS")) == "locales tally"
+    let locale = Io.readText(Path.combine(app, "Contents/MacOS/locales/ar/main.ftl")) catch "missing"
+    assert locale == "salam = one\n"
+    assert bundleTestExit("/usr/bin/plutil", by: ["-lint", Path.combine(app, "Contents/Info.plist")]) == 0
+    assert bundleTestExit("/usr/bin/codesign", by: ["--verify", "--strict", app]) == 0
+    let List<string> noArgs = []
+    let ran = Io.run(Path.combine(app, "Contents/MacOS/tally"), noArgs.span) catch { panic("cannot run the app") }
+    assert ran.stdout == "one\n"
+
+    // `--id` comes before the manifest's, and the new app takes the old one's place.
+    let again = helpRun(["bundle", "--dev", dir, "--mode", "debug", "--id", "org.example.other"])
+    assert again.exitCode == exitOk
+    let plist = Io.readText(Path.combine(app, "Contents/Info.plist")) catch "missing"
+    assert plist.contains("<string>org.example.other</string>")
+    assert bundleTestNames(folder) == "tally.app"
+
+    // A program that does not compile leaves the app as it was.
+    goldenWrite(dir, for: "src/app/main.byn", as: "void main() {\n    print(nope)\n}\n")
+    assert helpRun(["bundle", "--dev", dir, "--mode", "debug"]).exitCode == exitFailure
+    assert bundleTestNames(folder) == "tally.app"
+    assert bundleTestExit("/usr/bin/codesign", by: ["--verify", "--strict", app]) == 0
+
+    // An app somebody else made stays.
+    goldenWrite(app, for: "Contents/Info.plist", as: "<plist></plist>\n")
+    let refused = helpRun(["bundle", "--dev", dir, "--mode", "debug"])
+    assert refused.exitCode == exitUsage
+    assert refused.stderr.contains("tally.app is not an app `bayan bundle` made")
+    assert bundleTestNames(folder) == "tally.app"
+    deleteWorkDir(dir)
+}
+
+test "bundle: no identifier, and a library, are refused" {
+    if Target.os is not .macos {
+        return
+    }
+    let dir = bundleTestDir("refused", by: "kind: .app")
+    let none = helpRun(["bundle", "--dev", dir])
+    assert none.exitCode == exitUsage && none.stderr.startsWith("bayan: the app has no bundle identifier\n")
+    let lib = bundleTestDir("lib", by: "kind: .lib")
+    let refused = helpRun(["bundle", "--dev", lib, "--id", "a.b"])
+    assert refused.exitCode == exitUsage && refused.stderr.contains("is a library, so there is no program to bundle")
+    assert !t5DirectoryExists(Path.combine(dir, "out")) && !t5DirectoryExists(Path.combine(lib, "out"))
+    deleteWorkDir(dir)
+    deleteWorkDir(lib)
+}

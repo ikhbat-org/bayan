@@ -319,6 +319,7 @@ print($"{area(.empty)}")</code></pre>
   <li><strong>Compose</strong> with <code>=</code> and commas: <code>union error ShipError = CarrierError, StockError</code> takes all their cases, and a part converts to the whole implicitly.</li>
   <li><strong>Narrow</strong> with <code>except</code>: <code>union error Retryable = CarrierError except .rejected</code>.</li>
   <li>Two parts sharing a case name are an error (BYN3202); a case name belongs to its set, so <code>EmailError.invalid</code> and <code>UrlError.invalid</code> differ and an ambiguous <code>.invalid</code> is an error.</li>
+  <li><code>e.name</code> is the name of the case, <code>"timeout"</code> for <code>DbError.timeout</code>, with or without a payload. It works on any error value, so a report needs no mapping of its own.</li>
   <li>A doc comment on a case is its message; <code>$"{e}"</code> prints its first line (see <a href="ref-lexical.html#doc-comments">Doc comments</a>).</li>
   <li><code>IoError</code> and <code>Utf8Error</code> are built in.</li>
 </ul>

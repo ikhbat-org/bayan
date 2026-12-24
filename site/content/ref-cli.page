@@ -15,6 +15,7 @@ template: docs
 <tr><td><a href="#run"><code>run</code></a></td><td>Compile and run.</td></tr>
 <tr><td><a href="#test"><code>test</code></a></td><td>Compile and run the tests.</td></tr>
 <tr><td><a href="#dist"><code>dist</code></a></td><td>Build release binaries.</td></tr>
+<tr><td><a href="#bundle"><code>bundle</code></a></td><td>Make a macOS app for testing.</td></tr>
 <tr><td><a href="#format"><code>format</code></a></td><td>Rewrite input forms into canonical code.</td></tr>
 <tr><td><a href="#audit"><code>audit</code></a></td><td>List every safety bypass with its reason.</td></tr>
 <tr><td><a href="#explain"><code>explain</code></a></td><td>Explain a diagnostic code.</td></tr>
@@ -175,6 +176,22 @@ running 1 test in 1 module
 </ul>
 <p><code>dist</code> takes <code>--dep</code> and <code>BAYAN_DEPS</code>, checks every <code>rev</code>, and refuses to build while <code>--dep-unpinned</code>, <code>BAYAN_DEPS_UNPINNED</code> or <code>package.local.byn</code> changes a dependency of the build.</p>
 <p>A version directory never changes. <code>dist</code> refuses to rebuild one unless you pass <code>--force</code>, and tells you to bump the version instead. It refuses a dirty git tree unless you pass <code>--allow-dirty</code>. Libraries and scripts have no distributions.</p>
+
+<h3 id="bundle"><code>bayan bundle --dev [&lt;dir&gt;]</code></h3>
+<pre><code>bayan bundle --dev [dir] [--id identifier] [--mode m] [--cpu baseline|native] [--link-object file]</code></pre>
+<p>Builds the package into a macOS app for testing, <code>out/&lt;mode&gt;/&lt;target&gt;/&lt;name&gt;.app</code>, and signs it ad hoc, so your program can use what macOS gives only to apps: notifications, the Dock, permissions. It needs macOS. Without <code>--dev</code> it is a usage error, because release bundles are not built yet.</p>
+<p>Every app needs an identifier. Set it in <code>package.byn</code>, or pass <code>--id</code>, which comes first:</p>
+<pre><code class="byn">bundle: Bundle { id: "org.example.tally" },</code></pre>
+<p>An identifier has letters, digits and <code>-</code>, in parts joined by <code>.</code>.</p>
+<ul>
+<li>A <code>locales</code> directory beside <code>package.byn</code> goes into the app, and the program finds it beside its executable.</li>
+<li>The new app takes the old one's place only when it is complete and signed. A failed build leaves the old app as it was.</li>
+<li>Only an app this command made is replaced. Anything else at that path is refused.</li>
+<li><code>--mode</code>, <code>--cpu</code>, <code>--link-object</code>, <code>--dep</code> and <code>--dep-unpinned</code> mean what they mean for <a href="#build"><code>build</code></a>.</li>
+</ul>
+<pre><code>$ bayan bundle --dev
+◆ built tally (safe, macos-arm64) in 1.84s
+◆ bundled out/safe/macos-arm64/tally.app (org.example.tally)</code></pre>
 
 <h3 id="deps">Dependencies</h3>
 <p>A package lists the libraries it imports in <code>deps</code> (<a href="book-11-modules.html#deps">Modules</a> teaches it): <code>Dep { name: "local/greetings", path: "../greetings", rev: "v0.1.0" }</code>. <code>build</code>, <code>run</code>, <code>check</code> and <code>test</code> take these flags and variables:</p>
