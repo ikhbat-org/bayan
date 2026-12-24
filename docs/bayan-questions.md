@@ -849,3 +849,41 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      `clonefile` does, where `Fs.copy` replaces. (c) A directory is `isDirectory`: Apple advises against cloning a tree in one
      call. (d) Linux and Windows are `unsupported`; `FICLONE` (btrfs, XFS) and ReFS block cloning could follow. *Who decides:* the
      owner. Status: open.
+
+### Q1429
+
+1429. **`titlecased` in `std.text` (2026-12-24, asked by Dalil).** Revision 0003 (§16.4) puts `titlecased()` only in `kit.intl`,
+     because title case depends on the language. Dalil needs title case for batch rename, and Unicode defines a default one
+     (Unicode Standard §3.13, R3): the first cased letter of each word of UAX #29 in title case, the rest in lower case.
+     *Conservative option in force:* `Text.titlecased(s)` is that default and takes no culture; the name with `for:` stays
+     `kit.intl`'s. It leaves no small word in lower case, gives Dutch `ij` as `Ij`, and makes `2.TXT` into `2.Txt`, so a
+     renamer passes the name without its extension. The word boundaries stay private: `words` is not built, since §16.4 does
+     not say whether it gives the text between words. *Alternatives:* (a) take it out until `kit.intl`; (b) another name for
+     the default, such as `Text.capitalized`. *Who decides:* the owner. Status: open.
+
+### Q1430
+
+1430. **`std.text` as a struct `Text`, not as members of `string` (2026-12-24).** §16.4 writes `s.caseFolded()`,
+     `s.normalized(as: .nfc)` and `s.graphemes`. A std module cannot add a member to a built-in type, and `Comparison` cannot be
+     named in source, so a function cannot take `as: .caseless`. *Conservative option in force:* static functions, as `Regex`
+     and `Base64` have: `Text.normalized(s, as: .nfc)`, `Text.equalsCaseless(s, to: t)`. `string.uppercased()`, `lowercased()`
+     and `equals(t, as: .caseless)` keep their simple and ASCII meaning (revision 0015). *Alternatives:* (a) the compiler
+     makes them members of `string` once `std.text` is imported; (b) the members of `string` take the full mappings, which
+     changes results without an import. *Who decides:* the owner. Status: open.
+
+### Q1431
+
+1431. **Whether caseless comparison also ignores normalization (2026-12-24).** The Unicode Standard §3.13 has a default caseless
+     match (D144, equal foldings) and a canonical one (D145), where a composed and a decomposed `é` are equal too. §16.4 asks
+     for "Unicode case folding without the Turkic special cases". *Conservative option in force:* D144, which allocates
+     nothing; a caller that compares names from macOS, often decomposed, normalizes both first. *Alternatives:* (a) D145 as
+     the only meaning; (b) D145 by an option of its own. *Who decides:* the owner. Status: open.
+
+### Q1432
+
+1432. **A final sigma beside U+0345 and other cased, case-ignorable characters (2026-12-24).** The Final_Sigma condition
+     (Unicode Standard §3.13) asks for a cased character before `Σ` and none after it, with only case-ignorable ones between.
+     A few characters are both (U+0345, modifier letters such as `ʰ`). *Conservative option in force:* the text of the
+     Standard: such a character counts as cased. Python 3.14 skips them as ignorable; in 20,000 random strings heavy in marks,
+     that was the only difference, in 118 of them. The official test files do not cover it. *Alternative:* skip them, as Python
+     does. *Who decides:* the owner. Status: open.

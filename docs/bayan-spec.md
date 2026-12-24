@@ -211,7 +211,7 @@ Lowercase type names are reserved for the language. C interop types: `c_int`, `c
 - `==` is **ordinal**; `a.equals(b, as: .caseless)`; there is no ambient culture, and culture-aware comparison is only through `kit.intl` (`Collator(for: culture)`, §16.4).
 - `s.utf16` is a view of UTF-16 code units (`u16`), beside `s.runes` and `s.bytes`; `s.utf16.copy()` returns an owned `List<u16>` (`uses alloc`), and `try Utf16.decode(units)` decodes a `ReadOnlySpan<u16>` (a codec in `std.text`). `string16` exists for UTF-16 interop; nul-terminated UTF-16 for FFI is in §18.
 - Raw strings: `"""…"""`.
-- (not in 0.5: the `std.text` and `kit` members of §16.4 (`graphemes`, `Collator`, `truncated`, encodings other than UTF-8, …); §16.4 lists the 0.3 scope)
+- (not in 0.5: `graphemes` and the other `std.text` members as members of `string` (`import std.text` has them on `Text`, §16.4), and `Collator`, `truncated`, encodings other than UTF-8, …; §16.4 lists the scope)
 
 > Round 2 §12: `+` on strings hid allocation. Codes: BYN2201, BYN2209.
 
@@ -2441,7 +2441,21 @@ let raw = try Base64.decode(text)
   names.sorted(by: Collator(for: tr))          // dictionary order
   let shown = string(price, for: Culture("ms-MY"))
   ```
-  `titlecased()` exists only in `kit.intl`, because title case is culture-dependent.
+  A language's own title case is only in `kit.intl` (`titlecased(for:)`); `std.text` has Unicode's default one, the same for every language (Q1429).
+
+**`std.text`** (0.5.9, Unicode 16.0.0) is `import std.text`. Its members are static, on `Text`, until the compiler makes them members of `string` (Q1430):
+
+| Member | Returns | Notes |
+|---|---|---|
+| `Text.uppercased(s)`, `Text.lowercased(s)`, `Text.titlecased(s)` | `string` | Full mappings that depend on no language: `ß` → `SS`, final `Σ` → `ς` (Q1432). The members of `string` stay simple, one character to one |
+| `Text.caseFolded(s)` | `string` | Full case folding, without the Turkic mappings |
+| `Text.equalsCaseless(s, to: t)` | `bool` | Equal foldings; never allocates; no normalization (Q1431) |
+| `Text.simpleUppercase(r)`, `simpleLowercase`, `simpleTitlecase`, `simpleCaseFold` | `rune` | Simple mapping of one `rune` |
+| `Text.normalized(s, as: .nfc / .nfd)` | `string` | UAX #15 |
+| `Text.isNormalized(s, as: .nfc / .nfd)` | `bool` | Quick check, then an exact one where it is in doubt |
+| `Text.graphemes(s)` | view of `string` | Extended grapheme clusters, UAX #29; never allocates |
+
+`uppercased`, `lowercased`, `caseFolded` and `normalized` return `s` itself, borrowed, when nothing changes; ASCII text is always in both normal forms. Time is linear in the text.
 
 **Formatting.** `IDisplay` has one required member, in the `xInto` pattern:
 
@@ -2467,8 +2481,9 @@ public interface IDisplay {
 Compact input forms, expanded by `bayan format` (BYN1068): `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` (§21.5).
 
 **Scope.**
-- 0.3: the model; `length`, `isEmpty`, `isAscii`, `runeCount`, `bytes`, `runes`, `utf16`, `lines`, `parts`, slices, `position`, `lastPosition`, `count`; the assertions (`equals(as: .caseless)` ASCII-only until `std.text`); `trimmed`, `lowercased`/`uppercased` (Unicode simple case mapping; U+0130 and U+0131 map to themselves, as .NET's invariant casing; revision 0015), `replaced` (literal), `joined`, `repeated`; `StrBuf`; `string(x)`, `string(n, as:)`, `parse`/`tryParse`; `Utf8` and `Hex`; `IDisplay.formatInto` and the specs `as`, `width`, `fill`, `align`, `digits`, `debug`; BYN1068.
-- (not in 0.5) `std.text`: `words`, `graphemes`, full Unicode case mapping and folding, `normalized`, `truncated` (needs graphemes), `wrapped`, the identifier-case members, `slugged`, `escaped`, `Utf16.decode`, regex `replaced`, `grouping`, date specs.
+- 0.3: the model; `length`, `isEmpty`, `isAscii`, `runeCount`, `bytes`, `runes`, `utf16`, `lines`, `parts`, slices, `position`, `lastPosition`, `count`; the assertions (`equals(as: .caseless)` compares ASCII letters only; `Text.equalsCaseless` of `std.text` all of them); `trimmed`, `lowercased`/`uppercased` (Unicode simple case mapping; U+0130 and U+0131 map to themselves, as .NET's invariant casing; revision 0015), `replaced` (literal), `joined`, `repeated`; `StrBuf`; `string(x)`, `string(n, as:)`, `parse`/`tryParse`; `Utf8` and `Hex`; `IDisplay.formatInto` and the specs `as`, `width`, `fill`, `align`, `digits`, `debug`; BYN1068.
+- 0.5.9: `std.text` as listed above.
+- (not in 0.5) the rest of `std.text`: `words`, `truncated`, `wrapped`, the identifier-case members, `slugged`, `escaped`, `Utf16.decode`, regex `replaced`, `grouping`, date specs.
 - `kit`: `kit.intl` (`Culture`, `Collator`, `for:` on case, formatting and sorting, `titlecased`), `Latin1` and other encodings.
 
 > Revision 0003 §3–§6: one place for the string model, the API, culture and formatting (round 2's pending `format()` item); no operation depends on the machine's locale, and specs are named arguments like every other option. Codes: BYN1068, BYN2230.
