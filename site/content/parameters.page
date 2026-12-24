@@ -109,6 +109,7 @@ print($"{width(end, start)}")
 print($"{width(start, until: end)}")</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN5005:</span> `end` is passed without its particle `until:`
+  --&gt; arguments-swapped.byn:6:21
 
 <span class="gut">  6 │</span> print($"{width(end, <span class="hl">start</span>)}")
 <span class="gut">    │</span>                     <span class="hl">^^^^^ needs `until:`</span>

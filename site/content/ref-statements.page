@@ -173,10 +173,19 @@ f()</code></pre>
 let c = try Count(3) catch Count(1)</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2605:</span> `catch` needs a call that can fail
+  --&gt; st-tryscript.byn:2:9
+
+<span class="gut">  2 │</span> let c = try Count(3) catch Count(1)
+<span class="gut">    │</span>         <span class="hl">^^^^^^^^^^^^</span>
+
+<span class="err">error BYN2605:</span> `try` needs a call that can fail
   --&gt; st-tryscript.byn:2:13
 
 <span class="gut">  2 │</span> let c = try Count(3) catch Count(1)
-<span class="gut">    │</span>             <span class="hl">^^^^^^^^</span></pre>
+<span class="gut">    │</span>             <span class="hl">^^^^^^^^</span>
+<span class="gut">    │</span>
+<span class="gut">    │</span> 2 │ let c = try Count(3) catch Count(1)
+<span class="gut">    │</span>   │         ----</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <note>In a script, top-level <code>try Count(3)</code> is BYN2605 (no <code>fails</code> clause). Put construction in a function. The example ends at top-level <code>return</code>, so its last line never prints.</note>
