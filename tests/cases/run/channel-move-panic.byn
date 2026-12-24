@@ -1,0 +1,24 @@
+// A panic between a `send(move xs)` and its `receive`: the list is in the channel, owned by no task; the process ends with
+// the one report, its `defer panicking` body running, and nothing touches the list again.
+void produce(move Sender<List<string>> sink) fails ChannelError {
+    defer panicking { print("cleanup") }
+    let List<string> xs = [$"held-{1}", "tail"]
+    try sink.send(move xs)
+    let n = [1, 2].length
+    panic("between send and receive") if n == 2
+}
+
+void main() fails ChannelError {
+    let ends = Channel<List<string>>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            print("before")
+            scope {
+                spawn produce(move tx)
+                Fiber.sleep(for: 5ms)
+                while let xs = rx.receive() {
+                    print($"not reached {xs[0]}")
+                }
+            }
+    }
+}
