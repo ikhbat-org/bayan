@@ -241,7 +241,7 @@ test "generics t29: requires with defaults, inherited error sets, expansion and 
             """
     assert t29gnIs(
         text,
-        as: "BYN2745 70+2 `Gx<List<T>>` needs `Gx<List<List<T>>>`, itself with a larger type argument, without end | BYN5011 250+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN5011 295+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2002 401+7 unknown type `Missing` | BYN2321 425+3 `h()` violates `requires a > 0` of `h` | BYN2321 481+1 `0` violates `requires a > 0` of `two` | BYN2780 188+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
+        as: "BYN2745 70+2 `Gx<List<T>>` needs `Gx<List<List<T>>>`, itself with a larger type argument, without end | BYN5011 250+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN5011 295+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2002 401+7 unknown type `Missing` | BYN2321 425+3 `h()` violates `expects a > 0` of `h` | BYN2321 481+1 `0` violates `expects a > 0` of `two` | BYN2780 188+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
     )
 }
 
@@ -338,7 +338,7 @@ test "generics t29: a requires clause false on a constant argument while another
                 let n = three(seven(), to: 0)
             }
             """
-    assert t29gnIs(text, as: "BYN2321 123+1 `0` violates `requires a > 0 && b > 0` of `three`")
+    assert t29gnIs(text, as: "BYN2321 123+1 `0` violates `expects a > 0 && b > 0` of `three`")
 }
 
 test "generics t29: a first pass bound again for a wide var, with an instance, a requires check and a bound pending" {
@@ -522,6 +522,6 @@ test "generics t29: a requires clause false on a default written in another file
             """
     assert t29gnTextIs(
         t29gnTwo(a, to: b),
-        as: "BYN5011 1 25+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2321 0 26+5 `h2(1)` violates `requires a > 0` of `h2`",
+        as: "BYN5011 1 25+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2321 0 26+5 `h2(1)` violates `expects a > 0` of `h2`",
     )
 }

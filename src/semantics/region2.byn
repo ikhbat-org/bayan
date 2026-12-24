@@ -1815,7 +1815,7 @@ bool t41FunctionKept(ref Regions r, through ref Ctx c, for in Region region, at 
         for: .functionParameterKept,
         at: span,
         by: (region.name, "", "", "", ""),
-        help: $"put `move dyn` before the function type of `{region.name}`, and keep that",
+        help: $"write `move dyn` before the function type of `{region.name}`, and keep that",
     )
     return true
 }

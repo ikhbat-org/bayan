@@ -1003,7 +1003,7 @@ test "diag t2: format matches string.Format" {
     want.append("BYN2027\tcompare with `is null` / `is not null`, not `==`\n")
     want.append("BYN2028\t`a0` shadows an earlier `a0` of the same type `a1`\n")
     want.append("BYN2029\t`it` inside a lambda that already uses `it`; name one lambda\n")
-    want.append("BYN2031\tBayan has no `toString()`; display is `format()` (derived from `formatInto(ref StrBuf)`)\n")
+    want.append("BYN2031\tBayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`\n")
     want.append("BYN2032\tno std module `a0`\n")
     want.append("BYN2033\tstd module `a0` imports `a1`, which is not a std module\n")
     want.append("BYN2034\tthe default of field `a0` depends on itself\n")
@@ -1266,6 +1266,7 @@ test "diag t2: format matches string.Format" {
     want.append(
         "BYN6007\t`a0` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
+    want.append("BYN6008\t`a0` must be pure, but this uses `a1`\n")
     want.append("BYN6009\t`spawn` is allowed only inside a `scope` block\n")
     want.append("BYN6010\t`a0` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n")
     want.append("BYN6011\t`a0` must be at least 1\n")
@@ -1368,7 +1369,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN2028\t1\t`{0}` shadows an earlier `{0}` of the same type `{1}`\n")
     want.append("BYN2029\t0\t`it` inside a lambda that already uses `it`; name one lambda\n")
     want.append(
-        "BYN2031\t0\tBayan has no `toString()`; display is `format()` (derived from `formatInto(ref StrBuf)`)\n",
+        "BYN2031\t0\tBayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`\n",
     )
     want.append("BYN2032\t0\tno std module `{0}`\n")
     want.append("BYN2033\t0\tstd module `{0}` imports `{1}`, which is not a std module\n")
@@ -1451,7 +1452,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN2310\t1\t`{0}` is never written through; use `ReadOnlySpan<{1}>`\n")
     want.append("BYN2311\t1\t`{0}` is never reassigned; declare it with `let`\n")
     want.append("BYN2320\t0\ta `requires` clause must be `bool`, got `{0}`\n")
-    want.append("BYN2321\t0\t`{0}` violates `requires {1}` of `{2}`\n")
+    want.append("BYN2321\t0\t`{0}` violates `{3} {1}` of `{2}`\n")
     want.append("BYN2322\t0\tretired: `requires` is checked at construction\n")
     want.append("BYN2401\t0\t`{0}` must return `{1}` on every path\n")
     want.append("BYN2402\t0\tthis function returns `{0}`; `return` needs a value\n")
@@ -1636,6 +1637,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append(
         "BYN6007\t0\t`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
+    want.append("BYN6008\t0\t`{0}` must be pure, but this uses `{1}`\n")
     want.append("BYN6009\t0\t`spawn` is allowed only inside a `scope` block\n")
     want.append(
         "BYN6010\t0\t`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n",
