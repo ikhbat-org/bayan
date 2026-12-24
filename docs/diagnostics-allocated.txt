@@ -29,3 +29,4 @@ plan BYN6014 ParameterEffectNotDeclared Error: `{0}` takes a function that uses 
 plan BYN6021 ThreadLocalBorrowAcrossSuspend Error: the borrow of `@threadLocal` `{0}` is held across `{1}`, which suspends. Spec 027 phase 2 (R18b).
 plan BYN6023 ModuleVarNotSynchronized Error: module-level `var {0}` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`. Spec 027 phase 2 (R18b, Needs decision 12 (a)).
 retired BYN6013 WorkersNotOne `Io.Evented(workers:)` takes any count since phase 2 of the concurrency model (docs/diagnostics/BYN6013.md); the descriptor stays.
+retired BYN3221 ChannelItemNotRelocatable Replaced by NotSendable in phase 2 of the concurrency model (docs/diagnostics/BYN3221.md); the descriptor stays.
