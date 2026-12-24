@@ -87,7 +87,7 @@ let k = digit(s) catch switch {
     .empty =&gt; 0,
     .notDigit =&gt; -1,
 }</code></pre>
-<p><code>try</code> propagates a failure to the caller and covers the whole expression to its right; <code>catch</code> handles it where it happens. See <a href="errors.html">Errors</a>.</p>
+<p><code>try</code> propagates a failure to the caller and covers the call after it with what is chained to it; <code>catch</code> handles it where it happens. See <a href="errors.html">Errors</a>.</p>
 <example name="errors-basic"/>
 
 <h3 id="except"><code>except</code></h3>

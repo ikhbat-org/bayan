@@ -17,6 +17,46 @@ BExpr bindTry(ref Binder b, through ref Ctx c, for in parser.TryExpr t, to Type 
     return t34Try(ref b, through: ref c, for: in t, from: in t.operand, to: expected)
 }
 
+/// The calls and literals that the postfix chain `e` goes through before its last step, outermost first. Parentheses hide
+/// what is in them, and so do arguments and index brackets.
+void collectTrySteps(in parser.Expr e, to ref List<TextSpan> steps) {
+    switch e {
+        case .callExpr(let call):
+            switch call.value.callee {
+                case .memberExpr(let m): collectTryStep(in m.value.target, to: ref steps)
+                default: {}
+            }
+        case .memberExpr(let m): collectTryStep(in m.value.target, to: ref steps)
+        case .indexExpr(let i): collectTryStep(in i.value.target, to: ref steps)
+        case .withExpr(let w): collectTryStep(in w.value.target, to: ref steps)
+        default: {}
+    }
+}
+
+void collectTryStep(in parser.Expr e, to ref List<TextSpan> steps) {
+    if handles(in e) {
+        steps.append(parser.exprSpan(in e))
+    }
+    collectTrySteps(in e, to: ref steps)
+}
+
+/// Step `index` of the chain a `try` covers: a failing call is propagated here, as `(try a()).b()` would.
+BExpr bindTryStep(ref Binder b, through ref Ctx c, for in parser.Expr e, at i64 index, to Type expected) {
+    let span = b.trySteps[index]
+    b.trySteps[index] = TextSpan { start: -1, length: 0 }
+    let saved = b.handled
+    b.handled = span
+    let bound = bindExprOrType(ref b, through: ref c, for: in e, to: expected)
+    b.handled = saved
+    return bound if boundKind(bound) != .call || !c.functions[c.bCalls[boundIndex(bound)].function].hasFails
+    b.tryStepsHit += 1
+    return recordSyntax(
+        ref c,
+        for: addTry(ref c, from: BTry { span: span, operand: bound, type: exprType(in c, for: bound) }),
+        from: in e,
+    )
+}
+
 /// `bindTry` after its defer check, with `inner`, the C# `StripParens(t.Operand)`.
 BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in parser.Expr inner, to Type expected) {
     switch inner {
@@ -26,6 +66,10 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
     let operandSpan = parser.exprSpan(in t.operand)
     let savedCovered = b.covered.take()
     b.covered = List<CoveredCall>()
+    let savedHit = b.tryStepsHit
+    b.tryStepsHit = 0
+    let savedSteps = b.trySteps.length
+    collectTrySteps(in inner, to: ref b.trySteps) if !(t.operand is .parenExpr(_))
     var BExpr operand = -1
     if !handles(in inner) {
         operand = bindExpr(ref b, through: ref c, for: in t.operand, to: expected)
@@ -37,6 +81,11 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
     }
     let covered = b.covered.take() ?? List<CoveredCall>()
     b.covered = move savedCovered
+    let stepsFail = b.tryStepsHit > 0
+    b.tryStepsHit = savedHit
+    while b.trySteps.length > savedSteps {
+        let _ = b.trySteps.removeLast()
+    }
     // `try string(bytes)` decoded before round 3; `string(x)` only formats now (J82).
     if boundKind(operand) == .builtinCall && c.bBuiltinCalls[boundIndex(operand)].member == .bytesToString {
         switch inner {
@@ -77,6 +126,12 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
             at: syntaxLeaf(ref c, as: .tryExpr, at: t.span),
         )
     }
+    if stepsFail {
+        for k in covered {
+            reportUnhandled(ref b, through: ref c, at: k.span, by: k.name, structLiteral: k.structLiteral)
+        }
+        return operand
+    }
     if covered.length > 0 {
         reportTryCoversMore(ref b, through: ref c, for: in t, at: covered[0].span)
         for i in 1..covered.length {
@@ -113,13 +168,13 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
 }
 
 /// BinderCalls.cs:1054 ReportTryCoversMore: BYN1054, `try` covers an expression that cannot fail; the fix moves it onto
-/// the failing call (at `failing`), in parentheses (§18).
+/// the failing call (at `failing`), which needs no parentheses: `try` binds as tightly as `!` (spec §8).
 void reportTryCoversMore(ref Binder b, through ref Ctx c, for in parser.TryExpr t, at TextSpan failing) {
     let operandSpan = parser.exprSpan(in t.operand)
     let text = t15Text(in c, from: b.file, at: operandSpan)
     let call = t15Text(in c, from: b.file, at: failing)
     let at = failing.start - operandSpan.start
-    let fixedText = $"{text[0..at]}(try {call}){text[at + call.length..text.length]}"
+    let fixedText = $"{text[0..at]}try {call}{text[at + call.length..text.length]}"
     report(
         ref b,
         through: ref c,
@@ -127,7 +182,7 @@ void reportTryCoversMore(ref Binder b, through ref Ctx c, for in parser.TryExpr 
         at: operandSpan,
         by: (text, call, "", "", ""),
         label: "cannot fail",
-        help: $"wrap the part that fails in parentheses: `(try {call})`",
+        help: $"write `try` on the part that fails: `try {call}`",
         hasFix: true,
         fixSpan: t.span,
         fixReplacement: fixedText,

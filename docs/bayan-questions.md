@@ -799,9 +799,11 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      labeled"; (b) a style lint when a sole number or `bool`-like value is passed bare; (c) leave it. *Proposed:* (c).
      *Who decides:* the owner. Status: open.
 
-1422. **The `try` rule of revision 0028 (L8) is in the spec and not in the compiler (2026-12-24, found while writing
+1422. **The `try` rule of revision 0028 (L8) was in the spec and not in the compiler (2026-12-24, found while writing
      `skills/bayan/SKILL.md`).** Spec §8 makes `try` a prefix operator over the postfix chain after it, so
-     `try f() + try g()`, `try f() + 1` and `assert try f() == 42` compile. The compiler still reads everything to its right
-     as the operand and reports BYN1054 (`diag/try-covers-more`). *In force:* the old rule; `(try f()) + 1` compiles under both.
-     *Proposed:* build it before the 0.5.9 freeze, since it also narrows BYN1054, and mark §8 as not built until then.
-     *Who decides:* the owner, when. Status: open.
+     `try f() + try g()`, `try f() + 1` and `assert try f() == 42` compile; the compiler read everything to its right as the
+     operand and reported BYN1054. Built in 0.5.9 (`collectTrySteps`, `bindTryStep`; `run/try-prefix`,
+     `run/try-prefix-calls`, `diag/try-covers-more`). *Conservative option in force on one point the rule left out:* a `with`
+     after the chain belongs to it, so `try f with { password: p }` still handles the check the `with` runs, though `with`
+     binds looser than the other prefix operators. *Alternative:* require `try (f with { … })`, which contradicts
+     "parentheses hide the chain". *Who decides:* the owner, on the `with` point. Status: open.

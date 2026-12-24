@@ -14,7 +14,7 @@ string grade(i32 score) fails GradeError {
 print(try grade(95))
 
 test "ninety is an A" {
-    assert (try grade(90)) == "A"
+    assert try grade(90) == "A"
 }
 
 test "negative scores fail" {
@@ -23,5 +23,5 @@ test "negative scores fail" {
 
 @cases((100, "A"), (89, "B"), (79, "C"))
 test "grade table" (i32 score, string expected) {
-    assert (try grade(score)) == expected
+    assert try grade(score) == expected
 }

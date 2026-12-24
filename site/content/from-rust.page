@@ -79,19 +79,9 @@ fn sum(a: &amp;str, b: &amp;str) -&gt; Result&lt;i64, ParseError&gt; {
     Ok(parse(a)? + parse(b)?)
 }</code></pre>
 <example name="guide-rs-errors"/>
-<p><code>sum</code> binds each <code>try</code> on its own line: <code>try</code> covers everything to its right, so <code>try parse(a) + parse(b)</code> is an error, with a message that says so.</p>
+<p>Like <code>?</code>, one <code>try</code> handles one call and its chain, so each failing operand needs its own; the compiler says where one is missing.</p>
 <figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `parse(a) + parse(b)`, which cannot fail
-  --&gt; trycover.byn:4:16
-
-  4 │     return try parse(a) + parse(b)
-    │                ^^^^^^^^^^^^^^^^^^^ cannot fail
-    │
-  help: wrap the part that fails in parentheses: `(try parse(a))`
-    │ 4 │     return (try parse(a)) + parse(b)
-    │   │            +++++++++++++
-
-<span class="err">error BYN2602:</span> `parse` can fail; handle the error or pass it on
+<pre><span class="err">error BYN2602:</span> `parse` can fail; handle the error or pass it on
   --&gt; trycover.byn:4:27
 
   4 │     return try parse(a) + parse(b)
@@ -101,11 +91,11 @@ fn sum(a: &amp;str, b: &amp;str) -&gt; Result&lt;i64, ParseError&gt; {
     │ 4 │     return try parse(a) + try parse(b)
     │   │                           ++++
 
-✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1054</pre>
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN2602</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
-<p>Wrap the failing part in parentheses, <code>(try parse(a)) + (try parse(b))</code>, or bind each result. Rust's <code>?</code> binds one call; one Bayan <code>try</code> reaches the end of the expression. <b>Why:</b> a <code>try</code> covering half an expression is easy to misread, and the compiler reports a wrong reach.</p>
+<p>Write <code>try parse(a) + try parse(b)</code>, or bind each result as <code>sum</code> does. The difference from Rust is the side: <code>?</code> stands after the call, <code>try</code> before the chain, so <code>load()?.port</code> is <code>try load().port</code>.</p>
 <p>Bugs are panics: index out of range, overflow, division by zero, a violated <code>expects</code> precondition. A panic prints a message and aborts; no unwinding, no <code>catch_unwind</code>. See <a href="errors.html">Errors</a>.</p>
 
 <h2 id="match">Enums and match</h2>

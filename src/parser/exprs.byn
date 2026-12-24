@@ -370,9 +370,16 @@ Expr parsePrefixed(ref Parser p) {
         return Expr.unaryExpr(Owned(UnaryExpr { span: p.spanFrom(start), op: op, operand: move operand }))
     }
     if kind == .tryKeyword {
-        // `try` covers the whole expression to its right, down to `??`; `?:` and assignment stay outside (§18, J18).
+        // A prefix operator over the postfix chain after it (spec §8, revision 0028 L8). A `with` right after the chain
+        // belongs to it, so `try f with { password: p }` handles the check the `with` runs (Q1422).
         let _ = p.advance()
-        let covered = parseBinary(ref p, at: precCoalesce)
+        let chain = p.current().start
+        var covered = parsePrefixed(ref p)
+        while p.kind() == .withKeyword && p.peek(1) == .openBrace && !stopsHere(ref p) {
+            let _ = p.advance()
+            let fields = parseFieldInits(ref p)
+            covered = Expr.withExpr(Owned(WithExpr { span: p.spanFrom(chain), target: move covered, fields: move fields }))
+        }
         return Expr.tryExpr(Owned(TryExpr { span: p.spanFrom(start), operand: move covered }))
     }
     if kind == .moveKeyword {
