@@ -117,8 +117,8 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1400:** non-fresh string results and strings in containers leak (spec 033).
 - **Q1380 / spec 036 R1:** a viewed `StrBuf` block is never freed.
 - **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
-- **Q1436:** an item assigned through a writable view, or by a method called on `this`, can free what an earlier borrow
-  of that item still reads.
+- **Q1436 (rest):** a pattern binding that views a field of `this` (`if let ns = names`) is not ended by a method called on
+  `this` that replaces the field, so it can read freed storage.
 - **Q1413:** releasing a deeply nested value overflows the stack.
 - **`run/for-temp-list-kept-items`:** leaks 112 bytes under LeakSanitizer; cause not yet found (verifier digest,
   2026-12-20).

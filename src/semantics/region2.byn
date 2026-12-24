@@ -3270,6 +3270,16 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
             }
         }
         switch boundKind(node) {
+            // Q1436: storing a new value frees the old one's storage, as in the method that holds the borrow (Q1229).
+            case .assign:
+                let target = c.bAssigns[i].target
+                if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(c, for: target))
+                        && boundKind(t25StripConversions(c, for: c.bAssigns[i].value)) != .withExpr {
+                    let field = thisFieldSymbol(c, for: target)
+                    if field != -1 && !t37HasId(fields, for: field) {
+                        fields.append(field)
+                    }
+                }
             case .becomeStmt:
                 if !t37HasId(in fields, for: statePayload) {
                     fields.append(statePayload)

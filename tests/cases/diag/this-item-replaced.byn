@@ -1,0 +1,67 @@
+// Q1436: a method called on `this` that stores into a field or an item of it frees the old value's storage, so a borrow of
+// that field may not be live over the call (BYN3004); other fields are left alone.
+struct Row {
+    List<i64> cells
+    i64 n = 0
+}
+
+struct Table {
+    List<List<i64>> items
+    List<Row> rows
+    List<i64> plain
+    Map<i64, List<i64>> named = []
+
+    void putItem(ref this) {
+        items[0] = [7, 8, 9]
+    }
+
+    void putCells(ref this) {
+        rows[0].cells = [7]
+    }
+
+    void putWhole(ref this) {
+        plain = [7]
+    }
+
+    void indirect(ref this) {
+        putItem()
+    }
+
+    void count(ref this) {
+        rows[0].n = 3
+        plain[0] = 4
+    }
+
+    void run(ref this) {
+        let a = items[0].span
+        putItem()
+        print($"{a[0]}")
+        let b = rows[0].cells.span
+        putCells()
+        print($"{b[0]}")
+        let c = plain.span
+        putWhole()
+        print($"{c[0]}")
+        let d = items[1].span
+        indirect()
+        print($"{d[0]}")
+        for row in items {
+            putItem()
+            print($"{row[0]}")
+        }
+        // No storage is freed here, and these leave `items` alone.
+        let e = plain.span
+        count()
+        putCells()
+        print($"{e[0]}")
+        let f = items[0].span
+        putWhole()
+        count()
+        print($"{f[0]}")
+    }
+}
+
+void main() {
+    var t = Table { items: [[1, 2, 3], [4]], rows: [Row { cells: [1] }], plain: [1] }
+    t.run()
+}
