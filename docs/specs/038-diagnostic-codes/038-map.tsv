@@ -118,6 +118,7 @@ old	new	name
 1057	1842	CastInput
 1068	1843	CompactFormatSpec
 1093	1844	EmptyPatternBind
+1094	1304	CatchFallbackPrecedence
 1077	1901	SectionsBanner
 5103	1902	LineJoinIndent
 1072	1911	GuardsPostfix

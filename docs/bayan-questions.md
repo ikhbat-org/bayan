@@ -283,7 +283,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q1314
 
-1314. **Approvals 2026-12-04 L8: `try` with `catch`, and `catch` precedence.** *Open:* Neon's rules (`tmp/neon/neon-response-l8-try-precedence.md`) say `try f() catch g()` becomes an error ("`try` already propagated") and ask for an audit of `catch` precedence against `==` and `+` (`assert f() catch 0 == 42`). The owner approved the spine-only `try` rules; Neon rates the `catch` and `scope` wiring at about 75%. *Conservative option:* spec §8 states only the prefix rules; what `try f() catch g()` and `f() catch 0 == 42` mean stays as the compiler does today, and `try scope { … }` waits for spec 027. *Options:* (a) make `try … catch` an error as Neon says; (b) leave both legal. Status: open.
+1314. **Approvals 2026-12-04 L8: `try` with `catch`, and `catch` precedence.** *Open:* Neon's rules (`tmp/neon/neon-response-l8-try-precedence.md`) say `try f() catch g()` becomes an error ("`try` already propagated") and ask for an audit of `catch` precedence against `==` and `+` (`assert f() catch 0 == 42`). The owner approved the spine-only `try` rules; Neon rates the `catch` and `scope` wiring at about 75%. *Conservative option:* spec §8 states only the prefix rules; what `try f() catch g()` and `f() catch 0 == 42` mean stays as the compiler does today, and `try scope { … }` waits for spec 027. *Options:* (a) make `try … catch` an error as Neon says; (b) leave both legal. Status: answered 2026-12-24 (owner): an unparenthesized comparison, `&&` or `||` in a fallback is BYN1094; `??` is unchanged.
 
 ### Q1315
 

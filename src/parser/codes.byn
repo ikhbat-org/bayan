@@ -79,6 +79,7 @@ public enum ParseCode {
     comptimeIfPlacement  // spec 031 D7
     emptyPatternBind     // #123, decision 023
     emptyPatternInner    // #123: BYN1093 inside another pattern or after `except`
+    catchFallbackPrecedence // Q1314: target 1304
     ifLetOneValue
     unlessLet
     duplicateDeclaration
@@ -164,6 +165,7 @@ string codeText(ParseCode code) => code switch {
     .comptimeIfPlacement        => "BYN1092",
     .emptyPatternBind           => "BYN1093",
     .emptyPatternInner          => "BYN1093",
+    .catchFallbackPrecedence    => "BYN1094",
     .ifLetOneValue              => "BYN1086",
     .unlessLet                  => "BYN1087",
     .duplicateDeclaration       => "BYN2006",
@@ -250,6 +252,7 @@ string messageFormat(ParseCode code) => code switch {
     .comptimeIfPlacement => "{0} is not allowed {1}",
     .emptyPatternBind => "`is {{ }} {0}` is not Bayān; bind the optional with `if let {0} = …`",
     .emptyPatternInner => "`{{ }} {0}` is not Bayān; test the value with `not null`",
+    .catchFallbackPrecedence => "`{0}` in a `catch` fallback needs parentheses",
     .ifLetOneValue => "`if let` binds one value; `{0}` cannot join it",
     .unlessLet => "`unless let` is not Bayān; bind with `if let` or `?? return`",
     .duplicateDeclaration => "`{0}` is declared twice",
@@ -274,7 +277,7 @@ bool isInputForm(ParseCode code) => code switch {
         .receiverWithoutState or .requiresOnFunction or .clauseOrder or .prefixPointerInput or
         .compactFormatSpec or .noallocRemoved or .contextBlockInput or .singleStateInline or
         .missingBecause or .statementAttribute or .declarationKeywordOrder or .castInput or .emptyPatternBind
-        or .emptyPatternInner => true,
+        or .emptyPatternInner or .catchFallbackPrecedence => true,
     _ => false,
 }
 
