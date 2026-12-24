@@ -1,0 +1,27 @@
+error BYN5005: `payer` is passed without its label `payer:`
+
+  7 │     transfer(5, 1, 2)
+    │                 ^ needs `payer:`
+    │
+  help: add `payer:` before the argument
+    │ 7 │     transfer(5, payer: 1, 2)
+    │   │                 +++++++
+
+error BYN5005: `payee` is passed without its label `payee:`
+
+  7 │     transfer(5, 1, 2)
+    │                    ^ needs `payee:`
+    │
+  help: add `payee:` before the argument
+    │ 7 │     transfer(5, 1, payee: 2)
+    │   │                    +++++++
+
+error BYN2304: a positional argument cannot follow a named one
+
+  8 │     transfer(5, payer: 1, 2)
+    │                           ^
+
+error BYN2021: `transfer` has no parameter `from`
+
+  9 │     transfer(5, from: 1, payee: 2)
+    │                 ^^^^

@@ -4,8 +4,7 @@ warning BYN5108: `through` marks an inclusive end; `counter` is passed by `ref`
   18 │ bool search(string text, from i64 start, through ref Counter counter) {
      │                                          ^^^^^^^ not an inclusive end
      │
-  help: keep `through` for the last value of a range; label this parameter by its role (`with`,
-        `into`, `by`, …)
+  help: keep `through` for the last value of a range; label the state this call works with `with`
 
 warning BYN5108: `through` marks an inclusive end; `length` is passed by `out`
   --> main.byn:23:27
@@ -13,8 +12,8 @@ warning BYN5108: `through` marks an inclusive end; `length` is passed by `out`
   23 │ void measure(string text, through out i64 length) {
      │                           ^^^^^^^ not an inclusive end
      │
-  help: keep `through` for the last value of a range; label this parameter by its role (`with`,
-        `into`, `by`, …)
+  help: keep `through` for the last value of a range; return the value instead of writing it through
+        `out`
 
 warning BYN5108: `through` marks an inclusive end; `counter` is a `Counter`, which has no order
   --> main.byn:27:26
@@ -22,5 +21,5 @@ warning BYN5108: `through` marks an inclusive end; `counter` is a `Counter`, whi
   27 │ i64 stepsOf(string text, through Counter counter) => counter.steps
      │                          ^^^^^^^ not an inclusive end
      │
-  help: keep `through` for the last value of a range; label this parameter by its role (`with`,
-        `into`, `by`, …)
+  help: keep `through` for the last value of a range; label it `with`, or leave the label out and it
+        takes its own name

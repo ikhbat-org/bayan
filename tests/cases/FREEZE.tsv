@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4560
-cases	diag	1523
+cases	diag	1525
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -15277,6 +15277,7 @@ file	c672b615ff941071a130953d1ccf09f95d2b8b35	tests/cases/diag/optionals-bind-fi
 file	2b6fbc6818b04d0cd4a3c615ae19e499f753b303	tests/cases/diag/out-not-assigned.diag
 file	095c365b88e4fa021a0203d6ca677b0428b32edc	tests/cases/diag/overload-overlap.diag
 file	b659351c09d7863b926822578852b12789ed45c6	tests/cases/diag/overload-selected-not-visible/main.diag
+file	df4649cdc2c1fdeb50e2e450a9888429f17afe60	tests/cases/diag/own-name-label-missing.diag
 file	85b8043970ff2132c3e37e52324cc8f9b1fbf6b0	tests/cases/diag/owned-dyn-value-borrow.diag
 file	6fbb6a383d2d0a15c1405b9a065e44ae16211358	tests/cases/diag/owned-dyn.diag
 file	fd84cc48d155a12f61ab5485a545dcbbe10ec6df	tests/cases/diag/owned-escapes-arena.diag
@@ -15298,11 +15299,10 @@ file	013e1e3ae38032ff720bbe448657f91a8956501a	tests/cases/diag/panic-handler-res
 file	f16c401921d46bd2cfc48654faf207d42454cd51	tests/cases/diag/panic-handler-strbuf-over.diag
 file	023c8a03ff091e7dd0a947932271102ee749776b	tests/cases/diag/panic-handler-symbol-intern.diag
 file	32dcfef154eaf003206dbeae7edfaf23195ab0a2	tests/cases/diag/panic-on-panic-renamed.diag
-file	1bf1a428b559dc5ec853a327dfcdc60bbcb05643	tests/cases/diag/parameter-needs-particle.diag
 file	07bc089b1d0c2a00d0d585acc042d15ef9d4d538	tests/cases/diag/participle-changes-this.diag
 file	62f18aa7d4204a9b1c28b8fd391555e2693da828	tests/cases/diag/particle-as-member-name.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/particle-exemptions.diag
-file	08108be2df4ca11921adf0a849cda7af5c0145ea	tests/cases/diag/particle-required.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/particle-required.diag
 file	0c26a014f0baae4851917165210ebbd67c081cb9	tests/cases/diag/particle-unknown-still-refused.diag
 file	f7e8affba2b329b902056014dbbbacb22f7dec21	tests/cases/diag/particles-with-into.diag
 file	3f8d39520cc3477a0f8e35a80dc41b413cd40cd3	tests/cases/diag/path-escapes-context.diag
@@ -15709,8 +15709,10 @@ file	3e805c33b17448a34165f7ca8f72f6888202fcd4	tests/cases/diag/style-literals-em
 file	c9a41601d55e3659b6416429554954b13a4cbd2f	tests/cases/diag/style-nesting-depth.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-params-result-struct-off.diag
 file	a5bc076e3c4ece09c8bdaef3b9ecca4d83af0907	tests/cases/diag/style-params-result-struct-on/main.diag
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-particles-through-off.diag
-file	7076f1a68f85d7b6f09a4cd08dd8dd74f016cb9f	tests/cases/diag/style-particles-through-on/main.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-particles-own-name-off/main.diag
+file	e9425cd07f465143bedcbe578d1a0bd4acc01f75	tests/cases/diag/style-particles-own-name-on/main.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-particles-through-off/main.diag
+file	328adea24001ca4f025a14b7e9c28482c623c50d	tests/cases/diag/style-particles-through-on/main.diag
 file	36c86439507d5ee8f9b3570cfa6d44f4b9b186f8	tests/cases/diag/style-sections-banner.diag
 file	5efc473f4e7c475fea0e5f7a236cba5d122459d0	tests/cases/diag/style-severity-error/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-severity-none/main.diag
