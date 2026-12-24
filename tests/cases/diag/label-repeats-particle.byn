@@ -1,0 +1,23 @@
+void send(i64 a, from i64 x, i64 from) {
+    print($"{a}{x}{from}")
+}
+
+void object(i64 to, to i64 x) { }
+void flag(i64 a, at i64 x, bool at) { }
+void opt(i64 a, at i64 x, i64 at = 3) { }
+void twice(from i64 a, from i64 b) { }
+i64 copy(i64 n, i64 source, from i64 base) => n + source + base
+i64 copy2(i64 n, i64 source) => n + source
+void wrap<T>(T value, i64 n) { }
+
+struct M<T> {
+    T held
+
+    i64 first(T value, i64 n) => n
+}
+
+void main() {
+    wrap(true, 5)
+    let k = M<bool> { held: true }
+    let _ = k.first(true, 3)
+}

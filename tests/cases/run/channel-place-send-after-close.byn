@@ -1,0 +1,13 @@
+struct Link {
+    public Sender<i64> sender
+}
+
+void main() uses alloc, suspend {
+    let ends = Channel<i64>.open(capacity: 2)
+    switch move ends {
+        case (let tx, let rx):
+            let link = Link { sender: move tx }
+            link.sender.close()
+            link.sender.send(3) catch return
+    }
+}
