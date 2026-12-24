@@ -186,6 +186,15 @@ deleted directory, empty PATH entry: 0 code 0
 "
 fi
 
+# io-run-threads.c: runs from several threads (inherited pipe ends, group slots, SIGPIPE)
+if [ $windows = 1 ]; then skip io-run-threads.c "POSIX only"
+else
+    check io-run-threads "pipes: failed 0 inherited 0
+groups: failed 0 listed 8 left 0
+input: failed 0
+"
+fi
+
 # interrupt.c (spec 029 T5, T6): interrupt forwarding, POSIX only; the PR_SET_PDEATHSIG line is Linux only. Then the
 # timed-out-unreaped check, against a runtime whose SIGKILL on the timeout path always fails (the child stays unreaped).
 if [ $windows = 1 ]; then skip interrupt.c "POSIX only"
