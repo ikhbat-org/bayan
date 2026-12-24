@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4564
-cases	diag	1532
+cases	diag	1538
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	937
+cases	run	942
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14529,6 +14529,7 @@ file	17c7008c436878b78a6bf6ef84b4b2004fa45cdf	tests/cases/diag/closure-dyn-not-f
 file	1b4be31a1a82f79271d88d56025f40ea6e21a410	tests/cases/diag/closure-effect-over-bound.diag
 file	6f51017418e89571b152c4381a641fbf4a2a27e3	tests/cases/diag/closure-lent-mutated.diag
 file	9951e8d0f89d2eed5586be6a9bfc156debd9bc87	tests/cases/diag/closure-let-assigned.diag
+file	5fee696bea90702b72ccef533690e14a5e78eaed	tests/cases/diag/closure-move-capture.diag
 file	cbc9744f14eb2358996b34e15d8f28738d0cd833	tests/cases/diag/closure-move-plain-type.diag
 file	2c0cfc85ab0c304d47a13355a45c1c84c6835c9e	tests/cases/diag/closure-needs-move.diag
 file	16124d9792a8fea38f52a4334511c389e4d811cc	tests/cases/diag/closure-outlives-arena.diag
@@ -14702,6 +14703,7 @@ file	e5582b04136d7c4bb4bd182f0fcb355e35f4b72f	tests/cases/diag/env-get-escapes-c
 file	8c7b0f72334e7042c0008a58c4506c1a0e333066	tests/cases/diag/env-get-needs-env.diag
 file	e05b4043e6d29852c1dd03ff27bdc033f291f7fd	tests/cases/diag/env-unknown-member.diag
 file	9ecf710d5b6eaa2d5658515f5edf1da189d5439f	tests/cases/diag/errdefer-without-fails.diag
+file	c028e0250113821342459d40fd9394cfe7eb4bdd	tests/cases/diag/error-copy-payload-move.diag
 file	7b56f9db901f519e827c9110037c30fa2b7ed383	tests/cases/diag/error-equality-list-payload.diag
 file	cf1aab7010a16f184af2e6f30457ab19538436b8	tests/cases/diag/error-payload-implicit-copy.diag
 file	504c51be2661807eb64d46891bba986a2c1b30b8	tests/cases/diag/error-payload-mismatch.diag
@@ -15057,6 +15059,7 @@ file	5d1d8df3c720cf57184f64e4101f272c1942f6a7	tests/cases/diag/l072-value-prefix
 file	de21965d8981930b1aac21c942c6d1f48c234caf	tests/cases/diag/l072-value-ref.diag
 file	948b64388f807fe8359fc3e25f6b2c3ad62d270f	tests/cases/diag/l072-value-take.diag
 file	0a9569b8bbd97316c42865e53901d274323b9fc0	tests/cases/diag/label-not-on-loop.diag
+file	5e0e2c208023f0cf559603ae10764980b4f2732d	tests/cases/diag/label-repeats-particle.diag
 file	6bf8a5ba5ec7a334ee23cbefe422f7df6a975f75	tests/cases/diag/lambda-append-ref-list-loop.diag
 file	0e3da9a346270585ed57177a97a50bd262cfedda	tests/cases/diag/lambda-arity.diag
 file	da180f6f91b392d909256e9b7974abecc4b79fc2	tests/cases/diag/lambda-break-outside-loop.diag
@@ -15634,7 +15637,9 @@ file	77a14f44fc985337ab02fdd3ef164d28d49d5953	tests/cases/diag/state-line-input.
 file	7e6a106b53751f03e2f0414c4636c13c635ab69b	tests/cases/diag/state-literal-needs-state.diag
 file	66e1cc75607fc90f5333f559805aeb586f8733d6	tests/cases/diag/state-literal-violated.diag
 file	17ec21945ba7ae8932eb1c65ffa4873101fc3ce6	tests/cases/diag/state-member-mutates.diag
+file	044600dc75969926e25ebfec497b0264b7acaa0e	tests/cases/diag/state-owning-payload-copy.diag
 file	d41fcc635698044e00bec4a7430619c34e4b0291	tests/cases/diag/state-payload-equality-key.diag
+file	db714a916686193aa14c84418ad15c8544bfb99b	tests/cases/diag/state-payload-view-changed.diag
 file	abc403bea6323e608c1e25701d0eed81214f9573	tests/cases/diag/state-shadows-static.diag
 file	15e57fd58e2ce7ec1ef3c1a3e0fb08512c137493	tests/cases/diag/state-switch-not-exhaustive.diag
 file	9adbde01bab7717c2e9974fd956dcb122161eba0	tests/cases/diag/statement-attribute-because.diag
@@ -15782,6 +15787,7 @@ file	1eb656ba41b7e3ec790d308578a6d99c12d24419	tests/cases/diag/top-level-stateme
 file	c3e807cac4686e3a79ce1af1a98577f696b53267	tests/cases/diag/trust-input.diag
 file	5efc8978336a5d55fc1ed3ca670d50a62a47bc7f	tests/cases/diag/trust-reason.diag
 file	23b8f6374cce2918bb9804f909b7c7690fa2001a	tests/cases/diag/trust-unchecked-because.diag
+file	204648cb47b442e6a4a556c49c3ec20ab53e8d20	tests/cases/diag/try-catch-help.diag
 file	1561576970635c185e45a2b171c5eae76f62ae1b	tests/cases/diag/try-covers-more.diag
 file	9b77c940515ba7f2431bc89aa895f12a0de0289b	tests/cases/diag/try-in-defer.diag
 file	0b69f00a5c4a2848bfd40c32abf85e5c59d41abd	tests/cases/diag/try-wrong-return.diag
@@ -49616,6 +49622,9 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/channel-move-panic
 file	34016f2076697fc9c18f48a77559e451fd31c125	tests/cases/run/channel-move-panic.stderr
 file	56377b778db8368ac198d055acc7b5d8d27f9e80	tests/cases/run/channel-move-panic.stdout
 file	5e1910da9b9f3495e667cb57423e20ed1048ddd9	tests/cases/run/channel-move-receiver-canceled.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/channel-place-send-after-close.exitcode
+file	50837353af36918216ae84fef964ed210f45db4e	tests/cases/run/channel-place-send-after-close.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/channel-place-send-after-close.stdout
 file	18ec2b30d8014cc18a2693c7751233bfbaaf28c3	tests/cases/run/channel-send-handle-with-move.stdout
 file	8eb9cf4f6c4eb6dc1514b08209ba2781f23ff71e	tests/cases/run/channel-send-keeps-list.stdout
 file	a63f828c3a1c75c0959789f1974dc37020510f26	tests/cases/run/channel-sender-close.stdout
@@ -49651,6 +49660,7 @@ file	c42f22bdff88394a3f7a61e0c6d81338210eb286	tests/cases/run/closure-fails.stdo
 file	1aefa831e7a72a32f364d8aff6ecac1d17ace959	tests/cases/run/closure-from-function.stdout
 file	71e1df962c5fd480b9e3f1be9878d40626bb2712	tests/cases/run/closure-moves-unique.stdout
 file	9e14330b0b231a4c6de92eaaf9465a962106395b	tests/cases/run/closure-suspend.stdout
+file	b1da3a5d0dd333070507a49de7e9b89b725c28d1	tests/cases/run/closure-takes-capture.stdout
 file	a7014f83f17772fb7e6935739cf5a10b05d503b6	tests/cases/run/closure-to-plain-param.stdout
 file	c8b5dff1e41f216d91d352b21bca4739c1d398b5	tests/cases/run/collection-copy.stdout
 file	42ef6efeaeb2d5cf536b2dc80a6d9f1807c5435f	tests/cases/run/collection-literals.stdout
@@ -50027,6 +50037,7 @@ file	339d428d8d2979cc155bc89617bc11bd503b5bec	tests/cases/run/interface-default-
 file	7ae02cf39508eb6875647d795ca4f5aa766431ad	tests/cases/run/interface-direct-call.stdout
 file	2bd0443bd7e0e74c567e262f6389e38c2ba8cae5	tests/cases/run/interface-field-witness-dyn.stdout
 file	e2e8ea0904b0fdd2d02ac80f08d60c82e199e8a5	tests/cases/run/interface-field-witness.stdout
+file	9b1f3f269ab86f4011fc59bd38ec4cd17f79ed74	tests/cases/run/interface-parameter-names.stdout
 file	7bc9100753192f00e2f8dbe4b7beb13ae457f2c6	tests/cases/run/interpolation-expression.stdout
 file	2b5084f8365e05b91ece7c905491cd8fd0ad198d	tests/cases/run/io-blocking-directive.stdout
 file	9e31139999785c5d0c6cf7e7802b1f03a7b5edd3	tests/cases/run/io-copy-file.stdout
@@ -50547,6 +50558,7 @@ file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-u
 file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
 file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
+file	90bc8a7b31e65b219a3f067ae02097ee26afb0e2	tests/cases/run/state-owning-payload.stdout
 file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdout
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout
 file	6545b0c0fe7c7a1a77c815b4efaa63722762169d	tests/cases/run/std-regex-flags.stdout
@@ -50661,6 +50673,7 @@ file	4c5b5ea9d27ee011135262c36b6a1a17dd44ae76	tests/cases/run/todo.stderr
 file	a05d2fd553190a5751b3684b1edd322a15fac00d	tests/cases/run/todo.stdout
 file	9058ea521470f0e7e7ab186e9875adfebdc37ce6	tests/cases/run/try-prefix-calls.stdout
 file	85c61f94487c982719a287f05fadca8924c20fea	tests/cases/run/try-prefix.stdout
+file	2274cdb1fbf7c646efb39411ec0ad7412ca6a657	tests/cases/run/try-releases-earlier-values.stdout
 file	6cfbb13edfb75b466aeb963ec33d83da7d6328ff	tests/cases/run/tryfrom-float-bounds.stdout
 file	2326c0b3a481666acd1476c17ad5eb20a0b5e7e7	tests/cases/run/tryfrom-float-fraction.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/type-alias-static-call.stdout

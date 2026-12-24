@@ -1,0 +1,2 @@
+panic: sender used after close
+  at channel-place-send-after-close.byn:11

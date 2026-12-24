@@ -1,0 +1,8 @@
+error BYN2782: cannot move out of captured `items`
+
+  5 │     var dyn(() -> i64) f = move () => consume(move items)
+    │                                                    ^^^^^ the closure still owns `items` for
+    │                                                          its next call
+    │
+  help: declare `items` with `var` and take the value out with `items.take()`; a later call finds it
+        empty
