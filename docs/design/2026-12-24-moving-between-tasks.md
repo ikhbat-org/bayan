@@ -7,7 +7,7 @@ Asked by: Lawh (channels, `Mutex`), Dalil (a list into a background task and bac
 ## In short
 
 - A moved list or map passes between tasks without a copy, through a channel, a `spawn` argument or a `join()`.
-- Each `string` inside is still copied, once per hop. The type does not say who owns the bytes. The draft type `Text`
+- Each `string` inside is still copied when it is handed over (section 5). The type does not say who owns the bytes. The draft type `Text`
   (`docs/specs/033-owned-text`) would remove that copy; nothing here needs a new language rule.
 - The copies also leaked the original. That is fixed too.
 
