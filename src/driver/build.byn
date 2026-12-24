@@ -240,7 +240,13 @@ string t5Join(in List<string> xs) {
 }
 
 /// The `BuildOptions` `t26Compile` and `t26Report` read.
-T5T26Options t5T26(in T5Options o) => T5T26Options { path: o.path, json: o.json, all: o.all, target: o.target }
+T5T26Options t5T26(in T5Options o) => T5T26Options {
+    path: o.path,
+    json: o.json,
+    all: o.all,
+    target: o.target,
+    counting: o.countLint is not null,
+}
 
 /// `Compilation.Diagnostics.HasErrors`.
 bool t5HasErrors(in semantics.Ctx c) {

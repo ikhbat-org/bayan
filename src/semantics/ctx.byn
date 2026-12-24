@@ -959,6 +959,12 @@ CalleeOf calleeOfCall(parser.CallExpr call) {
     return r
 }
 
+/// A call that a `catch` operand's chain goes through before its last step, and the help for its failure.
+public struct CatchStep {
+    public TextSpan span
+    public string   help
+}
+
 /// C# `_covered` entry (BinderCalls.cs:14), as what ReportUnhandled (BinderCalls.cs:944) reads (Q731).
 public struct CoveredCall {
     public TextSpan span
@@ -1106,6 +1112,9 @@ public struct Binder {
     public List<TextSpan>       trySteps      = []
     /// How many of them could fail.
     public i64                  tryStepsHit   = 0
+    /// While a `catch` operand is bound, the calls its chain goes through before the last one, which that `catch` does not
+    /// handle.
+    public List<CatchStep>      catchSteps    = []
     // ── T21 state
     /// The C# `_patternOwns` (BinderCalls.cs:906): the patterns being bound are on a `switch move x` subject, so their bindings own their parts.
     public bool patternOwns = false

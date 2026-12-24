@@ -648,13 +648,28 @@ bool operands(
 ) uses alloc {
     let n = ops.length
     var pres = List<List<BStmt>>()
+    // An operand that owns storage is released when a later one leaves the expression (`ldGuard`).
+    var guards = List<LocalId>()
     for i in 0..n {
+        let lvalue = i < lvalues.length && lvalues[i]
+        let guarded = !lvalue
+            && i + 1 < n
+            && ldOwnsHeap(c, for: semantics.exprType(in c, for: ops[i]))
+            && ldLaterLeaves(in c, for: in ops, from: i + 1)
         var pre = List<BStmt>()
-        values.append(
-            captureExpr(ref c, through: ref l, for: ops[i], lvalue: i < lvalues.length && lvalues[i], to: ref pre),
-        )
+        var value = captureExpr(ref c, through: ref l, for: ops[i], lvalue: lvalue, to: ref pre)
+        if guarded {
+            captureBegin(ref l)
+            for s in pre {
+                emit(ref l, for: s)
+            }
+            value = ldGuard(ref c, through: ref l, for: value, from: ops[i], to: ref guards)
+            pre = captureEnd(ref l)
+        }
+        values.append(value)
         pres.append(move pre)
     }
+    ldUnguard(ref l, from: guards)
     var i64 barrier = -1
     for i in 0..n {
         if pres[i].length > 0 {
