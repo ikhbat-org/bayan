@@ -807,3 +807,19 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      after the chain belongs to it, so `try f with { password: p }` still handles the check the `with` runs, though `with`
      binds looser than the other prefix operators. *Alternative:* require `try (f with { … })`, which contradicts
      "parentheses hide the chain". *Who decides:* the owner, on the `with` point. Status: open.
+
+1433. **`bayan bundle --dev`: four choices the spec does not settle (2026-12-24, asked by Lawh).** *Conservative option in
+     force:* (1) the identifier is a new `package.byn` field, `bundle: Bundle { id: "…" }`, and `--id` comes before it; a
+     field of its own leaves room for an icon or a display name, where `dist` holds only targets and a mode. (2) The
+     `locales` directory is in `Contents/Resources`, with a link beside the executable: `codesign -s - --force` fails on a
+     text file under `Contents/MacOS` ("code object is not signed at all"), and `--deep`, which signs such files through
+     extended attributes, is deprecated and its signatures are lost in a plain copy. (3) The app's name is the package's
+     short name; there is no `--name` and no `-o`, and it goes to `out/<mode>/<target>/`. (4) The default mode is `safe`, as
+     for `build`. *Alternatives:* `dist: Dist { bundleId: … }`; `Bundle { name: … }` for a display name with spaces.
+     *Who decides:* the owner. Status: open.
+1434. **`e.name` when the case has a payload field named `name` (2026-12-24, asked by Dalil).** `name` is the case's name on
+     every error value, as on an enum. Where the case is known (`.badName e => e.name`), `e.name` already read the payload,
+     and it still does, so no program changes meaning; the same expression gives the case's name where the case is not
+     known. *Conservative option in force:* the payload first. *Alternatives:* (a) refuse a payload field named `name` in a
+     `union error`, a breaking change; (b) a lint at such a field. Also open: `.name` on a plain union is in spec §3.12 and
+     not built; there an unknown case with such a payload reports BYN2704 today. *Who decides:* the owner. Status: open.

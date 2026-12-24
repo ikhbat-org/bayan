@@ -2346,6 +2346,8 @@ bool ldCatchReadOnly(Ctx c, by BNode parent, for BNode n) {
         case .isExpr: return c.bIses[i].value == n
         case .binary: return c.bBinaries[i].op is .eq or .ne
         case .interpolated: return true
+        // `e.name` is a static text, not a part of `e`.
+        case .builtinCall: return c.bBuiltinCalls[i].member == .errorName
         default: return false
     }
 }

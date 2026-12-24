@@ -2087,6 +2087,9 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                 case "name": return t9Property(.enumName, as: prim(.string))
                 case "ordinal": return t9Property(.enumOrdinal, as: prim(.i32))
             }
+        // Spec §8 (Q1434): an error's case name. A payload field the case narrowed to declares comes first (`bindMember`).
+        case .errorSet or .errorUnion:
+            return t9Property(.errorName, as: prim(.string)) if name == "name"
         default: return null
     }
     return null
