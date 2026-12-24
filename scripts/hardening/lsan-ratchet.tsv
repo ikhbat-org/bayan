@@ -6,32 +6,31 @@
 # iter-view-query-lambda-kept, iter-view-span-param-kept, lambda-builder-ref-this-loop, lambda-into-ref-this-builder, strbuf-own-views,
 # strbuf-view-aliases, if-let-owned-optional (the text `last` keeps), temp-stored-out-of-sight, temp-stored-through-result, temp-stored-through-span, text-list-kept; for-temp-list-kept-items and ide-p3-cancel in part.
 # Rows of 2026-12-22 that rose by one to six bytes: a viewed `StrBuf` block now holds one more byte, its "viewed" mark (Q1380).
-# Q1418: LeakSanitizer misses a leaked block while its old address lies in a dead stack frame, so a count can differ between
-# runs. These rows hold the highest CI count of 2026-12-22 (runs 50992434544, 51004851234); 51011384496 measured less:
-# channel-map-arena-reset, child-unique-result, for-temp-list-kept-items, io-run, l072-order-ref-slot-rehash, list-remove-owned,
-# suq-packing.
+# Q1418: stacks and registers are not scanned (2026-12-24), so a stale address hides nothing; seeded on wp1 that day. A row whose leak holds
+# a path or a variable's value differs between hosts and keeps the higher count: env-get (`PATH`; about 312 in CI), fs-real-path,
+# script-run-moved-panic; ide-p2-streams depends on timing.
 # skip memory-set-limit-off
 # skip memory-limit-env-over-baked_main
 arc-share-drop	16
 bare-imported-error-cases_main	16
 bare-imported-types	34
 borrowed-result-escapes	144
+builtin-list-operands	58
 channel-map-arena-reset	266
-channel-map-from-child	136
-channel-send-handle-with-move	136
+channel-map-from-child	54
 channel-sender-close	3
 channel-streaming-bounded	36
 channel-try-send	64
-channel-union-payload	94
+channel-union-payload	46
 child-combined-read	11
 child-directory-signals	1
-child-drop-cancel-parked	56
-child-drop-evented	120
-child-drop-kills	177
+child-drop-cancel-parked	64
+child-drop-evented	128
+child-drop-kills	187
 child-error-payload	29
 child-line-too-long	24
 child-readline-invalid-utf8	9
-child-signaled	4
+child-signaled	6
 child-sigpipe	1
 child-split-handles-after-wait	11
 child-stdin-closed	6
@@ -42,11 +41,13 @@ child-unique-result	195
 child-wait-grandchild-holds-pipe	7
 collection-copy	803
 collection-literals	102
-compute-collectall	40
+compute-collectall	44
+compute-first-failure	25
 compute-join-string	8909
 compute-under-blocking	19
 compute-untrusted-arg	52
-env-get	312
+debug-state-payload-return	96
+env-get	2587
 error-payload-drop	64
 errors-except-narrowing	32
 errors-extensible-fallback	16
@@ -76,29 +77,31 @@ io-create-directory	1
 io-list-dir	15
 io-run	600014
 io-run-directory	50
-io-run-env	33
-io-run-env-path	18
-io-run-env-unset	27
+io-run-env	36
+io-run-env-path	36
+io-run-env-unset	68
 io-run-input	600015
-io-run-named	56
+io-run-named	61
 io-run-omitted	332206
 io-run-relative-program	22
 io-run-signal	2
 io-run-timeout-exit	4
 io-run-timeout-output	8
+io-stdin	4096
 io-stdin-read	33
 iter-view-escape-kept	110
 iter-view-query-lambda-kept	228
 iter-view-span-param-kept	57
+join-in-place	12
 l072-order-ref-slot-rehash	256
-lambda-builder-ref-this-loop	96
+lambda-builder-ref-this-loop	128
 lambda-captures	16
 lambda-generic	32
 lambda-into-ref-this-builder	128
 lambda-named-function	48
 list-append-all	68
 list-remove-forms	102
-list-remove-owned	112
+list-remove-owned	128
 list-remove-range	118
 list-replace	84
 list-sort	162
@@ -114,9 +117,10 @@ path-outlives-source	27
 path-relative	41
 ref-out-copy-only	17
 round2-names	17
-runtime/program	216
+runtime/program	222
 runtime/stand-in	88894
 scope-break-continue-try	64
+scope-join-inferred-fails	9
 scope-join-string	21
 script-run-moved-panic	198
 self-hosting-lambdas	48
@@ -133,7 +137,7 @@ std-regex-flags	218
 std-regex-unicode	268
 stdin-read-message	15
 stdin-readline-cap	22
-stdin-readline-then-readall	5
+stdin-readline-then-readall	65547
 strbuf-finish-then-append	17
 strbuf-insert	100
 strbuf-loan-safe-members	17
@@ -166,6 +170,7 @@ temp-stored-through-result	348
 temp-stored-through-span	4353
 text-list-kept	192
 to-hex	148
+todo	16
 typestate-order	48
 unions	48
 unique-checker-clean	3200
