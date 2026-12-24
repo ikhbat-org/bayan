@@ -1,0 +1,40 @@
+// Q1420: a task may be joined where it is: through a loop variable, by index, in a field. `spawn` may fail too.
+union error OddError { odd }
+
+i64 twice(i64 n) => n * 2
+
+i64 half(i64 n) fails OddError {
+    fail .odd if n % 2 == 1
+    return n / 2
+}
+
+string named(i64 n) uses alloc => $"task {n}"
+
+struct Pair {
+    Task<i64> first
+    Task<i64> second
+}
+
+void main() {
+    var i64 total = 0
+    scope {
+        var tasks = List<Task<i64>>()
+        for i in 0..4 {
+            tasks.append(spawn twice(i))
+        }
+        total += tasks[3].join()
+        for i in 0..3 {
+            total += tasks[i].join()
+        }
+        var texts = List<Task<string>>()
+        for i in 0..2 {
+            texts.append(spawn named(i))
+        }
+        for t in texts {
+            print(t.join())
+        }
+        let pair = Pair { first: spawn twice(10), second: spawn twice(20) }
+        total += pair.first.join() + pair.second.join()
+    }
+    print($"{total}")
+}

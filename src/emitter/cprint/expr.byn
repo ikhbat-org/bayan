@@ -516,7 +516,7 @@ public string call(
             let task = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].receiver)
             let returnType = c.functions[fn].returnType
             let failing = c.functions[fn].hasFails
-            let name = t56JoinHelper(ref cc, from: ref c, for: returnType, by: failing)
+            let name = t56JoinHelper(ref cc, from: ref c, for: returnType, by: failing, kept: c.keptJoins.contains(fn))
             return $"{name}({task}, {outArg})" if failing
                 && !semantics.isVoid(returnType)
                 && !semantics.isNever(returnType)

@@ -893,6 +893,8 @@ bool t24IsSelfWith(in Ctx c, for BExpr value, by LocalId local) {
 /// tuple item or list element of something that can be written; a map entry or an `Owned` value is read as a copy.
 /// A `move this` method may give up the whole of `this`.
 void t24CheckConsumed(ref Ownership a, through ref Ctx c, for BExpr receiver, by FuncId member) {
+    // A task joined through a place it stays in is only marked as joined (`t9KeepsTask`).
+    return if c.functions[member].builtin == .taskJoin
     let place = t24StripConversions(in c, for: receiver)
     return if !t24IsPlace(ref c, for: place) || whyUnique(ref c, for: exprType(in c, for: place)) is null
     var root = place

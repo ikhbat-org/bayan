@@ -29,6 +29,7 @@ static const struct {
     {35, 15u}, /* `BYN_WRITE_OWN`, `byn_strbuf_own`, `byn_strbuf_view`; `byn_strbuf_release` frees only TEMP and OWN writers (spec 036 R1); error codes unchanged */
     {36, 15u}, /* Q1400: `byn_str_release` frees the fresh text block a caller owns; error codes unchanged */
     {37, 15u}, /* Q1413: `byn_rel`, `byn_rel_defer`, `byn_rel_drain`; signal masks set per thread; error codes unchanged */
+    {38, 15u}, /* Q1420: `byn_task_keep`, `byn_task.joined`; error codes unchanged */
 };
 
 int main(void) {
