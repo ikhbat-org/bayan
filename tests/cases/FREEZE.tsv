@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4564
-cases	diag	1542
+cases	diag	1543
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	946
+cases	run	947
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15702,6 +15702,7 @@ file	e50ff7a3885494bcf2610f6f72ca17130bbd281b	tests/cases/diag/stdin-chunk-alias
 file	85c30c3099930ba9c84bce14b017d814da81596c	tests/cases/diag/stdin-chunk-crosses-channel.diag
 file	27b44cf7db6a13e684c338bb3609aae6bab643d6	tests/cases/diag/stdin-chunk-escapes-buffer.diag
 file	fdbcef96def7e8ccf05c894497c633ec68f82355	tests/cases/diag/stdin-read-plain-span.diag
+file	dd51c942b651acd28f0189f4ef5febf903d24a28	tests/cases/diag/stdin-readall-untrusted.diag
 file	bb1bf804d90c9836c9b5e8a2e6e04a9e634eec7f	tests/cases/diag/stray-tokens.diag
 file	015fc518bea19727067f7a280a6f111082003d34	tests/cases/diag/strbuf-finish-non-local.diag
 file	6b3a1763b43a9672eafc589ceb695946bbf1799e	tests/cases/diag/strbuf-finish-then-clear.diag
@@ -28023,7 +28024,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	d74da6646a2a1a68ec0d487cf0d6464b327124e3	tests/cases/emit/run-c.sha256
+file	e8893d092c2fc277990eb0c08abb362422b2bbae	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50573,6 +50574,7 @@ file	6545b0c0fe7c7a1a77c815b4efaa63722762169d	tests/cases/run/std-regex-flags.st
 file	f82c6f716c12fae8aff190f5a4893d49416dab8d	tests/cases/run/std-regex-unicode.stdout
 file	721748b277d857196fa22ad3ed5bd65a13ac3f15	tests/cases/run/stdin-read-message.stdout
 file	d6b1cfb924efabecb0004424637bc6a3934515c1	tests/cases/run/stdin-read-simulated.test.stdout
+file	42c5d1aeac72fe525ec6dfd0f38f9cdadbc847d1	tests/cases/run/stdin-readall-trusted.stdout
 file	01d4c517f742d508e3530e3dafc6aa6c47343d80	tests/cases/run/stdin-readline-cap.stdout
 file	2541d828c62844401fd0a7775a98da32b2285a50	tests/cases/run/stdin-readline-simulated.test.stdout
 file	1fbee027cfb94276172af92b14d605d49dc553b2	tests/cases/run/stdin-readline-then-readall.stdout
