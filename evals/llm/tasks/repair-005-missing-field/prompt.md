@@ -62,7 +62,7 @@ void main() {
     }
     var hall = emptyHall(0)
     var first = true
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         if first {

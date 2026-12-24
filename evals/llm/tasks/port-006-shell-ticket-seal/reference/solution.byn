@@ -6,7 +6,7 @@ void main() {
     }
     var i64 seal = 7
     var count = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         let ticket = i64.tryParse(text) ?? 0

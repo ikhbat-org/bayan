@@ -31,7 +31,7 @@ void main() {
     }
     var table = Table { guests: List<string>(), seats: 0 }
     var first = true
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let guest = line.trimmed()
         if first {
             table.seats = i64.tryParse(guest) ?? 0

@@ -13,7 +13,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         if line.startsWith("encode ") {
             print(Base64.encode(line[7..].bytes))
         } else if line.startsWith("decode ") {

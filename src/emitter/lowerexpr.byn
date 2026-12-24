@@ -1735,6 +1735,13 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             handled.append(s)
         }
         handler = move handled
+    } else if variant != -1 && !c.functions[l.fn].hasFails
+            && c.errorSets[c.errorVariants[variant].set].variants.length == 1 {
+        // The only case there is, in a function that cannot fail: nothing is left to pass on.
+        for s in handler {
+            handled.append(s)
+        }
+        handler = move handled
     } else if variant != -1 {
         let caught = semantics.addErrorVariant(ref c, from: BErrorVariant { span: span, variant: variant })
         let other = semantics.addBinary(

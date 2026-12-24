@@ -37,10 +37,12 @@ i32 unreadable(string path) {
 public i32 parseOne(string path, by Keywords keywords) uses alloc, console, fs {
     var bytes = List<u8>()
     if path == "-" {
-        bytes = Io.stdin.readAllBytes() catch {
+        let input = Io.stdin.readAllBytes() catch {
             Io.stderr.write("bayan-parse: cannot read standard input\n")
             return exitInput
         }
+        // Q60: `Untrusted(…)` leaves an already untrusted value as it is, so the bootstrap's compiler reads this too.
+        bytes = Untrusted(move input).trustUnchecked() because "source text, only lexed and printed back"
     } else {
         bytes = Io.readFile(path) catch return unreadable(path)
     }

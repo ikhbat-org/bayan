@@ -1,0 +1,13 @@
+// Q1315: a struct with no members is an ordinary struct, and so is one with a static and an instance member.
+struct Marker {}
+
+struct Tagged {
+    i64 size() => 1
+    static i64 two() => 2
+}
+
+void main() uses console {
+    let a = Marker {}
+    let b = Marker()
+    print($"{a == b} {Tagged {}.size()} {Tagged().size()}")
+}

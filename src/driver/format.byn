@@ -46,7 +46,7 @@ bool inputForms(string code) => code switch {
         or "BYN1062" => true,
     "BYN1058" or "BYN1059" or "BYN1060" or "BYN1061" or "BYN1063" or "BYN1065" or "BYN1066" or "BYN1068" => true,
     // #123: BYN1093's form parses in full; it has no fix, so format reports it and fails after formatting the rest.
-    "BYN1093" or "BYN6001" or "BYN6006" or "BYN7006" => true,
+    "BYN1093" or "BYN1094" or "BYN6001" or "BYN6006" or "BYN7006" => true,
     _ => false,
 }
 

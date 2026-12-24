@@ -10,7 +10,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         var fields = List<string>()
         for part in line.parts(by: " ") {
             fields.append(part)

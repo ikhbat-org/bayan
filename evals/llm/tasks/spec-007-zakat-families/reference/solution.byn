@@ -14,7 +14,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let gap = line.position(" ") ?? continue
         let zakat = i64.tryParse(line[0..gap]) ?? 0
         let families = i64.tryParse(line[gap + 1..line.length]) ?? 1

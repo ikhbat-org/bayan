@@ -55,6 +55,7 @@ enum SemaCode {
     missingFields
     duplicateFieldInit
     literalWithConstructor
+    namespaceStructConstructed
     noConstructor
     recursiveStruct
     notAStruct
@@ -466,6 +467,7 @@ string codeText(SemaCode code) => code switch {
     .missingFields               => "BYN2109",
     .duplicateFieldInit          => "BYN2110",
     .literalWithConstructor      => "BYN2111",
+    .namespaceStructConstructed  => "BYN2836",
     .noConstructor               => "BYN2112",
     .recursiveStruct             => "BYN2113",
     .notAStruct                  => "BYN2114",
@@ -867,6 +869,7 @@ string messageFormat(SemaCode code) => code switch {
     .missingFields => "`{0}` needs a value for `{1}`",
     .duplicateFieldInit => "field `{0}` is set twice",
     .literalWithConstructor => "`{0}` has a constructor; call it instead of using a struct literal",
+    .namespaceStructConstructed => "`{0}` has only static members and is never constructed",
     .noConstructor => "`{0}` has no constructor",
     .recursiveStruct => "struct `{0}` contains itself",
     .notAStruct => "`{0}` is not a struct",

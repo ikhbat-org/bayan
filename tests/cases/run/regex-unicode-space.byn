@@ -1,0 +1,17 @@
+// Q1391: `\s` is Unicode `White_Space`, and `\S` its negation, inside classes too.
+import std.regex
+
+bool full(string pattern, for string text) uses alloc fails RegexError {
+    let re = try Regex.parse(pattern)
+    return re.find(text) is not null
+}
+
+void main() uses console, alloc fails RegexError {
+    for text in [" ", "\t", "\u{0B}", "\u{85}", "\u{A0}", "\u{1680}", "\u{2003}", "\u{2028}", "\u{202F}", "\u{205F}", "\u{3000}"] {
+        print($"{try full("^\\s$", for: text)} {try full("^\\S$", for: text)} {try full("^[\\s]$", for: text)} {try full("^[^\\s]$", for: text)}")
+    }
+    for text in ["a", "\u{200B}", "\u{180E}"] {
+        print($"{try full("^\\s$", for: text)} {try full("^\\S$", for: text)} {try full("^[\\s]$", for: text)} {try full("^[^\\s]$", for: text)}")
+    }
+    print($"{try full("^[\\S\\s]$", for: "\u{A0}")} {try full("^[^\\S]$", for: "\u{A0}")}")
+}
