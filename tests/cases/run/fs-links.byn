@@ -1,0 +1,68 @@
+// os: unix
+// `Fs.symlink(path, to: target)` makes a link holding the target as written, there or not; `Fs.readLink` gives that text back,
+// unresolved, and fails `invalidInput` on a file. A name that is taken, by a dangling link too, is `alreadyExists` to
+// `Fs.symlink`, to `Fs.rename(replacing: false)` and to `Io.create(replacing: false)`.
+void main() uses fs, console, alloc fails IoError {
+    let dir = "fs-links.tmp"
+    try Io.createDirectory(dir)
+    try Io.writeFile($"{dir}/file", "hello".bytes)
+    try Fs.symlink($"{dir}/link", to: "file")
+    try Fs.symlink($"{dir}/dangling", to: "../nowhere/بيان")
+    print(try Fs.readLink($"{dir}/link"))
+    print(try Fs.readLink($"{dir}/dangling"))
+    print(try Io.readText($"{dir}/link"))
+    print($"long: {(try Fs.readLink(try longLink(dir))).length}")
+    print($"a file: {target($"{dir}/file")}")
+    print($"missing: {target($"{dir}/none")}")
+    print($"taken: {linked($"{dir}/dangling", to: "file")}")
+    print($"nul: {linked($"{dir}/x", to: "a\0b")}")
+    print($"no folder: {linked($"{dir}/none/x", to: "file")}")
+    Fs.rename($"{dir}/file", to: $"{dir}/dangling", replacing: false) catch switch {
+        .alreadyExists => print("rename: already exists"),
+        _ => print("rename: other"),
+    }
+    print($"create: {created($"{dir}/dangling")}")
+    print($"still a link: {target($"{dir}/dangling")}")
+    for name in ["file", "link", "dangling", "long"] {
+        try Io.remove($"{dir}/{name}")
+    }
+    try Io.removeDirectory(dir)
+}
+
+// A link whose text is longer than the first buffer `Fs.readLink` tries.
+string longLink(string dir) uses fs, alloc fails IoError {
+    var text = StrBuf()
+    for _ in 0..100 {
+        text.append("folder/")
+    }
+    let path = $"{dir}/long"
+    try Fs.symlink(path, to: text.finish())
+    return path
+}
+
+string target(string path) uses fs, alloc {
+    return Fs.readLink(path) catch switch {
+        .invalidInput => "invalid input",
+        .notFound => "not found",
+        _ => "other",
+    }
+}
+
+string created(string path) uses fs, alloc {
+    var file = Io.create(path, replacing: false) catch switch {
+        .alreadyExists => return "already exists",
+        _ => return "other",
+    }
+    file.write("x".bytes) catch return "not written"
+    return "created"
+}
+
+string linked(string path, to string target) uses fs {
+    Fs.symlink(path, to: target) catch switch {
+        .alreadyExists => return "already exists",
+        .invalidInput => return "invalid input",
+        .notFound => return "not found",
+        _ => return "other",
+    }
+    return "linked"
+}

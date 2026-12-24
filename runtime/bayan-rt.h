@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 38
+#define BYN_RUNTIME_VERSION 40
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -850,6 +850,19 @@ byn_time byn_time_now(void);
 /* `Fs.rename`: POSIX `rename`, Windows `MoveFileExW` replacing an existing file. Across devices it fails `crossDevice`; nothing is copied.
  * Onto a non-empty directory it fails `alreadyExists`. */
 uint32_t byn_fs_rename(byn_str path, byn_str dest);
+/* `Fs.rename(path, to:, replacing:)`: with `replacing` false the rename itself refuses an existing `dest` of any kind, in one
+ * step (macOS renameatx_np RENAME_EXCL, Linux renameat2 RENAME_NOREPLACE, Windows MoveFileExW without
+ * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A system or file system without that step is `unsupported`; there
+ * is no check followed by a rename. */
+uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
+/* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,
+ * times and extended attributes (macOS fclonefileat, on APFS). A taken `dest` is `alreadyExists`, a directory `isDirectory`,
+ * another volume `crossDevice`; a file system that cannot, and any other system, is `unsupported`. It never copies the bytes. */
+uint32_t byn_fs_clone(byn_str path, byn_str dest);
+/* `Fs.syncDirectory`: flushes a directory's names to the device (fsync, as `File.sync()` does for a file). Windows has no such
+ * call: the path is checked and nothing is flushed. A path that is not a directory is `notADirectory`; a file system that cannot
+ * do it, `unsupported`. */
+uint32_t byn_fs_sync_directory(byn_str path);
 
 /* `Fs.copy`: a file's bytes and permission bits, not its times; an existing `dest` is replaced, a directory source fails `isDirectory`, and `dest` that is the source (by file identity) fails `invalidInput`. */
 uint32_t byn_fs_copy(byn_str path, byn_str dest);
@@ -884,6 +897,39 @@ typedef struct byn_fs_entry {
  * allocated from `alloc`. Fails as `Io.listDir` does; an entry removed between the listing and its `lstat` is left out. */
 uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc);
 
+/* `Fs.readLink`: the text in the link `path`, not resolved, copied into `*out` from `alloc` (a Windows junction's too, without the
+ * NT prefix). A path that is not a link is `invalidInput`. `out` may be NULL. */
+uint32_t byn_fs_read_link(byn_str path, byn_str* out, byn_alloc* alloc);
+/* `Fs.symlink(path, to: target)`: makes the link `path` holding `target`, which need not exist. A taken `path` is
+ * `alreadyExists`. On Windows `/` in the target becomes `\`, and the link is a folder link when the target is a folder now. */
+uint32_t byn_fs_symlink(byn_str path, byn_str target);
+/* `Fs.info`: what `path` is (`FileKind`'s ordinal), or with `follow` what the link there leads to. Times are nanoseconds since the
+ * Unix epoch; `size` is 0 for anything but a file; `mode` is the permission bits (07777), absent on Windows; `created` is
+ * absent on Linux, whose stat does not give it; `changed` is absent where a Windows file system keeps none. */
+typedef int32_t byn_builtin_FileKind;
+enum {
+    BYN_FS_FILE = 0, BYN_FS_DIRECTORY = 1, BYN_FS_SYMLINK = 2, BYN_FS_FIFO = 3, BYN_FS_SOCKET = 4, BYN_FS_CHARACTER_DEVICE = 5,
+    BYN_FS_BLOCK_DEVICE = 6, BYN_FS_OTHER = 7
+};
+typedef struct byn_fs_info {
+    byn_builtin_FileKind kind;
+    int64_t size, modified, accessed, changed, created;
+    uint64_t device, file;
+    uint32_t mode;
+    bool has_changed, has_created, has_mode;
+} byn_fs_info;
+uint32_t byn_fs_info_of(byn_str path, bool follow, byn_fs_info* out);
+
+/* `Fs.extendedAttribute(path, name:)`: `*has` false when the file has none of that name, else its bytes from `alloc`.
+ * `Fs.setExtendedAttribute`: makes or replaces one. `Fs.extendedAttributes`: the names, sorted in byte order, as
+ * byn_io_list_dir gives a directory's. `Fs.removeExtendedAttribute`: one that is not there is `notFound`. All follow a link at
+ * `path`, take a name as the system spells it (Linux: with its namespace, `user.`), and are `unsupported` on Windows and
+ * where the file system keeps none. */
+uint32_t byn_fs_xattr_get(byn_str path, byn_str name, bool* has, uint8_t** ptr, int64_t* len, byn_alloc* alloc);
+uint32_t byn_fs_xattr_set(byn_str path, byn_str name, const uint8_t* ptr, int64_t len);
+uint32_t byn_fs_xattr_list(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc);
+uint32_t byn_fs_xattr_remove(byn_str path, byn_str name);
+
 /* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
  * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
  * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a
@@ -903,6 +949,9 @@ typedef struct byn_file_identity {
  * WRITE and DELETE); the descriptor is close-on-exec (POSIX O_CLOEXEC; Windows handles are not inherited). A path
  * holding NUL fails BYN_IO_INVALID_INPUT, a directory BYN_IO_IS_DIRECTORY. 0 with *out set, or an IoError code. */
 uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
+/* `Io.create(path, replacing:)`: with `replacing` true as `Io.create(path)`; with it false the file is made only if nothing has
+ * the name, a dangling link included (O_CREAT | O_EXCL, CREATE_NEW), and one that is there fails `alreadyExists`, untouched. */
+uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out);
 /* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
 uint32_t byn_file_size(byn_file* f, int64_t* out);
 /* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of
@@ -1351,6 +1400,8 @@ struct byn_task {
     byn_task* prev;
     byn_task* next;
     byn_arena* arena; /* a `.compute` child's arena, which its result and a collected payload point into, or NULL */
+    void (*drop)(byn_task* t); /* releases the result of a child that ended with 0 when no join read it, or NULL */
+    bool read; /* a join returned the child's status, so its caller has the result */
 };
 /* byn_scope_spawn of fn(arg) into s that fills t when the child ends, and links t into the list at *list. Returns 0, or
  * BYN_STATUS_CANCELED (nothing spawned, t not linked) when a cancel is pending. */
@@ -1452,8 +1503,8 @@ void byn_scope_attach(byn_scope* s, byn_cancel_cell* c);
 /* ── Channels (spec 027 T85, R9, D5) ────────────────────────────────────── */
 
 /* A channel of fixed-size items on the runtime heap: a ring of `capacity` slot buffers of item_size bytes each, a
- * count of live senders and one receiver. The emitter relocates an item's heap data into what the slot holds before
- * byn_channel_send copies the item in, and out of it after byn_channel_receive copies it out (plan Decision 5). Parked
+ * count of live senders and one receiver. The emitter puts what an item reaches into the general heap, owned by the item
+ * alone, before byn_channel_send copies the item in; byn_channel_receive hands that ownership to the receiver. Parked
  * senders are served in the order they parked: a receive that frees a slot moves the first parked sender's item into
  * it. The channel is freed once the receiver and every sender are dropped. */
 typedef struct byn_channel byn_channel;
@@ -1466,6 +1517,9 @@ void byn_channel_share(byn_channel* ch);
  * waits, with nothing sent; BYN_STATUS_CANCELED, nothing sent, when a cancel is pending on entry or wakes it. A send
  * that must park outside a scheduled fiber panics. */
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code);
+/* Whether a byn_channel_try_send now would queue: sets *room when a slot is free and no sender is parked, so the caller
+ * prepares an item only when it will be taken. Returns closed_code when the receiver is gone. */
+uint32_t byn_channel_try_room(byn_channel* ch, uint32_t closed_code, bool* room);
 /* Sender.trySend (callbacks rule 22): copies item_size bytes from item into a slot and sets *queued when one is free
  * and no sender is parked; otherwise returns 0 with *queued false (the channel is full). Returns closed_code when the
  * receiver is gone. Never parks and checks no cancel, so it runs outside a fiber too; wakes a parked receiver. */

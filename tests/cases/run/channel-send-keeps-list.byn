@@ -1,0 +1,43 @@
+// A sent list that is not given up (no `move`, not a fresh value) stays the sender's: the channel gets a copy, also when
+// the value is chosen by `?:`, `??` or `catch`, or is an element. Both lists are then changed and freed on their own.
+// `trySend` of such a list on a full channel gives back a copy too.
+union error E {
+    bad
+}
+
+List<i64> make(bool ok) fails E {
+    fail .bad if !ok
+    return [7]
+}
+
+void main() fails ChannelError {
+    let ends = Channel<List<i64>>.open(capacity: 8)
+    switch move ends {
+        case (var tx, let rx):
+            var List<i64> a = [1, 2]
+            let List<i64> b = [3]
+            let List<List<i64>> nested = [[4], [5, 6]]
+            let List<i64>? some = [8]
+            let flag = a.length == 2
+            try tx.send(a)
+            try tx.send(flag ? a : b)
+            try tx.send(some ?? b)
+            try tx.send(nested[1])
+            try tx.send(make(ok: true) catch b)
+            try tx.send(make(ok: false) catch b)
+            try tx.send(a.copy())
+            a[0] = 100
+            a.append(101)
+            try tx.send([a.length, b.length])
+            if let back = try tx.trySend(a) {
+                var mine = move back
+                mine[0] = -1
+                print($"came back {mine[0]} {mine.length}, kept {a[0]} {a.length}")
+            }
+            tx.close()
+            while let got = rx.receive() {
+                print($"{got.length} {got[0]}")
+            }
+            print($"{a[0]} {b[0]} {nested[1][0]}")
+    }
+}

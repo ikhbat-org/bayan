@@ -1040,7 +1040,12 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
                         or .ioRemoveDirectory
                         or .fsFileExists
                         or .fsRename
+                        or .fsRenameTo
                         or .fsCopy
+                        or .fsSymlink
+                        or .fsSetExtendedAttribute
+                        or .fsRemoveExtendedAttribute
+                        or .fsClone
                         or .pathIsRooted)
             }
             return false if (c.functions[fn].modifiers & 128) != 0
@@ -1144,6 +1149,8 @@ bool ldFreshBuiltin(semantics.BuiltinFunction b) =>
     or .childTakeStderr
     or .ioListDir
     or .fsEntries
+    or .fsExtendedAttribute
+    or .fsExtendedAttributes
     or .ioReadFile
     or .ioStdinReadAllBytes
     or .hexDecode
@@ -1236,6 +1243,15 @@ bool ldFreshPart(Ctx c, for BExpr e, at i64 depth) {
         default:
             return false
     }
+}
+
+/// Whether a sent value `e` is the channel's to take: a `move` of a local or a fresh value (`ldFreshPart`), which nothing
+/// else owns. The checker lets `send` read any other list or map (`send(xs)`, `send(a ?? b)`), which stays its owner's; a
+/// `catch` may yield such a place, so it is not taken either.
+bool ldGivesUp(Ctx c, for BExpr e) {
+    let core = ldStrip(in c, for: e)
+    return false if core == -1 || ltree.isLowered(core) || semantics.boundKind(core) == .catchExpr
+    return ldFreshPart(c, for: core, at: 0)
 }
 
 /// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,
@@ -2359,6 +2375,8 @@ bool ldCatchReadOnly(Ctx c, by BNode parent, for BNode n) {
         case .isExpr: return c.bIses[i].value == n
         case .binary: return c.bBinaries[i].op is .eq or .ne
         case .interpolated: return true
+        // `e.name` is a static text, not a part of `e`.
+        case .builtinCall: return c.bBuiltinCalls[i].member == .errorName
         default: return false
     }
 }
@@ -2532,6 +2550,7 @@ bool ldVerifyTakes(ref Ctx c, by BNode parent, for BNode child, as bool owned) {
         case .call:
             let fn = c.bCalls[i].function
             return !(c.functions[fn].moveThis is null) if child == c.bCalls[i].receiver
+            return ldGivesUp(c, for: child) if c.functions[fn].builtin is .senderSend or .senderTrySend
             let parameters = c.functions[fn].parameters.length
             for k in 0..c.bCalls[i].arguments.length {
                 if c.bCalls[i].arguments[k] == child {

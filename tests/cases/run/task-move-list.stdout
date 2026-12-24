@@ -1,0 +1,5 @@
+11:row 1 12:built -1:added by 10 [1 0] [2 10] step-10=10 
+111:row 1 112:built 99:added by 10 -1:added by 100 [1 0] [2 10] [2 100] step-10=10 step-100=100 
+1111:row 1 1112:built 1099:added by 10 999:added by 100 -1:added by 1000 0:parent [1 0] [2 10] [2 100] [2 1000] step-10=10 step-100=100 step-1000=1000 
+joined 2
+ended true

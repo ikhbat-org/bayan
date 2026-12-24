@@ -1047,6 +1047,8 @@ bool isPrimitiveWord(string w) => w switch {
 /// letters and math names are not checked. The help offers the three classes, the best guess first: `guess` is
 /// `verbs` for a member that changes `this`, `adjectives` for a `bool` member, else `nouns`.
 void checkWords(ref Ctx c, by in Grammar grammar, from FileId f, at TextSpan name, for string text, as string guess) {
+    // The standard library is not checked (Q1191): a program that imports it cannot change its names or its `grammar`.
+    return if c.modules[c.files[f].module].directory.startsWith("<std>/")
     return if isMathWord(text) || !isAllAscii(text)
     for w in wordSpans(text) {
         let word = trimDigits(lowerAscii(w.text))

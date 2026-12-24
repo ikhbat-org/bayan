@@ -1,0 +1,1 @@
+bayan: `org.my_app` is not a bundle identifier: use letters, digits and `-` in parts joined by `.`, e.g. `"org.example.tally"`

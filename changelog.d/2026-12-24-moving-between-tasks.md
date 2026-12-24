@@ -1,0 +1,4 @@
+section: Changed
+
+- Moving a list or map between tasks no longer copies its storage: `send(move xs)` and `receive()`, a `move` argument of a `spawn` with `workers: .compute`, and a result that `join()` returns hand the buffer over. Handing over 100,000 integers through a channel takes under a microsecond (0.14 ms before). A `string` inside is still copied, by `send`, and again by a `receive()` in a child task. For 100,000 structs with a string, `send` takes longer (2.3 ms, 1.4 ms before) and `receive()` in `main` almost nothing (2.4 ms before); when a child receives them, the two together take about a quarter longer than before.
+- `guard.value.items.take()` and `removeLast()` on a `Mutex` or `AsyncMutex` can be returned or stored past the guard; BYN3003 refused it, so programs had to copy.

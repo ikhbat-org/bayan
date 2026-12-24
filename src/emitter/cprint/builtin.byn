@@ -594,6 +594,8 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .enumName:
             let names = enumNames(ref cc, from: ref c, for: ri)
             return $"{names}[{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}]"
+        case .errorName:
+            return $"{errorNames(ref cc, from: ref c)}[{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.code]"
         case .enumOrdinal:
             return $"((int32_t){t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .enumField:

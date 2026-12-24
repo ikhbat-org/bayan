@@ -1,0 +1,12 @@
+before: none
+a: 5 bytes, first
+empty: 0 bytes, 
+user.bayan.a
+user.bayan.b
+user.bayan.empty
+b: 20 bytes, replaced, and longer
+after: none
+removed twice: not found
+nul: invalid input
+missing: not found
+names of a missing file: 0

@@ -19,6 +19,11 @@ string fileCall(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
         let create = builtin == .ioCreate ? "true" : "false"
         return $"byn_file_open({path}, {create}, {outArg})"
     }
+    if builtin == .ioCreateFile {
+        let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+        let replacing = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+        return $"byn_file_create({path}, {replacing}, {outArg})"
+    }
     let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
     switch builtin {
         case .fileSize: return $"byn_file_size({receiver}, {outArg})"

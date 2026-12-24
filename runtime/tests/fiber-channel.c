@@ -371,13 +371,17 @@ static void try_send(void) {
     uint32_t st = byn_channel_try_send(ch, &v, CLOSED, &queued); /* no fiber runs */
     notef("queued:%lld", (long long)(st == 0 && queued));
     v = 2;
+    bool room = true;
+    if (byn_channel_try_room(ch, CLOSED, &room) != 0 || room) fail("try-send: a full channel has room");
     st = byn_channel_try_send(ch, &v, CLOSED, &queued);
     notef("full:%lld", (long long)(st == 0 && !queued));
     notef("count:%lld", byn_channel_count(ch));
     byn_sched_spawn(try_receiver, NULL);
     byn_sched_spawn(try_sender, NULL);
     byn_sched_run();
+    if (byn_channel_try_room(ch, CLOSED, &room) != 0 || !room) fail("try-send: an empty channel has no room");
     byn_channel_receiver_drop(ch, NULL);
+    if (byn_channel_try_room(ch, CLOSED, &room) != CLOSED || room) fail("try-send: room with the receiver gone");
     st = byn_channel_try_send(ch, &v, CLOSED, &queued);
     notef("closed:%lld", (long long)st);
     byn_channel_sender_drop(ch);

@@ -1,0 +1,180 @@
+// Tests of std.text. The rows are from the official files of the Unicode version in tables.byn (SpecialCasing.txt,
+// CaseFolding.txt, NormalizationTest.txt, GraphemeBreakTest.txt, WordBreakTest.txt); tools/unicode/check-text.byn runs
+// all of them.
+
+/// The parts of `text` with `|` between them.
+string clusters(string text) uses alloc {
+    var buf = StrBuf()
+    for g in Text.graphemes(text) {
+        buf.append("|") if buf.length > 0
+        buf.append(g)
+    }
+    return buf.finish()
+}
+
+/// `clusters` for the words of `text`.
+string words(string text) uses alloc {
+    var buf = StrBuf()
+    var at = 0
+    while at < text.length {
+        buf.append("|") if at > 0
+        let end = wordEnd(text, from: at)
+        buf.append(text[at..end])
+        at = end
+    }
+    return buf.finish()
+}
+
+/// Whether `text` is a view of the bytes of `other`, not a copy.
+bool isShared(string text, with string other) {
+    unsafe because "the addresses are compared, not read" {
+        return text.bytes.pointer == other.bytes.pointer
+    }
+}
+
+@cases(
+    ("", "", "", ""),
+    ("report 2.TXT", "REPORT 2.TXT", "report 2.txt", "Report 2.Txt"),
+    ("Élan ÉTÉ", "ÉLAN ÉTÉ", "élan été", "Élan Été"),
+    ("Straße", "STRASSE", "straße", "Straße"),
+    ("ßeta ﬁn", "SSETA FIN", "ßeta ﬁn", "Sseta Fin"),
+    ("ŉ \u{390}", "\u{2BC}N \u{399}\u{308}\u{301}", "ŉ \u{390}", "\u{2BC}N \u{399}\u{308}\u{301}"),
+    ("İI", "İI", "i̇i", "İi"),
+    ("ıi", "II", "ıi", "Ii"),
+    ("ǆungla", "ǄUNGLA", "ǆungla", "ǅungla"),
+    ("o'neill's FILE_ONE", "O'NEILL'S FILE_ONE", "o'neill's file_one", "O'neill's File_one"),
+    ("ᾳ ᾼ", "ΑΙ ΑΙ", "ᾳ ᾳ", "ᾼ ᾼ"),
+    ("ქართული", "ᲥᲐᲠᲗᲣᲚᲘ", "ქართული", "ქართული"),
+    ("السلام 你好", "السلام 你好", "السلام 你好", "السلام 你好"),
+)
+test "case mappings" (string text, string upper, string lower, string title) {
+    assert Text.uppercased(text) == upper
+    assert Text.lowercased(text) == lower
+    assert Text.titlecased(text) == title
+}
+
+@cases(
+    ("ΟΔΥΣΣΕΥΣ", "οδυσσευς"),
+    ("ΟΔΟΣ ΣΑΣ", "οδος σας"),
+    ("Σ", "σ"),
+    ("ΑΣ.", "ας."),
+    ("ΑΣ.Α", "ασ.α"),
+    ("ΑΣ\u{301}", "ας\u{301}"),
+    ("Α\u{301}Σ", "α\u{301}ς"),
+    ("ΑΣ1", "ας1"),
+)
+test "a final sigma is one after a letter and before none" (string text, string lower) {
+    assert Text.lowercased(text) == lower
+}
+
+@cases(
+    ("Straße", "STRASSE", true),
+    ("Straße", "STRASE", false),
+    ("ΣΊΣΥΦΟΣ", "σίσυφος", true),
+    ("ﬃ", "FFI", true),
+    ("ff", "ﬀi", false),
+    ("I", "ı", false),
+    ("İ", "i\u{307}", true),
+    ("K", "k", true),
+    ("Ꭰ", "ꭰ", true),
+    ("é", "E\u{301}", false),
+    ("", "", true),
+    ("", "a", false),
+)
+test "caseless comparison is equality of the foldings" (string a, string b, bool isEqual) {
+    assert Text.equalsCaseless(a, to: b) == isEqual
+    assert Text.equalsCaseless(b, to: a) == isEqual
+    assert (Text.caseFolded(a) == Text.caseFolded(b)) == isEqual
+}
+
+test "simple mappings of one character" {
+    assert Text.simpleUppercase('é') == 'É'
+    assert Text.simpleUppercase('ß') == 'ß'
+    assert Text.simpleUppercase('ı') == 'I'
+    assert Text.simpleLowercase('İ') == 'i'
+    assert Text.simpleTitlecase('ǆ') == 'ǅ'
+    assert Text.simpleUppercase('ǆ') == 'Ǆ'
+    assert Text.simpleCaseFold('ς') == 'σ'
+    assert Text.simpleCaseFold('ẞ') == 'ß'
+    assert Text.simpleUppercase('\u{10FFFF}') == '\u{10FFFF}'
+}
+
+@cases(
+    // Columns 1 to 3 of NormalizationTest.txt: the source, its NFC and its NFD.
+    ("\u{1E0A}", "\u{1E0A}", "\u{44}\u{307}"),
+    ("\u{1E0A}\u{323}", "\u{1E0C}\u{307}", "\u{44}\u{323}\u{307}"),
+    ("\u{44}\u{307}\u{323}", "\u{1E0C}\u{307}", "\u{44}\u{323}\u{307}"),
+    ("\u{212B}", "\u{C5}", "\u{41}\u{30A}"),
+    ("\u{340}", "\u{300}", "\u{300}"),
+    ("\u{344}", "\u{308}\u{301}", "\u{308}\u{301}"),
+    ("\u{958}", "\u{915}\u{93C}", "\u{915}\u{93C}"),
+    ("\u{F73}", "\u{F71}\u{F72}", "\u{F71}\u{F72}"),
+    ("\u{AC01}", "\u{AC01}", "\u{1100}\u{1161}\u{11A8}"),
+    ("\u{1100}\u{AC00}\u{11A8}", "\u{1100}\u{AC01}", "\u{1100}\u{1100}\u{1161}\u{11A8}"),
+    ("\u{F900}", "\u{8C48}", "\u{8C48}"),
+    ("\u{2F800}", "\u{4E3D}", "\u{4E3D}"),
+    (
+        "\u{61}\u{315}\u{300}\u{5AE}\u{300}\u{62}",
+        "\u{E0}\u{5AE}\u{300}\u{315}\u{62}",
+        "\u{61}\u{5AE}\u{300}\u{300}\u{315}\u{62}"
+    ),
+    ("\u{9C7}\u{334}\u{9BE}", "\u{9C7}\u{334}\u{9BE}", "\u{9C7}\u{334}\u{9BE}"),
+    ("\u{11131}\u{11127}", "\u{1112E}", "\u{11131}\u{11127}"),
+    ("ab é cd e\u{301}f", "ab é cd éf", "ab e\u{301} cd e\u{301}f"),
+    ("العربية", "العربية", "العربية"),
+)
+test "normal forms" (string source, string nfc, string nfd) {
+    for text in [source, nfc, nfd] {
+        assert Text.normalized(text, as: .nfc) == nfc
+        assert Text.normalized(text, as: .nfd) == nfd
+        assert Text.isNormalized(text, as: .nfc) == (text == nfc)
+        assert Text.isNormalized(text, as: .nfd) == (text == nfd)
+    }
+}
+
+test "text with nothing to change is returned without a copy" {
+    let ascii = "plain name.txt"
+    assert isShared(Text.normalized(ascii, as: .nfd), with: ascii)
+    assert isShared(Text.lowercased(ascii), with: ascii)
+    let composed = "très long"
+    assert isShared(Text.normalized(composed, as: .nfc), with: composed)
+}
+
+test "a long run of marks out of order is sorted stably" {
+    var buf = StrBuf()
+    buf.append("e")
+    for _ in 0..500 {
+        buf.append("\u{302}\u{323}")
+    }
+    let expected = $"\u{1EC7}{"\u{323}".repeated(499)}{"\u{302}".repeated(499)}"
+    assert Text.normalized(buf.finish(), as: .nfc) == expected
+}
+
+@cases(
+    ("", ""),
+    ("abc", "a|b|c"),
+    ("a\r\nb\n\r", "a|\r\n|b|\n|\r"),
+    ("e\u{301}\u{323}x", "e\u{301}\u{323}|x"),
+    ("\u{1100}\u{1161}\u{11A8}\u{1100}\u{AC01}\u{11A8}", "\u{1100}\u{1161}\u{11A8}|\u{1100}\u{AC01}\u{11A8}"),
+    ("🇲🇾🇸🇦🇲", "🇲🇾|🇸🇦|🇲"),
+    ("👨\u{200D}👩\u{200D}👧👍🏽", "👨\u{200D}👩\u{200D}👧|👍🏽"),
+    ("a\u{200D}👧", "a\u{200D}|👧"),
+    ("\u{915}\u{94D}\u{937}\u{93F}\u{915}\u{937}", "\u{915}\u{94D}\u{937}\u{93F}|\u{915}|\u{937}"),
+    ("\u{600}1\u{903}2", "\u{600}1\u{903}|2"),
+)
+test "grapheme clusters" (string text, string expected) {
+    assert clusters(text) == expected
+}
+
+@cases(
+    ("can't stop", "can't| |stop"),
+    ("3.14, a.b a.", "3.14|,| |a.b| |a|."),
+    ("a_1  b", "a_1|  |b"),
+    ("a:\u{308}b\u{308}:", "a:\u{308}b\u{308}|:"),
+    ("א'ב\"ג\"", "א'ב\"ג|\""),
+    ("カタ仮名", "カタ|仮|名"),
+    ("🇲🇾🇸🇦🇲\r\n", "🇲🇾|🇸🇦|🇲|\r\n"),
+)
+test "words, for title case" (string text, string expected) {
+    assert words(text) == expected
+}

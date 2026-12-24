@@ -603,6 +603,9 @@ public struct LTree {
     public List<LCount>            counts            = []
     public List<LVoid>             voidValues        = []
     public List<LFiber>            fibers            = []
+    /// The `send` and `trySend` calls (indices into `bCalls`) whose value the sender gives up (`ldGivesUp`): the channel
+    /// takes its storage. Any other sent list or map stays the sender's, and is copied.
+    public Map<i64, bool>          takenSends        = []
 }
 
 // ── Constructors ─────────────────────────────────────────────────────────────

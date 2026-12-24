@@ -1,0 +1,650 @@
+#!/usr/bin/env bayan
+// Writes the generated tables of `std.text` (lib/std/text/tables.byn) from the files of one Unicode version.
+//
+//     bayan run tools/unicode/gen-text-tables.byn -- <ucd directory> <output file>
+//
+// The directory holds, from https://www.unicode.org/Public/<version>/ucd/ : UnicodeData.txt, SpecialCasing.txt,
+// CaseFolding.txt, DerivedNormalizationProps.txt, DerivedCoreProperties.txt, auxiliary/GraphemeBreakProperty.txt,
+// auxiliary/WordBreakProperty.txt and emoji/emoji-data.txt, all directly in it. The version of the tables is the one the
+// headers of the files name (UnicodeData.txt and emoji-data.txt name none); the program refuses files of two versions.
+// Run `bayan format` on the output file, then `BAYAN_UPDATE=1 bash scripts/ci/std-source.test.sh`.
+// Prints the size of each table. `tools/unicode/check-text.byn` runs `std.text` against the official test files.
+// Exit 0 written, 1 unreadable or unexpected data, 2 usage.
+
+union error GenError {
+    /// The data is not what the tables assume.
+    failed(string message)
+}
+
+const i64 codePoints = 0x110000
+const i64 blockSize  = 64
+
+/// The code points `low` through `high` have `value`, one line of a UCD property file.
+struct Property {
+    i64    low
+    i64    high
+    string value
+}
+
+/// The output file and the bytes of the tables written to it.
+struct Output {
+    List<string> parts
+    i64 bytes
+
+    /// One `const` table named `name`, `note` its doc comment, of `size` bytes an element.
+    void addTable(ref this, string name, List<i64> values, string kind, i64 size, string note) uses alloc, console {
+        var text = StrBuf(capacity: values.length * 8)
+        text.append($"\n/// {note}\nconst {kind}[{values.length}] {name} = [\n")
+        var width = 0
+        for i in 0..values.length {
+            let item = values[i] > 0xFFFF ? $"0x{string(values[i], as: .hex).uppercased()}" : $"{values[i]}"
+            if width == 0 {
+                text.append("    ")
+                width = 4
+            } else if width + item.length + 2 > 118 {
+                text.append("\n    ")
+                width = 4
+            } else {
+                text.append(" ")
+                width += 1
+            }
+            text.append(item)
+            text.append(",")
+            width += item.length + 1
+        }
+        text.append("\n]\n")
+        parts.append(text.finish())
+        bytes += values.length * size
+        print($"{name}: {values.length} x {size} = {values.length * size} bytes")
+    }
+
+    /// The three-stage table of `values` (one per code point, each under 256): `<name>Index` holds for each 4,096 code
+    /// points the number of a run of 64 blocks, then those runs; `<name>Leaves` holds the blocks of 64 values.
+    void addStages(ref this, string name, List<i64> values, string note) uses alloc, console fails GenError {
+        var leaves = List<i64>()
+        var leafOf = List<i64>()
+        for block in 0..codePoints / blockSize {
+            leafOf.append(place(values, from: block * blockSize, into: ref leaves))
+        }
+        var runs = List<i64>()
+        var index = List<i64>()
+        for run in 0..leafOf.length / blockSize {
+            index.append(place(leafOf, from: run * blockSize, into: ref runs))
+        }
+        for r in runs {
+            index.append(r)
+        }
+        let isWide = leaves.length > 256 * blockSize
+        addTable(
+            $"{name}Index",
+            values: index,
+            kind: isWide ? "u16" : "u8",
+            size: isWide ? 2 : 1,
+            note: $"{note}: the first two stages.",
+        )
+        addTable($"{name}Leaves", values: leaves, kind: "u8", size: 1, note: $"{note}: the last stage.")
+    }
+
+    void addNumber(ref this, string name, i64 value) uses alloc {
+        parts.append($"const u8 {name} = {value}\n")
+    }
+}
+
+/// The number of the block of `blocks` equal to the 64 `values` from `from`, added when there is none.
+i64 place(List<i64> values, from i64 from, into ref List<i64> blocks) uses alloc {
+    let count = blocks.length / blockSize
+    for b in 0..count {
+        var same = true
+        for i in 0..blockSize {
+            if blocks[b * blockSize + i] != values[from + i] {
+                same = false
+                break
+            }
+        }
+        return b if same
+    }
+    for i in 0..blockSize {
+        blocks.append(values[from + i])
+    }
+    return count
+}
+
+string load(string directory, string name) uses fs, alloc fails GenError {
+    let path = Path.combine(directory, name)
+    let bytes = Io.readFile(path) catch { fail .failed(message: $"cannot read {path}") }
+    return Utf8.decode(bytes) catch { fail .failed(message: $"{path} is not UTF-8") }
+}
+
+i64 hex(string text) uses alloc fails GenError {
+    return i64(u32.parse(text.trimmed(), as: .hex) catch { fail .failed(message: $"not a code point: {text}") })
+}
+
+/// The code points of `text`, hexadecimal and separated by spaces.
+List<i64> hexList(string text) uses alloc fails GenError {
+    var list = List<i64>()
+    for part in text.trimmed().parts(by: " ") {
+        list.append(try hex(part)) if !part.isEmpty
+    }
+    return list
+}
+
+/// The `;` fields of a line without its comment.
+List<string> fieldsOf(string line) uses alloc {
+    var fields = List<string>()
+    let end = line.position("#") ?? line.length
+    for field in line[0..end].parts(by: ";") {
+        fields.append(field.trimmed())
+    }
+    return fields
+}
+
+/// The lines of a UCD property file. A line with two values (`NFC_QC; N`) has them joined by `=`.
+List<Property> properties(string text) uses alloc fails GenError {
+    var list = List<Property>()
+    for line in text.lines {
+        let fields = fieldsOf(line)
+        continue if fields.length < 2
+        let dots = fields[0].position("..")
+        let low = try hex(fields[0][0..(dots ?? fields[0].length)])
+        var high = low
+        if let at = dots {
+            high = try hex(fields[0][at + 2..])
+        }
+        let value = fields.length > 2 ? $"{fields[1]}={fields[2]}" : fields[1]
+        list.append(Property { low: low, high: high, value: value })
+    }
+    return list
+}
+
+/// The version in the first line of a UCD file, `# CaseFolding-16.0.0.txt`.
+string versionOf(string text) uses alloc fails GenError {
+    for line in text.lines {
+        let dash = line.position("-") ?? break
+        let end = line.position(".txt") ?? break
+        return line[dash + 1..end] if dash < end
+        break
+    }
+    fail .failed(message: "a file without a version in its first line")
+}
+
+List<i64> filled(i64 count) uses alloc {
+    var list = List<i64>()
+    for _ in 0..count {
+        list.append(0)
+    }
+    return list
+}
+
+/// Adds `bit` to the values of the code points whose property is `value`.
+void mark(ref List<i64> flags, from List<Property> list, string value, i64 bit) {
+    for p in list {
+        if p.value == value {
+            for cp in p.low..p.high + 1 {
+                flags[cp] = flags[cp] | bit
+            }
+        }
+    }
+}
+
+/// The number of `row` in `rows`, added when there is none.
+i64 recordOf(List<i64> row, into ref List<List<i64>> rows) uses alloc {
+    for r in 0..rows.length {
+        var same = true
+        for i in 0..row.length {
+            same = same && rows[r][i] == row[i]
+        }
+        return r if same
+    }
+    rows.append(row.copy())
+    return rows.length - 1
+}
+
+List<i64> column(List<List<i64>> rows, at i64 at) uses alloc {
+    var list = List<i64>()
+    for r in 0..rows.length {
+        list.append(rows[r][at])
+    }
+    return list
+}
+
+/// Whether `list` is the one code point `cp`.
+bool isOnly(List<i64> list, for i64 cp) => list.length == 1 && list[0] == cp
+
+/// The mappings of one code point; the four full ones are empty where the simple one says it all.
+struct Casing {
+    i64 cp
+    List<List<i64>> full
+}
+
+/// The place of `cp` in `list`, added with four empty mappings when missing.
+i64 casingOf(i64 cp, into ref List<Casing> list) uses alloc {
+    for i in 0..list.length {
+        return i if list[i].cp == cp
+    }
+    var full = List<List<i64>>()
+    for _ in 0..4 {
+        full.append(List<i64>())
+    }
+    list.append(Casing { cp: cp, full: move full })
+    return list.length - 1
+}
+
+void addCase(ref Output output, string directory, string unicodeData, List<Property> core)
+        uses fs, alloc, console
+        fails GenError {
+    // upper, lower, title, fold
+    var simple = List<List<i64>>()
+    for _ in 0..4 {
+        var identity = List<i64>()
+        for cp in 0..codePoints {
+            identity.append(cp)
+        }
+        simple.append(move identity)
+    }
+    for line in unicodeData.lines {
+        let fields = fieldsOf(line)
+        continue if fields.length < 15
+        let cp = try hex(fields[0])
+        if !fields[12].isEmpty {
+            simple[0][cp] = try hex(fields[12])
+            simple[2][cp] = simple[0][cp]
+        }
+        if !fields[13].isEmpty {
+            simple[1][cp] = try hex(fields[13])
+        }
+        if !fields[14].isEmpty {
+            simple[2][cp] = try hex(fields[14])
+        }
+    }
+    var fulls = List<Casing>()
+    for line in (try load(directory, name: "SpecialCasing.txt")).lines {
+        let fields = fieldsOf(line)
+        // code; lower; title; upper; (condition;) and the empty text after the last `;`. Every condition of the file is
+        // either of a language or Final_Sigma, which the module implements as a rule.
+        continue if fields.length != 5
+        let cp = try hex(fields[0])
+        let i = casingOf(cp, into: ref fulls)
+        fulls[i].full[0] = try hexList(fields[3])
+        fulls[i].full[1] = try hexList(fields[1])
+        fulls[i].full[2] = try hexList(fields[2])
+        for k in 0..3 {
+            fulls[i].full[k] = List<i64>() if isOnly(fulls[i].full[k], for: simple[k][cp])
+        }
+    }
+    for line in (try load(directory, name: "CaseFolding.txt")).lines {
+        let fields = fieldsOf(line)
+        continue if fields.length < 3
+        let cp = try hex(fields[0])
+        switch fields[1] {
+            case "C" or "S": simple[3][cp] = try hex(fields[2])
+            case "F": {
+                let i = casingOf(cp, into: ref fulls)
+                fulls[i].full[3] = try hexList(fields[2])
+            }
+            case "T": {}
+            default: fail .failed(message: $"CaseFolding.txt: status {fields[1]}")
+        }
+    }
+    fulls.sort(by: (a, b) => a.cp < b.cp)
+
+    var flags = filled(codePoints)
+    mark(ref flags, from: core, value: "Cased", bit: 1)
+    mark(ref flags, from: core, value: "Case_Ignorable", bit: 2)
+    var keys = List<i64>()
+    var ends = List<i64>()
+    var runes = List<i64>()
+    ends.append(0)
+    for i in 0..fulls.length {
+        flags[fulls[i].cp] = flags[fulls[i].cp] | 4
+        keys.append(fulls[i].cp)
+        for k in 0..4 {
+            for r in fulls[i].full[k] {
+                runes.append(r)
+            }
+            ends.append(runes.length)
+        }
+    }
+
+    var rows = List<List<i64>>()
+    var records = List<i64>()
+    let List<i64> none = [0, 0, 0, 0, 0]
+    let _ = recordOf(none, into: ref rows)
+    for cp in 0..codePoints {
+        var row = List<i64>()
+        for k in 0..4 {
+            row.append(simple[k][cp] - cp)
+        }
+        row.append(flags[cp])
+        records.append(recordOf(row, into: ref rows))
+    }
+    fail .failed(message: $"{rows.length} case records") if rows.length > 256
+    try output.addStages("case", values: records, note: "The case record of each code point")
+    output.addTable(
+        "caseUpper",
+        values: column(rows, at: 0),
+        kind: "i32",
+        size: 4,
+        note: "By case record: what the simple uppercase mapping adds.",
+    )
+    output.addTable(
+        "caseLower",
+        values: column(rows, at: 1),
+        kind: "i32",
+        size: 4,
+        note: "By case record: what the simple lowercase mapping adds.",
+    )
+    output.addTable(
+        "caseTitle",
+        values: column(rows, at: 2),
+        kind: "i32",
+        size: 4,
+        note: "By case record: what the simple titlecase mapping adds.",
+    )
+    output.addTable(
+        "caseFold",
+        values: column(rows, at: 3),
+        kind: "i32",
+        size: 4,
+        note: "By case record: what the simple case folding adds.",
+    )
+    output.addTable(
+        "caseFlags",
+        values: column(rows, at: 4),
+        kind: "u8",
+        size: 1,
+        note: "By case record: 1 Cased, 2 Case_Ignorable, 4 listed in `fullKeys`.",
+    )
+    output.addTable(
+        "fullKeys",
+        values: keys,
+        kind: "u32",
+        size: 4,
+        note: "The code points with a full mapping (SpecialCasing.txt without conditions, CaseFolding.txt status F), sorted.",
+    )
+    output.addTable(
+        "fullEnds",
+        values: ends,
+        kind: "u16",
+        size: 2,
+        note: "The upper, lower, title and fold mapping `k` of `fullKeys[i]` is `fullRunes[fullEnds[4i + k]..fullEnds[4i + k + 1]]`, empty where the simple one holds.",
+    )
+    output.addTable("fullRunes", values: runes, kind: "u32", size: 4, note: "The code points of the full mappings.")
+}
+
+/// The primary composite `decompKeys[index]` and its decomposition.
+struct Composite {
+    i64 index
+    i64 first
+    i64 second
+}
+
+void addNormalization(ref Output output, string directory, string unicodeData) uses fs, alloc, console fails GenError {
+    let derived = try properties(try load(directory, name: "DerivedNormalizationProps.txt"))
+    var flags = filled(codePoints)
+    mark(ref flags, from: derived, value: "NFD_QC=N", bit: 1)
+    mark(ref flags, from: derived, value: "NFC_QC=N", bit: 2)
+    mark(ref flags, from: derived, value: "NFC_QC=M", bit: 4)
+    var excluded = filled(codePoints)
+    mark(ref excluded, from: derived, value: "Full_Composition_Exclusion", bit: 1)
+
+    var classes = filled(codePoints)
+    var keys = List<i64>()
+    var firsts = List<i64>()
+    var seconds = List<i64>()
+    for line in unicodeData.lines {
+        let fields = fieldsOf(line)
+        continue if fields.length < 15
+        let cp = try hex(fields[0])
+        classes[cp] = i64.parse(fields[3]) catch { fail .failed(message: $"UnicodeData.txt: class {fields[3]}") }
+        continue if fields[5].isEmpty || fields[5].startsWith("<")
+        let parts = try hexList(fields[5])
+        fail .failed(message: $"UnicodeData.txt: decomposition of {fields[0]}") if parts.length > 2
+        keys.append(cp)
+        firsts.append(parts[0])
+        seconds.append(parts.length == 2 ? parts[1] : 0)
+    }
+    for i in 0..keys.length {
+        fail .failed(message: "a second code point that decomposes") if seconds[i] != 0 && (flags[seconds[i]] & 1) != 0
+        // The lead of the full decomposition, found by following the first code points.
+        var lead = firsts[i]
+        var step = 0
+        while step < keys.length {
+            if keys[step] == lead {
+                lead = firsts[step]
+                step = 0
+            } else {
+                step += 1
+            }
+        }
+        flags[keys[i]] = flags[keys[i]] | 8 if classes[keys[i]] == 0 && classes[lead] != 0
+    }
+    var composites = List<Composite>()
+    for i in 0..keys.length {
+        if seconds[i] != 0 && excluded[keys[i]] == 0 {
+            composites.append(Composite { index: i, first: firsts[i], second: seconds[i] })
+        }
+    }
+    composites.sort(by: (a, b) => a.first != b.first ? a.first < b.first : a.second < b.second)
+    var pairs = List<i64>()
+    for c in composites {
+        pairs.append(c.index)
+    }
+
+    var rows = List<List<i64>>()
+    var records = List<i64>()
+    for cp in 0..codePoints {
+        records.append(recordOf([classes[cp], flags[cp]], into: ref rows))
+    }
+    fail .failed(message: $"{rows.length} normalization records") if rows.length > 256
+    try output.addStages("norm", values: records, note: "The normalization record of each code point")
+    output.addTable(
+        "normClass",
+        values: column(rows, at: 0),
+        kind: "u8",
+        size: 1,
+        note: "By normalization record: Canonical_Combining_Class.",
+    )
+    output.addTable(
+        "normFlags",
+        values: column(rows, at: 1),
+        kind: "u8",
+        size: 1,
+        note: "By normalization record: 1 NFD_QC=No, 2 NFC_QC=No, 4 NFC_QC=Maybe, 8 a starter that decomposes to a leading non-starter.",
+    )
+    output.addTable(
+        "decompKeys",
+        values: keys,
+        kind: "u32",
+        size: 4,
+        note: "The code points with a canonical decomposition, sorted; Hangul syllables are decomposed by arithmetic.",
+    )
+    output.addTable(
+        "decompFirst",
+        values: firsts,
+        kind: "u32",
+        size: 4,
+        note: "The first code point of the decomposition of `decompKeys[i]`, which may decompose further.",
+    )
+    output.addTable("decompSecond", values: seconds, kind: "u32", size: 4, note: "The second one, or 0 for none.")
+    output.addTable(
+        "composePairs",
+        values: pairs,
+        kind: "u16",
+        size: 2,
+        note: "The indexes in `decompKeys` of the primary composites, sorted by their first and then second code point.",
+    )
+}
+
+/// The values of a break property numbered by their place in `names`, and a constant `<prefix><name>` for each.
+List<i64> numbered(ref Output output, from List<Property> list, string prefix, ReadOnlySpan<string> names)
+        uses alloc
+        fails GenError {
+    var values = filled(codePoints)
+    output.parts.append("\n")
+    for i in 0..names.length {
+        // `ZWJ` gives `<prefix>Zwj` and `Hebrew_Letter` gives `<prefix>HebrewLetter`.
+        let name = names[i] == names[i].uppercased() ? $"{names[i][0..1]}{names[i][1..].lowercased()}" : names[i].replaced(
+            "_",
+            by: "",
+        )
+        output.addNumber($"{prefix}{name}", value: i)
+    }
+    for p in list {
+        var number = -1
+        for i in 0..names.length {
+            number = i if names[i] == p.value
+        }
+        fail .failed(message: $"unknown break property {p.value}") if number < 0
+        for cp in p.low..p.high + 1 {
+            values[cp] = number
+        }
+    }
+    return values
+}
+
+void addBreaks(ref Output output, string directory, List<Property> core) uses fs, alloc, console fails GenError {
+    var pictographic = filled(codePoints)
+    mark(
+        ref pictographic,
+        from: try properties(try load(directory, name: "emoji-data.txt")),
+        value: "Extended_Pictographic",
+        bit: 1,
+    )
+    var conjunct = filled(codePoints)
+    mark(ref conjunct, from: core, value: "InCB=Consonant", bit: 1)
+    mark(ref conjunct, from: core, value: "InCB=Extend", bit: 2)
+    mark(ref conjunct, from: core, value: "InCB=Linker", bit: 3)
+
+    let graphemeNames = [
+        "Other",
+        "CR",
+        "LF",
+        "Control",
+        "Extend",
+        "ZWJ",
+        "Regional_Indicator",
+        "Prepend",
+        "SpacingMark",
+        "L",
+        "V",
+        "T",
+        "LV",
+        "LVT",
+        "Pictographic",
+        "Consonant",
+        "ConjunctExtend",
+        "Linker",
+    ]
+    var graphemes = try numbered(
+        ref output,
+        from: try properties(try load(directory, name: "GraphemeBreakProperty.txt")),
+        prefix: "grapheme",
+        names: graphemeNames.span,
+    )
+    for cp in 0..codePoints {
+        if pictographic[cp] != 0 {
+            fail .failed(message: $"grapheme class {graphemes[cp]} of a pictograph") if graphemes[cp] != 0
+            graphemes[cp] = 14
+        }
+        switch conjunct[cp] {
+            case 0: {}
+            case 1: {
+                fail .failed(message: $"grapheme class {graphemes[cp]} of a consonant") if graphemes[cp] != 0
+                graphemes[cp] = 15
+            }
+            default: {
+                // U+200D is both InCB=Extend and ZWJ, which the rules treat the same way.
+                fail .failed(message: $"grapheme class {graphemes[cp]} of a conjunct mark") if graphemes[cp] != 4
+                    && graphemes[cp] != 5
+                graphemes[cp] = conjunct[cp] == 2 ? 16 : 17 if graphemes[cp] == 4
+            }
+        }
+    }
+    try output.addStages(
+        "grapheme",
+        values: graphemes,
+        note: "Grapheme_Cluster_Break with Extended_Pictographic and Indic_Conjunct_Break of each code point",
+    )
+
+    let wordNames = [
+        "Other",
+        "CR",
+        "LF",
+        "Newline",
+        "Extend",
+        "ZWJ",
+        "Format",
+        "Katakana",
+        "Hebrew_Letter",
+        "ALetter",
+        "Single_Quote",
+        "Double_Quote",
+        "MidNumLet",
+        "MidLetter",
+        "MidNum",
+        "Numeric",
+        "ExtendNumLet",
+        "Regional_Indicator",
+        "WSegSpace",
+        "Pictographic",
+        "PictographicLetter",
+    ]
+    var words = try numbered(
+        ref output,
+        from: try properties(try load(directory, name: "WordBreakProperty.txt")),
+        prefix: "word",
+        names: wordNames.span,
+    )
+    for cp in 0..codePoints {
+        if pictographic[cp] != 0 {
+            fail .failed(message: $"word class {words[cp]} of a pictograph") if words[cp] != 0 && words[cp] != 9
+            words[cp] = words[cp] == 0 ? 19 : 20
+        }
+    }
+    try output.addStages("word", values: words, note: "Word_Break with Extended_Pictographic of each code point")
+}
+
+void generate(string directory, to string path) uses fs, alloc, console fails GenError {
+    let version = try versionOf(try load(directory, name: "CaseFolding.txt"))
+    for name in [
+        "SpecialCasing.txt",
+        "DerivedNormalizationProps.txt",
+        "DerivedCoreProperties.txt",
+        "GraphemeBreakProperty.txt",
+        "WordBreakProperty.txt",
+    ] {
+        let other = try versionOf(try load(directory, name: name))
+        fail .failed(message: $"{name} is of Unicode {other}, CaseFolding.txt of {version}") if other != version
+    }
+    let unicodeData = try load(directory, name: "UnicodeData.txt")
+    let core = try properties(try load(directory, name: "DerivedCoreProperties.txt"))
+    var output = Output { parts: List<string>(), bytes: 0 }
+    output.parts.append(
+        "// Generated by tools/unicode/gen-text-tables.byn from the Unicode Character Database; do not edit.\n",
+    )
+    output.parts.append($"// Unicode version: {version}\n")
+    output.parts.append(
+        "// The data is (c) Unicode, Inc., under the Unicode License v3 (https://www.unicode.org/license.txt; NOTICE.md).\n",
+    )
+    output.parts.append("// A property of a code point is found in three stages, see `staged` in text.byn.\n")
+    try addCase(ref output, directory: directory, unicodeData: unicodeData, core: core)
+    try addNormalization(ref output, directory: directory, unicodeData: unicodeData)
+    try addBreaks(ref output, directory: directory, core: core)
+    let total = output.bytes
+    Io.writeFile(path, output.parts.joined(by: "").bytes) catch { fail .failed(message: $"cannot write {path}") }
+    print($"total: {total} bytes, Unicode {version}")
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, alloc, console {
+    if argv.length != 2 {
+        print("usage: gen-text-tables <ucd directory> <output file>", to: .stderr)
+        return 2
+    }
+    generate(argv[0], to: argv[1]) catch switch {
+        .failed(let message) => {
+            print($"gen-text-tables: {message}", to: .stderr)
+            return 1
+        },
+    }
+    return 0
+}
