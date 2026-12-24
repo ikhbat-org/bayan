@@ -1,8 +1,4 @@
 Package {
     name: "local/style",
     version: "0.1.0",
-
-    style: Style {
-        lints: ["particles.through": .warning],
-    },
 }

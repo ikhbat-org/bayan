@@ -1,0 +1,18 @@
+// BYN5110 (`particles.ownName`, off): an own-name label that says what a particle says. A style lint: `bayan check` only.
+struct Options {
+    i64 width = 80
+}
+
+string rendered(string page, Options via) uses alloc => $"{page} {via.width}"
+
+string moved(string file, string source, string dest) uses alloc => $"{file} {source} {dest}"
+
+// Common nouns are not reported, nor is the object.
+string cut(string text, i64 index, i64 end) uses alloc => $"{text} {index} {end}"
+
+string opened(string source) => source
+
+print(rendered("a", via: Options {}))
+print(moved("a", source: "b", dest: "c"))
+print(cut("a", index: 1, end: 2))
+print(opened("d"))

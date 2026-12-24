@@ -1,4 +1,4 @@
-// BYN5108 (`particles.through`) is off by default: with no `lints` entry, `through ref` is not reported.
+// BYN5108 (`particles.through`): this package turns the lint off, so nothing is reported.
 struct Counter {
     i64 steps
 }
