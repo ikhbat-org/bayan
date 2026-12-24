@@ -920,7 +920,7 @@ BExpr t19BadOperands(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e
     var help = ""
     if isNumeric(lt) && isNumeric(rt) {
         let shown = isWidening(rt, to: prim(.i64)) && isSignedInteger(lt) ? lt : rt
-        help = $"convert one side explicitly, e.g. `({typeDisplay(ref c, by: shown)})…`; mixed signedness never converts implicitly"
+        help = $"convert one side explicitly, e.g. `{typeDisplay(ref c, by: shown)}(…)`; mixed signedness never converts implicitly"
     } else if lt == prim(.char) && isInteger(rt) {
         help = "use `(u32)c` for its value; a `rune` is a Unicode scalar, not a number"
     }

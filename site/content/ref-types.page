@@ -62,7 +62,7 @@ print($"{s[1]}")</code></pre>
           `s.bytes[1]`       the byte at offset 1 (applied below)
           `s[a..b]`          the text between byte offsets a and b
           `s.runes.take(n)`  the first n runes
-          `s.graphemes`      user-perceived characters
+          `Text.graphemes(s)`  user-perceived characters (`import std.text`)
 <span class="gut">    │</span> 2 │ print($"{s.bytes[1]}")
 <span class="gut">    │</span>   │           ++++++</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
@@ -228,7 +228,7 @@ c.bump()</code></pre>
 <p><code>struct unique</code> declares a type that cannot be copied: one owner, cleaned up once when it goes away. Use it for files and locks.</p>
 <ul>
   <li>A type with a <code>unique</code> part is <code>unique</code>: a struct with a <code>List</code> field, a union with a <code>unique</code> payload, a tuple, array or optional of one, or a struct holding <code>Span&lt;T&gt;</code> (a mutable borrow).</li>
-  <li>A <code>unique</code> value is never copied by accident: <code>let g = f</code> is BYN2780; fix with <code>move f</code>, an explicit copy (<code>f.copy(to: alloc)</code>) or <code>ref</code>.</li>
+  <li>A <code>unique</code> value is never copied by accident: <code>let g = f</code> is BYN2780; fix with <code>move f</code>, an explicit copy (<code>f.copy()</code>) or <code>ref</code>.</li>
   <li>A <code>unique</code> parameter takes <code>move</code> to give ownership; a read-only one borrows.</li>
   <li>Once moved, the source cannot be used; a <code>unique</code> type cannot be <code>const</code> (BYN3209).</li>
 </ul>

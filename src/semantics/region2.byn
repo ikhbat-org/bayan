@@ -1451,7 +1451,7 @@ bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to L
             at: span,
             by: (region.name, c.locals[local].name, "", "", ""),
             label: $"{region.name} captures a local of its frame",
-            help: "write `move` before the lambda and give the field a `dyn` function type, such as `dyn (i64 -> void)`",
+            help: "write `move` before the lambda and make the field's function type a `dyn` type",
         )
         return true
     }
@@ -1732,7 +1732,7 @@ void t41CheckOutlives(
             at: span,
             by: (region.name, holder, "", "", ""),
             label: $"{region.name} is freed at the end of its block",
-            help: "copy the data with `.copy(to: alloc)` into an allocator that lives long enough",
+            help: "copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough",
             note: note,
         )
         return
@@ -1815,7 +1815,7 @@ bool t41FunctionKept(ref Regions r, through ref Ctx c, for in Region region, at 
         for: .functionParameterKept,
         at: span,
         by: (region.name, "", "", "", ""),
-        help: $"take `{region.name}` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that",
+        help: $"put `move dyn` before the function type of `{region.name}`, and keep that",
     )
     return true
 }

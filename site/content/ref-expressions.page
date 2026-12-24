@@ -63,10 +63,9 @@ let c = a + b</code></pre>
 <span class="gut">  3 │</span> let c = a + b
 <span class="gut">    │</span>         <span class="hl">^^^^^</span>
 <span class="gut">    │</span>
-  help: convert one side explicitly, e.g. `(i64)…`; mixed signedness never converts implicitly</pre>
+  help: convert one side explicitly, e.g. `i64(…)`; mixed signedness never converts implicitly</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>BYN2208's help suggests <code>(i64)…</code>, a C-style cast that is not Bayan; write <code>f64(b)</code>.</note>
 
 <h2 id="casts">Casts and conversions</h2>
 <p>A conversion is a call on the target type; a C cast <code>(T)x</code> is rejected (BYN1057).</p>
@@ -89,16 +88,14 @@ let c = a + b</code></pre>
 <pre><code class="byn">let n = 5
 print(n.toString())</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; display is `format()` (derived from
-`formatInto(ref StrBuf)`)
+<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; a type shows itself through
+`formatInto(ref StrBuf)`
   --&gt; x-tostring.byn:2:9
 
 <span class="gut">  2 │</span> print(n.toString())
 <span class="gut">    │</span>         <span class="hl">^^^^^^^^ not a Bayan method</span>
 <span class="gut">    │</span>
-  help: call `format()`, or interpolate the value: `$"{x}"`
-<span class="gut">    │</span> 2 │ print(n.format())
-<span class="gut">    │</span>   │         ++++++</pre>
+  help: interpolate the value: `$"{x}"`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <p>Numeric conversion examples are in <a href="ref-types.html#numbers">Types</a>.</p>

@@ -500,7 +500,7 @@ void t24RunCleanups(ref Ownership a, through ref Ctx c, for ref OwnState state, 
             continue if b >= 0 && t24SameSpan(a.cleanups[i].movedBefore[b].site, as: site)
             let name = c.locals[l].name
             let label = $"{onFailure ? "a `defer failing`" : "a `defer`"} on line {line} uses it at scope exit"
-            let help = $"move `{name}` before the `{onFailure ? "defer failing" : "defer"}`, or move a `.copy(to: alloc)` of it instead"
+            let help = $"move `{name}` before the `{onFailure ? "defer failing" : "defer"}`, or move a `{t24CopyText(c, for: c.locals[l].type)}` of it instead"
             t24Report(ref a, through: ref c, for: .useAfterMove, at: site, by: name, label: label, help: help)
         }
         for x in a.cleanups[i].moves {
@@ -549,7 +549,7 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
                     at: c.bLocals[i].span,
                     by: name,
                     label: $"moved on line {line}",
-                    help: $"assign `{name}` a new value before using it again, or move a `.copy(to: alloc)` of it instead",
+                    help: $"assign `{name}` a new value before using it again, or move a `{t24CopyText(c, for: c.locals[l].type)}` of it instead",
                 )
             }
             return move state
@@ -852,11 +852,12 @@ void t24CheckStore(ref Ownership a, through ref Ctx c, for BExpr value, bool cap
     if kindOf(coreType) == .list
             || kindOf(coreType) == .map
             || (kindOf(coreType) == .builtin && builtinKindOf(typeIndex(coreType)) == .strBuf) {
-        options.append($"make an independent copy with `{text}.copy(to: alloc)`")
-        if !hasFix {
+        options.append($"make an independent copy with `{text}{t24CopyText(c, for: coreType)}`")
+        // Only a list is copied without naming an allocator, so only its copy can be written for the reader.
+        if !hasFix && kindOf(coreType) == .list {
             hasFix = true
             fixSpan = TextSpan { start: span.end, length: 0 }
-            fixReplacement = ".copy(to: alloc)"
+            fixReplacement = ".copy()"
         }
     }
     if boundKind(core) == .local {
@@ -886,6 +887,11 @@ void t24CheckStore(ref Ownership a, through ref Ctx c, for BExpr value, bool cap
         fixReplacement: fixReplacement,
     )
 }
+
+/// How a value of type `t` is copied: a `Map` and a `StrBuf` need the allocator named, everything else takes the
+/// one of the context.
+string t24CopyText(in Ctx c, for Type t) =>
+    kindOf(t) == .map || (kindOf(t) == .builtin && builtinKindOf(typeIndex(t)) == .strBuf) ? ".copy(to: …)" : ".copy()"
 
 /// Whether `value` is `local with { … }`, possibly under `try`, rebuilding `local` itself.
 bool t24IsSelfWith(in Ctx c, for BExpr value, by LocalId local) {

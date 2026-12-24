@@ -1083,7 +1083,7 @@ test "diag t2: format matches string.Format" {
     want.append("BYN2310\t`a0` is never written through; use `ReadOnlySpan<a1>`\n")
     want.append("BYN2311\t`a0` is never reassigned; declare it with `let`\n")
     want.append("BYN2320\ta `requires` clause must be `bool`, got `a0`\n")
-    want.append("BYN2321\t`a0` violates `requires a1` of `a2`\n")
+    want.append("BYN2321\t`a0` violates `a3 a1` of `a2`\n")
     want.append("BYN2322\tretired: `requires` is checked at construction\n")
     want.append("BYN2401\t`a0` must return `a1` on every path\n")
     want.append("BYN2402\tthis function returns `a0`; `return` needs a value\n")

@@ -154,7 +154,7 @@ print($"{count(xs)}")</code></pre>
 <span class="gut">  3 │</span> print($"{count(<span class="hl">xs</span>)}")
 <span class="gut">    │</span>                <span class="hl">^^</span>
 <span class="gut">    │</span>
-  help: hand the value over with `move xs`; make an independent copy with `xs.copy(to: alloc)`; pass
+  help: hand the value over with `move xs`; make an independent copy with `xs.copy()`; pass
         it by `ref` to share it instead
 <span class="gut">    │ 3 │</span> print($"{count(<span class="add">move </span>xs)}")
 <span class="gut">    │   │</span>                <span class="add">+++++</span></pre>

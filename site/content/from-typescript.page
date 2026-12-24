@@ -172,7 +172,7 @@ const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
   3 │     var b = a
     │             ^
     │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
+  help: hand the value over with `move a`; make an independent copy with `a.copy()`; pass
         it by `ref` to share it instead
     │ 3 │     var b = move a
     │   │             +++++

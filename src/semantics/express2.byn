@@ -1851,10 +1851,7 @@ bool reportRenamed(ref Binder b, through ref Ctx c, for Type type, at TextSpan m
             at: member,
             by: ("", "", "", "", ""),
             label: "not a Bayan method",
-            help: "call `format()`, or interpolate the value: `$\"{x}\"`",
-            hasFix: true,
-            fixSpan: member,
-            fixReplacement: "format",
+            help: "interpolate the value: `$\"{x}\"`",
         )
         return true
     }
@@ -2502,7 +2499,7 @@ void t18ReportStringIndexer(ref Binder b, through ref Ctx c, for parser.IndexExp
     let s = t18Text(in c, from: b.file, at: targetSpan)
     let index = t18Text(in c, from: b.file, at: indexSpan)
     let diagSpan = TextSpan.fromBounds(targetSpan.end, until: i.span.end)
-    let help = $"read a byte, slice, or take characters; `string` is UTF-8, so position {index} is not a character:\n  `{s}.bytes[{index}]`       the byte at offset {index} (applied below)\n  `{s}[a..b]`          the text between byte offsets a and b\n  `{s}.runes.take(n)`  the first n runes\n  `{s}.graphemes`      user-perceived characters"
+    let help = $"read a byte, slice, or take characters; `string` is UTF-8, so position {index} is not a character:\n  `{s}.bytes[{index}]`       the byte at offset {index} (applied below)\n  `{s}[a..b]`          the text between byte offsets a and b\n  `{s}.runes.take(n)`  the first n runes\n  `Text.graphemes({s})`  user-perceived characters (`import std.text`)"
     report(
         ref b,
         through: ref c,

@@ -30,7 +30,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q371 | `HashMap` or `Map` (spec 008) | whether v0.1 or a later version adds an unordered `HashMap` (SPEC §3.5 had one). | `HashMap<K, V>` is BYN2830 with a fix to `Map<K, V>`, wherever a type is written, and then resolves as `Map<K, V>` so it is reported once; `bayan format` does not apply the fix (a checker diagnostic). | the user (designer) |
 | Q415 | 008 T10: the padding case of L016 cannot be made to fail on this toolchain | see the entry | L016 keeps the padding rows (`PaddedKeysBuiltApartAreOneEntry`) as a guard for other compilers, and the mutation is killed through `string` parts (raw bytes hash the pointer). | the user (designer) |
 | Q1007 | 012 T15: `Target.os`/`Target.arch` are not constant expressions without `--target`, and the `#else ""` arm is untestable (round 2, LOW 2/4) | see the entry | keep it; Q975 makes the value a preprocessor constant, which the binder cannot fold. | the user (designer) |
-| Q1084 | 017 T3: `clean` on Windows still follows a directory symlink | see the entry | none recorded | the user (designer) |
 | Q1094 | 017 T5: the colour of the style files | see the entry | none recorded | the user (designer) |
 | Q1099 | 017 T10: private pieces of semantics | see the entry | none recorded | the user (designer) |
 | Q1156 | 007 step 5: which builtin calls get the detail slot, and how it is written | see the entry | the slot is passed only to the four builtins whose C can write it, `Io.run` (`byn_io_run`), `Utf8.decode`, `Hex.decode` and the integer `parse` helpers (`CEmitter.cs` `LFailingCall`, `func.byn` `.failingCall`); every other builtin keeps the plain `{ .code = call }` wrap, so `Io.readText` and the … | the user (designer) |
@@ -170,10 +169,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 ### Q1007
 
 1007. **012 T15: `Target.os`/`Target.arch` are not constant expressions without `--target`, and the `#else ""` arm is untestable (round 2, LOW 2/4).** `const os = Target.os` fails with BYN2219 when there is no `--target`: `BoundHostTarget` has no `Constant` (BinderExpressions.cs:717), unlike the literal a given `--target` binds (BinderExpressions.cs:719-720), so the same program compiles or not depending on the flag. *Current choice (conservative, Q975):* keep it; Q975 makes the value a preprocessor constant, which the binder cannot fold. The alternative is to reject `Target.os` in constant position with a dedicated diagnostic, or to fold it for the host. The `#else BYN_STR("", 0)` arms of `BYN_HOST_OS`/`BYN_HOST_ARCH` in `bayan-rt.h` (Q973) cannot be reached on the supported hosts (macOS, Linux, Windows; x64, arm64), so no test covers them. Open.
-
-### Q1084
-
-1084. **017 T3: `clean` on Windows still follows a directory symlink.** `t3RemoveEntry` (cache.byn:87 `Io.remove(path) catch return false`, in `t3Unlinked`) relies on POSIX `unlink` removing a symlink to a directory. On Windows `DeleteFileW` does not remove a directory symlink, so `Io.remove` fails, `t3DirectoryExists` holds, and the self-hosted driver recurses into the target and deletes its contents, where the C# `Directory.Delete(recursive: true)` removes only the link. A fix needs an `Io` link query (an A1 exception, plan D7). Meanwhile the POSIX fix only; not run on Windows. Open.
 
 ### Q1094
 

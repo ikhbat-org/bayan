@@ -3479,3 +3479,7 @@ Question numbers not used in the 011 range (748–890): 794–797, 821–822 and
 ### Q1318
 
 1318. **Approvals 2026-12-04 L21: where the callee-declares-`uses` rule applies.** The rule says a parameter whose function type has `uses E` requires the callee to declare `uses E` (BYN6014, draft allocation); open was whether it also applies to private functions (which infer their effects, §14), interface methods and function types. *Decided (owner, 2026-12-04):* (a), public function declarations only; a private function infers the effect and a function type is unchanged. Rejected: (b) also private functions, which would report what inference already finds. Status: answered. *Owner:* none.
+
+### Q1084
+
+1084. **017 T3: `clean` on Windows still follows a directory symlink.** Fixed on 2026-12-24: `t3RemoveEntry` (`src/driver/cache.byn`) tries `Io.removeDirectory` before it looks inside a directory. On Windows that removes a link or junction and keeps its target, and it fails on a directory that holds anything. Run on Windows with a junction: the old code deleted the target's file, the new one keeps it.

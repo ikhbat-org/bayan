@@ -104,13 +104,13 @@ template: docs
 <span class="gut">  3 │</span> print($"{count * ratio}")
 <span class="gut">    │</span>          ^^^^^^^^^^^^^
 <span class="gut">    │</span>
-<span class="gut">  help: convert one side explicitly, e.g. `(f64)…`; mixed signedness never converts implicitly</span>
+<span class="gut">  help: convert one side explicitly, e.g. `f64(…)`; mixed signedness never converts implicitly</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2208</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check mixed.byn</code>). The path is shortened to <code>mixed.byn</code>.</figcaption>
 </figure>
-<p>The message says <code>*</code> cannot be applied to the two types; the help says to convert one side by type name, <code>f64(count) * ratio</code>, not the <code>(f64)…</code> cast it shows. The same holds for a rune and an integer (<code>let i32 n = 'x'</code> is refused; use <code>i32(c)</code>) and for <code>f64</code> to <code>f32</code> (<code>f32(r)</code>).</p>
+<p>The message says <code>*</code> cannot be applied to the two types; the help says to convert one side by type name, <code>f64(count) * ratio</code>. The same holds for a rune and an integer (<code>let i32 n = 'x'</code> is refused; use <code>i32(c)</code>) and for <code>f64</code> to <code>f32</code> (<code>f32(r)</code>).</p>
 
 <h2 id="strings">Strings</h2>
 <p>A <code>string</code> is UTF-8: <code>length</code> counts bytes, <code>runeCount</code> counts characters (Unicode code points, called runes).</p>
@@ -151,7 +151,7 @@ template: docs
           `word.bytes[0]`       the byte at offset 0 (applied below)
           `word[a..b]`          the text between byte offsets a and b
           `word.runes.take(n)`  the first n runes
-          `word.graphemes`      user-perceived characters
+          `Text.graphemes(word)`  user-perceived characters (`import std.text`)
 <span class="gut">    │ 2 │</span> print(word.bytes[0])
 <span class="gut">    │   │</span><span class="add">           ++++++</span>
 
@@ -233,7 +233,7 @@ template: docs
 <span class="gut">  2 │</span> total + 1
 <span class="gut">    │</span> ^^^^^^^^^ the value is computed and discarded
 <span class="gut">    │</span>
-<span class="gut">  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand</span>
+<span class="gut">  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand</span>
         alone
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>

@@ -206,7 +206,7 @@ let c = try Count(3) catch Count(1)</code></pre>
 <pre><code class="byn">i32 gap(i32 a, to i32 b) expects a &lt;= b =&gt; b - a
 print($"{gap(9, to: 5)}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2321:</span> `9` violates `requires a &lt;= b` of `gap`
+<pre><span class="err">error BYN2321:</span> `9` violates `expects a &lt;= b` of `gap`
   --&gt; st-contract.byn:2:14
 
 <span class="gut">  2 │</span> print($"{gap(9, to: 5)}")

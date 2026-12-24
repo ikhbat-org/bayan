@@ -375,6 +375,9 @@ typedef struct byn_own_rec {
     int line;
 } byn_own_rec;
 
+/* Tasks on every worker claim and release storage, so the table has one lock. It is given back before a panic, which
+ * may run a handler that owns storage itself. */
+static byn_lock byn_own_lock = BYN_LOCK_INIT;
 static byn_own_rec* byn_own_table;
 static size_t byn_own_cap;
 static size_t byn_own_count;
@@ -433,27 +436,37 @@ static void byn_own_remove(byn_own_rec* r) {
 
 void byn_own_claim(const void* storage, const void* place, const char* type, const char* file, int line) {
     if (!storage) return;
+    byn_lock_take(&byn_own_lock);
     byn_own_rec* r = byn_own_insert(storage);
-    if (r->place == place) return;
-    if (r->place) {
+    if (r->place && r->place != place) {
         char msg[512];
         int n = snprintf(msg, sizeof msg, "second owner of %s: owned since %s:%d", type, r->file, r->line);
+        byn_lock_give(&byn_own_lock);
         byn_panic_raise((const uint8_t*)msg, n < 0 ? 0 : (size_t)n < sizeof msg ? (size_t)n : sizeof msg - 1, file, line);
     }
-    r->place = place;
-    r->type = type;
-    r->file = file;
-    r->line = line;
+    if (!r->place) {
+        r->place = place;
+        r->type = type;
+        r->file = file;
+        r->line = line;
+    }
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_release(const void* storage) {
-    byn_own_rec* r = storage ? byn_own_find(storage) : NULL;
+    if (!storage) return;
+    byn_lock_take(&byn_own_lock);
+    byn_own_rec* r = byn_own_find(storage);
     if (r) byn_own_remove(r);
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_drop(const void* storage, const void* place) {
-    byn_own_rec* r = storage ? byn_own_find(storage) : NULL;
+    if (!storage) return;
+    byn_lock_take(&byn_own_lock);
+    byn_own_rec* r = byn_own_find(storage);
     if (r && r->place == place) byn_own_remove(r);
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_read(const byn_own_slot* slot, const char* type, const char* file, int line) {
@@ -468,19 +481,25 @@ void byn_own_rekey(const void* from, const void* to) {
     if (from == to) return;
     /* Nothing stale may stay at the new address; released first, as its backward shift can move `from`. */
     byn_own_release(to);
-    byn_own_rec* r = from ? byn_own_find(from) : NULL;
-    if (!r) return;
-    byn_own_rec moved = *r;
-    byn_own_remove(r);
-    moved.storage = to;
-    *byn_own_insert(to) = moved;
+    if (!from) return;
+    byn_lock_take(&byn_own_lock);
+    byn_own_rec* r = byn_own_find(from);
+    if (r) {
+        byn_own_rec moved = *r;
+        byn_own_remove(r);
+        moved.storage = to;
+        *byn_own_insert(to) = moved;
+    }
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_forget(const void* lo, const void* hi) {
+    byn_lock_take(&byn_own_lock);
     for (size_t i = 0; i < byn_own_cap; i++)
         while (byn_own_table[i].storage && (const uint8_t*)byn_own_table[i].storage >= (const uint8_t*)lo
                && (const uint8_t*)byn_own_table[i].storage < (const uint8_t*)hi)
             byn_own_remove(&byn_own_table[i]);
+    byn_lock_give(&byn_own_lock);
 }
 #endif
 

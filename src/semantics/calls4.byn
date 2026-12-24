@@ -1005,7 +1005,7 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
                     at: span,
                     by: (c.locals[l].name, "", "", "", ""),
                     label: why,
-                    help: "change the subject itself, or work on a `.copy(to: alloc)`; a loop or pattern variable of a unique type borrows from its subject",
+                    help: "change the subject itself, or work on a `.copy()`; a loop or pattern variable of a unique type borrows from its subject",
                 )
                 return false
             }

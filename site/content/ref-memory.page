@@ -36,7 +36,7 @@ print($"{b.length}")</code></pre>
 <span class="gut">  3 │</span> let b = a
 <span class="gut">    │</span>         <span class="hl">^</span>
 <span class="gut">    │</span>
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
+  help: hand the value over with `move a`; make an independent copy with `a.copy()`; pass
         it by `ref` to share it instead
 <span class="gut">    │</span> 3 │ let b = move a
 <span class="gut">    │</span>   │         +++++</pre>
@@ -53,7 +53,7 @@ print($"{a.length}")</code></pre>
 <span class="gut">  4 │</span> print($"{a.length}")
 <span class="gut">    │</span>          <span class="hl">^ moved on line 3</span>
 <span class="gut">    │</span>
-  help: assign `a` a new value before using it again, or move a `.copy(to: alloc)` of it instead</pre>
+  help: assign `a` a new value before using it again, or move a `.copy()` of it instead</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <pre><code class="byn">struct P { i64 x }

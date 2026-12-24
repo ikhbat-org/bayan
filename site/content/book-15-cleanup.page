@@ -32,7 +32,7 @@ void main() uses console, alloc {
 <span class="gut">  7 │</span>     consume(<span class="hl">move xs</span>)
 <span class="gut">    │</span>             <span class="hl">^^^^^^^ a `defer` on line 6 uses it at scope exit</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> move `xs` before the `defer`, or move a `.copy(to: alloc)` of it instead
+<span class="gut">  help:</span> move `xs` before the `defer`, or move a `.copy()` of it instead
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2781</span></pre>
@@ -56,7 +56,7 @@ Handle&lt;Row&gt; h = rows.add(Row { name: "a" })</code></pre>
 <ol type="a"><li>It is more important.</li><li>Defers run in reverse order and it was registered later.</li><li>The compiler sorts them alphabetically.</li></ol></summary>
 <p>b. Last registered runs first; importance and alphabetical order play no part. On the success path <code>defer failing</code> never runs, so only <code>always runs</code> prints.</p></details>
 <details class="quiz"><summary>3. You write <code>defer print($"{xs.length}")</code> and then <code>consume(move xs)</code>. What happens?</summary>
-<p>Error BYN2781. The defer reads <code>xs</code> at scope exit, after the move, so it reports neither the length at the moment of the move nor an empty list. Move before the defer, or move <code>xs.copy(to: alloc)</code>.</p></details>
+<p>Error BYN2781. The defer reads <code>xs</code> at scope exit, after the move, so it reports neither the length at the moment of the move nor an empty list. Move before the defer, or move <code>xs.copy()</code>.</p></details>
 <details class="quiz"><summary>4. Do you need a <code>close()</code> call for a struct holding a <code>List</code>?</summary>
 <p>No. The struct is unique and its list is released with its owner; <code>defer</code> is for something outside memory, such as an external side effect.</p></details>
 

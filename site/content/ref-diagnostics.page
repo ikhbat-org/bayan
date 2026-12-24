@@ -444,7 +444,7 @@ a + b += 1</code></pre>
   1 │ x + 1
     │ ^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
         alone</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1012</code> prints the long form.</figcaption>
 </figure>
@@ -1125,7 +1125,7 @@ i64 total(i64 price) =&gt; price</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">union Shape { circle(f64 r), square(f64 side) }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1053:</span> `Shape` declares its cases on one line; write one per line
+<pre><span class="err">error BYN1053:</span> `Shape` separates its cases with commas; write one per line, without commas
   --&gt; main.byn:1:28
 
   1 │ union Shape { circle(f64 r), square(f64 side) }
@@ -2327,7 +2327,6 @@ void main() {
 <pre><code class="byn">let total = 1
 let text = $"{total}"
 print(text)</code></pre>
-<p>The help line and the machine fix name <code>format()</code>, which the compiler does not provide yet: the renamed call does not compile.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">struct Point { i64 x }
 
@@ -2338,16 +2337,14 @@ void main() {
     print(p.ToString())
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; display is `format()` (derived from
-`formatInto(ref StrBuf)`)
+<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; a type shows itself through
+`formatInto(ref StrBuf)`
   --&gt; main.byn:6:13
 
   6 │     print(n.toString())
     │             ^^^^^^^^ not a Bayan method
     │
-  help: call `format()`, or interpolate the value: `$"{x}"`
-    │ 6 │     print(n.format())
-    │   │             ++++++</pre>
+  help: interpolate the value: `$"{x}"`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2031</code> prints the long form.</figcaption>
 </figure>
 
@@ -2763,7 +2760,7 @@ let first = name[0]</code></pre>
           `name.bytes[0]`       the byte at offset 0 (applied below)
           `name[a..b]`          the text between byte offsets a and b
           `name.runes.take(n)`  the first n runes
-          `name.graphemes`      user-perceived characters
+          `Text.graphemes(name)`  user-perceived characters (`import std.text`)
     │ 2 │ let first = name.bytes[0]
     │   │                 ++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2201</code> prints the long form.</figcaption>
@@ -4564,7 +4561,7 @@ void main() {
   2 │     bytes(ReadOnlySpan&lt;u8&gt; data)
     │                            ^^^^
     │
-  help: store a `List` copied with `.copy(to: alloc)` instead</pre>
+  help: store a `List` copied with `.copy()` instead</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2708</code> prints the long form.</figcaption>
 </figure>
 
@@ -5145,7 +5142,7 @@ var b = a</code></pre>
   3 │ var b = a
     │         ^
     │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
+  help: hand the value over with `move a`; make an independent copy with `a.copy()`; pass
         it by `ref` to share it instead
     │ 3 │ var b = move a
     │   │         +++++</pre>
@@ -5170,7 +5167,7 @@ a.append(2)</code></pre>
   3 │ a.append(2)
     │ ^ moved on line 2
     │
-  help: assign `a` a new value before using it again, or move a `.copy(to: alloc)` of it instead</pre>
+  help: assign `a` a new value before using it again, or move a `.copy()` of it instead</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2781</code> prints the long form.</figcaption>
 </figure>
 
@@ -5192,7 +5189,7 @@ void take(Bag bag) {
   6 │     var items = move bag.items
     │                      ^^^^^^^^^
     │
-  help: take it with `.take()`, or copy it with `.copy(to: alloc)`; its owner keeps it</pre>
+  help: take it with `.take()`, or copy it with `.copy()`; its owner keeps it</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2782</code> prints the long form.</figcaption>
 </figure>
 
@@ -5226,7 +5223,7 @@ void main() {
   10 │     for xs in lists { xs.append(1) }
      │                       ^^ `append` modifies it
      │
-  help: change the subject itself, or work on a `.copy(to: alloc)`; a loop or pattern variable of a
+  help: change the subject itself, or work on a `.copy()`; a loop or pattern variable of a
         unique type borrows from its subject</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2783</code> prints the long form.</figcaption>
 </figure>
@@ -7160,7 +7157,7 @@ void main() {
   2 │     Span&lt;u8&gt; bytes
     │     ^^^^^^^^
     │
-  help: store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in
+  help: store a `List` copied with `.copy()` instead; storing borrows in structs arrives in
         a later version</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3001</code> prints the long form.</figcaption>
 </figure>
@@ -7184,7 +7181,8 @@ print(view)</code></pre>
   6 │     view = sb.finish()
     │            ^^^^^^^^^^^ the `stackalloc` buffer on line 3 is freed at the end of its block
     │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough</pre>
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that
+        lives long enough</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3002</code> prints the long form.</figcaption>
 </figure>
 

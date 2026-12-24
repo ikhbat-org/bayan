@@ -443,7 +443,7 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
             .invalidExpressionStatement,
             at: exprSpan(in expr),
             label: "the value is computed and discarded",
-            help: "write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand alone",
+            help: "write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand alone",
         )
     }
     let span = p.spanFrom(start)
