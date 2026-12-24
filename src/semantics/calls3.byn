@@ -129,7 +129,7 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
         return operand
     }
     if covered.length > 0 {
-        reportTryCoversMore(ref b, through: ref c, for: in t, by: in covered)
+        reportTryCoversMore(ref b, with: ref c, for: in t, by: in covered)
     } else if !isError(exprType(in c, for: operand)) {
         var isCall = false
         switch inner {
@@ -157,7 +157,7 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
 /// BYN1054, `try` covers an expression that cannot fail: the fix moves it onto the failing call, one of `covered`, which
 /// needs no parentheses, since `try` binds as tightly as `!` (spec §8). `switch` binds tighter still, so a `try` for the
 /// chain a `switch` reads needs them, and covers each call of that chain. The other failing calls are reported on their own.
-void reportTryCoversMore(ref Binder b, through ref Ctx c, for in parser.TryExpr t, by in List<CoveredCall> covered) {
+void reportTryCoversMore(ref Binder b, with ref Ctx c, for in parser.TryExpr t, by in List<CoveredCall> covered) {
     let operandSpan = parser.exprSpan(in t.operand)
     var shown = 0
     var steps = List<TextSpan>()

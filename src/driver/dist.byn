@@ -263,7 +263,7 @@ i32 distBuild(
     }
     try t9MoveDirectory(staging, to: versionDir)
     var copied = DistWalk {}
-    let latest = try distRefreshLatest(distDir, through: ref copied)
+    let latest = try distRefreshLatest(distDir, with: ref copied)
     return exitFailure if copied.over
     Io.stdout.write(
         $"built {plan.name} {plan.version} ({plan.mode}{plan.cpu == "native" ? ", cpu native" : ""}) for {t5Join(in targets)} in dist/{plan.version}/\n",
@@ -420,7 +420,7 @@ const i64 distMaxDepth = 64
 const i64 distMaxBytes = 67108864
 
 /// The one line of a crossed budget (every caller returns at once, so a walk says it once).
-void distStop(string what, through ref DistWalk w) uses alloc, console {
+void distStop(string what, with ref DistWalk w) uses alloc, console {
     w.over = true
     Io.stderr.write($"bayan: {w.command}: {what}; stopped (docs/memory-leaks.md rule 1)\n")
 }
@@ -434,16 +434,16 @@ bool distIsLink(string path) uses alloc, fs {
 
 /// The `.byn` files under `dir` (a resolved directory), by their name relative to the project (`rel` is `dir`'s), links skipped. Bounded by the
 /// depth, directory and file budgets.
-void distCollect(string dir, by string rel, through ref DistWalk w, at i64 depth)
+void distCollect(string dir, by string rel, with ref DistWalk w, at i64 depth)
         uses alloc, console, fs
         fails IoError {
     if depth > distMaxDepth {
-        distStop("the sources are nested deeper than 64 directories", through: ref w)
+        distStop("the sources are nested deeper than 64 directories", with: ref w)
         return
     }
     w.dirCount += 1
     if w.dirCount > distMaxDirs {
-        distStop("the sources hold more than 4000 directories", through: ref w)
+        distStop("the sources hold more than 4000 directories", with: ref w)
         return
     }
     // `EnumerationOptions.IgnoreInaccessible` (Dist.cs:151, on by default): a directory that cannot be listed is skipped (Q1155); a directory is an entry that is no file, since `t5DirectoryExists` lists it
@@ -454,11 +454,11 @@ void distCollect(string dir, by string rel, through ref DistWalk w, at i64 depth
         continue if distIsLink(path)
         let relative = $"{rel}/{name}"
         if !Fs.fileExists(path) {
-            try distCollect(path, by: relative, through: ref w, at: depth + 1)
+            try distCollect(path, by: relative, with: ref w, at: depth + 1)
         } else if t6IsByn(name) {
             w.fileCount += 1
             if w.fileCount > distMaxFiles {
-                distStop("the sources hold more than 20000 .byn files", through: ref w)
+                distStop("the sources hold more than 20000 .byn files", with: ref w)
                 return
             }
             w.names.append(relative)
@@ -477,7 +477,7 @@ string? distInputsHash(string root) uses alloc, console, fs fails IoError {
     let src = Path.combine(root, "src")
     // coverage-exempt: Q1151 an app compiles only with `src/app/`, so `src/` exists (Dist.cs:150 `Directory.Exists(src)` has no false arm here either)
     if t5DirectoryExists(src) {
-        try distCollect(try realPath(src), by: "src", through: ref w, at: 0)
+        try distCollect(try realPath(src), by: "src", with: ref w, at: 0)
     }
     return null if w.over
     w.names.sort()
@@ -491,7 +491,7 @@ string? distInputsHash(string root) uses alloc, console, fs fails IoError {
         let bytes = try Io.readFile(w.paths[name])
         w.bytes += bytes.length
         if w.bytes > distMaxBytes {
-            distStop("the sources hold more than 64 MiB", through: ref w)
+            distStop("the sources hold more than 64 MiB", with: ref w)
             return null
         }
         for b in bytes {
@@ -546,7 +546,7 @@ string distBuildInfo(
 
 /// Dist.cs:196 `RefreshLatest`: `dist/latest/` rebuilt as a copy of the highest version present (by semantic version, not build time), staged
 /// in `dist/.latest.tmp/` and renamed into place; that version, or null when `dist/` holds none.
-string? distRefreshLatest(string distDir, through ref DistWalk w) uses alloc, console, fs fails IoError {
+string? distRefreshLatest(string distDir, with ref DistWalk w) uses alloc, console, fs fails IoError {
     var newest = ""
     var found = false
     let entries = try Io.listDir(distDir)
@@ -565,7 +565,7 @@ string? distRefreshLatest(string distDir, through ref DistWalk w) uses alloc, co
     if t5DirectoryExists(staging) {
         t3RemoveEntry(staging)
     }
-    try distCopyDirectory(Path.combine(distDir, newest), to: staging, through: ref w, at: 0)
+    try distCopyDirectory(Path.combine(distDir, newest), to: staging, with: ref w, at: 0)
     if w.over {
         t3RemoveEntry(staging)
         return null
@@ -581,16 +581,16 @@ string? distRefreshLatest(string distDir, through ref DistWalk w) uses alloc, co
 
 /// Dist.cs:214 `CopyDirectory`: the files with their mode bits (`Fs.copy`), then each subdirectory. Bounded by the depth, directory and file
 /// budgets of `w`: past one it says so and stops.
-void distCopyDirectory(string from, to string dest, through ref DistWalk w, at i64 depth)
+void distCopyDirectory(string from, to string dest, with ref DistWalk w, at i64 depth)
         uses alloc, console, fs
         fails IoError {
     if depth > distMaxDepth {
-        distStop($"{w.copied} is nested deeper than 64 directories", through: ref w)
+        distStop($"{w.copied} is nested deeper than 64 directories", with: ref w)
         return
     }
     w.dirCount += 1
     if w.dirCount > distMaxDirs {
-        distStop($"{w.copied} holds more than 4000 directories", through: ref w)
+        distStop($"{w.copied} holds more than 4000 directories", with: ref w)
         return
     }
     try Io.createDirectory(dest)
@@ -602,7 +602,7 @@ void distCopyDirectory(string from, to string dest, through ref DistWalk w, at i
         } else {
             w.fileCount += 1
             if w.fileCount > distMaxFiles {
-                distStop($"{w.copied} holds more than 20000 files", through: ref w)
+                distStop($"{w.copied} holds more than 20000 files", with: ref w)
                 return
             }
             try Fs.copy(Path.combine(from, name), to: Path.combine(dest, name))
@@ -610,7 +610,7 @@ void distCopyDirectory(string from, to string dest, through ref DistWalk w, at i
     }
     for name in subdirectories {
         return if w.over
-        try distCopyDirectory(Path.combine(from, name), to: Path.combine(dest, name), through: ref w, at: depth + 1)
+        try distCopyDirectory(Path.combine(from, name), to: Path.combine(dest, name), with: ref w, at: depth + 1)
     }
 }
 
@@ -632,7 +632,7 @@ test "dist: latest takes the ordinal first of equal versions" {
                 Io.createDirectory(Path.combine(dist, name)) catch { panic($"cannot create {name}") }
             }
             var w = DistWalk {}
-            let top = distRefreshLatest(dist, through: ref w) catch { panic("cannot refresh latest") }
+            let top = distRefreshLatest(dist, with: ref w) catch { panic("cannot refresh latest") }
             assert(top == tops[s])
             let version = Io.readText(Path.combine(Path.combine(dist, "latest"), "VERSION")) catch "no VERSION"
             assert(version == $"{tops[s]}\n")

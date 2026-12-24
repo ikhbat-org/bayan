@@ -222,7 +222,7 @@ i32 bundleFill(string stage, by in BundlePlan plan, with ref DCtx d)
         let resources = Path.combine(contents, "Resources")
         try Io.createDirectory(resources)
         var walk = DistWalk { command: "bundle", copied: "`locales`" }
-        try distCopyDirectory(locales, to: Path.combine(resources, "locales"), through: ref walk, at: 0)
+        try distCopyDirectory(locales, to: Path.combine(resources, "locales"), with: ref walk, at: 0)
         return exitFailure if walk.over
         let link = Path.combine(programs, "locales")
         return exitFailure if !try bundleRun("/bin/ln", by: ["-s", "../Resources/locales", link])
