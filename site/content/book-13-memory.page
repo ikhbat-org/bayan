@@ -81,7 +81,7 @@ template: docs
 <span class="gut">  explain: bayan explain BYN2780</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>copy-list.byn</code>.</figcaption>
     </figure>
-<p>A type that owns storage is <em>unique</em>: one owner at a time. Every <code>List</code>, <code>Map</code>, <code>Set</code> and <code>StrBuf</code> is unique, as is a struct with a unique field. The error names the type, says why, and offers three fixes; pick by what you mean:</p>
+<p>A type that owns storage is <em>unique</em>: one owner at a time. Every <code>List</code>, <code>Map</code> and <code>StrBuf</code> is unique, as is a struct with a unique field. The error names the type, says why, and offers three fixes; pick by what you mean:</p>
 <ul>
 <li><code>move xs</code> hands the list to <code>ys</code> and leaves <code>xs</code> gone.</li>
 <li><code>xs.copy(to: alloc)</code> makes two independent lists.</li>
