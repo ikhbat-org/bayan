@@ -3487,3 +3487,7 @@ Question numbers not used in the 011 range (748–890): 794–797, 821–822 and
 ### Q1273
 
 1273. **BYN6008 and the purity of `expects` and `requires` (revision 0022 Part C).** Built on 2026-12-24, as the owner scheduled it on 2026-11-12: `t23PureConditions` in `src/semantics/effects.byn`. An `expects` may use no effect, `alloc` included. A `requires` rule may allocate, since its check already does (Q338), and use no other effect: until now `requires lookup(it)` hid the effects of `lookup` from every caller.
+
+### Q1379
+
+1379. **A function-typed field in a `@cLayout` struct (2026-12-11, Lawh ask, coordination board).** *Open:* should a `@cLayout` field of function type become a plain C function pointer (non-capturing only, same rules as extern callback parameters, pointer parameters allowed), for COM and UIA vtables? Before this, such a field was laid out as the Bayān function value `{fn, env}`, which is not C layout, with no error. *Conservative option implemented:* the field is refused, new BYN2890 (`cLayoutFunctionField`); the help says to keep the function table in C or pass the function as an `extern` callback parameter. A fixed array of function types is refused the same way; an optional function type is already refused by BYN2822. **Answered: yes, shipped in 0.5.8** (`run/ffi-clayout-function-field`, `CHANGELOG.md`): the field and a fixed array of them are C function pointers; BYN2890 is left for one inside an optional.
