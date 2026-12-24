@@ -1030,8 +1030,12 @@ public BExpr lowerCoalesce(ref Ctx c, through ref LCtx l, for BExpr e) uses allo
     )
     var pre = List<BStmt>()
     let right = captureExpr(ref c, through: ref l, for: c.bCoalesces[i].right, lvalue: false, to: ref pre)
+    let owned = ldOwnedPart(ref c, through: ref l, for: e, as: c.bCoalesces[i].right)
     // coverage-exempt: Q774
-    if pre.length == 0 && !isNeverExpr(right) && !semantics.isNever(t2Type(in c, through: in l, for: right)) {
+    if owned == -1
+            && pre.length == 0
+            && !isNeverExpr(right)
+            && !semantics.isNever(t2Type(in c, through: in l, for: right)) {
         let has = ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: left })
         let value = semantics.addConditional(
             ref c,
@@ -1046,9 +1050,17 @@ public BExpr lowerCoalesce(ref Ctx c, through ref LCtx l, for BExpr e) uses allo
         emit(ref l, for: s)
     }
     emitAssign(ref c, through: ref l, to: target, as: right)
+    let held = owned == -1 ? target : localExpr(ref c, at: span, for: owned)
+    if owned != -1 {
+        let none = semantics.addDefault(ref c, from: BDefault { span: span, type: type })
+        emit(ref l, for: semantics.addAssign(ref c, from: BAssign { span: span, target: held, value: none, op: null }))
+    }
     let missing = captureEnd(ref l)
     var found = List<BStmt>()
     found.append(semantics.addAssign(ref c, from: BAssign { span: span, target: target, value: present, op: null }))
+    if owned != -1 {
+        found.append(semantics.addAssign(ref c, from: BAssign { span: span, target: held, value: target, op: null }))
+    }
     let has = ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: left })
     emit(
         ref l,
@@ -1062,7 +1074,7 @@ public BExpr lowerCoalesce(ref Ctx c, through ref LCtx l, for BExpr e) uses allo
             },
         ),
     )
-    ldHoldTemporary(ref c, through: ref l, for: e, as: target)
+    ldHoldTemporary(ref c, through: ref l, for: e, as: held)
     return target
 }
 
@@ -1645,8 +1657,19 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         )
     }
     let h = lowerExpr(ref c, through: ref l, for: c.bCatches[i].handler)
+    let owned = target != -1 ? ldOwnedPart(ref c, through: ref l, for: e, as: c.bCatches[i].handler) : -1
+    var kept = List<BStmt>()
     if target != -1 {
         emitAssign(ref c, through: ref l, to: target, as: h)
+        if owned != -1 {
+            let held = localExpr(ref c, at: span, for: owned)
+            let none = semantics.addDefault(ref c, from: BDefault { span: span, type: c.locals[owned].type })
+            emit(
+                ref l,
+                for: semantics.addAssign(ref c, from: BAssign { span: span, target: held, value: none, op: null }),
+            )
+            kept.append(semantics.addAssign(ref c, from: BAssign { span: span, target: held, value: target, op: null }))
+        }
     } else {
         emitEffect(ref c, through: ref l, for: h)
     }
@@ -1694,11 +1717,18 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 span: span,
                 condition: lowerFailed(ref c, through: ref l, at: span, for: r.error),
                 then: block(ref c, at: span, for: move handler),
-                elseBranch: -1,
+                elseBranch: owned == -1 ? -1 : block(ref c, at: span, for: move kept),
             },
         ),
     )
     // Release 0.5.8: a value only a borrowing use reads is released at the end of the statement.
-    ldHoldTemporary(ref c, through: ref l, for: e, as: r.result) if target != -1
+    if target != -1 {
+        ldHoldTemporary(
+            ref c,
+            through: ref l,
+            for: e,
+            as: owned == -1 ? r.result : localExpr(ref c, at: span, for: owned),
+        )
+    }
     return r.result
 }
