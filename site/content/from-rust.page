@@ -116,7 +116,7 @@ match e {
 impl Describe for Dog { … }
 fn show&lt;T: Describe&gt;(x: T) { println!("{}", x.describe()); }</code></pre>
 <example name="guide-rs-generic"/>
-<p>Generics are monomorphized, as in Rust, and checked at the definition. A bare <code>T</code> can copy, compare with <code>==</code> and <code>!=</code>, pass, store, return and format; there is no <code>PartialOrd</code>, so a generic <code>larger</code> using <code>&gt;</code> does not compile:</p>
+<p>Generics are monomorphized, as in Rust, and checked at the definition. A bare <code>T</code> can compare with <code>==</code> and <code>!=</code>, pass and format, and be stored or returned when it is moved (<code>move T</code>); it is never copied. There is no <code>PartialOrd</code>, so a generic <code>larger</code> using <code>&gt;</code> does not compile:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2743:</span> `&gt;` cannot be applied to a value of type parameter `T`
   --&gt; gen.byn:1:29
@@ -152,7 +152,7 @@ fn show&lt;T: Describe&gt;(x: T) { println!("{}", x.describe()); }</code></pre>
 <p>A statement ends with its line. Declarations are type first (<code>i64 x</code>, <code>i64 total(List&lt;i64&gt; xs)</code>), and so are locals, after their keyword (<code>let i64 x = 0</code>). A function header has no <code>-&gt;</code>: the return type leads, and the arrow is only for function types, <code>i64 -&gt; bool</code>. <b>Why:</b> you scan a local for its name, an API for its type.</p>
 
 <h3 id="s-params">Arguments carry labels</h3>
-<p>A function with more than one required parameter labels all but the first with a particle from a fixed list: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>. The call writes it (<code>sum("40", by: "2")</code>); each particle appears once per signature, and passing <code>(end, start)</code> for <code>(start, until: end)</code> is a compile error. See <a href="parameters.html">Parameters and arguments</a>.</p>
+<p>A function labels every required parameter after the first. The label is a particle from a fixed list (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code>) or, without one, the parameter's name. The call writes it (<code>sum("40", by: "2")</code>); each particle appears once per signature, and passing <code>(end, start)</code> for <code>(start, until: end)</code> is a compile error. See <a href="parameters.html">Parameters and arguments</a>.</p>
 
 <h3 id="s-no-lifetimes">No lifetime syntax</h3>
 <p>You will not write <code>'a</code>: a returned borrow is assumed to come from all the borrowed arguments. If that is too coarse, the compiler reports it and you copy. The cost: some programs Rust accepts are rejected here, and trees and graphs use typed indices into a list instead of references; see the <code>distinct</code> type below.</p>
@@ -205,7 +205,7 @@ type distinct EdgeId = i64</code></pre>
 <h3 id="s-missing">What is not in the compiler yet</h3>
 <table>
 <tr><th>Not there</th><th>Today</th></tr>
-<tr><td>Iterator adapters: <code>map</code>, <code>filter</code>, <code>fold</code>, <code>collect</code></td><td>a <code>for</code> loop accumulates; <code>where</code>, <code>select</code>, <code>sumBy</code> specified for later</td></tr>
+<tr><td>Iterator adapters: <code>map</code>, <code>filter</code>, <code>fold</code>, <code>collect</code></td><td>a <code>for</code> loop accumulates; a <code>List</code> has <code>where</code> and <code>select</code>; <code>sumBy</code> is specified for later</td></tr>
 <tr><td>Macros</td><td>compile-time code is meant to be ordinary Bayan run by the compiler, not a separate macro language; today <code>comptime if Target.os</code> picks code by build target and nothing more</td></tr>
 <tr><td><code>async</code>/<code>await</code></td><td>not keywords: structured concurrency is <code>scope { spawn f() }</code> with <code>join()</code>, fibers on one thread, <code>scope(workers: .compute)</code> for other cores, and <code>Mutex</code>, <code>Arc</code> and <code>Atomic</code> for shared state (<a href="book-17-concurrency.html">chapter 17</a>); functions are not colored</td></tr>
 </table>
