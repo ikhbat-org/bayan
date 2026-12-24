@@ -739,7 +739,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
     statement temporaries inside a cleanup body within that statement (they never outlive it), with ASan on every
     `defer` case; 0.5.8 if it lands with the leak work, else 0.5.9.
 
-1415. **The ownership verifier in Bayān `test` blocks (2026-12-20, plan 058).** With `BAYAN_VERIFY_OWNERSHIP=1` over
+1415. **Fixed (2026-12-24, `fix/059-verifier`: cases `run/leak-shape-fresh-operands`, `run/builtin-list-operands`; `bayan test` honors the variable; the text of an item used without a `let`, `out.append(names()[1])`, is still reported).** **The ownership verifier in Bayān `test` blocks (2026-12-20, plan 058).** With `BAYAN_VERIFY_OWNERSHIP=1` over
     the test blocks of `src/` and `lib/std/` (a full suite on wp1, verifier-review branch), the verifier reports leaks
     in `src/parser/literals-t29.test.byn:56` (`List<rune>`), `lib/std/json/json.test.byn:198` (`JsonValue`),
     `lib/std/regex/regex.test.byn:242` (`Match?`), `tools/quality-baseline.byn:376` (`JsonValue`) and the L048

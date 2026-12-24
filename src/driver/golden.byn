@@ -5236,7 +5236,8 @@ test "a changed new, emit or quality expected line fails naming the file and the
     for rel in ["new/lib.tree", "emit/run-c.sha256", "quality/mutation-report.json"] {
         let path = Path.combine(root, rel)
         let text = Io.readText(path) catch ""
-        wants.append(goldenLines(text)[1])
+        let was = goldenLines(text)
+        wants.append(was[1])
         goldenWrite(root, for: rel, as: goldenChangeLine(text, at: 1))
     }
     var failures = List<string>()
