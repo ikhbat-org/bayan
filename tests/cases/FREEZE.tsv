@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4564
-cases	diag	1538
+cases	diag	1539
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	942
+cases	run	943
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14717,6 +14717,7 @@ file	71639f5009b855fde3dcadeee337683fe34ea2ed	tests/cases/diag/except-narrowing.
 file	c85c171439053724ab7e9036473879cc539688db	tests/cases/diag/except-not-pattern.diag
 file	98b351356ada084b49d2a1bddcdea5eff615409f	tests/cases/diag/expected-expression.diag
 file	d33d14da529dd0a0d4c9043ee27abc7bec2f3974	tests/cases/diag/expected-member.diag
+file	6ea99a170794d604897e872fbce139f684a60a5e	tests/cases/diag/expects-not-pure.diag
 file	50241074dab66f5d4c4074b6c7467bf4c6d85831	tests/cases/diag/expects-reads-untrusted.diag
 file	82e4fdd782ad359819c66aa9b2e55ea8208c5e6d	tests/cases/diag/expects-single-parameter.diag
 file	288a01122232119964c33cc038fbb1ce9040de8e	tests/cases/diag/export-c-body-pointer-refused.diag
@@ -50356,6 +50357,7 @@ file	48fa3d247b23f8a892cf24b804b40ce6e55c35af	tests/cases/run/owned-fresh-argume
 file	49019db807899bc5793047943ce0fbb1a09b2e14	tests/cases/run/owned-generic-infer.stdout
 file	8bcfee9cd645213662d7a9e6c7533e47a2ad4c7e	tests/cases/run/owned-list.stdout
 file	66cab9e89a4e7810d66b13695c8c42cf6472529f	tests/cases/run/owned-move-inferred.stdout
+file	8f31360b2d7f3e286dccd3db366295d46da4f2fb	tests/cases/run/ownership-across-workers.stdout
 file	fa9b9c93c6d867f5d015db786bbba257d74d27f4	tests/cases/run/ownership-defer-move-clean.stdout
 file	533dce9c3d62762901844938eb9c21cada9feb64	tests/cases/run/ownership-defer-move-reassigned.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-handler-binding.exitcode

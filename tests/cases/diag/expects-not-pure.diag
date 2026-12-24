@@ -1,0 +1,48 @@
+error BYN6008: `expects` must be pure, but this uses `console`
+
+  12 │         expects payer != payee && known(payer)
+     │                                   ^^^^^^^^^^^^ uses `console`
+     │
+  help: compare the arguments only; check anything else in the body, as in `fail .notFound unless …`
+
+error BYN6008: `expects` must be pure, but this uses `console`
+
+  18 │         expects a < b && both(a, by: known)
+     │                          ^^^^^^^^^^^^^^^^^^ uses `console`
+     │
+  help: compare the arguments only; check anything else in the body, as in `fail .notFound unless …`
+
+error BYN6008: `expects` must be pure, but this uses `alloc`
+
+  22 │         expects a.lowercased() == b
+     │                 ^^^^^^^^^^^^^^ uses `alloc`
+     │
+  help: compare the arguments only; check anything else in the body, as in `fail .notFound unless …`
+
+error BYN6008: `expects` must be pure, but this uses `alloc`
+
+  23 │ expects $"{a}x" != b => 1
+     │         ^^^^^^^ uses `alloc`
+     │
+  help: compare the arguments only; check anything else in the body, as in `fail .notFound unless …`
+
+error BYN6008: `requires` must be pure, but this uses `console`
+
+  25 │ type distinct Account = i64 requires known(it)
+     │                                      ^^^^^^^^^ uses `console`
+     │
+  help: test only the value itself; check a fact from outside in the function that makes the value
+
+error BYN6008: `requires` must be pure, but this uses `console`
+
+  33 │     requires low <= high && known(low)
+     │                             ^^^^^^^^^^ uses `console`
+     │
+  help: test only the value itself; check a fact from outside in the function that makes the value
+
+error BYN6008: `expects` must be pure, but this uses `console`
+
+  39 │     i64 pick(i64 n, by i64 m) expects n < m && known(m) => n
+     │                                                ^^^^^^^^ uses `console`
+     │
+  help: compare the arguments only; check anything else in the body, as in `fail .notFound unless …`
