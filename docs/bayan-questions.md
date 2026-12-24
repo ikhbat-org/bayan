@@ -815,3 +815,9 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      rename that only changes letter case work, and Linux says `alreadyExists`; (b) `Fs.swap(path, with: other)`, in the same
      reply, is not built; (c) the message of `IoError.alreadyExists` still says "a rename onto a non-empty directory", and
      changing it rewrites frozen expected files. *Who decides:* the owner. Status: open.
+1424. **Exclusive create and the flush of a directory (2026-12-24, 0.5.9, asked by Midad and Dalil).** No name was decided for
+     either. *Conservative options in force:* (a) `Io.create(path, replacing: false)`, the option `Fs.rename` has, rather than a
+     new `Io.createNew`; `Io.writeFile` has no such option. (b) `Fs.syncDirectory(path)`, after `File.sync()` and
+     `Io.createDirectory`; like `sync()` it is `fsync`, which on macOS does not empty the drive's own cache (Q1390 (d)). (c) On
+     Windows it fails for a path that is not a directory and otherwise does nothing, instead of failing `unsupported`, so a
+     program that saves safely needs no branch. *Who decides:* the owner. Status: open.

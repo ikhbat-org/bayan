@@ -855,6 +855,10 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest);
  * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A system or file system without that step is `unsupported`; there
  * is no check followed by a rename. */
 uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
+/* `Fs.syncDirectory`: flushes a directory's names to the device (fsync, as `File.sync()` does for a file). Windows has no such
+ * call: the path is checked and nothing is flushed. A path that is not a directory is `notADirectory`; a file system that cannot
+ * do it, `unsupported`. */
+uint32_t byn_fs_sync_directory(byn_str path);
 
 /* `Fs.copy`: a file's bytes and permission bits, not its times; an existing `dest` is replaced, a directory source fails `isDirectory`, and `dest` that is the source (by file identity) fails `invalidInput`. */
 uint32_t byn_fs_copy(byn_str path, byn_str dest);
@@ -908,6 +912,9 @@ typedef struct byn_file_identity {
  * WRITE and DELETE); the descriptor is close-on-exec (POSIX O_CLOEXEC; Windows handles are not inherited). A path
  * holding NUL fails BYN_IO_INVALID_INPUT, a directory BYN_IO_IS_DIRECTORY. 0 with *out set, or an IoError code. */
 uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
+/* `Io.create(path, replacing:)`: with `replacing` true as `Io.create(path)`; with it false the file is made only if nothing has
+ * the name, a dangling link included (O_CREAT | O_EXCL, CREATE_NEW), and one that is there fails `alreadyExists`, untouched. */
+uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out);
 /* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
 uint32_t byn_file_size(byn_file* f, int64_t* out);
 /* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of

@@ -5835,6 +5835,37 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
 #endif
 }
 
+uint32_t byn_fs_sync_directory(byn_str path) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    /* Nothing to flush: Windows has no call that flushes one directory (FlushFileBuffers needs a handle open for writing,
+       which a directory handle is not), and NTFS writes a rename to its journal, so after a crash it is there whole or not
+       at all. The path is still checked, so a wrong one fails here as it does on POSIX. */
+    wchar_t* w = byn_wide(path.ptr, path.len);
+    DWORD attrs = GetFileAttributesW(w);
+    DWORD e = attrs == INVALID_FILE_ATTRIBUTES ? GetLastError() : 0;
+    free(w);
+    if (attrs == INVALID_FILE_ATTRIBUTES) return byn_win_error(e);
+    return (attrs & FILE_ATTRIBUTE_DIRECTORY) ? 0 : BYN_IO_NOT_A_DIRECTORY;
+#else
+    char* c = byn_cstr(path);
+    int fd;
+    do fd = open(c, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(c);
+    if (fd < 0) return byn_io_error(e);
+    int rc;
+    do rc = fsync(fd);
+    while (rc != 0 && errno == EINTR);
+    e = rc != 0 ? errno : 0;
+    close(fd);
+    if (rc == 0) return 0;
+    /* A file system that cannot flush a directory answers EINVAL. */
+    return e == EINVAL || e == ENOTSUP ? BYN_IO_UNSUPPORTED : byn_io_error(e);
+#endif
+}
+
 #ifndef _WIN32
 /* Copies the open file `in` (`st` its stat) to `to`, then gives `to` the permission bits of `st`: 0 or an `IoError` code. */
 static uint32_t byn_fs_copy_to(int in, const struct stat* st, const char* to) {
@@ -6322,28 +6353,35 @@ struct byn_file {
     int64_t at; /* where the next write goes */
 };
 
-uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
+/* What byn_file_open_as does with a file that is there and one that is not. */
+enum { BYN_FILE_READ, BYN_FILE_CREATE, BYN_FILE_CREATE_NEW };
+
+static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
+    bool create = how != BYN_FILE_READ;
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
 #ifdef _WIN32
     wchar_t* w = byn_wide(path.ptr, path.len);
     DWORD access = create ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ;
     HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-                           create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+                           how == BYN_FILE_CREATE_NEW ? CREATE_NEW : create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     /* A directory is refused with access denied; say what it is, as POSIX does. */
     DWORD attrs = h == INVALID_HANDLE_VALUE && e == ERROR_ACCESS_DENIED ? GetFileAttributesW(w) : INVALID_FILE_ATTRIBUTES;
     free(w);
     if (h == INVALID_HANDLE_VALUE) {
-        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) return BYN_IO_IS_DIRECTORY;
+        if (how == BYN_FILE_CREATE_NEW && (e == ERROR_FILE_EXISTS || e == ERROR_ALREADY_EXISTS)) return BYN_IO_ALREADY_EXISTS;
+        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY))
+            return how == BYN_FILE_CREATE_NEW ? BYN_IO_ALREADY_EXISTS : BYN_IO_IS_DIRECTORY;
         return byn_win_error(e);
     }
 #else
     char* c = byn_cstr(path);
     int fd;
-    do fd = create ? open(c, O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0666) : open(c, O_RDONLY | O_CLOEXEC);
+    do fd = create ? open(c, O_RDWR | O_CREAT | (how == BYN_FILE_CREATE_NEW ? O_EXCL : O_TRUNC) | O_CLOEXEC, 0666) : open(c, O_RDONLY | O_CLOEXEC);
     while (fd < 0 && errno == EINTR);
     int e = fd < 0 ? errno : 0;
     free(c);
+    if (fd < 0 && e == EEXIST) return BYN_IO_ALREADY_EXISTS; /* only with O_EXCL */
     if (fd < 0) return e == EISDIR ? BYN_IO_IS_DIRECTORY : byn_io_error(e);
     struct stat st;
     int rc;
@@ -6367,6 +6405,14 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
     if (out) *out = f;
     else byn_file_drop(f);
     return 0;
+}
+
+uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
+    return byn_file_open_as(path, create ? BYN_FILE_CREATE : BYN_FILE_READ, out);
+}
+
+uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out) {
+    return byn_file_open_as(path, replacing ? BYN_FILE_CREATE : BYN_FILE_CREATE_NEW, out);
 }
 
 uint32_t byn_file_size(byn_file* f, int64_t* out) {

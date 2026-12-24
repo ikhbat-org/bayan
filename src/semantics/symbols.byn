@@ -214,6 +214,9 @@ public enum BuiltinFunction {
     ioTurn
     /// `Fs.rename(path, to:, replacing:)`.
     fsRenameTo
+    /// `Io.create(path, replacing:)`.
+    ioCreateFile
+    fsSyncDirectory
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

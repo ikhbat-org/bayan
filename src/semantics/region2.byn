@@ -1154,6 +1154,7 @@ public bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .pathFullPath
     or .ioOpen
     or .ioCreate
+    or .ioCreateFile
     or .fileSize
     or .fileRead
     or .fileIdentity

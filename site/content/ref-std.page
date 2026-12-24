@@ -88,6 +88,7 @@ Instant Fs.modified(string path) uses fs fails IoError
 void Fs.setModified(string path, to: Instant time) uses fs fails IoError
 void Fs.rename(string path, to: string target, replacing: bool = true) uses fs fails IoError
 void Fs.copy(string path, to: string target) uses fs fails IoError
+void Fs.syncDirectory(string path) uses fs fails IoError
 string Fs.realPath(string path) uses fs, alloc fails IoError
 string Path.combine(string path1, string path2)
 string Path.combine(ReadOnlySpan&lt;string&gt; paths)
@@ -100,10 +101,11 @@ string? Env.get(string name) uses env, alloc</code></pre>
 <p><code>Path</code> works on text only and touches no file. <code>Env.get</code> returns <code>null</code> for an unset variable.</p>
 
 <p><code>Fs.rename</code> replaces an existing file. With <code>replacing: false</code> it fails <code>.alreadyExists</code> instead and moves nothing; the system decides in one step, so no other program can take the name in between. A file system that cannot do that fails <code>.unsupported</code>.</p>
+<p>To save a file so that a power cut leaves the old content or the new: write a new file beside it, call its <code>sync()</code>, rename it over the old one, then call <code>Fs.syncDirectory</code> on the folder. On Windows <code>syncDirectory</code> only checks the path: the system has no such call and keeps its own journal of names.</p>
 
 <h3 id="io-file">Open files</h3>
 <pre><code class="byn">File Io.open(string path) uses fs, alloc fails IoError
-File Io.create(string path) uses fs, alloc fails IoError
+File Io.create(string path, replacing: bool = true) uses fs, alloc fails IoError
 i64 file.size() uses fs fails IoError
 i64 file.read(at: i64 offset, to: Span&lt;u8&gt; buffer) uses fs fails IoError
 void file.write(ReadOnlySpan&lt;u8&gt; bytes) uses fs fails IoError
@@ -112,7 +114,7 @@ void file.sync() uses fs fails IoError
 <pre><code class="byn">let file = try Io.open(path)
 let page = stackalloc u8[4096]
 let n = try file.read(at: 3 * 4096, to: page)   // 0 at or past the end</code></pre>
-<p><code>Io.open</code> opens an existing file for reading; <code>Io.create</code> makes or empties one for reading and writing. A <code>File</code> is <code>unique</code> and closes when its owner ends: a local at the end of its block, a field with its struct, a call result at the end of its statement. Other programs may still read, write, rename or delete the file.</p>
+<p><code>Io.open</code> opens an existing file for reading; <code>Io.create</code> makes or empties one for reading and writing; with <code>replacing: false</code> it only makes one, and fails <code>.alreadyExists</code> when the name is taken. A <code>File</code> is <code>unique</code> and closes when its owner ends: a local at the end of its block, a field with its struct, a call result at the end of its statement. Other programs may still read, write, rename or delete the file.</p>
 <p><code>read(at:, to:)</code> reads at the offset it names, so no cursor moves; it fills the buffer unless the file ends first and returns the count. A negative offset stops the program. <code>write</code> puts all its bytes after the last write's and fails <code>.invalidInput</code> on a file from <code>Io.open</code>, as <code>sync</code> does; <code>sync</code> flushes the written bytes to the device. <code>identity()</code> gives the size, the last write time in nanoseconds since 1970, and the file's identity on its device (device and inode, or volume serial and file index on Windows): open the path again and compare to tell whether the file changed or was replaced. Opening a directory fails <code>.isDirectory</code>.</p>
 
 <h3 id="io-run">Running programs</h3>

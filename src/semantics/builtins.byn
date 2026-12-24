@@ -856,12 +856,33 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         at: "Fs.rename(replacing)",
     )
     t9Fails(ref c, for: rename, by: ioError)
+    let create = t9Make(
+        ref c,
+        by: m,
+        for: "create",
+        as: .ioCreateFile,
+        to: builtinType(.file),
+        from: t9Two("path", as: prim(.string), for: "replacing", to: prim(.bool)),
+        at: "Io.create(replacing)",
+    )
+    t9Fails(ref c, for: create, by: ioError)
+    let sync = t9Make(
+        ref c,
+        by: m,
+        for: "syncDirectory",
+        as: .fsSyncDirectory,
+        to: prim(.void),
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.syncDirectory",
+    )
+    t9Fails(ref c, for: sync, by: ioError)
 }
 
 /// The option whose name selects another form of the builtin function `f`, and that form; null when `f` has one form.
 (string option, FuncId form)? t9NamedForm(ref Ctx c, for FuncId f) {
     switch c.functions[f].builtin {
         case .fsRename: return (option: "replacing", form: t9Function(ref c, for: "Fs.rename(replacing)"))
+        case .ioCreate: return (option: "replacing", form: t9Function(ref c, for: "Io.create(replacing)"))
         default: return null
     }
 }
@@ -1764,7 +1785,8 @@ FuncId findFs(ref Ctx c, for string name) {
             or "fileSize"
             or "setModified"
             or "realPath"
-            or "entries": return t9Function(ref c, for: $"Fs.{name}")
+            or "entries"
+            or "syncDirectory": return t9Function(ref c, for: $"Fs.{name}")
     }
     return -1
 }

@@ -509,7 +509,7 @@ public string call(
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
             return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
         // `Io.open`, `Io.create` and the `File` members (cprint/file.byn).
-        case .ioOpen or .ioCreate or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity:
+        case .ioOpen or .ioCreate or .ioCreateFile or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity:
             return fileCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:
@@ -809,6 +809,8 @@ public string call(
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             let target = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
             return $"byn_fs_rename_to({path}, {target}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[2])})"
+        case .fsSyncDirectory:
+            return $"byn_fs_sync_directory({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .fsCopy:
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_fs_copy({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
