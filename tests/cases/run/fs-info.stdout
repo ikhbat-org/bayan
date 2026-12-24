@@ -1,0 +1,13 @@
+file size=5 mode=640 modified=1500000000000000000
+accessed: true, changed later: true
+identity: true
+file: file, file
+link: file, symlink
+fifo: fifo, fifo
+dangling: not found, symlink
+.: directory, directory
+/dev/null: characterDevice
+missing: not found
+nul: invalid input
+the link: size=0, its own file: true
+a link

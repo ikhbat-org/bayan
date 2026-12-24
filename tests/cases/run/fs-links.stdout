@@ -1,0 +1,12 @@
+file
+../nowhere/بيان
+hello
+long: 700
+a file: invalid input
+missing: not found
+taken: already exists
+nul: invalid input
+no folder: not found
+rename: already exists
+create: already exists
+still a link: ../nowhere/بيان
