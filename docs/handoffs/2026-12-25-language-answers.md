@@ -23,7 +23,7 @@ Finish the 2026-12-24 handoff (regen, suite, merge and push, renumbering last be
 In `.worktrees/lang`, branch `feat/059-language-answers` (from 15dc255fbf; workers merge into it):
 
 - `lead-1x02` (Opus): Q1320 writable views, Q1387 `not null let x`.
-- `builder-u0e9`: Q1314, Q1332, Q1315, Q60, Q1391, Q1330, Q1392 hidden flag, spec sentences.
+- `builder-u0e9`: stopped early, not merged; branch `worker/builder-u0e9`. Q1314 is committed (BYN1094, bootstrap not regenerated). Q1332 is uncommitted in its worktree at `tmp/q1332.patch` and needs a new frozen input file, because `u8(300.0)` in one is referenced by 119 golden cases (rewriting it on wp1 is the normal golden procedure). Q1315, Q60, Q1391, Q1330, Q1392 and the spec sentences are not started. It also found a BYN4001 bug: a value-returning `catch` fallback inside an interpolation in `void main()`.
 
 ## Next steps
 
