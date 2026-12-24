@@ -212,6 +212,20 @@ public enum BuiltinFunction {
     /// `Io.Hosted(by:)` and `Io.turn()` (spec §18.1 rules 23, 24).
     ioHosted
     ioTurn
+    /// `Fs.rename(path, to:, replacing:)`.
+    fsRenameTo
+    /// `Io.create(path, replacing:)`.
+    ioCreateFile
+    fsSyncDirectory
+    fsReadLink
+    fsSymlink
+    /// `Fs.info(path)` and `Fs.info(path, followingLinks:)`.
+    fsInfo
+    fsExtendedAttribute
+    fsSetExtendedAttribute
+    fsExtendedAttributes
+    fsRemoveExtendedAttribute
+    fsClone
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

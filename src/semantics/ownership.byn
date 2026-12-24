@@ -1511,6 +1511,9 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .pathFullPath
             or .envGet
             or .fsRealPath
+            or .fsReadLink
+            or .fsExtendedAttribute
+            or .fsExtendedAttributes
             or .rtInternalExecutablePath
             or .testTempDir
             or .testFuzzInput:

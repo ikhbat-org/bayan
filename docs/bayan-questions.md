@@ -807,3 +807,83 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      after the chain belongs to it, so `try f with { password: p }` still handles the check the `with` runs, though `with`
      binds looser than the other prefix operators. *Alternative:* require `try (f with { … })`, which contradicts
      "parentheses hide the chain". *Who decides:* the owner, on the `with` point. Status: open.
+1423. **`Fs.rename` that refuses to replace (2026-12-24, 0.5.9, asked by Dalil).** The reply to Lawh and Dalil of 2026-12-18
+     (`docs/handoffs/2026-12-18-reply-lawh-harf.md`, row 16) proposes `Fs.rename(path, to: target, replacing: false)` over a
+     second name such as `Fs.renameExclusive`. *Conservative options in force:* that spelling, with `replacing` true when left
+     out; `unsupported` where the system or file system has no such rename (on Linux also a directory moved into itself, which
+     gives the same `EINVAL`). *Open:* (a) a rename onto the same file is the system's answer: macOS succeeds, which lets a
+     rename that only changes letter case work, and Linux says `alreadyExists`; (b) `Fs.swap(path, with: other)`, in the same
+     reply, is not built; (c) the message of `IoError.alreadyExists` still says "a rename onto a non-empty directory", and
+     changing it rewrites frozen expected files. *Who decides:* the owner. Status: open.
+1424. **Exclusive create and the flush of a directory (2026-12-24, 0.5.9, asked by Midad and Dalil).** No name was decided for
+     either. *Conservative options in force:* (a) `Io.create(path, replacing: false)`, the option `Fs.rename` has, rather than a
+     new `Io.createNew`; `Io.writeFile` has no such option. (b) `Fs.syncDirectory(path)`, after `File.sync()` and
+     `Io.createDirectory`; like `sync()` it is `fsync`, which on macOS does not empty the drive's own cache (Q1390 (d)). (c) On
+     Windows it fails for a path that is not a directory and otherwise does nothing, instead of failing `unsupported`, so a
+     program that saves safely needs no branch. *Who decides:* the owner. Status: open.
+1425. **`Fs.entries` read in bulk on macOS (2026-12-24, 0.5.9, asked by Dalil).** `getattrlistbulk` answers with the folder's own
+     record of a name. For a mount point, a mount trigger and a firmlink that record is another object than the one `fstatat`
+     reads (15 entries of `/` and `/System/Volumes` had another `modified`). *Conservative option in force:* those entries, and
+     any the file system answers in part, are still read with one `fstatat` each, so the results are what they were; only
+     `ENOTSUP` for the call as a whole sends the folder down the old road, and any other error is the result. *Open:* the bulk
+     call also gives `UF_HIDDEN`, so Q1392 (a), the Finder's hidden flag, could now be answered at no cost; not done, since the
+     results would change. *Who decides:* the owner, on that point. Status: open.
+1426. **Links and `Fs.info` (2026-12-24, 0.5.9, asked by Dalil, Lawh and Midad).** `Fs.readLink` and `Fs.symlink` were named in the
+     ask; nothing named the stat. *Conservative options in force:* (a) `Fs.info(path)` gives a `FileInfo`, following links as
+     `Fs.modified` does, with `followingLinks: false` for the link itself. (b) `FileKind` is a new enum; `EntryKind` keeps
+     `other` for a fifo, socket or device, since adding cases there would change `Fs.entries` and break a full `switch`. (c) What a
+     system does not tell is null, not 0: `mode` on Windows, `changed` where a Windows file system keeps none, `created` on
+     Linux (its `stat` lacks it; `statx` has it and can fill it later without a break). (d) `mode` is the permission bits alone
+     (`07777`). (e) No owner or group. (f) `Fs.symlink(path, to: target)`: the link comes first, as in `Fs.rename` and `Fs.copy`
+     `path` comes first; `ln -s` has them the other way round. (g) `Fs.readLink` of what is not a link is `invalidInput`. (h) On
+     Windows a target that does not exist makes a file link. *Who decides:* the owner. Status: open.
+1427. **Extended attributes (2026-12-24, 0.5.9, asked by Dalil).** No name was decided. *Conservative options in force:* (a) the full
+     words `extendedAttribute`, `setExtendedAttribute`, `extendedAttributes`, `removeExtendedAttribute`, after `Fs.modified` and
+     `Fs.setModified`; a bare `attribute` reads as the Windows file attributes. (b) One that is not there is null when read, as
+     `Env.get` gives, and `notFound` when removed, as `Io.remove` does. (c) A name is passed as given: no `user.` is added on
+     Linux. (d) A link is followed; there is no option for a link's own attributes, which a program that copies links on macOS
+     would need. (e) Windows is `unsupported`; NTFS streams are not a stand-in. (f) `Fs.copy` still does not copy them. *Who
+     decides:* the owner. Status: open.
+1428. **A copy that shares blocks (2026-12-24, 0.5.9, asked by Dalil).** *Conservative options in force:* (a) a call of its own,
+     `Fs.clone(path, to: target)`, that never copies bytes; `Fs.copy` does not try it by itself. (b) It refuses a taken name, as
+     `clonefile` does, where `Fs.copy` replaces. (c) A directory is `isDirectory`: Apple advises against cloning a tree in one
+     call. (d) Linux and Windows are `unsupported`; `FICLONE` (btrfs, XFS) and ReFS block cloning could follow. *Who decides:* the
+     owner. Status: open.
+
+### Q1429
+
+1429. **`titlecased` in `std.text` (2026-12-24, asked by Dalil).** Revision 0003 (§16.4) puts `titlecased()` only in `kit.intl`,
+     because title case depends on the language. Dalil needs title case for batch rename, and Unicode defines a default one
+     (Unicode Standard §3.13, R3): the first cased letter of each word of UAX #29 in title case, the rest in lower case.
+     *Conservative option in force:* `Text.titlecased(s)` is that default and takes no culture; the name with `for:` stays
+     `kit.intl`'s. It leaves no small word in lower case, gives Dutch `ij` as `Ij`, and makes `2.TXT` into `2.Txt`, so a
+     renamer passes the name without its extension. The word boundaries stay private: `words` is not built, since §16.4 does
+     not say whether it gives the text between words. *Alternatives:* (a) take it out until `kit.intl`; (b) another name for
+     the default, such as `Text.capitalized`. *Who decides:* the owner. Status: open.
+
+### Q1430
+
+1430. **`std.text` as a struct `Text`, not as members of `string` (2026-12-24).** §16.4 writes `s.caseFolded()`,
+     `s.normalized(as: .nfc)` and `s.graphemes`. A std module cannot add a member to a built-in type, and `Comparison` cannot be
+     named in source, so a function cannot take `as: .caseless`. *Conservative option in force:* static functions, as `Regex`
+     and `Base64` have: `Text.normalized(s, as: .nfc)`, `Text.equalsCaseless(s, to: t)`. `string.uppercased()`, `lowercased()`
+     and `equals(t, as: .caseless)` keep their simple and ASCII meaning (revision 0015). *Alternatives:* (a) the compiler
+     makes them members of `string` once `std.text` is imported; (b) the members of `string` take the full mappings, which
+     changes results without an import. *Who decides:* the owner. Status: open.
+
+### Q1431
+
+1431. **Whether caseless comparison also ignores normalization (2026-12-24).** The Unicode Standard §3.13 has a default caseless
+     match (D144, equal foldings) and a canonical one (D145), where a composed and a decomposed `é` are equal too. §16.4 asks
+     for "Unicode case folding without the Turkic special cases". *Conservative option in force:* D144, which allocates
+     nothing; a caller that compares names from macOS, often decomposed, normalizes both first. *Alternatives:* (a) D145 as
+     the only meaning; (b) D145 by an option of its own. *Who decides:* the owner. Status: open.
+
+### Q1432
+
+1432. **A final sigma beside U+0345 and other cased, case-ignorable characters (2026-12-24).** The Final_Sigma condition
+     (Unicode Standard §3.13) asks for a cased character before `Σ` and none after it, with only case-ignorable ones between.
+     A few characters are both (U+0345, modifier letters such as `ʰ`). *Conservative option in force:* the text of the
+     Standard: such a character counts as cased. Python 3.14 skips them as ignorable; in 20,000 random strings heavy in marks,
+     that was the only difference, in 118 of them. The official test files do not cover it. *Alternative:* skip them, as Python
+     does. *Who decides:* the owner. Status: open.

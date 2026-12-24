@@ -429,6 +429,16 @@ if build fs-entries-kind "$work/none.c"; then
     else bad fs-entries-kind.c "exit $rc: $out"; fi
 else bad fs-entries-kind.c "build failed: $(cat "$work/fs-entries-kind.build")"; fi
 
+# fs-entries-bulk.c (macOS; elsewhere it only prints ok): `Fs.entries` read in bulk gives what one fstatat per name gives. It
+# reaches the runtime's private parts, so it includes bayan-rt.c and is built alone.
+if build fs-entries-bulk "$work/none.c"; then
+    "$work/fs-entries-bulk.exe" >"$work/fs-entries-bulk.out" 2>"$work/fs-entries-bulk.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/fs-entries-bulk.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok fs-entries-bulk.c
+    else bad fs-entries-bulk.c "exit $rc: $out"; fi
+else bad fs-entries-bulk.c "build failed: $(cat "$work/fs-entries-bulk.build")"; fi
+
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
 "
