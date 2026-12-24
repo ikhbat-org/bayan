@@ -1052,6 +1052,8 @@ There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a valu
 
 The C# cast `(T)x` is an input form for `T(x)` (BYN1057).
 
+A conversion to an integer type whose operand is a compile-time constant that does not fit is BYN2203, not a run-time trap (Q1332): `u8(300)`, `u8(200 + 100)`, a constant's name, and a float constant that is `nan`, infinite or whose truncation is out of range (`u8(300.0)`, `u8(-1.0)`). The boundary is the run-time check's: `u8(-0.5)` and `u8(255.9)` are accepted.
+
 ```csharp
 union Radix {
     binary

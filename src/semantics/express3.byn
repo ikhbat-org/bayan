@@ -1254,6 +1254,14 @@ BExpr bindConversion(
         as: syntaxNode(ref c, from: in e),
     )
 
+/// Whether `v`, of the float type `from`, truncates into the integer type `to`: exactly the run-time test of `byn_f2ic_*`,
+/// in `f64` arithmetic. False for `nan` and the infinities.
+bool truncates(f64 v, from Type source, into Type to) {
+    let x = source == prim(.f32) ? f64(f32(v)) : v
+    let r = range(primKindOf(typeIndex(to)))
+    return x - bigToF64(r.min) > -1.0 && x < bigToF64(r.max) + 1.0
+}
+
 /// `bindConversion` where `span` and `syntax` are the C# `c`'s span and recorded node (Q849).
 BExpr t21BindConversion(
     ref Binder b,
@@ -1289,9 +1297,23 @@ BExpr t21BindConversion(
         if n.kind == .integer
                 && isInteger(target)
                 && (hasSyntax(in c, for: operand, by: syntaxLiteral)
-                || hasSyntax(in c, for: operand, by: syntaxUnary)) {
-            // `u8(300)` is a compile-time error rather than a runtime trap.
+                || hasSyntax(in c, for: operand, by: syntaxUnary)
+                || isInteger(ot) && !fits(n.integer, for: primKindOf(typeIndex(target)))) {
+            // `u8(300)`, `u8(200 + 100)` and a constant's name are compile-time errors rather than runtime traps.
             return convert(ref b, through: ref c, for: operand, to: target, at: span)
+        }
+        // Q1332: a float constant that the run-time check (`byn_f2ic_*`, runtime/bayan-rt.h) would trap on.
+        if n.kind == .real && isInteger(target) && !truncates(n.real, from: ot, into: target) {
+            let text = t15Text(in c, from: b.file, at: parser.exprSpan(in operandSyntax))
+            report(
+                ref b,
+                through: ref c,
+                for: .literalOutOfRange,
+                at: span,
+                by: (text, $"`{typeDisplay(ref c, by: target)}`", "", "", ""),
+                help: t17RangeHelp(primKindOf(typeIndex(target))),
+            )
+            return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
         }
     }
     if isDecimal(target) && (ot == prim(.f32) || ot == prim(.f64)) {
