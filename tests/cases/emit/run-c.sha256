@@ -129,6 +129,7 @@ d332a10cc5435ab04ef2d3b832b8cec6abd6efe5fe14ca841eb16427185aeacf  run/condition-
 7f0136d81e1d5aee672a5c0efa19009812b60b3beaa85716985f2304af84c2bc  run/const-mul-sat-u64.byn
 be1c3400023a7457947f7675d5caab62f7e44099862ac6103d412effe5e87ff3  run/const-nan-compare.byn
 daf8ac910faae23020da38eb7b03f7de2362895b50d931336d29931b14800675  run/const-string-array.byn
+c74bb35364fb66f7669dc1a5c0850a263c3da8c506057630e570b51ae6c2a710  run/constant-to-int-bounds.byn
 0c5bdbb7d1b562605ac0d74280a4a374af0edb304c3bc82aeeccaa6e3ebd3d08  run/control-flow.byn
 c24a551055f1cadfb65ba2593c2e560661618e30d3dfaea08d513b6cd252316e  run/conversions.byn
 61c1614e0f7b7f3ae05ff818a1374b4d822ffde3fee61ee35ed1835f4a3c288e  run/copy-default-allocator.byn
@@ -280,7 +281,7 @@ fdeb9ae7ff5f470029de9fb2fe6b239b2331da5647f767bf9ba36c7c2dc83162  run/file-scope
 8b1cb0338a16510bb06bc9fec97794fc47906026bc208db7b238959dbc733b07  run/float-to-int-trap-i64-above.byn
 99824e5a8259d81b56e4aba472f42f0341644ae63c5c6a3fa8f0154d2a6dce1f  run/float-to-int-trap-i64-below.byn
 23a1b16597096bfb1005392d6747a3e502944b04c07080775e4bba99a0140fd4  run/float-to-int-trap-inf.byn
-0e734bdbeb8268c4a5cd2a31750552c7fb5ef8014bd36adeabdbee00d11054bb  run/float-to-int-trap-literal.byn
+5699bde5aa7ad16a3564921b3ba2050c5f8c21c4ef8ba73da99218fac4f9502c  run/float-to-int-trap-literal.byn
 d8d7185acfb226b65acdd10054f421659dd3777512aa2cb3d9be89da576b08e1  run/float-to-int-trap-nan.byn
 9aacd5759ea650b6c81a21f576a35d9331c0bdcd9c8eb52812aeb8be1b17f8fe  run/float-to-int-trap-neg-inf.byn
 8ff73c089c03756822313f29c0a2be4c17054a211d4452e7eca57373c05a0d1c  run/float-to-int-trap-u64-above.byn
