@@ -6,7 +6,7 @@
 # `runtime error:` or `ERROR: AddressSanitizer`, and the golden programs are named run_<case>. Prints counts per cell and the
 # failing names; full logs are under tmp/hardening/<cell>/log. Exits 0 when it ran, 1 when the harness could not run, 2 on usage, 3 (--lsan only) on a leak over its ratchet or an ASan finding.
 # --lsan (plan 035; not in --all; Linux only, elsewhere `lsan: skipped`): the asan flags with the leak check on and
-# LSAN_OPTIONS=exitcode=0, so a leak writes its report and the golden case still passes. Each report holding `ERROR: LeakSanitizer`
+# LSAN_OPTIONS=exitcode=0 (and no scan of stacks and registers, so a stale address hides nothing, Q1418), so a leak writes its report and the golden case still passes. Each report holding `ERROR: LeakSanitizer`
 # has a `SUMMARY: ... <N> byte(s) leaked`; N is summed per program (run_<case> is <case>, a runtime test is runtime/<name>) and
 # compared with scripts/hardening/lsan-ratchet.tsv ($HARDEN_LSAN_RATCHET): `<key>\t<bytes>` per line, no line is 0, no suppressions.
 # Every --lsan run writes the measured per-key bytes (same format, skipped keys included) to tmp/lsan-measured.tsv ($HARDEN_LSAN_MEASURED),
@@ -193,7 +193,7 @@ for m in $modes; do
         lsan)
             if [ "$(uname -s)" != Linux ]; then echo "lsan: skipped (LeakSanitizer needs Linux)"; continue; fi
             lname=lsan; [ $shapes = 0 ] || lname=leak-shapes
-            cell $lname "-fsanitize=address" "" ASAN_OPTIONS detect_leaks=1:detect_stack_use_after_return=0:abort_on_error=0 LSAN_OPTIONS=exitcode=0 ;;
+            cell $lname "-fsanitize=address" "" ASAN_OPTIONS detect_leaks=1:detect_stack_use_after_return=0:abort_on_error=0 LSAN_OPTIONS=exitcode=0:use_stacks=0:use_registers=0 ;;
     esac
 done
 [ $harness = 0 ] || exit 1
