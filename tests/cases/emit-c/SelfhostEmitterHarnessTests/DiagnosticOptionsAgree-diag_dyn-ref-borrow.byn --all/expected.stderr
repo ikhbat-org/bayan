@@ -14,7 +14,8 @@ error BYN3002: `inner` does not live as long as `late`, which borrows it
   23 │         late = inner
      │                ^^^^^ `inner` is freed at the end of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 ✗ build failed: 2 errors, 0 warnings
   explain: bayan explain BYN2104

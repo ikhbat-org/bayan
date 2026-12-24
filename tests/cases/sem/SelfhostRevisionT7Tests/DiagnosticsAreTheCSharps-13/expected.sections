@@ -1,6 +1,6 @@
 == diags.number-agreement-exempt
 BYN2770 22:6 unknown attribute `json`
-  help use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`, `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 BYN5104 12:34 `draft` holds a collection; name it with a plural, `drafts`
   help rename it `drafts`
   fix 12:34-12:39 drafts

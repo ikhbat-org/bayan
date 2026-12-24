@@ -2,7 +2,7 @@
 
 **What.** A type is written `dyn I` without `ref`.
 
-**Why.** An owned dynamic value would need its size at run time and an allocation to hold it. Only the borrowed form `dyn ref I` is supported: it points at a value that lives elsewhere and never allocates (spec 006, non-goals).
+**Why.** An owned dynamic value would need its size at run time and an allocation to hold it. There is no `dyn I` by value: `dyn ref I` borrows a value that lives elsewhere and never allocates, and `Owned<dyn I>` owns one.
 
 **Example.**
 
@@ -19,3 +19,5 @@ void show(dyn IShape s) { }
 ```
 void show(dyn ref IShape s) { }
 ```
+
+To keep the value, take `Owned<dyn IShape>`.

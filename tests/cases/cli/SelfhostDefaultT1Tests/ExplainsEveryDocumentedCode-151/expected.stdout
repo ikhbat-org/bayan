@@ -8,4 +8,4 @@
 let x = null
 ```
 
-**Fix.** Write the type: `i64? x = null;`.
+**Fix.** Write the type: `var i64? x = null`.

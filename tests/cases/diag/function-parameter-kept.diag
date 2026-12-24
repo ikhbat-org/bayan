@@ -3,60 +3,60 @@ error BYN3227: `f` is a plain function value, borrowed for the call, and cannot 
   15 │         this.steps.append(f)
      │                           ^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   19 │         this.kept.append(move n => f(n))
      │                               ^^^^^^^^^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   28 │     row.step = f
      │                ^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   32 │     g = f
      │         ^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   35 │ Row wrap(by Step f) => Row { step: f }
      │                        ^^^^^^^^^^^^^^^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   39 │     row.step = g
      │                ^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   43 │     let row = Row { step: f }
      │               ^^^^^^^^^^^^^^^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   48 │     steps["a"] = f
      │                  ^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   62 │     row.step = give()
      │                ^^^^^^
      │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that

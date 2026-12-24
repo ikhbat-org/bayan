@@ -14,7 +14,7 @@ CompilationUnit
     Variant m
     Variant l
 
-error BYN1053: `Shape` declares its cases on one line; write one per line
+error BYN1053: `Shape` separates its cases with commas; write one per line, without commas
 
   1 │ union Shape { circle(f64 r), square(f64 side) }
     │                            ^ the first `,`
@@ -27,7 +27,7 @@ error BYN1053: `Shape` declares its cases on one line; write one per line
     │   │ ++++++++++++++++++++
     │ 4 │ }
 
-error BYN1053: `Color` declares its cases on one line; write one per line
+error BYN1053: `Color` separates its cases with commas; write one per line, without commas
 
   4 │     red,
     │        ^ the first `,`
@@ -41,7 +41,7 @@ error BYN1053: `Color` declares its cases on one line; write one per line
     │   │ ++++++++
     │ 7 │ }
 
-error BYN1053: `ParseError` declares its cases on one line; write one per line
+error BYN1053: `ParseError` separates its cases with commas; write one per line, without commas
 
    9 │ union error ParseError { empty, tooLong }
      │                               ^ the first `,`
@@ -64,7 +64,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
      │    │               +++++++
      │ 12 │  s, m /* medium */, l }
 
-error BYN1053: `Size` declares its cases on one line; write one per line
+error BYN1053: `Size` separates its cases with commas; write one per line, without commas
 
   11 │ union Size { /* small */ s, m /* medium */, l }
      │                           ^ the first `,`

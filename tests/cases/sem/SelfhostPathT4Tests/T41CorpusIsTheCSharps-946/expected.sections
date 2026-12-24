@@ -1,15 +1,15 @@
 == diags.store-pairs
 BYN3002 31:9 arena `arena` does not live as long as `kept`, which borrows it
   label arena `arena` is freed at the end of its block
-  help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough
   related 16:9-16:10 `many` stores `a` into `x` here
 BYN3002 33:9 arena `arena` does not live as long as `kept`, which borrows it
   label arena `arena` is freed at the end of its block
-  help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough
   related 5:13-5:14 `give` stores `this` into `t` here
 BYN3002 34:16 arena `arena` does not live as long as `kept`, which borrows it
   label arena `arena` is freed at the end of its block
-  help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough
 returns fill
 returns give
 returns make 0

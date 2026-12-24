@@ -182,17 +182,17 @@ strBuf.finish has
 strBuf.view property 73 string
 strBuf.take method 78 () StrBuf mutating=true optional=0
 strBuf.take has
-time.nanos property 102 i64
-processResult.exitCode property 91 i32
-processResult.stdout property 92 string
-processResult.stderr property 93 string
-panic.message property 94 string
-formatSpec.radix property 95 i32
-formatSpec.debug property 96 bool
-formatSpec.width property 97 i64
-formatSpec.fill property 98 rune
-formatSpec.align property 99 i32
-formatSpec.digits property 100 i64
+time.nanos property 103 i64
+processResult.exitCode property 92 i32
+processResult.stdout property 93 string
+processResult.stderr property 94 string
+panic.message property 95 string
+formatSpec.radix property 96 i32
+formatSpec.debug property 97 bool
+formatSpec.width property 98 i64
+formatSpec.fill property 99 rune
+formatSpec.align property 100 i32
+formatSpec.digits property 101 i64
 ioStream.write method 86 (text: string) void mutating=false optional=0
 ioStream.write has
 ioInput.readAll method 87 () string mutating=false optional=0

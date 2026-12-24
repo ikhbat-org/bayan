@@ -26,14 +26,14 @@ diag BYN2761 27:8 `Rec` contains itself by value: Rec → Rec |  | store the inn
 diag BYN2761 30:8 `A1` contains itself by value: A1 → B1 → A1 |  | store the inner one as `Owned<A1>` (or in a `List<A1>`); a value cannot contain itself | none
 diag BYN2761 36:8 `O` contains itself by value: O → O |  | store the inner one as `Owned<O>` (or in a `List<O>`); a value cannot contain itself | none
 diag BYN2761 39:8 `Tu` contains itself by value: Tu → Tu |  | store the inner one as `Owned<Tu>` (or in a `List<Tu>`); a value cannot contain itself | none
-diag BYN3001 43:5 a struct field cannot hold a borrowed `ReadOnlySpan<i64>` |  | store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in a later version | none
+diag BYN3001 43:5 a struct field cannot hold a borrowed `ReadOnlySpan<i64>` |  | store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later version | none
 diag BYN2761 49:8 `Ar` contains itself by value: Ar → Ar |  | store the inner one as `Owned<Ar>` (or in a `List<Ar>`); a value cannot contain itself | none
-diag BYN3001 54:5 a struct field cannot hold a borrowed `StrBuf` |  | store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in a later version | none
-diag BYN3001 57:5 a struct field cannot hold a borrowed `(i64, ReadOnlySpan<i64>)` |  | store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in a later version | none
+diag BYN3001 54:5 a struct field cannot hold a borrowed `StrBuf` |  | store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later version | none
+diag BYN3001 57:5 a struct field cannot hold a borrowed `(i64, ReadOnlySpan<i64>)` |  | store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later version | none
 diag BYN2761 71:8 `W` contains itself by value: W → V → W |  | store the inner one as `Owned<W>` (or in a `List<W>`); a value cannot contain itself | none
-diag BYN2708 61:25 a union payload cannot hold a borrowed `ReadOnlySpan<i64>` |  | store a `List` copied with `.copy(to: alloc)` instead | none
+diag BYN2708 61:25 a union payload cannot hold a borrowed `ReadOnlySpan<i64>` |  | store a `List` copied with `.copy()` instead | none
 diag BYN2761 59:7 `U` contains itself by value: U → U |  | store the inner one as `Owned<U>` (or in a `List<U>`); a value cannot contain itself | none
-diag BYN2708 69:14 a union payload cannot hold a borrowed `StrBuf` |  | store a `List` copied with `.copy(to: alloc)` instead | none
+diag BYN2708 69:14 a union payload cannot hold a borrowed `StrBuf` |  | store a `List` copied with `.copy()` instead | none
 diag BYN2761 67:7 `Q` contains itself by value: Q → Q |  | store the inner one as `Owned<Q>` (or in a `List<Q>`); a value cannot contain itself | none
 struct S
   method m1 method module static=False abstract=False at=6:10 ret=void () fails=False infers=False mutating=True sets=[] excluded=[] tparams=[] map=[]

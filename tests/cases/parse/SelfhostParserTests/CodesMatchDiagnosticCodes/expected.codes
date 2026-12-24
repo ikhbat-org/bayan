@@ -57,7 +57,7 @@ BYN1048	`char` is now `rune`
 BYN1050	`value` in `requires` is now `it`
 BYN1051	`except` is not allowed in a `case` pattern
 BYN1052	`except` takes a pattern, not a condition
-BYN1053	`{0}` declares its cases on one line; write one per line
+BYN1053	`{0}` separates its cases with commas; write one per line, without commas
 BYN1054	`try` covers `{0}`, which cannot fail
 BYN1055	`=>` in a type is an input form; write `->`
 BYN1056	`return .{0}` returns an error; write `fail .{0}`

@@ -3,7 +3,7 @@ CompilationUnit
     Variant A(i64 x)
     Variant B
 
-error BYN1053: `U` declares its cases on one line; write one per line
+error BYN1053: `U` separates its cases with commas; write one per line, without commas
 
   1 │ union U { A(i64 x), B }
     │                   ^ the first `,`

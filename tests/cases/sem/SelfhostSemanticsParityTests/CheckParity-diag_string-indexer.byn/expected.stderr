@@ -8,7 +8,7 @@ error BYN2201: a `string` cannot be indexed
           `name.bytes[0]`       the byte at offset 0 (applied below)
           `name[a..b]`          the text between byte offsets a and b
           `name.runes.take(n)`  the first n runes
-          `name.graphemes`      user-perceived characters
+          `Text.graphemes(name)`  user-perceived characters (`import std.text`)
     │ 2 │ let first = name.bytes[0]
     │   │                 ++++++
 

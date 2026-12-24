@@ -12,16 +12,16 @@ warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it
     │
   help: declare a type with `requires` for `n`
 
-error BYN2321: `150` violates `requires percent in 0..=100` of `discount`
+error BYN2321: `150` violates `expects percent in 0..=100` of `discount`
 
   8 │ let bad = discount(200, by: 150)
     │                             ^^^ fails the contract
     │
-  help: pass a value that meets `requires percent in 0..=100`
+  help: pass a value that meets `expects percent in 0..=100`
 
-error BYN2321: `0` violates `requires n > 0 && n < 1000` of `positive`
+error BYN2321: `0` violates `expects n > 0 && n < 1000` of `positive`
 
   10 │ print($"{ok} {bad} {runtime} {positive(0)} {positive(5)}")
      │                                        ^ fails the contract
      │
-  help: pass a value that meets `requires n > 0 && n < 1000`
+  help: pass a value that meets `expects n > 0 && n < 1000`

@@ -16,4 +16,4 @@ BYN3004 8:18 `m` is modified while the `for` loop still borrows it
   related 8:29-8:29 the `for` loop over `m` ends here
 BYN3002 18:21 arena `a` does not live as long as `outer`, which borrows it
   label arena `a` is freed at the end of its block
-  help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough

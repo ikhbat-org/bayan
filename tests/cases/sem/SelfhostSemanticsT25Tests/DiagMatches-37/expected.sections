@@ -1,2 +1,2 @@
 == ref-out-escape-lambda-loop
-BYN3227 2:9 `f` is a plain function value, borrowed for the call, and cannot be kept ||take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that|
+BYN3227 2:9 `f` is a plain function value, borrowed for the call, and cannot be kept ||put `move dyn` before the function type of `f`, and keep that|

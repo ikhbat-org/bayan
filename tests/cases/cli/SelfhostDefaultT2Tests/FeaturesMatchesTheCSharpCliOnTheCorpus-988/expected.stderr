@@ -4,7 +4,7 @@ error BYN2782: cannot move out of field `items`
   11 │     let a = move bag.items
      │                  ^^^^^^^^^
      │
-  help: take it with `.take()`, or copy it with `.copy(to: alloc)`; its owner keeps it
+  help: take it with `.take()`, or copy it with `.copy()`; its owner keeps it
 
 error BYN2782: cannot move out of an element
   --> <repo>/tests/cases/diag/unique-move-from-field.byn:12:18
@@ -12,7 +12,7 @@ error BYN2782: cannot move out of an element
   12 │     let b = move lists[0]
      │                  ^^^^^^^^
      │
-  help: take it with `.take()`, or copy it with `.copy(to: alloc)`; its owner keeps it
+  help: take it with `.take()`, or copy it with `.copy()`; its owner keeps it
 
 error BYN2782: cannot move out of parameter `plain`
   --> <repo>/tests/cases/diag/unique-move-from-field.byn:13:18
@@ -36,4 +36,4 @@ error BYN2782: cannot move out of `ref` parameter `shared`
   20 │     let d = move shared
      │                  ^^^^^^
      │
-  help: copy it with `.copy(to: alloc)`; the caller still owns it
+  help: copy it with `.copy()`; the caller still owns it

@@ -12,7 +12,8 @@ error BYN3002: arena `a` does not live as long as `s`, which borrows it
     │                                        ^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its
     │                                                           block
     │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 error BYN3003: cannot return a borrow of arena `a`, which is freed when `via` returns
 

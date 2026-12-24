@@ -11,4 +11,4 @@ union Chunk {
 }
 ```
 
-**Fix.** Store an owned `List` copied with `.copy(to: alloc)` instead.
+**Fix.** Store an owned `List` copied with `.copy()` instead.

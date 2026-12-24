@@ -1,2 +1,2 @@
 CompilationUnit
-  Assign x = (try (+ (call f) 1))
+  Assign x = (+ (try (call f)) 1)

@@ -1,6 +1,6 @@
 # BYN2709: union case value is not an integer constant
 
-**Why.** A payload-free case may declare the integer it is stored as, for C interop: `union Mode { read = 1, write = 2 }`. The value becomes the case's tag, an `i32`, so it must be an integer literal (optionally negated) that fits in `i32`.
+**Why.** A payload-free case may declare the integer it is stored as, for C interop: `read = 1` on its own line. The value becomes the case's tag, an `i32`, so it must be an integer literal (optionally negated) that fits in `i32`.
 
 **Example.**
 
@@ -14,5 +14,8 @@ union Mode {
 **Fix.** Write the value as an integer literal, or remove it:
 
 ```
-union Mode { read = 1, write = 2 }
+union Mode {
+    read = 1
+    write = 2
+}
 ```

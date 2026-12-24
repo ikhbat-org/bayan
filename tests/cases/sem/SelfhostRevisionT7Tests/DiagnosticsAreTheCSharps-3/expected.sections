@@ -1,6 +1,6 @@
 == diags.count-name
 BYN2770 13:6 unknown attribute `json`
-  help use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`, `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 BYN2009 8:16 `Count` must be camelCase
   help rename it `count`; only types are PascalCase
   fix 8:16-8:21 count

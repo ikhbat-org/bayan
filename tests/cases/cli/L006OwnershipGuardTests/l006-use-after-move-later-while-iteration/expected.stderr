@@ -4,7 +4,7 @@ error BYN2781: `a` is used after it was moved
   17 │         consume(move a)
      │                      ^ moved on line 17
      │
-  help: assign `a` a new value before using it again, or move a `.copy(to: alloc)` of it instead
+  help: assign `a` a new value before using it again, or move a `.copy()` of it instead
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2781

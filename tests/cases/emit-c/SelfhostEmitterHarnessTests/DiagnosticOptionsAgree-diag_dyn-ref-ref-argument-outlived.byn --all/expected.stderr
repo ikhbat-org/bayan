@@ -4,7 +4,8 @@ error BYN3002: `b` does not live as long as `late`, which borrows it
   23 │         late = pick(ref b)
      │                ^^^^^^^^^^^ `b` is freed at the end of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN3002

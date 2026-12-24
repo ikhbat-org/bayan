@@ -1,19 +1,13 @@
-error BYN2031: Bayan has no `toString()`; display is `format()` (derived from
-`formatInto(ref StrBuf)`)
+error BYN2031: Bayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`
 
   6 │     print(n.toString())
     │             ^^^^^^^^ not a Bayan method
     │
-  help: call `format()`, or interpolate the value: `$"{x}"`
-    │ 6 │     print(n.format())
-    │   │             ++++++
+  help: interpolate the value: `$"{x}"`
 
-error BYN2031: Bayan has no `toString()`; display is `format()` (derived from
-`formatInto(ref StrBuf)`)
+error BYN2031: Bayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`
 
   7 │     print(p.ToString())
     │             ^^^^^^^^ not a Bayan method
     │
-  help: call `format()`, or interpolate the value: `$"{x}"`
-    │ 7 │     print(p.format())
-    │   │             ++++++
+  help: interpolate the value: `$"{x}"`

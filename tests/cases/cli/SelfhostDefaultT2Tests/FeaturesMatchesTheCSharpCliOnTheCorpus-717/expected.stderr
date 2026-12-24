@@ -4,10 +4,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   15 │         this.data = data
      │                     ^^^^
      │
-  help: make an independent copy with `data.copy(to: alloc)`; declare the parameter `move data` to
-        take ownership; pass it by `ref` to share it instead
-     │ 15 │         this.data = data.copy(to: alloc)
-     │    │                         ++++++++++++++++
+  help: make an independent copy with `data.copy(to: …)`; declare the parameter `move data` to take
+        ownership; pass it by `ref` to share it instead
 
 error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/map-copy.byn:19:16
@@ -15,10 +13,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   19 │         return this.data
      │                ^^^^^^^^^
      │
-  help: make an independent copy with `this.data.copy(to: alloc)`; pass it by `ref` to share it
-        instead
-     │ 19 │         return this.data.copy(to: alloc)
-     │    │                         ++++++++++++++++
+  help: make an independent copy with `this.data.copy(to: …)`; pass it by `ref` to share it instead
 
 error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/map-copy.byn:26:12
@@ -26,9 +21,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   26 │     return s.data
      │            ^^^^^^
      │
-  help: make an independent copy with `s.data.copy(to: alloc)`; pass it by `ref` to share it instead
-     │ 26 │     return s.data.copy(to: alloc)
-     │    │                  ++++++++++++++++
+  help: make an independent copy with `s.data.copy(to: …)`; pass it by `ref` to share it instead
 
 error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/map-copy.byn:30:12
@@ -36,10 +29,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   30 │     return maps[0]
      │            ^^^^^^^
      │
-  help: make an independent copy with `maps[0].copy(to: alloc)`; pass it by `ref` to share it
-        instead
-     │ 30 │     return maps[0].copy(to: alloc)
-     │    │                   ++++++++++++++++
+  help: make an independent copy with `maps[0].copy(to: …)`; pass it by `ref` to share it instead
 
 error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/map-copy.byn:34:12
@@ -47,9 +37,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   34 │     return m
      │            ^
      │
-  help: make an independent copy with `m.copy(to: alloc)`; pass it by `ref` to share it instead
-     │ 34 │     return m.copy(to: alloc)
-     │    │             ++++++++++++++++
+  help: make an independent copy with `m.copy(to: …)`; pass it by `ref` to share it instead
 
 error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/map-copy.byn:38:12
@@ -57,10 +45,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   38 │     return r.value
      │            ^^^^^^^
      │
-  help: make an independent copy with `r.value.copy(to: alloc)`; pass it by `ref` to share it
-        instead
-     │ 38 │     return r.value.copy(to: alloc)
-     │    │                   ++++++++++++++++
+  help: make an independent copy with `r.value.copy(to: …)`; pass it by `ref` to share it instead
 
 error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/map-copy.byn:46:13
@@ -68,8 +53,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   46 │     var b = a
      │             ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 46 │     var b = move a
      │    │             +++++
 
@@ -79,10 +64,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   47 │     let c = p
      │             ^
      │
-  help: make an independent copy with `p.copy(to: alloc)`; declare the parameter `move p` to take
+  help: make an independent copy with `p.copy(to: …)`; declare the parameter `move p` to take
         ownership; pass it by `ref` to share it instead
-     │ 47 │     let c = p.copy(to: alloc)
-     │    │              ++++++++++++++++
 
 error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/map-copy.byn:49:13
@@ -90,9 +73,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   49 │     let d = s.data
      │             ^^^^^^
      │
-  help: make an independent copy with `s.data.copy(to: alloc)`; pass it by `ref` to share it instead
-     │ 49 │     let d = s.data.copy(to: alloc)
-     │    │                   ++++++++++++++++
+  help: make an independent copy with `s.data.copy(to: …)`; pass it by `ref` to share it instead
 
 error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/map-copy.byn:50:9
@@ -100,8 +81,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   50 │     b = a
      │         ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 50 │     b = move a
      │    │         +++++
 
@@ -111,8 +92,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   51 │     s.data = a
      │              ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 51 │     s.data = move a
      │    │              +++++
 
@@ -122,8 +103,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   52 │     let t = Store { name: "t", data: a }
      │                                      ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 52 │     let t = Store { name: "t", data: move a }
      │    │                                      +++++
 
@@ -133,8 +114,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   54 │     let full = Slot.full(a)
      │                          ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 54 │     let full = Slot.full(move a)
      │    │                          +++++
 
@@ -144,8 +125,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   56 │     list.append(a)
      │                 ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 56 │     list.append(move a)
      │    │                 +++++
 
@@ -155,8 +136,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   58 │     nested[1] = a
      │                 ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 58 │     nested[1] = move a
      │    │                 +++++
 
@@ -166,8 +147,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   59 │     let Map<i64, i64>[2] arr = [a, fresh()]
      │                                 ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 59 │     let Map<i64, i64>[2] arr = [move a, fresh()]
      │    │                                 +++++
 
@@ -177,9 +158,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   60 │     let e = arr[1]
      │             ^^^^^^
      │
-  help: make an independent copy with `arr[1].copy(to: alloc)`; pass it by `ref` to share it instead
-     │ 60 │     let e = arr[1].copy(to: alloc)
-     │    │                   ++++++++++++++++
+  help: make an independent copy with `arr[1].copy(to: …)`; pass it by `ref` to share it instead
 
 error BYN2780: implicit copy of a unique value: `Store` is unique because field `data` is a
 `Map<i64, i64>`
@@ -198,8 +177,8 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   62 │     let pair = (a, 1)
      │                 ^
      │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
-        it by `ref` to share it instead
+  help: hand the value over with `move a`; make an independent copy with `a.copy(to: …)`; pass it by
+        `ref` to share it instead
      │ 62 │     let pair = (move a, 1)
      │    │                 +++++
 
@@ -209,8 +188,5 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   64 │     let f = o.value
      │             ^^^^^^^
      │
-  help: make an independent copy with `o.value.copy(to: alloc)`; pass it by `ref` to share it
-        instead
-     │ 64 │     let f = o.value.copy(to: alloc)
-     │    │                    ++++++++++++++++
+  help: make an independent copy with `o.value.copy(to: …)`; pass it by `ref` to share it instead
 … and 8 more errors (use --all to show them)

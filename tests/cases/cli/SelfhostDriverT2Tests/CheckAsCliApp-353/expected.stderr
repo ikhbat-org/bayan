@@ -12,7 +12,8 @@ error BYN2770: unknown attribute `noEquality`
   16 │ @noEquality
      │  ^^^^^^^^^^
      │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
 error BYN2831: `Weight` cannot be a `Map` key: field `grams` is a `f64`
   --> <repo>/tmp/t2/diag/map-key-part/map-key-part.byn:42:23

@@ -742,7 +742,7 @@ error BYN2781: `v48` is used after it was moved
   985 │     peek(v48)
       │          ^^^ moved on line 984
       │
-  help: assign `v48` a new value before using it again, or move a `.copy(to: alloc)` of it instead
+  help: assign `v48` a new value before using it again, or move a `.copy()` of it instead
 
 warning BYN2311: `v49` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-24-debug/main.byn:987:9

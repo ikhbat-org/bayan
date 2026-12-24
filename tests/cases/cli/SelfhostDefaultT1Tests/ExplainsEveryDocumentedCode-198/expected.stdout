@@ -1,6 +1,6 @@
 # BYN2608: not an error set
 
-**Why.** A `fails` clause lists `error enum` types.
+**Why.** A `fails` clause lists `union error` sets.
 
 **Example.**
 
@@ -8,4 +8,4 @@
 i64 f() fails i64 { return 0 }
 ```
 
-**Fix.** Name an error enum.
+**Fix.** Name a `union error`.

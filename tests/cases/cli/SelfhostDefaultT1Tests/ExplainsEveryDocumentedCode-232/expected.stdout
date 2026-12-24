@@ -1,6 +1,6 @@
 # BYN2770: unknown attribute
 
-**Why.** Attributes change how a declaration compiles, so a misspelled or unsupported one is an error instead of being ignored. The attributes are `@exitCode(n)`, on an error variant; `@cases(...)`, on a test that takes parameters; `@serial`, on a test; `@sealed`, `@positional` and `@cLayout`, on a struct; `@link`, on an `extern c` block; `@blocking` and `@cName`, on a function inside `extern c`; and `@exportC`, on a function outside it.
+**Why.** Attributes change how a declaration compiles, so a misspelled or unsupported one is an error instead of being ignored. The attributes are `@exitCode(n)`, on an error variant; `@cases(...)` and `@pairwise`, on a test that takes parameters; `@serial` and `@nightly`, on a test; `@sealed`, `@positional` and `@cLayout`, on a struct; `@sendable`, on a struct, union, enum or `type distinct`; `@discardable`, on a `ref this` builder method; `@unobservable`, before a statement; `@link`, on an `extern c` block; `@blocking` and `@cName`, on a function inside `extern c`; and `@exportC`, on a function outside it.
 
 **Example.**
 

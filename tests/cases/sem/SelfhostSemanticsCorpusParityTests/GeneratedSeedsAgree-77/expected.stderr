@@ -4,8 +4,7 @@ error BYN2781: `owned7` is used after it was moved
   74 │                     total = owned7.length + taken7.length
      │                             ^^^^^^ moved on line 73
      │
-  help: assign `owned7` a new value before using it again, or move a `.copy(to: alloc)` of it
-        instead
+  help: assign `owned7` a new value before using it again, or move a `.copy()` of it instead
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2781

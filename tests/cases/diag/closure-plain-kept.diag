@@ -3,7 +3,7 @@ error BYN3227: `f` is a plain function value, borrowed for the call, and cannot 
   7 │ Holder keep((i64 -> i64) f) => Holder { f: f }
     │                                ^^^^^^^^^^^^^^^
     │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: put `move dyn` before the function type of `f`, and keep that
 
 warning BYN2311: `step` is never reassigned; declare it with `let`
 
