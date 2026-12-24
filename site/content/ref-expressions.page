@@ -29,6 +29,7 @@ template: docs
     <tr><td><code>c ? a : b</code></td><td></td></tr>
   </tbody>
 </table></div>
+<note>Planned: safe navigation <code>?.</code> is specified, not in the compiler (BYN2022).</note>
 <p>Bayan's own operators:</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Operator</th><th scope="col">Meaning</th></tr></thead>
@@ -101,7 +102,8 @@ print(n.toString())</code></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <p>Numeric conversion examples are in <a href="ref-types.html#numbers">Types</a>.</p>
-<note>Planned: <code>x.truncate&lt;u8&gt;()</code>, <code>checked(expr)</code>, <code>IFrom</code>/<code>ITryFrom</code> for user types, and the <code>Radix</code> forms <code>string(n, as: .hex)</code> and <code>tryParse(text, as: .hex)</code>. Test before relying; <code>$"{n, as: .hex}"</code> gives hex today.</note>
+<note>Planned: <code>x.truncate&lt;u8&gt;()</code>, <code>checked(expr)</code> and <code>IFrom</code>/<code>ITryFrom</code> for user types.</note>
+<p>A radix is named with <code>as:</code>, in both directions: <code>string(255, as: .hex)</code> is <code>ff</code> and <code>i64.tryParse("ff", as: .hex)</code> is 255.</p>
 
 <h2 id="target-typed">Target-typed literals</h2>
 <p><code>[…]</code>, <code>["k": v]</code>, <code>{ f: v }</code> and <code>.member</code> take their type from context (variable, parameter or return). No type to take is an error; a <code>.member</code> the type lacks is BYN2003.</p>
@@ -145,7 +147,7 @@ let i64 c = .red</code></pre>
   <li>Type patterns apply only to <code>dyn</code> values and unions.</li>
 </ul>
 <example name="ref-expressions-patterns"/>
-<note>Planned: list patterns with slices (<code>[var first, .. var rest]</code>, BYN2022), string prefix (<code>"/api/v1/" + var rest</code>), property patterns, <code>switch</code> as an expression with value arms, and named patterns (<code>const inactive = pattern Line { … }</code>). A <code>switch</code> arm is a statement today.</note>
+<note>Planned: list patterns with slices (<code>[var first, .. var rest]</code>, BYN2022), string prefix (<code>"/api/v1/" + var rest</code>), property patterns and named patterns (<code>const inactive = pattern Line { … }</code>).</note>
 
 <h2 id="interpolation">Interpolation</h2>
 <p><code>$"…{expr}…"</code> writes each hole's value into the string; a format option is a named hole argument.</p>
@@ -207,6 +209,7 @@ if s == null { print("x") }</code></pre>
   <li><strong><code>try</code> is a prefix operator.</strong> It covers the chain after it: calls, <code>.member</code>, <code>[index]</code> and a <code>with { … }</code>. <code>try f() * 2</code> is <code>(try f()) * 2</code>, and each failing operand needs its own: <code>try f() + try g()</code>. On an operand that cannot fail, or on parentheses, it is BYN1054.</li>
   <li><code>f() catch v</code> gives <code>v</code> on failure.</li>
   <li><code>f() catch switch { … }</code> handles each case and must cover all.</li>
+  <li><code>f() catch (Set.variant) v</code> gives <code>v</code> for that case and passes the others to the caller, whose <code>fails</code> clause must list them.</li>
   <li><code>f() catch { … }</code> runs a block; if <code>f</code> returns a value, the block must end in <code>return</code>, <code>break</code>, <code>continue</code> or a panic (BYN2611).</li>
   <li><code>fail .x</code> leaves with an error; <code>return</code> always returns a value. <code>fail .x if cond</code> and <code>x ?? fail .x</code> follow postfix rules.</li>
 </ul>
@@ -245,8 +248,6 @@ or a panic
   help: leave the block instead of falling through; `parse` returns a value</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: <code>f() catch (Set.variant) value</code>, handling some cases and passing the rest on, is specified but unchecked.</note>
-
 <h2 id="except">except</h2>
 <p><code>except</code> subtracts a pattern from a sequence, set or error set, patterns only. A boolean after it is BYN1052; <code>case _ except .draft</code> is BYN1051, fixed to <code>case not .draft</code>. A line starting <code>except</code> continues the previous statement.</p>
 <p>On an error set it works today (see <a href="ref-types.html#error-sets">Error sets</a>); not on a sequence.</p>
