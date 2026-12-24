@@ -1,0 +1,30 @@
+# Paths the renumbering leaves alone (spec 038 R3, R4), one prefix per line.
+# History: it keeps the numbers of its time; `bayan explain` translates them.
+CHANGELOG.md
+changelog.d/
+docs/audits/
+docs/bayan-progress-log.md
+docs/bayan-questions.md
+docs/decisions/
+docs/design/
+docs/export/
+docs/handoffs/
+docs/plans/
+docs/progress-log.d/
+docs/revisions/
+docs/specs/
+work/archive/
+# The tools of the renumbering, and what tests them with old and new numbers.
+scripts/agents/alloc-id.sh
+scripts/agents/alloc-id.test.sh
+scripts/ci/diagnostic-map.test.sh
+scripts/docs/renumber-codes.sh
+scripts/docs/renumber-codes.test.sh
+tools/renumber-codes.byn
+# Generated: made again after the rewrite.
+bootstrap/bayan.c
+docs/DIAGNOSTICS.md
+src/driver/diagdocs.byn
+src/driver/oldcodes.byn
+tests/cases/FREEZE.tsv
+tests/cases/emit/run-c.sha256

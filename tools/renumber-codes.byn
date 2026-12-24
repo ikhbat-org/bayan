@@ -1,0 +1,356 @@
+#!/usr/bin/env bayan
+// Replaces diagnostic codes and content hashes by table lookup, in file contents and file names (spec 038 T5, R1, R5).
+// scripts/docs/renumber-codes.sh drives it; the paths come on standard input, one per line, relative to the working
+// directory.
+//
+//   rewrite <table.tsv> <changed-out> [--write]   replaces every token of the table's first column with its second. A
+//       token is `BYN` in any case with four digits, or 64 lower-case hex digits. All are looked up in one pass, so a swap
+//       of two codes is safe. Without --write nothing changes. Prints the counts, every code the table lacks, and every
+//       range or pattern of codes (`BYN1072–BYN1080`, `BYN51xx`), which only a person can rewrite. The new paths of the
+//       changed files go to <changed-out>, as `<old path><TAB><new path>`.
+//   mask   prints `<path><TAB><checksum>` per file with each token replaced by a placeholder: equal output for two trees
+//       proves that only tokens differ.
+
+union error ToolError {
+    failed(string message)
+}
+
+/// The two tables. A code is its number, so `byn0003` keeps its lower-case letters.
+struct Table {
+    /// New number by old one; -1 where the table has no row.
+    List<i64> codes
+    Map<string, string> hashes
+}
+
+/// A token at a byte offset: a code with its number, or a hash.
+union Token {
+    code(i64 number)
+    hash
+    none
+}
+
+bool isDigit(u8 b) => b is >= '0' and <= '9'
+
+bool isHex(u8 b) => isDigit(b) || b is >= 'a' and <= 'f'
+
+bool isLetter(u8 b, as u8 lower) => b == lower || b == lower - 32
+
+/// The number of the four digits at `i`, or -1.
+i64 fourDigits(ReadOnlySpan<u8> t, at i64 i) {
+    return -1 if i + 4 > t.length
+    var n = 0
+    for k in i..i + 4 {
+        return -1 unless isDigit(t[k])
+        n = n * 10 + i64(t[k] - '0')
+    }
+    return n
+}
+
+Token tokenAt(ReadOnlySpan<u8> t, at i64 i) {
+    let b = t[i]
+    if b == 'B' || b == 'b' {
+        if i + 7 <= t.length && isLetter(t[i + 1], as: 'y') && isLetter(t[i + 2], as: 'n') {
+            let n = fourDigits(t, at: i + 3)
+            return .code(number: n) if n >= 0 && (i + 7 == t.length || !isDigit(t[i + 7]))
+        }
+    }
+    return .none if !isHex(b) || i + 64 > t.length || i > 0 && isHex(t[i - 1])
+    for k in i..i + 64 {
+        return .none unless isHex(t[k])
+    }
+    return i + 64 < t.length && isHex(t[i + 64]) ? .none : .hash
+}
+
+string fourText(i64 n) uses alloc => string(10000 + n)[1..5].copy()
+
+/// What a pass found besides its replacements.
+struct Found {
+    i64 replaced = 0
+    /// How often each code without a row occurs.
+    List<i64> unknown
+    /// `<path>: <text>` of each range or pattern.
+    List<string> byHand
+}
+
+/// True when the text after a code at `i` makes it the start of a range: `–`, `-`, `/`, `..` or ` to ` and then a digit or `BYN`.
+bool startsRange(ReadOnlySpan<u8> t, at i64 i) {
+    var j = i
+    if j < t.length && t[j] == ' ' {
+        j += 1
+    }
+    if j + 2 < t.length && t[j] == 0xe2 && t[j + 1] == 0x80 && t[j + 2] == 0x93 {
+        j += 3
+    } else if j < t.length && (t[j] == '-' || t[j] == '/') {
+        j += 1
+    } else if j + 1 < t.length && t[j] == '.' && t[j + 1] == '.' {
+        j += 2
+    } else if j + 2 < t.length && t[j] == 't' && t[j + 1] == 'o' && t[j + 2] == ' ' {
+        j += 2
+    } else {
+        return false
+    }
+    if j < t.length && t[j] == ' ' {
+        j += 1
+    }
+    return true if fourDigits(t, at: j) >= 0
+    return j + 3 <= t.length && t[j] == 'B' && t[j + 1] == 'Y' && t[j + 2] == 'N'
+}
+
+/// True for `BYN51xx` and its like at `i`.
+bool isPattern(ReadOnlySpan<u8> t, at i64 i) {
+    return false if i + 7 > t.length || t[i] != 'B' || t[i + 1] != 'Y' || t[i + 2] != 'N' || !isDigit(t[i + 3])
+    for k in i + 4..i + 7 {
+        return true if t[k] == 'x'
+        return false unless isDigit(t[k])
+    }
+    return false
+}
+
+string textOf(ReadOnlySpan<u8> t) uses alloc => Utf8.decode(t, invalid: .replace)
+
+/// `t` with every token of `table` replaced, or null when there is none.
+List<u8>? replaced(ReadOnlySpan<u8> t, by Table table, into ref Found found, for string path) uses alloc {
+    var List<u8>? result = null
+    var i = 0
+    var copied = 0
+    while i < t.length {
+        var size = 1
+        var next = ""
+        switch tokenAt(t, at: i) {
+            case .code(let number):
+                size = 7
+                let to = table.codes[number]
+                if to >= 0 {
+                    next = fourText(to)
+                } else {
+                    found.unknown[number] += 1
+                }
+                if startsRange(t, at: i + 7) {
+                    let end = i + 20 < t.length ? i + 20 : t.length
+                    found.byHand.append($"{path}: {firstLine(textOf(t[i..end]))}")
+                }
+            case .hash:
+                size = 64
+                let key = textOf(t[i..i + 64])
+                next = table.hashes[key].copy() if table.hashes.contains(key)
+            case .none:
+                if isPattern(t, at: i) {
+                    found.byHand.append($"{path}: {textOf(t[i..i + 7])}")
+                }
+        }
+        if !next.isEmpty {
+            var buffer = result.take() ?? List<u8>()
+            // The letters of a code stay as they are written.
+            let from = size == 7 ? i + 3 : i
+            buffer.appendAll(t[copied..from])
+            buffer.appendAll(next.bytes)
+            result = move buffer
+            copied = i + size
+            found.replaced += 1
+        }
+        i += size
+    }
+    return null if copied == 0
+    var done = result.take() ?? List<u8>()
+    done.appendAll(t[copied..t.length])
+    return done
+}
+
+bool listHas(List<string> xs, for string x) {
+    for y in xs {
+        return true if x == y
+    }
+    return false
+}
+
+string firstLine(string s) uses alloc {
+    for part in s.parts(by: "\n") {
+        return part.copy()
+    }
+    return ""
+}
+
+Table readTable(string path) uses fs, alloc fails ToolError {
+    let text = Io.readText(path) catch {
+        fail .failed(message: $"cannot read {path}")
+    }
+    var codes = List<i64>()
+    for _ in 0..10000 {
+        codes.append(-1)
+    }
+    var hashes = Map<string, string>()
+    for line in text.parts(by: "\n") {
+        continue if line.isEmpty
+        var cells = List<string>()
+        for c in line.parts(by: "\t") {
+            cells.append(c.copy())
+        }
+        fail .failed(message: $"{path}: not two cells: {line}") if cells.length != 2 || cells[0].length != cells[1].length
+        if tokenAt(cells[0].bytes, at: 0) is .code(let old) {
+            let number = fourDigits(cells[1].bytes, at: 3)
+            fail .failed(message: $"{path}: bad code: {line}") if number < 0
+            fail .failed(message: $"{path}: {cells[0]} has two rows") if codes[old] >= 0
+            codes[old] = number
+        } else if tokenAt(cells[0].bytes, at: 0) is .hash {
+            hashes[cells[0].copy()] = cells[1].copy()
+        } else {
+            fail .failed(message: $"{path}: neither a code nor a hash: {line}")
+        }
+    }
+    return Table { codes: move codes, hashes: move hashes }
+}
+
+List<string> readPaths() uses alloc, console, suspend fails ToolError {
+    var paths = List<string>()
+    let bytes = Io.stdin.readAllBytes() catch {
+        fail .failed(message: "cannot read the paths on standard input")
+    }
+    let text = Utf8.decode(bytes.span, invalid: .replace)
+    for p in text.parts(by: "\n") {
+        paths.append(p.copy()) if !p.isEmpty
+    }
+    return paths
+}
+
+List<u8> readBytes(string path) uses fs, alloc fails ToolError {
+    return Io.readFile(path) catch {
+        fail .failed(message: $"cannot read {path}")
+    }
+}
+
+i32 rewrite(string tablePath, to string changedPath, bool write) uses fs, console, alloc, suspend fails ToolError {
+    let table = try readTable(tablePath)
+    var unknown = List<i64>()
+    for _ in 0..10000 {
+        unknown.append(0)
+    }
+    var found = Found { unknown: move unknown, byHand: List<string>() }
+    // Names are looked up apart: a code in a name is no mention to report twice.
+    var none = List<i64>()
+    for _ in 0..10000 {
+        none.append(0)
+    }
+    var names = Found { unknown: move none, byHand: List<string>() }
+    var changed = StrBuf()
+    var renames = List<(string from, string to)>()
+    var dirs = List<string>()
+    var files = 0
+    let paths = try readPaths()
+    for path in paths {
+        let bytes = try readBytes(path)
+        var isChanged = false
+        if let next = replaced(bytes.span, by: table, into: ref found, for: path) {
+            isChanged = true
+            files += 1
+            if write {
+                Io.writeFile(path, next.span) catch {
+                    fail .failed(message: $"cannot write {path}")
+                }
+            }
+        }
+        var target = path.copy()
+        if let name = replaced(path.bytes, by: table, into: ref names, for: path) {
+            target = textOf(name.span)
+            let here = Path.directoryName(path) ?? ""
+            let there = Path.directoryName(target) ?? ""
+            if here != there {
+                // A directory is renamed by hand, once, before the rewrite.
+                unless listHas(dirs, for: here) { dirs.append(here.copy()) }
+                target = Path.combine(here, Path.fileName(target))
+            }
+        }
+        if target != path {
+            renames.append((from: path.copy(), to: target.copy()))
+            isChanged = true
+        }
+        changed.append($"{path}\t{target}\n") if isChanged
+    }
+    // Two steps, so that two files may swap names.
+    if write {
+        for r in renames {
+            Fs.rename(r.from, to: $"{r.from}.renumber") catch {
+                fail .failed(message: $"cannot rename {r.from}")
+            }
+        }
+        for r in renames {
+            fail .failed(message: $"{r.to} exists already; {r.from}.renumber keeps the file") if Fs.fileExists(r.to)
+            Fs.rename($"{r.from}.renumber", to: r.to) catch {
+                fail .failed(message: $"cannot rename {r.from} to {r.to}")
+            }
+        }
+    }
+    Io.writeFile(changedPath, changed.finish().bytes) catch {
+        fail .failed(message: $"cannot write {changedPath}")
+    }
+    print($"{paths.length} files read, {files} changed, {renames.length} renamed, {found.replaced} tokens replaced")
+    for n in 0..10000 {
+        if found.unknown[n] > 0 {
+            print($"no row: BYN{fourText(n)} ({found.unknown[n]})")
+        }
+    }
+    for line in found.byHand {
+        print($"by hand: {line}")
+    }
+    for d in dirs {
+        print($"by hand: {d}: directory name")
+    }
+    return 0
+}
+
+/// FNV-1a, 64 bits.
+u64 checksum(ReadOnlySpan<u8> t) {
+    var u64 h = 0xcbf29ce484222325
+    for b in t {
+        h = (h ^ u64(b)) *% 0x100000001b3
+    }
+    return h
+}
+
+List<u8> masked(ReadOnlySpan<u8> t) uses alloc {
+    var result = List<u8>()
+    var i = 0
+    while i < t.length {
+        switch tokenAt(t, at: i) {
+            case .code(_):
+                result.appendAll(t[i..i + 3])
+                result.appendAll("####".bytes)
+                i += 7
+            case .hash:
+                result.appendAll("<hash>".bytes)
+                i += 64
+            case .none:
+                result.append(t[i])
+                i += 1
+        }
+    }
+    return result
+}
+
+i32 mask() uses fs, console, alloc, suspend fails ToolError {
+    let paths = try readPaths()
+    for path in paths {
+        let bytes = try readBytes(path)
+        let body = masked(bytes.span)
+        let name = masked(path.bytes)
+        print($"{textOf(name.span)}\t{string(checksum(body.span), as: .hex)}")
+    }
+    return 0
+}
+
+i32 run(ReadOnlySpan<string> args) uses fs, console, alloc, suspend fails ToolError {
+    return try mask() if args.length == 1 && args[0] == "mask"
+    if args.length == 3 || args.length == 4 && args[3] == "--write" {
+        return try rewrite(args[1], to: args[2], write: args.length == 4) if args[0] == "rewrite"
+    }
+    print("usage: renumber-codes rewrite <table.tsv> <changed-out> [--write] | mask   (paths on standard input)", to: .stderr)
+    return 2
+}
+
+i32 main(ReadOnlySpan<string> args) uses fs, console, alloc, suspend {
+    return run(args) catch switch {
+        .failed(let message) => {
+            print($"renumber-codes: {message}", to: .stderr)
+            return 1
+        },
+    }
+}
