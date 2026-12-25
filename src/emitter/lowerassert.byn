@@ -935,7 +935,7 @@ public BExpr lowerSwitchExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses al
         for arm in c.bSwitchExprs[si].arms {
             patterns.append(arm.pattern)
         }
-        owner = ldSwitchOwner(c, through: l, for: c.bSwitchExprs[si].value, at: value, by: patterns)
+        owner = ldSwitchOwner(c, with: l, for: c.bSwitchExprs[si].value, at: value, by: patterns)
     }
     let LocalId result = semantics.isNever(type) ? -1 : newTemp(ref c, through: ref l, for: type)
     let end = newLabel(ref l, for: "switch_end")

@@ -85,7 +85,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             let holder = k == -1 ? recv : arguments[k]
             // A plain value read out of an item (`f(s[0][0], by: fill(s))`) is a copy.
             if holder != -1 && !t41PlainValue(ref c, for: exprType(c, for: holder), at: 0) {
-                t37UnionIds(ref owners, by: itemOwners(r, through: c, for: holder))
+                t37UnionIds(ref owners, by: itemOwners(r, with: c, for: holder))
             }
             continue if owners.length == 0
             t41LaterMutations(
@@ -130,10 +130,10 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 let other = j == -1 ? recv : arguments[j]
                 continue if other == -1
                 var owners = j == -1 ? copyIds(receiver.owners) : copyIds(args[j].owners)
-                t37UnionIds(ref owners, by: itemOwners(r, through: c, for: other))
+                t37UnionIds(ref owners, by: itemOwners(r, with: c, for: other))
                 checkBesideView(
                     ref r,
-                    through: ref c,
+                    with: ref c,
                     for: other,
                     by: owners,
                     from: views,
@@ -173,10 +173,10 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     }
     // Q1436: a callee that gets a writable view of items that own storage may replace them, as a store through the view does.
     if recv != -1 {
-        changeViewed(ref r, through: ref c, for: recv, by: receiver, at: span)
+        changeViewed(ref r, with: ref c, for: recv, by: receiver, at: span)
     }
     for k in 0..arguments.length {
-        changeViewed(ref r, through: ref c, for: arguments[k], by: args[k], at: nodeSpan(c, for: arguments[k]))
+        changeViewed(ref r, with: ref c, for: arguments[k], by: args[k], at: nodeSpan(c, for: arguments[k]))
     }
     var i64 i = 0
     while i < arguments.length && i < parameters.length {
@@ -340,7 +340,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             if pair.lends && recv != -1 {
                 var lentThis = lendBorrow(ref r, through: ref c, for: recv, by: receiver, at: span.end)
                 if holdsWritableView(ref c, for: exprType(c, for: target)) {
-                    viewPlace(ref r, through: ref c, for: recv, to: ref lentThis, at: span)
+                    viewPlace(ref r, with: ref c, for: recv, to: ref lentThis, at: span)
                 }
                 source = unionBorrow(source, by: lentThis)
             }
@@ -372,7 +372,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                     source,
                     by: t41LentArgument(
                         ref r,
-                        through: ref c,
+                        with: ref c,
                         for: arguments[pair.source],
                         by: args[pair.source],
                         at: span.end,
@@ -442,7 +442,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     if recv != -1 && t37SpanOrDynRef(callType) {
         var lentReceiver = lendBorrow(ref r, through: ref c, for: recv, by: in receiver, at: span.end)
         if mutating && writableView(c, for: callType) {
-            viewPlace(ref r, through: ref c, for: recv, to: ref lentReceiver, at: span)
+            viewPlace(ref r, with: ref c, for: recv, to: ref lentReceiver, at: span)
         }
         @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
         result = unionBorrow(in result, by: in lentReceiver)
@@ -455,7 +455,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             if t37RefOrOut(in c, for: parameters[k]) {
                 var lentArg = lendBorrow(ref r, through: ref c, for: arguments[k], by: in args[k], at: span.end)
                 if writableView(c, for: callType) {
-                    viewPlace(ref r, through: ref c, for: arguments[k], to: ref lentArg, at: span)
+                    viewPlace(ref r, with: ref c, for: arguments[k], to: ref lentArg, at: span)
                 }
                 var seen = List<Type>()
                 if mayLend(ref c, for: exprType(in c, for: arguments[k]), by: ref seen) {
@@ -506,7 +506,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 result,
                 by: t41LentArgument(
                     ref r,
-                    through: ref c,
+                    with: ref c,
                     for: arguments[pair.source],
                     by: args[pair.source],
                     at: span.end,
@@ -1277,7 +1277,7 @@ Borrow lendBorrow(ref Regions r, through ref Ctx c, for BExpr source, by in Borr
         return lent(in b, for: root, at: at)
     }
     // Q1436: the storage of an item a span reaches is the span's owners' too.
-    for owner in itemOwners(r, through: c, for: source) {
+    for owner in itemOwners(r, with: c, for: source) {
         b = lent(b, for: owner, at: at)
     }
     let temporary = Borrow {
@@ -1695,7 +1695,7 @@ void t41RecordLends(ref Regions r, through ref Ctx c, for i64 target, by Borrow 
 /// `into` is the type that keeps it: one that holds a writable view makes the argument viewed (Q1320).
 Borrow t41LentArgument(
     ref Regions r,
-    through ref Ctx c,
+    with ref Ctx c,
     for BExpr argument,
     by Borrow borrow,
     at i64 at,
@@ -1703,7 +1703,7 @@ Borrow t41LentArgument(
 ) {
     var lentArg = lendBorrow(ref r, through: ref c, for: argument, by: borrow, at: at)
     if holdsWritableView(ref c, for: into) {
-        viewPlace(ref r, through: ref c, for: argument, to: ref lentArg, at: TextSpan { start: at, length: 0 })
+        viewPlace(ref r, with: ref c, for: argument, to: ref lentArg, at: TextSpan { start: at, length: 0 })
     }
     var seen = List<Type>()
     return lentArg if mayLend(ref c, for: exprType(c, for: argument), by: ref seen)
@@ -1951,7 +1951,7 @@ bool writableView(Ctx c, for Type t) =>
 /// storing one, so taking it also changes what other borrows of the place see, as `xs[0] = …` does (§9.4 rule 5).
 void viewPlace(
     ref Regions r,
-    through ref Ctx c,
+    with ref Ctx c,
     for BExpr source,
     to ref Borrow view,
     at TextSpan span,
@@ -2052,7 +2052,7 @@ bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = fal
 /// see the storage twice. A plain value (`xs.length`) is read before the call and is fine, as beside `ref xs`.
 void checkBesideView(
     ref Regions r,
-    through ref Ctx c,
+    with ref Ctx c,
     for BExpr other,
     by List<LocalId> owners,
     from List<ViewedPlace> views,
@@ -2062,7 +2062,7 @@ void checkBesideView(
     return if t41PlainValue(ref c, for: exprType(c, for: other), at: 0)
     var path = List<i64>()
     let isPlace = argPath(ref c, for: other, to: ref path)
-    let fields = fn >= 0 && isPlace ? touchedFields(ref r, through: ref c, by: fn) : null
+    let fields = fn >= 0 && isPlace ? touchedFields(ref r, with: ref c, by: fn) : null
     let holder = rootLocal(ref c, for: view)
     for v in views {
         var hit = isPlace && argConflicts(v.path, by: path, as: false)
@@ -2106,7 +2106,7 @@ const FieldId touchedUnknown = -3
 
 /// The fields of `this` that `fn` reads or writes, through the methods it calls on `this` too; null when that is not known
 /// (`this` itself passed on, or no body). Computed once per method.
-List<FieldId>? touchedFields(ref Regions r, through ref Ctx c, by FuncId fn) {
+List<FieldId>? touchedFields(ref Regions r, with ref Ctx c, by FuncId fn) {
     if !r.touched.contains(fn) {
         r.touched[fn] = findTouched(ref c, by: fn) ?? [touchedUnknown]
     }
@@ -2162,7 +2162,7 @@ BExpr placeReceiver(Ctx c, for BExpr e) {
 /// While some local holds a writable view: records every use of a place in the body as a mutation that is only `used`.
 /// Each is the whole place written (`b.items[0]`, not also `b`); a method call uses the fields its body touches. A lambda
 /// needs no rule: it captures no `var` and no field of `this` (BYN2821), so nothing a writable view can be taken of.
-void addPlaceUses(ref Regions r, through ref Ctx c) {
+void addPlaceUses(ref Regions r, with ref Ctx c) {
     var views = false
     for l in r.loans {
         views = views || l.viewed.length > 0
@@ -2177,7 +2177,7 @@ void addPlaceUses(ref Regions r, through ref Ctx c) {
             let recv = c.bCalls[i].receiver
             var path = List<i64>()
             if argPath(ref c, for: recv, to: ref path) {
-                if let touched = touchedFields(ref r, through: ref c, by: c.bCalls[i].function) {
+                if let touched = touchedFields(ref r, with: ref c, by: c.bCalls[i].function) {
                     inner[recv] = true
                     for f in touched {
                         var part = copyIds(path)
@@ -2286,7 +2286,7 @@ bool storedBeforeUse(
 }
 
 /// Reports the use `mi` of a place that `holder` has had a writable view of since `created` and uses again at `end`.
-void reportViewed(ref Regions r, through ref Ctx c, for i64 mi, by LocalId holder, from i64 created, to i64 end) {
+void reportViewed(ref Regions r, with ref Ctx c, for i64 mi, by LocalId holder, from i64 created, to i64 end) {
     let span = r.mutations[mi].span
     // The write around a use (`xs[0] = …`, `xs.append(…)`) is reported already, as one.
     for (start, until) in r.reported {
@@ -2340,7 +2340,7 @@ void mutateBorrow(ref Regions r, through ref Ctx c, for BExpr target, at TextSpa
         r.mutations.append(Mutation { target: field, span: span, moved: moved })
         return
     }
-    for owner in itemOwners(r, through: c, for: target) {
+    for owner in itemOwners(r, with: c, for: target) {
         r.mutations.append(
             Mutation { target: owner, span: span, moved: moved, through: storeView(c, for: target), stored: true },
         )
@@ -2355,7 +2355,7 @@ bool viewsItems(Ctx c, for Type t) =>
 
 /// The owners of the span through which the place `e` names an item, or a part of one, that owns storage (`s[0]`,
 /// `s[0].rows[1]`); none for any other place.
-List<LocalId> itemOwners(Regions r, through Ctx c, for BExpr e) {
+List<LocalId> itemOwners(Regions r, with Ctx c, for BExpr e) {
     var at = e
     while at != -1 {
         return copyIds(r.itemOwners[at]) if r.itemOwners.contains(at)
@@ -2370,7 +2370,7 @@ List<LocalId> itemOwners(Regions r, through Ctx c, for BExpr e) {
 /// Records the change a callee given `e` may make through a writable view `e` is or holds: it may replace an item of what
 /// the view borrows. `value` is the borrow of `e`; a function value holds the views its lambda captured. Taking the view in
 /// the argument itself is recorded already (`viewPlace`).
-void changeViewed(ref Regions r, through ref Ctx c, for BExpr e, by Borrow value, at TextSpan span) {
+void changeViewed(ref Regions r, with ref Ctx c, for BExpr e, by Borrow value, at TextSpan span) {
     return if !r.reporting || viewSource(c, for: e) != -1
     var seen = List<Type>()
     var owners = List<LocalId>()
@@ -2582,7 +2582,7 @@ bool storesWhole(Ctx c, for BNode stmt, as LocalId holder, at List<i64> jumps, b
 }
 
 void checkMutations(ref Regions r, through ref Ctx c) {
-    addPlaceUses(ref r, through: ref c)
+    addPlaceUses(ref r, with: ref c)
     return if r.mutations.length == 0 || r.loans.length == 0
     var Map<LocalId, i64> useOf = []
     var useLists = List<List<i64>>()
@@ -2938,7 +2938,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 continue if end < mSpan.end || end == mSpan.end && !storesAt(c, for: nodes, at: end, by: holder)
             }
             if used {
-                reportViewed(ref r, through: ref c, for: mi, by: holder, from: created, to: end)
+                reportViewed(ref r, with: ref c, for: mi, by: holder, from: created, to: end)
                 break
             }
             let targetName = r.mutations[mi].shown.length > 0 ? r.mutations[mi].shown : c.locals[target].name

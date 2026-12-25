@@ -814,7 +814,7 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
         if root != -1 && (kind == .list || kind == .map || kind == .array || user) {
             t25AddOwner(to: ref owners, by: root)
         }
-        for owner in itemOwners(r, through: c, for: iterableExpr) {
+        for owner in itemOwners(r, with: c, for: iterableExpr) {
             t25AddOwner(to: ref owners, by: owner)
         }
         for owner in owners {
@@ -832,7 +832,7 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
     } else if kind is .list or .array {
         item = lendBorrow(ref r, through: ref c, for: iterableExpr, by: in iterable, at: iterableSpan.end)
         if t37WritableDynRef(c, for: c.locals[variable].type) {
-            viewPlace(ref r, through: ref c, for: iterableExpr, to: ref item, at: iterableSpan, loop: true)
+            viewPlace(ref r, with: ref c, for: iterableExpr, to: ref item, at: iterableSpan, loop: true)
         }
     } else if kind == .span {
         item = t25Copy(iterable)
@@ -1011,7 +1011,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             if kind is .arrayToSpan or .listToSpan or .toDynRef or .closureToFunction {
                 var view = lendBorrow(ref r, through: ref c, for: operandExpr, by: in operand, at: span.end)
                 if kind != .closureToFunction && writableView(c, for: c.bConversions[i].type) {
-                    viewPlace(ref r, through: ref c, for: operandExpr, to: ref view, at: span)
+                    viewPlace(ref r, with: ref c, for: operandExpr, to: ref view, at: span)
                 }
                 return move view
             }
@@ -1062,7 +1062,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             if kind is .list or .array {
                 var view = lendBorrow(ref r, through: ref c, for: targetExpr, by: in target, at: span.end)
                 if writableView(c, for: exprType(c, for: e)) {
-                    viewPlace(ref r, through: ref c, for: targetExpr, to: ref view, at: span)
+                    viewPlace(ref r, with: ref c, for: targetExpr, to: ref view, at: span)
                 }
                 return move view
             }
@@ -1281,7 +1281,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             r.viewBases[e] = t37CopyBorrow(in receiver) if member != .strBufAsString
             var view = lendBorrow(ref r, through: ref c, for: receiverExpr, by: in receiver, at: span.end)
             if member is .listMutableSpan or .arrayMutableSpan {
-                viewPlace(ref r, through: ref c, for: receiverExpr, to: ref view, at: span)
+                viewPlace(ref r, with: ref c, for: receiverExpr, to: ref view, at: span)
             }
             return move view
         default:

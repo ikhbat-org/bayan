@@ -37,7 +37,7 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
         case .structType:
             let s = typeIndex(type)
             if isNamespaceStruct(in c, for: s) {
-                reportNamespaceStruct(ref b, through: ref c, for: s, at: call.span)
+                reportNamespaceStruct(ref b, with: ref c, for: s, at: call.span)
                 bindArgumentsForRecovery(ref b, through: ref c, for: in call)
                 return recordSyntaxNode(
                     ref c,

@@ -1499,7 +1499,7 @@ bool isNamespaceStruct(in Ctx c, for StructId st) {
     return c.structs[s].methods.length + c.structs[s].properties.length > 0
 }
 
-void reportNamespaceStruct(ref Binder b, through ref Ctx c, for StructId st, at TextSpan span) {
+void reportNamespaceStruct(ref Binder b, with ref Ctx c, for StructId st, at TextSpan span) {
     let name = c.structs[st].name
     report(
         ref b,
@@ -1561,7 +1561,7 @@ BExpr bindStructLiteral(
     let st = typeIndex(type)
     let stName = c.structs[st].name
     if isNamespaceStruct(in c, for: st) {
-        reportNamespaceStruct(ref b, through: ref c, for: st, at: s.span)
+        reportNamespaceStruct(ref b, with: ref c, for: st, at: s.span)
         return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: s.span }), from: in syntax)
     }
     if c.structs[st].constructors.length > 0 && st != b.owner {

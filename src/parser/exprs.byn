@@ -341,7 +341,7 @@ void noteLooseFallback(ref Parser p, for Expr handler) {
         by: $"({text})",
         arg0: op,
         label: "all of this is the fallback",
-        help: "parenthesize the fallback, or the `catch` itself: `(x catch y) == z`",
+        help: "put parentheses around the fallback, or around the `catch`: `(x catch y) == z`",
     )
 }
 
