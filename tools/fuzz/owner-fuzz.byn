@@ -11,11 +11,14 @@
 //        bayan run tools/fuzz/owner-fuzz.byn -- -h
 //
 // Case k depends only on (seed, k, hazard). `--hazard` (default 30) is the percentage of programs that carry one risky
-// step (a mutation while a binding into the same field is still in use), which the compiler should refuse: a refused
-// program is counted, not a failure; a refused program without a risky step is a generator bug and is listed.
-// Output: counts, then one line per finding signature. `<out>/report.txt` has the full list, each finding's first case
-// is `<out>/finding-NN.byn` (minimized by dropping declarations and steps while the signature holds, at most
-// `--minimize` builds per signature, default 80; 0 keeps the original) with its log in `<out>/finding-NN.log`.
+// step (a mutation while a binding into the same field is still in use), which the compiler should refuse with BYN3004
+// or BYN3005: such a rejection is counted, not a failure. Any other refusal is a finding.
+// Each run writes into a new directory `<out>/run-XXXXXX`, and removes only what it made there. `report.txt` lists
+// every rejection and finding; each finding's first case is `finding-N.byn` (minimized by dropping declarations and
+// steps while the signature holds, at most `--minimize` builds per signature, default 80; 0 keeps the original) with
+// its log in `finding-N.log`. The report, the artifacts and `--emit` are bounded in entries and bytes.
+// Exit status: 0 clean, 1 findings, 2 usage, 3 harness failure or a bound reached.
+// Before a campaign two probes must be reported (a use-after-free, and on Linux a leak that needs `use_stacks=0`).
 // Leaked `string` text is a known gap (docs/memory-leaks.md, spec 033), so LeakSanitizer is told to skip allocations made
 // by the interpolation writer and string copies (made when a value crosses to a fiber); `--strings` reports them too.
 // Children are bounded: output goes to a file under a `ulimit -f` cap, with a time cap, and only its head is read.
@@ -651,17 +654,50 @@ struct Campaign {
     i64    hazard
     i64    minimize
     string outDir
+    string runDir
     string bayan
+    string cc
+    i64    buildSeconds
+    i64    ccSeconds
+    i64    maxEntries
+    i64    maxBytes
     bool   leaks
     bool   norandom
     bool   strings
 }
 
-/// Verdict of one build and run: `kind` is "ok", "rejected" (`text` the code) or "finding" (`text` the signature).
+/// The settings of a run without options. `cc` overrides `HARDEN_CC` (tests), and `ccSeconds` is the compiler's own
+/// bound on each C compiler call, well below `buildSeconds`, so that the compiler kills the C compiler's process group
+/// itself before the outer `timeout` would leave it behind.
+Campaign defaults() uses alloc, env => Campaign {
+    seed: 1, count: 1, first: 0, hazard: 30, minimize: 80, outDir: "tmp/fuzz/owner", runDir: "",
+    bayan: $"{Env.get("BAYAN_EXE") ?? "bayan"}", cc: "", buildSeconds: 600, ccSeconds: 120, maxEntries: 10000,
+    maxBytes: 33554432, leaks: false, norandom: false, strings: false,
+}
+
+/// Verdict of one build and run: `kind` is "ok", "rejected" (`text` the code), "finding" (`text` the signature) or
+/// "harness" (`text` what failed); `built` is true when the program compiled.
 struct Verdict {
     string kind
     string text
     string log
+    bool   built
+}
+
+/// What the report and the artifacts, or `--emit`, have written so far, against their bounds.
+struct Budget {
+    i64 entries
+    i64 bytes
+
+    /// Counts one entry of `size` bytes; false, counting nothing, when it would pass a bound.
+    bool take(ref this, i64 size, Campaign c) {
+        if this.entries >= c.maxEntries || this.bytes + size > c.maxBytes {
+            return false
+        }
+        this.entries += 1
+        this.bytes += size
+        return true
+    }
 }
 
 const string capped = "out=$1; shift; ulimit -f 8192; timeout -k 5 \"$@\" > \"$out\" 2>&1"
@@ -701,66 +737,172 @@ void makeDirs(string path) uses process, alloc {
     let _ = Io.run("mkdir", args.span) catch { return }
 }
 
-/// Builds `src` with the sanitizer and the ownership verifier, runs it and classifies the result.
-Verdict judge(Campaign c, string src) uses fs, process, console, alloc {
-    let dir = Path.combine(c.outDir, "work")
+/// A new directory under `out` that this run alone owns (`mktemp -d` creates it exclusively); the only one it removes
+/// files from.
+string? newRunDir(string under) uses fs, process, alloc {
+    makeDirs(under)
+    var args = List<string>()
+    args.append("-d")
+    args.append(Path.combine(Path.fullPath(under), "run-XXXXXX"))
+    let r = Io.run("mktemp", args.span) catch { return null }
+    if r.exitCode != 0 {
+        return null
+    }
+    return $"{r.stdout.trimmed()}"
+}
+
+/// Kills whatever still names the run directory on its command line: a C compiler that outlived a killed build.
+void sweep(Campaign c) uses process, alloc {
+    var args = List<string>()
+    for a in ["-KILL", "-f", c.runDir] {
+        args.append(a)
+    }
+    let _ = Io.run("pkill", args.span) catch { return }
+}
+
+/// True when every error of a failed build is a diagnostic the risky step exists to provoke.
+bool ownershipRefusal(string log) {
+    var seen = false
+    for line in log.lines {
+        if !line.startsWith("error") {
+            continue
+        }
+        if !line.startsWith("error BYN3004") && !line.startsWith("error BYN3005") {
+            return false
+        }
+        seen = true
+    }
+    return seen
+}
+
+/// Classifies a failed build. Only an ownership diagnostic of a program with a risky step is a rejection.
+Verdict failedBuild(i64 code, string log, bool risky) uses alloc {
+    if code == -1 || code >= 125 && code <= 127 {
+        return Verdict {
+            kind: "harness",
+            text: $"cannot run the compiler (exit {code})",
+            log: log.copy(),
+            built: false,
+        }
+    }
+    if code == 1 && risky && ownershipRefusal(log) {
+        let refused = errorCode(log) ?? "BYN?"
+        return Verdict { kind: "rejected", text: $"{refused}", log: log.copy(), built: false }
+    }
+    if code == 1 {
+        if let refused = errorCode(log) {
+            if !refused.startsWith("BYN4") {
+                let why = risky ? "risky step" : "no risky step"
+                return Verdict { kind: "finding", text: $"rejected {refused} ({why})", log: log.copy(), built: false }
+            }
+        }
+    }
+    return Verdict {
+        kind: "finding",
+        text: $"compiler exit {code}: {compilerLine(log)}",
+        log: log.copy(),
+        built: false,
+    }
+}
+
+/// The time cap and command that build `path` into `exe` with the sanitizer and the ownership verifier. Inherited
+/// `HARDEN_*` settings that could drop the instrumentation are removed.
+List<string> buildCommand(Campaign c, from string path, to string exe) uses fs, alloc {
+    var args = List<string>()
+    args.append($"{c.buildSeconds}")
+    args.append("env")
+    for name in ["HARDEN_COMPILE_ONLY", "HARDEN_LINK_ONLY", "HARDEN_STRIP"] {
+        args.append("-u")
+        args.append(name)
+    }
+    args.append("BAYAN_VERIFY_OWNERSHIP=1")
+    args.append($"BAYAN_CC={Path.fullPath("scripts/hardening/cc-wrap.sh")}")
+    args.append("HARDEN_CFLAGS=-g -fsanitize=address -fno-omit-frame-pointer")
+    args.append($"BAYAN_CACHE={Path.combine(c.runDir, "cache")}")
+    args.append($"BAYAN_CC_TIMEOUT_S={c.ccSeconds}")
+    if c.cc != "" {
+        args.append($"HARDEN_CC={c.cc}")
+    }
+    for a in [c.bayan, "build", path, "--mode", "debug", "-o", exe] {
+        args.append(a.copy())
+    }
+    return move args
+}
+
+/// The time cap and command that run `exe`. Both sanitizer variables are set whole, so nothing inherited applies;
+/// `known` is the suppression file, unused with `--strings`.
+List<string> runCommand(Campaign c, string exe, with string known) uses alloc {
+    var args = List<string>()
+    args.append("30")
+    if c.norandom {
+        args.append("setarch")
+        args.append("-R")
+    }
+    args.append("env")
+    args.append($"ASAN_OPTIONS=detect_leaks={c.leaks ? 1 : 0}:detect_stack_use_after_return=0:abort_on_error=0")
+    if c.strings {
+        args.append("LSAN_OPTIONS=use_stacks=0:use_registers=0")
+    } else {
+        args.append($"LSAN_OPTIONS=use_stacks=0:use_registers=0:suppressions={known}")
+    }
+    args.append(exe.copy())
+    return move args
+}
+
+/// Builds `src` in the run's work directory, runs it and classifies the result.
+Verdict judge(Campaign c, string src, bool risky) uses fs, process, console, alloc {
+    let dir = Path.combine(c.runDir, "work")
     remove(dir)
     makeDirs(dir)
     let path = Path.combine(dir, "main.byn")
-    Io.writeFile(path, src.bytes) catch { return Verdict { kind: "finding", text: "harness: cannot write", log: "" } }
-    let exe = Path.combine(dir, "exe")
-    var build = List<string>()
-    for a in [
-        "600",
-        "env",
-        "BAYAN_VERIFY_OWNERSHIP=1",
-        $"BAYAN_CC={Path.fullPath("scripts/hardening/cc-wrap.sh")}",
-        "HARDEN_CFLAGS=-g -fsanitize=address -fno-omit-frame-pointer",
-        $"BAYAN_CACHE={Path.fullPath(Path.combine(c.outDir, "cache"))}",
-        c.bayan,
-        "build",
+    let known = Path.combine(c.runDir, "lsan.supp")
+    Io.writeFile(
         path,
-        "--mode",
-        "debug",
-        "-o",
-        exe,
-    ] {
-        build.append(a)
-    }
+        src.bytes,
+    ) catch { return Verdict { kind: "harness", text: "cannot write", log: "", built: false } }
+    Io.writeFile(
+        known,
+        "leak:byn_w_bytes\nleak:byn_str_copy\n".bytes,
+    ) catch { return Verdict { kind: "harness", text: "cannot write", log: "", built: false } }
+    let exe = Path.combine(dir, "exe")
+    let build = buildCommand(c, from: path, to: exe)
     let b = capture(by: build.span, to: Path.combine(dir, "build.log"))
     if b.code != 0 {
-        let code = errorCode(b.text)
-        if b.code == 1 && code is not null && !code.startsWith("BYN4") {
-            return Verdict { kind: "rejected", text: code, log: b.text.copy() }
+        if b.code != 1 {
+            sweep(c)
         }
-        return Verdict { kind: "finding", text: $"compiler exit {b.code}: {compilerLine(b.text)}", log: b.text.copy() }
+        return failedBuild(b.code, log: b.text, risky: risky)
     }
-    var run = List<string>()
-    run.append("30")
-    if c.norandom {
-        for a in ["setarch", "-R"] {
-            run.append(a)
-        }
-    }
-    run.append("env")
-    run.append($"ASAN_OPTIONS=detect_leaks={c.leaks ? 1 : 0}:detect_stack_use_after_return=0:abort_on_error=0")
-    let lsan = "LSAN_OPTIONS=use_stacks=0:use_registers=0"
-    if !c.strings {
-        let known = Path.fullPath(Path.combine(c.outDir, "lsan.supp"))
-        Io.writeFile(
-            known,
-            "leak:byn_w_bytes\nleak:byn_str_copy\n".bytes,
-        ) catch { return Verdict { kind: "finding", text: "harness: cannot write", log: "" } }
-        run.append($"{lsan}:suppressions={known}")
-    } else {
-        run.append(lsan)
-    }
-    run.append(exe)
+    let run = runCommand(c, exe: exe, with: known)
     let r = capture(by: run.span, to: Path.combine(dir, "run.log"))
     if let sig = signature(r.text, by: r.code) {
-        return Verdict { kind: "finding", text: $"{sig}", log: r.text.copy() }
+        return Verdict { kind: "finding", text: $"{sig}", log: r.text.copy(), built: true }
     }
-    return Verdict { kind: "ok", text: "", log: "" }
+    if r.code != 0 {
+        return Verdict { kind: "harness", text: $"cannot run the program (exit {r.code})", log: "", built: true }
+    }
+    return Verdict { kind: "ok", text: "", log: "", built: true }
+}
+
+// Programs with a known defect. The first proves that the C code is instrumented; the second keeps the only pointer
+// to a block in a live stack slot at exit, which LeakSanitizer reports only with `use_stacks=0`.
+const string useAfterFreeProbe = "extern c {\n    c_int* malloc(c_size n)\n    void free(c_int* p)\n}\n\nvoid main() {\n    unsafe because \"probe: AddressSanitizer must report this\" {\n        let p = malloc(64)\n        free(p)\n        print($\"{p.value}\")\n    }\n}\n"
+
+const string leakProbe = "extern c {\n    c_int* malloc(c_size n)\n    void exit(c_int code)\n}\n\nvoid main() {\n    unsafe because \"probe: LeakSanitizer must report this\" {\n        let p = malloc(64)\n        p.value = 1\n        exit(0)\n        print($\"{p.value}\")\n    }\n}\n"
+
+/// Builds and runs the probes; what went wrong, or null when the sanitizers see both defects.
+string? probe(Campaign c) uses fs, process, console, alloc {
+    let uaf = judge(c, src: useAfterFreeProbe, risky: false)
+    if uaf.kind != "finding" || !uaf.text.startsWith("asan heap-use-after-free") {
+        return $"the build is not instrumented: the use-after-free probe gave {uaf.kind} {uaf.text}"
+    }
+    if c.leaks {
+        let leak = judge(c, src: leakProbe, risky: false)
+        if leak.kind != "finding" || !leak.text.startsWith("leak @") {
+            return $"LeakSanitizer is not in effect: the leak probe gave {leak.kind} {leak.text}"
+        }
+    }
+    return null
 }
 
 /// Drops units one at a time, last first, while the finding keeps its signature, with at most `c.minimize` builds.
@@ -770,7 +912,7 @@ string minimized(Campaign c, Program p, string want) uses fs, process, console, 
     var i = p.units.length - 1
     while i >= 0 && builds < c.minimize {
         dropped[i] = true
-        let v = judge(c, src: render(p, by: dropped.span))
+        let v = judge(c, src: render(p, by: dropped.span), risky: p.risky)
         builds += 1
         if v.kind != "finding" || v.text != want {
             dropped[i] = false
@@ -786,64 +928,120 @@ struct Group {
     i64    count
 }
 
+/// Writes `text` to the run directory's `name` within the budget: 0 written, 1 over a bound, 2 cannot write.
+i64 keep(ref Budget budget, Campaign c, string name, string text) uses fs, alloc {
+    if !budget.take(text.length, c: c) {
+        return 1
+    }
+    Io.writeFile(Path.combine(c.runDir, name), text.bytes) catch { return 2 }
+    return 0
+}
+
+/// The exit status: 3 when the harness failed or stopped at a bound, 1 with findings, else 0.
+i32 status(i64 findings, i64 failures) => failures > 0 ? 3 : findings > 0 ? 1 : 0
+
 i32 campaign(Campaign c) uses fs, process, console, alloc {
-    makeDirs(c.outDir)
     var groups = List<Group>()
     var codes = List<Group>()
     var report = StrBuf()
-    var i64 ran = 0
+    var budget = Budget { entries: 0, bytes: 0 }
+    var i64 generated = 0
+    var i64 built = 0
+    var i64 clean = 0
     var i64 refused = 0
-    var i64 refusedRisky = 0
     var i64 risky = 0
     var i64 findings = 0
+    var i64 failures = 0
+    var full = false
     for index in c.first..c.first + c.count {
         let p = generate(c.seed, for: index, by: c.hazard)
+        generated += 1
         if p.risky {
             risky += 1
         }
-        let v = judge(c, src: source(p))
+        let v = judge(c, src: source(p), risky: p.risky)
+        if v.built {
+            built += 1
+        }
         if v.kind == "ok" {
-            ran += 1
+            clean += 1
             continue
         }
+        var line = ""
+        var i64 wrote = 0
         if v.kind == "rejected" {
             refused += 1
-            if p.risky {
-                refusedRisky += 1
+            let _ = tally(ref codes, sig: v.text, at: index)
+            line = $"rejected seed {c.seed} case {index}: {v.text}\n"
+        } else if v.kind == "harness" {
+            failures += 1
+            line = $"harness seed {c.seed} case {index}: {v.text}\n"
+            print($"owner-fuzz: case {index}: {v.text}", to: .stderr)
+        } else {
+            findings += 1
+            line = $"finding seed {c.seed} case {index}{p.risky ? " risky" : ""}: {v.text}\n"
+            if tally(ref groups, sig: v.text, at: index) {
+                let n = groups.length
+                wrote = keep(ref budget, c: c, name: $"finding-{n}.log", text: v.log)
+                let small = c.minimize > 0 ? minimized(c, p: p, want: v.text) : source(p)
+                let head = $"// seed {c.seed} case {index} hazard {c.hazard}\n// {v.text}\n"
+                if wrote == 0 {
+                    wrote = keep(ref budget, c: c, name: $"finding-{n}.byn", text: $"{head}{small}")
+                }
             }
-            let key = p.risky ? $"{v.text} (risky step)" : $"{v.text} (no risky step)"
-            let _ = tally(ref codes, sig: key, at: index)
-            report.append($"rejected seed {c.seed} case {index}: {key}\n")
-            if !p.risky {
-                Io.writeFile(Path.combine(c.outDir, $"rejected-{v.text}.byn"), source(p).bytes) catch { }
-                Io.writeFile(Path.combine(c.outDir, $"rejected-{v.text}.log"), v.log.bytes) catch { }
-            }
-            continue
         }
-        ran += 1
-        findings += 1
-        report.append($"finding seed {c.seed} case {index}{p.risky ? " risky" : ""}: {v.text}\n")
-        if tally(ref groups, sig: v.text, at: index) {
-            let n = groups.length
-            Io.writeFile(Path.combine(c.outDir, $"finding-{n}.log"), v.log.bytes) catch { }
-            let small = c.minimize > 0 ? minimized(c, p: p, want: v.text) : source(p)
-            let head = $"// seed {c.seed} case {index} hazard {c.hazard}\n// {v.text}\n"
-            Io.writeFile(Path.combine(c.outDir, $"finding-{n}.byn"), $"{head}{small}".bytes) catch { }
+        if wrote == 1 || !budget.take(line.length, c: c) {
+            print(
+                $"owner-fuzz: stopped at case {index}: the report and artifacts reached the bound of {c.maxEntries} entries or {c.maxBytes} bytes",
+                to: .stderr,
+            )
+            full = true
+            break
         }
-        Io.writeFile(Path.combine(c.outDir, "report.txt"), report.view.bytes) catch { }
+        report.append(line)
+        var reported = true
+        Io.writeFile(Path.combine(c.runDir, "report.txt"), report.view.bytes) catch { reported = false }
+        if wrote == 2 || !reported {
+            failures += 1
+            print($"owner-fuzz: case {index}: cannot write in {c.runDir}", to: .stderr)
+        }
     }
-    Io.writeFile(Path.combine(c.outDir, "report.txt"), report.view.bytes) catch { }
-    remove(Path.combine(c.outDir, "work"))
-    print($"owner-fuzz: seed {c.seed} cases {c.first}..{c.first + c.count} leaks {c.leaks ? "on" : "off"}")
+    remove(Path.combine(c.runDir, "work"))
+    remove(Path.combine(c.runDir, "cache"))
+    print($"owner-fuzz: seed {c.seed} cases {c.first}..{c.first + generated} leaks {c.leaks ? "on" : "off"}")
     print(
-        $"generated {c.count}, accepted {ran}, rejected {refused} ({refusedRisky} of {risky} risky), findings {findings} in {groups.length} signatures",
+        $"generated {generated} ({risky} risky), built {built}, clean {clean}, rejected {refused}, findings {findings} in {groups.length} signatures, harness failures {failures}",
     )
+    print($"results in {c.runDir}")
     for g in codes {
         print($"rejected {g.sig}: {g.count}, first case {g.first}")
     }
     for i in 0..groups.length {
         print($"finding-{i + 1}: {groups[i].count} cases, first {groups[i].first}: {groups[i].sig}")
     }
+    return status(findings, failures: failures + (full ? 1 : 0))
+}
+
+/// Writes the programs of the run without building them, up to the bounds.
+i32 emit(Campaign c) uses fs, process, console, alloc {
+    var budget = Budget { entries: 0, bytes: 0 }
+    for index in c.first..c.first + c.count {
+        let text = source(generate(c.seed, for: index, by: c.hazard))
+        if !budget.take(text.length, c: c) {
+            print(
+                $"owner-fuzz: stopped at case {index}: --emit reached the bound of {c.maxEntries} programs or {c.maxBytes} bytes",
+                to: .stderr,
+            )
+            return 3
+        }
+        let dir = Path.combine(c.runDir, $"case-{index}")
+        makeDirs(dir)
+        Io.writeFile(Path.combine(dir, "main.byn"), text.bytes) catch {
+            print($"owner-fuzz: cannot write {dir}", to: .stderr)
+            return 3
+        }
+    }
+    print($"owner-fuzz: {budget.entries} programs in {c.runDir}")
     return 0
 }
 
@@ -864,20 +1062,43 @@ i32 usage() uses console {
         "usage: owner-fuzz --seed <u64> --count <n> [--first <i>] [--out <dir>] [--hazard <percent>] [--minimize <builds>] [--strings] [--emit]",
     )
     print("compiler: $BAYAN_EXE (default bayan); run from the repository root")
+    print("exit: 0 clean, 1 findings, 2 usage, 3 harness failure or a bound reached")
     return 2
 }
 
-i32 main(ReadOnlySpan<string> argv) uses fs, process, env, console, alloc {
-    var c = Campaign {
-        seed: 1, count: 1, first: 0, hazard: 30, minimize: 80, outDir: "tmp/fuzz/owner",
-        bayan: $"{Env.get("BAYAN_EXE") ?? "bayan"}", leaks: false, norandom: false, strings: false,
+/// Creates the run's directory, then writes the programs (`--emit`) or probes the sanitizers and runs the campaign.
+i32 start(Campaign c, bool emitOnly) uses fs, process, console, alloc {
+    var run = c
+    if let dir = newRunDir(c.outDir) {
+        run.runDir = dir.copy()
+    } else {
+        print($"owner-fuzz: cannot create a directory in {c.outDir}", to: .stderr)
+        return 3
     }
-    var emit = false
+    if emitOnly {
+        return emit(run)
+    }
+    // LeakSanitizer needs Linux; `setarch -R` avoids ASan's DEADLYSIGNAL loop (scripts/hardening/sanitize.sh)
+    var uname = List<string>()
+    uname.append("-s")
+    let sys = Io.run("uname", uname.span) catch { return 3 }
+    run.leaks = sys.stdout.trimmed() == "Linux"
+    run.norandom = run.leaks
+    if let problem = probe(run) {
+        print($"owner-fuzz: {problem} (see {run.runDir}/work)", to: .stderr)
+        return 3
+    }
+    return campaign(run)
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, process, env, console, alloc {
+    var c = defaults()
+    var emitOnly = false
     var i = 0
     while i < argv.length {
         let a = argv[i]
         if a == "--emit" {
-            emit = true
+            emitOnly = true
             i += 1
             continue
         }
@@ -913,26 +1134,7 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, env, console, alloc {
         }
         i += 2
     }
-    if emit {
-        for index in c.first..c.first + c.count {
-            let dir = Path.combine(c.outDir, $"case-{index}")
-            makeDirs(dir)
-            let p = generate(c.seed, for: index, by: c.hazard)
-            Io.writeFile(Path.combine(dir, "main.byn"), source(p).bytes) catch {
-                print($"owner-fuzz: cannot write {dir}", to: .stderr)
-                return 1
-            }
-        }
-        print($"owner-fuzz: {c.count} programs in {c.outDir}")
-        return 0
-    }
-    // LeakSanitizer needs Linux; `setarch -R` avoids ASan's DEADLYSIGNAL loop (scripts/hardening/sanitize.sh)
-    var uname = List<string>()
-    uname.append("-s")
-    let sys = Io.run("uname", uname.span) catch { return 1 }
-    c.leaks = sys.stdout.trimmed() == "Linux"
-    c.norandom = c.leaks
-    return campaign(c)
+    return start(c, emitOnly: emitOnly)
 }
 
 // ---------- Tests ----------
@@ -980,4 +1182,109 @@ test "signatures group by report kind and frames" {
     assert signature("", by: 124) == "timeout"
     assert errorCode("warning BYN2311: x\nerror BYN3004: y\n") == "BYN3004"
     assert errorCode("◆ built") is null
+}
+
+test "the run sets both sanitizer variables whole, in both modes" {
+    var c = defaults()
+    for strings in [false, true] {
+        c.strings = strings
+        let args = runCommand(c, exe: "exe", with: "known.supp")
+        var i64 found = 0
+        for a in args {
+            if a.startsWith("LSAN_OPTIONS=use_stacks=0:use_registers=0") {
+                assert a.contains("suppressions=known.supp") == !strings
+                found += 1
+            }
+        }
+        assert found == 1
+    }
+}
+
+test "only an ownership diagnostic of a risky program is a rejection" {
+    let owner = "error BYN3004: `h` is modified\n"
+    assert failedBuild(1, log: owner, risky: true).kind == "rejected"
+    assert failedBuild(1, log: owner, risky: false).text == "rejected BYN3004 (no risky step)"
+    assert failedBuild(1, log: "error BYN1054: cannot fail\n", risky: true).text == "rejected BYN1054 (risky step)"
+    assert failedBuild(1, log: "error BYN3004: a\nerror BYN2001: b\n", risky: true).kind == "finding"
+    assert failedBuild(1, log: "error BYN4001: c\n", risky: true).kind == "finding"
+    assert failedBuild(124, log: "", risky: true).kind == "finding"
+    assert failedBuild(127, log: "", risky: false).kind == "harness"
+    assert status(0, failures: 0) == 0
+    assert status(2, failures: 0) == 1
+    assert status(2, failures: 1) == 3
+}
+
+test "a run owns a new directory and leaves the rest of --out alone" {
+    var c = defaults()
+    c.outDir = Test.tempDir()
+    makeDirs(Path.combine(c.outDir, "work"))
+    let mine = Path.combine(c.outDir, "work/keep")
+    try Io.writeFile(mine, "keep".bytes)
+    let a = newRunDir(c.outDir) ?? ""
+    let b = newRunDir(c.outDir) ?? ""
+    assert a != "" && b != "" && a != b
+    c.bayan = "/nonexistent/bayan"
+    c.runDir = a.copy()
+    assert campaign(c) == 3
+    assert Fs.fileExists(mine)
+}
+
+test "--emit and the report stop at their bounds" {
+    var c = defaults()
+    c.runDir = Test.tempDir()
+    c.count = 5
+    c.maxEntries = 2
+    assert emit(c) == 3
+    assert Fs.fileExists(Path.combine(c.runDir, "case-1/main.byn"))
+    assert !Fs.fileExists(Path.combine(c.runDir, "case-2/main.byn"))
+    c.maxEntries = 100
+    c.maxBytes = 10
+    assert emit(c) == 3
+    var budget = Budget { entries: 0, bytes: 0 }
+    assert budget.take(10, c: c)
+    assert !budget.take(1, c: c)
+    c.bayan = "/nonexistent/bayan"
+    assert campaign(c) == 3
+}
+
+// The tests below build programs, so they need `BAYAN_EXE` and the repository root as the working directory.
+
+test "the probes prove the instrumentation and the leak detector" {
+    if Env.get("BAYAN_EXE") is null {
+        return
+    }
+    var c = defaults()
+    c.runDir = newRunDir(Test.tempDir()) ?? ""
+    var uname = List<string>()
+    uname.append("-s")
+    let sys = try Io.run("uname", uname.span)
+    c.leaks = sys.stdout.trimmed() == "Linux"
+    c.norandom = c.leaks
+    assert probe(c) is null
+}
+
+test "a hanging C compiler is stopped and leaves no process" {
+    if Env.get("BAYAN_EXE") is null {
+        return
+    }
+    let dir = Test.tempDir()
+    let hang = Path.fullPath(Path.combine(dir, "hang.sh"))
+    try Io.writeFile(hang, "[ \"$1\" = --version ] && exec cc --version\nsleep 3771\n".bytes)
+    // the inner bound first, then the outer one alone
+    for bounds in [(build: 120, cc: 3), (build: 8, cc: 600)] {
+        var c = defaults()
+        c.runDir = newRunDir(dir) ?? ""
+        c.cc = $"sh {hang}"
+        c.buildSeconds = bounds.build
+        c.ccSeconds = bounds.cc
+        let v = judge(c, src: "void main() {\n}\n", risky: false)
+        assert v.kind == "finding" && !v.built
+        // only the compiler's own bound leaves it time to say so
+        assert v.log.contains("C compiler timed out") == (bounds.cc < bounds.build)
+        var args = List<string>()
+        args.append("-f")
+        args.append("sleep 3771")
+        let left = try Io.run("pgrep", args.span)
+        assert left.exitCode == 1
+    }
 }
