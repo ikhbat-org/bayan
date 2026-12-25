@@ -14448,7 +14448,7 @@ file	30321cad076385a9cfb0f419bc8d1fcb8c73843a	tests/cases/diag/become-undeclared
 file	6525eb74127ad112dcb063cf0d63955c97bebe4b	tests/cases/diag/become-without-ref-this.diag
 file	8aae740c3aa68cea100b29908a8d7f666c96b473	tests/cases/diag/becomes-needs-ref.diag
 file	7d740e7eae39b15d1305fb043cf6baa7f97a0705	tests/cases/diag/becomes-on-ref-parameter.diag
-file	a302d276d69cd1b42dc4bf8184b273fd7f77e0c6	tests/cases/diag/binding-beside-ref.diag
+file	52174e654d10606bc61be46cd09a0928bf9b5eac	tests/cases/diag/binding-beside-ref.diag
 file	0e73de5b90afd0612ccb64e43f8c928b1aed7037	tests/cases/diag/binding-field-replaced-method.diag
 file	7745ce5de9c1dda1fc30b06429a68ae713944965	tests/cases/diag/binding-field-replaced-ref.diag
 file	f4b5a58bd91ad6b047f9ae8bcbc5c5a08aee8897	tests/cases/diag/bitcast-c-long.diag
@@ -28038,7 +28038,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	f3776e51d50ed64b1ac59a9e135fa89037655244	tests/cases/emit/run-c.sha256
+file	a78982d2fd4243d81b904add43d0541aed7a85e1	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
