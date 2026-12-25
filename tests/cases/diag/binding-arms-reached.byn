@@ -71,9 +71,21 @@ struct Table {
         }
         return n
     }
+
+    void closes(ref this, bool clear) {
+        if let xs = names {
+            if clear {
+                defer names = null
+                print("clearing")
+            } else {
+                print($"{xs.length}")
+            }
+        }
+    }
 }
 
 void main() {
     var t = Table { names: ["a"] }
     print($"{t.loops()} {t.switches()} {t.after(clear: true)} {t.same(clear: true)} {t.rebinds()}")
+    t.closes(clear: true)
 }
