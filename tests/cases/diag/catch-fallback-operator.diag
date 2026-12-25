@@ -3,7 +3,7 @@ error BYN1094: `&&` in a `catch` fallback needs parentheses
   11 │     if ready() catch false && on { print("go") }
      │                      ^^^^^^^^^^^ all of this is the fallback
      │
-  help: parenthesize the fallback, or the `catch` itself: `(x catch y) == z`
+  help: put parentheses around the fallback, or around the `catch`: `(x catch y) == z`
      │ 11 │     if ready() catch (false && on) { print("go") }
      │    │                      +++++++++++++
 
@@ -12,7 +12,7 @@ error BYN1094: `||` in a `catch` fallback needs parentheses
   12 │     if ready() catch on || false { print("go") }
      │                      ^^^^^^^^^^^ all of this is the fallback
      │
-  help: parenthesize the fallback, or the `catch` itself: `(x catch y) == z`
+  help: put parentheses around the fallback, or around the `catch`: `(x catch y) == z`
      │ 12 │     if ready() catch (on || false) { print("go") }
      │    │                      +++++++++++++
 
@@ -21,7 +21,7 @@ error BYN1094: `==` in a `catch` fallback needs parentheses
   13 │     assert count() catch 0 == 42
      │                          ^^^^^^^ all of this is the fallback
      │
-  help: parenthesize the fallback, or the `catch` itself: `(x catch y) == z`
+  help: put parentheses around the fallback, or around the `catch`: `(x catch y) == z`
      │ 13 │     assert count() catch (0 == 42)
      │    │                          +++++++++
 
@@ -30,6 +30,6 @@ error BYN1094: `<` in a `catch` fallback needs parentheses
   14 │     assert count() catch 1 + 2 < 3
      │                          ^^^^^^^^^ all of this is the fallback
      │
-  help: parenthesize the fallback, or the `catch` itself: `(x catch y) == z`
+  help: put parentheses around the fallback, or around the `catch`: `(x catch y) == z`
      │ 14 │     assert count() catch (1 + 2 < 3)
      │    │                          +++++++++++

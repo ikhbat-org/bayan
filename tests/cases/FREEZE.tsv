@@ -14487,7 +14487,7 @@ file	292627d19f993fd94c46320b8fb2321b12aacd70	tests/cases/diag/cases-type-mismat
 file	44910fad9de3f0707a7ec05be2b6505442cc9398	tests/cases/diag/cases-with-pairwise.test.diag
 file	4ef1ac43f5a2f4909017501c06cd57c9be6a5676	tests/cases/diag/cast-input.diag
 file	6a9592e48c38bcf11b19b0865c0b709ffdbba525	tests/cases/diag/catch-block-completes.diag
-file	6e0a696ea146f9ebdb28fe4ce9969e0e13edd85b	tests/cases/diag/catch-fallback-operator.diag
+file	efd5ea777ee0cec4d20d679e13a9e5d3f443cbb1	tests/cases/diag/catch-fallback-operator.diag
 file	e10324bf24032e00586a3fa95eaaa6ed6ef89844	tests/cases/diag/catch-switch-block-arm.diag
 file	7807d6acfaad2b2c8b688e07f11c326fe744dcd8	tests/cases/diag/catch-switch-foreign-set.diag
 file	bdeb573886c406d6d8ea9f1a8e05aeaab1491be8	tests/cases/diag/channel-borrowed-containers.diag
