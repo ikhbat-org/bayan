@@ -22,8 +22,9 @@
 The three in `2026-12-25-release-059-roadmap.md` are still open.
 
 ### Q4. `bayan cc` refuses `.byn` inputs. Keep it?
-- [ ] Keep (recommended): the error says what to use instead
+- [x] Keep (recommended): the error says what to use instead
 - [ ] Pass them to the C compiler, as before
 
 Meanwhile: kept.
+Done: owner kept it (2026-12-25); already on `dev` (f10c35f8c1), Q1409 records it.
 Note:
