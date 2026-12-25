@@ -902,3 +902,31 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      ```
 
      LeakSanitizer reports 16 bytes. `clear()` only sets the length to 0 and does not free the strings. So does lending an item: without the `clear()`, `scope { for name in names { spawn text(name) } }` leaks the same 16 bytes. The list alone, appended to and printed, leaks nothing. It is older than 0.5.9: the dev compiler before the task-view fixes writes the same C. It is a case of the gap in `docs/memory-leaks.md` (strings held in a released `List<string>`, Q1400 G2). *Conservative option in force:* the leak; nothing is freed early, and a task may read an item after `clear()`. *Consequence for a fix:* once `clear()` frees strings, a task that holds a string item must hold its list, as it does for other items that own storage (`t25FreesStorage`), and `run/spawn-reads-views` must change. *Who decides:* the lead. Status: open.
+
+1439. **Tasks with writable views of plain items (2026-12-26, release 0.5.9, found with the stores into a viewed list).** A store into what a task views is BYN3004 now. Two shapes still compile and are a data race under `scope(workers: .compute)`; both do the same in 0.5.8:
+
+     ```bayan
+     scope(workers: .compute) {
+         spawn fill(xs.mutableSpan())
+         print($"{xs[0]}")            // reads what the task writes
+         spawn fill(xs.mutableSpan()) // two tasks write the same items
+     }
+     ```
+
+     Neither can read freed memory: a writable view of items that own storage holds the place alone (BYN3220). They stay accepted because `spawn fill(xs[0..2])` beside `spawn fill(xs[2..4])` is the usual way to split work, and the checker compares fields, not indexes, so a rule for the pair above would refuse it. *Conservative option in force:* the store by the parent is refused, also at another index than the task's slice (`spawn sum(xs[..2])`, `xs[3] = 1`), and so is a writable view of a place that a task only reads. *Alternatives:* (a) the task holds the place alone, with a `split(at:)` or `chunks(of:)` on lists that gives separate views; (b) only the parent's read is refused; (c) compare constant bounds. *Who decides:* the owner. Status: open.
+
+1440. **A new list passed straight to a task in a loop leaks (2026-12-26, release 0.5.9).** `spawn rows([[1]])` in the `scope` body's own block frees the list once the tasks have been joined. In a block inside it one temporary cannot hold the list of every round, so this still leaks one list a round:
+
+     ```bayan
+     i64 rows(List<List<i32>> xs) => xs[0].length
+
+     void main() {
+         scope {
+             for i in 0..3 {
+                 spawn rows([[i]])
+             }
+         }
+     }
+     ```
+
+     The same goes for a task whose result can hold a borrow (a `string`), and for one that may store the argument. It is older than 0.5.9. *Conservative option in force:* the leak; nothing is freed while a task may read it. *Fix:* give the task the list to free, as a `move` parameter does, or a list of temporaries on the `scope`. *Who decides:* the lead. Status: open.

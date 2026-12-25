@@ -596,12 +596,12 @@ public bool typeHasRoom(ref Ctx c, for Type t) uses alloc {
     return room
 }
 
-bool hasRoom(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
+bool hasRoom(ref Ctx c, for Type t, by ref List<Type> seen, bool text = true) uses alloc {
     let i = typeIndex(t)
     var types = List<Type>()
     switch kindOf(t) {
         case .primitive:
-            return isString(t)
+            return text && isString(t)
         case .nullType or .range or .enumType or .unitType:
             return false
         case .builtin:
@@ -673,7 +673,7 @@ bool hasRoom(ref Ctx c, for Type t, by ref List<Type> seen) uses alloc {
             return true
     }
     for ft in types {
-        return true if hasRoom(ref c, for: ft, by: ref seen)
+        return true if hasRoom(ref c, for: ft, by: ref seen, text: text)
     }
     return false
 }
@@ -1930,7 +1930,8 @@ void viewPlace(
     // A `for` over `dyn ref` items stores none.
     return if !r.reporting || loop
     if freeing {
-        r.mutations.append(Mutation { target: owner, span: span, viewed: true })
+        let place = knownPath(ref c, for: source)
+        r.mutations.append(Mutation { target: owner, span: span, viewed: true, path: copyIds(place) })
     }
 }
 
@@ -2291,14 +2292,9 @@ void reportViewed(ref Regions r, with ref Ctx c, for i64 mi, by LocalId holder, 
 void mutateBorrow(ref Regions r, through ref Ctx c, for BExpr target, at TextSpan span, bool moved = false) {
     return if !r.reporting
     argChange(ref r, through: ref c, for: target, at: span)
-    let root = rootLocal(ref c, for: target)
+    let root = t41Root(ref r, through: ref c, for: target)
     if root != -1 {
-        r.mutations.append(Mutation { target: root, span: span, moved: moved })
-        return
-    }
-    let field = thisField(ref r, through: ref c, for: target)
-    if field != -1 {
-        r.mutations.append(Mutation { target: field, span: span, moved: moved })
+        r.mutations.append(Mutation { target: root, span: span, moved: moved, path: knownPath(ref c, for: target) })
         return
     }
     for owner in itemOwners(r, with: c, for: target) {
@@ -2306,6 +2302,15 @@ void mutateBorrow(ref Regions r, through ref Ctx c, for BExpr target, at TextSpa
             Mutation { target: owner, span: span, moved: moved, through: storeView(c, for: target), stored: true },
         )
     }
+}
+
+/// The `argPath` of the place `e`, or an empty path (which conflicts with every other) when it is not known.
+List<i64> knownPath(ref Ctx c, for BExpr e) {
+    var path = List<i64>()
+    if !argPath(ref c, for: e, to: ref path) {
+        path.clear()
+    }
+    return move path
 }
 
 // ── Items changed through a writable view (Q1436) ────────────────────────────
@@ -3703,12 +3708,151 @@ void regionReport(
 
 /// What a spawned call borrows: the local, whether it holds it by `ref` (exclusive), and the argument's span.
 struct SpawnBorrow {
-    LocalId  local
-    bool     exclusive
-    TextSpan at
+    LocalId   local
+    bool      exclusive
+    TextSpan  at
     /// The argument does not name `local`; its value views or shares the storage of it (`xs.span`, `m["k"]`).
-    bool     view = false
+    bool      view   = false
+    /// Of a `view`, the storage it views (`argSpanPath`) when the argument names it (`h.xs.span`), so another field stays
+    /// free; empty when it is not known (a view from a local or a call), which stands for all of `local`.
+    List<i64> path   = []
+    /// Of a `view`, the type of the items viewed; -1 for a value that is no span.
+    Type      item   = -1
+    /// Of a `view`, whether the task may write through it.
+    bool      writes = false
 }
+
+/// A store while a task may run: `place` in `target`, at `span`. `items` are the item types of the lists and arrays it
+/// writes into, which tell whether it can reach a view whose storage is not known.
+struct SpawnStore {
+    LocalId    target
+    List<i64>  place
+    List<Type> items
+    TextSpan   span
+    /// The taking of a writable view of `place`. Tasks may each be given one of their own part (`xs.mutableSpan()[2..4]`).
+    bool       viewed = false
+}
+
+/// Whether the known paths `a` and `b` name places that share no storage.
+bool pathsApart(List<i64> a, by List<i64> b) => a.length > 0 && b.length > 0 && !argConflicts(a, by: b, as: false)
+
+/// The item type of the list, array or span type `t`, else -1.
+Type itemTypeOf(Ctx c, for Type t) => kindOf(t) switch {
+    .list  => c.listTypes[typeIndex(t)],
+    .array => c.arrayTypes[typeIndex(t)].element,
+    .span  => c.spanTypes[typeIndex(t)].element,
+    _      => -1,
+}
+
+/// Records the store at `span` into the place `e` (`h.xs[0] = 4`), whether or not it frees anything.
+void addStore(
+    ref Regions r,
+    with ref Ctx c,
+    for BExpr e,
+    at TextSpan span,
+    to ref List<SpawnStore> stores,
+    bool viewed = false
+) {
+    let root = t41Root(ref r, through: ref c, for: e)
+    return if root == -1
+    var items = List<Type>()
+    var at = e
+    while at != -1 {
+        let item = kindOf(exprType(c, for: at)) == .span ? -1 : itemTypeOf(c, for: exprType(c, for: at))
+        items.append(item) if item != -1
+        at = placeReceiver(c, for: at)
+    }
+    stores.append(
+        SpawnStore { target: root, place: knownPath(ref c, for: e), items: move items, span: span, viewed: viewed },
+    )
+}
+
+/// Records the stores into fields of `this` that the call at `span` of the method `fn` on `this` may make.
+void addMethodStores(ref Regions r, with ref Ctx c, for FuncId fn, at TextSpan span, to ref List<SpawnStore> stores) {
+    var fields = List<FieldId>()
+    var fns = List<FuncId>()
+    fns.append(fn)
+    var i64 k = 0
+    while k < fns.length {
+        let f = fns[k]
+        k += 1
+        continue if c.functions[f].body == -1
+        for node in descendants(in c, for: c.functions[f].body) {
+            let i = boundIndex(node)
+            if boundKind(node) == .assign {
+                let field = thisFieldSymbol(c, for: c.bAssigns[i].target)
+                fields.append(field) if field >= 0 && !t37HasId(fields, for: field)
+            } else if boundKind(node) == .call {
+                let callee = c.bCalls[i].function
+                let receiver = c.bCalls[i].receiver
+                if receiver != -1 && c.functions[callee].isMutating {
+                    if boundKind(receiver) == .thisRef {
+                        fns.append(callee) if !t37HasId(fns, for: callee)
+                    } else {
+                        let field = thisFieldSymbol(c, for: receiver)
+                        fields.append(field) if field >= 0 && !t37HasId(fields, for: field)
+                    }
+                }
+                let parameters = copyIds(c.functions[callee].parameters)
+                for a in 0..c.bCalls[i].arguments.length {
+                    continue if a >= parameters.length || !t37RefOrOut(c, for: parameters[a])
+                    let field = thisFieldSymbol(c, for: c.bCalls[i].arguments[a])
+                    fields.append(field) if field >= 0 && !t37HasId(fields, for: field)
+                }
+            }
+        }
+    }
+    for field in fields {
+        let item = itemTypeOf(c, for: c.fields[field].type)
+        var items = List<Type>()
+        items.append(item) if item != -1 && kindOf(c.fields[field].type) != .span
+        var place = List<i64>()
+        place.append(argPathThis)
+        place.append(field)
+        stores.append(
+            SpawnStore {
+                target: fieldLocal(ref r, through: ref c, for: field),
+                place: move place,
+                items: move items,
+                span: span,
+            },
+        )
+    }
+}
+
+/// Whether `store` may write what the task views by `borrow`: the same storage, or, when it is not known which part of the
+/// place that is, an item of the viewed type.
+bool storeReaches(SpawnStore store, by SpawnBorrow borrow) {
+    return false if store.target != borrow.local || !borrow.view || store.viewed && borrow.writes
+    return !pathsApart(borrow.path, by: store.place) if borrow.path.length > 0
+    return borrow.item != -1 && t37HasId(store.items, for: borrow.item)
+}
+
+/// The whole place each local or field access among `nodes` is the start of (`h` in `h.xs[0]`), as `argPath`.
+Map<BNode, List<i64>> outerPlaces(ref Ctx c, for List<BNode> nodes) {
+    var Map<BNode, List<i64>> places = []
+    // A node comes before its parts.
+    for node in nodes {
+        continue if places.contains(node) || node < 0 || !isPlaceKind(c, for: node)
+        let path = knownPath(ref c, for: node)
+        continue if path.length == 0
+        var at = node
+        while at != -1 {
+            places[at] = copyIds(path) if !places.contains(at)
+            at = placeReceiver(c, for: at)
+        }
+    }
+    return move places
+}
+
+/// Whether `node` is an expression that may name a place (`argPath`).
+bool isPlaceKind(Ctx c, for BNode node) => boundKind(node) is .local
+    or .field
+    or .tupleElement
+    or .unionField
+    or .index
+    or .builtinCall
+    or .conversion
 
 /// The locals (or stand-ins for fields of `this`) whose storage the value `e` with the borrow `value` views or shares.
 List<LocalId> heldOwners(ref Regions r, with ref Ctx c, for BExpr e, by Borrow value) {
@@ -4007,10 +4151,25 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     var Map<LocalId, i64> declared = []
     var blocks = List<TextSpan>()
     var loops = List<TextSpan>()
+    var stores = List<SpawnStore>()
     for node in nodes {
         let k = boundKind(node)
         let i = boundIndex(node)
         if k == .call {
+            let on = c.bCalls[i].receiver
+            if on != -1 && c.functions[c.bCalls[i].function].isMutating {
+                if boundKind(on) == .thisRef {
+                    addMethodStores(
+                        ref r,
+                        with: ref c,
+                        for: c.bCalls[i].function,
+                        at: nodeSpan(c, for: node),
+                        to: ref stores,
+                    )
+                } else {
+                    addStore(ref r, with: ref c, for: on, at: nodeSpan(c, for: node), to: ref stores)
+                }
+            }
             if c.spawnCalls.contains(declKey(r.source, at: nodeSpan(in c, for: node).start))
                     || spawned.contains(nodeSpan(in c, for: node).start) {
                 spawns.append(node)
@@ -4027,7 +4186,11 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
             let arguments = copyIds(in c.bCalls[i].arguments)
             for a in 0..arguments.length {
-                continue if a >= c.functions[fn].parameters.length || rootLocal(ref c, for: arguments[a]) == -1
+                continue if a >= c.functions[fn].parameters.length
+                if t37RefOrOut(c, for: c.functions[fn].parameters[a]) {
+                    addStore(ref r, with: ref c, for: arguments[a], at: nodeSpan(c, for: arguments[a]), to: ref stores)
+                }
+                continue if rootLocal(ref c, for: arguments[a]) == -1
                 let modifier = c.locals[c.functions[fn].parameters[a]].modifier
                 if modifier == .refKeyword || modifier == .outKeyword {
                     writeAt[nodeSpan(in c, for: arguments[a]).start] = rootLocal(ref c, for: arguments[a])
@@ -4037,6 +4200,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
         } else if k == .assign {
             let target = c.bAssigns[i].target
+            addStore(ref r, with: ref c, for: target, at: nodeSpan(c, for: target), to: ref stores)
             writeAt[nodeSpan(in c, for: target).start] = rootLocal(
                 ref c,
                 for: target,
@@ -4050,6 +4214,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         } else if viewSource(c, for: node) != -1 && !readOnly.contains(viewKey(nodeSpan(c, for: node))) {
             // A writable view of the place writes it while the task reads it, unless it is only read.
             let place = viewSource(c, for: node)
+            addStore(ref r, with: ref c, for: place, at: nodeSpan(c, for: node), to: ref stores, viewed: true)
             let root = rootLocal(ref c, for: place)
             writeAt[nodeSpan(in c, for: place).start] = root if root != -1
         } else if k == .localDecl {
@@ -4104,6 +4269,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             writeAt[m.span.start] = m.target
         }
     }
+    return if spawns.length == 0
+    let places = outerPlaces(ref c, for: nodes)
     for si in 0..spawns.length {
         let call = spawns[si]
         let span = spans[si]
@@ -4198,12 +4365,14 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
             // A pattern binding views its subject's storage: changing that place may free what the task reads (Q1436). So
             // may a change of what the task has a view of.
+            var Map<i64, bool> changed = []
             for mi in 0..r.mutations.length {
                 let shown = r.mutations[mi].shown
                 let at = r.mutations[mi].span
                 continue if r.mutations[mi].target != borrow.local || r.mutations[mi].used
                     || shown.length == 0 && !borrow.view && !r.mutations[mi].stored
                     || r.mutations[mi].viewed && readOnly.contains(viewKey(at))
+                    || shown.length == 0 && pathsApart(borrow.path, by: r.mutations[mi].path)
                 let run = runsAt(at.start, by: delayed)
                 let after = run >= span.end && run < (inLoop ? end : borrowEnd)
                 continue if !(inLoop && loopStart <= at.start && at.start < loopEnd)
@@ -4219,9 +4388,32 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                         : "the task still holds a view of it",
                     help: spawnBorrowHelp,
                 )
+                changed[at.start] = true
+            }
+            // A store that frees nothing (`h.xs[0] = 4`) still changes what the task reads, on another thread in
+            // `scope(workers: .compute)`.
+            for store in stores {
+                let at = store.span
+                continue if changed.contains(at.start) || borrow.exclusive || !storeReaches(store, by: borrow)
+                let run = runsAt(at.start, by: delayed)
+                let after = run >= span.end && run < (inLoop ? end : borrowEnd)
+                continue if !(inLoop && loopStart <= at.start && at.start < loopEnd)
+                    && !(after && !inOtherArm(c, for: nodes, from: span, to: at))
+                regionReport(
+                    ref r,
+                    through: ref c,
+                    for: .modifiedWhileBorrowed,
+                    at: at,
+                    by: (name, $"the task `{c.functions[fn].name}`", "", "", ""),
+                    label: "the task still holds a view of it",
+                    help: spawnBorrowHelp,
+                )
             }
             for node in nodes {
                 continue if !namesPlace(ref r, with: ref c, for: node, by: borrow)
+                // Another field than the one the task views stays free.
+                continue if borrow.path.length > 0 && places.contains(node)
+                    && pathsApart(borrow.path, by: places[node])
                 // Its other changes are above; reading the place, or another part of it, is fine.
                 continue if borrow.view && !borrow.exclusive && !moveAt.contains(nodeSpan(c, for: node).start)
                 let at = nodeSpan(in c, for: node)
@@ -4297,13 +4489,94 @@ void holdViews(to ref List<SpawnBorrow> borrows, by Regions r, with ref Ctx c, f
     var seen = List<Type>()
     let alone = holdsView(ref c, for: t, by: ref seen, freeing: true)
     for owner in r.held[value] {
+        let path = viewedPath(r, with: ref c, for: value, by: owner)
         var known = false
         for b in borrows {
-            known = known || b.local == owner && (b.exclusive || !alone)
+            // One that names the place, or another view of the same storage or of all of it.
+            let covers = b.path.length == 0 || path.length == b.path.length && !pathsApart(path, by: b.path)
+            known = known || b.local == owner && covers && (b.exclusive || !alone)
         }
         continue if known
-        borrows.append(SpawnBorrow { local: owner, exclusive: alone, at: nodeSpan(c, for: value), view: true })
+        borrows.append(
+            SpawnBorrow {
+                local: owner,
+                exclusive: alone,
+                at: nodeSpan(c, for: value),
+                view: true,
+                path: copyIds(path),
+                item: kindOf(t) == .span ? itemTypeOf(c, for: t) : -1,
+                writes: holdsWritableView(ref c, for: t),
+            },
+        )
     }
+}
+
+/// Whether a value of type `t` may hold bytes that a `string` can view and a change frees: a `List<u8>`, a `StrBuf`, or
+/// anything not known to hold none.
+bool holdsTextStorage(ref Ctx c, for Type t, by ref List<Type> seen) {
+    let i = typeIndex(t)
+    var types = List<Type>()
+    switch kindOf(t) {
+        case .primitive: return t == prim(.u8)
+        case .enumType: return false
+        case .optional: types.append(c.optionalTypes[i])
+        case .list: types.append(c.listTypes[i])
+        case .array: types.append(c.arrayTypes[i].element)
+        case .map:
+            types.append(c.mapTypes[i].key)
+            types.append(c.mapTypes[i].value)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                types.append(f.type)
+            }
+        case .structType:
+            return false if t37HasId(seen, for: t)
+            seen.append(t)
+            return true if statesOf(ref c, for: i) != -1
+            for f in c.structs[i].fields {
+                types.append(c.fields[f].type)
+            }
+        case .unionType:
+            return false if t37HasId(seen, for: t)
+            seen.append(t)
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    types.append(c.locals[f].type)
+                }
+            }
+        default: return true
+    }
+    for part in types {
+        return true if holdsTextStorage(ref c, for: part, by: ref seen)
+    }
+    return false
+}
+
+/// The path of the storage in `owner` that the argument `value` itself names (`h.xs.span`, `h.xs[1..]`), or empty. It is
+/// not known through a span place, whose storage lies elsewhere, nor when an item may itself hold a view, which may reach
+/// another part of `owner`.
+List<i64> viewedPath(Regions r, with ref Ctx c, for BExpr value, by LocalId owner) {
+    let type = exprType(c, for: value)
+    let item = kindOf(type) == .span ? itemTypeOf(c, for: type) : type
+    if typeHasRoom(ref c, for: item) {
+        // A string's text lies in another part of `owner` only when some part of it holds text that a change can free.
+        var seen = List<Type>()
+        return [] if hasRoom(ref c, for: item, by: ref seen, text: false)
+        seen.clear()
+        return [] if holdsTextStorage(ref c, for: c.locals[owner].type, by: ref seen)
+    }
+    var source = value
+    while boundKind(source) == .slice {
+        source = c.bSlices[boundIndex(source)].target
+    }
+    var path = List<i64>()
+    return [] if !argSpanPath(ref c, for: source, to: ref path)
+    return [] if t37HasId(path, for: argPathHandle)
+    return move path if path[0] == owner
+    let ofThis = path[0] == argPathThis && path.length > 2
+        && r.thisFields.contains(path[1])
+        && r.thisFields[path[1]] == owner
+    return ofThis ? move path : []
 }
 
 /// Spec 027 R16, R17 (P6, T234): a child of `scope(workers: .compute)` runs on another thread. What moves into it (a

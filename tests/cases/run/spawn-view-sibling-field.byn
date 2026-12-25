@@ -1,0 +1,103 @@
+// A task that views one field of a struct (`h.xs.span`) leaves the other fields free: replacing, growing and writing
+// them frees nothing the task reads, in the struct's own methods too.
+struct Item {
+    i32          id   = 0
+    List<string> tags = []
+}
+
+struct Holder {
+    List<i32>       xs     = []
+    List<string>    names  = []
+    List<List<i32>> rows   = []
+    Item            first  = {}
+    Item            second = {}
+
+    i64 refill(ref this) {
+        scope {
+            let t = spawn sum(xs.span)
+            names = ["m"]
+            rows.append([7])
+            rows[0][0] = 8
+            relabel()
+            return t.join()
+        }
+    }
+
+    void relabel(ref this) {
+        names[0] = "n"
+    }
+}
+
+i64 sum(ReadOnlySpan<i32> xs) {
+    var i64 n = 0
+    for x in xs {
+        Fiber.yieldNow()
+        n += x
+    }
+    return n
+}
+
+i64 count(ReadOnlySpan<string> names) {
+    Fiber.yieldNow()
+    var i64 n = 0
+    for name in names {
+        n += name.length
+    }
+    return n
+}
+
+void replace(Span<List<i32>> rows) {
+    for i in 0..rows.length {
+        Fiber.yieldNow()
+        rows[i] = [9, 9]
+    }
+}
+
+void add(ref List<string> names) {
+    names.append("added")
+}
+
+void main() {
+    var h = Holder { xs: [1, 2, 3], names: ["a"], rows: [[1], [2]] }
+    scope {
+        let t = spawn sum(h.xs.span)
+        h.names = ["b"]
+        h.names.append("c")
+        h.names[0] = "d"
+        add(ref h.names)
+        h.rows = [[4]]
+        h.rows[0].append(5)
+        h.first = Item { id: 1 }
+        print($"{t.join()} {h.names.length} {h.rows[0].length}")
+        h.xs[0] = 10
+        h.xs.append(4)
+    }
+    scope {
+        let t = spawn sum(h.rows[0].span)
+        h.xs = [5]
+        print($"{t.join()} {h.xs.length}")
+    }
+    scope {
+        spawn replace(h.rows.mutableSpan())
+        h.names = ["e", "f"]
+        h.first.id = 3
+        print($"{h.names.length} {h.first.id}")
+    }
+    print($"{h.rows[0].length}")
+    h.first.tags = ["one", "two"]
+    scope {
+        let t = spawn count(h.first.tags.span)
+        h.second.tags = ["x"]
+        h.first.id = 4
+        h.names = []
+        print($"{t.join()} {h.second.tags.length}")
+    }
+    print($"{h.refill()} {h.names[0]}")
+    scope {
+        for i in 0..3 {
+            h.names = [(i > 1 ? "last" : "early")]
+            spawn sum(h.xs.span)
+        }
+    }
+    print(h.names[0])
+}
