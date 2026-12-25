@@ -1,0 +1,1 @@
+- **2026-12-25 — Q1409: `bayan cc` refuses `.byn` inputs** (case `cli/BayanCcTests/ABayanInputIsAUsageError`). `run/ffi-callback-reserve-in-call` (roadmap 1.4) did not reproduce on 646412673e: it passes on macOS arm64 (0.5.8, stage 1, and a stage-2 build in debug, safe and fast) and on wp1.

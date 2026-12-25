@@ -574,6 +574,16 @@ CcOptions? ccParse(in List<string> kept) uses alloc, console {
         Io.stderr.write("bayan: `bayan cc` needs the C compiler's arguments (`bayan help cc`)\n")
         return null
     }
+    // Q1409: C and Objective-C only. The C compiler's own refusal of Bayān source does not say what to do instead.
+    for k in 0..o.rest.length {
+        let file = o.rest[k]
+        if file.endsWith(".byn") && !file.startsWith("-") && (k == 0 || o.rest[k - 1] != "-o") {
+            Io.stderr.write(
+                $"bayan: `bayan cc` compiles C and Objective-C, not Bayān: build `{file}` with `bayan build`, and link C objects into it with `bayan build --link-object`\n",
+            )
+            return null
+        }
+    }
     return o
 }
 
