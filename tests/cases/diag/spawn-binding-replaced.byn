@@ -1,0 +1,98 @@
+// A task that reads a pattern binding reads the place the binding views, so the place may not change while the task runs
+// (BYN3004, Q1436). A change in another arm, or after the task's `join()`, is legal.
+struct Table {
+    List<i64>? names = null
+}
+
+i64 count(List<i64> xs) {
+    Fiber.sleep(for: 1ms)
+    return xs[0]
+}
+
+i64 joinedAfter(ref Table t) {
+    var n = 0
+    scope {
+        if let xs = t.names {
+            let u = spawn count(xs)
+            t.names = null
+            n = u.join()
+        }
+    }
+    return n
+}
+
+void inLoop(ref Table t) {
+    scope {
+        for i in 0..3 {
+            if let xs = t.names {
+                if i == 1 {
+                    t.names = null
+                } else {
+                    spawn count(xs)
+                }
+            }
+        }
+    }
+}
+
+i64 joinedBefore(ref Table t) {
+    var n = 1
+    scope {
+        if let xs = t.names {
+            let u = spawn count(xs)
+            n += u.join()
+            t.names = null
+        }
+    }
+    return n
+}
+
+i64 joinSkipped(ref Table t) {
+    var i64? n = 1
+    scope {
+        if let xs = t.names {
+            let u = spawn count(xs)
+            n ??= u.join()
+            t.names = null
+        }
+    }
+    return n ?? 0
+}
+
+i64 laterTask(ref Table t, bool clear) {
+    scope {
+        if let xs = t.names {
+            spawn count(xs) if !clear
+        }
+        t.names = null
+    }
+    return 0
+}
+
+void otherArm(ref Table t, bool clear) {
+    scope {
+        if let xs = t.names {
+            if clear {
+                t.names = null
+            } else {
+                spawn count(xs)
+            }
+        }
+    }
+    scope {
+        if let ys = t.names {
+            if clear {
+                spawn count(ys)
+            } else {
+                t.names = null
+            }
+        }
+    }
+}
+
+void main() {
+    var t = Table { names: [1] }
+    print($"{joinedAfter(ref t)} {joinedBefore(ref t)} {joinSkipped(ref t)} {laterTask(ref t, clear: true)}")
+    inLoop(ref t)
+    otherArm(ref t, clear: true)
+}

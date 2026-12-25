@@ -2435,6 +2435,58 @@ i64 lastUse(
     return end
 }
 
+/// The uses (`all`) of a holder declared at `declared` (-1 when no declaration of this body binds it) without those in
+/// an arm of an `if` or a `switch` whose other arm holds `mutation`: one run of the statement takes one arm. A loop
+/// around the statement that the holder outlives may take the other arm on its next turn, and a deferred statement in an
+/// arm may run after the arm, so their uses stay.
+List<i64> usesAfter(
+    TextSpan mutation,
+    from List<i64> all,
+    by List<List<TextSpan>> arms,
+    at List<TextSpan> loops,
+    through List<TextSpan> defers,
+    to i64 declared
+) {
+    return copyIds(all) if declared == -1
+    var others = List<TextSpan>()
+    for spans in arms {
+        var own = -1
+        for k in 0..spans.length {
+            own = k if spans[k].start <= mutation.start && mutation.end <= spans[k].end
+        }
+        continue if own == -1
+        for k in 0..spans.length {
+            let arm = spans[k]
+            continue if k == own || arm.start < spans[own].end && spans[own].start < arm.end
+            var once = true
+            for loop in loops {
+                let around = loop.start <= mutation.start
+                    && mutation.end <= loop.end
+                    && loop.start <= arm.start
+                    && arm.end <= loop.end
+                once = once && !(around && !(loop.start <= declared && declared < loop.end))
+            }
+            for body in defers {
+                let changes = spans[own].start <= body.start
+                    && body.end <= spans[own].end
+                    && body.start <= mutation.start
+                    && mutation.end <= body.end
+                once = once && !changes && !(arm.start <= body.start && body.end <= arm.end)
+            }
+            others.append(arm) if once
+        }
+    }
+    var after = List<i64>()
+    for use in all {
+        var elsewhere = false
+        for arm in others {
+            elsewhere = elsewhere || arm.start <= use && use < arm.end
+        }
+        after.append(use) if !elsewhere
+    }
+    return move after
+}
+
 /// The smallest of `scopes` around `span`, or `span` itself.
 TextSpan innermostScope(List<TextSpan> scopes, for TextSpan span) {
     var inner = span
@@ -2566,6 +2618,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
     var targetIds = List<i64>()
     var targetSpans = List<TextSpan>()
     var merges = List<BNode>()
+    var arms = List<List<TextSpan>>()
     let nodes = descendants(in c, for: c.functions[r.fn].body)
     for node in nodes {
         let k = boundKind(node)
@@ -2606,13 +2659,16 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 merges.append(node)
             }
             // A case body is a statement list, not a block, and a defer in it runs at the case's end.
+            var bodySpans = List<TextSpan>()
             for section in c.bSwitches[boundIndex(node)].sections {
                 blocks.append(section.span)
                 if section.body.length > 0 {
                     let last = nodeSpan(c, for: section.body[section.body.length - 1]).end
+                    bodySpans.append(TextSpan.fromBounds(nodeSpan(c, for: section.body[0]).start, until: last))
                     scopes.append(TextSpan.fromBounds(section.span.start, until: last))
                 }
             }
+            arms.append(move bodySpans)
         } else if k == .ifStmt {
             // A branch is conditional even when it is a bare statement (`s = xs.span if i > 3`).
             let i = boundIndex(node)
@@ -2620,6 +2676,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             if c.bIfs[i].elseBranch != -1 {
                 scopes.append(nodeSpan(c, for: c.bIfs[i].elseBranch))
                 merges.append(node)
+                arms.append([nodeSpan(c, for: c.bIfs[i].then), nodeSpan(c, for: c.bIfs[i].elseBranch)])
             }
         } else if k == .assign {
             let i = boundIndex(node)
@@ -2900,6 +2957,36 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                     from: created,
                 )
                 continue if end < mSpan.end || end == mSpan.end && !storesAt(c, for: nodes, at: end, by: holder)
+                if holder != -1 {
+                    // Of the uses, only those a path reaches after the mutation count.
+                    var reached = List<List<i64>>()
+                    let home = r.declaredAt.tryGet(at: holder) ?? -1
+                    reached.append(
+                        usesAfter(
+                            mSpan,
+                            from: useLists[useOf[holder]],
+                            by: arms,
+                            at: loops,
+                            through: defers,
+                            to: home,
+                        ),
+                    )
+                    if reached[0].length < useLists[useOf[holder]].length {
+                        end = lastUse(
+                            in r,
+                            for: holder,
+                            by: [holder: 0],
+                            as: reached,
+                            at: in loops,
+                            through: defers,
+                            to: deferEnds,
+                            until: mSpan,
+                            from: created,
+                        )
+                        continue if end < mSpan.end
+                            || end == mSpan.end && !storesAt(c, for: nodes, at: end, by: holder)
+                    }
+                }
             }
             if used {
                 reportViewed(ref r, with: ref c, for: mi, by: holder, from: created, to: end)
@@ -3728,6 +3815,30 @@ void declareHeld(
     blocks.append(span)
 }
 
+/// Whether an `if` or a `switch` of `nodes` holds `a` in one arm and `b` in another.
+bool inOtherArm(Ctx c, for List<BNode> nodes, from TextSpan a, to TextSpan b) {
+    for node in nodes {
+        var spans = List<TextSpan>()
+        let i = boundIndex(node)
+        if boundKind(node) == .ifStmt && c.bIfs[i].elseBranch != -1 {
+            spans.append(nodeSpan(c, for: c.bIfs[i].then))
+            spans.append(nodeSpan(c, for: c.bIfs[i].elseBranch))
+        } else if boundKind(node) == .switchStmt {
+            for section in c.bSwitches[i].sections {
+                spans.append(section.span)
+            }
+        }
+        var ka = -1
+        var kb = -1
+        for k in 0..spans.length {
+            ka = k if spans[k].start <= a.start && a.end <= spans[k].end
+            kb = k if spans[k].start <= b.start && b.end <= spans[k].end
+        }
+        return true if ka != -1 && kb != -1 && ka != kb
+    }
+    return false
+}
+
 const string spawnBorrowHelp = "finish with the task first by ending its `scope`, or give the task its own copy"
 
 /// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
@@ -3797,6 +3908,11 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                 ref c,
                 for: operand,
             ) if rootLocal(ref c, for: operand) != -1
+        } else if viewSource(c, for: node) != -1 {
+            // A writable view of the place writes it while the task reads it.
+            let place = viewSource(c, for: node)
+            let root = rootLocal(ref c, for: place)
+            writeAt[nodeSpan(in c, for: place).start] = root if root != -1
         } else if k == .localDecl {
             declared[c.bLocalDecls[i].local] = nodeSpan(in c, for: node).start
         } else if k == .block {
@@ -3838,6 +3954,9 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     }
     // What the body modifies or moves structurally (`items.append(1)`, a write through a `ref` argument).
     for m in r.mutations {
+        // A read of a place that some writable view excludes (Q1320) changes nothing. A change of the place that a
+        // pattern binding views is none of the binding itself; it is checked with the task's borrow of it below.
+        continue if m.used || m.shown.length > 0
         if m.moved {
             moveAt[m.span.start] = m.target
         } else {
@@ -3930,6 +4049,24 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                     at: borrow.at,
                     by: (name, c.functions[fn].name, "", "", ""),
                     label: "the task of an earlier iteration holds `ref` to it",
+                    help: spawnBorrowHelp,
+                )
+            }
+            // A pattern binding views its subject's storage: changing that place may free what the task reads (Q1436).
+            for mi in 0..r.mutations.length {
+                let shown = r.mutations[mi].shown
+                continue if r.mutations[mi].target != borrow.local || shown.length == 0
+                let at = r.mutations[mi].span
+                let after = at.start >= span.end && at.start < (inLoop ? end : borrowEnd)
+                continue if !(inLoop && loopStart <= at.start && at.start < loopEnd)
+                    && !(after && !inOtherArm(c, for: nodes, from: span, to: at))
+                regionReport(
+                    ref r,
+                    through: ref c,
+                    for: r.mutations[mi].moved ? .movedWhileBorrowed : .modifiedWhileBorrowed,
+                    at: at,
+                    by: (shown, $"the task `{c.functions[fn].name}`", "", "", ""),
+                    label: $"the task still holds `{name}`, which views it",
                     help: spawnBorrowHelp,
                 )
             }
@@ -4521,7 +4658,10 @@ i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 e
     return end if task == -1
     for st in c.bBlocks[boundIndex(home)].statements {
         continue if nodeSpan(in c, for: st).start <= spawnAt
-        continue if !(boundKind(st) is .exprStmt or .localDecl)
+        let kind = boundKind(st)
+        // `n ??= t.join()` may skip the call.
+        let skips = kind == .assign && c.bAssigns[boundIndex(st)].op == .coalesce
+        continue if skips || !(kind is .exprStmt or .localDecl or .assign)
         // The first `join` on the task inside this statement, with nothing between the statement and the call that
         // could skip it.
         for node in descendants(in c, for: st) {
@@ -4535,15 +4675,15 @@ i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 e
             for other in descendants(in c, for: st) {
                 let span = nodeSpan(in c, for: other)
                 continue if !(span.start <= at.start && at.end <= span.end) || other == node
-                let kind = boundKind(other)
+                let part = boundKind(other)
                 guarded = guarded
-                    || kind is .conditional
+                    || part is .conditional
                     or .coalesce
                     or .switchExpr
                     or .lambda
                     or .catchExpr
                     or .blockExpr
-                guarded = guarded || kind == .binary && (c.bBinaries[boundIndex(other)].op is .logicalAnd or .logicalOr)
+                guarded = guarded || part == .binary && (c.bBinaries[boundIndex(other)].op is .logicalAnd or .logicalOr)
             }
             return end if guarded
             return at.end

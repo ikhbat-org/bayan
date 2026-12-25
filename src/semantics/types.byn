@@ -1085,6 +1085,22 @@ string builtinName(BuiltinKind k) {
     }
 }
 
+/// Whether `name` is a compiler built-in with only static members: a namespace struct (Q1315), never a value's type.
+bool isBuiltinNamespace(string name) =>
+    name is "Io"
+    or "Hex"
+    or "Utf8"
+    or "Path"
+    or "Target"
+    or "Env"
+    or "Fs"
+    or "Rt"
+    or "Fiber"
+    or "Test"
+    or "Memory"
+    or "Signals"
+    or "Callbacks"
+
 string tupleDisplay(ref Ctx c, by i64 idx) {
     let len = c.tupleTypes[idx].length
     var sb = StrBuf()

@@ -10,9 +10,11 @@ import parser
 // The C# `TypeResolver` instance: the file whose imports resolve names, the struct whose type
 // parameters are in scope (-1 none) and the substitutions in force.
 struct TypeResolver {
-    FileId   file
-    StructId container = -1
-    Map<string, Type> typeArgs = []
+    FileId            file
+    StructId          container  = -1
+    Map<string, Type> typeArgs   = []
+    /// The struct literal whose type is resolved: `Hex {}` names a namespace struct, which is no type (Q1315).
+    TextSpan?         constructs = null
 }
 
 // ── Aliases as types (Q555) ──────────────────────────────────────────────────
@@ -677,6 +679,20 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
                 help: "let the type be inferred (`var g = gen()`), or step the generator where it is made",
             )
             return errorType()
+        }
+        if let literal = r.constructs {
+            // A type argument starts later than the literal.
+            if literal.start == n.span.start && isBuiltinNamespace(text) {
+                report(
+                    ref c,
+                    for: .namespaceStructConstructed,
+                    from: r.file,
+                    at: literal,
+                    by: (text, "", "", "", ""),
+                    help: $"call a member on the type: `{text}.…`",
+                )
+                return errorType()
+            }
         }
         let suggestion = suggestType(ref c, through: in r, for: text)
         var help = ""
@@ -1355,7 +1371,13 @@ Type construct(ref Ctx c, through in TypeResolver r, for in parser.NamedType n, 
     for i in 0..args.length {
         if t023HoldsKey(ref c, for: args[i]) {
             notHere += 1
-            t023CheckKeyPlace(ref c, for: args[i], from: r.file, at: t8TypeSpan(in n.args[i]), as: $"a type argument of `{shown}`")
+            t023CheckKeyPlace(
+                ref c,
+                for: args[i],
+                from: r.file,
+                at: t8TypeSpan(in n.args[i]),
+                as: $"a type argument of `{shown}`",
+            )
         }
     }
     return errorType() if notHere > 0

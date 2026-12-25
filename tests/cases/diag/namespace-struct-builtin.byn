@@ -1,0 +1,9 @@
+// The library's namespace structs have only static members, as a user's may: constructing one is BYN2836 in both spellings.
+void main() {
+    let a = Hex {}
+    let b = Hex()
+    let c = Utf8 {}
+    let d = Path()
+    let e = Fs { root: 1 }
+    let List<Hex> f = []
+}
