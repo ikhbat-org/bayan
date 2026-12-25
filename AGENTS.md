@@ -31,7 +31,7 @@ These files are large (the spec alone is about 360 KB). Search them (semble with
 ## Sessions
 
 - Scratch goes in `tmp/` (gitignored).
-- At the end of a working session write `docs/progress-log.d/<date>-<slug>.md` and, for a user-visible change, `changelog.d/<date>-<slug>.md` (first line `section: Added|Changed|Fixed|Removed`, then the bullet). Never edit `CHANGELOG.md` or `docs/bayan-progress-log.md` directly.
-- Lawh and Midad depend on Bayān (bayan → lawh → midad); never edit another repo's files. They move their own Bayān pins. Shared board: `~/Developer/ikhbat.org/coordination.md` (finished lines: `coordination-done.md`, search only). At session start and after each merge list the lines for this repo, then read the ones you need:
-  `awk '/^## /{o=/Open/} o' ~/Developer/ikhbat.org/coordination.md | rg '→[^:]*bayan' | cut -c1-160`
-  An ask is one line under *Open* (date, from → to, what, why, blocking or not); the owning session moves it to *Taken* or *Done* with its branch name.
+- Read `work/status/current.md` first. Keep working without the owner: never stop to ask for a new session; compaction handles long ones.
+- Before ending a session or merging: load the `finish` skill (`.claude/skills/finish/`): progress log, changelog, handoff.
+- Each turn rereads the whole context: run independent reads and searches in one turn. Cap output (`git log --oneline -20`, `--stat` before a diff). Search `work/todo.md` and other big files, never read them whole.
+- Lawh and Midad depend on Bayān (bayan → lawh → midad); never edit another repo's files. They move their own Bayān pins. Don't read the coordination board at session start: load it with the `board` skill (`.claude/skills/board/`) after a merge or release, before an ask to another repo, or when the user mentions it.

@@ -11,7 +11,7 @@ General method, for repos with a lessons file: `~/.claude/docs/lessons-compactio
 | Source | Size | Loaded |
 |---|---|---|
 | `AGENTS.md` | under 5 KB (the cap) | every session |
-| `~/Developer/ikhbat.org/coordination.md` | 215 KB, 35 KB after the 2026-12-23 cleanup | was read whole at session start; now by a filter |
+| `~/Developer/ikhbat.org/coordination.md` | 215 KB, 35 KB after the 2026-12-23 cleanup | about 10 KB after the 2026-12-24 passes; loaded on demand (`board` skill) |
 | `docs/bayan-spec.md`, `docs/bayan-milestones.md` | 363 KB, 50 KB | were "read before working"; now by section |
 | `docs/memory-leaks.md` | 47 KB | was read whole; now *Rules* only |
 | `docs/lessons/for-ai.md` | under 6 KB (its cap) | read whole before working |
@@ -38,7 +38,7 @@ Old text: `git show 8157756386:AGENTS.md`.
 | Removed or changed | Where it is now |
 |---|---|
 | "Read the spec and the milestones before working" | By section, *Where things are* |
-| "Read the board at session start" (whole) | A filter for lines addressed to this repo, *Sessions* |
+| "Read the board at session start" (whole) | On demand: the `board` skill (2026-12-24; before that a filter in *Sessions*) |
 | Diagnostic target areas of addendum A2, not renumbered yet; renderer tests | `docs/bayan-contributing.md`, *Diagnostics* |
 | C# archive decision link | `docs/decisions/2026-11-23-011-csharp-archive.md`; the tag stays in `AGENTS.md` |
 | Fragment assembly script | `docs/bayan-contributing.md`, *Ground rules* |

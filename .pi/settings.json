@@ -1,0 +1,10 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "shellCommandPrefix": "if [ -f .ripgreprc ]; then export RIPGREP_CONFIG_PATH=\"$PWD/.ripgreprc\"; fi",
+  "compaction": {
+    "modelOverrides": {
+      "claude-bridge/claude-sonnet-5-6": { "reserveTokens": 880000 },
+      "claude-bridge/claude-opus-5-6": { "reserveTokens": 880000 }
+    }
+  }
+}
