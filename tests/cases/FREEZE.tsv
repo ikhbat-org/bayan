@@ -1,6 +1,6 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4565
+cases	cli	4566
 cases	diag	1554
 cases	diag-json	3
 cases	emit	3
@@ -14,6 +14,9 @@ cases	run	959
 cases	sem	6349
 cases	style	22
 cases	typed	18
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/ABayanInputIsAUsageError/expected.exitcode
+file	7441c20dd3a5450fec8e81e672f847b0ddc1c357	tests/cases/cli/BayanCcTests/ABayanInputIsAUsageError/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ABayanInputIsAUsageError/expected.stdout
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/BayanCcTests/ABuildLinksTheObjectsBeforeTheLibraries/expected.exitcode
 file	6f1ec4aed38043e65a022e3c6650188d637f42db	tests/cases/cli/BayanCcTests/ABuildLinksTheObjectsBeforeTheLibraries/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ABuildLinksTheObjectsBeforeTheLibraries/expected.stdout
