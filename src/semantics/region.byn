@@ -53,6 +53,8 @@ struct Borrow {
 struct ViewedPlace {
     LocalId   owner
     List<i64> path
+    /// The view's items own storage, which a store through it frees (Q1436).
+    bool      freeing = false
 }
 
 struct Loan {
@@ -79,6 +81,9 @@ struct Mutation {
     /// Q1320: a use of the place `path` that changes nothing: only a loan with a writable view of it (`Loan.viewed`) minds.
     bool      used    = false
     List<i64> path    = []
+    /// Q1436: a change of an item through the writable view `through` (`s[0] = …`, `s[0].clear()`, `fill(s)`), whose target
+    /// is what the view borrows. The views of the target itself outlive it; what borrows an item's storage does not.
+    bool      stored  = false
 }
 
 /// Q1380 leftovers: a pattern binding sharing the `List` or `Map` storage of its subject's place (`argPath`).
@@ -96,13 +101,15 @@ struct ArgChange {
 }
 
 /// `argPath` segments other than a field: an element of a list or map (its storage can move), of an array (it cannot),
-/// an optional or union payload, `this` as a root, an element through a span (rebinding the span moves it), and the base
-/// of a tuple or union field's index (`argPathTuple - index`).
+/// an optional or union payload, `this` as a root, an element through a span (rebinding the span moves it), the unnamed
+/// root `argPathGiven`, and the base of a tuple or union field's index (`argPathTuple - index`).
 const i64 argPathElement = -1
 const i64 argPathFixed   = -2
 const i64 argPathPayload = -3
 const i64 argPathThis    = -4
 const i64 argPathHandle  = -5
+/// The root of a viewed place no expression names: what a writable view the function was given views (Q1436).
+const i64 argPathGiven   = -6
 const i64 argPathTuple   = -1000
 
 /// `holder = value` with no operator: from `span.end` to `scopeEnd` the holder no longer holds what it held before.
@@ -163,6 +170,11 @@ struct Regions {
     Map<BExpr, Borrow>      viewBases         = []
     /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
     Map<LocalId, List<i64>> spanPaths         = []
+    /// Q1436: an item read through a span whose items own storage (`s[0]`), with the owners the span borrows: a borrow
+    /// of the item's storage borrows them too, and a change of the item changes them.
+    Map<BExpr, List<LocalId>> itemOwners      = []
+    /// `touchedFields` of each method asked for (Q1320): `[touchedUnknown]` when it is not known.
+    Map<FuncId, List<FieldId>> touched        = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
@@ -802,6 +814,9 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
         if root != -1 && (kind == .list || kind == .map || kind == .array || user) {
             t25AddOwner(to: ref owners, by: root)
         }
+        for owner in itemOwners(r, through: c, for: iterableExpr) {
+            t25AddOwner(to: ref owners, by: owner)
+        }
         for owner in owners {
             r.loans.append(Loan { owner: owner, holder: -1, created: span.start, loopEnd: span.end })
         }
@@ -947,6 +962,15 @@ Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
     if result.writable.length > 0 && !holdsWritableView(ref c, for: type) {
         result.writable.clear()
     }
+    // Q1436: a parameter's view of items that own storage borrows from no local here: its own name stands for what it
+    // views, so a change of an item through it, or through a copy of it, reaches the item's borrows.
+    if result.owners.length == 0 && !r.summary && viewsItems(c, for: type) {
+        let root = rootLocal(ref c, for: e)
+        if root != -1 {
+            result.owners.append(root)
+            result.writable.append(ViewedPlace { owner: root, path: [argPathGiven], freeing: true })
+        }
+    }
     return move result if mayBorrow(ref c, for: type, by: ref seen) || r.summary && occurs(ref c, by: type)
     return t25None()
 }
@@ -1060,6 +1084,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                     to: r.mutations.length,
                     as: ("is still indexed", "index"),
                 )
+                r.itemOwners[e] = copyIds(target.owners) if t25FreesStorage(c, for: exprType(c, for: e))
             }
             return t25WithoutOwners(target)
         case .spread:

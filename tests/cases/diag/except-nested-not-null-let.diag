@@ -1,0 +1,19 @@
+error BYN1005: expected a line break after the statement
+
+  5 │     let plain = find(1) except > 1 or not null let a
+    │                                               ^ found keyword `let`
+    │
+  help: put the next statement on its own line
+    │ 5 │     let plain = find(1) except > 1 or not null
+    │ 6 │     let a
+    │   │ +++
+
+error BYN1005: expected a line break after the statement
+
+  6 │     let nested = find(2) except > (find(3) except 1 ? 2 : 3) or not null let b
+    │                                                                         ^ found keyword `let`
+    │
+  help: put the next statement on its own line
+    │ 6 │     let nested = find(2) except > (find(3) except 1 ? 2 : 3) or not null
+    │ 7 │     let b
+    │   │ +++

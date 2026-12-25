@@ -81,9 +81,13 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // A later argument that changes what the receiver or an earlier argument borrows changes it before the callee reads it.
     if r.reporting {
         for k in -1..args.length {
-            let owners = k == -1 ? copyIds(receiver.owners) : copyIds(args[k].owners)
-            continue if owners.length == 0
+            var owners = k == -1 ? copyIds(receiver.owners) : copyIds(args[k].owners)
             let holder = k == -1 ? recv : arguments[k]
+            // A plain value read out of an item (`f(s[0][0], by: fill(s))`) is a copy.
+            if holder != -1 && !t41PlainValue(ref c, for: exprType(c, for: holder), at: 0) {
+                t37UnionIds(ref owners, by: itemOwners(r, through: c, for: holder))
+            }
+            continue if owners.length == 0
             t41LaterMutations(
                 ref r,
                 through: ref c,
@@ -125,7 +129,8 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 continue if j == k || j >= 0 && j < parameters.length && t37RefOrOut(c, for: parameters[j])
                 let other = j == -1 ? recv : arguments[j]
                 continue if other == -1
-                let owners = j == -1 ? copyIds(receiver.owners) : copyIds(args[j].owners)
+                var owners = j == -1 ? copyIds(receiver.owners) : copyIds(args[j].owners)
+                t37UnionIds(ref owners, by: itemOwners(r, through: c, for: other))
                 checkBesideView(
                     ref r,
                     through: ref c,
@@ -165,6 +170,13 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             let local = fieldLocal(ref r, through: ref c, for: field)
             r.mutations.append(Mutation { target: local, span: span })
         }
+    }
+    // Q1436: a callee that gets a writable view of items that own storage may replace them, as a store through the view does.
+    if recv != -1 {
+        changeViewed(ref r, through: ref c, for: recv, by: receiver, at: span)
+    }
+    for k in 0..arguments.length {
+        changeViewed(ref r, through: ref c, for: arguments[k], by: args[k], at: nodeSpan(c, for: arguments[k]))
     }
     var i64 i = 0
     while i < arguments.length && i < parameters.length {
@@ -883,6 +895,10 @@ void t41LaterMutations(
         let target = r.mutations[mi].target
         // The taking of a writable view: `checkBesideView` reports it.
         continue if r.mutations[mi].viewed || !t37HasId(owners, for: target)
+        // A change through the very view that is lent (`f(s, fill(s))`) leaves the view as it is.
+        continue if r.mutations[mi].stored
+            && boundKind(holder) == .local
+            && c.bLocals[boundIndex(holder)].local == r.mutations[mi].through
         let targetName = c.locals[target].name
         regionReport(
             ref r,
@@ -1260,6 +1276,10 @@ Borrow lendBorrow(ref Regions r, through ref Ctx c, for BExpr source, by in Borr
         @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
         return lent(in b, for: root, at: at)
     }
+    // Q1436: the storage of an item a span reaches is the span's owners' too.
+    for owner in itemOwners(r, through: c, for: source) {
+        b = lent(b, for: owner, at: at)
+    }
     let temporary = Borrow {
         regions: [
             Region {
@@ -1450,6 +1470,12 @@ void t41StoreBorrow(
                 }
             }
         }
+        // A copy of a parameter's view (`argPathGiven`) is never stale: the function cannot free what it views.
+        var given = false
+        for w in value.writable {
+            given = given || w.owner == owner && w.path[0] == argPathGiven
+        }
+        continue if given && holdsWritableView(ref c, for: c.locals[local].type)
         r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0 })
         if value.writable.length > 0 && holdsWritableView(ref c, for: c.locals[local].type) {
             for w in value.writable {
@@ -1898,7 +1924,7 @@ bool restEscapes(ref Regions r, through ref Ctx c, for in Region region, at Text
 List<ViewedPlace> copyViewed(List<ViewedPlace> xs) {
     var copied = List<ViewedPlace>()
     for x in xs {
-        copied.append(ViewedPlace { owner: x.owner, path: copyIds(x.path) })
+        copied.append(ViewedPlace { owner: x.owner, path: copyIds(x.path), freeing: x.freeing })
     }
     return copied
 }
@@ -1915,7 +1941,7 @@ void addViewed(to ref List<ViewedPlace> xs, by ViewedPlace x) {
     for y in xs {
         return if y.owner == x.owner && y.path.length == x.path.length && argConflicts(y.path, by: x.path, as: false)
     }
-    xs.append(ViewedPlace { owner: x.owner, path: copyIds(x.path) })
+    xs.append(ViewedPlace { owner: x.owner, path: copyIds(x.path), freeing: x.freeing })
 }
 
 bool writableView(Ctx c, for Type t) =>
@@ -1938,10 +1964,11 @@ void viewPlace(
         path.clear()
         path.append(owner)
     }
-    addViewed(to: ref view.writable, by: ViewedPlace { owner: owner, path: move path })
+    let freeing = viewFrees(c, for: source)
+    addViewed(to: ref view.writable, by: ViewedPlace { owner: owner, path: move path, freeing: freeing })
     // A `for` over `dyn ref` items stores none.
     return if !r.reporting || loop
-    if viewFrees(c, for: source) {
+    if freeing {
         r.mutations.append(Mutation { target: owner, span: span, viewed: true })
     }
 }
@@ -1973,13 +2000,14 @@ bool holdsWritableView(ref Ctx c, for Type t) {
     return holdsView(ref c, for: t, by: ref seen)
 }
 
-bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen) {
+/// `holdsWritableView`; with `freeing`, only a writable `Span<T>` whose items own storage counts, and nothing hidden does.
+bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = false) {
     let i = typeIndex(t)
     var types = List<Type>()
     switch kindOf(t) {
-        case .typeParam or .function or .interfaceType or .dynRef: return true
+        case .typeParam or .function or .interfaceType or .dynRef: return !freeing
         case .span:
-            return true if !c.spanTypes[i].readOnly
+            return true if freeing ? viewsItems(c, for: t) : !c.spanTypes[i].readOnly
             types.append(c.spanTypes[i].element)
         case .pointer: types.append(c.pointerTypes[i].element)
         case .untrusted: types.append(c.untrustedTypes[i])
@@ -2015,7 +2043,7 @@ bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen) {
         default: return false
     }
     for ft in types {
-        return true if holdsView(ref c, for: ft, by: ref seen)
+        return true if holdsView(ref c, for: ft, by: ref seen, freeing: freeing)
     }
     return false
 }
@@ -2034,7 +2062,7 @@ void checkBesideView(
     return if t41PlainValue(ref c, for: exprType(c, for: other), at: 0)
     var path = List<i64>()
     let isPlace = argPath(ref c, for: other, to: ref path)
-    let fields = fn >= 0 && isPlace ? touchedFields(ref c, by: fn) : null
+    let fields = fn >= 0 && isPlace ? touchedFields(ref r, through: ref c, by: fn) : null
     let holder = rootLocal(ref c, for: view)
     for v in views {
         var hit = isPlace && argConflicts(v.path, by: path, as: false)
@@ -2073,9 +2101,19 @@ void checkBesideView(
     }
 }
 
+/// The `FieldId` that stands for "not known" in `Regions.touched`.
+const FieldId touchedUnknown = -3
+
 /// The fields of `this` that `fn` reads or writes, through the methods it calls on `this` too; null when that is not known
-/// (`this` itself passed on, or no body).
-List<FieldId>? touchedFields(ref Ctx c, by FuncId fn) {
+/// (`this` itself passed on, or no body). Computed once per method.
+List<FieldId>? touchedFields(ref Regions r, through ref Ctx c, by FuncId fn) {
+    if !r.touched.contains(fn) {
+        r.touched[fn] = findTouched(ref c, by: fn) ?? [touchedUnknown]
+    }
+    return t37HasId(r.touched[fn], for: touchedUnknown) ? null : copyIds(r.touched[fn])
+}
+
+List<FieldId>? findTouched(ref Ctx c, by FuncId fn) {
     var fields = List<FieldId>()
     var seen = List<FuncId>()
     var next = List<FuncId>()
@@ -2139,7 +2177,7 @@ void addPlaceUses(ref Regions r, through ref Ctx c) {
             let recv = c.bCalls[i].receiver
             var path = List<i64>()
             if argPath(ref c, for: recv, to: ref path) {
-                if let touched = touchedFields(ref c, by: c.bCalls[i].function) {
+                if let touched = touchedFields(ref r, through: ref c, by: c.bCalls[i].function) {
                     inner[recv] = true
                     for f in touched {
                         var part = copyIds(path)
@@ -2176,6 +2214,15 @@ void addPlaceUse(ref Regions r, by move List<i64> path, at TextSpan span) {
 bool hasView(Regions r, by LocalId holder, from i64 created, to LocalId owner) {
     for l in r.loans {
         return true if l.viewed.length > 0 && l.holder == holder && l.created == created && l.owner == owner
+    }
+    return false
+}
+
+/// Whether one of `takings`, the writable views taken of items that own storage, is of `owner`, after `created` and before
+/// the change at `change`.
+bool takenBetween(List<Mutation> takings, for LocalId owner, from i64 created, to TextSpan change) {
+    for m in takings {
+        return true if m.target == owner && created < m.span.start && m.span.end <= change.start
     }
     return false
 }
@@ -2291,6 +2338,51 @@ void mutateBorrow(ref Regions r, through ref Ctx c, for BExpr target, at TextSpa
     let field = thisField(ref r, through: ref c, for: target)
     if field != -1 {
         r.mutations.append(Mutation { target: field, span: span, moved: moved })
+        return
+    }
+    for owner in itemOwners(r, through: c, for: target) {
+        r.mutations.append(
+            Mutation { target: owner, span: span, moved: moved, through: storeView(c, for: target), stored: true },
+        )
+    }
+}
+
+// ── Items changed through a writable view (Q1436) ────────────────────────────
+
+/// Whether `t` is a writable `Span<T>` whose items own storage, which a store through it frees.
+bool viewsItems(Ctx c, for Type t) =>
+    kindOf(t) == .span && !c.spanTypes[typeIndex(t)].readOnly && t25FreesStorage(c, for: c.spanTypes[typeIndex(t)].element)
+
+/// The owners of the span through which the place `e` names an item, or a part of one, that owns storage (`s[0]`,
+/// `s[0].rows[1]`); none for any other place.
+List<LocalId> itemOwners(Regions r, through Ctx c, for BExpr e) {
+    var at = e
+    while at != -1 {
+        return copyIds(r.itemOwners[at]) if r.itemOwners.contains(at)
+        // A member's result (`s[0].copy()`, `s[0].length`) is a new value, except a map item's or a holder's.
+        return [] if boundKind(at) == .builtinCall
+            && !(c.bBuiltinCalls[boundIndex(at)].member is .mapIndex or .mapSlot or .mapIndexSet or .ownedValue or .guardValue or .arcValue)
+        at = placeReceiver(c, for: at)
+    }
+    return []
+}
+
+/// Records the change a callee given `e` may make through a writable view `e` is or holds: it may replace an item of what
+/// the view borrows. `value` is the borrow of `e`; a function value holds the views its lambda captured. Taking the view in
+/// the argument itself is recorded already (`viewPlace`).
+void changeViewed(ref Regions r, through ref Ctx c, for BExpr e, by Borrow value, at TextSpan span) {
+    return if !r.reporting || viewSource(c, for: e) != -1
+    var seen = List<Type>()
+    var owners = List<LocalId>()
+    if value.owners.length > 0 && holdsView(ref c, for: exprType(c, for: e), by: ref seen, freeing: true) {
+        owners = copyIds(value.owners)
+    } else {
+        for w in value.writable {
+            t25AddOwner(to: ref owners, by: w.owner) if w.freeing
+        }
+    }
+    for owner in owners {
+        r.mutations.append(Mutation { target: owner, span: span, through: rootLocal(ref c, for: e), stored: true })
     }
 }
 
@@ -2627,11 +2719,18 @@ void checkMutations(ref Regions r, through ref Ctx c) {
         }
         deferEnds.append(runs)
     }
+    var takings = List<Mutation>()
+    for m in r.mutations {
+        takings.append(Mutation { target: m.target, span: m.span }) if m.viewed
+    }
     for mi in 0..r.mutations.length {
         let target = r.mutations[mi].target
         let mSpan = r.mutations[mi].span
         let moved = r.mutations[mi].moved
         let through = r.mutations[mi].through
+        let stored = r.mutations[mi].stored
+        // `storedBeforeUse` of this mutation, by holder: a view name bound again n times has n loans.
+        var Map<LocalId, bool> replaced = []
         for li in 0..r.loans.length {
             let holder = r.loans[li].holder
             let created = r.loans[li].created
@@ -2640,23 +2739,31 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             continue if used != (r.loans[li].viewed.length > 0)
             if used {
                 continue if !argConflicts(r.loans[li].viewed, by: r.mutations[mi].path, as: false)
-            } else if r.mutations[mi].viewed && hasView(r, by: holder, from: created, to: target) {
+            } else if (r.mutations[mi].viewed || stored) && hasView(r, by: holder, from: created, to: target) {
                 // Taking a second writable view is a use of the place, reported as one.
                 continue
             }
             continue if !used && r.loans[li].owner != target
+            // The view itself stays as it is, and taking it changed what was borrowed before: that is the report.
+            continue if stored && (holder != -1 && holder == through
+                || takenBetween(takings, for: target, from: created, to: mSpan))
             // A share's loan on its own binding (`t25NoteShare`) is broken only by a change of the subject's place.
             continue if r.loans[li].share != (r.mutations[mi].shown.length > 0)
             // The view may be replaced before anything reads it again.
-            continue if used && useOf.contains(holder) && storedBeforeUse(
-                holder,
-                until: mSpan,
-                from: useLists[useOf[holder]],
-                as: stores,
-                at: loops,
-                by: defers,
-                through: jumps,
-            )
+            if used && useOf.contains(holder) {
+                if !replaced.contains(holder) {
+                    replaced[holder] = storedBeforeUse(
+                        holder,
+                        until: mSpan,
+                        from: useLists[useOf[holder]],
+                        as: stores,
+                        at: loops,
+                        by: defers,
+                        through: jumps,
+                    )
+                }
+                continue if replaced[holder]
+            }
             var i64 end = -1
             if created >= mSpan.end {
                 // A loan made after the mutation in the same loop is still held when the next iteration mutates.
@@ -3163,6 +3270,16 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
             }
         }
         switch boundKind(node) {
+            // Q1436: storing a new value frees the old one's storage, as in the method that holds the borrow (Q1229).
+            case .assign:
+                let target = c.bAssigns[i].target
+                if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(c, for: target))
+                        && boundKind(t25StripConversions(c, for: c.bAssigns[i].value)) != .withExpr {
+                    let field = thisFieldSymbol(c, for: target)
+                    if field != -1 && !t37HasId(fields, for: field) {
+                        fields.append(field)
+                    }
+                }
             case .becomeStmt:
                 if !t37HasId(in fields, for: statePayload) {
                     fields.append(statePayload)
