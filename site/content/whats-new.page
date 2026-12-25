@@ -96,24 +96,20 @@ struct Panel {
 <pre><code>// before
 i64 size(ReadOnlySpan&lt;i64&gt; xs) =&gt; xs.length
 
-void main() uses console, alloc, suspend {
-    var List&lt;i64&gt; xs = [1, 2, 3]
-    scope {
-        let t = spawn size(xs.span)
-        xs.append(4)
-        print($"{t.join()}")
-    }
+var List&lt;i64&gt; xs = [1, 2, 3]
+scope {
+    let t = spawn size(xs.span)
+    xs.append(4)
+    print($"{t.join()}")
 }</code></pre>
 <pre><code>// after
 i64 size(ReadOnlySpan&lt;i64&gt; xs) =&gt; xs.length
 
-void main() uses console, alloc, suspend {
-    var List&lt;i64&gt; xs = [1, 2, 3]
-    scope {
-        let t = spawn size(xs.span)
-        print($"{t.join()}")
-        xs.append(4)
-    }
+var List&lt;i64&gt; xs = [1, 2, 3]
+scope {
+    let t = spawn size(xs.span)
+    print($"{t.join()}")
+    xs.append(4)
 }</code></pre>
 <h3 id="m-iflet">A view of a value bound from a call cannot outlive the block (BYN3002)</h3>
 <p>The name <code>if let</code> or <code>while let</code> binds to a call's result now owns it.</p>

@@ -1,0 +1,38 @@
+// A script's first local lives to the end of its last statement: tasks may borrow it, a view or a slice of it, with a `defer`
+// before and inside the `scope`, and so may a value bound by `if let`.
+
+var List<i64> xs = [1, 2, 3]
+
+i64 sum(ReadOnlySpan<i64> xs) {
+    var i64 n = 0
+    Fiber.yieldNow()
+    for x in xs {
+        n += x
+    }
+    return n
+}
+
+List<i64>? make() => [7, 8]
+
+defer print($"end {xs.length}")
+scope {
+    let t = spawn sum(xs[1..])
+    let u = spawn sum(xs[0..2])
+    defer print("scope end")
+    print($"{t.join()} {u.join()}")
+}
+xs.append(4)
+if let ys = make() {
+    scope {
+        let t = spawn sum(ys.span)
+        print($"{t.join()}")
+    }
+}
+{
+    let zs = [xs.length]
+    scope {
+        let t = spawn sum(zs[..1])
+        print($"{t.join()}")
+    }
+}
+print($"{xs[3]}")

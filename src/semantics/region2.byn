@@ -2661,8 +2661,8 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             plainDefers.append(k == .deferStmt)
             scopes.append(nodeSpan(c, for: body))
         } else if k == .block {
-            blocks.append(nodeSpan(in c, for: node))
-            scopes.append(nodeSpan(c, for: node))
+            blocks.append(blockSpan(c, for: node))
+            scopes.append(blockSpan(c, for: node))
         } else if k == .switchStmt {
             targetIds.append(c.bSwitches[boundIndex(node)].target)
             targetSpans.append(nodeSpan(in c, for: node))
@@ -4082,6 +4082,17 @@ bool inOtherArm(Ctx c, for List<BNode> nodes, from TextSpan a, to TextSpan b) {
     return false
 }
 
+/// The span of block `node`. The block of a script's statements has the first one's span (as the C# compiler gave it); here it
+/// ends one place after the last statement, where a written `main` has its `}`: locals die and a `defer` runs there.
+TextSpan blockSpan(Ctx c, for BNode node) {
+    let span = nodeSpan(c, for: node)
+    let count = c.mainStatements.length
+    return span if count == 0 || c.mainStatementsFn == -1 || node != c.functions[c.mainStatementsFn].body
+    let last = c.mainStatements[count - 1]
+    let end = t11DeclSpan(c.files[last.file].unit.members[last.declIndex]).end
+    return TextSpan.fromBounds(span.start, until: end + 1)
+}
+
 /// Each deferred statement of `nodes`, and the last position of the block that runs it when it ends.
 List<(TextSpan span, i64 last)> delayedSpans(Ctx c, for List<BNode> nodes) {
     var blocks = List<TextSpan>()
@@ -4090,7 +4101,7 @@ List<(TextSpan span, i64 last)> delayedSpans(Ctx c, for List<BNode> nodes) {
         let i = boundIndex(node)
         let kind = boundKind(node)
         if kind == .block {
-            blocks.append(nodeSpan(c, for: node))
+            blocks.append(blockSpan(c, for: node))
         } else if kind == .switchStmt {
             for section in c.bSwitches[i].sections {
                 blocks.append(section.span)
@@ -4220,7 +4231,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         } else if k == .localDecl {
             declared[c.bLocalDecls[i].local] = nodeSpan(in c, for: node).start
         } else if k == .block {
-            blocks.append(nodeSpan(in c, for: node))
+            blocks.append(blockSpan(c, for: node))
         } else if k == .ifStmt && letHoldsValue(in c, for: c.bIfs[i].condition) {
             declareHeld(ref c, from: c.bIfs[i].condition, for: c.bIfs[i].then, to: ref declared, with: ref blocks)
         } else if k == .switchStmt {

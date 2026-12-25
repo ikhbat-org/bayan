@@ -25,5 +25,5 @@ Each item has a before and after example under "Moving from 0.5.8 to 0.5.9" in `
 
 ### Known limits
 - Some values are still not freed: strings held in lists, maps and structs, some temporaries borrowed by a stored result, and a viewed `StrBuf` block.
-- A write to an item of a list while a task reads that list is still accepted, as in 0.5.8.
+- A write to an item of a list while a task reads that list is now BYN3004. Reading an item while a task writes the list through a writable view, and two tasks with writable views of the same items, are still accepted, as in 0.5.8.
 - The full list is "Known holes" in `docs/bayan-guarantees.md`.
