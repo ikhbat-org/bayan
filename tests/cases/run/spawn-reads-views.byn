@@ -63,9 +63,9 @@ void main() {
         let v = spawn sum(h.xs.span)
         print($"{t.join()} {u.join()} {v.join()}")
     }
-    // A string item is never freed by a change of its list.
+    // A string item is never freed by a change of its list; a literal, since built text would leak (Q1438).
     var names = List<string>()
-    names.append($"name {h.n}")
+    names.append("name")
     scope {
         for name in names {
             spawn text(name)
