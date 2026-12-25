@@ -1693,14 +1693,7 @@ void t41RecordLends(ref Regions r, through ref Ctx c, for i64 target, by Borrow 
 
 /// What a callee that keeps a borrow of its `ref` argument's (or receiver's) own storage gives: the argument, lent.
 /// `into` is the type that keeps it: one that holds a writable view makes the argument viewed (Q1320).
-Borrow t41LentArgument(
-    ref Regions r,
-    with ref Ctx c,
-    for BExpr argument,
-    by Borrow borrow,
-    at i64 at,
-    into Type into
-) {
+Borrow t41LentArgument(ref Regions r, with ref Ctx c, for BExpr argument, by Borrow borrow, at i64 at, into Type into) {
     var lentArg = lendBorrow(ref r, through: ref c, for: argument, by: borrow, at: at)
     if holdsWritableView(ref c, for: into) {
         viewPlace(ref r, with: ref c, for: argument, to: ref lentArg, at: TextSpan { start: at, length: 0 })
@@ -2351,7 +2344,9 @@ void mutateBorrow(ref Regions r, through ref Ctx c, for BExpr target, at TextSpa
 
 /// Whether `t` is a writable `Span<T>` whose items own storage, which a store through it frees.
 bool viewsItems(Ctx c, for Type t) =>
-    kindOf(t) == .span && !c.spanTypes[typeIndex(t)].readOnly && t25FreesStorage(c, for: c.spanTypes[typeIndex(t)].element)
+    kindOf(t) == .span
+    && !c.spanTypes[typeIndex(t)].readOnly
+    && t25FreesStorage(c, for: c.spanTypes[typeIndex(t)].element)
 
 /// The owners of the span through which the place `e` names an item, or a part of one, that owns storage (`s[0]`,
 /// `s[0].rows[1]`); none for any other place.
@@ -2361,7 +2356,12 @@ List<LocalId> itemOwners(Regions r, with Ctx c, for BExpr e) {
         return copyIds(r.itemOwners[at]) if r.itemOwners.contains(at)
         // A member's result (`s[0].copy()`, `s[0].length`) is a new value, except a map item's or a holder's.
         return [] if boundKind(at) == .builtinCall
-            && !(c.bBuiltinCalls[boundIndex(at)].member is .mapIndex or .mapSlot or .mapIndexSet or .ownedValue or .guardValue or .arcValue)
+            && !(c.bBuiltinCalls[boundIndex(at)].member is .mapIndex
+                or .mapSlot
+                or .mapIndexSet
+                or .ownedValue
+                or .guardValue
+                or .arcValue)
         at = placeReceiver(c, for: at)
     }
     return []

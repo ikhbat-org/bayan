@@ -130,51 +130,51 @@ struct RestTail {
 
 // The C# `RegionAnalysis` instance state for one function.
 struct Regions {
-    FuncId                  fn
-    FileId                  source
-    Map<FieldId, LocalId>   thisFields        = []
-    Map<LocalId, Borrow>    locals            = []
-    Map<LocalId, i64>       depthOf           = []
-    Map<LocalId, i64>       declaredAt        = []
-    List<Loan>              loans             = []
-    List<Mutation>          mutations         = []
+    FuncId                     fn
+    FileId                     source
+    Map<FieldId, LocalId>      thisFields        = []
+    Map<LocalId, Borrow>       locals            = []
+    Map<LocalId, i64>          depthOf           = []
+    Map<LocalId, i64>          declaredAt        = []
+    List<Loan>                 loans             = []
+    List<Mutation>             mutations         = []
     /// Pattern bindings sharing their subject's storage (`t25NoteShare`), while reporting.
-    List<Share>             shares            = []
+    List<Share>                shares            = []
     /// Every change of a place while reporting, as `mutations` but by path and of any type: `callBorrow` checks them (L072).
-    List<ArgChange>         changes           = []
-    Map<LocalId, bool>      referentMayBorrow = []
-    List<Borrow>            contexts          = []
-    List<(i64, i64)>        reported          = []
-    List<RestTail>          restTails         = []
+    List<ArgChange>            changes           = []
+    Map<LocalId, bool>         referentMayBorrow = []
+    List<Borrow>               contexts          = []
+    List<(i64, i64)>           reported          = []
+    List<RestTail>             restTails         = []
     /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
     /// lambda captured. It is also in `environments`; keeping one is BYN3227 (`t41FunctionKept`).
-    List<Region>            lentFunctions     = []
-    i64                     depth             = 0
-    i64                     iteration         = 0
-    List<Region>            environments      = []
-    bool                    reporting         = false
+    List<Region>               lentFunctions     = []
+    i64                        depth             = 0
+    i64                        iteration         = 0
+    List<Region>               environments      = []
+    bool                       reporting         = false
     /// A by-value loop variable over a list, array, span or map, with the iterable and its borrow: its lists share the element's storage.
-    Map<LocalId, LoopItem>  loopItems         = []
+    Map<LocalId, LoopItem>     loopItems         = []
     /// Set while computing `fn`'s store summary: nothing is reported, and stores into a target are recorded in `pairs`.
-    bool                    summary           = false
-    List<StorePair>         pairs             = []
+    bool                       summary           = false
+    List<StorePair>            pairs             = []
     /// The parameters (or `regionThis`) the result may borrow.
-    List<i64>               returns           = []
+    List<i64>                  returns           = []
     /// The summary's target parameters, with their index.
-    Map<LocalId, i64>       targets           = []
+    Map<LocalId, i64>          targets           = []
     /// The locals whose borrow (or `referentMayBorrow`) a collecting pass has read so far.
-    Map<LocalId, bool>      read              = []
+    Map<LocalId, bool>         read              = []
     /// Set when a collecting pass changes a local it has already read: a later pass must run.
-    bool                    dirty             = false
+    bool                       dirty             = false
     /// A span view of a list or array (`xs.span`), with the borrow of the list itself: what a copy of the view's elements holds.
-    Map<BExpr, Borrow>      viewBases         = []
+    Map<BExpr, Borrow>         viewBases         = []
     /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
-    Map<LocalId, List<i64>> spanPaths         = []
+    Map<LocalId, List<i64>>    spanPaths         = []
     /// Q1436: an item read through a span whose items own storage (`s[0]`), with the owners the span borrows: a borrow
     /// of the item's storage borrows them too, and a change of the item changes them.
-    Map<BExpr, List<LocalId>> itemOwners      = []
+    Map<BExpr, List<LocalId>>  itemOwners        = []
     /// `touchedFields` of each method asked for (Q1320): `[touchedUnknown]` when it is not known.
-    Map<FuncId, List<FieldId>> touched        = []
+    Map<FuncId, List<FieldId>> touched           = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
