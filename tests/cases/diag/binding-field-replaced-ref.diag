@@ -1,0 +1,55 @@
+error BYN3004: `t` is modified while `ns` still borrows it
+
+  48 │         t.clear()
+     │         ^^^^^^^^^ `ns` is used again on line 49
+     │
+  help: finish using `ns` first, or copy what it needs before changing `t`
+
+error BYN3004: `t` is modified while `ns` still borrows it
+
+  56 │         pass(ref t)
+     │                  ^ `ns` is used again on line 57
+     │
+  help: finish using `ns` first, or copy what it needs before changing `t`
+
+error BYN3004: `t` is modified while `ns` still borrows it
+
+  64 │         clearField(ref t.names)
+     │                        ^^^^^^^ `ns` is used again on line 65
+     │
+  help: finish using `ns` first, or copy what it needs before changing `t`
+
+error BYN3004: `t` is modified while `ns` still borrows it
+
+  72 │         clearAny(t)
+     │                  ^ `ns` is used again on line 73
+     │
+  help: finish using `ns` first, or copy what it needs before changing `t`
+
+error BYN3004: `t` is modified while `ns` still borrows it
+
+  80 │         change(ref t)
+     │                    ^ `ns` is used again on line 81
+     │
+  help: finish using `ns` first, or copy what it needs before changing `t`
+
+error BYN3004: `h` is modified while `v` still borrows it
+
+  88 │         h.clear()
+     │         ^^^^^^^^^ `v` is used again on line 89
+     │
+  help: finish using `v` first, or copy what it needs before changing `h`
+
+error BYN3004: `t` is modified while the `for` loop still borrows it
+
+  97 │         t.row = Owned(Row { cells: [2] })
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the loop over `t` is still running
+     │
+  help: collect the changes in another list and apply them to `t` after the loop
+
+error BYN3006: `t` is moved while `ns` still borrows it
+
+  105 │         let own = t.names.take()
+      │                   ^^^^^^^^^^^^^^ `ns` is used again on line 106
+      │
+  help: finish using `ns` first, or copy what it needs before moving `t`

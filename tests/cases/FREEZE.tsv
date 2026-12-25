@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4565
-cases	diag	1551
+cases	diag	1554
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	954
+cases	run	955
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14448,6 +14448,9 @@ file	30321cad076385a9cfb0f419bc8d1fcb8c73843a	tests/cases/diag/become-undeclared
 file	6525eb74127ad112dcb063cf0d63955c97bebe4b	tests/cases/diag/become-without-ref-this.diag
 file	8aae740c3aa68cea100b29908a8d7f666c96b473	tests/cases/diag/becomes-needs-ref.diag
 file	7d740e7eae39b15d1305fb043cf6baa7f97a0705	tests/cases/diag/becomes-on-ref-parameter.diag
+file	a302d276d69cd1b42dc4bf8184b273fd7f77e0c6	tests/cases/diag/binding-beside-ref.diag
+file	0e73de5b90afd0612ccb64e43f8c928b1aed7037	tests/cases/diag/binding-field-replaced-method.diag
+file	7745ce5de9c1dda1fc30b06429a68ae713944965	tests/cases/diag/binding-field-replaced-ref.diag
 file	f4b5a58bd91ad6b047f9ae8bcbc5c5a08aee8897	tests/cases/diag/bitcast-c-long.diag
 file	f6f35a98e1e18bbfe7beb955af91feb8e809b5a8	tests/cases/diag/bitcast-size-mismatch.diag
 file	37583d612b99ef731f67b18499fb0434ca0f08ec	tests/cases/diag/block-comment.diag
@@ -49596,6 +49599,7 @@ file	9af123310dc7ec3da7e5f9dfed47f41b4f8addf3	tests/cases/run/atomic-function-va
 file	b57fe13cc4d45b515adbba56519c9633cc864338	tests/cases/run/atomic-members.stdout
 file	0fe41e8344a4fc98d9353be59d9af133c2b88cb8	tests/cases/run/bare-imported-error-cases/main.stdout
 file	a572196cdae1f633d7b90c44c3d359c7a25ecabd	tests/cases/run/bare-imported-types.stdout
+file	226d6080a5f9ac9eb53bdeb086078537cbd4bed5	tests/cases/run/binding-field-other-change.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/blocking-deadlock-panic.exitcode
 file	462de43a715f8454e115b3fc70941e74133af28a	tests/cases/run/blocking-deadlock-panic.stderr
 file	0c6bb8223572bbc535edb51ea595b3accc2b2f8c	tests/cases/run/blocking-deadlock-panic.stdout

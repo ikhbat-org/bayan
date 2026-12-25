@@ -1,0 +1,97 @@
+error BYN3004: `this` is modified while `ns` still borrows it
+
+  46 │             reset()
+     │             ^^^^^^^ `ns` is used again on line 47
+     │
+  help: finish using `ns` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `ns` still borrows it
+
+  54 │             resetFields()
+     │             ^^^^^^^^^^^^^ `ns` is used again on line 55
+     │
+  help: finish using `ns` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `ns` still borrows it
+
+  63 │                 reset()
+     │                 ^^^^^^^ `ns` is used again on line 64
+     │
+  help: finish using `ns` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `ns` still borrows it
+
+  72 │             reset()
+     │             ^^^^^^^ `ns` is used again on line 73
+     │
+  help: finish using `ns` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `points` still borrows it
+
+  81 │                 resetShape()
+     │                 ^^^^^^^^^^^^ `points` is used again on line 82
+     │
+  help: finish using `points` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `ns` still borrows it
+
+  90 │             resetOuter()
+     │             ^^^^^^^^^^^^ `ns` is used again on line 91
+     │
+  help: finish using `ns` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `ns` still borrows it
+
+  98 │             resetOuter()
+     │             ^^^^^^^^^^^^ `ns` is used again on line 99
+     │
+  help: finish using `ns` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `row` still borrows it
+
+  106 │             clear()
+      │             ^^^^^^^ `row` is used again on line 107
+      │
+  help: finish using `row` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `row` still borrows it
+
+  114 │             clear()
+      │             ^^^^^^^ `row` is used again on line 115
+      │
+  help: finish using `row` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `s` still borrows it
+
+  123 │             reset()
+      │             ^^^^^^^ `s` is used again on line 124
+      │
+  help: finish using `s` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `ns` still borrows it
+
+  134 │             reset()
+      │             ^^^^^^^ `ns` is used again on line 135
+      │
+  help: finish using `ns` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `f` still borrows it
+
+  143 │             reset()
+      │             ^^^^^^^ `f` is used again on line 144
+      │
+  help: finish using `f` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `ns` still borrows it
+
+  153 │                 reset()
+      │                 ^^^^^^^ `ns` is used again on line 155
+      │
+  help: finish using `ns` first, or copy what it needs before changing `this`
+
+error BYN3004: `index` is modified while the `for` loop still borrows it
+
+  163 │             clear()
+      │             ^^^^^^^ the loop over `index` is still running
+      │
+  help: collect the changes in another list and apply them to `index` after the loop
