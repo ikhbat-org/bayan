@@ -1,0 +1,135 @@
+// A task that gets a view (`.span`, a slice), or an item that owns storage, holds the place it views until the task ends:
+// a change that may free it is BYN3004. A task with a writable view of such items holds the place alone (BYN3220).
+struct Grid {
+    List<List<i64>> rows
+
+    void change(ref this) {
+        scope {
+            spawn first(rows.span)
+            drop()
+        }
+    }
+
+    void drop(ref this) {
+        rows.clear()
+    }
+}
+
+i64 first(ReadOnlySpan<List<i64>> v) {
+    Fiber.sleep(for: 1ms)
+    return v[0][0]
+}
+
+i64 maybe(ReadOnlySpan<List<i64>>? v) {
+    Fiber.sleep(for: 1ms)
+    if let w = v {
+        return w[0][0]
+    }
+    return 0
+}
+
+i64 total(List<i64> v) {
+    Fiber.sleep(for: 1ms)
+    return v[0]
+}
+
+void put(Span<List<i64>> v) {
+    v[0] = [9]
+}
+
+void drop(ref Grid g) {
+    g.rows.clear()
+}
+
+ReadOnlySpan<List<i64>> same(ReadOnlySpan<List<i64>> v) => v
+
+void views(ref Grid g) {
+    scope {
+        spawn first(g.rows.span)
+        drop(ref g)
+    }
+    scope {
+        let v = g.rows[0..]
+        spawn first(v[0..1])
+        g.rows = [[1]]
+    }
+    scope {
+        spawn maybe(g.rows.span)
+        g.rows.append([2])
+    }
+}
+
+void items(ref Grid g) {
+    scope {
+        for row in g.rows {
+            spawn total(row)
+        }
+        g.rows.clear()
+    }
+    scope {
+        let v = g.rows.span
+        spawn total(v[0])
+        g.rows.clear()
+    }
+    var Map<string, List<i64>> m = []
+    m["k"] = [1]
+    scope {
+        spawn total(m["k"])
+        m.clear()
+    }
+    scope {
+        var w = g.rows.mutableSpan()
+        spawn total(w[0])
+        w[0] = [7]
+    }
+}
+
+void writable(ref Grid g) {
+    scope {
+        spawn put(g.rows.mutableSpan())
+        spawn total(g.rows[0])
+    }
+}
+
+// A `defer` runs before the `scope` joins the task.
+void deferred(ref Grid g) {
+    scope {
+        defer g.rows.clear()
+        spawn first(g.rows.span)
+    }
+}
+
+void inWhile(ref Grid g) {
+    var i = 0
+    scope {
+        while i < 2 {
+            i += 1
+            if i == 1 {
+                spawn first(g.rows.span)
+            } else {
+                g.rows.clear()
+            }
+        }
+    }
+}
+
+i64 joined(ref Grid g) {
+    scope {
+        var ReadOnlySpan<List<i64>> s = []
+        let t = spawn same(g.rows.span)
+        s = t.join()
+        g.rows.clear()
+        return s[0][0]
+    }
+}
+
+void main() {
+    var g = Grid { rows: [[1, 2], [3, 4]] }
+    g.change()
+    views(ref g)
+    items(ref g)
+    writable(ref g)
+    deferred(ref g)
+    inWhile(ref g)
+    print($"{joined(ref g)}")
+}

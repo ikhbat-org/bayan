@@ -280,13 +280,14 @@ Type t15InterfaceSelf(ref Ctx c, for InterfaceId i) {
 }
 
 /// The C# `_types.Resolve(t)` under `Holding`: `_types` resolves in `b.owner` with the captured map.
-Type resolveType(ref Binder b, through ref Ctx c, for in parser.TypeSyntax t) {
+/// `constructs` is the struct literal whose type `t` is.
+Type resolveType(ref Binder b, through ref Ctx c, for in parser.TypeSyntax t, TextSpan? constructs = null) {
     t15CaptureTypes(ref b, through: ref c)
     var map = Map<string, Type>()
     for (k, v) in b.types {
         map[k] = v
     }
-    let r = TypeResolver { file: b.file, container: b.owner, typeArgs: move map }
+    let r = TypeResolver { file: b.file, container: b.owner, typeArgs: move map, constructs: constructs }
     let outer = c.sink
     if b.held > 0 {
         c.sink = b.held - 1

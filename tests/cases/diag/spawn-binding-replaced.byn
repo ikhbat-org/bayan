@@ -1,0 +1,146 @@
+// A task that reads a pattern binding reads the place the binding views, so the place may not change while the task runs
+// (BYN3004, Q1436). A change in another arm, or after the task's `join()`, is legal.
+struct Table {
+    List<i64>? names = null
+}
+
+i64 count(List<i64> xs) {
+    Fiber.sleep(for: 1ms)
+    return xs[0]
+}
+
+i64 first(ReadOnlySpan<i64> xs) {
+    Fiber.sleep(for: 1ms)
+    return xs[0]
+}
+
+i64 joinedAfter(ref Table t) {
+    var n = 0
+    scope {
+        if let xs = t.names {
+            let u = spawn count(xs)
+            t.names = null
+            n = u.join()
+        }
+    }
+    return n
+}
+
+void inLoop(ref Table t) {
+    scope {
+        for i in 0..3 {
+            if let xs = t.names {
+                if i == 1 {
+                    t.names = null
+                } else {
+                    spawn count(xs)
+                }
+            }
+        }
+    }
+}
+
+// A view of the binding (`.span`, a slice) reads the same place.
+void viewInLoop(ref Table t) {
+    scope {
+        for i in 0..3 {
+            if let xs = t.names {
+                if i == 1 {
+                    t.names = null
+                } else {
+                    spawn first(xs.span)
+                }
+            }
+        }
+    }
+}
+
+void sliceInLoop(ref Table t) {
+    scope {
+        for i in 0..3 {
+            if let xs = t.names {
+                switch i {
+                    case 0:
+                        spawn first(xs[0..1])
+                        continue
+                    case 1: t.names = null
+                    default: break
+                }
+            }
+        }
+    }
+}
+
+void viewThenChange(ref Table t) {
+    scope {
+        if let xs = t.names {
+            spawn first(xs.span)
+        }
+        t = Table {}
+    }
+}
+
+i64 joinedBefore(ref Table t) {
+    var n = 1
+    scope {
+        if let xs = t.names {
+            let u = spawn count(xs)
+            n += u.join()
+            t.names = null
+        }
+    }
+    return n
+}
+
+i64 joinSkipped(ref Table t) {
+    var i64? n = 1
+    scope {
+        if let xs = t.names {
+            let u = spawn count(xs)
+            n ??= u.join()
+            t.names = null
+        }
+    }
+    return n ?? 0
+}
+
+i64 laterTask(ref Table t, bool clear) {
+    scope {
+        if let xs = t.names {
+            spawn count(xs) if !clear
+        }
+        t.names = null
+    }
+    return 0
+}
+
+void otherArm(ref Table t, bool clear) {
+    scope {
+        if let xs = t.names {
+            if clear {
+                t.names = null
+            } else {
+                spawn count(xs)
+            }
+        }
+    }
+    scope {
+        if let ys = t.names {
+            if clear {
+                spawn count(ys)
+            } else {
+                t.names = null
+            }
+        }
+    }
+}
+
+void main() {
+    var t = Table { names: [1] }
+    print($"{joinedAfter(ref t)} {joinedBefore(ref t)} {joinSkipped(ref t)} {laterTask(ref t, clear: true)}")
+    inLoop(ref t)
+    viewInLoop(ref t)
+    sliceInLoop(ref t)
+    viewThenChange(ref t)
+    otherArm(ref t, clear: true)
+}

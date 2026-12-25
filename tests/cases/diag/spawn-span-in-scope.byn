@@ -1,0 +1,25 @@
+// A writable view taken while a task may still read the list is a write of it (BYN3004).
+struct Holder {
+    List<i64> xs
+}
+
+i64 peek(Holder h) => h.xs.length
+
+void fill(Span<i64> v) {
+    v[0] = 3
+}
+
+void main() {
+    var h = Holder { xs: [1] }
+    scope {
+        let t = spawn peek(h)
+        fill(h.xs.mutableSpan())
+        print($"{t.join()}")
+    }
+    scope {
+        let t = spawn peek(h)
+        let v = h.xs.mutableSpan()
+        v[0] = 4
+        print($"{t.join()}")
+    }
+}

@@ -1,0 +1,13 @@
+error BYN3004: `h` is modified while the task `peek` still borrows it
+
+  16 │         fill(h.xs.mutableSpan())
+     │              ^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `peek` still borrows it
+
+  21 │         let v = h.xs.mutableSpan()
+     │                 ^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

@@ -1,0 +1,48 @@
+error BYN3004: `t` is modified while the task `count` still borrows it
+
+  22 │             t.names = null
+     │             ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `count` still borrows it
+
+  34 │                     t.names = null
+     │                     ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `first` still borrows it
+
+  49 │                     t.names = null
+     │                     ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `first` still borrows it
+
+  66 │                     case 1: t.names = null
+     │                             ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `first` still borrows it
+
+  79 │         t = Table {}
+     │         ^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `count` still borrows it
+
+  101 │             t.names = null
+      │             ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `count` still borrows it
+
+  112 │         t.names = null
+      │         ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

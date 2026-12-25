@@ -888,3 +888,17 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 1436. **Two ways to free an item that a borrow still reads (2026-12-24, found building Q1320).** Both compile and read freed memory (AddressSanitizer), before and after BYN3008. (1) Through the view itself: `let s = xs.mutableSpan()`, `let v = s[0].span`, `s[0] = [9]`, `v[0]`. A borrow of an item reached through a span is not a loan on the span, and a store through the span changes no local. (2) Through a method on `this`: with `let v = items[0].span` live, a call of `assign()`, whose body is `items[0] = [7]`, is accepted: the fields a method changes (`directChanges` in `src/semantics/region2.byn`) leave out assignments. *Conservative option in force:* unchanged; Q1320 allows use through the view. *Proposed:* make both BYN3004: lend the span local for `s[0].span`, count an assignment that frees storage (`t25FreesStorage`) in `directChanges`, and check what in `src/` stops compiling. *Who decides:* the owner. Status: open.
 
 1437. **`move x` handed to a parameter that only borrows (2026-12-25, release 0.5.9, found in Lawh).** `count(move g)` with `i64 count(List<T> xs)` compiled and leaked `g`: the move cleared `g`, and the callee, which only borrows, freed nothing. The spec makes `move` at a call optional and says a plain parameter borrows, but not what `move` means there. *Conservative option in force:* the program stays valid and the call's temporary owns the value, as it owns a call result passed there: it is released when the statement ends, or when the block ends if a bound result may borrow it (`ldMarkLentMove` in `src/emitter/lowerdrop.byn`; `run/leak-shape-moved-argument`, `run/moved-argument-releases`). `x` stays unusable afterwards. A call that may keep its operand, and an `extern` function, stay as Q1399. *Alternative:* make it an error or a warning, because the `move` does nothing the borrow would not; that would reject programs that compile today. *Who decides:* the owner. Status: open.
+
+1438. **Built strings of a list that is cleared or replaced leak (2026-12-26, release 0.5.9, found by the leak gate).**
+
+     ```bayan
+     void main() {
+         var i64 k = 10
+         var names = List<string>()
+         names.append($"name {k}")
+         names.clear()                // `names = []` too
+         print($"{names.length}")
+     }
+     ```
+
+     LeakSanitizer reports 16 bytes. `clear()` only sets the length to 0 and does not free the strings. So does lending an item: without the `clear()`, `scope { for name in names { spawn text(name) } }` leaks the same 16 bytes. The list alone, appended to and printed, leaks nothing. It is older than 0.5.9: the dev compiler before the task-view fixes writes the same C. It is a case of the gap in `docs/memory-leaks.md` (strings held in a released `List<string>`, Q1400 G2). *Conservative option in force:* the leak; nothing is freed early, and a task may read an item after `clear()`. *Consequence for a fix:* once `clear()` frees strings, a task that holds a string item must hold its list, as it does for other items that own storage (`t25FreesStorage`), and `run/spawn-reads-views` must change. *Who decides:* the lead. Status: open.

@@ -37,7 +37,8 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
         case .structType:
             let s = typeIndex(type)
             if isNamespaceStruct(in c, for: s) {
-                reportNamespaceStruct(ref b, with: ref c, for: s, at: call.span)
+                let name = c.structs[s].name
+                reportNamespaceStruct(ref b, with: ref c, for: name, at: call.span)
                 bindArgumentsForRecovery(ref b, through: ref c, for: in call)
                 return recordSyntaxNode(
                     ref c,
@@ -401,6 +402,16 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                 && call.args.length > 0
                 && call.args[0].name is null
         default: {}
+    }
+    if kindOf(type) == .builtin && isBuiltinNamespace(builtinName(builtinKindOf(typeIndex(type)))) {
+        let name = typeDisplay(ref c, by: type)
+        reportNamespaceStruct(ref b, with: ref c, for: name, at: call.span)
+        bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
     }
     report(
         ref b,

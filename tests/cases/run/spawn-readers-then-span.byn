@@ -1,0 +1,50 @@
+// Two tasks that read `h` only borrow it: neither blocks the other, and once the scope ends a writable view is free to use.
+struct Holder {
+    List<i64> xs
+}
+
+i64 peek(Holder h) => h.xs.length
+
+i64 sum(Holder h) {
+    var n = 0
+    for x in h.xs {
+        n += x
+    }
+    return n
+}
+
+void note(Holder h) uses console {
+    print($"note {h.xs.length}")
+}
+
+void main() {
+    var h = Holder { xs: List<i64>() }
+    h.xs.append(1)
+    scope {
+        let t = spawn peek(h)
+        let u = spawn sum(h)
+        print($"{t.join() + u.join()}")
+    }
+    {
+        let Span<i64> v = h.xs.mutableSpan()
+        v[0] += 3
+    }
+    scope {
+        spawn note(h)
+        spawn note(h)
+    }
+    let w = h.xs.mutableSpan()
+    w[0] += 1
+    print($"{sum(h)}")
+    // A `join()` in an assignment ends the task's borrow too.
+    var n = 0
+    scope {
+        let t = spawn sum(h)
+        n = t.join()
+        h.xs.append(n)
+        let u = spawn sum(h)
+        n += u.join()
+        h.xs.clear()
+    }
+    print($"{n} {h.xs.length}")
+}

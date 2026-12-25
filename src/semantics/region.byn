@@ -175,6 +175,9 @@ struct Regions {
     Map<BExpr, List<LocalId>>  itemOwners        = []
     /// `touchedFields` of each method asked for (Q1320): `[touchedUnknown]` when it is not known.
     Map<FuncId, List<FieldId>> touched           = []
+    /// What the value of each receiver and argument borrows or views the storage of, while reporting a body with a `scope`:
+    /// a task that gets it holds that until it ends (`checkSpawnBorrows`).
+    Map<BExpr, List<LocalId>>  held              = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
