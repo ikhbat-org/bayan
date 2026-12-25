@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1558
+cases	diag	1559
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	961
+cases	run	962
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15626,7 +15626,7 @@ file	92fb6de7b41e04f8b04b4bed9993e652934d7fa5	tests/cases/diag/span-let-write.di
 file	44fc04e5fddfb51aa8f1e75d39c3c9ff2a63dbef	tests/cases/diag/span-parameter-never-written.diag
 file	d7d2413485d0e70915ee4ba18f35072714c0b119	tests/cases/diag/span-views.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-bare-value.diag
-file	6dd605c0a99f72bbde83a3709a3ba8af9257b645	tests/cases/diag/spawn-binding-replaced.diag
+file	2c9f4edbd8b1706e0903c5e791baa5224229f6dc	tests/cases/diag/spawn-binding-replaced.diag
 file	3233638e73e764dc9c2efc6bcd6dbe32de9efead	tests/cases/diag/spawn-block-operand.diag
 file	0cf1a2de2f69475e01c2c01b44a411db0e1c3463	tests/cases/diag/spawn-borrow-ends-at-join.diag
 file	b0a13d4a8ebf98be9cca25c85d7c475692715334	tests/cases/diag/spawn-borrows-argument.diag
@@ -15653,6 +15653,7 @@ file	1773036f80513eaf7a07d151e16c7242564ae64d	tests/cases/diag/spawn-ref-moved.d
 file	22b9e9c6a024c2e370f8ac8d6f9620177c4023da	tests/cases/diag/spawn-ref-used-by-parent.diag
 file	8827aa4c6f9df0c119cb88089b5d238be5d8ffcb	tests/cases/diag/spawn-span-in-scope.diag
 file	cdbaa37d3dbc02c7b5a5c0f339934f7db1afb60e	tests/cases/diag/spawn-task-typed.diag
+file	ed4def6e64ae5518480d382acd9f4a00bf371854	tests/cases/diag/spawn-view-replaced.diag
 file	9a796afb6512e29f412da96edc2417c8660feddb	tests/cases/diag/spread-not-sequence.diag
 file	610f6a1e941e8644354074d330c1d11ae4413a60	tests/cases/diag/spread-run-time-length.diag
 file	607d1c1ab5e5a68847edfbbf9cc6c710789e3e15	tests/cases/diag/stacked-case.diag
@@ -50595,6 +50596,7 @@ file	34eb8f767dfa416f3ea04d2d78390a99c2e20ea5	tests/cases/run/span-views-mutabil
 file	c1c96eca37c42e2cf6482c4029e87a526800d826	tests/cases/run/spawn-channel-send-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-parent-memory.stdout
 file	29863ce3e0a64166bfccb34c0b500265157ac756	tests/cases/run/spawn-readers-then-span.stdout
+file	c7b35bb623b4877a15ff89a7aa270f7aa89bce20	tests/cases/run/spawn-reads-views.stdout
 file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-union.stdout
 file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
 file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout

@@ -1,0 +1,92 @@
+error BYN3004: `this.rows` is modified while the task `first` still borrows it
+
+  9 │             drop()
+    │             ^^^^^^ the task still holds a view of it
+    │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `g` is modified while the task `first` still borrows it
+
+  49 │         drop(ref g)
+     │                  ^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `g` is modified while the task `first` still borrows it
+
+  54 │         g.rows = [[1]]
+     │         ^^^^^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `g` is modified while the task `maybe` still borrows it
+
+  58 │         g.rows.append([2])
+     │         ^^^^^^^^^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `g` is modified while the task `total` still borrows it
+
+  67 │         g.rows.clear()
+     │         ^^^^^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `g` is modified while the task `total` still borrows it
+
+  72 │         g.rows.clear()
+     │         ^^^^^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `m` is modified while the task `total` still borrows it
+
+  78 │         m.clear()
+     │         ^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+warning BYN2311: `w` is never reassigned; declare it with `let`
+
+  81 │         var w = g.rows.mutableSpan()
+     │             ^
+     │
+  help: declare it with `let` to tell the reader the value never changes
+     │ 81 │         let w = g.rows.mutableSpan()
+     │    │         +++
+
+error BYN3004: `g` is modified while the task `total` still borrows it
+
+  83 │         w[0] = [7]
+     │         ^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3220: `g` is used while the task `put` holds `ref` to it
+
+  90 │         spawn total(g.rows[0])
+     │                     ^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `g` is modified while the task `first` still borrows it
+
+  97 │         defer g.rows.clear()
+     │               ^^^^^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `g` is modified while the task `first` still borrows it
+
+  110 │                 g.rows.clear()
+      │                 ^^^^^^^^^^^^^^ the task still holds a view of it
+      │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `g` is modified while `s` still borrows it
+
+  121 │         g.rows.clear()
+      │         ^^^^^^^^^^^^^^ `s` is used again on line 122
+      │
+  help: finish using `s` first, or copy what it needs before changing `g`
