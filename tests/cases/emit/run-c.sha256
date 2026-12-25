@@ -813,6 +813,7 @@ f6cd1d63860f28f91df1d5fc74f8bbc9d221862bfaa38478fc97fd67ada5ddc6  run/spawn-scri
 c7f713b79b0abd5ca9e6f7f0fc4fd53ba1337ab82b7f296257aa3437d1fca655  run/spawn-span-in-map-parent-memory.byn
 3d03fc745e2b47c360fe1b6ebed0659f169733b2057a173911eeb7fcc38b32f2  run/spawn-span-in-span-parent-memory.byn
 deb8ca2e85907738909a399859479b704e48ff410e31b15d1141dc7e791b5de0  run/spawn-span-parent-memory.byn
+54735d3b7624355963a9a1e0a88fe288fcf09791289beff8d3463e22dc0cff78  run/spawn-view-let-path.byn
 de7c6d9deb748a6291d592a726313056757d74609f82082178541c16e855fb1e  run/spawn-view-sibling-field.byn
 a7a95e37e30212d97a1bd564d001975598d8e079fa6c8002a5fae3e4761018fd  run/state-owning-payload.byn
 3d9d8de58bc17feb832f4b46a675abc14e3496aec5a781bb717e8a6abdffcbf8  run/static-arrays.byn
