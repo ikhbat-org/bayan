@@ -285,13 +285,14 @@ void t25SameCall(
                 || t37HasId(j == -1 ? receiver.owners : args[j].owners, for: view)
         }
         continue if !hit
+        // Beside a receiver the argument is shown, as `callBorrow` does, so one mistake is reported once.
         let root = t41Root(ref r, through: ref c, for: place)
         let name = boundKind(place) == .thisRef ? "this" : t41RootName(r, through: c, for: root)
         regionReport(
             ref r,
             through: ref c,
             for: .refAndValue,
-            at: nodeSpan(c, for: other),
+            at: nodeSpan(c, for: j == -1 ? place : other),
             by: (name, "", "", "", ""),
             label: $"`{name}` is also passed by `ref`",
             help: "copy the value into a local first, or make two calls",
