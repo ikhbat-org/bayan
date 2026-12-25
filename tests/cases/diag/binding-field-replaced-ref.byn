@@ -1,0 +1,114 @@
+// Q1436: the same as binding-field-replaced-method.byn for a `ref` parameter or a local: a free function, a function
+// value or a writable `dyn ref` that gets the struct by `ref` may replace the field the binding views (BYN3004).
+interface IClear {
+    void clear(ref this)
+}
+
+struct Row {
+    List<i64> cells
+}
+
+struct Table : IClear {
+    List<i64>? names = null
+    Owned<Row> row   = Owned(Row { cells: [1] })
+
+    void clear(ref this) {
+        names = null
+    }
+}
+
+struct Holder<T> {
+    T? value = null
+
+    void clear(ref this) {
+        value = null
+    }
+}
+
+type Change = (ref Table) -> void
+
+void clearTable(ref Table t) {
+    t.names = null
+}
+
+void pass(ref Table t) {
+    clearTable(ref t)
+}
+
+void clearField(ref List<i64>? names) {
+    names = null
+}
+
+void clearAny(dyn ref IClear t) {
+    t.clear()
+}
+
+i64 method(ref Table t) {
+    if let ns = t.names {
+        t.clear()
+        return ns[0]
+    }
+    return 0
+}
+
+i64 freeFunction(ref Table t) {
+    if let ns = t.names {
+        pass(ref t)
+        return ns[0]
+    }
+    return 0
+}
+
+i64 field(ref Table t) {
+    if let ns = t.names {
+        clearField(ref t.names)
+        return ns[0]
+    }
+    return 0
+}
+
+i64 dynRef(ref Table t) {
+    if let ns = t.names {
+        clearAny(t)
+        return ns[0]
+    }
+    return 0
+}
+
+i64 functionValue(ref Table t, by Change change) {
+    if let ns = t.names {
+        change(ref t)
+        return ns[0]
+    }
+    return 0
+}
+
+i64 generic<T>(ref Holder<T> h, by (T -> i64) read) {
+    if let v = h.value {
+        h.clear()
+        return read(v)
+    }
+    return 0
+}
+
+i64 throughOwned(ref Table t) {
+    var i64 total = 0
+    for n in t.row.value.cells {
+        t.row = Owned(Row { cells: [2] })
+        total += n
+    }
+    return total
+}
+
+i64 taken(ref Table t) {
+    if let ns = t.names {
+        let own = t.names.take()
+        return ns[0] + (own is null ? 0 : 1)
+    }
+    return 0
+}
+
+void main() {
+    var h = Holder<List<i64>> { value: [1] }
+    print($"{generic(ref h, by: v => v[0])}")
+}

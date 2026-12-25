@@ -14,6 +14,8 @@ Ctx tcCtx(string text) {
     var files = List<FileId>()
     files.append(0)
     c.modules.append(Mod { name: "t17", files: move files, directory: ".", cName: "t17" })
+    // The builtin types: `declare` makes them, and this program binds without it.
+    let _ = t9Create(ref c)
     return c
 }
 
@@ -44658,7 +44660,7 @@ void groupsAll() {
         case .functionDecl(let d):
             let sp = parser.exprSpan(in d.value.expressionBody)
             let recv = addErrorExpr(ref c, from: BErrorExpr { span: sp })
-            tcDump(ref c, for: asValue(ref b, through: ref c, for: addModuleRef(ref c, from: BModuleRef { span: sp, module: 1 }), from: in d.value.expressionBody), at: 0)
+            tcDump(ref c, for: asValue(ref b, through: ref c, for: addModuleRef(ref c, from: BModuleRef { span: sp, module: c.modules.length - 1 }), from: in d.value.expressionBody), at: 0)
             tcDump(ref c, for: asValue(ref b, through: ref c, for: addVariantGroup(ref c, from: BVariantGroup { span: sp, variant: circle }), from: in d.value.expressionBody), at: 0)
             tcDump(ref c, for: asValue(ref b, through: ref c, for: addBuiltinGroup(ref c, from: BBuiltinGroup { span: sp, receiver: recv, name: "length" }), from: in d.value.expressionBody), at: 0)
             tcDump(ref c, for: asValue(ref b, through: ref c, for: addMethodGroup(ref c, from: BMethodGroup { span: sp, receiver: recv, function: fnPointTm }), from: in d.value.expressionBody), at: 0)

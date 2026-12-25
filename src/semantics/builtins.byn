@@ -92,12 +92,14 @@ const string dirEntrySource = "public struct DirEntry {\n    /// The entry's nam
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
 
-/// The builtin module, built on first use (the C# `Builtins.Module`).
+/// The builtin module, empty until `t9Create` fills it. A lookup never fills it: that adds files to the `Ctx`, and the
+/// caller may hold the syntax of another file (Q1436).
 ModId t9Module(ref Ctx c) {
     for i in 0..c.modules.length {
         return i if c.modules[i].name == "builtin" && c.modules[i].cName == "builtin" && c.modules[i].directory == ""
     }
-    return t9Create(ref c)
+    c.modules.append(Mod { name: "builtin", files: List<FileId>(), directory: "", cName: "builtin" })
+    return c.modules.length - 1
 }
 
 /// The builtin type named `name` (`Stream`, `IoError`, `Rule`, `IEnumerator`, …), or -1.
@@ -142,10 +144,11 @@ FuncId t9Function(ref Ctx c, for string key) {
     return -1
 }
 
-/// The C# `Builtins` constructor.
+/// The C# `Builtins` constructor: fills the builtin module, once. `declare` calls it before anything is bound; code that
+/// binds without `declare` calls it first.
 ModId t9Create(ref Ctx c) {
-    c.modules.append(Mod { name: "builtin", files: List<FileId>(), directory: "", cName: "builtin" })
-    let m = c.modules.length - 1
+    let m = t9Module(ref c)
+    return m if c.modules[m].types.length > 0
     let stream = t9Enum(ref c, from: streamSource, by: m)
     let _ = t9Enum(ref c, from: radixSource, by: m)
     let _ = t9Enum(ref c, from: edgeSource, by: m)

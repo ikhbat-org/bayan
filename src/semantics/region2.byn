@@ -154,10 +154,14 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         if owner == -1 || !c.states.contains(owner) || c.functions[fn].becomes is not null {
             t25StateChanges(ref r, with: ref c, for: recv, at: span)
         }
+        let before = r.mutations.length
+        t25CallChanges(ref r, with: ref c, for: recv, by: fn, at: span)
+        t25SameCall(ref r, with: ref c, for: call, by: args, as: receiver, at: -1, from: before)
     }
     // A `move this` method takes its receiver away: a change of it for an enclosing call's earlier arguments (L072).
     if recv != -1 && c.functions[fn].moveThis is not null {
         argChange(ref r, through: ref c, for: recv, at: span)
+        t25ShareChanges(ref r, with: ref c, for: recv, at: span, moved: true)
     }
     // Through a writable `dyn ref` it modifies every owner the `dyn ref` borrows.
     if recv != -1 && t37WritableDynRef(in c, for: exprType(in c, for: recv)) && mutating {
@@ -204,6 +208,9 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             continue
         }
         t25StateChanges(ref r, with: ref c, for: written, at: argSpan)
+        let before = r.mutations.length
+        t25ArgumentChanges(ref r, with: ref c, for: written, by: fn, to: i, at: argSpan)
+        t25SameCall(ref r, with: ref c, for: call, by: args, as: receiver, at: i, from: before)
         // Writing an element through `ref xs[i]` does not reallocate `xs`; only what the callee can reach may change.
         var seen = List<Type>()
         if mayBorrow(ref c, for: exprType(in c, for: written), by: ref seen) {
@@ -938,6 +945,10 @@ void argLaterChanges(
             help: $"store the argument that changes `{name}` in a local before the call",
         )
     }
+    // A pattern binding shares the storage of its subject's place: what it lends lives there (Q1436).
+    for path in t25SharedPaths(r, for: lent) {
+        argLaterChanges(ref r, through: ref c, for: holder, by: path, from: start, to: end, as: how)
+    }
     // An element through a span local also lives in the storage the span views: re-root it there, field steps kept.
     return if lent.length < 2 || lent[1] != argPathHandle || lent[0] < 0
     if r.spanPaths.contains(lent[0]) {
@@ -1064,7 +1075,7 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
             let m = c.bBuiltinCalls[i].member
             let receiver = c.bBuiltinCalls[i].receiver
             // An `Owned` value lives in the box its holder owns, which replacing the holder frees.
-            if m is .mapIndex or .mapSlot or .ownedValue or .guardValue or .arcValue {
+            if m is .mapIndex or .mapTryGet or .mapSlot or .listTryGet or .ownedValue or .guardValue or .arcValue {
                 return false if !argPath(ref c, for: receiver, to: ref path)
                 path.append(argPathElement)
                 return true
@@ -1280,6 +1291,12 @@ Borrow lendBorrow(ref Regions r, through ref Ctx c, for BExpr source, by in Borr
     for owner in itemOwners(r, with: c, for: source) {
         b = lent(b, for: owner, at: at)
     }
+    // So is what a map item, an `Owned` or `Arc` value or a branch of a `?:` holds that of the place it is read from.
+    var holders = List<LocalId>()
+    t41Roots(ref r, through: ref c, for: source, to: ref holders)
+    for holder in holders {
+        b = lent(b, for: holder, at: at)
+    }
     let temporary = Borrow {
         regions: [
             Region {
@@ -1339,7 +1356,7 @@ Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, b
 }
 
 /// C# `BindPattern` (RegionAnalysis.cs:512). Q1380 leftovers: a binding that borrows its subject `subject` and holds
-/// `List` or `Map` storage shares that storage, so it is recorded as a share of the subject's place (`t25NoteShare`).
+/// `List` or `Map` storage shares that storage, so it is recorded as a share of the subject's place (`t25NoteShares`).
 void t37BindPattern(
     ref Regions r,
     through ref Ctx c,
@@ -1364,64 +1381,9 @@ void t37BindPattern(
         let span = nodeSpan(in c, for: node)
         declareBorrow(ref r, through: ref c, for: local, at: span.start)
         storeBorrow(ref r, through: ref c, for: local, by: in value, at: span)
-        if subject != -1 {
-            t25NoteShare(ref r, through: ref c, for: local, from: subject, at: span.start)
-        }
     }
-}
-
-/// Q1380 leftovers: `local`, a pattern binding that borrows its subject `subject` and holds `List` or `Map` storage,
-/// shares the subject's storage: a loan on itself, which an assignment over the subject's place, a place containing it
-/// or a part of it breaks (`t25ShareChanges`, BYN3004), since the assignment frees that storage. Other changes of the
-/// subject's root do not break it, and values computed from the binding are not loans.
-void t25NoteShare(ref Regions r, through ref Ctx c, for LocalId local, from BExpr subject, at i64 at) {
-    return if !r.reporting || !c.locals[local].borrowsSubject || !t25FreesStorage(c, for: c.locals[local].type)
-    var path = List<i64>()
-    return if !argPath(ref c, for: subject, to: ref path)
-    r.loans.append(Loan { owner: local, holder: local, created: at, loopEnd: 0, share: true })
-    let type = exprType(in c, for: subject)
-    let state = kindOf(type) == .state || (kindOf(type) == .structType && c.states.contains(typeIndex(type)))
-    r.shares.append(Share { local: local, path: move path, state: state })
-}
-
-/// Q1380 leftovers: the assignment over `target` at `span` frees its old storage; each share whose subject's place it
-/// contains or is part of is changed (a mutation of the binding, named after the subject's root).
-void t25ShareChanges(ref Regions r, through ref Ctx c, for BExpr target, at TextSpan span) {
-    return if !r.reporting || r.shares.length == 0
-    var path = List<i64>()
-    var place = target
-    var element = false
-    if boundKind(target) == .builtinCall && c.bBuiltinCalls[boundIndex(target)].member == .mapIndexSet {
-        place = c.bBuiltinCalls[boundIndex(target)].receiver
-        element = true
-    }
-    return if !argPath(ref c, for: place, to: ref path)
-    if element {
-        path.append(argPathElement)
-    }
-    for k in 0..r.shares.length {
-        continue if !argConflicts(r.shares[k].path, by: path, as: false)
-        let root = r.shares[k].path[0]
-        let name = root == argPathThis ? "this" : root >= 0 ? c.locals[root].name : ""
-        r.mutations.append(Mutation { target: r.shares[k].local, span: span, shown: name })
-    }
-}
-
-/// The value at `place` may leave the state it is in at `span`, which frees that state's payload: each binding that views
-/// a payload in it is changed.
-void t25StateChanges(ref Regions r, with ref Ctx c, for BExpr place, at TextSpan span) {
-    return if !r.reporting || r.shares.length == 0
-    var path = List<i64>()
-    return if !argPath(ref c, for: place, to: ref path)
-    t25StatePathChanges(ref r, with: ref c, for: path, at: span)
-}
-
-void t25StatePathChanges(ref Regions r, with ref Ctx c, for List<i64> path, at TextSpan span) {
-    for k in 0..r.shares.length {
-        continue if !r.shares[k].state || !argConflicts(r.shares[k].path, by: path, as: false)
-        let root = r.shares[k].path[0]
-        let name = root == argPathThis ? "this" : root >= 0 ? c.locals[root].name : ""
-        r.mutations.append(Mutation { target: r.shares[k].local, span: span, shown: name })
+    if subject != -1 && r.reporting {
+        t25NoteShares(ref r, with: ref c, for: pattern, from: subject)
     }
 }
 
@@ -2383,6 +2345,7 @@ void changeViewed(ref Regions r, with ref Ctx c, for BExpr e, by Borrow value, a
     }
     for owner in owners {
         r.mutations.append(Mutation { target: owner, span: span, through: rootLocal(ref c, for: e), stored: true })
+        t25OwnerChanges(ref r, with: c, for: owner, at: span)
     }
 }
 
@@ -2394,6 +2357,7 @@ void mutateOwners(ref Regions r, through ref Ctx c, for BExpr via, by in Borrow 
     return if isLocal && !(r.referentMayBorrow.tryGet(at: viaLocal) ?? true)
     for owner in borrow.owners {
         r.mutations.append(Mutation { target: owner, span: span, through: viaLocal })
+        t25OwnerChanges(ref r, with: c, for: owner, at: span)
     }
 }
 
@@ -2747,8 +2711,8 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             // The view itself stays as it is, and taking it changed what was borrowed before: that is the report.
             continue if stored && (holder != -1 && holder == through
                 || takenBetween(takings, for: target, from: created, to: mSpan))
-            // A share's loan on its own binding (`t25NoteShare`) is broken only by a change of the subject's place.
-            continue if r.loans[li].share != (r.mutations[mi].shown.length > 0)
+            // A share's loan on its own binding (`t25NoteShares`) is broken only by a change of the subject's place.
+            continue if r.loans[li].share && r.mutations[mi].shown.length == 0
             // The view may be replaced before anything reads it again.
             if used && useOf.contains(holder) {
                 if !replaced.contains(holder) {
@@ -3203,7 +3167,7 @@ void changedFieldsVisit(ref T37Tarjan t, through ref Ctx c, for FuncId f) {
     t.index[f] = n
     t.low[f] = n
     t.stack.append(f)
-    let direct = directChanges(ref c, for: f)
+    let direct = f >= parameterChange ? parameterChanges(ref c, for: f) : directChanges(ref c, for: f)
     var fields = copyIds(in direct.fields)
     for callee in direct.callees {
         if c.changedFields.contains(callee) {

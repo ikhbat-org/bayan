@@ -17,6 +17,8 @@ Ctx tcCtx(string text) {
     var files = List<FileId>()
     files.append(0)
     c.modules.append(Mod { name: "t15", files: move files, directory: ".", cName: "t15" })
+    // The builtin types: `declare` makes them, and this program binds without it.
+    let _ = t9Create(ref c)
     return c
 }
 

@@ -48,6 +48,8 @@ Ctx loadOnly(string dir) {
         displayRoot: dir,
     }
     c.entryModule = loadModule(ref c, for: "main", at: dir, from: move sources, by: -1)
+    // The builtin types: `declare` makes them, and this program binds without it.
+    let _ = t9Create(ref c)
     return c
 }
 

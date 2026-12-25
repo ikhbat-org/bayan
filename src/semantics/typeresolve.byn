@@ -43,6 +43,7 @@ TextSpan t8TypeSpan(in parser.TypeSyntax t) {
     }
 }
 
+/// Only the `sem/` golden programs (`tests/cases/inputs/files`) call this; the compiler copies what it needs instead.
 /// Swaps `put` into `c.files[f].unit.members[i]` and returns what was there, so a declaration can be
 /// read while `c` is passed by `ref` (BYN3005); a nested alias of the same file still finds its own.
 parser.Decl t8TakeDecl(ref Ctx c, from FileId f, at i64 i, by move parser.Decl put) {
@@ -1126,14 +1127,12 @@ Type expand(ref Ctx c, through in TypeResolver r, for Type t) {
     let file = c.aliases[a].file
     let declIndex = c.aliases[a].declIndex
     let resolver = TypeResolver { file: file }
-    let decl = t8TakeDecl(ref c, from: file, at: declIndex, by: .none)
     var target = errorType()
-    switch decl {
+    switch c.files[file].unit.members[declIndex] {
         case .errorSetDecl(let s): target = errorSet(ref c, through: in resolver, for: in s.value)
         case .typeAliasDecl(let ta): target = resolve(ref c, through: in resolver, for: in ta.value.target)
         default: target = errorType()
     }
-    let placeholder = t8TakeDecl(ref c, from: file, at: declIndex, by: move decl)
     c.aliases[a].resolving = false
     if c.aliases[a].target == -1 {
         c.aliases[a].target = target

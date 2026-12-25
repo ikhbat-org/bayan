@@ -1,0 +1,170 @@
+// Q1436: a pattern binding, a loop variable or a closure that views a field of `this` may not be live over a call on
+// `this` that replaces the field, or frees an item of it (BYN3004): the call may free the storage the binding reads.
+union Shape {
+    empty
+    line(List<i64> points)
+}
+
+struct Inner {
+    List<i64>? names = null
+}
+
+struct Outer {
+    Inner inner = Inner {}
+}
+
+struct Table {
+    List<i64>?          names = null
+    Shape               shape = Shape.empty
+    Outer               outer = Outer {}
+    List<List<i64>>     rows  = []
+    Map<i64, List<i64>> index = []
+
+    void reset(ref this) {
+        names = null
+    }
+
+    void resetFields(ref this) {
+        reset()
+    }
+
+    void resetShape(ref this) {
+        shape = Shape.empty
+    }
+
+    void resetOuter(ref this) {
+        outer.inner.names = null
+    }
+
+    void clear(ref this) {
+        rows.clear()
+        index.clear()
+    }
+
+    i64 ifLet(ref this) {
+        if let ns = names {
+            reset()
+            return ns[0]
+        }
+        return 0
+    }
+
+    i64 callFields(ref this) {
+        if let ns = names {
+            resetFields()
+            return ns[0]
+        }
+        return 0
+    }
+
+    i64 notNullLet(ref this) {
+        switch names {
+            case not null let ns:
+                reset()
+                return ns[0]
+            case null:
+                return 0
+        }
+    }
+
+    i64 loopNames(ref this) {
+        while let ns = names {
+            reset()
+            return ns[0]
+        }
+        return 0
+    }
+
+    i64 switched(ref this) {
+        switch shape {
+            case .line(let points):
+                resetShape()
+                return points[0]
+            case .empty:
+                return 0
+        }
+    }
+
+    i64 outerNames(ref this) {
+        if let ns = outer.inner.names {
+            resetOuter()
+            return ns[0]
+        }
+        return 0
+    }
+
+    i64 firstNames(ref this, bool first) {
+        if let ns = first ? names : outer.inner.names {
+            resetOuter()
+            return ns[0]
+        }
+        return 0
+    }
+
+    i64 item(ref this) {
+        if let row = rows.tryGet(at: 0) {
+            clear()
+            return row[0]
+        }
+        return 0
+    }
+
+    i64 mapItem(ref this) {
+        if let row = index.tryGet(at: 0) {
+            clear()
+            return row[0]
+        }
+        return 0
+    }
+
+    i64 view(ref this) {
+        if let ns = names {
+            let s = ns.span
+            reset()
+            return s[0]
+        }
+        return 0
+    }
+
+    i64 atEnd(ref this) {
+        if let ns = names {
+            defer {
+                print($"{ns[0]}")
+            }
+            reset()
+        }
+        return 0
+    }
+
+    i64 captured(ref this) {
+        if let ns = names {
+            let s = ns.span
+            let i64 -> i64 f = i => s[i]
+            reset()
+            return f(0)
+        }
+        return 0
+    }
+
+    i64 loopOverBinding(ref this) {
+        var i64 total = 0
+        if let ns = names {
+            for n in ns {
+                reset()
+                total += n
+            }
+        }
+        return total
+    }
+
+    i64 loopOverMapItem(ref this) {
+        var i64 total = 0
+        for n in index[0] {
+            clear()
+            total += n
+        }
+        return total
+    }
+}
+
+void main() {}

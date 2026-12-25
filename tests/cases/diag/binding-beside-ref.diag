@@ -1,0 +1,41 @@
+error BYN3005: `this.items` is passed by `ref` and again in the same call
+
+  28 │     i64 fillSame(ref this) => fill(other: ref items)
+     │                                               ^^^^^ `this.items` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3005: `this` is passed by `ref` and again in the same call
+
+  51 │             return replaceNames(in ns)
+     │                                    ^^ `this` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3005: `this` is passed by `ref` and again in the same call
+
+  59 │             return firstOf(view, t: ref this)
+     │                            ^^^^ `this` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3005: `this` is passed by `ref` and again in the same call
+
+  64 │     i64 receiver(ref this) => cells.replaceIn(t: ref this)
+     │                                                      ^^^^ `this` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3005: `t` is passed by `ref` and again in the same call
+
+  87 │         return spare.dropFrom(t: ref t)
+     │                                      ^ `t` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3005: `t` is passed by `ref` and again in the same call
+
+  94 │     return t.cells.replaceIn(t: ref t)
+     │                                     ^ `t` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls

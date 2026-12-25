@@ -1,0 +1,475 @@
+// Pattern bindings that share their subject's storage (Q1380 leftovers, Q1436): which places they view, and which
+// changes end them.
+
+/// Q1380 leftovers: records each binding of `pattern` that borrows its subject `subject` and holds `List` or `Map`
+/// storage as a share of the place it views: a loan on itself, which a change of that place breaks (BYN3004), since the
+/// change may free the storage: an assignment over it, over a place containing it or over a part of it, a member that
+/// changes it, or a call that may do any of these (Q1436). A change of another place does not break it. A view taken of
+/// the binding (`xs.span`) is a loan on the binding, so the same changes break it.
+void t25NoteShares(ref Regions r, with ref Ctx c, for BPattern pattern, from BExpr subject) {
+    var branches = List<BExpr>()
+    argBranches(c, for: subject, to: ref branches)
+    for branch in branches {
+        var path = List<i64>()
+        var owners = List<LocalId>()
+        if argPath(ref c, for: branch, to: ref path) {
+            // An item of a span whose storage is not known by path: any change of what the span borrows counts.
+            if !argSpanResolve(ref r, at: ref path) || path.length > 1 && path[1] == argPathHandle {
+                owners = itemOwners(r, with: c, for: branch)
+            }
+        }
+        t25NotePattern(ref r, with: ref c, for: pattern, at: path, by: owners, as: false)
+    }
+}
+
+/// `t25NoteShares` for `pattern`, matched against the place `path` (empty when it has none, as for a call's result);
+/// `states` when a state payload lies on the way, which a `become` or a `take()` ends.
+void t25NotePattern(
+    ref Regions r,
+    with ref Ctx c,
+    for BPattern pattern,
+    at List<i64> path,
+    by List<LocalId> owners,
+    as bool states
+) {
+    return if path.length == 0
+    let i = boundIndex(pattern)
+    switch boundKind(pattern) {
+        case .bindPattern:
+            let type = c.bBindPatterns[i].inputType
+            t25NoteShare(
+                ref r,
+                with: c,
+                for: c.bBindPatterns[i].local,
+                at: path,
+                by: owners,
+                as: states || t25HasStates(c, for: type),
+            )
+        case .notPattern:
+            t25NotePattern(ref r, with: ref c, for: c.bNotPatterns[i].operand, at: path, by: owners, as: states)
+        case .binaryPattern:
+            let left = c.bBinaryPatterns[i].left
+            let right = c.bBinaryPatterns[i].right
+            t25NotePattern(ref r, with: ref c, for: left, at: path, by: owners, as: states)
+            t25NotePattern(ref r, with: ref c, for: right, at: path, by: owners, as: states)
+        case .propertyPattern:
+            let within = states || t25HasStates(c, for: c.bPropertyPatterns[i].inputType)
+            t25NoteShare(ref r, with: c, for: c.bPropertyPatterns[i].designation, at: path, by: owners, as: within)
+            for k in 0..c.bPropertyPatterns[i].subpatterns.length {
+                var part = copyIds(path)
+                part.append(argPathPayload) if kindOf(c.bPropertyPatterns[i].inputType) == .optional
+                var place = true
+                for step in c.bPropertyPatterns[i].subpatterns[k].path {
+                    if step.field != -1 {
+                        part.append(step.field)
+                    } else if step.tupleIndex != -1 {
+                        part.append(argPathTuple - step.tupleIndex)
+                    } else {
+                        // A property's value is a new one.
+                        place = false
+                    }
+                    part.append(argPathPayload) if kindOf(step.type) == .optional
+                }
+                continue if !place
+                let inner = c.bPropertyPatterns[i].subpatterns[k].pattern
+                t25NotePattern(ref r, with: ref c, for: inner, at: part, by: owners, as: within)
+            }
+        case .unionPattern:
+            let within = states || t25HasStates(c, for: c.bUnionPatterns[i].inputType)
+            t25NoteShare(ref r, with: c, for: c.bUnionPatterns[i].designation, at: path, by: owners, as: within)
+            let parts = copyIds(c.bUnionPatterns[i].subpatterns)
+            for k in 0..parts.length {
+                var part = copyIds(path)
+                part.append(argPathPayload) if kindOf(c.bUnionPatterns[i].inputType) == .optional
+                part.append(argPathPayload)
+                part.append(argPathTuple - k)
+                t25NotePattern(ref r, with: ref c, for: parts[k], at: part, by: owners, as: within)
+            }
+        default: {}
+    }
+}
+
+/// Records `local` as a share of the place `path`, and of the subject's place when `path` starts at another share.
+void t25NoteShare(
+    ref Regions r,
+    with Ctx c,
+    for LocalId local,
+    at List<i64> path,
+    by List<LocalId> owners,
+    as bool states
+) {
+    return if local == -1 || !c.locals[local].borrowsSubject || !t25FreesStorage(c, for: c.locals[local].type)
+    let at = r.declaredAt.tryGet(at: local) ?? 0
+    for owner in owners {
+        r.loans.append(Loan { owner: owner, holder: local, created: at, loopEnd: 0 })
+    }
+    r.loans.append(Loan { owner: local, holder: local, created: at, loopEnd: 0, share: true })
+    var places = t25SharedPaths(r, for: path)
+    if places.length == 0 {
+        places.append(copyIds(path))
+    }
+    for place in places {
+        r.shares.append(Share { local: local, path: copyIds(place), state: states })
+    }
+}
+
+bool t25IsShare(Regions r, for LocalId local) {
+    for s in r.shares {
+        return true if s.local == local
+    }
+    return false
+}
+
+/// The subject's places that `path` names when it starts at a pattern binding sharing its subject's storage; none for
+/// any other path. A share's own places never start at a share.
+List<List<i64>> t25SharedPaths(Regions r, for List<i64> path) {
+    var places = List<List<i64>>()
+    for s in r.shares {
+        continue if path.length == 0 || s.local != path[0]
+        var place = copyIds(s.path)
+        for i in 1..path.length {
+            place.append(path[i])
+        }
+        places.append(move place)
+    }
+    return move places
+}
+
+/// Whether a value of `type` is one with states, or an optional one.
+bool t25HasStates(Ctx c, for Type type) {
+    let t = kindOf(type) == .optional ? c.optionalTypes[typeIndex(type)] : type
+    return kindOf(t) == .state || kindOf(t) == .structType && c.states.contains(typeIndex(t))
+}
+
+/// Q1380 leftovers, Q1436: the storage at the place `target` may go at `span`; each share of that place, of a place
+/// containing it or of a part of it is changed (a mutation of the binding, named after the subject's root).
+void t25ShareChanges(ref Regions r, with ref Ctx c, for BExpr target, at TextSpan span, bool moved = false) {
+    return if !r.reporting || r.shares.length == 0
+    var place = target
+    var element = false
+    if boundKind(target) == .builtinCall && c.bBuiltinCalls[boundIndex(target)].member == .mapIndexSet {
+        place = c.bBuiltinCalls[boundIndex(target)].receiver
+        element = true
+    }
+    let type = exprType(c, for: place)
+    return if !t25FreesStorage(c, for: type) && !(kindOf(type) == .typeParam || kindOf(type) == .dynRef)
+    var branches = List<BExpr>()
+    argBranches(c, for: place, to: ref branches)
+    for branch in branches {
+        var path = List<i64>()
+        continue if !argPath(ref c, for: branch, to: ref path)
+        if element {
+            path.append(argPathElement)
+        }
+        if !argSpanResolve(ref r, at: ref path) || path.length > 1 && path[1] == argPathHandle {
+            for owner in itemOwners(r, with: c, for: branch) {
+                t25OwnerChanges(ref r, with: c, for: owner, at: span)
+            }
+        }
+        t25SharePathChanges(ref r, with: c, for: path, at: span, moved: moved)
+    }
+}
+
+void t25SharePathChanges(ref Regions r, with Ctx c, for List<i64> path, at TextSpan span, bool moved = false) {
+    for k in 0..r.shares.length {
+        continue if !argConflicts(r.shares[k].path, by: path, as: false)
+        t25BreakShare(ref r, with: c, for: k, at: span, moved: moved)
+    }
+}
+
+/// The share `k`'s subject changes at `span`: a mutation of the binding, named after the subject's root.
+void t25BreakShare(ref Regions r, with Ctx c, for i64 k, at TextSpan span, bool moved = false) {
+    let root = r.shares[k].path[0]
+    let name = root == argPathThis ? "this" : root >= 0 ? c.locals[root].name : "the value"
+    r.mutations.append(Mutation { target: r.shares[k].local, span: span, shown: name, moved: moved })
+}
+
+/// Q1436: the owner `owner` (a local, or the stand-in for a field of `this`) changes at `span`, as `t25ShareChanges`.
+void t25OwnerChanges(ref Regions r, with Ctx c, for LocalId owner, at TextSpan span) {
+    return if !r.reporting || r.shares.length == 0
+    var path = List<i64>()
+    for (field, local) in r.thisFields {
+        if local == owner {
+            path.append(argPathThis)
+            path.append(field == statePayload ? argPathPayload : field)
+        }
+    }
+    path.append(owner) if path.length == 0
+    t25SharePathChanges(ref r, with: c, for: path, at: span)
+}
+
+/// Q1436: a call of the `ref this` method `fn` on `recv` changes the fields of `recv` that its body, and the methods it
+/// calls on `this`, change; all of `recv` when that is not known.
+void t25CallChanges(ref Regions r, with ref Ctx c, for BExpr recv, by FuncId fn, at TextSpan span) {
+    return if !r.reporting || r.shares.length == 0
+    if c.functions[fn].owner == -1 || c.functions[fn].isAbstract {
+        t25ShareChanges(ref r, with: ref c, for: recv, at: span)
+        return
+    }
+    let fields = changedFields(ref r, through: ref c, for: fn)
+    t25FieldChanges(ref r, with: ref c, for: recv, by: fields, at: span)
+}
+
+/// Q1436: `fn` gets the place `written` for its parameter `index`, by `ref` or `out` or as a writable `dyn ref`: it
+/// changes the fields its body, and what it passes the parameter on to, change.
+void t25ArgumentChanges(
+    ref Regions r,
+    with ref Ctx c,
+    for BExpr written,
+    by FuncId fn,
+    to i64 index,
+    at TextSpan span
+) {
+    return if !r.reporting || r.shares.length == 0
+    let fields = changedFields(ref r, through: ref c, for: parameterChange * (index + 1) + fn)
+    t25FieldChanges(ref r, with: ref c, for: written, by: fields, at: span)
+}
+
+void t25FieldChanges(ref Regions r, with ref Ctx c, for BExpr place, by List<FieldId> fields, at TextSpan span) {
+    return if fields.length == 0
+    var path = List<i64>()
+    if t37HasId(fields, for: wholeChange) || !argPath(ref c, for: place, to: ref path) {
+        t25ShareChanges(ref r, with: ref c, for: place, at: span)
+        return
+    }
+    if !argSpanResolve(ref r, at: ref path) || path.length > 1 && path[1] == argPathHandle {
+        for owner in itemOwners(r, with: c, for: place) {
+            t25OwnerChanges(ref r, with: c, for: owner, at: span)
+        }
+    }
+    for field in fields {
+        var part = copyIds(path)
+        part.append(field == statePayload ? argPathPayload : field)
+        t25SharePathChanges(ref r, with: c, for: part, at: span)
+    }
+}
+
+/// Q1436: `call` changes its argument `at` (its receiver for -1), and `r.mutations` from `from` on name the bindings that
+/// view what it changes. Reports each other argument, and the receiver, that gives the callee one of these views or that
+/// is read in place while the callee frees its storage (BYN3005): the callee may read it after the change.
+void t25SameCall(
+    ref Regions r,
+    with ref Ctx c,
+    for BExpr call,
+    by List<Borrow> args,
+    as Borrow receiver,
+    at i64 changed,
+    from i64 start
+) {
+    return if !r.reporting
+    let ci = boundIndex(call)
+    let fn = c.bCalls[ci].function
+    let recv = c.bCalls[ci].receiver
+    let arguments = copyIds(c.bCalls[ci].arguments)
+    let parameters = copyIds(c.functions[fn].parameters)
+    let place = changed == -1 ? recv : writtenArgument(c, for: parameters[changed], by: arguments[changed])
+    var views = List<LocalId>()
+    for mi in start..r.mutations.length {
+        views.append(r.mutations[mi].target)
+    }
+    for j in -1..arguments.length {
+        let other = j == -1 ? recv : arguments[j]
+        // An `out` argument's old value is never read.
+        continue if other == -1 || j == changed
+            || j >= 0 && j < parameters.length && c.locals[parameters[j]].modifier == .outKeyword
+        let byRef = j == -1 || j < parameters.length && t37RefOrOut(c, for: parameters[j])
+        var seen = List<Type>()
+        var roots = List<LocalId>()
+        if byRef || mayBorrow(ref c, for: exprType(c, for: other), by: ref seen) {
+            t41Roots(ref r, through: ref c, for: other, to: ref roots)
+        }
+        var hit = j == -1
+            && t25ReceiverChanged(ref r, through: ref c, for: other, by: place, with: fn, at: changed, as: receiver)
+        for view in views {
+            hit = hit || t37HasId(roots, for: view)
+                || t37HasId(j == -1 ? receiver.owners : args[j].owners, for: view)
+        }
+        continue if !hit
+        // Beside a receiver the argument is shown, as `callBorrow` does, so one mistake is reported once.
+        let root = t41Root(ref r, through: ref c, for: place)
+        let name = boundKind(place) == .thisRef ? "this" : t41RootName(r, through: c, for: root)
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .refAndValue,
+            at: nodeSpan(c, for: j == -1 ? place : other),
+            by: (name, "", "", "", ""),
+            label: $"`{name}` is also passed by `ref`",
+            help: "copy the value into a local first, or make two calls",
+        )
+    }
+}
+
+/// Whether `fn`, which gets the place `place` for its parameter `index`, may free storage of its receiver `recv`, read
+/// through a pointer to its place, or of what `recv` borrows.
+bool t25ReceiverChanged(
+    ref Regions r,
+    through ref Ctx c,
+    for BExpr recv,
+    by BExpr place,
+    with FuncId fn,
+    at i64 index,
+    as Borrow receiver
+) {
+    // coverage-exempt: a receiver is never beside itself (`t25SameCall`).
+    return false if index < 0
+    let type = exprType(c, for: place)
+    return false if !t25FreesStorage(c, for: type) && !(kindOf(type) is .typeParam or .dynRef)
+    let fields = changedFields(ref r, through: ref c, for: parameterChange * (index + 1) + fn)
+    return false if fields.length == 0
+    var changed = List<i64>()
+    return false if !argPath(ref c, for: place, to: ref changed)
+    let whole = t37HasId(fields, for: wholeChange)
+    for owner in receiver.owners {
+        if changed[0] != argPathThis {
+            return true if owner == changed[0]
+            continue
+        }
+        for (field, local) in r.thisFields {
+            continue if local != owner
+            return true if changed.length > 1 ? changed[1] == field : whole || t37HasId(fields, for: field)
+        }
+    }
+    var branches = List<BExpr>()
+    argBranches(c, for: recv, to: ref branches)
+    for branch in branches {
+        var path = List<i64>()
+        continue if !argPath(ref c, for: branch, to: ref path)
+        return true if whole && argConflicts(path, by: changed, as: false)
+        for field in fields {
+            var part = copyIds(changed)
+            part.append(field == statePayload ? argPathPayload : field)
+            return true if argConflicts(path, by: part, as: false)
+        }
+    }
+    return false
+}
+
+/// `changedFields` of a parameter instead of `this`: the key is `parameterChange * (index + 1) + fn`.
+const i64 parameterChange = 4294967296
+
+/// The `FieldId` that stands for the whole value: a change that is not one of a field of it.
+const FieldId wholeChange = -4
+
+/// `directChanges` for the parameter that `key` names: the fields of it that the function's own body changes, and the
+/// functions and methods it passes the parameter on to.
+T37Changes parameterChanges(ref Ctx c, for i64 key) {
+    let index = key / parameterChange - 1
+    let fn = key % parameterChange
+    var fields = List<FieldId>()
+    var callees = List<FuncId>()
+    var body = c.functions[fn].body
+    var parameters = copyIds(c.functions[fn].parameters)
+    if body == -1 {
+        // A generic instance that is not bound yet: its template's body changes the same fields.
+        if let template = templateOf(ref c, for: fn) {
+            let type = c.locals[parameters[index]].type
+            parameters = copyIds(c.functions[template].parameters)
+            body = c.functions[template].body if c.locals[parameters[index]].type == type
+        }
+    }
+    let local = parameters[index]
+    let type = c.locals[local].type
+    if body == -1 || !(kindOf(type) is .structType or .state) {
+        fields.append(wholeChange)
+        return T37Changes { fields: move fields, callees: move callees }
+    }
+    let nodes = descendants(c, for: body)
+    for node in nodes {
+        let i = boundIndex(node)
+        let source = viewSource(c, for: node)
+        parameterChanged(ref c, by: ref fields, for: source, from: local) if source != -1 && viewFrees(c, for: source)
+        switch boundKind(node) {
+            case .assign:
+                let target = c.bAssigns[i].target
+                if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(c, for: target))
+                        && boundKind(t25StripConversions(c, for: c.bAssigns[i].value)) != .withExpr {
+                    parameterChanged(ref c, by: ref fields, for: target, from: local)
+                }
+            case .moveExpr:
+                parameterChanged(ref c, by: ref fields, for: c.bMoves[i].operand, from: local)
+            case .conversion:
+                // A `dyn ref` to it may be kept in a local and called later.
+                if c.bConversions[i].kind == .toDynRef && t37WritableDynRef(c, for: c.bConversions[i].type) {
+                    parameterChanged(ref c, by: ref fields, for: c.bConversions[i].operand, from: local)
+                }
+            case .builtinCall:
+                if t25ChangesReceiver(c.bBuiltinCalls[i].member) {
+                    parameterChanged(ref c, by: ref fields, for: c.bBuiltinCalls[i].receiver, from: local)
+                }
+            case .call:
+                let callee = c.bCalls[i].function
+                let recv = c.bCalls[i].receiver
+                if recv != -1 && (c.functions[callee].isMutating || c.functions[callee].moveThis is not null) {
+                    let known = c.functions[callee].owner != -1 && !c.functions[callee].isAbstract
+                        && c.functions[callee].isMutating
+                    if known && boundKind(recv) == .local && c.bLocals[boundIndex(recv)].local == local {
+                        callees.append(callee)
+                    } else {
+                        parameterChanged(ref c, by: ref fields, for: recv, from: local)
+                    }
+                }
+                let arguments = copyIds(c.bCalls[i].arguments)
+                let targets = copyIds(c.functions[callee].parameters)
+                for k in 0..arguments.length {
+                    break if k >= targets.length
+                    let written = writtenArgument(c, for: targets[k], by: arguments[k])
+                    continue if written == -1
+                    if boundKind(written) == .local && c.bLocals[boundIndex(written)].local == local {
+                        callees.append(parameterChange * (k + 1) + callee)
+                    } else {
+                        parameterChanged(ref c, by: ref fields, for: written, from: local)
+                    }
+                }
+            default: {}
+        }
+    }
+    return T37Changes { fields: move fields, callees: move callees }
+}
+
+/// Adds the field of the parameter `local` that the changed place `e` is in to `fields`, when it is in one.
+void parameterChanged(ref Ctx c, by ref List<FieldId> fields, for BExpr e, from LocalId local) {
+    var path = List<i64>()
+    return if !argPath(ref c, for: e, to: ref path) || path[0] != local
+    return if !t25FreesStorage(c, for: exprType(c, for: e)) && kindOf(exprType(c, for: e)) != .typeParam
+    let step = path.length == 1 ? wholeChange : path[1] == argPathPayload ? statePayload : path[1]
+    let field = step < 0 && step != statePayload ? wholeChange : step
+    fields.append(field) if !t37HasId(fields, for: field)
+}
+
+/// Whether the builtin `member` may free or move the storage of its receiver.
+bool t25ChangesReceiver(BuiltinMember member) =>
+    member is .listAdd
+    or .listReplace
+    or .listAppendAll
+    or .listReserve
+    or .listSort
+    or .listClear
+    or .listTake
+    or .listRemoveLast
+    or .listRemoveRange
+    or .listRemoveThrough
+    or .listRemoveAt
+    or .listRemoveAtRange
+    or .mapIndexSet
+    or .mapSlot
+    or .mapTake
+    or .mapRemove
+    or .mapClear
+    or .optionalTake
+
+/// The value at `place` may leave the state it is in at `span`, which frees that state's payload: each binding that views
+/// a payload in it is changed.
+void t25StateChanges(ref Regions r, with ref Ctx c, for BExpr place, at TextSpan span) {
+    return if !r.reporting || r.shares.length == 0
+    var path = List<i64>()
+    return if !argPath(ref c, for: place, to: ref path)
+    t25StatePathChanges(ref r, with: ref c, for: path, at: span)
+}
+
+void t25StatePathChanges(ref Regions r, with ref Ctx c, for List<i64> path, at TextSpan span) {
+    for k in 0..r.shares.length {
+        continue if !r.shares[k].state || !argConflicts(r.shares[k].path, by: path, as: false)
+        t25BreakShare(ref r, with: c, for: k, at: span)
+    }
+}

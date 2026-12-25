@@ -62,7 +62,7 @@ struct Loan {
     LocalId   holder = -1
     i64       created
     i64       loopEnd
-    /// A share's loan on its own binding (`t25NoteShare`): only a change of the subject's place breaks it, and such a
+    /// A share's loan on its own binding (`t25NoteShares`): only a change of the subject's place breaks it, and such a
     /// change breaks no other loan.
     bool      share  = false
     /// Q1320: the place `holder` has a writable view of, which nothing else may use while the loan lasts; else empty.
@@ -138,7 +138,7 @@ struct Regions {
     Map<LocalId, i64>          declaredAt        = []
     List<Loan>                 loans             = []
     List<Mutation>             mutations         = []
-    /// Pattern bindings sharing their subject's storage (`t25NoteShare`), while reporting.
+    /// Pattern bindings sharing their subject's storage (`t25NoteShares`), while reporting.
     List<Share>                shares            = []
     /// Every change of a place while reporting, as `mutations` but by path and of any type: `callBorrow` checks them (L072).
     List<ArgChange>            changes           = []
@@ -663,7 +663,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(in c, for: target))
                     && boundKind(t25StripConversions(c, for: valueExpr)) != .withExpr {
                 mutateBorrow(ref r, through: ref c, for: target, at: c.bAssigns[i].span)
-                t25ShareChanges(ref r, through: ref c, for: target, at: c.bAssigns[i].span)
+                t25ShareChanges(ref r, with: ref c, for: target, at: c.bAssigns[i].span)
             }
             if boundKind(target) == .local {
                 referBorrow(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
@@ -814,6 +814,9 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
         if root != -1 && (kind == .list || kind == .map || kind == .array || user) {
             t25AddOwner(to: ref owners, by: root)
         }
+        if root == -1 && kind is .list or .map or .array {
+            t41Roots(ref r, through: ref c, for: iterableExpr, to: ref owners)
+        }
         for owner in itemOwners(r, with: c, for: iterableExpr) {
             t25AddOwner(to: ref owners, by: owner)
         }
@@ -907,13 +910,14 @@ void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 p
 }
 
 /// Q1229: whether a value of `type` owns `List` or `Map` storage that assigning over it frees (the emitter's
-/// `ltree.ownsHeap`): a `List`, a `Map`, an `Owned<dyn I>` (Q1329 (6b)), or a struct (or a typestate of one),
+/// `ltree.ownsHeap`): a `List`, a `Map`, an `Owned<T>` or `Arc<T>` (its box; Q1329 (6b), Q1436), or a struct (or a typestate of one),
 /// optional, tuple, fixed array or union with such a part.
 bool t25FreesStorage(Ctx c, for Type type) {
     let i = typeIndex(type)
     switch kindOf(type) {
         case .list or .map: return true
-        case .owned: return kindOf(c.ownedTypes[i]) == .dynRef && c.dynRefTypes[typeIndex(c.ownedTypes[i])].owned
+        case .owned: return true
+        case .handle: return c.handleTypes[i].kind == .arc
         case .structType:
             for f in c.structs[i].fields {
                 return true if t25FreesStorage(c, for: c.fields[f].type)
@@ -1029,6 +1033,13 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 at: TextSpan.fromBounds(span.start, until: span.end > operandEnd ? span.end : operandEnd),
                 moved: true,
             )
+            t25ShareChanges(
+                ref r,
+                with: ref c,
+                for: operandExpr,
+                at: TextSpan.fromBounds(span.start, until: span.end > operandEnd ? span.end : operandEnd),
+                moved: true,
+            )
             return move operand
         case .builtinCall:
             return builtinBorrow(ref r, through: ref c, for: e)
@@ -1085,6 +1096,17 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                     as: ("is still indexed", "index"),
                 )
                 r.itemOwners[e] = copyIds(target.owners) if t25FreesStorage(c, for: exprType(c, for: e))
+            } else if t25IsShare(r, for: rootLocal(ref c, for: c.bIndexes[i].target)) {
+                // So is a pattern binding, whose storage is its subject's (Q1436).
+                t41LaterMutations(
+                    ref r,
+                    through: ref c,
+                    for: c.bIndexes[i].target,
+                    by: [rootLocal(ref c, for: c.bIndexes[i].target)],
+                    from: before,
+                    to: r.mutations.length,
+                    as: ("is still indexed", "index"),
+                )
             }
             return t25WithoutOwners(target)
         case .spread:
@@ -1234,6 +1256,16 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             or .listAppendAll or .listReserve
             or .listRemoveThrough or .listRemoveAt or .listRemoveAtRange or .listSort or .listClear or .strBufClear
             or .strBufInsert or .strBufAppend or .strBufAppendRepeated or .arenaReset
+        // The storage a pattern binding shares with the receiver's place may go or move (Q1436).
+        if writes {
+            t25ShareChanges(
+                ref r,
+                with: ref c,
+                for: receiverExpr,
+                at: span,
+                moved: member is .listTake or .mapTake or .strBufTake or .optionalTake,
+            )
+        }
         let callee = $"{getText(c.files[r.source].text.span, at: span)}"
         for k in -1..argExprs.length {
             let holder = k == -1 ? receiverExpr : argExprs[k]

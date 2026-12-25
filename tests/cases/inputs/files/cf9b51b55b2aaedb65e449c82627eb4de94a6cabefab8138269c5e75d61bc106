@@ -72,6 +72,8 @@ void errorSetLine(ref Ctx c, for string name) {
 
 i32 main() {
     var c = Ctx { files: List<SourceFile>(), modules: List<Mod>(), diagnostics: List<Diag>(), bags: List<DiagBag>() }
+    // The builtin types: `declare` makes them, and this program binds without it.
+    let _ = t9Create(ref c)
     print("== functions")
     let f0 = find(ref c, for: "print") ?? -1
     print(fnLine(ref c, for: "find print", at: f0))

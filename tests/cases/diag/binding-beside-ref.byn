@@ -1,0 +1,107 @@
+// Q1436: one call may not take a value that views a field and also the struct by `ref` when the callee frees that field
+// (BYN3005): it may read the view after the change. The receiver of a method counts as such a value.
+struct Cells {
+    List<i64> items
+
+    i64 replaceIn(ref Table t) {
+        let view = items.span
+        t.cells = Cells { items: [2] }
+        return view[0]
+    }
+
+    i64 dropFrom(ref Table t) {
+        t.spare = null
+        return items[0]
+    }
+
+    i64 countIn(ref Table t) {
+        t.log.append(1)
+        return items[0]
+    }
+
+    i64 fill(ref List<i64> other) {
+        let view = items.span
+        other = [2]
+        return view[0]
+    }
+
+    i64 fillSame(ref this) => fill(other: ref items)
+
+    i64 fillOther(ref Cells other) => fill(other: ref other.items)
+}
+
+struct Table {
+    Cells      cells
+    Cells?     spare = null
+    List<i64>? names = null
+    List<i64>  log   = []
+
+    i64 replaceNames(ref this, in List<i64> old) {
+        names = null
+        return old[0]
+    }
+
+    i64 logNames(ref this, in List<i64> old) {
+        log.append(1)
+        return old[0]
+    }
+
+    i64 passBinding(ref this) {
+        if let ns = names {
+            return replaceNames(in ns)
+        }
+        return 0
+    }
+
+    i64 passView(ref this) {
+        if let ns = names {
+            let view = ns.span
+            return firstOf(view, t: ref this)
+        }
+        return 0
+    }
+
+    i64 receiver(ref this) => cells.replaceIn(t: ref this)
+
+    // The callee leaves the field alone, or gets a plain value.
+    i64 otherField(ref this) {
+        if let ns = names {
+            return logNames(in ns) + cells.countIn(t: ref this)
+        }
+        return 0
+    }
+}
+
+i64 firstOf(ReadOnlySpan<i64> old, ref Table t) {
+    t.names = null
+    return old[0]
+}
+
+i64 plain(i64 old, ref Table t) {
+    t.names = null
+    return old
+}
+
+i64 bindingReceiver(ref Table t) {
+    if let spare = t.spare {
+        return spare.dropFrom(t: ref t)
+    }
+    return 0
+}
+
+i64 localReceiver() {
+    var t = Table { cells: Cells { items: [1] } }
+    return t.cells.replaceIn(t: ref t)
+}
+
+i64 plainValue(ref Table t) {
+    if let ns = t.names {
+        return plain(ns[0], t: ref t)
+    }
+    return 0
+}
+
+void main() {
+    var t = Table { cells: Cells { items: [1] } }
+    print($"{t.otherField()} {plainValue(ref t)} {localReceiver()}")
+}

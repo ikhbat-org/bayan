@@ -73,8 +73,16 @@ test "builtins t29: a module named builtin is the builtin module only with its C
     var c = Ctx { files: List<SourceFile>(), modules: List<Mod>(), diagnostics: List<Diag>(), bags: List<DiagBag>() }
     c.modules.append(Mod { name: "builtin", files: List<FileId>(), cName: "other" })
     c.modules.append(Mod { name: "builtin", files: List<FileId>(), cName: "builtin", directory: "d" })
-    let m = t9Module(ref c)
+    // A lookup before `t9Create` finds nothing and adds no file (Q1436).
+    assert t9Type(ref c, for: "IoError") == -1
+    assert c.files.length == 0
+    let m = t9Create(ref c)
     assert m == 2
+    assert t9Module(ref c) == m
+    assert t9Type(ref c, for: "IoError") != -1
+    let files = c.files.length
+    assert t9Create(ref c) == m
+    assert c.files.length == files
     assert c.modules[m].cName == "builtin" && c.modules[m].directory == ""
 }
 
