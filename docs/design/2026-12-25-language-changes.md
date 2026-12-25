@@ -1,6 +1,9 @@
 # Bayān 0.5.9: what the language looks like after the open-questions answers
 
-Status: for the owner's review. Every change here can be reversed or altered.
+Status: for the owner's review
+Snapshot: 2026-12-25, `feat/059-language-answers`, compiler 0.5.9-dev
+
+ Every change here can be reversed or altered.
 Sources: `docs/design/2026-12-24-open-questions-brief.md`, two independent reviews (mine and Neon's), branch `feat/059-language-answers`.
 
 Both reviews agreed with the recommendation on all 59 rows, so nothing is waiting on a disagreement. To reverse a change, name its number.
