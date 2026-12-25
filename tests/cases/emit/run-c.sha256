@@ -809,6 +809,7 @@ e0d246b5157e424d6ab19fac2c1a964d0104491eeb3093d3a83fb7e8b949f18d  run/span-views
 2bc3462084ad80afb429b0cd45ee3ca622fd8f81d921188797f3f26758099673  run/spawn-readers-then-span.byn
 b8d197453676ffb0cfe3ce5f5c8e5399b34800bd486643322f02b2330c8a01e4  run/spawn-reads-views.byn
 07cc4f35b431a727ccb9c62c680e86591d0f44293004b399e4f482b80e3128d3  run/spawn-result-map-union.byn
+f6cd1d63860f28f91df1d5fc74f8bbc9d221862bfaa38478fc97fd67ada5ddc6  run/spawn-script-local.byn
 c7f713b79b0abd5ca9e6f7f0fc4fd53ba1337ab82b7f296257aa3437d1fca655  run/spawn-span-in-map-parent-memory.byn
 3d03fc745e2b47c360fe1b6ebed0659f169733b2057a173911eeb7fcc38b32f2  run/spawn-span-in-span-parent-memory.byn
 deb8ca2e85907738909a399859479b704e48ff410e31b15d1141dc7e791b5de0  run/spawn-span-parent-memory.byn

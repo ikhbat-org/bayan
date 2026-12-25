@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1560
+cases	diag	1561
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	964
+cases	run	965
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14617,6 +14617,7 @@ file	0feaac12de28aff38729146889c8b60b13d79105	tests/cases/diag/defer-declaration
 file	84c10b49bfc5edd150d6f3056f0995fc0163f0da	tests/cases/diag/defer-failing-binding-cancel.diag
 file	6708d3a1683b67ab26bf8c5eac1c1c17dcb72da5	tests/cases/diag/defer-failing-no-fails-help.diag
 file	9ecf710d5b6eaa2d5658515f5edf1da189d5439f	tests/cases/diag/defer-failing-without-fails.diag
+file	7fb59d4ff52c63e3ef79577b4b2f7deaf51f1fd4	tests/cases/diag/defer-view-script.diag
 file	37727d42645cc6f8620942351d190046f2e14e8c	tests/cases/diag/dep-capability-empty-list/src/app/main.diag
 file	0372c3c353c3fddea76d9a84d215be9f4bd24ee3	tests/cases/diag/dep-capability-own/src/app/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-capability-unbounded-ok/src/app/main.diag
@@ -28047,7 +28048,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	72a0bc0f2c33d62127be3eb87446362f66b41907	tests/cases/emit/run-c.sha256
+file	fd9c9dbed9e5f20553dbbc94babeeebf49c36b1e	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50600,6 +50601,7 @@ file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-pare
 file	29863ce3e0a64166bfccb34c0b500265157ac756	tests/cases/run/spawn-readers-then-span.stdout
 file	c7b35bb623b4877a15ff89a7aa270f7aa89bce20	tests/cases/run/spawn-reads-views.stdout
 file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-union.stdout
+file	cbe06a025763ff1eda85753655b60977b60df4d5	tests/cases/run/spawn-script-local.stdout
 file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
 file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
