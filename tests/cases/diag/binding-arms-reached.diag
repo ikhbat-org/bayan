@@ -41,3 +41,10 @@ error BYN3004: `this` is modified while `ys` still borrows it
      │                     ^^^^^^^^^^^^ `ys` is used again on line 69
      │
   help: finish using `ys` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `xs` still borrows it
+
+  78 │                 defer names = null
+     │                       ^^^^^^^^^^^^ `xs` is used again on line 81
+     │
+  help: finish using `xs` first, or copy what it needs before changing `this`

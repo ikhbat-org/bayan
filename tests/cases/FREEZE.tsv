@@ -14451,7 +14451,7 @@ file	30321cad076385a9cfb0f419bc8d1fcb8c73843a	tests/cases/diag/become-undeclared
 file	6525eb74127ad112dcb063cf0d63955c97bebe4b	tests/cases/diag/become-without-ref-this.diag
 file	8aae740c3aa68cea100b29908a8d7f666c96b473	tests/cases/diag/becomes-needs-ref.diag
 file	7d740e7eae39b15d1305fb043cf6baa7f97a0705	tests/cases/diag/becomes-on-ref-parameter.diag
-file	15075a851ce7411e0a0d3b628821f1d53880c887	tests/cases/diag/binding-arms-reached.diag
+file	291d89e9beaf8a79884ea6fbf8d3b80021b851e4	tests/cases/diag/binding-arms-reached.diag
 file	52174e654d10606bc61be46cd09a0928bf9b5eac	tests/cases/diag/binding-beside-ref.diag
 file	0e73de5b90afd0612ccb64e43f8c928b1aed7037	tests/cases/diag/binding-field-replaced-method.diag
 file	7745ce5de9c1dda1fc30b06429a68ae713944965	tests/cases/diag/binding-field-replaced-ref.diag
