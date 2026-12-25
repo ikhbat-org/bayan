@@ -2444,7 +2444,7 @@ List<i64> usesAfter(
     from List<i64> all,
     by List<List<TextSpan>> arms,
     at List<TextSpan> loops,
-    through List<TextSpan> defers,
+    with List<TextSpan> defers,
     to i64 declared
 ) {
     return copyIds(all) if declared == -1
@@ -2967,7 +2967,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                             from: useLists[useOf[holder]],
                             by: arms,
                             at: loops,
-                            through: defers,
+                            with: defers,
                             to: home,
                         ),
                     )
