@@ -1,92 +1,99 @@
 error BYN3004: `o` is modified while the task `sum` still borrows it
 
-  46 │             o.item = Item {}
+  55 │             o.item = Item {}
      │             ^^^^^^^^^^^^^^^^ the task still holds a view of it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3004: `o` is modified while the task `size` still borrows it
 
-  51 │             o.item.xs = null
+  60 │             o.item.xs = null
      │             ^ the task still holds it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3004: `o` is modified while the task `sum` still borrows it
 
-  56 │             o.top.append(3)
+  65 │             o.top.append(3)
      │             ^^^^^^^^^^^^^^^ the task still holds a view of it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3004: `o` is modified while the task `sum` still borrows it
 
-  61 │             o.maybe = null
+  70 │             o.maybe = null
      │             ^^^^^^^^^^^^^^ the task still holds a view of it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3004: `o` is modified while the task `count` still borrows it
 
-  66 │             o = Outer {}
+  75 │             o = Outer {}
      │             ^ the task still holds it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3004: `b` is modified while the task `sum` still borrows it
 
-  77 │                 b.shape = null
+  86 │                 b.shape = null
      │                 ^^^^^^^^^^^^^^ the task still holds `item`, which views it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3004: `o` is modified while the task `sum` still borrows it
 
-  89 │         o.item.ys[0] = 5
+  98 │         o.item.ys[0] = 5
      │         ^^^^^^^^^^^^ the task still holds a view of it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3004: `o` is modified while the task `sum` still borrows it
 
-  90 │         o.item = Item {}
+  99 │         o.item = Item {}
      │         ^^^^^^^^^^^^^^^^ the task still holds a view of it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 warning BYN2311: `item` is never reassigned; declare it with `let`
 
-  97 │     var Item? item = Item { ys: [3] }
-     │               ^^^^
-     │
+  106 │     var Item? item = Item { ys: [3] }
+      │               ^^^^
+      │
   help: declare it with `let` to tell the reader the value never changes
-     │ 97 │     let Item? item = Item { ys: [3] }
-     │    │     +++
+      │ 106 │     let Item? item = Item { ys: [3] }
+      │     │     +++
 
 error BYN3004: `xs` is modified while the task `sum` still borrows it
 
-  101 │             xs = null
+  110 │             xs = null
       │             ^^^^^^^^^ the task still holds a view of it
       │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3006: `item` is moved while the task `sum` still borrows it
 
-  106 │             let moved = move item
+  115 │             let moved = move item
       │                         ^^^^^^^^^ the task still holds a view of it
       │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3006: `item` is moved while the task `sum` still borrows it
 
-  106 │             let moved = move item
+  115 │             let moved = move item
       │                              ^^^^ the task still holds it
       │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
 error BYN3004: `names` is modified while `view` still borrows it
 
-  113 │         names.append("b")
-      │         ^^^^^^^^^^^^^^^^^ `view` is used again on line 114
+  122 │         names.append("b")
+      │         ^^^^^^^^^^^^^^^^^ `view` is used again on line 123
       │
   help: finish using `view` first, or copy what it needs before changing `names`
+
+error BYN3005: `table` is passed by `ref` and again in the same call
+
+  127 │         table.serve(table.guest.ys)
+      │                     ^^^^^^^^^^^^^^ `table` is also passed by `ref`
+      │
+  help: copy the value into a local first, or make two calls
