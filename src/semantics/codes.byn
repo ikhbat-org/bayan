@@ -55,6 +55,7 @@ enum SemaCode {
     missingFields
     duplicateFieldInit
     literalWithConstructor
+    namespaceStructConstructed
     noConstructor
     recursiveStruct
     notAStruct
@@ -298,6 +299,7 @@ enum SemaCode {
     borrowOutlivesSource
     borrowReturned
     modifiedWhileBorrowed
+    usedWhileViewed
     refAndValue
     movedWhileBorrowed
     unusedValue
@@ -465,6 +467,7 @@ string codeText(SemaCode code) => code switch {
     .missingFields               => "BYN2109",
     .duplicateFieldInit          => "BYN2110",
     .literalWithConstructor      => "BYN2111",
+    .namespaceStructConstructed  => "BYN2836",
     .noConstructor               => "BYN2112",
     .recursiveStruct             => "BYN2113",
     .notAStruct                  => "BYN2114",
@@ -698,6 +701,7 @@ string codeText(SemaCode code) => code switch {
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
     .modifiedWhileBorrowed       => "BYN3004",
+    .usedWhileViewed             => "BYN3008",
     .refAndValue                 => "BYN3005",
     .movedWhileBorrowed          => "BYN3006",
     .unusedValue                 => "BYN3201",
@@ -865,6 +869,7 @@ string messageFormat(SemaCode code) => code switch {
     .missingFields => "`{0}` needs a value for `{1}`",
     .duplicateFieldInit => "field `{0}` is set twice",
     .literalWithConstructor => "`{0}` has a constructor; call it instead of using a struct literal",
+    .namespaceStructConstructed => "`{0}` has only static members and is never constructed",
     .noConstructor => "`{0}` has no constructor",
     .recursiveStruct => "struct `{0}` contains itself",
     .notAStruct => "`{0}` is not a struct",
@@ -1098,6 +1103,7 @@ string messageFormat(SemaCode code) => code switch {
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
     .modifiedWhileBorrowed => "`{0}` is modified while {1} still borrows it",
+    .usedWhileViewed => "`{0}` is used while {1} holds a writable view of it",
     .refAndValue => "`{0}` is passed by `ref` and again in the same call",
     .movedWhileBorrowed => "`{0}` is moved while {1} still borrows it",
     .unusedValue => "the value of this `{0}` is unused",

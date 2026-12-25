@@ -36,6 +36,15 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
     switch kindOf(type) {
         case .structType:
             let s = typeIndex(type)
+            if isNamespaceStruct(in c, for: s) {
+                reportNamespaceStruct(ref b, with: ref c, for: s, at: call.span)
+                bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+                return recordSyntaxNode(
+                    ref c,
+                    for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+                    at: syntaxOfCall(ref c, from: in call),
+                )
+            }
             if c.structs[s].constructors.length > 0 {
                 let ctor = c.structs[s].constructors[0]
                 checkAccess(
@@ -604,6 +613,9 @@ BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call
         ) if t == -1
             || isError(t)
     }
+    // Marking twice is marking once: `Untrusted(x)` of an untrusted `x` is `x`, so a source can write
+    // `Untrusted(x).trustUnchecked()` whether or not `x` is already marked.
+    return value if inner == -1 && kindOf(t) == .untrusted
     return recordSyntaxNode(
         ref c,
         for: addCall(

@@ -1,0 +1,104 @@
+error BYN3004: `rows` is modified while `v` still borrows it
+
+  16 │     copy[0] = [7]
+     │     ^^^^^^^^^^^^^ `v` is used again on line 17
+     │
+  help: finish using `v` first, or copy what it needs before changing `rows`
+
+error BYN3004: `xs` is modified while `a` still borrows it
+
+  41 │     s[0] = [7]
+     │     ^^^^^^^^^^ `a` is used again on line 42
+     │
+  help: finish using `a` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `b` still borrows it
+
+  44 │     s[0].append(8)
+     │     ^^^^^^^^^^^^^^ `b` is used again on line 45
+     │
+  help: finish using `b` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `c` still borrows it
+
+  48 │     t[0] = [9]
+     │     ^^^^^^^^^^ `c` is used again on line 49
+     │
+  help: finish using `c` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `d` still borrows it
+
+  51 │     xs[0] = [10]
+     │     ^^^^^^^^^^^^ `d` is used again on line 52
+     │
+  help: finish using `d` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `a` still borrows it
+
+  59 │     fill(s)
+     │          ^ `a` is used again on line 60
+     │
+  help: finish using `a` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `b` still borrows it
+
+  63 │     put(7)
+     │     ^^^^^^ `b` is used again on line 64
+     │
+  help: finish using `b` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `c` still borrows it
+
+  67 │     fillPair(pair)
+     │              ^^^^ `c` is used again on line 68
+     │
+  help: finish using `c` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `s[0]` still borrows it
+
+  69 │     show(s[0], by: clear(s))
+     │                          ^ `s[0]` is still passed to `show`
+     │
+  help: store the argument that changes `xs` in a local before the call
+
+error BYN3008: `xs` is used while another argument holds a writable view of it
+
+  70 │     both(s, by: s[0])
+     │                 ^^^^ `s` can change `xs` during the call
+     │
+  help: pass only one of them, or pass a copy of what the call needs from `xs`
+
+error BYN3004: `xs` is modified while the `for` loop still borrows it
+
+  77 │         s[0] = [7]
+     │         ^^^^^^^^^^ the loop over `xs` is still running
+     │
+  help: collect the changes in another list and apply them to `xs` after the loop
+
+error BYN3004: `xs` is modified while the `for` loop still borrows it
+
+  81 │         s[0] = [cell]
+     │         ^^^^^^^^^^^^^ the loop over `xs` is still running
+     │
+  help: collect the changes in another list and apply them to `xs` after the loop
+
+error BYN3004: `xs` is modified while `a` still borrows it
+
+  90 │     inner[0] = [7]
+     │     ^^^^^^^^^^^^^^ `a` is used again on line 91
+     │
+  help: finish using `a` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `inner` still borrows it
+
+  92 │     s[0] = []
+     │     ^^^^^^^^^ `inner` is used again on line 93
+     │
+  help: finish using `inner` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `v` still borrows it
+
+  101 │     s[0] = Row { cells: [3] }
+      │     ^^^^^^^^^^^^^^^^^^^^^^^^^ `v` is used again on line 102
+      │
+  help: finish using `v` first, or copy what it needs before changing `xs`

@@ -3,7 +3,7 @@
 105..135 localDecl
 117..135 callExpr
 117..125 memberExpr
-136..479 ifStmt
+136..532 ifStmt
 139..150 unaryExpr notKeyword operand 140..150
 140..150 memberExpr
 140..145 nameExpr
@@ -12,48 +12,49 @@
 157..177 callExpr
 163..176 literalExpr string
 157..177 callExpr
-185..479 blockStmt
-191..213 localDecl
+185..532 blockStmt
+191..266 localDecl
+202..230 callExpr because
 202..213 memberExpr
 202..207 nameExpr
-218..271 exprStmt
-218..271 callExpr
-224..270 interpolatedExpr
-227..238 memberExpr
-227..231 nameExpr
-248..262 memberExpr
-248..252 nameExpr
-218..271 callExpr
-276..293 localDecl
-292..293 literalExpr integer
-298..361 forStmt
-307..317 memberExpr
-307..311 nameExpr
-318..361 blockStmt
-328..355 ifStmt
-331..340 binaryExpr eq right 336..340
-331..332 nameExpr
-336..340 literalExpr integer
-341..355 blockStmt
-343..353 assignStmt add target 343..348 value 352..353
-343..348 nameExpr
-352..353 literalExpr integer
-366..477 exprStmt
-366..477 callExpr
-372..476 interpolatedExpr
-375..380 nameExpr
-400..427 indexExpr
-400..410 memberExpr
-400..404 nameExpr
-411..426 binaryExpr sub right 425..426
-411..422 memberExpr
-411..415 nameExpr
-425..426 literalExpr integer
-447..474 indexExpr
-447..457 memberExpr
-447..451 nameExpr
-458..473 binaryExpr sub right 472..473
-458..469 memberExpr
-458..462 nameExpr
-472..473 literalExpr integer
-366..477 callExpr
+271..324 exprStmt
+271..324 callExpr
+277..323 interpolatedExpr
+280..291 memberExpr
+280..284 nameExpr
+301..315 memberExpr
+301..305 nameExpr
+271..324 callExpr
+329..346 localDecl
+345..346 literalExpr integer
+351..414 forStmt
+360..370 memberExpr
+360..364 nameExpr
+371..414 blockStmt
+381..408 ifStmt
+384..393 binaryExpr eq right 389..393
+384..385 nameExpr
+389..393 literalExpr integer
+394..408 blockStmt
+396..406 assignStmt add target 396..401 value 405..406
+396..401 nameExpr
+405..406 literalExpr integer
+419..530 exprStmt
+419..530 callExpr
+425..529 interpolatedExpr
+428..433 nameExpr
+453..480 indexExpr
+453..463 memberExpr
+453..457 nameExpr
+464..479 binaryExpr sub right 478..479
+464..475 memberExpr
+464..468 nameExpr
+478..479 literalExpr integer
+500..527 indexExpr
+500..510 memberExpr
+500..504 nameExpr
+511..526 binaryExpr sub right 525..526
+511..522 memberExpr
+511..515 nameExpr
+525..526 literalExpr integer
+419..530 callExpr

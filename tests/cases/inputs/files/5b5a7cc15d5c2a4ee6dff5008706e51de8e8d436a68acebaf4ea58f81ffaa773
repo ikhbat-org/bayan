@@ -45,7 +45,8 @@ void main() {
         print("read failed")
         return
     }
-    let text = input.value.bytes
+    let trusted = input.value.trustUnchecked() because "the decoder under test checks every byte"
+    let text = trusted.bytes
     var line = List<u8>()
     var i64 i = 0
     while i < text.length {

@@ -457,6 +457,11 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             }
         }
         selected = move kept4
+        // Q1330: a selection the caller named must not report success with nothing run.
+        if o.only is not null && selected.length == 0 && nightlySkipped > 0 {
+            Io.stderr.write("bayan: `--only` selects only `@nightly` tests; run them with `--nightly`\n")
+            return exitUsage
+        }
     }
     let built = Io.monotonicNanos()
     var building = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: "building")

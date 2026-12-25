@@ -12,6 +12,7 @@
 152..193 interpolatedExpr
 167..185 memberExpr
 167..178 memberExpr
+167..178 memberExpr
 167..172 nameExpr
 146..194 callExpr
 202..266 blockStmt

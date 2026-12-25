@@ -4,6 +4,8 @@
 
 A call's arguments take effect left to right (spec §9.4 rule 9, L072). An argument passed by value whose type is not a plain value (`string`, `List`, `Map`, `StrBuf`, their optionals, a struct holding one, or the receiver `this`) lends its place to the callee: a later argument of the same call may not change that place, a prefix of it or a path under it. An argument passed by `ref` conflicts only with a later change of a strict prefix that can move its storage (a list or map element under it, an optional payload) or switch a variant; `f(ref c, by: g(ref c))` is fine.
 
+Taking a writable view (`xs.mutableSpan()`) of a list or array whose items own storage counts as a change too: a store through the view frees the item it replaces. Reading the list while such a view is live is BYN3008.
+
 **Example.**
 
 ```

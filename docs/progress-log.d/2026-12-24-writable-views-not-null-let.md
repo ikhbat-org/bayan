@@ -1,0 +1,4 @@
+- Q1320: a borrow carries the places it views writably (`Borrow.writable`), so a loan knows them (`Loan.viewed`). Once a function has such a loan, each use of a place in its body is checked against it as a change is (`addPlaceUses`, BYN3008): loops, `defer` and rebound views follow the same code. A method call uses only the fields its body touches (`touchedFields`). Lambdas need no rule, since they capture no `var` and no field.
+- A store through a view (`s[0] = xs.length`) now counts as a use of `s` after its value, so `s[0] = xs.removeLast()` is BYN3004.
+- Q1387: `not null let x` parses to the property pattern `{ } x` was, marked `notNull`, so binding, coverage and lowering are shared. In a `switch` on a new unique value the name owns it, as with `if let`.
+- Left open: Q1436 (a borrow of an item taken through the view itself, and a self call that assigns an item).

@@ -1617,7 +1617,7 @@ return k * 2</code></pre>
 }</code></pre>
 
 <h3 id="byn1093">BYN1093: <code>is { } k</code> binds an optional with an empty pattern</h3>
-<p><strong>What.</strong> A property pattern with no type, no properties and a name after it: <code>X is { } k</code>, wherever a pattern is parsed. <code>X is { }</code> with no name and <code>X is { a: 1 } k</code> are not reported.</p>
+<p><strong>What.</strong> A property pattern with no type, no properties and a name after it: <code>X is { } k</code>, wherever a pattern is parsed. <code>X is { }</code> with no name and <code>X is { a: 1 } k</code> are not reported. In a <code>case</code>, a switch arm or a nested pattern, write <code>not null let k</code>: <code>case not null let k:</code>.</p>
 <p><strong>Why.</strong> The form was removed in 0.5.6. An optional binds with <code>if let</code>, <code>while let</code>, <code>let k = X ?? return …</code> or <code>x is not null</code>.</p>
 <p><strong>Fix.</strong> <code>bayan fix</code> rewrites it (with BYN1080's fixes):</p>
 <pre><code class="byn">if let k = find(xs, at: 3) {
@@ -7285,6 +7285,35 @@ void main() {
      │
   help: finish using `s` first, or copy what it needs before moving `sb`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3006</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn3008">BYN3008: used while a writable view is live</h3>
+<p><strong>Why.</strong> <code>xs.mutableSpan()</code>, a <code>Span&lt;T&gt;</code> made from a list or array, and a writable <code>dyn ref</code> can change what they view. Storing an item through the view frees the old one, so another path to the same storage may read freed memory. Until the view's last use, only the view may use the value: a read, <code>xs.length</code> and another view of it are errors (spec §9.4 rule 5). One call cannot take the view and the value either.</p>
+<p><strong>Fix.</strong> Use the view instead (<code>s.length</code>), read what you need before you take it, or finish with it first:</p>
+<pre><code class="byn">void main() {
+    var List&lt;List&lt;i64&gt;&gt; xs = [[1, 2, 3], [4]]
+    let s = xs.mutableSpan()
+    s[0] = [7, 7, 7, 7]
+    let v = xs[0].span
+    print($"{v[0]}")
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void main() {
+    var List&lt;List&lt;i64&gt;&gt; xs = [[1, 2, 3], [4]]
+    let s = xs.mutableSpan()
+    let v = xs[0].span
+    s[0] = [7, 7, 7, 7]
+    print($"{v[0]}")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3008:</span> `xs` is used while `s` holds a writable view of it
+  --&gt; main.byn:4:13
+
+  4 │     let v = xs[0].span
+    │             ^^^^^^^^^^ `s` is used again on line 5
+    │
+  help: use `s` instead, or move this before `s` is taken or after its last use</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3008</code> prints the long form.</figcaption>
 </figure>
 
 <h2 id="g31">Manifests (BYN31xx)</h2>

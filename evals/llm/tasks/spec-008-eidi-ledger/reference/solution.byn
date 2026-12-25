@@ -5,7 +5,7 @@ void main() {
         return
     }
     var eidi = Map<string, i64>()
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         let gap = text.position(" ") ?? -1

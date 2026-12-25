@@ -1,0 +1,42 @@
+warning BYN5014: `indirect` is not a known verb, noun or adjective
+
+  26 │     void indirect(ref this) {
+     │          ^^^^^^^^
+     │
+  help: add it to `grammar` in package.byn: `verbs: ["indirect"]`, `nouns: ["indirect"]` or
+        `adjectives: ["indirect"]`
+
+error BYN3004: `items` is modified while `a` still borrows it
+
+  37 │         putItem()
+     │         ^^^^^^^^^ `a` is used again on line 38
+     │
+  help: finish using `a` first, or copy what it needs before changing `items`
+
+error BYN3004: `rows` is modified while `b` still borrows it
+
+  40 │         putCells()
+     │         ^^^^^^^^^^ `b` is used again on line 41
+     │
+  help: finish using `b` first, or copy what it needs before changing `rows`
+
+error BYN3004: `plain` is modified while `c` still borrows it
+
+  43 │         putWhole()
+     │         ^^^^^^^^^^ `c` is used again on line 44
+     │
+  help: finish using `c` first, or copy what it needs before changing `plain`
+
+error BYN3004: `items` is modified while `d` still borrows it
+
+  46 │         indirect()
+     │         ^^^^^^^^^^ `d` is used again on line 47
+     │
+  help: finish using `d` first, or copy what it needs before changing `items`
+
+error BYN3004: `items` is modified while the `for` loop still borrows it
+
+  49 │             putItem()
+     │             ^^^^^^^^^ the loop over `items` is still running
+     │
+  help: collect the changes in another list and apply them to `items` after the loop

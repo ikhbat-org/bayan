@@ -7,8 +7,8 @@ error BYN3003: cannot return a borrow of the `scope` block, which is freed when 
 
 error BYN3003: cannot return a borrow of the `scope` block, which is freed when `someArm` returns
 
-  18 │             case { } x: return x
-     │                                ^ the task borrows its `scope`
+  18 │             case not null let x: return x
+     │                                         ^ the task borrows its `scope`
      │
   help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
 

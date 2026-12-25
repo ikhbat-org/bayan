@@ -16688,7 +16688,7 @@ switches 5
     {
       "id": 1,
       "file": "io-stdin-bytes-move.byn",
-      "line": 4,
+      "line": 5,
       "column": 5,
       "operator": "statement",
       "original": "bytes.append(0x21)",
@@ -16697,7 +16697,7 @@ switches 5
     {
       "id": 2,
       "file": "io-stdin-bytes-move.byn",
-      "line": 4,
+      "line": 5,
       "column": 18,
       "operator": "literal",
       "original": "0x21",
@@ -16706,7 +16706,7 @@ switches 5
     {
       "id": 3,
       "file": "io-stdin-bytes-move.byn",
-      "line": 4,
+      "line": 5,
       "column": 18,
       "operator": "literal",
       "original": "0x21",
@@ -16715,7 +16715,7 @@ switches 5
     {
       "id": 4,
       "file": "io-stdin-bytes-move.byn",
-      "line": 5,
+      "line": 6,
       "column": 5,
       "operator": "statement",
       "original": "print($\"{bytes.length} bytes, last {bytes[bytes.length - 1]}\")",
@@ -16724,7 +16724,7 @@ switches 5
     {
       "id": 5,
       "file": "io-stdin-bytes-move.byn",
-      "line": 5,
+      "line": 6,
       "column": 47,
       "operator": "arithmetic",
       "original": "bytes.length - 1",
@@ -16733,7 +16733,7 @@ switches 5
     {
       "id": 6,
       "file": "io-stdin-bytes-move.byn",
-      "line": 5,
+      "line": 6,
       "column": 62,
       "operator": "literal",
       "original": "1",
@@ -16742,7 +16742,7 @@ switches 5
     {
       "id": 7,
       "file": "io-stdin-bytes-move.byn",
-      "line": 5,
+      "line": 6,
       "column": 62,
       "operator": "literal",
       "original": "1",
@@ -16787,7 +16787,7 @@ switches 3
     {
       "id": 3,
       "file": "io-stdin-bytes.byn",
-      "line": 8,
+      "line": 9,
       "column": 22,
       "operator": "statement",
       "original": "print($\"{b}\")",
@@ -25636,17 +25636,17 @@ switches 16
     {
       "id": 5,
       "file": "move-after-borrow-last-use.byn",
-      "line": 22,
+      "line": 23,
       "column": 5,
       "operator": "statement",
-      "original": "print($\"{d.get()} {sp[0]}\")",
+      "original": "print($\"{first} {sp[0]}\")",
       "mutated": ""
     },
     {
       "id": 6,
       "file": "move-after-borrow-last-use.byn",
-      "line": 22,
-      "column": 27,
+      "line": 23,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -25654,8 +25654,8 @@ switches 16
     {
       "id": 7,
       "file": "move-after-borrow-last-use.byn",
-      "line": 22,
-      "column": 27,
+      "line": 23,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -25663,7 +25663,7 @@ switches 16
     {
       "id": 8,
       "file": "move-after-borrow-last-use.byn",
-      "line": 24,
+      "line": 25,
       "column": 5,
       "operator": "statement",
       "original": "t.xs.append(1)",
@@ -25672,7 +25672,7 @@ switches 16
     {
       "id": 9,
       "file": "move-after-borrow-last-use.byn",
-      "line": 24,
+      "line": 25,
       "column": 17,
       "operator": "literal",
       "original": "1",
@@ -25681,7 +25681,7 @@ switches 16
     {
       "id": 10,
       "file": "move-after-borrow-last-use.byn",
-      "line": 24,
+      "line": 25,
       "column": 17,
       "operator": "literal",
       "original": "1",
@@ -25690,7 +25690,7 @@ switches 16
     {
       "id": 11,
       "file": "move-after-borrow-last-use.byn",
-      "line": 25,
+      "line": 26,
       "column": 5,
       "operator": "statement",
       "original": "keep(move t)",
@@ -25699,7 +25699,7 @@ switches 16
     {
       "id": 12,
       "file": "move-after-borrow-last-use.byn",
-      "line": 27,
+      "line": 28,
       "column": 5,
       "operator": "statement",
       "original": "ys.append(7)",
@@ -25708,7 +25708,7 @@ switches 16
     {
       "id": 13,
       "file": "move-after-borrow-last-use.byn",
-      "line": 27,
+      "line": 28,
       "column": 15,
       "operator": "literal",
       "original": "7",
@@ -25717,7 +25717,7 @@ switches 16
     {
       "id": 14,
       "file": "move-after-borrow-last-use.byn",
-      "line": 27,
+      "line": 28,
       "column": 15,
       "operator": "literal",
       "original": "7",
@@ -25726,7 +25726,7 @@ switches 16
     {
       "id": 15,
       "file": "move-after-borrow-last-use.byn",
-      "line": 29,
+      "line": 30,
       "column": 5,
       "operator": "statement",
       "original": "print($\"{view[0]}\")",
@@ -25735,7 +25735,7 @@ switches 16
     {
       "id": 16,
       "file": "move-after-borrow-last-use.byn",
-      "line": 29,
+      "line": 30,
       "column": 19,
       "operator": "literal",
       "original": "0",
@@ -25744,7 +25744,7 @@ switches 16
     {
       "id": 17,
       "file": "move-after-borrow-last-use.byn",
-      "line": 29,
+      "line": 30,
       "column": 19,
       "operator": "literal",
       "original": "0",
@@ -25753,7 +25753,7 @@ switches 16
     {
       "id": 18,
       "file": "move-after-borrow-last-use.byn",
-      "line": 31,
+      "line": 32,
       "column": 5,
       "operator": "statement",
       "original": "zs.append(8)",
@@ -25762,7 +25762,7 @@ switches 16
     {
       "id": 19,
       "file": "move-after-borrow-last-use.byn",
-      "line": 31,
+      "line": 32,
       "column": 15,
       "operator": "literal",
       "original": "8",
@@ -25771,7 +25771,7 @@ switches 16
     {
       "id": 20,
       "file": "move-after-borrow-last-use.byn",
-      "line": 31,
+      "line": 32,
       "column": 15,
       "operator": "literal",
       "original": "8",
@@ -25780,7 +25780,7 @@ switches 16
     {
       "id": 21,
       "file": "move-after-borrow-last-use.byn",
-      "line": 32,
+      "line": 33,
       "column": 5,
       "operator": "statement",
       "original": "print($\"{zs.length}\")",

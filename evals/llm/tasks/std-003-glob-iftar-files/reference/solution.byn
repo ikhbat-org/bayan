@@ -9,7 +9,7 @@ void main() {
     var pattern = ""
     var seen = false
     var i64 matched = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         if !seen {
             pattern = line
             seen = true

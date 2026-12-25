@@ -3341,19 +3341,21 @@ count 50 statements 8 branches 0 errors 3
 48 error io-run.byn 14:13 main IoError.alreadyExists try -
 49 line io-run.byn 15:5 - - - -
 == io-stdin-bytes-move.byn
-count 4 statements 4 branches 0 errors 0
+count 5 statements 5 branches 0 errors 0
 0 line io-stdin-bytes-move.byn 3:5 - - - -
 1 line io-stdin-bytes-move.byn 3:47 - - - -
 2 line io-stdin-bytes-move.byn 4:5 - - - -
 3 line io-stdin-bytes-move.byn 5:5 - - - -
+4 line io-stdin-bytes-move.byn 6:5 - - - -
 == io-stdin-bytes.byn
-count 6 statements 6 branches 0 errors 0
+count 7 statements 7 branches 0 errors 0
 0 line io-stdin-bytes.byn 3:5 - - - -
 1 line io-stdin-bytes.byn 4:9 - - - -
 2 line io-stdin-bytes.byn 5:9 - - - -
 3 line io-stdin-bytes.byn 7:5 - - - -
 4 line io-stdin-bytes.byn 8:5 - - - -
-5 line io-stdin-bytes.byn 8:22 - - - -
+5 line io-stdin-bytes.byn 9:5 - - - -
+6 line io-stdin-bytes.byn 9:22 - - - -
 == io-stdin-invalid-utf8.byn
 count 6 statements 4 branches 1 errors 0
 0 line io-stdin-invalid-utf8.byn 2:1 - - - -
@@ -4418,7 +4420,7 @@ count 6 statements 6 branches 0 errors 0
 4 line millis.byn 7:5 - - - -
 5 line millis.byn 8:5 - - - -
 == move-after-borrow-last-use.byn
-count 17 statements 17 branches 0 errors 0
+count 18 statements 18 branches 0 errors 0
 0 line move-after-borrow-last-use.byn 13:5 - - - -
 1 line move-after-borrow-last-use.byn 17:5 - - - -
 2 line move-after-borrow-last-use.byn 18:5 - - - -
@@ -4436,6 +4438,7 @@ count 17 statements 17 branches 0 errors 0
 14 line move-after-borrow-last-use.byn 30:5 - - - -
 15 line move-after-borrow-last-use.byn 31:5 - - - -
 16 line move-after-borrow-last-use.byn 32:5 - - - -
+17 line move-after-borrow-last-use.byn 33:5 - - - -
 == move-narrowed.byn
 count 20 statements 14 branches 3 errors 0
 0 line move-narrowed.byn 3:5 - - - -

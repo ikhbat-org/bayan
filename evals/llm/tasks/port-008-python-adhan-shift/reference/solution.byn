@@ -19,7 +19,7 @@ void main() {
     let i64 day = 24 * 60
     let week = 7 * day
     var i64 moved = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         var fields = List<string>()
         for part in line.parts(by: " ") {
             continue if part.isEmpty

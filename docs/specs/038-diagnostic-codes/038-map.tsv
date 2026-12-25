@@ -118,6 +118,7 @@ old	new	name
 1057	1842	CastInput
 1068	1843	CompactFormatSpec
 1093	1844	EmptyPatternBind
+1094	1304	CatchFallbackPrecedence
 1077	1901	SectionsBanner
 5103	1902	LineJoinIndent
 1072	1911	GuardsPostfix
@@ -306,6 +307,7 @@ old	new	name
 3006	3324	MovedWhileBorrowed
 2783	3325	MutateBorrow
 3005	3326	RefAndValue
+3008	3327	UsedWhileViewed
 3201	3403	UnusedValue
 2311	3901	NeverReassignedVar
 2310	3902	SpanParameterNeverWritten

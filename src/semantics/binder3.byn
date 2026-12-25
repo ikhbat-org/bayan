@@ -1460,14 +1460,16 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
         pushScope(ref b)
         var learned = List<(i64, LocalId, Type)>()
         var BPattern pattern = -1
+        var armOwns = owns
         if section.label.pattern is not .none {
-            b.patternOwns = owns
+            armOwns = owns || ownsPresent(ref c, for: section.label.pattern, by: value)
+            b.patternOwns = armOwns
             pattern = bindPattern(ref b, through: ref c, for: in section.label.pattern, as: exprType(in c, for: value))
             b.patternOwns = false
             if owns {
                 checkOwningOverlap(ref b, through: ref c, for: pattern)
             }
-            if owns && section.label.guard is not .none {
+            if armOwns && section.label.guard is not .none {
                 guardBindings(ref c, for: pattern, at: parser.exprSpan(in section.label.guard))
             }
             if section.label.guard is .none {

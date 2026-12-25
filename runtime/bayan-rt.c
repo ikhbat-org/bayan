@@ -6313,6 +6313,10 @@ static wchar_t* byn_fs_entries_folder(byn_str path, size_t* wn, uint32_t* err) {
 }
 #endif
 
+#ifdef __APPLE__
+#define BYN_UF_HIDDEN 0x00008000u /* <sys/stat.h> UF_HIDDEN, which _POSIX_C_SOURCE hides */
+#endif
+
 #ifndef _WIN32
 /* Reads the entry `name` of the open folder `dfd` itself, not a link's target: 0 or an errno. */
 static int byn_fs_entry_stat(int dfd, const char* name, byn_fs_entry* out) {
@@ -6331,6 +6335,7 @@ static int byn_fs_entry_stat(int dfd, const char* name, byn_fs_entry* out) {
     }
 #ifdef __APPLE__
     entry.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
+    entry.hidden = (st.st_flags & BYN_UF_HIDDEN) != 0;
 #else
     entry.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
 #endif
@@ -6359,7 +6364,7 @@ static int byn_fs_entries_each(DIR* d, int dfd, byn_fs_listing* l) {
         /* An entry removed since readdir named it is left out. */
         if (e == ENOENT) continue;
         if (e != 0) return e;
-        entry.hidden = name[0] == '.';
+        entry.hidden = entry.hidden || name[0] == '.';
         if (!byn_fs_entries_add(&l->items, &l->n, &l->cap, name, (int64_t)strlen(name), entry, l->alloc)) {
             l->invalid = true;
             return EILSEQ;
@@ -6444,6 +6449,7 @@ static int byn_fs_entries_bulk(int dfd, byn_fs_listing* l) {
                     : type == VNODE_LINK ? BYN_FS_ENTRY_SYMLINK : BYN_FS_ENTRY_OTHER;
                 if (type == VNODE_FILE && size > 0) entry.size = byn_fs_size_i64((uint64_t)size);
                 entry.modified = byn_ns_from_parts(modified.tv_sec, modified.tv_nsec);
+                entry.hidden = (flags & BYN_UF_HIDDEN) != 0;
             } else {
                 int one = byn_fs_entry_stat(dfd, name, &entry);
                 /* Removed since the folder named it. */
@@ -6453,7 +6459,7 @@ static int byn_fs_entries_bulk(int dfd, byn_fs_listing* l) {
                     break;
                 }
             }
-            entry.hidden = name[0] == '.';
+            entry.hidden = entry.hidden || name[0] == '.';
             if (!byn_fs_entries_add(&l->items, &l->n, &l->cap, name, (int64_t)strlen(name), entry, l->alloc)) {
                 l->invalid = true;
                 e = EILSEQ;

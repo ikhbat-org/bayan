@@ -1,0 +1,62 @@
+error BYN2203: 300.0 does not fit in `u8`
+
+  6 │     print($"{u8(300.0)} {u8(-1.0)} {i8(128.0)} {u8(heavy)}")
+    │              ^^^^^^^^^
+    │
+  help: use a value from 0 to 255, the range of `u8`
+
+error BYN2203: -1.0 does not fit in `u8`
+
+  6 │     print($"{u8(300.0)} {u8(-1.0)} {i8(128.0)} {u8(heavy)}")
+    │                          ^^^^^^^^
+    │
+  help: use a value from 0 to 255, the range of `u8`
+
+error BYN2203: 128.0 does not fit in `i8`
+
+  6 │     print($"{u8(300.0)} {u8(-1.0)} {i8(128.0)} {u8(heavy)}")
+    │                                     ^^^^^^^^^
+    │
+  help: use a value from -128 to 127, the range of `i8`
+
+error BYN2203: heavy does not fit in `u8`
+
+  6 │     print($"{u8(300.0)} {u8(-1.0)} {i8(128.0)} {u8(heavy)}")
+    │                                                 ^^^^^^^^^
+    │
+  help: use a value from 0 to 255, the range of `u8`
+
+error BYN2203: 1.0 / 0.0 does not fit in `i32`
+
+  7 │     print($"{i32(1.0 / 0.0)} {i64(0.0 / 0.0)} {i32(f32(2147483647.0))}")
+    │              ^^^^^^^^^^^^^^
+    │
+  help: use a value from -2147483648 to 2147483647, the range of `i32`
+
+error BYN2203: 0.0 / 0.0 does not fit in `i64`
+
+  7 │     print($"{i32(1.0 / 0.0)} {i64(0.0 / 0.0)} {i32(f32(2147483647.0))}")
+    │                               ^^^^^^^^^^^^^^
+    │
+  help: use a value from -9223372036854775808 to 9223372036854775807, the range of `i64`
+
+error BYN2203: f32(2147483647.0) does not fit in `i32`
+
+  7 │     print($"{i32(1.0 / 0.0)} {i64(0.0 / 0.0)} {i32(f32(2147483647.0))}")
+    │                                                ^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use a value from -2147483648 to 2147483647, the range of `i32`
+
+error BYN2203: 300 does not fit in `u8`
+
+  8 │     print($"{u8(wide)} {u8(200 + 100)}")
+    │              ^^^^^^^^
+    │
+  help: use a value from 0 to 255, the range of `u8`
+
+error BYN2203: 300 does not fit in `u8`
+
+  8 │     print($"{u8(wide)} {u8(200 + 100)}")
+    │                         ^^^^^^^^^^^^^
+    │
+  help: use a value from 0 to 255, the range of `u8`

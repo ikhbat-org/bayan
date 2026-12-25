@@ -1,3 +1,10 @@
+error BYN3008: `box` is used while `f` holds a writable view of it
+
+  17 │     return if box.guests is null
+     │               ^^^^^^^^^^ `f` is used again on line 18
+     │
+  help: use `f` instead, or move this before `f` is taken or after its last use
+
 error BYN2211: `append` is not a member of `List<string>?`; the value may be null
 
   18 │     f()

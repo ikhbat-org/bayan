@@ -1,0 +1,3 @@
+- Review of 351519a97f (Q1320, Q1387): a new `switch` subject with a `not null let x` arm is held and released as a `switch move` one is (`ldSwitchOwner`); it leaked, it was never freed twice.
+- Q1436: an item read through a span keeps the span's owners (`Regions.itemOwners`), so a borrow of the item is a loan on them, and a store, a mutating member or a call through the view is a `Mutation.stored` of them. A parameter's view stands for what it views (`argPathGiven`). `directChanges` counts an assignment that frees storage.
+- Left open: a pattern binding that views a field of `this`, across a self call that replaces the field.

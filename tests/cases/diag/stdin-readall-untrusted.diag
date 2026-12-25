@@ -1,0 +1,16 @@
+error BYN2786: `Untrusted<string>` cannot be passed to `Io.run`: it is `Untrusted`
+
+  5 │         let _ = try Io.run("git", [text.value])
+    │                                    ^^^^^^^^^^
+    │
+  help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
+
+error BYN2202: expected `string`, found `Untrusted<string>`
+
+  6 │         let string plain = text.value
+    │                            ^^^^^^^^^^
+
+error BYN2202: expected `List<u8>`, found `Untrusted<List<u8>>`
+
+  9 │     let List<u8> bytes = try Io.stdin.readAllBytes()
+    │                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^

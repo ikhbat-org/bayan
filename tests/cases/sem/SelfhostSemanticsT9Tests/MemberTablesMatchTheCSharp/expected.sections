@@ -195,7 +195,7 @@ formatSpec.align property 100 i32
 formatSpec.digits property 101 i64
 ioStream.write method 86 (text: string) void mutating=false optional=0
 ioStream.write has
-ioInput.readAll method 87 () string mutating=false optional=0
+ioInput.readAll method 87 () Untrusted<string> mutating=false optional=0
 ioInput.readAll has
 ioInput.readAllBytes has
 result.value property 83 i64

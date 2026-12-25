@@ -28,7 +28,7 @@ actual="$(printf '%s' "$hits" | grep -v '^$' | LC_ALL=C sort || true)"
 [ "$actual" = "$known" ] || fail "std-sources-have-only-the-known-naming-lint-hits: expected [$known], found [$(tr '\n' ';' <<<"$actual")]"
 # The `through:` ratchet (decision 033 P3): how many `through:` labels in `src/` and `lib/std` mark no inclusive end (BYN5108, off in
 # src/package.byn). More than the number here fails; lower the number when labels are renamed. At zero, src/package.byn drops its opt-out.
-through_max="${BAYAN_THROUGH_MAX:-843}"
+through_max="${BAYAN_THROUGH_MAX:-841}"
 count_through() { "$bayan" check --count-lint particles.through "$@" 2>/dev/null | sed -n 's/^particles\.through: \([0-9][0-9]*\)$/\1/p'; }
 through="$(count_through --package src src/driver)"
 [ -n "$through" ] || fail "through-ratchet: src was not counted"

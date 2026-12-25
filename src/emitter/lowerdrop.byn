@@ -114,6 +114,8 @@ bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
         case .bindPattern:
             let local = c.bBindPatterns[i].local
             return local != -1 && !c.locals[local].borrowsSubject && ldOwnsHeap(c, for: c.locals[local].type)
+        case .propertyPattern:
+            return true if ldOwningBind(c, for: c.bPropertyPatterns[i].designation)
         default: break
     }
     for child in semantics.children(in c, for: n) {
@@ -126,8 +128,10 @@ bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
 /// holding one is a view of the subject): an arm can store it past the switch (`case let s: got.append(s)`), so the subject
 /// is not held and released at the end of the switch statement.
 bool ldSwitchBindsView(ref Ctx c, at BNode n) uses alloc {
-    if semantics.boundKind(n) == .bindPattern {
-        let local = c.bBindPatterns[i64(n & 0xFFFFFFFF)].local
+    let kind = semantics.boundKind(n)
+    if kind is .bindPattern or .propertyPattern {
+        let i = i64(n & 0xFFFFFFFF)
+        let local = kind == .bindPattern ? c.bBindPatterns[i].local : c.bPropertyPatterns[i].designation
         // An owning binding (`let xs` of a `List`) cannot be copied out (BYN2780), so only a copyable view counts.
         if local != -1 {
             let type = c.locals[local].type
@@ -1872,19 +1876,34 @@ bool ldClearable(Ctx c, for BPattern p, as bool blocked) {
     }
 }
 
-/// The temporary that holds the subject `value` of switch `si` when its arms release it (see above), else -1.
-LocalId ldSwitchOwner(Ctx c, through in LCtx l, for i64 si, at BExpr value) {
+/// Whether pattern `p` is a `not null let x` whose name owns the value of a new subject (`semantics.ownsPresent`, Q1387).
+bool ldOwnsPresent(Ctx c, for BPattern p) =>
+    p != -1
+    && semantics.boundKind(p) == .propertyPattern
+    && ldOwningBind(c, for: c.bPropertyPatterns[i64(p & 0xFFFFFFFF)].designation)
+
+/// The temporary that holds the subject `subject` (lowered: `value`) of a switch whose arms test `patterns` (-1: the
+/// fallback), when the arms release it (see above), else -1. The subject is `move x`, or a new value that a
+/// `not null let y` arm owns: the arms that bind less of it, and a failed guard, leave the rest to release.
+LocalId ldSwitchOwner(Ctx c, with in LCtx l, for BExpr subject, at BExpr value, by List<BPattern> patterns) {
     return -1 if l.generator >= 0 || l.unwinding > 0
-    let subject = c.bSwitches[si].value
     // In a `scope` body only a value holding a `File`: an arm's bindings are its own block's, which no task borrows.
     return -1 if l.fiberScopes.length > 0 && !ldHoldsFile(c, for: semantics.exprType(in c, for: subject), at: 0)
-    return -1 if ltree.isLowered(subject) || semantics.boundKind(subject) != .moveExpr
-    return -1 if ldMovedLocal(c, through: in l, for: c.bMoves[i64(subject & 0xFFFFFFFF)].operand) == -1
+    return -1 if ltree.isLowered(subject)
+    if semantics.boundKind(subject) == .moveExpr {
+        return -1 if ldMovedLocal(c, through: in l, for: c.bMoves[i64(subject & 0xFFFFFFFF)].operand) == -1
+    } else {
+        var owned = false
+        for p in patterns {
+            owned = owned || ldOwnsPresent(c, for: p)
+        }
+        return -1 if !owned
+    }
     return -1 if ltree.isLowered(value) || semantics.boundKind(value) != .local
     let temp = c.bLocals[i64(value & 0xFFFFFFFF)].local
     return -1 if c.locals[temp].kind != .temp || !ldOwnsHeap(c, for: c.locals[temp].type)
-    for section in c.bSwitches[si].sections {
-        return -1 if section.pattern != -1 && !ldClearable(c, for: section.pattern, as: false)
+    for p in patterns {
+        return -1 if p != -1 && !ldClearable(c, for: p, as: false)
     }
     return temp
 }

@@ -168,8 +168,9 @@ test "calls4 t29: a slice passed as a Span writes the local it slices" {
             let hs = h[0..2]
             hs[0] = 1
             var List<i32> f = [1, 2, 3]
+            let tail = sum(f[1..3])
             let fs = f[0..2]
-            print($"{sum(f[1..3])} {sum(fs)} {gs.length}")
+            print($"{tail} {sum(fs)} {gs.length}")
         }
         """
     let c = t29s2bCompile(text)

@@ -1,0 +1,88 @@
+struct Pair {
+    i64? a
+    i64? b
+}
+
+union Seat {
+    booked(string? guest)
+    free
+}
+
+struct Party {
+    List<string> names
+}
+
+i64? find(i64 n) => n > 0 ? n : null
+
+Party? seat(i64 n) => n > 0 ? Party { names: ["Aisha", $"guest {n}"] } : null
+
+void keep(move Party p) {
+    print($"kept {p.names.length}: {p.names[1]}")
+}
+
+string label(i64 n) => find(n) switch {
+    not null let k when k > 10 => $"many {k}",
+    not null let k             => $"some {k}",
+    null                       => "none",
+}
+
+void show(Pair p) {
+    switch p {
+        case { a: not null let x, b: not null let y }:
+            print($"both {x + y}")
+        case { a: not null let x }:
+            print($"a {x}")
+        default:
+            print("neither")
+    }
+}
+
+void tell(Seat s) {
+    switch s {
+        case .booked(not null let guest):
+            print($"booked by {guest}")
+        case .booked(_):
+            print("booked")
+        case .free:
+            print("free")
+    }
+}
+
+void main() {
+    for n in [3, 0, 12] {
+        switch find(n) {
+            case not null let guest:
+                print($"found {guest}")
+            case null:
+                print("nobody")
+        }
+        print(label(n))
+    }
+    show(Pair { a: 1, b: 2 })
+    show(Pair { a: 1, b: null })
+    show(Pair { a: null, b: 2 })
+    tell(.booked("Aisha"))
+    tell(.booked(null))
+    tell(.free)
+    // The subject is new, so the name owns it, as in `if let party = seat(n)`.
+    for n in 0..3 {
+        switch seat(n) {
+            case not null let party when party.names.length == n:
+                keep(move party)
+            case not null let party:
+                print($"looked at {party.names[1]}")
+            case null:
+                print("no party")
+        }
+    }
+    // A place lends a view; `switch move` gives its value away.
+    var held = seat(7)
+    switch held {
+        case not null let party: print($"held {party.names[1]}")
+        case null: print("none held")
+    }
+    switch move held {
+        case not null let party: keep(move party)
+        case null: print("none held")
+    }
+}

@@ -1,0 +1,41 @@
+error BYN3004: `rows` is modified while `v` still borrows it
+
+  12 │         reset()
+     │         ^^^^^^^ `v` is used again on line 13
+     │
+  help: finish using `v` first, or copy what it needs before changing `rows`
+
+error BYN3004: `xs` is modified while `s` still borrows it
+
+  20 │     xs[0] = [5]
+     │     ^^^^^^^^^^^ `s` is used again on line 21
+     │
+  help: finish using `s` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `last` still borrows it
+
+  24 │     last[0] = xs.removeLast()
+     │               ^^^^^^^^^^^^^^^ `last` is used again on line 24
+     │
+  help: finish using `last` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while `v` still borrows it
+
+  28 │     let w = xs.mutableSpan()
+     │             ^^^^^^^^^^^^^^^^ `v` is used again on line 30
+     │
+  help: finish using `v` first, or copy what it needs before changing `xs`
+
+error BYN3004: `xs` is modified while the `for` loop still borrows it
+
+  33 │         let inner = xs.mutableSpan()
+     │                     ^^^^^^^^^^^^^^^^ the loop over `xs` is still running
+     │
+  help: collect the changes in another list and apply them to `xs` after the loop
+
+error BYN3006: `xs` is moved while `gone` still borrows it
+
+  39 │     let ys = move xs
+     │              ^^^^^^^ `gone` is used again on line 40
+     │
+  help: finish using `gone` first, or copy what it needs before moving `xs`

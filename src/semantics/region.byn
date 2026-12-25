@@ -43,26 +43,47 @@ struct LoopItem {
 struct Borrow {
     List<Region>       regions
     List<LocalId>      owners
-    Map<LocalId, i64>? lends = null
+    Map<LocalId, i64>? lends    = null
+    /// The owners a writable view was taken of (Q1320), each with the viewed place.
+    List<ViewedPlace>  writable = []
+}
+
+/// Q1320: the place `path` (`argPath`) a writable `Span<T>` or `dyn ref` views; its root is the local, or the stand-in for
+/// a field of `this`, `owner`.
+struct ViewedPlace {
+    LocalId   owner
+    List<i64> path
+    /// The view's items own storage, which a store through it frees (Q1436).
+    bool      freeing = false
 }
 
 struct Loan {
-    LocalId owner
-    LocalId holder = -1
-    i64     created
-    i64     loopEnd
+    LocalId   owner
+    LocalId   holder = -1
+    i64       created
+    i64       loopEnd
     /// A share's loan on its own binding (`t25NoteShare`): only a change of the subject's place breaks it, and such a
     /// change breaks no other loan.
-    bool    share  = false
+    bool      share  = false
+    /// Q1320: the place `holder` has a writable view of, which nothing else may use while the loan lasts; else empty.
+    List<i64> viewed = []
 }
 
 struct Mutation {
-    LocalId  target
-    TextSpan span
-    bool     moved   = false
-    LocalId  through = -1
+    LocalId   target
+    TextSpan  span
+    bool      moved   = false
+    LocalId   through = -1
     /// The name the report gives the changed place, when `target` is a share's binding (Q1380 leftovers); else empty.
-    string   shown   = ""
+    string    shown   = ""
+    /// Q1320: the taking of a writable view whose items own storage, which a store through the view frees.
+    bool      viewed  = false
+    /// Q1320: a use of the place `path` that changes nothing: only a loan with a writable view of it (`Loan.viewed`) minds.
+    bool      used    = false
+    List<i64> path    = []
+    /// Q1436: a change of an item through the writable view `through` (`s[0] = …`, `s[0].clear()`, `fill(s)`), whose target
+    /// is what the view borrows. The views of the target itself outlive it; what borrows an item's storage does not.
+    bool      stored  = false
 }
 
 /// Q1380 leftovers: a pattern binding sharing the `List` or `Map` storage of its subject's place (`argPath`).
@@ -80,13 +101,15 @@ struct ArgChange {
 }
 
 /// `argPath` segments other than a field: an element of a list or map (its storage can move), of an array (it cannot),
-/// an optional or union payload, `this` as a root, an element through a span (rebinding the span moves it), and the base
-/// of a tuple or union field's index (`argPathTuple - index`).
+/// an optional or union payload, `this` as a root, an element through a span (rebinding the span moves it), the unnamed
+/// root `argPathGiven`, and the base of a tuple or union field's index (`argPathTuple - index`).
 const i64 argPathElement = -1
 const i64 argPathFixed   = -2
 const i64 argPathPayload = -3
 const i64 argPathThis    = -4
 const i64 argPathHandle  = -5
+/// The root of a viewed place no expression names: what a writable view the function was given views (Q1436).
+const i64 argPathGiven   = -6
 const i64 argPathTuple   = -1000
 
 /// `holder = value` with no operator: from `span.end` to `scopeEnd` the holder no longer holds what it held before.
@@ -95,7 +118,8 @@ struct WholeStore {
     TextSpan span
     /// Where the target `holder` is written: not a use.
     i64      target
-    i64      scopeEnd = 0
+    i64      scopeStart = 0
+    i64      scopeEnd   = 0
 }
 
 // One entry of the C# `_restTails` map: a region and the tail its rest parameter names.
@@ -106,46 +130,51 @@ struct RestTail {
 
 // The C# `RegionAnalysis` instance state for one function.
 struct Regions {
-    FuncId                  fn
-    FileId                  source
-    Map<FieldId, LocalId>   thisFields        = []
-    Map<LocalId, Borrow>    locals            = []
-    Map<LocalId, i64>       depthOf           = []
-    Map<LocalId, i64>       declaredAt        = []
-    List<Loan>              loans             = []
-    List<Mutation>          mutations         = []
+    FuncId                     fn
+    FileId                     source
+    Map<FieldId, LocalId>      thisFields        = []
+    Map<LocalId, Borrow>       locals            = []
+    Map<LocalId, i64>          depthOf           = []
+    Map<LocalId, i64>          declaredAt        = []
+    List<Loan>                 loans             = []
+    List<Mutation>             mutations         = []
     /// Pattern bindings sharing their subject's storage (`t25NoteShare`), while reporting.
-    List<Share>             shares            = []
+    List<Share>                shares            = []
     /// Every change of a place while reporting, as `mutations` but by path and of any type: `callBorrow` checks them (L072).
-    List<ArgChange>         changes           = []
-    Map<LocalId, bool>      referentMayBorrow = []
-    List<Borrow>            contexts          = []
-    List<(i64, i64)>        reported          = []
-    List<RestTail>          restTails         = []
+    List<ArgChange>            changes           = []
+    Map<LocalId, bool>         referentMayBorrow = []
+    List<Borrow>               contexts          = []
+    List<(i64, i64)>           reported          = []
+    List<RestTail>             restTails         = []
     /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
     /// lambda captured. It is also in `environments`; keeping one is BYN3227 (`t41FunctionKept`).
-    List<Region>            lentFunctions     = []
-    i64                     depth             = 0
-    i64                     iteration         = 0
-    List<Region>            environments      = []
-    bool                    reporting         = false
+    List<Region>               lentFunctions     = []
+    i64                        depth             = 0
+    i64                        iteration         = 0
+    List<Region>               environments      = []
+    bool                       reporting         = false
     /// A by-value loop variable over a list, array, span or map, with the iterable and its borrow: its lists share the element's storage.
-    Map<LocalId, LoopItem>  loopItems         = []
+    Map<LocalId, LoopItem>     loopItems         = []
     /// Set while computing `fn`'s store summary: nothing is reported, and stores into a target are recorded in `pairs`.
-    bool                    summary           = false
-    List<StorePair>         pairs             = []
+    bool                       summary           = false
+    List<StorePair>            pairs             = []
     /// The parameters (or `regionThis`) the result may borrow.
-    List<i64>               returns           = []
+    List<i64>                  returns           = []
     /// The summary's target parameters, with their index.
-    Map<LocalId, i64>       targets           = []
+    Map<LocalId, i64>          targets           = []
     /// The locals whose borrow (or `referentMayBorrow`) a collecting pass has read so far.
-    Map<LocalId, bool>      read              = []
+    Map<LocalId, bool>         read              = []
     /// Set when a collecting pass changes a local it has already read: a later pass must run.
-    bool                    dirty             = false
+    bool                       dirty             = false
     /// A span view of a list or array (`xs.span`), with the borrow of the list itself: what a copy of the view's elements holds.
-    Map<BExpr, Borrow>      viewBases         = []
+    Map<BExpr, Borrow>         viewBases         = []
     /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
-    Map<LocalId, List<i64>> spanPaths         = []
+    Map<LocalId, List<i64>>    spanPaths         = []
+    /// Q1436: an item read through a span whose items own storage (`s[0]`), with the owners the span borrows: a borrow
+    /// of the item's storage borrows them too, and a change of the item changes them.
+    Map<BExpr, List<LocalId>>  itemOwners        = []
+    /// `touchedFields` of each method asked for (Q1320): `[touchedUnknown]` when it is not known.
+    Map<FuncId, List<FieldId>> touched           = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
@@ -173,7 +202,10 @@ Borrow t25Copy(Borrow b) {
     for o in b.owners {
         owners.append(o)
     }
-    return Borrow { regions: move regions, owners: move owners, lends: t25CopyLends(b.lends) }
+    return Borrow {
+        regions: move regions, owners: move owners, lends: t25CopyLends(b.lends),
+        writable: copyViewed(b.writable),
+    }
 }
 
 /// C# `b with { Owners = [] }`.
@@ -231,7 +263,12 @@ Borrow unionBorrow(in Borrow a, by in Borrow b) {
     for o in b.owners {
         t25AddOwner(to: ref owners, by: o)
     }
-    return Borrow { regions: move regions, owners: move owners, lends: t25Merge(a.lends, by: b.lends) }
+    return Borrow {
+        regions: move regions,
+        owners: move owners,
+        lends: t25Merge(a.lends, by: b.lends),
+        writable: joinViewed(a.writable, by: b.writable),
+    }
 }
 
 Borrow lent(in Borrow b, for LocalId owner, at i64 at) {
@@ -247,7 +284,12 @@ Borrow lent(in Borrow b, for LocalId owner, at i64 at) {
     var Map<LocalId, i64> one = []
     one[owner] = at
     let Map<LocalId, i64>? added = move one
-    return Borrow { regions: move regions, owners: move owners, lends: t25Merge(b.lends, by: added) }
+    return Borrow {
+        regions: move regions,
+        owners: move owners,
+        lends: t25Merge(b.lends, by: added),
+        writable: copyViewed(b.writable),
+    }
 }
 
 Map<LocalId, i64>? t25Merge(Map<LocalId, i64>? a, by Map<LocalId, i64>? b) {
@@ -540,10 +582,11 @@ struct RegionTotals {
     i64 owners  = 0
     i64 lends   = 0
     i64 lendsAt = 0
+    i64 views   = 0
 }
 
 RegionTotals t25Totals(Borrow b) {
-    var t = RegionTotals { regions: b.regions.length, owners: b.owners.length }
+    var t = RegionTotals { regions: b.regions.length, owners: b.owners.length, views: b.writable.length }
     if let l = b.lends {
         for (_, at) in l {
             t.lends += 1
@@ -771,6 +814,9 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
         if root != -1 && (kind == .list || kind == .map || kind == .array || user) {
             t25AddOwner(to: ref owners, by: root)
         }
+        for owner in itemOwners(r, with: c, for: iterableExpr) {
+            t25AddOwner(to: ref owners, by: owner)
+        }
         for owner in owners {
             r.loans.append(Loan { owner: owner, holder: -1, created: span.start, loopEnd: span.end })
         }
@@ -785,6 +831,9 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
         item = t25WithoutOwners(iterable)
     } else if kind is .list or .array {
         item = lendBorrow(ref r, through: ref c, for: iterableExpr, by: in iterable, at: iterableSpan.end)
+        if t37WritableDynRef(c, for: c.locals[variable].type) {
+            viewPlace(ref r, with: ref c, for: iterableExpr, to: ref item, at: iterableSpan, loop: true)
+        }
     } else if kind == .span {
         item = t25Copy(iterable)
     } else {
@@ -909,6 +958,19 @@ Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
             result.regions = t41WithoutLent(r, for: result.regions)
         }
     }
+    // Nor does a value without room for one carry a writable view (Q1320).
+    if result.writable.length > 0 && !holdsWritableView(ref c, for: type) {
+        result.writable.clear()
+    }
+    // Q1436: a parameter's view of items that own storage borrows from no local here: its own name stands for what it
+    // views, so a change of an item through it, or through a copy of it, reaches the item's borrows.
+    if result.owners.length == 0 && !r.summary && viewsItems(c, for: type) {
+        let root = rootLocal(ref c, for: e)
+        if root != -1 {
+            result.owners.append(root)
+            result.writable.append(ViewedPlace { owner: root, path: [argPathGiven], freeing: true })
+        }
+    }
     return move result if mayBorrow(ref c, for: type, by: ref seen) || r.summary && occurs(ref c, by: type)
     return t25None()
 }
@@ -946,16 +1008,13 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 }
             }
             let operand = exprRegions(ref r, through: ref c, for: operandExpr)
-            return lendBorrow(
-                ref r,
-                through: ref c,
-                for: operandExpr,
-                by: in operand,
-                at: span.end,
-            ) if kind is .arrayToSpan
-                or .listToSpan
-                or .toDynRef
-                or .closureToFunction
+            if kind is .arrayToSpan or .listToSpan or .toDynRef or .closureToFunction {
+                var view = lendBorrow(ref r, through: ref c, for: operandExpr, by: in operand, at: span.end)
+                if kind != .closureToFunction && writableView(c, for: c.bConversions[i].type) {
+                    viewPlace(ref r, with: ref c, for: operandExpr, to: ref view, at: span)
+                }
+                return move view
+            }
             return move operand
         case .moveExpr:
             // The new owner may grow or free the storage: a move ends every borrow into it.
@@ -1000,8 +1059,13 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                     as: ("is still sliced", "bound"),
                 )
             }
-            return lendBorrow(ref r, through: ref c, for: targetExpr, by: in target, at: span.end) if kind is .list
-                or .array
+            if kind is .list or .array {
+                var view = lendBorrow(ref r, through: ref c, for: targetExpr, by: in target, at: span.end)
+                if writableView(c, for: exprType(c, for: e)) {
+                    viewPlace(ref r, with: ref c, for: targetExpr, to: ref view, at: span)
+                }
+                return move view
+            }
             return move target
         case .index:
             // The element is a copy: it may point where the collection's data points, but not into the collection.
@@ -1020,6 +1084,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                     to: r.mutations.length,
                     as: ("is still indexed", "index"),
                 )
+                r.itemOwners[e] = copyIds(target.owners) if t25FreesStorage(c, for: exprType(c, for: e))
             }
             return t25WithoutOwners(target)
         case .spread:
@@ -1214,7 +1279,11 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
     switch member {
         case .listAsSpan or .arrayAsSpan or .strBufAsString or .listMutableSpan or .arrayMutableSpan:
             r.viewBases[e] = t37CopyBorrow(in receiver) if member != .strBufAsString
-            return lendBorrow(ref r, through: ref c, for: receiverExpr, by: in receiver, at: span.end)
+            var view = lendBorrow(ref r, through: ref c, for: receiverExpr, by: in receiver, at: span.end)
+            if member is .listMutableSpan or .arrayMutableSpan {
+                viewPlace(ref r, with: ref c, for: receiverExpr, to: ref view, at: span)
+            }
+            return move view
         default:
             break
     }

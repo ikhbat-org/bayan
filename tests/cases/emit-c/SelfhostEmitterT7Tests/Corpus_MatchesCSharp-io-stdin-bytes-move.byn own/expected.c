@@ -1,5 +1,6 @@
 false bynh_chk_claim_void bynh_chk_set_void bynh_chk_move_void bynh_chk_ret_void
 true bynh_chk_claim_list_u8 bynh_chk_set_list_u8 bynh_chk_move_list_u8 bynh_chk_ret_list_u8
+true bynh_chk_claim_list_u8 bynh_chk_set_list_u8 bynh_chk_move_list_u8 bynh_chk_ret_list_u8
 helper bynh_chk_claim_void
 static void bynh_chk_claim_void(void* p, const char* file, int line) {
 }
@@ -37,7 +38,7 @@ static bynt_list_u8 bynh_chk_set_list_u8(bynt_list_u8* p, bynt_list_u8 v, byn_ow
 }
 helper bynh_chk_move_list_u8
 static bynt_list_u8* bynh_chk_move_list_u8(bynt_list_u8* p, byn_own_slot* s, const char* file, int line) {
-    if (s) byn_own_read(s, "List<u8>", file, line);
+    if (s) byn_own_read(s, "Untrusted<List<u8>>", file, line);
     byn_own_release((*p).ptr);
     if (s) {
         s->file = file;

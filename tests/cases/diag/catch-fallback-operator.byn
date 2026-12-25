@@ -1,0 +1,15 @@
+union error ReadyError {
+    gone
+}
+
+bool ready() fails ReadyError => true
+
+i64 count() fails ReadyError => 0
+
+void main() uses console {
+    let on = false
+    if ready() catch false && on { print("go") }
+    if ready() catch on || false { print("go") }
+    assert count() catch 0 == 42
+    assert count() catch 1 + 2 < 3
+}

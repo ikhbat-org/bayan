@@ -67,8 +67,8 @@
           "name": "wide",
           "kind": "let",
           "span": {
-            "start": 533,
-            "end": 537
+            "start": 563,
+            "end": 567
           },
           "type": "i64"
         },
@@ -76,8 +76,8 @@
           "name": "c",
           "kind": "let",
           "span": {
-            "start": 583,
-            "end": 584
+            "start": 613,
+            "end": 614
           },
           "type": "rune"
         },
@@ -85,8 +85,8 @@
           "name": "abc",
           "kind": "let",
           "span": {
-            "start": 642,
-            "end": 645
+            "start": 672,
+            "end": 675
           },
           "type": "string"
         },
@@ -94,8 +94,8 @@
           "name": "low",
           "kind": "let",
           "span": {
-            "start": 733,
-            "end": 736
+            "start": 763,
+            "end": 766
           },
           "type": "i64"
         },
@@ -103,8 +103,8 @@
           "name": "high",
           "kind": "let",
           "span": {
-            "start": 768,
-            "end": 772
+            "start": 798,
+            "end": 802
           },
           "type": "u64"
         },
@@ -112,8 +112,8 @@
           "name": "tiny",
           "kind": "let",
           "span": {
-            "start": 837,
-            "end": 841
+            "start": 867,
+            "end": 871
           },
           "type": "f64"
         },
@@ -121,8 +121,8 @@
           "name": "small",
           "kind": "let",
           "span": {
-            "start": 860,
-            "end": 865
+            "start": 890,
+            "end": 895
           },
           "type": "f64"
         },
@@ -130,8 +130,8 @@
           "name": "huge",
           "kind": "let",
           "span": {
-            "start": 883,
-            "end": 887
+            "start": 913,
+            "end": 917
           },
           "type": "f64"
         },
@@ -139,8 +139,8 @@
           "name": "large",
           "kind": "let",
           "span": {
-            "start": 917,
-            "end": 922
+            "start": 947,
+            "end": 952
           },
           "type": "f64"
         }

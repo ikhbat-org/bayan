@@ -25,7 +25,7 @@ void main() {
     var f64 total = 0
     var f64 longest = -1
     var longestDay = ""
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         var fields = List<string>()

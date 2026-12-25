@@ -218,6 +218,7 @@ test "half rounds down" (i64 n, i64 expected) {
 | `for (int i = 0; i < n; i++)` | `for i in 0..n` |
 | `xs.Add(x)`, `xs.Count` | `xs.append(x)`, `xs.length` |
 | `x != null` | `x is not null`, or `if let y = x` |
+| `case { } y:` on an optional | `case not null let y:` |
 | `async`, `await` | `scope { spawn … }`, `join()` |
 | `int`, `long`, `double` | `i32`, `i64`, `f64` |
 | `ToString()` | `$"{x}"` |
