@@ -1,0 +1,121 @@
+// A narrowed `T?` is the storage of the optional: a view of it, held by a task or by a local, ends where the optional or
+// a place around it changes. A `let` that holds a view (`named`) stands for the place it names.
+struct Item {
+    List<i32>? xs = null
+    List<i32>  ys = []
+
+    i64 count() {
+        Fiber.yieldNow()
+        return ys.length
+    }
+}
+
+struct Outer {
+    Item       item  = {}
+    Item?      maybe = null
+    List<i32>? top   = null
+}
+
+union Shape {
+    full(Item item)
+    none
+}
+
+struct Boxed {
+    Shape? shape = null
+}
+
+i64 sum(ReadOnlySpan<i32> xs) {
+    Fiber.yieldNow()
+    var i64 n = 0
+    for x in xs {
+        n += x
+    }
+    return n
+}
+
+i64 size(List<i32> xs) {
+    Fiber.yieldNow()
+    return xs.length
+}
+
+void parts(ref Outer o) {
+    scope {
+        if o.item.xs is not null {
+            let t = spawn sum(o.item.xs.span)
+            o.item = Item {}
+            let _ = t.join()
+        }
+        if o.item.xs is not null {
+            let t = spawn size(o.item.xs)
+            o.item.xs = null
+            let _ = t.join()
+        }
+        if o.top is not null {
+            let t = spawn sum(o.top[..1])
+            o.top.append(3)
+            let _ = t.join()
+        }
+        if o.maybe is not null && o.maybe.xs is not null {
+            let t = spawn sum(o.maybe.xs.span)
+            o.maybe = null
+            let _ = t.join()
+        }
+        if o.maybe is not null {
+            let t = spawn o.maybe.count()
+            o = Outer {}
+            let _ = t.join()
+        }
+    }
+}
+
+void payload(ref Boxed b) {
+    scope {
+        if b.shape is not null {
+            if b.shape is .full(let item) {
+                let t = spawn sum(item.ys.span)
+                b.shape = null
+                let _ = t.join()
+            }
+        }
+    }
+}
+
+void named(ref Outer o) {
+    scope {
+        let all = o.item.ys.span
+        let tail = all[1..]
+        let t = spawn sum(tail)
+        o.item.ys[0] = 5
+        o.item = Item {}
+        let _ = t.join()
+    }
+}
+
+void main() {
+    var List<i32>? xs = [1, 2]
+    var Item? item = Item { ys: [3] }
+    scope {
+        if xs is not null {
+            let t = spawn sum(xs.span)
+            xs = null
+            let _ = t.join()
+        }
+        if item is not null {
+            let t = spawn sum(item.ys.span)
+            let moved = move item
+            print($"{t.join()} {moved.ys.length}")
+        }
+    }
+    var List<string>? names = ["a"]
+    if names is not null {
+        let view = names.span
+        names.append("b")
+        print(view[0])
+    }
+    var o = Outer { item: Item { xs: [1] }, maybe: Item { xs: [2], ys: [2] }, top: [3] }
+    parts(ref o)
+    named(ref o)
+    var b = Boxed { shape: .full(Item { ys: [4] }) }
+    payload(ref b)
+}

@@ -170,6 +170,8 @@ struct Regions {
     Map<BExpr, Borrow>         viewBases         = []
     /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
     Map<LocalId, List<i64>>    spanPaths         = []
+    /// The storage a `let` span views, when its value names it (`namedPath`): that never changes.
+    Map<LocalId, List<i64>>    letPaths          = []
     /// Q1436: an item read through a span whose items own storage (`s[0]`), with the owners the span borrows: a borrow
     /// of the item's storage borrows them too, and a change of the item changes them.
     Map<BExpr, List<LocalId>>  itemOwners        = []
@@ -351,16 +353,24 @@ struct T42Mark {
     i64 diagnostics
     i64 locals
     i64 memo
+    i64 written
 }
 
 T42Mark t42Mark(Ctx c) =>
-    T42Mark { diagnostics: c.diagnostics.length, locals: c.locals.length, memo: c.changedFieldsKeys.length }
+    T42Mark {
+        diagnostics: c.diagnostics.length,
+        locals: c.locals.length,
+        memo: c.changedFieldsKeys.length,
+        written: c.taskFieldsKeys.length,
+    }
 
-/// Whether the run since `mark` left arena memory in `Ctx` (a diagnostic or a `changedFields` entry); if so, takes back
+/// Whether the run since `mark` left arena memory in `Ctx` (a diagnostic, a `changedFields` or a `taskFields` entry); if so, takes back
 /// everything it added (diagnostics, stand-in locals, memo entries). Removing frees nothing, so this is safe before or
 /// after the arena ends.
 bool t42Undo(ref Ctx c, to T42Mark mark) {
-    return false if c.diagnostics.length == mark.diagnostics && c.changedFieldsKeys.length == mark.memo
+    return false if c.diagnostics.length == mark.diagnostics
+        && c.changedFieldsKeys.length == mark.memo
+        && c.taskFieldsKeys.length == mark.written
     while c.diagnostics.length > mark.diagnostics {
         let _ = c.diagnostics.removeLast()
     }
@@ -370,6 +380,11 @@ bool t42Undo(ref Ctx c, to T42Mark mark) {
     while c.changedFieldsKeys.length > mark.memo {
         let fn = c.changedFieldsKeys.removeLast()
         let _ = c.changedFields.remove(fn)
+    }
+    while c.taskFieldsKeys.length > mark.written {
+        let fn = c.taskFieldsKeys.removeLast()
+        let _ = c.taskFields.remove(fn)
+        let _ = c.taskCallees.remove(fn)
     }
     return true
 }

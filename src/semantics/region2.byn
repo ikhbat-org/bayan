@@ -984,6 +984,10 @@ void argLaterChanges(
 /// `b = a` records the storage `a` viewed, and no recorded path leads back to a span local through itself.
 void argSpanBind(ref Regions r, through ref Ctx c, for LocalId local, by BExpr value) {
     return if kindOf(c.locals[local].type) != .span
+    if c.locals[local].kind == .letKeyword && !r.letPaths.contains(local) {
+        let named = namedPath(r, with: ref c, for: value)
+        r.letPaths[local] = copyIds(named) if named.length > 0
+    }
     var path = List<i64>()
     let found = argSpanPath(ref c, for: value, to: ref path) && argSpanResolve(ref r, at: ref path)
     if r.spanPaths.contains(local) {
@@ -3072,6 +3076,9 @@ LocalId rootLocal(ref Ctx c, for BExpr e) {
         case .builtinCall:
             return rootLocal(ref c, for: c.bBuiltinCalls[i].receiver) if c.bBuiltinCalls[i].member == .guardValue
             return -1
+        // A narrowed `T?` is the storage of the optional itself.
+        case .conversion:
+            return c.bConversions[i].kind == .narrow ? rootLocal(ref c, for: c.bConversions[i].operand) : -1
         default:
             return -1
     }
@@ -3097,6 +3104,8 @@ bool isThisRooted(in Ctx c, for BExpr e) {
             let m = c.bBuiltinCalls[i].member
             return isThisRooted(in c, for: c.bBuiltinCalls[i].receiver) if m is .mapIndexSet or .mapSlot
             return false
+        case .conversion:
+            return c.bConversions[i].kind == .narrow && isThisRooted(c, for: c.bConversions[i].operand)
         default:
             return false
     }
@@ -3144,6 +3153,10 @@ void t41Roots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<LocalId
         case .builtinCall:
             if c.bBuiltinCalls[i].member is .mapIndex or .mapSlot or .ownedValue or .guardValue or .arcValue {
                 t41Roots(ref r, through: ref c, for: c.bBuiltinCalls[i].receiver, to: ref roots)
+            }
+        case .conversion:
+            if c.bConversions[i].kind == .narrow {
+                t41Roots(ref r, through: ref c, for: c.bConversions[i].operand, to: ref roots)
             }
         default: {}
     }
@@ -3236,6 +3249,8 @@ FieldId thisFieldSymbol(in Ctx c, for BExpr e) {
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             return thisFieldSymbol(in c, for: c.bIndexes[i].target) if k is .array or .list
             return -1
+        case .conversion:
+            return c.bConversions[i].kind == .narrow ? thisFieldSymbol(c, for: c.bConversions[i].operand) : -1
         default:
             return -1
     }
@@ -3767,41 +3782,71 @@ void addStore(
     )
 }
 
-/// Records the stores into fields of `this` that the call at `span` of the method `fn` on `this` may make.
-void addMethodStores(ref Regions r, with ref Ctx c, for FuncId fn, at TextSpan span, to ref List<SpawnStore> stores) {
+/// The fields of `this` the body of the method `fn` writes, by a store or a mutating call (`Ctx.taskFields`), and the
+/// methods it calls on `this` that may write more (`Ctx.taskCallees`). Found once per method.
+void findTaskFields(ref Ctx c, for FuncId fn) {
+    return if c.taskFields.contains(fn)
     var fields = List<FieldId>()
-    var fns = List<FuncId>()
-    fns.append(fn)
-    var i64 k = 0
-    while k < fns.length {
-        let f = fns[k]
-        k += 1
-        continue if c.functions[f].body == -1
-        for node in descendants(in c, for: c.functions[f].body) {
-            let i = boundIndex(node)
-            if boundKind(node) == .assign {
-                let field = thisFieldSymbol(c, for: c.bAssigns[i].target)
-                fields.append(field) if field >= 0 && !t37HasId(fields, for: field)
-            } else if boundKind(node) == .call {
-                let callee = c.bCalls[i].function
-                let receiver = c.bCalls[i].receiver
-                if receiver != -1 && c.functions[callee].isMutating {
-                    if boundKind(receiver) == .thisRef {
-                        fns.append(callee) if !t37HasId(fns, for: callee)
-                    } else {
-                        let field = thisFieldSymbol(c, for: receiver)
-                        fields.append(field) if field >= 0 && !t37HasId(fields, for: field)
-                    }
-                }
-                let parameters = copyIds(c.functions[callee].parameters)
-                for a in 0..c.bCalls[i].arguments.length {
-                    continue if a >= parameters.length || !t37RefOrOut(c, for: parameters[a])
-                    let field = thisFieldSymbol(c, for: c.bCalls[i].arguments[a])
+    var callees = List<FuncId>()
+    let nodes = c.functions[fn].body == -1 ? List<BNode>() : descendants(c, for: c.functions[fn].body)
+    for node in nodes {
+        let i = boundIndex(node)
+        if boundKind(node) == .assign {
+            let field = thisFieldSymbol(c, for: c.bAssigns[i].target)
+            fields.append(field) if field >= 0 && !t37HasId(fields, for: field)
+        } else if boundKind(node) == .call {
+            let callee = c.bCalls[i].function
+            let receiver = c.bCalls[i].receiver
+            if receiver != -1 && c.functions[callee].isMutating {
+                if boundKind(receiver) == .thisRef {
+                    callees.append(callee) if !t37HasId(callees, for: callee)
+                } else {
+                    let field = thisFieldSymbol(c, for: receiver)
                     fields.append(field) if field >= 0 && !t37HasId(fields, for: field)
                 }
             }
+            let parameters = copyIds(c.functions[callee].parameters)
+            for a in 0..c.bCalls[i].arguments.length {
+                continue if a >= parameters.length || !t37RefOrOut(c, for: parameters[a])
+                let field = thisFieldSymbol(c, for: c.bCalls[i].arguments[a])
+                fields.append(field) if field >= 0 && !t37HasId(fields, for: field)
+            }
         }
     }
+    c.taskFields[fn] = move fields
+    c.taskCallees[fn] = move callees
+    c.taskFieldsKeys.append(fn)
+}
+
+/// The fields of `this` that a call of the method `fn` on `this` may write, itself or by the methods it calls.
+List<FieldId> methodFields(ref Ctx c, for FuncId fn) {
+    var fields = List<FieldId>()
+    var fns = List<FuncId>()
+    var Map<FuncId, bool> seen = []
+    fns.append(fn)
+    seen[fn] = true
+    var i64 k = 0
+    while k < fns.length {
+        findTaskFields(ref c, for: fns[k])
+        t37UnionIds(ref fields, by: c.taskFields[fns[k]])
+        for callee in c.taskCallees[fns[k]] {
+            continue if seen.contains(callee)
+            seen[callee] = true
+            fns.append(callee)
+        }
+        k += 1
+    }
+    return move fields
+}
+
+/// Records the stores into fields of `this` that the call at `span` of a method on `this` may make, which writes `fields`.
+void addMethodStores(
+    ref Regions r,
+    with ref Ctx c,
+    for List<FieldId> fields,
+    at TextSpan span,
+    to ref List<SpawnStore> stores
+) {
     for field in fields {
         let item = itemTypeOf(c, for: c.fields[field].type)
         var items = List<Type>()
@@ -4163,6 +4208,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     var blocks = List<TextSpan>()
     var loops = List<TextSpan>()
     var stores = List<SpawnStore>()
+    var thisCalls = List<BNode>()
     for node in nodes {
         let k = boundKind(node)
         let i = boundIndex(node)
@@ -4170,13 +4216,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             let on = c.bCalls[i].receiver
             if on != -1 && c.functions[c.bCalls[i].function].isMutating {
                 if boundKind(on) == .thisRef {
-                    addMethodStores(
-                        ref r,
-                        with: ref c,
-                        for: c.bCalls[i].function,
-                        at: nodeSpan(c, for: node),
-                        to: ref stores,
-                    )
+                    thisCalls.append(node)
                 } else {
                     addStore(ref r, with: ref c, for: on, at: nodeSpan(c, for: node), to: ref stores)
                 }
@@ -4281,6 +4321,12 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         }
     }
     return if spawns.length == 0
+    var Map<FuncId, List<FieldId>> fieldsOf = []
+    for call in thisCalls {
+        let fn = c.bCalls[boundIndex(call)].function
+        fieldsOf[fn] = methodFields(ref c, for: fn) if !fieldsOf.contains(fn)
+        addMethodStores(ref r, with: ref c, for: fieldsOf[fn], at: nodeSpan(c, for: call), to: ref stores)
+    }
     let places = outerPlaces(ref c, for: nodes)
     for si in 0..spawns.length {
         let call = spawns[si]
@@ -4563,6 +4609,22 @@ bool holdsTextStorage(ref Ctx c, for Type t, by ref List<Type> seen) {
     return false
 }
 
+/// The path of the storage the span `value` names (`h.xs.span`, `h.xs[1..]`) or a `let` that holds such a span does;
+/// empty when it is not known, as it is through any other span place, whose storage lies elsewhere.
+List<i64> namedPath(Regions r, with ref Ctx c, for BExpr value) {
+    var source = value
+    while boundKind(source) == .slice {
+        source = c.bSlices[boundIndex(source)].target
+    }
+    if boundKind(source) == .local {
+        let local = c.bLocals[boundIndex(source)].local
+        return copyIds(r.letPaths[local]) if r.letPaths.contains(local)
+    }
+    var path = List<i64>()
+    return [] if !argSpanPath(ref c, for: source, to: ref path) || t37HasId(path, for: argPathHandle)
+    return move path
+}
+
 /// The path of the storage in `owner` that the argument `value` itself names (`h.xs.span`, `h.xs[1..]`), or empty. It is
 /// not known through a span place, whose storage lies elsewhere, nor when an item may itself hold a view, which may reach
 /// another part of `owner`.
@@ -4576,13 +4638,8 @@ List<i64> viewedPath(Regions r, with ref Ctx c, for BExpr value, by LocalId owne
         seen.clear()
         return [] if holdsTextStorage(ref c, for: c.locals[owner].type, by: ref seen)
     }
-    var source = value
-    while boundKind(source) == .slice {
-        source = c.bSlices[boundIndex(source)].target
-    }
-    var path = List<i64>()
-    return [] if !argSpanPath(ref c, for: source, to: ref path)
-    return [] if t37HasId(path, for: argPathHandle)
+    let path = namedPath(r, with: ref c, for: value)
+    return [] if path.length == 0
     return move path if path[0] == owner
     let ofThis = path[0] == argPathThis && path.length > 2
         && r.thisFields.contains(path[1])

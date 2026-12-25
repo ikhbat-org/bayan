@@ -1,4 +1,4 @@
-- A task's view keeps its field path (`SpawnBorrow.path`), and a `Mutation` the path of the place it changes; `checkSpawnBorrows` skips a pair of known paths that share no storage. An empty path stands for the whole local: a view from a local or a call, and one whose items may hold a view of a sibling.
-- Stores that free nothing are collected apart (`SpawnStore`), with the fields of `this` a called method writes (`addMethodStores`).
+- A task's view keeps its field path (`SpawnBorrow.path`), and a `Mutation` the path of the place it changes; `checkSpawnBorrows` skips a pair of known paths that share no storage. An empty path stands for the whole local: a view from a `var` or a call, and one whose items may hold a view of a sibling.
+- Stores that free nothing are collected apart (`SpawnStore`), with the fields of `this` a called method writes (`addMethodStores`), read once per method (`Ctx.taskFields`) and only where a function spawns.
 - `t56HoldSpawnHandles` holds a new list or map argument until the scope has joined its tasks (`t56LendsFresh`).
 - Left open: tasks with writable views of plain items (Q1439), a new list passed to a task in a loop (Q1440).
