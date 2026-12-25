@@ -1,3 +1,4 @@
 - The use after free on a narrowed `T?`: `rootLocal`, `isThisRooted`, `thisFieldSymbol` and `t41Roots` stopped at the `.narrow` conversion, so a view of `o.a.xs` borrowed nothing. They step through it now, as `argPath` did. Shown with AddressSanitizer on the dev compiler for a local, a field and a nested optional.
+- `run/narrowing-field-path` made such a call (BYN3005 now) and copies the name into a local first; its output is unchanged. AddressSanitizer reports the use after free on the dev compiler when the callee clears the field.
 - `Regions.letPaths` holds the place a `let` span names (`namedPath`), so `viewedPath` keeps the field of `let s = h.data.span`.
 - Checking a struct of 800 methods that call each other, with one empty `scope`: 7.2 s before, 0.14 s after (`findTaskFields`).

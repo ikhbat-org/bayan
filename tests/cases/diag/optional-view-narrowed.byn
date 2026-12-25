@@ -16,6 +16,15 @@ struct Outer {
     List<i32>? top   = null
 }
 
+struct Table {
+    Item? guest = null
+
+    void serve(ref this, List<i32> ys) {
+        guest = null
+        print($"{ys.length}")
+    }
+}
+
 union Shape {
     full(Item item)
     none
@@ -112,6 +121,10 @@ void main() {
         let view = names.span
         names.append("b")
         print(view[0])
+    }
+    var table = Table { guest: Item { ys: [5] } }
+    if table.guest is not null {
+        table.serve(table.guest.ys)
     }
     var o = Outer { item: Item { xs: [1] }, maybe: Item { xs: [2], ys: [2] }, top: [3] }
     parts(ref o)
