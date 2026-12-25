@@ -1,0 +1,66 @@
+// mode: debug
+// Q1437: what `move x` hands to a parameter that only borrows is released when the statement ends, whatever owns it: a
+// `Sender` ends its channel (before, `receive` waited for ever), alone or in a struct; a `StrBuf`, an `Owned` box, a map
+// and, inside a `scope`, a list free their blocks.
+struct Route {
+    string      name
+    Sender<i64> sink
+}
+
+i64 peek(Route r) => r.name.length
+
+i64 look(Sender<i64> s) => 1
+
+i64 size(StrBuf b) => b.length
+
+i64 boxed(Owned<List<i64>> b) => b.value.length
+
+i64 keys(Map<string, List<i64>> m) => m.length
+
+void main() fails ChannelError {
+    for i in 0..3 {
+        let ends = Channel<i64>.open(capacity: 2)
+        switch move ends {
+            case (let tx, var rx):
+                try tx.send(i)
+                let n = peek(Route { name: "a", sink: move tx })
+                while let item = rx.receive() {
+                    print($"{n} got {item}")
+                }
+        }
+        let more = Channel<i64>.open(capacity: 2)
+        switch move more {
+            case (let tx, var rx):
+                try tx.send(i)
+                let n = look(move tx)
+                while let item = rx.receive() {
+                    print($"{n} got {item}")
+                }
+        }
+        let next = Channel<i64>.open(capacity: 2)
+        switch move next {
+            case (let tx, var rx):
+                try tx.send(i)
+                let r = Route { name: "a", sink: move tx }
+                let n = peek(move r)
+                while let item = rx.receive() {
+                    print($"{n} got {item}")
+                }
+        }
+        var b = StrBuf()
+        b.append("some text that is long")
+        print($"{size(move b)}")
+        let List<i64> li = [1, 2, 3]
+        let o = Owned(move li)
+        print($"{boxed(move o)}")
+        var m = Map<string, List<i64>>()
+        m["a"] = [1, 2]
+        print($"{keys(move m)}")
+        scope {
+            let List<i64> g = [1, 2, 3]
+            print($"{total(move g)}")
+        }
+    }
+}
+
+i64 total(List<i64> xs) => xs.length

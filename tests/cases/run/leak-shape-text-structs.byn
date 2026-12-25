@@ -1,0 +1,66 @@
+// mode: debug
+// Q1400 (release 0.5.9): a local `List<S>`, filled only with literals `S { … }` whose `string` fields are fresh text (an
+// interpolation with a hole, a fresh-text call, `joined`), owns that text and releases it with the list: after a loop, at
+// an early return, on one path of two, and when its items are read field by field.
+struct Row {
+    string name
+}
+
+struct Cell {
+    i64    id
+    string label
+    bool   on
+    string note
+}
+
+string joined(i64 i) uses alloc => $"row-{i}-of-the-list-that-is-long-enough-to-be-seen-as-a-block-of-its-own"
+
+i64 kept(i64 i) uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: joined(i) })
+    return rows.length
+}
+
+i64 earlyExit(i64 limit) uses alloc {
+    var rows = List<Row>()
+    for i in 0..10 {
+        rows.append(Row { name: $"early-{i}" })
+        return rows.length if rows.length == limit
+    }
+    return rows.length
+}
+
+i64 onOnePath(i64 i) uses alloc {
+    var rows = List<Row>()
+    if i % 2 == 0 {
+        rows.append(Row { name: joined(i) })
+    }
+    return rows.length
+}
+
+i64 cells(i64 i) uses alloc {
+    var List<Cell> cells = []
+    cells.append(Cell { id: i, label: $"cell-{i}", on: i % 2 == 0, note: joined(i) })
+    cells.append(Cell { id: i + 1, label: joined(i + 1), on: true, note: $"{i} pcs" })
+    var i64 total = cells[0].label.length + cells[1].id
+    for cell in cells {
+        continue if cell.label == "cell-0"
+        total += cell.note.length if cell.on
+    }
+    return total
+}
+
+string report(i64 i) uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: joined(i) })
+    rows.append(Row { name: joined(i + 1) })
+    return $"{rows[1].name}/{rows[0].name}"
+}
+
+void main() uses alloc, console {
+    var i64 total = 0
+    for i in 0..10000 {
+        total += kept(i) + earlyExit(i % 12) + onOnePath(i) + cells(i) + report(i).length
+    }
+    print($"{total} {report(4)}")
+}

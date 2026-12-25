@@ -507,10 +507,15 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         case .tryExpr:
             return lowerTry(ref c, through: ref l, for: e)
         case .moveExpr:
-            let moved = t81LowerMove(ref c, through: ref l, for: c.bMoves[i].operand, at: span)
-            return moved if moved != -1
-            let released = ldLowerMove(ref c, through: ref l, for: c.bMoves[i].operand, at: span)
-            return released if released != -1
+            var held = t81LowerMove(ref c, through: ref l, for: c.bMoves[i].operand, at: span)
+            if held == -1 {
+                held = ldLowerMove(ref c, through: ref l, for: c.bMoves[i].operand, at: span)
+            }
+            if held != -1 {
+                // Release 0.5.9: a call that only borrows it does not free it (`ldMarkLentMove`).
+                ldHoldTemporary(ref c, through: ref l, for: e, as: held)
+                return held
+            }
             let operand = lowerExpr(ref c, through: ref l, for: c.bMoves[i].operand)
             return semantics.addMove(ref c, from: T4BMove { span: span, operand: operand })
         case .catchExpr:

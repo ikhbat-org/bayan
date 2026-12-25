@@ -47,7 +47,8 @@ A panic aborts the process; no scope catches it, and only `defer panicking` hand
 - **Ownership and release.** A value is freed when its owner's scope ends, when it is moved into an owner that frees it,
   or when an owning place is assigned over (spec §9.3). Since 0.5.8 a call result or interpolation that is only read is
   released at the end of its statement, and the exceptions are explicit (`src/emitter/lowerdrop.byn`,
-  `ldMarkCallOperands`; `docs/memory-leaks.md` "Leak shapes").
+  `ldMarkCallOperands`; `docs/memory-leaks.md` "Leak shapes"). Since 0.5.9 so is a value that `move x` hands to a
+  parameter that only borrows (Q1437).
 - **The ownership verifier.** After lowering, `ldVerifyFunction` checks that every expression making an owning value is
   moved, returned, bound, stored or held by a cleanup, and stops the build with an internal error otherwise (Q1412).
   It is off by default and on in test blocks and golden runs (landing 62); its allowlist holds only known gaps and may
@@ -55,7 +56,9 @@ A panic aborts the process; no scope catches it, and only `defer panicking` hand
   (`docs/handoffs/digests/2026-12-20-0430-night-7-verifier.md`).
 - **What still leaks by design today:**
   - A `string` does not record whether it owns its block, so strings held in a released `List`, `Map` or struct are not
-    freed (Q31; `docs/memory-leaks.md` "Known gaps", spec 033 `Text` in 0.6).
+    freed (Q31; `docs/memory-leaks.md` "Known gaps", spec 033 `Text` in 0.6). Two shapes are: a local `List<string>`
+    given only fresh text, and (since 0.5.9) a local list of structs given only struct literals whose `string` fields
+    are fresh text, when nothing copies an item or its text out (Q1400).
   - A string result that is not always fresh text (a literal, parameter, field, slice, or mixed return paths) is not
     released by its caller (Q1400).
   - A `StrBuf` whose text was viewed hands its block over and nothing frees it (spec 036 R1, Q1380).
