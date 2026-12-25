@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4564
-cases	diag	1544
+cases	diag	1547
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	945
+cases	run	947
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14715,6 +14715,7 @@ file	0e2512f4c2b283f7b560246942342aac133d590c	tests/cases/diag/escape-visible-sc
 file	387de925bcc75476a42028a7a34d76aee732dce8	tests/cases/diag/except-in-case-left.diag
 file	40bfbefbdb138cca03cf10a7f58a53a1279b7c27	tests/cases/diag/except-in-case.diag
 file	71639f5009b855fde3dcadeee337683fe34ea2ed	tests/cases/diag/except-narrowing.diag
+file	eb264628809e221cf7c812d2b8195119b00f6e0d	tests/cases/diag/except-nested-not-null-let.diag
 file	c85c171439053724ab7e9036473879cc539688db	tests/cases/diag/except-not-pattern.diag
 file	98b351356ada084b49d2a1bddcdea5eff615409f	tests/cases/diag/expected-expression.diag
 file	d33d14da529dd0a0d4c9043ee27abc7bec2f3974	tests/cases/diag/expected-member.diag
@@ -15134,7 +15135,8 @@ file	d4f6d42cf7a687351cea88eba0ff88ccfb0dcdc5	tests/cases/diag/move-this-on-borr
 file	95d2ddea6195bd6368205649e514ceec93d00a98	tests/cases/diag/move-with-parenthesized.diag
 file	deb93f39a24cf8974550ace12fd94f57ea4de2bc	tests/cases/diag/moved-while-borrowed.diag
 file	af3cc65d4faacb5e6148c1898bd01071a5e4b134	tests/cases/diag/mutable-span-beside-itself.diag
-file	dc62cc6bcc45f4e3020d8856ceccf107fffccc02	tests/cases/diag/mutable-span-read-while-live.diag
+file	fb17d4a5d50ee116b2d2689e0c514c2f6df352db	tests/cases/diag/mutable-span-item-replaced.diag
+file	98089838ca9887cbf11389ab0443deabe83329c3	tests/cases/diag/mutable-span-read-while-live.diag
 file	2753f04cba2a1b87d755e00bceb421cbc28dbf9e	tests/cases/diag/mutable-span-write-while-live.diag
 file	168ec6c9c4db304bcd7573a741e6971562f974d0	tests/cases/diag/mutate-temporary.diag
 file	439c793eacd8682f77d5570f1354835f3d3246f7	tests/cases/diag/mutated-while-borrowed.diag
@@ -15780,6 +15782,7 @@ file	9dfc7db14cef3839000752ab663a1740790e4e79	tests/cases/diag/task-switch-move-
 file	5ac7a51be39ea0d6dd116f0fdcce73060ddf7b10	tests/cases/diag/ternary-in-collection.diag
 file	cfa02d383d99eb7ee75e6a35c5a264d472907c85	tests/cases/diag/test-attribute-misplaced.test.diag
 file	95ebe26443090476b14135c64b1628fd3d272ecd	tests/cases/diag/test-skip-outside.test.diag
+file	7e4925d371d1b41658a328800ba6080ec847c8fe	tests/cases/diag/this-item-replaced.diag
 file	c8b203b81c3535938dc54723981bca18935dc33d	tests/cases/diag/this-narrowing.diag
 file	ab616716ce6fc2f56fc7a2f73d4c0e348aa0ad48	tests/cases/diag/this-outside-method.diag
 file	a1b2c7a1e7b458dfa27bc1d6444d2228338660f0	tests/cases/diag/this-ref-call-modifies-borrowed-field.diag
@@ -50305,6 +50308,7 @@ file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/module-cname-same-
 file	ded68de125e533f27f36ad5be98ab10d19faecb4	tests/cases/run/move-after-borrow-last-use.stdout
 file	556b305471c13e075b29b63c65ac375c476337e7	tests/cases/run/move-narrowed.stdout
 file	19e3801b022bb5d5e1e4cfaaee2953c6cbb6e4a6	tests/cases/run/move-this-returns-and-stores.stdout
+file	7790916fca4c8386dd6fa1a2608e7378b5a7ec69	tests/cases/run/mutable-span-item-replaced.stdout
 file	d6459e4602107e9ba7db07b60157c6ec715e145e	tests/cases/run/mutable-span-reuse-after-last-use.stdout
 file	8bb26481d4cb557d389c5b54f6a2cf6a3fdb1648	tests/cases/run/mutable-span.stdout
 file	5a289ef2608e8888c253d5ea69b28efe161e57f2	tests/cases/run/mutex-move-out.stdout
@@ -50639,6 +50643,7 @@ file	75cb3db769b625a38647e5a0ec8b0179c22609af	tests/cases/run/switch-and-query-i
 file	65524ca199b0d00b6e0a056bd4fab78cb9ce449a	tests/cases/run/switch-move-guard.stdout
 file	ba02337ebcd5663b842bb5e0e160c19535c201b7	tests/cases/run/switch-move-loop.stdout
 file	725f61aa4e27060288b08420b4d5db41297668cb	tests/cases/run/switch-move.stdout
+file	30a7161cd4da47c658dfd8c4a99d4479a352a0ad	tests/cases/run/switch-not-null-let-release.stdout
 file	005330c3c7d22afb621779974e9e4c1c8c162311	tests/cases/run/switch-not-null-let.stdout
 file	001d8c179552a541252ff75927c85a64f261b943	tests/cases/run/switch.stdout
 file	b656e1e6f058a728b75e42ce0cd3c577bd352e1a	tests/cases/run/symbol-const.stdout
