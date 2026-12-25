@@ -1,7 +1,7 @@
 # What a Bayān build guarantees
 
-Status: current (2026-12-20); kept by hand, update it with the change that moves a claim
-Release: 0.5.8
+Status: current (2026-12-26, `dev` for 0.5.9); kept by hand, update it with the change that moves a claim
+Release: 0.5.9 (not yet released)
 Sources: `docs/bayan-spec.md` (§0 rule 9, §4.4, §9, §13, §14, §17, §18), `docs/bayan-questions.md`, `docs/memory-leaks.md`, `docs/STATUS.md`, `scripts/hardening/`, `.github/workflows/ddc.yml`, `docs/handoffs/digests/2026-12-20-0430-night-7-verifier.md`
 
 This page says what Bayān checks, what it trusts, and what it does not claim. Each claim names where it comes from.
@@ -18,7 +18,8 @@ Checked at compile time:
   (spec §9.3; BYN2780, BYN2781).
 - **Borrows and regions.** A borrow cannot be stored anywhere that outlives its region, and a value cannot be changed
   structurally while a borrow into it is alive (spec §9.4 rules 3 and 5; BYN3002, BYN3003, BYN3004). Loans are tracked
-  per root local, not per field, which rejects some correct programs (Q78).
+  per root local, not per field, which rejects some correct programs (Q78). Since 0.5.9 a writable view is exclusive
+  (BYN3008, Q1320), and changing a place that a name or a task still views is an error (BYN3004/3005/3006; Q1436).
 - **Effects.** A function's effects are checked against its `uses` clause (spec §14; `docs/STATUS.md` row "effects").
   Only `alloc` can be provided by a handler today; the other effects are partial (`docs/STATUS.md`, "Effects").
 - **Typestate.** States declared in a `states` block are checked (spec §3.17; built, `docs/STATUS.md` row "typestate").
@@ -70,7 +71,7 @@ A panic aborts the process; no scope catches it, and only `defer panicking` hand
   rows, so any byte leaked by a `run/leak-shape-*` case fails `sanitize.sh --leak-shapes`.
 - **The LSan ratchet.** `scripts/hardening/lsan-ratchet.tsv` records the bytes each `run/` case and runtime program leaks
   under LeakSanitizer, with no suppressions; rows only go down, and raising one is a reviewed hand edit. It holds
-  169 rows today, the largest `io-run-input` at 600,015 bytes.
+  165 rows today, the largest `io-run-input` at 600,015 bytes.
 
 ## What is trusted
 
@@ -119,23 +120,26 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1399:** a temporary borrowed by a result that is stored or returned directly, or passed to `extern`, leaks.
 - **Q1400:** non-fresh string results and strings in containers leak (spec 033).
 - **Q1380 / spec 036 R1:** a viewed `StrBuf` block is never freed.
+- **Q1437:** `move x` into a parameter that only borrows is released, but a call that may keep it and `extern` stay as Q1399.
+- **Q1438:** built strings of a `List<string>` that is cleared, replaced or lent to tasks leak.
+- **`spawn rl([[1]])`:** leaks 32 bytes (`work/digest/2026-12-26-059-regressions-landed.md`).
+- **Data race:** `h.xs[0] = 4` while a task reads `h.xs` is accepted, as in 0.5.8 (same digest).
 - **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
-- **Q1413:** releasing a deeply nested value overflows the stack.
-- **`run/for-temp-list-kept-items`:** leaks 112 bytes under LeakSanitizer; cause not yet found (verifier digest,
-  2026-12-20).
+- **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.
+- **`run/for-temp-list-kept-items`:** leaks 176 bytes under LeakSanitizer (`scripts/hardening/lsan-ratchet.tsv`).
 
 ## How each part is tested
 
 `bash scripts/test.sh` runs all parts (AGENTS.md); full runs go to wp1 or wlt1, never the working machine.
 
-- **Golden cases** (`tests/cases/<kind>/`), by file count: `diag` 3,266 (each diagnostic has one), `emit-c` 1,534,
-  `sem` 1,336, `run` 924 (each runtime feature has one), `parse` 88, `manifest` 82, `cli` 53, `lex` 25, `programs` 19,
-  `typed` 18. The ported compiler's expected lines came from the C# compiler, never typed by hand (AGENTS.md).
+- **Golden cases** (`tests/cases/<kind>/`), by file count: `diag` 3,358
+  (each diagnostic has one), `emit-c` 33,867, `sem` 31,286, `run` 2,299 (each runtime feature has one), `parse` 3,168,
+  `manifest` 86, `cli` 28,543, `lex` 50,276, `programs` 19, `typed` 36. The ported compiler's expected lines came from the C# compiler, never typed by hand (AGENTS.md).
 - **Bayān test blocks:** `test` blocks in `.byn` sources, run by `bayan test`; they turn the ownership verifier on
   (Q1412).
 - **CLI parity:** `scripts/parity/run.sh` per `tests/parity/cli-*` (`scripts/test.sh` header).
 - **Script tests:** the `*.test.sh` beside each script.
-- **Runtime C tests:** `runtime/tests/`, 80 files, with `runtime/tests/runtime-version.c` tracking each runtime version.
+- **Runtime C tests:** `runtime/tests/`, 141 files, with `runtime/tests/runtime-version.c` tracking each runtime version.
 - **Sanitizers.** `scripts/hardening/sanitize.sh` builds the `run/` cases and runtime tests under UBSan and ASan, and
   under LeakSanitizer for the ratchet. `--leak-shapes` runs on the landing host after the golden run and is in the
   release gate (`docs/memory-leaks.md`). Recently: ASan was clean on the 30 `run/scope-*` cases after a temporary

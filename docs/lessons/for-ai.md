@@ -34,6 +34,7 @@ Last checked: 0.5.7, dev 8157756386.
 - Windows command line ≤32,767 chars: split arg lists that grow w/ case count.
 - zig `failed to parse archive` = broken global cache, not code: rerun w/ `ZIG_GLOBAL_CACHE_DIR=<repo>/tmp/zig-global`.
 - Job canceled before its first step is usually runner capacity (read annotation): `gh run rerun <id> --failed`, no code change.
+- `host_sh`: a `$var` in the quoted command can expand empty on the remote; `rm -rf $c/tmp/*` became `rm -rf /tmp/*`.
 - Release gates count only for the exact `dev` SHA run: land nothing (docs too) between green gates and the cut.
 
 ## 4. Branches and workers (cap 6)

@@ -1,6 +1,6 @@
 # 034 — Tasks
 Spec: ./034-spec.md
-Status: phases A and B done except B1 (owner, Q1409); phase C measured, see `./034-toolchain.md`
+Status: phases A and B done; phase C measured, see `./034-toolchain.md`
 Release: 0.5.8
 Phases: A in 0.5.8 (decision 032, `docs/decisions/2026-12-18-032-release-057-scope-and-owner-picks.md`; roadmap row 5b); B–D unscheduled
 Sources: `./034-spec.md`; the driver's C compiler code as of 0.5.8-dev: `src/driver/doctor.byn` `t5FindCompiler`
@@ -47,15 +47,15 @@ compiler, one the flags).
 
 ## Phase B (after 0.5.8): `bayan cc` complete over the existing toolchain
 
-- [ ] B1 `.byn` inputs (Q1409): decide; until then `bayan cc` is C/Objective-C only and passes a `.byn` file to the
-  compiler unchanged. Tests: `cli/`.
+- [x] B1 `.byn` inputs (Q1409): decided (owner 2026-12-25): `bayan cc` is C/Objective-C only and refuses a `.byn` input,
+  naming `bayan build` (db7e4b0db7). Tests: `cli/`.
 - [x] B2 one named diagnostic for "no usable compiler for this target" (R6), shared by `build` and `cc`, replacing
   the `ccRefusal` strings — needs a `BYN` code (`alloc-id.sh diag`), `docs/diagnostics/BYN####.md`, `diag/` and `cli/`
   cases.
 - [x] B3 `--cpu baseline|native` on `bayan cc` as on `bayan build`. Tests: `cli/`.
 - [x] B4 `ZIG_GLOBAL_CACHE_DIR` under the Bayān cache for `bayan cc` as for the build (`zigCacheEnvFor`), so the two
   share zig's cache and `bayan clean --cache` covers both. Tests: `unit`.
-- [ ] B5 Objective-C acceptance: `bayan cc glue.m --target macos-arm64 -c` then `bayan build` links the object
+- [x] B5 Objective-C acceptance: `bayan cc glue.m --target macos-arm64 -c` then `bayan build` links the object
   (needs a way to name extra objects on `bayan build`, spec §18 `@link`): `--link-object <file>` (Q1419). Tests: `cli/` (a stub
   compiler), `unit` (`src/driver/bounds.byn`: `glue.m` on macOS, `glue.c` on Linux, linked, run, edited and linked again).
 - [x] B6 spec §18 and reference pages describe `bayan cc` (R9).
