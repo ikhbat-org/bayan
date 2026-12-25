@@ -43,6 +43,24 @@ TextSpan t8TypeSpan(in parser.TypeSyntax t) {
     }
 }
 
+/// Only the `sem/` golden programs (`tests/cases/inputs/files`) call this; the compiler copies what it needs instead.
+/// Swaps `put` into `c.files[f].unit.members[i]` and returns what was there, so a declaration can be
+/// read while `c` is passed by `ref` (BYN3005); a nested alias of the same file still finds its own.
+parser.Decl t8TakeDecl(ref Ctx c, from FileId f, at i64 i, by move parser.Decl put) {
+    var members = c.files[f].unit.members.take()
+    var tail = List<parser.Decl>()
+    while members.length > i + 1 {
+        tail.append(members.removeLast())
+    }
+    let old = members.removeLast()
+    members.append(move put)
+    while tail.length > 0 {
+        members.append(tail.removeLast())
+    }
+    c.files[f].unit.members = move members
+    return old
+}
+
 /// The sets of an error set or an error union.
 List<ErrorSetId> t8SetsOf(ref Ctx c, for Type t) {
     return copyIds(in c.errorUnionTypes[typeIndex(t)].sets) if kindOf(t) == .errorUnion
