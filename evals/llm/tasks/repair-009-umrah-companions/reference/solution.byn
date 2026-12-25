@@ -29,7 +29,7 @@ void main() {
     }
     var pilgrims = List<Pilgrim>()
     var group = List<string>()
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         var fields = List<string>()

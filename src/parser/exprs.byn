@@ -236,6 +236,7 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
     let _ = p.advance()
     var TextSpan? binding = null
     var Expr variant = .none
+    var Expr grouped = .none
     if p.kind() == .openParen && isName(p.peek(1)) && p.peek(2) == .closeParen {
         let openToken = p.advance()
         let name = spanOf(p.advance())
@@ -260,13 +261,24 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
             )
         }
     } else if p.kind() == .openParen {
-        let _ = p.advance()
-        variant = parseExpression(ref p)
+        let openStart = p.advance().start
+        var inner = parseExpression(ref p)
         let _ = p.expect(.closeParen)
+        // `(Set.variant)` picks what to handle; an operator inside makes it a parenthesized fallback (Q1314).
+        if inner is .binaryExpr(_) {
+            let paren = Expr.parenExpr(Owned(ParenExpr { span: p.spanFrom(openStart), inner: move inner }))
+            let postfix = parsePostfix(ref p, by: move paren)
+            grouped = parseBinaryRest(ref p, from: openStart, by: move postfix, at: precLogicalOr)
+        } else {
+            variant = move inner
+        }
     }
 
     var Expr handler = .none
-    if p.kind() == .switchKeyword {
+    if !(grouped is .none) {
+        noteLooseFallback(ref p, for: grouped)
+        handler = move grouped
+    } else if p.kind() == .switchKeyword {
         let switchStart = p.current().start
         var subject = Expr.caughtErrorExpr(Owned(CaughtErrorExpr { span: spanOf(p.current()) }))
         if let name = binding {
@@ -283,6 +295,7 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
         handler = Expr.blockExpr(Owned(BlockExpr { span: span, block: move block }))
     } else {
         handler = parseBinary(ref p, at: precLogicalOr)
+        noteLooseFallback(ref p, for: handler)
     }
     return Expr.catchExpr(Owned(CatchExpr {
         span: p.spanFrom(start),
@@ -291,6 +304,45 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
         variant: move variant,
         handler: move handler,
     }))
+}
+
+/// The first comparison, `&&` or `||` of a binary expression outside parentheses, empty when there is none.
+string looseOperator(in Expr e) {
+    switch e {
+        case .binaryExpr(let n):
+            switch n.value.op {
+                case .eq: return "=="
+                case .ne: return "!="
+                case .lt: return "<"
+                case .le: return "<="
+                case .gt: return ">"
+                case .ge: return ">="
+                case .logicalAnd: return "&&"
+                case .logicalOr: return "||"
+                default:
+                    let left = looseOperator(n.value.left)
+                    return left.length > 0 ? left : looseOperator(n.value.right)
+            }
+        default: return ""
+    }
+}
+
+/// Q1314: everything after `catch` belongs to the fallback, so `f() catch false && on` reads as if it did not; the
+/// fix writes the parentheses around the fallback as it parses today.
+void noteLooseFallback(ref Parser p, for Expr handler) {
+    let op = looseOperator(handler)
+    return if op.length == 0
+    let span = exprSpan(in handler)
+    let text = p.lexed.source.getText(span)
+    let _ = p.reportFix(
+        .catchFallbackPrecedence,
+        at: span,
+        through: span,
+        by: $"({text})",
+        arg0: op,
+        label: "all of this is the fallback",
+        help: "parenthesize the fallback, or the `catch` itself: `(x catch y) == z`",
+    )
 }
 
 Expr parseUnary(ref Parser p) {

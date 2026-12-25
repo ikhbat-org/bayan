@@ -882,7 +882,7 @@ uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
 /* `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): one folder entry. `kind` is the `EntryKind` ordinal (`byn_builtin_EntryKind`). The
  * entry itself is read, not a link's target (`lstat`; Windows `FindFirstFileW`, where a symbolic link or a junction is a
  * link). `size` is the byte count of a file and 0 for any other kind; `modified` is the last write in nanoseconds since
- * the Unix epoch; `hidden` is a leading `.` on POSIX and FILE_ATTRIBUTE_HIDDEN on Windows. */
+ * the Unix epoch; `hidden` is a leading `.` on POSIX (on macOS also the UF_HIDDEN flag) and FILE_ATTRIBUTE_HIDDEN on Windows. */
 typedef int32_t byn_builtin_EntryKind;
 enum { BYN_FS_ENTRY_FILE = 0, BYN_FS_ENTRY_DIRECTORY = 1, BYN_FS_ENTRY_SYMLINK = 2, BYN_FS_ENTRY_OTHER = 3 };
 typedef struct byn_fs_entry {

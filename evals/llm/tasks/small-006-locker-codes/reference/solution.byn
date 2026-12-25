@@ -13,7 +13,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let name = line.trimmed()
         continue if name.isEmpty
         print($"{name}: {code(name), as: .hex, width: 8, fill: '0'}")

@@ -202,9 +202,10 @@ Table readTable(string path) uses fs, alloc fails ToolError {
 
 List<string> readPaths() uses alloc, console, suspend fails ToolError {
     var paths = List<string>()
-    let bytes = Io.stdin.readAllBytes() catch {
+    let input = Io.stdin.readAllBytes() catch {
         fail .failed(message: "cannot read the paths on standard input")
     }
+    let List<u8> bytes = Untrusted(move input).trustUnchecked() because "file paths this tool opens and rewrites, given by its caller"
     let text = Utf8.decode(bytes.span, invalid: .replace)
     for p in text.parts(by: "\n") {
         paths.append(p.copy()) if !p.isEmpty

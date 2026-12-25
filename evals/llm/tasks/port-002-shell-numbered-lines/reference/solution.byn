@@ -6,7 +6,7 @@ void main() {
     }
     var count = 0
     var blank = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         count += 1
         if line.isEmpty {
             blank += 1

@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4564
-cases	diag	1547
+cases	cli	4565
+cases	diag	1551
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	947
+cases	run	954
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -1310,6 +1310,9 @@ file	99a53ac39a8d749786b4ad06483a5b49d24e8a11	tests/cases/cli/NightlyMutateTests
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/NightlyMutateTests/MutateWithNightlyRunsThem/expected.exitcode
 file	bd1ec60029b8b52c43262623df408db04fb53a74	tests/cases/cli/NightlyMutateTests/MutateWithNightlyRunsThem/expected.stderr
 file	4180e77bc57c4cd9350193050543a2d3a1487d07	tests/cases/cli/NightlyMutateTests/MutateWithNightlyRunsThem/expected.stdout
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/NightlyMutateTests/OnlyNightlyNeedsTheFlag/expected.exitcode
+file	818ad3935b3d8ef1148c909d3966d807b04d3869	tests/cases/cli/NightlyMutateTests/OnlyNightlyNeedsTheFlag/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/NightlyMutateTests/OnlyNightlyNeedsTheFlag/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli/expected.stderr
 file	974729078b24b98a0715ca4325eb8f727dc3fcfe	tests/cases/cli/SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli/expected.stdout
@@ -14484,6 +14487,7 @@ file	292627d19f993fd94c46320b8fb2321b12aacd70	tests/cases/diag/cases-type-mismat
 file	44910fad9de3f0707a7ec05be2b6505442cc9398	tests/cases/diag/cases-with-pairwise.test.diag
 file	4ef1ac43f5a2f4909017501c06cd57c9be6a5676	tests/cases/diag/cast-input.diag
 file	6a9592e48c38bcf11b19b0865c0b709ffdbba525	tests/cases/diag/catch-block-completes.diag
+file	6e0a696ea146f9ebdb28fe4ce9969e0e13edd85b	tests/cases/diag/catch-fallback-operator.diag
 file	e10324bf24032e00586a3fa95eaaa6ed6ef89844	tests/cases/diag/catch-switch-block-arm.diag
 file	7807d6acfaad2b2c8b688e07f11c326fe744dcd8	tests/cases/diag/catch-switch-foreign-set.diag
 file	bdeb573886c406d6d8ea9f1a8e05aeaab1491be8	tests/cases/diag/channel-borrowed-containers.diag
@@ -14573,6 +14577,7 @@ file	f20a20668eac122eed92a78d0a014f79f091ead5	tests/cases/diag/conformance-witne
 file	2b18b959173645693a5429f8a536dd2133068c63	tests/cases/diag/conformance-witness-becomes.diag
 file	f9cdb002a2e929fc3453734ea3b005bf35bea01e	tests/cases/diag/conformance-witness-state-dyn.diag
 file	f9cdb002a2e929fc3453734ea3b005bf35bea01e	tests/cases/diag/conformance-witness-state-generic.diag
+file	a373128b3391be771ff89a9d631c74765bece78f	tests/cases/diag/constant-out-of-int-range.diag
 file	433e198ba11d628313b870f7423dfa5cc1761a3d	tests/cases/diag/constant-overflow.diag
 file	137d04a4a1a14668e830e20dc02f68703cf1c521	tests/cases/diag/constraint-member.diag
 file	8239a81f1c77cd1cd4ec16bd1c88fcd172e3e7db	tests/cases/diag/constraint-not-satisfied.diag
@@ -15156,6 +15161,7 @@ file	e31473794b4cffd505e5ae438b9d757a1662c37a	tests/cases/diag/mutex-guard-param
 file	e31473794b4cffd505e5ae438b9d757a1662c37a	tests/cases/diag/mutex-guard-param-ref.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/mutex-guard-param-unlocked.diag
 file	5194f3d2116493a45f94b1759aa5ff9f8b2e9deb	tests/cases/diag/mutex-guard-used-after-unlock.diag
+file	071acebe49e205bbbbe75f68c4a4a4c5d68f61e1	tests/cases/diag/namespace-struct-construct.diag
 file	03ba7e54f131cffc68d318b8fc2614f1fd4f3b85	tests/cases/diag/naming-grammar-ordinary.diag
 file	463d1c0883c69fbfeaca16da7ef78e1541ee4f35	tests/cases/diag/naming-grammar-participles.diag
 file	94840a3a451c62babbf88d5c826b76fc277819e0	tests/cases/diag/naming-package-empty/main.diag
@@ -15706,6 +15712,7 @@ file	e50ff7a3885494bcf2610f6f72ca17130bbd281b	tests/cases/diag/stdin-chunk-alias
 file	85c30c3099930ba9c84bce14b017d814da81596c	tests/cases/diag/stdin-chunk-crosses-channel.diag
 file	27b44cf7db6a13e684c338bb3609aae6bab643d6	tests/cases/diag/stdin-chunk-escapes-buffer.diag
 file	fdbcef96def7e8ccf05c894497c633ec68f82355	tests/cases/diag/stdin-read-plain-span.diag
+file	dd51c942b651acd28f0189f4ef5febf903d24a28	tests/cases/diag/stdin-readall-untrusted.diag
 file	bb1bf804d90c9836c9b5e8a2e6e04a9e634eec7f	tests/cases/diag/stray-tokens.diag
 file	015fc518bea19727067f7a280a6f111082003d34	tests/cases/diag/strbuf-finish-non-local.diag
 file	6b3a1763b43a9672eafc589ceb695946bbf1799e	tests/cases/diag/strbuf-finish-then-clear.diag
@@ -28028,7 +28035,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	cd000fc6a8df55d5e4e8e936f455029c5fb1a5bd	tests/cases/emit/run-c.sha256
+file	eea900fcb3bbbdec7860ea6de5b11750a3ed316e	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49615,6 +49622,8 @@ file	bcc2537b08ca3d365bcfff2cbe5f16ec9a2f9dbd	tests/cases/run/cancel-source-oute
 file	2895b921e102c4cd0978a157522b0d5780330801	tests/cases/run/cancel-source-returned-from-child.stdout
 file	2ed013956b5049acde9623b4e666f2b462b91032	tests/cases/run/cancel-source-two-scopes.stdout
 file	f2cf038e5fcd63e2ac0c3be2bb9d3f0e6b85da5b	tests/cases/run/cancel-status-propagates.stdout
+file	02b26a08060e7a51ebf43275f551dfef8911f77d	tests/cases/run/catch-fallback-parenthesized.stdout
+file	27ba77ddaf61532f217964734769a42cdabc17dc	tests/cases/run/catch-only-variant.stdout
 file	7f3afe75ff10c339b750c0186dedd245623d0c7f	tests/cases/run/catch-place-or-new.stdout
 file	8253c6c3df1762477a1877780996580e6d5291c2	tests/cases/run/catch-switch-block-arm.stdout
 file	782d135995d77a16a5f20eb870c6a85c5f05b0d1	tests/cases/run/channel-across-workers.stdout
@@ -49691,6 +49700,7 @@ file	35ebd06180d6d893b558728f3f0f66f0d282d210	tests/cases/run/condition-paren-in
 file	c67a85fa0a8b80c24ba4b735b4ba4d9dbc98d9b2	tests/cases/run/const-mul-sat-u64.stdout
 file	a06674003620623360e1eaa35e8ac0cc24af8862	tests/cases/run/const-nan-compare.stdout
 file	e66466d28535f3c8c113489084ba0ac10fe95743	tests/cases/run/const-string-array.stdout
+file	abc2b921b14ad02405f8afe4239a7058004169ff	tests/cases/run/constant-to-int-bounds.stdout
 file	5a4e808846d1ce499f2662f56b3d6a46894025a5	tests/cases/run/control-flow.stdout
 file	20759eafbc8e4a4cedfbd44d51584a5530f54b6f	tests/cases/run/conversions.stdout
 file	2f4186b9aed098c9ad043a354c9667e755f21ba0	tests/cases/run/copy-default-allocator.stdout
@@ -49767,6 +49777,7 @@ file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/dyn-ref-this-list-
 file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/dyn-ref-this-map-slot.stdout
 file	51993f072d5832f20b98b6bd0cf763fb8b4c8a1b	tests/cases/run/dyn-ref-this-region.stdout
 file	965ee616ec83895819c2cc8f291a9dbdeedc168f	tests/cases/run/dyn-ref-unique.stdout
+file	55db0f5bc957b12d2c3f5fac8511ac79ff345045	tests/cases/run/empty-struct-constructed.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/ensures-identifier.stdout
 file	d0e79dd76585d226152471eaee32821d9a27d95c	tests/cases/run/enum-statics/main.stdout
 file	c69c3d208b2af1dd74ac91d4b86d977c134f1a5d	tests/cases/run/enums.stdout
@@ -49959,6 +49970,7 @@ file	4cdfa816171eaed3ac907597ddd0925f6b16fe05	tests/cases/run/fresh-text-locals-
 file	671cc4af361db965ac8eb87ba28c9e4ff660dd72	tests/cases/run/fs-clone.stdout
 file	e6b024b5e7f90819b3f9758cc574b2c302aa3c90	tests/cases/run/fs-copy.stdout
 file	e60c790f6d2cf4f69394dc48370c1b6276f83e2d	tests/cases/run/fs-create-new.stdout
+file	e5c83956383f43af393fa9ae5fa8b00fef0aa61a	tests/cases/run/fs-entries-hidden-flag.stdout
 file	0b0625c5c653549be9429175ec6565b3c43af28a	tests/cases/run/fs-entries-long-name.stdout
 file	e972aa8be3521ed98a9d3164fc36d210b6b34824	tests/cases/run/fs-entries-windows-paths.stdout
 file	298d559fd96394bba3dded3b93915411bc1ca6e4	tests/cases/run/fs-entries-windows.stdout
@@ -50474,6 +50486,7 @@ file	1e8b314962144c26d5e0e50fd29d2ca327864913	tests/cases/run/ref-out-lambda-blo
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ref-this.exitcode
 file	1140228fe03c6bd78802bd41f1cdbebdbcefc6ab	tests/cases/run/ref-this.stderr
 file	47d189fc1e0310b86f22f4656d8a30c7a60188c6	tests/cases/run/ref-this.stdout
+file	5b2518fd634dc41ca2ee849f1219c9c154cc84d6	tests/cases/run/regex-unicode-space.stdout
 file	3feb1e46f58adc169dab3e6b1fba2debc356f328	tests/cases/run/region-combo-all-three-in-time.stdout
 file	cbbd374159d37446db4224a2448ad5165aa3b3d7	tests/cases/run/region-combo-ref-this-map-two-levels-in-time.stdout
 file	3feb1e46f58adc169dab3e6b1fba2debc356f328	tests/cases/run/region-combo-store-ref-this-map-in-time.stdout
@@ -50577,6 +50590,7 @@ file	6545b0c0fe7c7a1a77c815b4efaa63722762169d	tests/cases/run/std-regex-flags.st
 file	f82c6f716c12fae8aff190f5a4893d49416dab8d	tests/cases/run/std-regex-unicode.stdout
 file	721748b277d857196fa22ad3ed5bd65a13ac3f15	tests/cases/run/stdin-read-message.stdout
 file	d6b1cfb924efabecb0004424637bc6a3934515c1	tests/cases/run/stdin-read-simulated.test.stdout
+file	42c5d1aeac72fe525ec6dfd0f38f9cdadbc847d1	tests/cases/run/stdin-readall-trusted.stdout
 file	01d4c517f742d508e3530e3dafc6aa6c47343d80	tests/cases/run/stdin-readline-cap.stdout
 file	2541d828c62844401fd0a7775a98da32b2285a50	tests/cases/run/stdin-readline-simulated.test.stdout
 file	1fbee027cfb94276172af92b14d605d49dc553b2	tests/cases/run/stdin-readline-then-readall.stdout

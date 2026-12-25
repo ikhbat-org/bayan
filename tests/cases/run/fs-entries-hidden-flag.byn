@@ -1,0 +1,25 @@
+// os: unix
+// Q1392: `Fs.entries` reports `hidden` for a file the macOS Finder hides (`chflags hidden`), as for a dot file. Linux has no
+// such flag, so there the second file is a dot file and the output is the same.
+void main() uses fs, console, alloc, process fails IoError {
+    let dir = "fs-entries-hidden-flag.tmp"
+    try Io.createDirectory(dir)
+    try Io.writeFile(Path.combine(dir, "plain.txt"), "p".bytes)
+    comptime if Target.os is .macos {
+        let flagged = Path.combine(dir, "flagged.txt")
+        try Io.writeFile(flagged, "f".bytes)
+        let made = try Io.run("chflags", args: ["hidden", flagged])
+        print($"flagged: {made.exitCode}")
+    } else {
+        try Io.writeFile(Path.combine(dir, ".flagged.txt"), "f".bytes)
+        print("flagged: 0")
+    }
+    let List<DirEntry> entries = try Fs.entries(dir)
+    for e in entries {
+        print($"hidden={e.hidden}")
+    }
+    for e in entries {
+        try Io.remove(Path.combine(dir, e.name))
+    }
+    try Io.removeDirectory(dir)
+}

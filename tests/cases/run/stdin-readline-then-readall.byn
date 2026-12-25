@@ -18,7 +18,7 @@ void main() {
         print("readAll failed")
         return
     }
-    let text = rest.value
+    let text = rest.value.trustUnchecked() because "the test counts its bytes"
     var i64 lines = 0
     for b in text.bytes {
         if b == 0x0A { lines += 1 }

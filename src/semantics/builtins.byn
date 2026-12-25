@@ -87,7 +87,7 @@ const string fileInfoSource = "public struct FileInfo {\n    /// What the path i
 /// §13.11: the signals a `SignalReceiver` can claim (POSIX: SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT).
 const string signalSource = "public enum Signal {\n    resize,\n    stop,\n    resume,\n    interrupt,\n    terminate,\n    hangup,\n    quit,\n}"
 
-const string dirEntrySource = "public struct DirEntry {\n    /// The entry's name, not its path.\n    string name\n    /// What the entry is; a link is `.symlink`, whatever it points to.\n    EntryKind kind\n    /// The byte count of a file; 0 for any other kind.\n    i64 size\n    /// The last write.\n    Instant modified\n    /// A leading `.` on POSIX, the hidden attribute on Windows.\n    bool hidden\n}"
+const string dirEntrySource = "public struct DirEntry {\n    /// The entry's name, not its path.\n    string name\n    /// What the entry is; a link is `.symlink`, whatever it points to.\n    EntryKind kind\n    /// The byte count of a file; 0 for any other kind.\n    i64 size\n    /// The last write.\n    Instant modified\n    /// A leading `.` on POSIX (on macOS also `chflags hidden`), the hidden attribute on Windows.\n    bool hidden\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
@@ -408,7 +408,7 @@ ModId t9Create(ref Ctx c) {
         by: m,
         for: "readAllBytes",
         as: .ioStdinReadAllBytes,
-        to: internList(ref c, by: prim(.u8)),
+        to: internUntrusted(ref c, by: internList(ref c, by: prim(.u8))),
         from: List<BuiltinParameter>(),
         at: "Io.stdin.readAllBytes",
     )
@@ -2654,7 +2654,7 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                     return BuiltinMethod {
                         member: .ioReadAll,
                         parameters: List<BuiltinParameter>(),
-                        returns: prim(.string),
+                        returns: internUntrusted(ref c, by: prim(.string)),
                     } if name == "readAll"
                 default: return null
             }
