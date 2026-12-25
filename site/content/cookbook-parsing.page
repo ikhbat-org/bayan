@@ -24,7 +24,7 @@ struct SignupForm {
 <pre><code class="byn">static T fromJson(Untrusted&lt;string&gt; body) fails DecodeError&lt;T&gt; uses alloc</code></pre>
 <p>Bayan marks outside input (a request body, a user's file path, stdin) <code>Untrusted&lt;T&gt;</code>; the compiler stops it reaching a sensitive place until it passes a check (§15.1). <code>Untrusted</code> and <code>trustUnchecked() because "…"</code> work today; unwrapping unchecked needs a written reason, and <code>audit</code> lists each:</p>
 <example name="cookbook-untrusted"/>
-<note><code>Io.stdin.read</code> and <code>readLine</code> return <code>Untrusted</code> values; file reads and <code>Io.stdin.readAll</code> do not yet (§15.1, "Implemented so far"), so wrap those with <code>Untrusted(x)</code>.</note>
+<note>All of standard input is returned <code>Untrusted</code>; file reads are not yet (§15.1, "Implemented so far"), so wrap those with <code>Untrusted(x)</code>.</note>
 <pre><code class="other" data-lang="Go">var f SignupForm
 err := json.Unmarshal(body, &amp;f)</code></pre>
 

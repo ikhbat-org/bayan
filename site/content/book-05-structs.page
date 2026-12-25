@@ -32,7 +32,7 @@ template: docs
 <ul>
   <li>A method is a function in the struct: <code>string describe() =&gt; $"{name}: {count}"</code> reads the fields directly. A field-like member with no parentheses, <code>bool isZero =&gt; count == 0</code>, is called plainly: <code>hits.isZero</code>.</li>
   <li>Methods are read-only by default; a changing one takes <code>ref this</code> first: <code>void add(ref this, i32 amount = 1)</code>, called as <code>hits.add()</code>. Other parameters work as in <a href="book-04-functions.html">chapter 4</a>: <code>amount</code> has a default and is passed by name.</li>
-  <li><code>static</code> declares a function on the type itself, called as <code>Counter.named("hits")</code>, to build values.</li>
+  <li><code>static</code> declares a function on the type itself, called as <code>Counter.named("hits")</code>, to build values. A struct with only <code>static</code> members is never constructed (BYN2836).</li>
 </ul>
 <p>Forget <code>ref this</code> and the compiler finds the changing line, and warns the example's <code>var</code> is never reassigned:</p>
 <figure class="diag">
