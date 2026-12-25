@@ -5,6 +5,364 @@ template: docs
 ---
 <p class="lede">Bayan 0.5.8 is the current release, a prerelease. This page covers 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.8/CHANGELOG.md">CHANGELOG</a>.</p>
 
+<h2 id="moving-059">Moving from 0.5.8 to 0.5.9</h2>
+<p>0.5.9 is not released yet. These changes can stop code that 0.5.8 accepted. <code>bayan explain BYNnnnn</code> describes each code.</p>
+<h3 id="m-instant"><code>Time</code> is now <code>Instant</code> (BYN2001)</h3>
+<p>The moment type is <code>Instant</code>, with no alias. <code>Time</code> is kept for a time of day.</p>
+<pre><code>// before
+let start = Time.now()
+print($"{start.nanos}")</code></pre>
+<pre><code>// after
+let start = Instant.now()
+print($"{start.nanos}")</code></pre>
+<h3 id="m-params">A plain function parameter is for the call only (BYN3227)</h3>
+<p>Storing it, returning it inside a value or capturing it in a stored closure is an error. Take <code>dyn</code> to keep it.</p>
+<pre><code>// before
+struct Bar {
+    List&lt;(i64 -&gt; void)&gt; handlers
+
+    void keep(ref this, (i64 -&gt; void) h) uses alloc {
+        handlers.append(h)
+    }
+}</code></pre>
+<pre><code>// after
+struct Bar {
+    List&lt;dyn (i64 -&gt; void)&gt; handlers
+
+    void keep(ref this, move dyn (i64 -&gt; void) h) uses alloc {
+        handlers.append(move h)
+    }
+}</code></pre>
+<h3 id="m-view">A value with a live writable view is out of reach (BYN3008)</h3>
+<p>While a <code>mutableSpan()</code>, a writable slice or a writable <code>dyn ref</code> is still used later, nothing else may read or view what it came from. Read before you take the view, or go through the view.</p>
+<pre><code>// before
+var List&lt;List&lt;u8&gt;&gt; pages = [[1, 2], [3]]
+let writable = pages.mutableSpan()
+let first = pages[0].span
+writable[0] = [9, 9, 9, 9]
+print($"{first[0]} {pages.length}")</code></pre>
+<pre><code>// after
+var List&lt;List&lt;u8&gt;&gt; pages = [[1, 2], [3]]
+print($"{pages[0][0]} {pages.length}")
+let writable = pages.mutableSpan()
+writable[0] = [9, 9, 9, 9]</code></pre>
+<h3 id="m-item">Replacing an item or field that is borrowed (BYN3004, BYN3005)</h3>
+<p>The rule now also sees a change made through a writable view, a called method or a function value. Copy what you need, use it before the change, or <code>take()</code> the field.</p>
+<pre><code>// before
+var List&lt;List&lt;u8&gt;&gt; pages = [[1, 2], [3]]
+let rows = pages.mutableSpan()
+let first = rows[0].span
+rows[0] = [7]
+print($"{first[0]}")</code></pre>
+<pre><code>// after
+var List&lt;List&lt;u8&gt;&gt; pages = [[1, 2], [3]]
+let rows = pages.mutableSpan()
+let first = rows[0].span.copy()
+rows[0] = [7]
+print($"{first[0]}")</code></pre>
+<p>A method that replaces a field ends the names bound to it (BYN3004). One call may not take such a name, or a method receiver, beside its struct by <code>ref</code> when the callee replaces the field (BYN3005).</p>
+<pre><code>// before
+struct Panel {
+    List&lt;i64&gt;? names
+
+    void reset(ref this) uses alloc {
+        names = [2]
+    }
+
+    void show(ref this) uses console, alloc {
+        if let ns = names {
+            reset()
+            print($"{ns[0]}")
+        }
+    }
+}</code></pre>
+<pre><code>// after
+struct Panel {
+    List&lt;i64&gt;? names
+
+    void reset(ref this) uses alloc {
+        names = [2]
+    }
+
+    void show(ref this) uses console, alloc {
+        if let ns = names {
+            print($"{ns[0]}")
+            reset()
+        }
+    }
+}</code></pre>
+<h3 id="m-task">A task holds what its view points into (BYN3004, BYN3006)</h3>
+<p>A task given a view, or an item that owns storage, holds the source until it ends. So does a change in a <code>defer</code> of the <code>scope</code> or in a <code>while</code> around the <code>spawn</code>. <code>s = t.join()</code> keeps what the arguments lent, as <code>let s = t.join()</code> does.</p>
+<pre><code>// before
+i64 size(ReadOnlySpan&lt;i64&gt; xs) =&gt; xs.length
+
+void main() uses console, alloc, suspend {
+    var List&lt;i64&gt; xs = [1, 2, 3]
+    scope {
+        let t = spawn size(xs.span)
+        xs.append(4)
+        print($"{t.join()}")
+    }
+}</code></pre>
+<pre><code>// after
+i64 size(ReadOnlySpan&lt;i64&gt; xs) =&gt; xs.length
+
+void main() uses console, alloc, suspend {
+    var List&lt;i64&gt; xs = [1, 2, 3]
+    scope {
+        let t = spawn size(xs.span)
+        print($"{t.join()}")
+        xs.append(4)
+    }
+}</code></pre>
+<h3 id="m-iflet">A view of a value bound from a call cannot outlive the block (BYN3002)</h3>
+<p>The name <code>if let</code> or <code>while let</code> binds to a call's result now owns it.</p>
+<pre><code>// before
+List&lt;i64&gt;? make() uses alloc =&gt; [1, 2]
+
+var List&lt;i64&gt; none = [0]
+var kept = none.span
+if let a = make() {
+    kept = a.span
+}
+print($"{kept.length}")</code></pre>
+<pre><code>// after
+List&lt;i64&gt;? make() uses alloc =&gt; [1, 2]
+
+var List&lt;i64&gt; kept = []
+if let a = make() {
+    kept = a.span.copy()
+}
+print($"{kept.length}")</code></pre>
+<h3 id="m-movethis"><code>move this</code> needs a value you own (BYN2782)</h3>
+<p>It can no longer be called on a field, an element or a borrowed parameter. <code>close</code>, <code>join</code>, <code>wait</code> and <code>unlock</code> still work on a writable part.</p>
+<pre><code>// before
+struct Job {
+    List&lt;i64&gt; ids
+
+    void finish(move this) { }
+}
+
+struct Bag {
+    Job job
+}
+
+void done(move Bag bag) {
+    bag.job.finish()
+}</code></pre>
+<pre><code>// after
+struct Job {
+    List&lt;i64&gt; ids
+
+    void finish(move this) { }
+}
+
+void done(move Job job) {
+    job.finish()
+}</code></pre>
+<h3 id="m-closure">A closure cannot move a capture out (BYN2782)</h3>
+<p>A second call would find it gone. Hold it in a <code>var</code> and <code>take()</code> it.</p>
+<pre><code>// before
+i64 consume(move List&lt;i64&gt; xs) =&gt; xs.length
+
+let List&lt;i64&gt; items = [1, 2, 3]
+var dyn (() -&gt; i64) f = move () =&gt; consume(move items)
+print($"{f()}")</code></pre>
+<pre><code>// after
+i64 consume(move List&lt;i64&gt; xs) =&gt; xs.length
+
+var List&lt;i64&gt;? items = [1, 2, 3]
+var dyn (() -&gt; i64) f = move () =&gt; {
+    let taken = items.take() ?? return 0
+    return consume(move taken)
+}
+print($"{f()}")</code></pre>
+<h3 id="m-state">A state payload that owns storage makes the struct unique (BYN2780, BYN3004)</h3>
+<p>It is moved, not copied. Changing the state while a view of the payload is in use is BYN3004.</p>
+<pre><code>// before
+struct Connection {
+    i64 id
+
+    states {
+        idle
+        opened(List&lt;i64&gt; buffer)
+    }
+}
+
+let first = Connection.opened { id: 1, buffer: [7] }
+let second = first
+print($"{first.id} {second.id}")</code></pre>
+<pre><code>// after
+struct Connection {
+    i64 id
+
+    states {
+        idle
+        opened(List&lt;i64&gt; buffer)
+    }
+}
+
+let first = Connection.opened { id: 1, buffer: [7] }
+let second = move first
+print($"{second.id}")</code></pre>
+<h3 id="m-switchmove"><code>switch move</code> on a copyable error value lends its payload (BYN2783)</h3>
+<p>The names an arm binds are views and cannot be moved. Copy what you keep.</p>
+<pre><code>// before
+union error Full {
+    full(List&lt;i64&gt; items)
+}
+
+i64 consume(move List&lt;i64&gt; items) =&gt; items.length
+
+void finish(move Full err) uses console {
+    switch move err {
+        case .full(let items): print($"{consume(move items)}")
+    }
+}</code></pre>
+<pre><code>// after
+union error Full {
+    full(List&lt;i64&gt; items)
+}
+
+i64 consume(move List&lt;i64&gt; items) =&gt; items.length
+
+void finish(move Full err) uses console, alloc {
+    switch move err {
+        case .full(let items): print($"{consume(items.copy())}")
+    }
+}</code></pre>
+<h3 id="m-case"><code>case not null let x</code> replaces <code>case { } x</code> (BYN1093)</h3>
+<p><code>bayan fix</code> rewrites it. <code>if let</code> is unchanged.</p>
+<pre><code>// before
+string? find(string name) =&gt; name == "Amal" ? "Amal" : null
+
+switch find("Amal") {
+    case { } guest: print(guest)
+    case null: print("no such guest")
+}</code></pre>
+<pre><code>// after
+string? find(string name) =&gt; name == "Amal" ? "Amal" : null
+
+switch find("Amal") {
+    case not null let guest: print(guest)
+    case null: print("no such guest")
+}</code></pre>
+<h3 id="m-catch">A comparison, <code>&amp;&amp;</code> or <code>||</code> after <code>catch</code> needs parentheses (BYN1094)</h3>
+<p>The old form meant <code>catch (false &amp;&amp; !readOnly)</code>. <code>bayan format</code> writes the parentheses that keep that meaning, so check what it writes.</p>
+<pre><code>// before
+bool exists(string path) uses fs, alloc fails IoError {
+    let _ = try Io.open(path)
+    return true
+}
+
+let readOnly = true
+if exists("notes.txt") catch false &amp;&amp; !readOnly {
+    print("overwrite")
+}</code></pre>
+<pre><code>// after
+bool exists(string path) uses fs, alloc fails IoError {
+    let _ = try Io.open(path)
+    return true
+}
+
+let readOnly = true
+if (exists("notes.txt") catch false) &amp;&amp; !readOnly {
+    print("overwrite")
+}</code></pre>
+<h3 id="m-stdin">All of standard input is untrusted (BYN2786)</h3>
+<p><code>Io.stdin.readAll()</code> and <code>readAllBytes()</code> now return untrusted values.</p>
+<pre><code>// before
+let text = Io.stdin.readAll()
+return if !text.isOk
+let _ = Io.run("git", args: ["add", text.value]) catch return</code></pre>
+<pre><code>// after
+let text = Io.stdin.readAll()
+return if !text.isOk
+let path = text.value.trustUnchecked() because "typed by the person running the tool"
+let _ = Io.run("git", args: ["add", "--", path]) catch return</code></pre>
+<h3 id="m-const">A constant that does not fit is a compile error (BYN2203)</h3>
+<p>It built and then panicked on every run. To clamp, say so.</p>
+<pre><code>// before
+const i64 maxTiles = 300
+print($"{u8(maxTiles)}")</code></pre>
+<pre><code>// after
+const i64 maxTiles = 300
+print($"{u8.saturatingFrom(f64(maxTiles))}")</code></pre>
+<h3 id="m-static">A struct of only <code>static</code> members is never constructed (BYN2836)</h3>
+<p>A struct with no members at all can still be constructed.</p>
+<pre><code>// before
+struct Paths {
+    static string config() =&gt; "~/.config/dalil"
+}
+
+let paths = Paths {}
+print(Paths.config())</code></pre>
+<pre><code>// after
+struct Paths {
+    static string config() =&gt; "~/.config/dalil"
+}
+
+print(Paths.config())</code></pre>
+<h3 id="m-pure"><code>expects</code> and <code>requires</code> must be pure (BYN6008)</h3>
+<p>Move an effectful check into the body.</p>
+<pre><code>// before
+bool noisy(i64 n) uses console {
+    print($"{n}")
+    return n &gt; 0
+}
+
+i64 half(i64 n) expects noisy(n) uses console {
+    return n / 2
+}</code></pre>
+<pre><code>// after
+bool noisy(i64 n) uses console {
+    print($"{n}")
+    return n &gt; 0
+}
+
+i64 half(i64 n) uses console {
+    panic("not positive") unless noisy(n)
+    return n / 2
+}</code></pre>
+<h3 id="m-iface">An implementation must keep the interface's labels (BYN2802)</h3>
+<p>It crashed the compiler or swapped the arguments silently.</p>
+<pre><code>// before
+interface IMover {
+    void shift(i64 cargo, to i64 shelf)
+}
+
+struct Cart : IMover {
+    void shift(i64 cargo, for i64 shelf) { }
+}</code></pre>
+<pre><code>// after
+interface IMover {
+    void shift(i64 cargo, to i64 shelf)
+}
+
+struct Cart : IMover {
+    void shift(i64 cargo, to i64 shelf) { }
+}</code></pre>
+<h3 id="m-particle">A parameter's name may not repeat another's particle (BYN5013)</h3>
+<pre><code>// before
+void copyText(string to, to string target) { }</code></pre>
+<pre><code>// after
+void copyText(string text, to string target) { }</code></pre>
+<h3 id="m-cc"><code>bayan cc</code> refuses a <code>.byn</code> file</h3>
+<p>It compiles C and Objective-C only; before, the C compiler reported its own error. There is no diagnostic code.</p>
+<pre><code># before
+bayan cc app.byn
+# after
+bayan cc -c glue.m -o glue.o
+bayan build app.byn --link-object glue.o</code></pre>
+<h3 id="m-behavior">Behavior that changes without a code change</h3>
+<ul>
+<li><code>\s</code> in <code>std.regex</code> matches every Unicode space, U+00A0, U+3000 and the vertical tab included.</li>
+<li>On macOS <code>Fs.entries</code> sets <code>hidden</code> for files with the Finder's hidden flag, not only dot files.</li>
+<li><code>bayan test --only</code> that would run nothing fails (exit 2); add <code>--nightly</code> for <code>@nightly</code> tests.</li>
+<li>Joining a task a second time through a list, a field or a loop variable panics; before, it read freed memory.</li>
+<li>New warnings: <code>through</code> on a value that does not end a range (BYN5108), a suggested particle for names such as <code>source</code> and <code>via</code> (BYN5110). BYN5001 is now a warning, on public members only.</li>
+</ul>
+
 <h2 id="memory-058">Memory that is freed (0.5.8)</h2>
 <p>An <code>Arena</code> is now a <code>unique</code> handle, freed when its scope ends on every path. Runtime handles and arenas inside structs, lists and maps are freed with their owner. The temporaries a statement makes for a call are freed at the end of the statement unless something keeps them, and <code>Owned&lt;T&gt;</code>, <code>Result</code> values and error payloads have owners. An ownership check over the compiler's lowering runs in the test suite, and every landing runs the leak-shape cases and each new or changed <code>run/</code> case under AddressSanitizer and LeakSanitizer, with every remaining leak named and capped. What a build checks, what leaks by design and what is trusted is written down in <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.8/docs/bayan-guarantees.md">the guarantees</a>. Still leaking: strings in containers and string results that are not fresh (0.6), and a few call results that a <code>for</code> loop, a <code>switch</code> arm or a list query keeps (0.5.9).</p>
 

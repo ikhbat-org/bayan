@@ -75,7 +75,8 @@ let q = p.take()</code></pre>
 <h2 id="borrowing">Borrowing</h2>
 <ul>
   <li>A slice such as <code>s[1..3]</code> or <code>xs.span</code> borrows from its owner and owns nothing.</li>
-  <li>Changing the owner while a borrow is still used is BYN3004.</li>
+  <li>Changing the owner while a borrow is still used is BYN3004, also through a writable view, a called method, a function value or a task.</li>
+  <li>While a writable view (<code>mutableSpan()</code>, a writable slice or <code>dyn ref</code>) is still used, reading or viewing what it came from another way is BYN3008.</li>
   <li><code>copy()</code> turns a borrowed slice into an owned value.</li>
 </ul>
 <example name="ref-memory-borrow"/>

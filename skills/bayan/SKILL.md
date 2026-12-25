@@ -150,6 +150,7 @@ print($"{copy.length} {taken.length} {ledger.rows.length} {doubled(taken)[0]}")
 - `move x` hands a local over. Using `x` afterwards is an error.
 - `x.f` cannot be moved out of its owner. `x.f.take()` moves the value out and leaves an empty one; `.copy()` duplicates it.
 - A `string` or `Span` is a view. It may not outlive what it points into, and its owner may not change while the view is in use. The usual fix is `.copy()`.
+- While a writable view (`mutableSpan()`, a writable slice, `dyn ref`) is in use, do not read or view its source another way (BYN3008). `move this` needs a value you own, not a field or element.
 - `defer` runs a statement when the scope ends. Files and tasks close themselves.
 
 ## Functions as values
@@ -219,6 +220,8 @@ test "half rounds down" (i64 n, i64 expected) {
 | `xs.Add(x)`, `xs.Count` | `xs.append(x)`, `xs.length` |
 | `x != null` | `x is not null`, or `if let y = x` |
 | `case { } y:` on an optional | `case not null let y:` |
+| `Time.now()` | `Instant.now()`, with `uses clock` |
+| `f() catch false && ok` | `(f() catch false) && ok` |
 | `async`, `await` | `scope { spawn … }`, `join()` |
 | `int`, `long`, `double` | `i32`, `i64`, `f64` |
 | `ToString()` | `$"{x}"` |

@@ -113,7 +113,7 @@ created app `local/my-app` in `my-app`
 <p>In a project the result goes to <code>out/&lt;mode&gt;/&lt;target&gt;/</code>: the binary, the test binary <code>&lt;name&gt;-test</code>, and the emitted C in <code>c/</code>. <code>out/</code> is disposable.</p>
 
 <h3 id="cc"><code>bayan cc [options] [--] &lt;compiler args&gt;…</code></h3>
-<p>Runs the C compiler <code>bayan build</code> uses, for the C or Objective-C glue of a program. Every argument that is not one of the options below goes to the compiler in order; after <code>--</code> all of them do. The compiler's output and exit code pass through.</p>
+<p>Runs the C compiler <code>bayan build</code> uses, for the C or Objective-C glue of a program; it refuses a <code>.byn</code> file, which <code>bayan build</code> compiles. Every argument that is not one of the options below goes to the compiler in order; after <code>--</code> all of them do. The compiler's output and exit code pass through.</p>
 <table>
 <tr><th>Flag</th><th>Meaning</th></tr>
 <tr><td><code>--target</code></td><td>The platform to build for, spelled as for <code>build</code>.</td></tr>

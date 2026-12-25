@@ -86,7 +86,7 @@ enum EntryKind { file, directory, symlink, other }</code></pre>
     continue if e.hidden
     print($"{e.name} {e.kind} {e.size}")
 }</code></pre>
-<p><code>Fs.entries</code> lists a directory in one call, sorted by name like <code>listDir</code>, with what a file browser shows for each entry. <code>size</code> is a file's byte count and 0 for any other kind. A link is <code>.symlink</code> with its own time: it is not followed (call <code>Fs.realPath</code> for the target). <code>hidden</code> means a name starting with <code>.</code> on Linux and macOS, and the hidden attribute on Windows. It fails as <code>listDir</code> does; an entry deleted while the folder is read is left out.</p>
+<p><code>Fs.entries</code> lists a directory in one call, sorted by name like <code>listDir</code>, with what a file browser shows for each entry. <code>size</code> is a file's byte count and 0 for any other kind. A link is <code>.symlink</code> with its own time: it is not followed (call <code>Fs.realPath</code> for the target). <code>hidden</code> means a name starting with <code>.</code> on Linux and macOS (on macOS also the Finder's hidden flag), and the hidden attribute on Windows. It fails as <code>listDir</code> does; an entry deleted while the folder is read is left out.</p>
 
 <h3 id="fs-path-env">Paths, file facts and the environment</h3>
 <pre><code class="byn">bool Fs.fileExists(string path) uses fs
@@ -181,10 +181,10 @@ Untrusted&lt;string&gt;? childReader.readLine(max: i64) fails IoError</code></pr
 IoStream Io.stderr
 void stream.write(string text)
 IoInput Io.stdin
-Result&lt;string, IoError&gt; stdin.readAll()
+Result&lt;Untrusted&lt;string&gt;, IoError&gt; stdin.readAll()
 Untrusted&lt;ReadOnlySpan&lt;u8&gt;&gt;? stdin.read(to: Untrusted&lt;Span&lt;u8&gt;&gt; buffer) uses console, suspend fails IoError
 Untrusted&lt;string&gt;? stdin.readLine(max: i64) uses console, suspend fails IoError
-List&lt;u8&gt; stdin.readAllBytes() fails IoError
+Untrusted&lt;List&lt;u8&gt;&gt; stdin.readAllBytes() fails IoError
 u64 Io.randomU64() uses random
 i64 Io.monotonicNanos()
 Instant Instant.now() uses clock
@@ -195,7 +195,7 @@ Uptime Uptime.now() uses clock   // import std.time</code></pre>
 if input.isOk {
     print($"{input.value.length} bytes read")
 }</code></pre>
-<p><code>Io.stdin.read(to:)</code> fills a buffer you own with the bytes available now, without waiting for the end of input, and returns the filled part, or <code>null</code> at the end; an empty buffer stops the program. <code>readLine(max:)</code> returns one line without its line break, and fails <code>IoError.lineTooLong</code> past <code>max</code> bytes. Both results are <code>Untrusted</code>, and both let other fibers run while they wait.</p>
+<p><code>Io.stdin.read(to:)</code> fills a buffer you own with the bytes available now, without waiting for the end of input, and returns the filled part, or <code>null</code> at the end; an empty buffer stops the program. <code>readLine(max:)</code> returns one line without its line break, and fails <code>IoError.lineTooLong</code> past <code>max</code> bytes. Everything read from standard input, <code>readAll</code> and <code>readAllBytes</code> included, is <code>Untrusted</code>; <code>read</code> and <code>readLine</code> let other fibers run while they wait.</p>
 <pre><code class="byn">let buffer = Untrusted(stackalloc u8[4096])
 let chunk = Io.stdin.read(to: buffer) catch return</code></pre>
 <p><code>Io.monotonicNanos()</code> is a forward-only nanosecond clock. The start point is unspecified, so subtract two readings. <code>Uptime.now()</code> is the same kind of reading as a typed value: <code>later - start</code> is a <code>Duration</code>. <code>Instant.now()</code> reads the wall clock, the type <code>Fs.modified</code> returns; <code>Instant.fromNanos(n)</code> makes one from nanoseconds since 1970. <code>readAllBytes()</code> returns the rest of standard input without checking it is UTF-8. <code>Io.randomU64()</code> gives 64 random bits from the operating system. See the <a href="cookbook-time.html">time cookbook</a>.</p>

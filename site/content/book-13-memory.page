@@ -133,7 +133,7 @@ template: docs
 <h3 id="borrow-rules">The rules a borrow follows</h3>
 <p>The compiler infers every borrow's lifetime from what it points into. Three rules:</p>
 <ol>
-<li><strong>You cannot change a value while a borrow of it is in use:</strong> an append can move the buffer and leave the view pointing at freed memory.</li>
+<li><strong>You cannot change a value while a borrow of it is in use:</strong> an append can move the buffer and leave the view pointing at freed memory. A writable view goes further: while it is in use, you cannot even read the value another way (BYN3008).</li>
 <li><strong>A borrow cannot outlive what it points into.</strong> You cannot return a view of a local, or keep a view of an arena after the arena is gone.</li>
 <li><strong>Literals and <code>const</code> data are static</strong> and can be borrowed anywhere.</li>
 </ol>

@@ -204,7 +204,7 @@ if s == null { print("x") }</code></pre>
 <ul>
   <li><code>try f()</code> passes failure to the caller, whose <code>fails</code> clause must list the error.</li>
   <li><strong><code>try</code> is a prefix operator.</strong> It covers the chain after it: calls, <code>.member</code>, <code>[index]</code> and a <code>with { … }</code>. <code>try f() * 2</code> is <code>(try f()) * 2</code>, and each failing operand needs its own: <code>try f() + try g()</code>. On an operand that cannot fail, or on parentheses, it is BYN1054.</li>
-  <li><code>f() catch v</code> gives <code>v</code> on failure.</li>
+  <li><code>f() catch v</code> gives <code>v</code> on failure. A comparison, <code>&amp;&amp;</code> or <code>||</code> after the fallback needs parentheses (BYN1094): <code>(f() catch false) &amp;&amp; ready</code>.</li>
   <li><code>f() catch switch { … }</code> handles each case and must cover all.</li>
   <li><code>f() catch (Set.variant) v</code> gives <code>v</code> for that case and passes the others to the caller, whose <code>fails</code> clause must list them.</li>
   <li><code>f() catch { … }</code> runs a block; if <code>f</code> returns a value, the block must end in <code>return</code>, <code>break</code>, <code>continue</code> or a panic (BYN2611).</li>
