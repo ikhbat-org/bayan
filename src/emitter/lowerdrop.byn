@@ -2207,7 +2207,7 @@ bool ldTextListVar(Ctx c, for LocalId local) {
 
 /// Whether `value`, appended to a list that owns its text, brings only text nothing else holds: an interpolation with a
 /// hole, a fresh-text call, or a struct literal with one of these in every `string` field.
-bool ldTextListItem(Ctx c, through in LCtx l, for BExpr value) {
+bool ldTextListItem(Ctx c, with in LCtx l, for BExpr value) {
     return true if ldTextSourceInterpolatedWithHole(c, for: value)
         || ldTextSourceFreshCall(c, through: in l, for: value)
     let core = ldStrip(in c, for: value)
@@ -2278,7 +2278,7 @@ bool ldTextListUseAllowed(
             let member = c.bBuiltinCalls[pi].member
             return true if member is .listLength or .stringJoined
             if member == .listAdd && !inDefer && c.bBuiltinCalls[pi].arguments.length == 1 {
-                return ldTextListItem(c, through: in l, for: c.bBuiltinCalls[pi].arguments[0])
+                return ldTextListItem(c, with: in l, for: c.bBuiltinCalls[pi].arguments[0])
             }
             return false
         case .index:
