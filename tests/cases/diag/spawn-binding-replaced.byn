@@ -9,6 +9,11 @@ i64 count(List<i64> xs) {
     return xs[0]
 }
 
+i64 first(ReadOnlySpan<i64> xs) {
+    Fiber.sleep(for: 1ms)
+    return xs[0]
+}
+
 i64 joinedAfter(ref Table t) {
     var n = 0
     scope {
@@ -32,6 +37,46 @@ void inLoop(ref Table t) {
                 }
             }
         }
+    }
+}
+
+// A view of the binding (`.span`, a slice) reads the same place.
+void viewInLoop(ref Table t) {
+    scope {
+        for i in 0..3 {
+            if let xs = t.names {
+                if i == 1 {
+                    t.names = null
+                } else {
+                    spawn first(xs.span)
+                }
+            }
+        }
+    }
+}
+
+void sliceInLoop(ref Table t) {
+    scope {
+        for i in 0..3 {
+            if let xs = t.names {
+                switch i {
+                    case 0:
+                        spawn first(xs[0..1])
+                        continue
+                    case 1: t.names = null
+                    default: break
+                }
+            }
+        }
+    }
+}
+
+void viewThenChange(ref Table t) {
+    scope {
+        if let xs = t.names {
+            spawn first(xs.span)
+        }
+        t = Table {}
     }
 }
 
@@ -94,5 +139,8 @@ void main() {
     var t = Table { names: [1] }
     print($"{joinedAfter(ref t)} {joinedBefore(ref t)} {joinSkipped(ref t)} {laterTask(ref t, clear: true)}")
     inLoop(ref t)
+    viewInLoop(ref t)
+    sliceInLoop(ref t)
+    viewThenChange(ref t)
     otherArm(ref t, clear: true)
 }

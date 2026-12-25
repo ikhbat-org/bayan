@@ -11,3 +11,10 @@
 - The 79 reviewed campaign programs have no other false rejection than the two-task shape.
 - Not done: the `switch` leaks of Q1401 (`(move x) switch`, a new subject with a non-plain result); they stay in the 0.6
   row of plan 061. A `List<string>` in an optional struct field also leaks its strings, in 0.5.8 too.
+- After a review: a spawned call holds what each argument views (`Regions.held`, `holdViews`), not only the local it names;
+  this closes the use-after-free the arm rule opened for `spawn f(xs.span)` in a loop, and the older ones in 0.5.8.
+  Items that own no freed storage (strings) stay free to outlive a `clear()`.
+- `checkSpawnBorrows` never saw a `while` or `do` loop, whose span is only its keyword, nor when a `defer` runs. Both fixed.
+- A `List` slice has the type `Span`; one that only becomes a `ReadOnlySpan` or is only read no longer counts as a write
+  beside a task (`readViews`). The conversion leaves no bound node, so the receiving type decides.
+- Not reported, as before: a store of a plain item (`h.xs[0] = 4`) while a task holds only a view of `h.xs`. It frees nothing.

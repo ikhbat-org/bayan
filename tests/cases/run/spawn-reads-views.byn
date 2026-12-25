@@ -1,0 +1,76 @@
+// A slice that only becomes a `ReadOnlySpan`, or is only read, does not write the list a task reads. A task with a view
+// leaves other fields free, and the place itself once the task has ended.
+struct Holder {
+    List<i64>  xs
+    List<i64>? more = null
+    i64        n    = 0
+}
+
+i64 sum(ReadOnlySpan<i64> v) {
+    var n = 0
+    for x in v {
+        n += x
+    }
+    return n
+}
+
+i64 peek(Holder h) => h.xs.length
+
+i64 rowLength(ReadOnlySpan<List<i64>> v) => v[0].length
+
+i64 text(string s) => s.length
+
+void main() {
+    var h = Holder { xs: [1, 2, 3, 4], more: [5, 6] }
+    var n = 0
+    scope {
+        let t = spawn peek(h)
+        var ReadOnlySpan<i64> c = h.xs[1..]
+        print($"{sum(h.xs[0..2])} {sum(c)}")
+        c = h.xs[2..]
+        c = h.n > 0 ? h.xs[1..] : c
+        for x in h.xs[1..] {
+            n += x
+        }
+        print($"{h.xs[1..].length} {h.xs[1..][0]} {sum(h.xs[1..][0..1])} {c[0]} {t.join()}")
+    }
+    h.n = n
+    scope {
+        let t = spawn sum(h.xs[0..2])
+        let u = spawn sum(h.xs[2..])
+        h.n += 1
+        print($"{t.join()} {u.join()} {h.n}")
+        h.xs.append(5)
+    }
+    scope {
+        if let more = h.more {
+            if h.n == 0 {
+                h.more = null
+            } else {
+                spawn sum(more.span)
+            }
+        }
+    }
+    h.more = null
+    // Two readers of items that own storage; a `defer` runs after the `join()`.
+    var rows = List<List<i64>>()
+    rows.append([1, 2])
+    rows.append([3])
+    scope {
+        let t = spawn rowLength(rows[0..1])
+        let u = spawn rowLength(rows[1..])
+        defer h.xs.append(6)
+        let v = spawn sum(h.xs.span)
+        print($"{t.join()} {u.join()} {v.join()}")
+    }
+    // A string item is never freed by a change of its list.
+    var names = List<string>()
+    names.append($"name {h.n}")
+    scope {
+        for name in names {
+            spawn text(name)
+        }
+        names.clear()
+    }
+    print($"{h.xs.length} {names.length}")
+}

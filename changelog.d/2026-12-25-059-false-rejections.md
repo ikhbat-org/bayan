@@ -5,3 +5,5 @@ section: Fixed
 - Constructing a built-in namespace struct (`Hex {}`, `Utf8 {}`, `Fs()`) is BYN2836, as for a declared one; it was "unknown type" or "cannot be called".
 - Changing the place an `if let` or `case` binding views while a task still reads the binding is BYN3004; it compiled and could free what the task read.
 - A `join()` in an assignment (`n = t.join()`, `n += t.join()`) ends the task's borrows, as one in a `let` does.
+- A task that is given a view (`xs.span`, a slice) or an item that owns storage holds the place it comes from until it ends: clearing, growing, replacing or moving that place is BYN3004 or BYN3006. It compiled and the task read freed memory. The same goes for a change in a `defer` of the `scope` and in a `while` loop around the `spawn`.
+- `s = t.join()` keeps what the task's arguments lent, as `let s = t.join()` does: changing it before the last use of `s` is BYN3004.
