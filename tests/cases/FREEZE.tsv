@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1559
+cases	diag	1560
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	962
+cases	run	964
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15654,6 +15654,7 @@ file	22b9e9c6a024c2e370f8ac8d6f9620177c4023da	tests/cases/diag/spawn-ref-used-by
 file	8827aa4c6f9df0c119cb88089b5d238be5d8ffcb	tests/cases/diag/spawn-span-in-scope.diag
 file	cdbaa37d3dbc02c7b5a5c0f339934f7db1afb60e	tests/cases/diag/spawn-task-typed.diag
 file	ed4def6e64ae5518480d382acd9f4a00bf371854	tests/cases/diag/spawn-view-replaced.diag
+file	484b3a683dada67f1adcb011998d2afdcb387a74	tests/cases/diag/spawn-view-stored.diag
 file	9a796afb6512e29f412da96edc2417c8660feddb	tests/cases/diag/spread-not-sequence.diag
 file	610f6a1e941e8644354074d330c1d11ae4413a60	tests/cases/diag/spread-run-time-length.diag
 file	607d1c1ab5e5a68847edfbbf9cc6c710789e3e15	tests/cases/diag/stacked-case.diag
@@ -50200,6 +50201,7 @@ file	a4fd279efd8249288cf255ad1c54cc2d5473e5e8	tests/cases/run/leak-shape-owned.s
 file	47d6b9a961b91d99db1c719020a62e38ad37d96b	tests/cases/run/leak-shape-region-args.stdout
 file	89aaa266be6caa668af6a06fe3332b08212d3978	tests/cases/run/leak-shape-result.stdout
 file	9140210917a331c6ac1cc437e4a92f66e68620b7	tests/cases/run/leak-shape-scope-nested-locals.stdout
+file	b15fd6d982867741e3197226dfd9c91f84fa37e6	tests/cases/run/leak-shape-spawn-fresh-list.stdout
 file	6bea041c8cf058e76bcc69f814fde93f79be3d09	tests/cases/run/leak-shape-strbuf-places.stdout
 file	6e7bfcd1b2453c21d3aa904288773cf88f550d15	tests/cases/run/leak-shape-strbuf.stdout
 file	03b568ef314a3d69a37e9835f34e88fef87aeeea	tests/cases/run/leak-shape-string-result-live.stdout
@@ -50601,6 +50603,7 @@ file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-u
 file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
 file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
+file	d0a615c1039b48abdc5166f68e753ee4067e40b8	tests/cases/run/spawn-view-sibling-field.stdout
 file	90bc8a7b31e65b219a3f067ae02097ee26afb0e2	tests/cases/run/state-owning-payload.stdout
 file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdout
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout
