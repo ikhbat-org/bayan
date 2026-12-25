@@ -14,28 +14,28 @@ struct Table {
         return 0
     }
 
-    string pick(ref this, i64 k) {
+    i64 pick(ref this, i64 k) {
         if let xs = names {
             switch k {
                 case 0: names = null
-                case 1: return $"item {xs[0]}"
-                default: return $"{xs.length}"
+                case 1: return xs[0]
+                default: return xs.length * 100
             }
         }
-        return "none"
+        return -1
     }
 }
 
 void main() {
     var t = Table { names: [1, 2] }
     print($"{t.replace(clear: false)}")
-    print(t.pick(k: 1))
-    print(t.pick(k: 2))
+    print($"{t.pick(k: 1)}")
+    print($"{t.pick(k: 2)}")
     print($"{t.replace(clear: true)}")
-    print(t.pick(k: 1))
+    print($"{t.pick(k: 1)}")
     t.names = [3]
-    print(t.pick(k: 0))
-    print(t.pick(k: 2))
+    print($"{t.pick(k: 0)}")
+    print($"{t.pick(k: 2)}")
     for turn in 0..3 {
         t.names = [turn]
         if let xs = t.names {
