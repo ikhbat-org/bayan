@@ -1,0 +1,4 @@
+- Q1436, the rest: a pattern binding that views a place is a share of that place (`src/semantics/regionshare.byn`), and every change of it ends the share: an assignment, a method (by the fields it changes), a `ref`, `out` or writable `dyn ref` argument (by the fields its parameter changes, `parameterChanges`), a move. A use after that is BYN3004, or BYN3006 for a move.
+- The same call: a value that views storage beside the `ref` that frees it, or a receiver inside it, is BYN3005 (`t25SameCall`).
+- The compiler's own source broke the rule while it held syntax of `c.files`: the builtin module is now made by `declare` only (`t9Module` panics before it), and `loadModule` copies a file's imports before it resolves them.
+- Stricter than needed: a change on a branch that then returns still ends the binding for later lines, as it does for a span.

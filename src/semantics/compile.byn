@@ -663,13 +663,24 @@ ModId loadModule(
     for i in 0..files.length {
         continue if broken[i]
         let f = files[i]
-        for m in 0..c.files[f].unit.members.length {
-            switch c.files[f].unit.members[m] {
+        // Copies: loading a module adds files to `c`, whose syntax the loop must not hold (Q1436).
+        var imports = List<parser.ImportDecl>()
+        for member in c.files[f].unit.members {
+            switch member {
                 case .importDecl(let node):
-                    resolveImport(ref c, from: f, for: in node.value)
+                    imports.append(
+                        ImportDecl {
+                            span: node.value.span,
+                            path: node.value.path.span.copy(),
+                            alias: node.value.alias,
+                        },
+                    )
                 default:
                     continue
             }
+        }
+        for node in imports {
+            resolveImport(ref c, from: f, for: in node)
         }
     }
     var i64 at = 0
@@ -983,7 +994,7 @@ void declare(ref Ctx c) {
     // The `core` time units and `Duration` (spec 028 R12, R13). The file joins the builtin module's list only while
     // `declareUnits` reads it, so no pass over module files sees it. They come before the builtin variants, whose
     // `IoError.timeout` payload is a `Duration` (R17).
-    let core = t9Module(ref c)
+    let core = t9Create(ref c)
     let coreFile = t9CoreUnits(ref c, by: core)
     declareFile(ref c, for: coreFile)
     c.modules[core].files.append(coreFile)
@@ -2993,9 +3004,9 @@ void declareFile(ref Ctx c, for FileId file) {
         if staticsLeft > 0 {
             staticsLeft -= 1
         }
-        let decl = t8TakeDecl(ref c, from: file, at: d, by: .none)
-        t11CheckAttributes(ref c, from: file, for: in decl, at: d)
-        let _ = t8TakeDecl(ref c, from: file, at: d, by: move decl)
+        if let decl = c.files[file].unit.members.tryGet(at: d) {
+            t11CheckAttributes(ref c, from: file, for: in decl, at: d)
+        }
         switch c.files[file].unit.members[d] {
             case .structDecl(let s):
                 let name = t11Text(in c, from: file, at: s.value.name)

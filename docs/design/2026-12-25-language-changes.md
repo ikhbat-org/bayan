@@ -72,7 +72,7 @@ if why != "" {
 }
 ```
 
-Still not caught: `if let ns = names { reset(); ns[0] }`, where `reset()` replaces the field `names`, can read freed memory. It is listed in `docs/bayan-guarantees.md`.
+The same holds for a pattern binding: `if let ns = names { reset(); ns[0] }`, where `reset()` replaces the field `names`, is BYN3004 (spec §9.4 rule 5). Use `ns` before the call, copy it (`ns.span.copy()`), or take it (`names.take()`).
 
 ### 2. `case not null let x` replaces `case { } x` (row 2, Q1387)
 

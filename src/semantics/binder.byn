@@ -1798,18 +1798,10 @@ void declareUnits(ref Ctx c, for ModId m) {
     var scaled = List<T7ScaledUnit>()
     for f in copyIds(in c.modules[m].files) {
         for d in 0..c.files[f].unit.members.length {
-            var isUnit = false
             switch c.files[f].unit.members[d] {
-                case .unitDecl(_): isUnit = true
-                default: break
-            }
-            continue if !isUnit
-            let decl = t8TakeDecl(ref c, from: f, at: d, by: .none)
-            switch decl {
                 case .unitDecl(let u): t7DeclareUnit(ref c, from: f, for: u.value, to: ref scaled)
                 default: break
             }
-            let _ = t8TakeDecl(ref c, from: f, at: d, by: move decl)
         }
     }
     var stack = List<i64>()

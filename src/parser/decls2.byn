@@ -600,10 +600,11 @@ List<Decl> parseEnumStatics(ref Parser p, for TextSpan enumName) {
             } else {
                 switch member {
                     case .functionDecl(let f):
+                        let name = f.value.name
                         if (f.value.modifiers & modifierStatic) != 0 {
                             statics.append(move member)
                         } else {
-                            reportEnumBodyItem(ref p, at: f.value.name, as: "an instance function")
+                            reportEnumBodyItem(ref p, at: name, as: "an instance function")
                         }
                     case .propertyDecl(let x): reportEnumBodyItem(ref p, at: x.value.name, as: "a property")
                     case .fieldDecl(let x): reportEnumBodyItem(ref p, at: x.value.name, as: "a field")

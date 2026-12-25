@@ -1,0 +1,84 @@
+// Q1436: what a pattern binding that views a field allows: a call that changes another field, another struct or only
+// plain fields, a change after the last use, and a binding that owns its value.
+struct Table {
+    List<i64>? names = null
+    List<i64>  log   = []
+    i64        count = 0
+
+    void reset(ref this) {
+        names = [9]
+    }
+
+    void note(ref this) {
+        log.append(count)
+        log = [count]
+        count += 1
+    }
+
+    i64 otherField(ref this) {
+        if let ns = names {
+            note()
+            addTo(ref this)
+            return ns[0]
+        }
+        return 0
+    }
+
+    i64 afterLastUse(ref this) {
+        if let ns = names {
+            let first = ns[0]
+            reset()
+            return first
+        }
+        return 0
+    }
+
+    i64 copied(ref this) {
+        if let ns = names {
+            let mine = ns.span.copy()
+            reset()
+            return mine[0]
+        }
+        return 0
+    }
+
+    i64 eachTurn(ref this) {
+        var i64 total = 0
+        for _ in 0..3 {
+            if let ns = names {
+                total += ns[0]
+                reset()
+            }
+        }
+        return total
+    }
+
+    i64 owned(ref this) {
+        if let ns = names.take() {
+            reset()
+            return ns[0]
+        }
+        return 0
+    }
+}
+
+void addTo(ref Table t) {
+    t.log.append(7)
+}
+
+i64 otherStruct(ref Table a, ref Table b) {
+    if let ns = a.names {
+        b.reset()
+        return ns[0]
+    }
+    return 0
+}
+
+void main() {
+    var t = Table { names: [1] }
+    print($"{t.otherField()} {t.log.length} {t.count}")
+    print($"{t.afterLastUse()} {t.copied()} {t.eachTurn()} {t.owned()}")
+    t.names = [4]
+    var other = Table { names: [5] }
+    print($"{otherStruct(ref t, b: ref other)} {other.owned()}")
+}
