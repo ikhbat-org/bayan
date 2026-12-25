@@ -138,6 +138,12 @@ error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path 
      │
   help: write `if let path = X` (`while let` in a loop); `bayan fix` rewrites it
 
+error BYN2202: expected `List<u8>`, found `Untrusted<List<u8>>`
+  --> <repo>/src/driver/commands.byn:41:17
+
+  41 │         bytes = Io.stdin.readAllBytes() catch return exitFailure
+     │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
 error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
   --> <repo>/src/driver/dist.byn:99:30
 
@@ -161,14 +167,6 @@ error BYN1093: `is { } host` is not Bayān; bind the optional with `if let host 
      │                         ^^^^^^^^ an empty pattern that binds
      │
   help: write `if let host = X` (`while let` in a loop); `bayan fix` rewrites it
-
-error BYN1093: `is { } fix` is not Bayān; bind the optional with `if let fix = …`
-  --> <repo>/src/driver/doctor.byn:106:22
-
-  106 │         if (c.fix is { } fix) {
-      │                      ^^^^^^^ an empty pattern that binds
-      │
-  help: write `if let fix = X` (`while let` in a loop); `bayan fix` rewrites it
 
 warning BYN2311: `lexed` is never reassigned; declare it with `let`
   --> <repo>/src/driver/format.byn:476:9
@@ -891,4 +889,4 @@ warning BYN2311: `sets` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 728 │     let sets = copyIds(in c.errorUnionTypes[idx].sets)
       │     │     +++
-… and 374 more errors (use --all to show them)
+… and 377 more errors (use --all to show them)

@@ -247,21 +247,25 @@
 14:33 InterpolatedStringText ` `
 14:34 InterpolationStart `{`
 14:35 Identifier `u8`
-14:37 OpenParen `(`
-14:38 FloatLiteral `300.0`
-14:43 CloseParen `)`
-14:44 InterpolationEnd `}`
-14:45 InterpolatedStringText ` `
-14:46 InterpolationStart `{`
-14:47 Identifier `i32`
-14:50 OpenParen `(`
-14:51 FloatLiteral `1.0`
-14:55 Slash `/`
-14:57 FloatLiteral `0.0`
-14:60 CloseParen `)`
-14:61 InterpolationEnd `}`
-14:62 InterpolatedStringEnd `"`
-14:63 CloseParen `)`
+14:37 Dot `.`
+14:38 Identifier `saturatingFrom`
+14:52 OpenParen `(`
+14:53 FloatLiteral `300.0`
+14:58 CloseParen `)`
+14:59 InterpolationEnd `}`
+14:60 InterpolatedStringText ` `
+14:61 InterpolationStart `{`
+14:62 Identifier `i32`
+14:65 Dot `.`
+14:66 Identifier `saturatingFrom`
+14:80 OpenParen `(`
+14:81 FloatLiteral `1.0`
+14:85 Slash `/`
+14:87 FloatLiteral `0.0`
+14:90 CloseParen `)`
+14:91 InterpolationEnd `}`
+14:92 InterpolatedStringEnd `"`
+14:93 CloseParen `)`
 15:1 LetKeyword `let`
 15:5 Identifier `i64`
 15:9 Identifier `wide`
