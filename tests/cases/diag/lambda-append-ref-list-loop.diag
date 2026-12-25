@@ -3,4 +3,4 @@ error BYN3227: `g` is a plain function value, borrowed for the call, and cannot 
   4 │     xs.append(g)
     │               ^
     │
-  help: put `move dyn` before the function type of `g`, and keep that
+  help: write `move dyn` before the function type of `g`, and keep that

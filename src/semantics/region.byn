@@ -755,7 +755,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             if r.reporting {
                 let old = fieldLocal(ref r, through: ref c, for: statePayload)
                 r.mutations.append(Mutation { target: old, span: c.bBecomes[i].span })
-                t25StatePathChanges(ref r, through: ref c, for: [argPathThis], at: c.bBecomes[i].span)
+                t25StatePathChanges(ref r, with: ref c, for: [argPathThis], at: c.bBecomes[i].span)
             }
         default:
             return
@@ -1369,7 +1369,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             return t25WithoutOwners(receiver)
         case .listTake or .mapTake or .strBufTake or .optionalTake:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span, moved: true)
-            t25StateChanges(ref r, through: ref c, for: receiverExpr, at: span)
+            t25StateChanges(ref r, with: ref c, for: receiverExpr, at: span)
             // Spec §13.10: what a lock holds lives in the general heap and refers to nothing outside itself, so a value
             // moved out of it borrows neither the lock nor its guard.
             return t25None() if t246SharedPlace(ref c, for: receiverExpr)

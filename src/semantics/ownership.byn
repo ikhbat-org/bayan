@@ -213,7 +213,7 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
                 // A local or `move` parameter returned is going out of scope: it moves.
                 let core = t24StripConversions(c, for: value)
                 if t24IsCaptured(a, through: c, for: core) {
-                    t24CheckCaptured(ref a, through: ref c, for: core)
+                    t24CheckCaptured(ref a, with: ref c, for: core)
                 } else if !t24IsMovable(c, for: core) {
                     t24CheckStore(ref a, through: ref c, for: value)
                 } else {
@@ -557,7 +557,7 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
             let operand = c.bMoves[i].operand
             state = t24Expr(ref a, through: ref c, for: operand, by: move state)
             if t24IsCaptured(a, through: c, for: operand) {
-                t24CheckCaptured(ref a, through: ref c, for: operand)
+                t24CheckCaptured(ref a, with: ref c, for: operand)
             } else if t24IsMovable(in c, for: operand) && boundKind(operand) == .local {
                 let moved = c.bLocals[boundIndex(operand)].local
                 if isUnique(ref c, for: c.locals[moved].type) {
@@ -638,7 +638,7 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
                 // A built-in `close` empties a capture, as it does any place that can be written; a method would end it.
                 if c.functions[function].moveThis is not null && !builtin
                         && t24IsCaptured(a, through: c, for: receiver) {
-                    t24CheckCaptured(ref a, through: ref c, for: receiver, by: function)
+                    t24CheckCaptured(ref a, with: ref c, for: receiver, by: function)
                 } else if c.functions[function].moveThis is not null && t24IsMovable(in c, for: receiver) {
                     let moved = c.bLocals[boundIndex(receiver)].local
                     if isUnique(ref c, for: c.locals[moved].type) {
@@ -968,7 +968,7 @@ bool t24IsCaptured(Ownership a, through Ctx c, for BExpr e) => t24IsCapture(c, b
 
 /// The closure being analyzed gives its capture `e` away, by `move`, by returning it, or by the `move this` method
 /// `member`: its next call, and its release, would find a value that was ended (BYN2782).
-void t24CheckCaptured(ref Ownership a, through ref Ctx c, for BExpr e, by FuncId member = -1) {
+void t24CheckCaptured(ref Ownership a, with ref Ctx c, for BExpr e, by FuncId member = -1) {
     let local = c.bLocals[boundIndex(e)].local
     let type = c.locals[local].type
     return if !isUnique(ref c, for: type)

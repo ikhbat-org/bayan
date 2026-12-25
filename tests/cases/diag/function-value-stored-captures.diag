@@ -3,7 +3,7 @@ error BYN3227: `step` is a plain function value, borrowed for the call, and cann
   14 │     app.rows.append(Row { step: step })
      │                     ^^^^^^^^^^^^^^^^^^
      │
-  help: put `move dyn` before the function type of `step`, and keep that
+  help: write `move dyn` before the function type of `step`, and keep that
 
 error BYN3223: the lambda on line 19 captures, so `row` cannot store it
 

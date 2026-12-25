@@ -1090,7 +1090,7 @@ BExpr bindParse(
         handledHere = h == call.span
     }
     if !handledHere {
-        t20Unhandled(ref b, through: ref c, at: call.span, by: name, structLiteral: false)
+        t20Unhandled(ref b, with: ref c, at: call.span, by: name, structLiteral: false)
     }
     return recordSyntax(
         ref c,
@@ -1111,7 +1111,7 @@ BExpr bindParse(
 /// BinderCalls.cs:174-178, :239-243: inside a `try` operand an unhandled failing call is collected in `covered` (Q731),
 /// elsewhere reported. `structLiteral` is the C# `c is StructLiteralExpr`. An earlier call of a chain that `catch` handles
 /// the end of is reported at once, with its own help: neither `try` before the chain nor the `catch` after it covers it.
-void t20Unhandled(ref Binder b, through ref Ctx c, at TextSpan span, by string name, bool structLiteral) {
+void t20Unhandled(ref Binder b, with ref Ctx c, at TextSpan span, by string name, bool structLiteral) {
     var help = ""
     for step in b.catchSteps {
         help = $"{step.help}" if step.span == span
@@ -1363,7 +1363,7 @@ BExpr bindFunctionCall(
             handledHere = h == call.span
         }
         if !handledHere {
-            t20Unhandled(ref b, through: ref c, at: call.span, by: name, structLiteral: false)
+            t20Unhandled(ref b, with: ref c, at: call.span, by: name, structLiteral: false)
         }
     }
     let type = recv == -1 ? c.functions[target].returnType : returnTypeThrough(

@@ -152,7 +152,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     if recv != -1 && mutating {
         let owner = c.functions[fn].owner
         if owner == -1 || !c.states.contains(owner) || c.functions[fn].becomes is not null {
-            t25StateChanges(ref r, through: ref c, for: recv, at: span)
+            t25StateChanges(ref r, with: ref c, for: recv, at: span)
         }
     }
     // A `move this` method takes its receiver away: a change of it for an enclosing call's earlier arguments (L072).
@@ -203,7 +203,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             i += 1
             continue
         }
-        t25StateChanges(ref r, through: ref c, for: written, at: argSpan)
+        t25StateChanges(ref r, with: ref c, for: written, at: argSpan)
         // Writing an element through `ref xs[i]` does not reallocate `xs`; only what the callee can reach may change.
         var seen = List<Type>()
         if mayBorrow(ref c, for: exprType(in c, for: written), by: ref seen) {
@@ -1409,14 +1409,14 @@ void t25ShareChanges(ref Regions r, through ref Ctx c, for BExpr target, at Text
 
 /// The value at `place` may leave the state it is in at `span`, which frees that state's payload: each binding that views
 /// a payload in it is changed.
-void t25StateChanges(ref Regions r, through ref Ctx c, for BExpr place, at TextSpan span) {
+void t25StateChanges(ref Regions r, with ref Ctx c, for BExpr place, at TextSpan span) {
     return if !r.reporting || r.shares.length == 0
     var path = List<i64>()
     return if !argPath(ref c, for: place, to: ref path)
-    t25StatePathChanges(ref r, through: ref c, for: path, at: span)
+    t25StatePathChanges(ref r, with: ref c, for: path, at: span)
 }
 
-void t25StatePathChanges(ref Regions r, through ref Ctx c, for List<i64> path, at TextSpan span) {
+void t25StatePathChanges(ref Regions r, with ref Ctx c, for List<i64> path, at TextSpan span) {
     for k in 0..r.shares.length {
         continue if !r.shares[k].state || !argConflicts(r.shares[k].path, by: path, as: false)
         let root = r.shares[k].path[0]

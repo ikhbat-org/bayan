@@ -5886,7 +5886,7 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
     /* EINVAL is a file system without the flag, and also a directory moved into itself, which stays EINVAL as on macOS
      * when the paths show it; ENOSYS is a kernel before 3.15. */
     size_t held = strlen(from);
-    int inside = held > 0 && strncmp(from, to, held) == 0 && (to[held] == '/' || from[held - 1] == '/');
+    int inside = held > 0 && strlen(to) >= held && memcmp(from, to, held) == 0 && (to[held] == '/' || from[held - 1] == '/');
     if ((e == EINVAL && !inside) || e == ENOSYS) e = ENOTSUP;
 #endif
     free(from);
