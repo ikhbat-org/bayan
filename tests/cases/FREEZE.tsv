@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	954
+cases	run	958
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -28035,7 +28035,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	f3776e51d50ed64b1ac59a9e135fa89037655244	tests/cases/emit/run-c.sha256
+file	5b15c5a070a2bfabc4c213b5dd36358ce6259bff	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50179,6 +50179,7 @@ file	5e806c15eaec91d09b0d9b5ffada34669e8983d0	tests/cases/run/leak-shape-list-co
 file	0457b1926f185be96ee639b999ac4488b286fd75	tests/cases/run/leak-shape-list-receiver.stdout
 file	9b42cd41c50d82c3089a7e16f82032ecb315c9c1	tests/cases/run/leak-shape-lock-map-assign.stdout
 file	ee87183a7837a4d357a73c612e79176d0becbf62	tests/cases/run/leak-shape-map.stdout
+file	a44f2a5af5635ba76278e7323c1f9d3cecc614fb	tests/cases/run/leak-shape-moved-argument.stdout
 file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-moved-receiver.stdout
 file	332e7be285008f4c19e78cbdebe9473ad7a57710	tests/cases/run/leak-shape-owned-box.stdout
 file	0878813fe6b46fbdeeb10cf825872a4885b1f213	tests/cases/run/leak-shape-owned-param.stdout
@@ -50194,6 +50195,7 @@ file	fbe35bb528d0551fda31bc335b57d0ecc313bdae	tests/cases/run/leak-shape-string.
 file	8b99ad96ed1e52497900d633d4994fb43be80bc7	tests/cases/run/leak-shape-switch-move-parts.stdout
 file	a9ddab9c4c1d698514e18b2c712485ad60cbe64a	tests/cases/run/leak-shape-text-holes.stdout
 file	401d0576428b8e6d5c18d8ee53f30c8b67b8f3aa	tests/cases/run/leak-shape-text-list.stdout
+file	b09565ce095e11bd21d1c76888c67132adbf0771	tests/cases/run/leak-shape-text-structs.stdout
 file	06485932f3c26c99c9418008879c44767c99834d	tests/cases/run/leak-shape-user-for.stdout
 file	33afe38760e26a6cb96c61db1f05aa1450103426	tests/cases/run/lines-trailing-cr.stdout
 file	25dbda3ee8629c391fc27872157b4c8a0e5842e7	tests/cases/run/list-append-all-drop.stdout
@@ -50320,6 +50322,7 @@ file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/module-cname-same-
 file	ded68de125e533f27f36ad5be98ab10d19faecb4	tests/cases/run/move-after-borrow-last-use.stdout
 file	556b305471c13e075b29b63c65ac375c476337e7	tests/cases/run/move-narrowed.stdout
 file	19e3801b022bb5d5e1e4cfaaee2953c6cbb6e4a6	tests/cases/run/move-this-returns-and-stores.stdout
+file	49268155b6ec5fa57adc08e81b1dcc4be3d0e135	tests/cases/run/moved-argument-releases.stdout
 file	7790916fca4c8386dd6fa1a2608e7378b5a7ec69	tests/cases/run/mutable-span-item-replaced.stdout
 file	d6459e4602107e9ba7db07b60157c6ec715e145e	tests/cases/run/mutable-span-reuse-after-last-use.stdout
 file	8bb26481d4cb557d389c5b54f6a2cf6a3fdb1648	tests/cases/run/mutable-span.stdout
@@ -50693,6 +50696,7 @@ file	90961e980d444d18d5384be5f09a9ee700028f5b	tests/cases/run/test-temp-dir-outs
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/test-temp-dir-outside-test.stdout
 file	1cb1439caff1313cdcec65d59d921801ef15de5e	tests/cases/run/test-temp-dir.test.stdout
 file	3ad688f186ee7ed0440ff179614224e7811ab6a1	tests/cases/run/text-list-kept.stdout
+file	a6960c0c07a77e8b452485c05e45841eca3f1537	tests/cases/run/text-structs-kept.stdout
 file	3608fa8f6b077d363517ddaf690e413a9a22ba3e	tests/cases/run/time-from-nanos.stdout
 file	ccdd260b46a54dbd211f054f2d7bb3e5d3a822a6	tests/cases/run/time-now.stdout
 file	d28df75f82493c1bd536052eb29aff48a1d57716	tests/cases/run/to-hex.stdout
