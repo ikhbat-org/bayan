@@ -1,0 +1,209 @@
+// mode: debug
+// Leak shapes (Q1437): `move x` handed to a parameter that only borrows. The callee frees nothing and the move cleared
+// `x`, so the call's statement releases the value. Each shape runs 10,000 rounds of an 8 KB list (80 MB if it leaked, over
+// the 64 MB bound of `src/driver/bounds.byn`): straight, in a condition, on one path of two, before an early return, twice
+// in one local, into a `fails` call that fails, a method, a closure, an optional, a struct, a receiver and a view of it.
+union error Bad { tooBig }
+
+struct Bag {
+    List<i64> items
+
+    i64 size() => this.items.length
+
+    i64 sizeWith(List<i64> more) => this.items.length + more.length
+}
+
+struct Node {
+    List<List<i64>> rows
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 count(List<i64> xs) => xs.length
+
+i64 countIn(in List<i64> xs) => xs.length
+
+i64 countSpan(ReadOnlySpan<i64> xs) => xs.length
+
+i64 countMaybe(List<i64>? xs) {
+    if let ys = xs {
+        return ys.length
+    }
+    return 0
+}
+
+i64 countRows(List<List<i64>> xs) => xs.length
+
+i64 countNode(Node node) => node.rows.length
+
+i64 two(List<i64> a, with List<i64> b) => a.length + b.length
+
+i64 take(move List<i64> xs) => xs.length
+
+ReadOnlySpan<i64> tail(ReadOnlySpan<i64> xs) => xs[1..]
+
+i64 guarded(List<i64> xs) fails Bad {
+    fail .tooBig if xs.length > 10
+    return xs.length
+}
+
+const i64 n = 1000
+
+i64 straight() {
+    let g = make(n)
+    return count(move g)
+}
+
+i64 inCondition() {
+    let g = make(n)
+    return 1 if countIn(move g) > 5
+    return 0
+}
+
+i64 onOnePath(i64 i) {
+    let g = make(n)
+    if i % 2 == 0 {
+        return count(move g)
+    }
+    return g.length
+}
+
+i64 branches(i64 i) {
+    let g = make(n)
+    var i64 total = 0
+    if i % 3 == 0 {
+        total += count(move g)
+    } else if i % 3 == 1 {
+        total += take(move g)
+    }
+    return total
+}
+
+i64 shortCircuit(i64 i) {
+    let g = make(n)
+    let big = i % 2 == 0 && count(move g) > 5
+    return big ? 1 : 0
+}
+
+i64 earlyReturn(i64 i) {
+    let g = make(n)
+    let h = make(n)
+    let first = count(move g)
+    return first if i % 2 == 0
+    return first + count(move h)
+}
+
+i64 refilled() {
+    var g = make(n)
+    var total = count(move g)
+    g = make(n)
+    total += count(move g)
+    return total
+}
+
+i64 failing() {
+    let g = make(n)
+    return guarded(move g) catch 7
+}
+
+i64 both() {
+    let g = make(n)
+    let h = make(n)
+    return two(move g, with: move h)
+}
+
+i64 method() {
+    let bag = Bag { items: make(1) }
+    let g = make(n)
+    return bag.sizeWith(move g)
+}
+
+i64 receiver() {
+    let bag = Bag { items: make(n) }
+    return (move bag).size()
+}
+
+i64 closure(i64 base) {
+    let (List<i64> -> i64) f = xs => xs.length + base
+    let g = make(n)
+    return f(move g)
+}
+
+i64 optional() {
+    let g = make(n)
+    return countMaybe(move g)
+}
+
+i64 nested() {
+    var rows = List<List<i64>>()
+    rows.append(make(n))
+    rows.append(make(n))
+    return countRows(move rows)
+}
+
+i64 inStruct() {
+    var node = Node { rows: [] }
+    node.rows.append(make(n))
+    return countNode(move node)
+}
+
+i64 view() {
+    let g = make(n)
+    return countSpan(move g)
+}
+
+i64 lentOn() {
+    let g = make(n)
+    return tail(move g).length
+}
+
+i64 fromParameter(move List<i64> xs) => count(move xs)
+
+i64 inLoop() {
+    var i64 total = 0
+    for i in 0..4 {
+        let g = make(n)
+        continue if i == 1
+        total += count(move g)
+        break if i == 2
+    }
+    return total
+}
+
+i64 round(i64 shape, by i64 i) => shape switch {
+    0  => straight(),
+    1  => inCondition(),
+    2  => onOnePath(i),
+    3  => branches(i),
+    4  => shortCircuit(i),
+    5  => earlyReturn(i),
+    6  => refilled(),
+    7  => failing(),
+    8  => both(),
+    9  => method(),
+    10 => receiver(),
+    11 => closure(i % 2),
+    12 => optional(),
+    13 => nested(),
+    14 => inStruct(),
+    15 => view(),
+    16 => lentOn(),
+    17 => fromParameter(make(n)),
+    _  => inLoop(),
+}
+
+void main() {
+    for shape in 0..19 {
+        var i64 total = 0
+        for i in 0..10000 {
+            total += round(shape, by: i)
+        }
+        print($"{shape} {total}")
+    }
+}

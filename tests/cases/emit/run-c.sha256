@@ -511,6 +511,7 @@ e89c0c6fd3af41e048cd623c71b8fd562860ebd25294a2c1767fc0449e4067a9  run/leak-shape
 352aa8c69907de5a1db8a92bf2fdf4857dc50273b3f3bb2288d4af6b54426756  run/leak-shape-list-receiver.byn
 f837a01ee4578a7df5e184fcff137e5b3831b228fecdd6c688b0093eeb000c9c  run/leak-shape-lock-map-assign.byn
 840086980776c84dcf8fc3b1ef76de761b97eed71d00b2979c8671bc5ef3ace3  run/leak-shape-map.byn
+db22333b62b57e540edc3890dcfdb4f8f2eed9fcb4a6e12fc675aff7737d357e  run/leak-shape-moved-argument.byn
 5e6a0824c9a985d2694dee6f78814dd429f2525cec7183b78c9cde737572953f  run/leak-shape-moved-receiver.byn
 8e2cf6250c485abc5c9f6d7b75c26ca55899c6f93d451730804c9a6ba3b27b3b  run/leak-shape-owned-box.byn
 0a8f4b4e3ecd48273daff3b09322e6036352d8ddd68732716dff5506aed4ffee  run/leak-shape-owned-param.byn
@@ -526,6 +527,7 @@ af379ae787d9a557f34b1af82e546e4540a30b8345b0b202e781ee8d6b8cb034  run/leak-shape
 0bfea3ec539d4f2d122e2f1521217ebbf1571fa83bf05c76cb02f8e62bae2c19  run/leak-shape-switch-move-parts.byn
 914676076d5c7aa0f341435b6a396a28ccc44f67ea75f4bee115f9f39ce390fd  run/leak-shape-text-holes.byn
 cdda1d0eea56afb97a5a7638dcf02808caa32b5f55ffc417cb50091bd9f465ee  run/leak-shape-text-list.byn
+0da4c009c5f5be53c874b8f76c7766a94c220ec382ca780c8883a34117c9302d  run/leak-shape-text-structs.byn
 b98bc17950d7e30b27771368db7b2682549c4327b6e8ddc979b66926cce02f6f  run/leak-shape-user-for.byn
 3fde8c65526a93628707b50081664241e6b9a10e83e8dd8dbf52395dc2983415  run/lines-trailing-cr.byn
 906049cddeb82af7c545071dff2c60b3b87ede362e42b8e16f2b0826277745a0  run/list-append-all-drop.byn
@@ -611,6 +613,7 @@ ab50fcad9c7496feea811ee2cfebe25a8edd07499b1c41af9aca0e757d5ea90e  run/module-cna
 7afc14308f533d209f94308689018d35e6cbe6c352e684e2a1371aee1b9624ea  run/move-after-borrow-last-use.byn
 545316695f17115a162bf51eb562e3f8aefd57525ff8bec32c88a1aa97c991b6  run/move-narrowed.byn
 4460eabcf009b991fe9df84ca2f96449137ac60c209ac24aaea2640de3716701  run/move-this-returns-and-stores.byn
+461d452a522249a44d40a8ba594ff43ec0640c94c9c18c7c22d43130db282307  run/moved-argument-releases.byn
 55e0ffb25068f463e0e08f4fcd83c80b5ce357d21a924a7248d0010726d21ce2  run/mutable-span-item-replaced.byn
 667eab6193b517ec2c7abfb11645d86c9defd7696afeefa15051370b2035a2c9  run/mutable-span-reuse-after-last-use.byn
 4c2e3881106a1a13d2439b3f11fcb50ec1035f5b981a06bbc71dd88244c1cb98  run/mutable-span.byn
@@ -899,6 +902,7 @@ a5111a114c0e9e3456afac59de69c2a53f7ad34f2b1a841194a4fbf4a97d0af2  run/test-pairw
 0fc4388916717069b3370f8869c2c66a3688e233d16976b5a389bbf3e90a0b54  run/test-temp-dir-outside-test.byn
 c639b64b92abefe23ad3df3ce65d87fc34e8fad56f45b774eab43d7a64679e5e  run/test-temp-dir.test.byn
 4f67f255ebea03965e8061c95d8bd6da3f847d7d90581e779c72035916773713  run/text-list-kept.byn
+0d2e90a3eef0c6e2590151e06f3361c7082fea48f18638dcdef5adedb8bd6eb1  run/text-structs-kept.byn
 a342a089299aa46bf0f2c2c8cf9bcb4e94aa858ef1ec8a0e8242162ead1e3cf1  run/time-from-nanos.byn
 52330a46d6222416568ebcc7e7d0e6ea0da9d235782961cb4637620c7044dd33  run/time-now.byn
 0cb6e124964e96288e5821bb1d4606fd1a456e4522265f73579f3966b4aafb14  run/to-hex.byn

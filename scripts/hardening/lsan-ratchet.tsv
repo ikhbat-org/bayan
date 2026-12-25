@@ -4,7 +4,7 @@
 # Text that outlives its statement and has no owner in the type `string` (owner decision 2026-12-22, option 1): these rows go when
 # spec 033 (`Text`, planned for 0.6) lands: borrowed-result-escapes, fresh-text-locals-kept, iter-view-escape-kept,
 # iter-view-query-lambda-kept, iter-view-span-param-kept, lambda-builder-ref-this-loop, lambda-into-ref-this-builder, strbuf-own-views,
-# strbuf-view-aliases, if-let-owned-optional (the text `last` keeps), temp-stored-out-of-sight, temp-stored-through-result, temp-stored-through-span, text-list-kept; for-temp-list-kept-items and ide-p3-cancel in part.
+# strbuf-view-aliases, if-let-owned-optional (the text `last` keeps), temp-stored-out-of-sight, temp-stored-through-result, temp-stored-through-span, text-list-kept, text-structs-kept; for-temp-list-kept-items and ide-p3-cancel in part.
 # Rows of 2026-12-22 that rose by one to six bytes: a viewed `StrBuf` block now holds one more byte, its "viewed" mark (Q1380).
 # Q1418: stacks and registers are not scanned (2026-12-24), so a stale address hides nothing; seeded on wp1 that day. A row whose leak holds
 # a path or a variable's value differs between hosts and keeps the higher count: env-get (`PATH`; about 312 in CI), fs-real-path,
@@ -169,6 +169,7 @@ temp-stored-out-of-sight	645
 temp-stored-through-result	348
 temp-stored-through-span	4353
 text-list-kept	192
+text-structs-kept	304
 to-hex	148
 todo	16
 typestate-order	48

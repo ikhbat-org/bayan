@@ -50,7 +50,8 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
     line(ref sb, by: in f, for: $"{rel}(&{place});")
 }
 
-/// Q1400 (G2): releases each owned string element with `byn_str_release`, then the list buffer and clears it.
+/// Q1400 (G2): releases each owned string element, or each `string` field of a struct element, with `byn_str_release`,
+/// then the list buffer and clears it.
 string ldTextListReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     let ct = cType(ref cc, from: ref c, for: type)
     let name = $"bynh_rel_text_{key(ref c, for: type)}"
@@ -58,7 +59,17 @@ string ldTextListReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses 
     return name if !helperReserve(ref cc, for: name, from: proto)
     var body = StrBuf()
     body.append("{\n    if (p->ptr) {\n")
-    body.append("        for (int64_t k = 0; k < p->len; k++) byn_str_release(&p->ptr[k]);\n")
+    let element = c.listTypes[i64(type & 0xFFFFFFFF)]
+    if element == semantics.prim(.string) {
+        body.append("        for (int64_t k = 0; k < p->len; k++) byn_str_release(&p->ptr[k]);\n")
+    } else {
+        body.append("        for (int64_t k = 0; k < p->len; k++) {\n")
+        for field in c.structs[i64(element & 0xFFFFFFFF)].fields {
+            continue if c.fields[field].type != semantics.prim(.string)
+            body.append($"            byn_str_release(&p->ptr[k].{fieldName(c.fields[field].name)});\n")
+        }
+        body.append("        }\n")
+    }
     if cc.ownershipChecks {
         body.append("        byn_own_release(p->ptr);\n")
     }
