@@ -806,7 +806,7 @@ e0d246b5157e424d6ab19fac2c1a964d0104491eeb3093d3a83fb7e8b949f18d  run/span-views
 461329ccda91406de834f489e7e3c014ebb61fd52f004184f6abdd758a9dc3da  run/spawn-channel-send-parent-memory.byn
 383cddd6cb290cefc7f741465a2200d1392013a7bd6e331ab59330e63261a4f2  run/spawn-dyn-ref-parent-memory.byn
 2bc3462084ad80afb429b0cd45ee3ca622fd8f81d921188797f3f26758099673  run/spawn-readers-then-span.byn
-2712d4c17de459ccf1cf4c3dc65034383238eac4c2acc8a7ea96f1911c601897  run/spawn-reads-views.byn
+b8d197453676ffb0cfe3ce5f5c8e5399b34800bd486643322f02b2330c8a01e4  run/spawn-reads-views.byn
 07cc4f35b431a727ccb9c62c680e86591d0f44293004b399e4f482b80e3128d3  run/spawn-result-map-union.byn
 c7f713b79b0abd5ca9e6f7f0fc4fd53ba1337ab82b7f296257aa3437d1fca655  run/spawn-span-in-map-parent-memory.byn
 3d03fc745e2b47c360fe1b6ebed0659f169733b2057a173911eeb7fcc38b32f2  run/spawn-span-in-span-parent-memory.byn
