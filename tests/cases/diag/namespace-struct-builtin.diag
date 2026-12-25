@@ -1,0 +1,39 @@
+error BYN2836: `Hex` has only static members and is never constructed
+
+  3 │     let a = Hex {}
+    │             ^^^^^^
+    │
+  help: call a member on the type: `Hex.…`
+
+error BYN2836: `Hex` has only static members and is never constructed
+
+  4 │     let b = Hex()
+    │             ^^^^^
+    │
+  help: call a member on the type: `Hex.…`
+
+error BYN2836: `Utf8` has only static members and is never constructed
+
+  5 │     let c = Utf8 {}
+    │             ^^^^^^^
+    │
+  help: call a member on the type: `Utf8.…`
+
+error BYN2836: `Path` has only static members and is never constructed
+
+  6 │     let d = Path()
+    │             ^^^^^^
+    │
+  help: call a member on the type: `Path.…`
+
+error BYN2836: `Fs` has only static members and is never constructed
+
+  7 │     let e = Fs { root: 1 }
+    │             ^^^^^^^^^^^^^^
+    │
+  help: call a member on the type: `Fs.…`
+
+error BYN2002: unknown type `Hex`
+
+  8 │     let List<Hex> f = []
+    │              ^^^

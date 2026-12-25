@@ -1,0 +1,43 @@
+error BYN3004: `this` is modified while `xs` still borrows it
+
+  11 │                     names = null
+     │                     ^^^^^^^^^^^^ `xs` is used again on line 15
+     │
+  help: finish using `xs` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `xs` still borrows it
+
+  25 │                     case 0: names = null
+     │                             ^^^^^^^^^^^^ `xs` is used again on line 28
+     │
+  help: finish using `xs` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `xs` still borrows it
+
+  36 │                 names = null
+     │                 ^^^^^^^^^^^^ `xs` is used again on line 40
+     │
+  help: finish using `xs` first, or copy what it needs before changing `this`
+
+error BYN3004: `this` is modified while `xs` still borrows it
+
+  48 │                 names = null
+     │                 ^^^^^^^^^^^^ `xs` is used again on line 49
+     │
+  help: finish using `xs` first, or copy what it needs before changing `this`
+
+warning BYN2311: `ys` is never reassigned; declare it with `let`
+
+  61 │             var ys = xs.span
+     │                 ^^
+     │
+  help: declare it with `let` to tell the reader the value never changes
+     │ 61 │             let ys = xs.span
+     │    │             +++
+
+error BYN3004: `this` is modified while `ys` still borrows it
+
+  65 │                     names = null
+     │                     ^^^^^^^^^^^^ `ys` is used again on line 69
+     │
+  help: finish using `ys` first, or copy what it needs before changing `this`

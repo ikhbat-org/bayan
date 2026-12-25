@@ -1,0 +1,27 @@
+error BYN3004: `t` is modified while the task `count` still borrows it
+
+  17 │             t.names = null
+     │             ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `count` still borrows it
+
+  29 │                     t.names = null
+     │                     ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `count` still borrows it
+
+  56 │             t.names = null
+     │             ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `t` is modified while the task `count` still borrows it
+
+  67 │         t.names = null
+     │         ^^^^^^^^^^^^^^ the task still holds `xs`, which views it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
