@@ -10,7 +10,8 @@ error BYN3002: `m` does not live as long as `h`, which borrows it
   16 │     h.kept = m.lock()
      │              ^^^^^^^^ `m` is freed at the end of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 error BYN3003: cannot return a borrow of `m`, which is freed when `lockIt` returns
 
@@ -24,4 +25,5 @@ error BYN3002: `inner` does not live as long as `outer`, which borrows it
   25 │         outer = inner.lock()
      │                 ^^^^^^^^^^^^ `inner` is freed at the end of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

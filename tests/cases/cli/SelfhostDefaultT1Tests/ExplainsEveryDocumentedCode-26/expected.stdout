@@ -8,4 +8,4 @@
 goto done
 ```
 
-**Fix.** Label the loop and use `break label;` or `continue label;`. For shared switch code, move it into a function.
+**Fix.** Label the loop and use `break label` or `continue label`. For shared switch code, move it into a function.

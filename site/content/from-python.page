@@ -93,7 +93,7 @@ a.deposit(25)</code></pre>
             return n
     return None</code></pre>
 <example name="guide-py-none"/>
-<p><code>find</code>'s second parameter is <code>by string prefix</code>. Every required parameter after the first carries a label, a particle, written at the call: <code>find(names, by: "fa")</code>. The <a href="parameters.html">parameters page</a> lists the particles and how to pick one.</p>
+<p><code>find</code>'s second parameter is <code>by string prefix</code>. Every required parameter after the first is labeled at the call, by a particle or else by its own name: <code>find(names, by: "fa")</code>. The <a href="parameters.html">parameters page</a> lists the particles and how to pick one.</p>
 <note>Planned: <code>?.</code> (<code>name?.length</code>); the parser rejects it today (BYN2022). Use <code>is not null</code> or <code>??</code>.</note>
 
 <h2 id="errors">Exceptions become fails and catch</h2>
@@ -128,7 +128,7 @@ with open(path) as f:
 ys = sorted(xs)
 squares = [x * x for x in xs]</code></pre>
 <example name="guide-py-sort"/>
-<note><code>xs.where(it &gt; 1)</code> returns a new list; <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take an <code>it</code> lambda too. Planned: <code>select</code> and <code>sumBy</code> (BYN2003 today).</note>
+<note><code>xs.where(it &gt; 1)</code> returns a new list; <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take an <code>it</code> lambda too, and <code>select</code> maps a list. Planned: <code>sumBy</code> (BYN2003 today).</note>
 <p>A lambda needs a function type and appears where one is expected: <code>apply(5, by: it * 3)</code> or <code>apply(5, by: x =&gt; x - 1)</code>. A bare <code>let f = x =&gt; x + 1</code> is rejected.</p>
 
 <h2 id="match">match becomes switch</h2>
@@ -191,7 +191,7 @@ squares = [x * x for x in xs]</code></pre>
   3 │     var b = a
     │             ^
     │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
+  help: hand the value over with `move a`; make an independent copy with `a.copy()`; pass
         it by `ref` to share it instead
     │ 3 │     var b = move a
     │   │             +++++
@@ -242,7 +242,7 @@ squares = [x * x for x in xs]</code></pre>
 <p>Use interpolation, <code>$"{a}y"</code>, or a <code>StrBuf</code> in a loop. Each <code>+</code> copies the text, and the cost hides in a line that looks free; rebuilding a string from itself in a loop (<code>s = $"{s}…"</code>) is warned as BYN3224.</p>
 
 <h3 id="s-params">Arguments carry labels</h3>
-<p>Python passes any argument by keyword; Bayan requires a label, a particle, on every required argument after the first, from a fixed list: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>. <code>find(names, by: "gr")</code> says what the second argument is for; call sites read as sentences and swapped arguments are a compile error. See <a href="parameters.html">Parameters and arguments</a>.</p>
+<p>Python passes any argument by keyword; Bayan requires a label on every required argument after the first: a particle from a fixed list (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code>) where the declaration has one, else the parameter's name. <code>find(names, by: "gr")</code> says what the second argument is for; call sites read as sentences and swapped arguments are a compile error. See <a href="parameters.html">Parameters and arguments</a>.</p>
 
 <h3 id="s-no">What is not there</h3>
 <ul>

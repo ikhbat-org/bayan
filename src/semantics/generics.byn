@@ -1523,9 +1523,9 @@ void checkRequires(ref Ctx c) {
                 for: .requiresViolated,
                 from: source,
                 at: span,
-                by: (t13Text(in c, from: source, at: span), text, name, "", ""),
+                by: (t13Text(in c, from: source, at: span), text, name, "expects", ""),
                 label: "fails the contract",
-                help: $"pass a value that meets `requires {text}`",
+                help: $"pass a value that meets `expects {text}`",
             )
         }
     }

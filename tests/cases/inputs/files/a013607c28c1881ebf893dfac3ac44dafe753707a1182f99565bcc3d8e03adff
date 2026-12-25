@@ -135,7 +135,7 @@ void runCall(ref Binder b, through ref Ctx c, for in parser.CallExpr call, at pa
         }
     }
     if op == "overload" {
-        let o = t20Overload(ref c, for: fn, from: b.file, by: in call)
+        let o = t20Overload(ref c, for: fn, from: b.file, by: in call, inInstance: false)
         var labels = List<string>()
         for p in copyIds(in c.functions[o].parameters) { labels.append(label(ref c, for: p)) }
         print($"{c.functions[o].name}({labels.joined(by: ",")})")

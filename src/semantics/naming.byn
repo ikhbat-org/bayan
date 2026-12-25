@@ -1047,6 +1047,8 @@ bool isPrimitiveWord(string w) => w switch {
 /// letters and math names are not checked. The help offers the three classes, the best guess first: `guess` is
 /// `verbs` for a member that changes `this`, `adjectives` for a `bool` member, else `nouns`.
 void checkWords(ref Ctx c, by in Grammar grammar, from FileId f, at TextSpan name, for string text, as string guess) {
+    // The standard library is not checked (Q1191): a program that imports it cannot change its names or its `grammar`.
+    return if c.modules[c.files[f].module].directory.startsWith("<std>/")
     return if isMathWord(text) || !isAllAscii(text)
     for w in wordSpans(text) {
         let word = trimDigits(lowerAscii(w.text))
@@ -1460,41 +1462,52 @@ TextSpan typeSyntaxSpan(in parser.TypeSyntax t) => t switch {
 
 /// The particle rule at a declaration (spec §10): the first plain required parameter is the object; each later one takes
 /// a particle or, without one, its own name as its label (`t12FromSyntax`, Q1312), so BYN5004 and BYN5006 are no longer
-/// reported. A particle appears once (BYN5013). The parameters are read from the tree through `fn`'s
-/// `declIndex`/`memberIndex`, in `fn.parameters` order (Q552). Exempt: `extern` and `@exportC` functions
-/// (`labelsExempt`) and a `rest` tail, which takes no label (J39).
+/// reported. Labels are distinct (BYN5013): a particle appears once, and no other parameter has it as its name, since a
+/// call may write the name of a parameter without a particle. The parameters are read from the tree through `fn`'s
+/// `declIndex`/`memberIndex`, in `fn.parameters` order (Q552). The lints leave out `extern` and `@exportC` functions,
+/// whose signatures C fixes (`labelsExempt`).
 void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
-    return if c.functions[fn].template >= 0 || labelsExempt(in c, for: fn)
+    return if c.functions[fn].template >= 0
     let params = paramFacts(ref c, for: fn)
     let fnName = $"{c.functions[fn].name}"
-    var seen = List<string>()
+    var particles = List<string>()
     for p in params {
         if let particle = p.particle {
-            let text = $"{getText(c.files[f].text.span, at: particle)}"
-            if listContainsString(seen, by: text) {
-                report(
-                    ref c,
-                    for: .repeatedParticle,
-                    from: f,
-                    at: particle,
-                    by: (a0: fnName, a1: text, a2: "", a3: "", a4: ""),
-                    label: "used again",
-                    help: "group the values in a struct, or choose another particle",
-                )
-            } else {
-                seen.append(text)
-            }
+            particles.append($"{getText(c.files[f].text.span, at: particle)}")
         }
     }
+    var seen = List<string>()
+    var names = List<string>()
+    for p in params {
+        let at = p.particle ?? p.name
+        let text = $"{getText(c.files[f].text.span, at: at)}"
+        // Two parameters of one name are reported as such; here one of the two labels is a particle.
+        names.append(text) if p.particle is null
+        if listContainsString(seen, by: text) && listContainsString(particles, by: text) {
+            report(
+                ref c,
+                for: .repeatedParticle,
+                from: f,
+                at: at,
+                by: (a0: fnName, a1: text, a2: "", a3: "", a4: ""),
+                label: p.particle is null ? "used again, as this parameter's name" : "used again",
+                help: listContainsString(names, by: text) ? "rename the parameter, or choose another particle" : "group the values in a struct, or choose another particle",
+            )
+        } else {
+            seen.append(text)
+        }
+    }
+    return if labelsExempt(in c, for: fn)
     lintThrough(ref c, from: f, for: fn, by: params)
     lintResultStruct(ref c, from: f, for: fn, by: params)
-    lintOwnNames(ref c, from: f, for: fn, by: params)
+    lintOwnNames(ref c, from: f, for: fn, by: params, as: particles)
 }
 
 /// BYN5110 (`particles.ownName`, a style lint reported by `bayan check` only): a parameter labeled by its own name, where
 /// the name says the relation a particle says: `source` and `src` (`from`), `destination` and `dest` (`to`), `via` and
-/// `using` (`with`). A std file has none.
-void lintOwnNames(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params) {
+/// `using` (`with`). Not reported when another parameter has that particle already, which appears once (BYN5013). A std
+/// file has none.
+void lintOwnNames(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> params, as List<string> particles) {
     return if c.quiet || c.modules[c.files[f].module].directory.startsWith("<std>/")
     var hasObject = false
     for i in 0..params.length {
@@ -1511,7 +1524,7 @@ void lintOwnNames(ref Ctx c, from FileId f, for FuncId fn, by List<ParamFacts> p
             "via" or "using"        => "with",
             _                       => "",
         }
-        continue if particle == ""
+        continue if particle == "" || listContainsString(particles, by: particle)
         c.styleLints.append(Diag {
             code: codeText(.ownNameSaysParticle),
             file: f,
@@ -1532,6 +1545,9 @@ struct ParamFacts {
     /// No particle, no default and not a `rest` tail.
     bool                 isPlain  = false
     parser.ParamModifier modifier = .none
+    bool                 isRest   = false
+    /// Its default value's text.
+    TextSpan?            defaultValue = null
 }
 
 /// BYN5108 (`particles.through`, a style lint reported by `bayan check` only): `through` marks the inclusive end of a
@@ -1748,6 +1764,8 @@ List<ParamFacts> paramFactsOf(in List<parser.Param> params) {
             name: p.name,
             isPlain: p.particle is null && p.defaultKeyword is .none && !p.rest,
             modifier: p.modifier,
+            isRest: p.rest,
+            defaultValue: p.defaultKeyword is .none ? null : parser.exprSpan(in p.defaultKeyword),
         })
     }
     return facts

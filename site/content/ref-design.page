@@ -60,7 +60,7 @@ template: docs
 </figure>
 
 <h3 id="no-string-plus">No <code>+</code> on strings</h3>
-<p><strong>Choice.</strong> Strings join by interpolation (<code>"Hello, \(name)"</code>) or one literal.</p>
+<p><strong>Choice.</strong> Strings join by interpolation (<code>$"Hello, {name}"</code>) or one literal.</p>
 <p><strong>Excludes.</strong> <code>a + b</code> with two strings.</p>
 <p><strong>Why.</strong> Repeated <code>+</code> allocates each step and hides the cost; interpolation builds once and shows the shape.</p>
 <figure class="diag">
@@ -188,7 +188,7 @@ template: docs
 
 <h3 id="no-inheritance">No inheritance</h3>
 <p><strong>Choice.</strong> Behaviour is shared through interfaces and monomorphized generics.</p>
-<p><strong>Excludes.</strong> Class inheritance, until a GC tier exists to make it safe.</p>
+<p><strong>Excludes.</strong> Class inheritance; there is no GC tier either.</p>
 <p><strong>Why.</strong> It needs object lifetimes the language does not manage.</p>
 <figure class="diag">
 <pre><span class="err">error BYN2802:</span> `Box.count` is `i32 count` but `ICount` requires `i64 count { get }`
@@ -209,7 +209,7 @@ template: docs
 <h2 id="errors">Errors and effects</h2>
 
 <h3 id="fails">Failure is part of the signature</h3>
-<p><strong>Choice.</strong> A function that can fail says <code>fails E</code>; a caller writes <code>try</code> (covering the expression to its right) or <code>catch</code>. Error types are <code>union error</code>; a failing function exits with <code>fail .case</code>.</p>
+<p><strong>Choice.</strong> A function that can fail says <code>fails E</code>; a caller writes <code>try</code> (a prefix operator over the call after it and what is chained to that call) or <code>catch</code>. Error types are <code>union error</code>; a failing function exits with <code>fail .case</code>.</p>
 <p><strong>Excludes.</strong> Exceptions, the source <code>!</code> shorthand (<code>User!E</code> is an editor input form only), the older <code>error set</code> spelling, and returning an error case as an ordinary value.</p>
 <p><strong>Why.</strong> Every failing path is visible at the call site and in the type.</p>
 <figure class="diag">
@@ -226,7 +226,7 @@ template: docs
 </figure>
 
 <h3 id="unused-values">An unused value is an error</h3>
-<p><strong>Choice.</strong> A non-void statement expression must be bound, returned or discarded with <code>let _ =</code>.</p>
+<p><strong>Choice.</strong> A non-void statement expression must be bound, returned or discarded with <code>let _ =</code>. The one exception is a builder method marked <code>@discardable</code>.</p>
 <p><strong>Excludes.</strong> Silently ignoring a result.</p>
 <p><strong>Why.</strong> Ignored results are how failures get lost.</p>
 
@@ -246,14 +246,14 @@ template: docs
 <p><strong>Why.</strong> A reviewer reads the reasons without opening each file. Two trust layers: outside values are untrusted until validated, and the bypass names its reason.</p>
 
 <h3 id="fibers">Fibers and borrows</h3>
-<p><strong>Choice.</strong> A struct holding a mutable reference is <code>unique</code>. No reference crosses into a fiber that may outlive it; keywords: <code>async</code>, <code>await</code>.</p>
-<p><strong>Excludes.</strong> Sharing a mutable borrow with a task that can outlive its owner.</p>
+<p><strong>Choice.</strong> A struct holding a mutable reference is <code>unique</code>. Tasks start with <code>spawn</code> inside a <code>scope</code>, which waits for all of them, so none outlives what it borrows.</p>
+<p><strong>Excludes.</strong> <code>async</code> and <code>await</code> (BYN1081), and sharing a mutable borrow with a task that can outlive its owner.</p>
 <p><strong>Why.</strong> It removes a class of data races without a runtime check.</p>
 
 <h2 id="names">Names and files</h2>
 
 <h3 id="naming">Naming grammar</h3>
-<p><strong>Choice.</strong> BYN50xx rules apply to all code; BYN51xx to a package's public API. Domain words go in <code>grammar</code>. The source extension is <code>.byn</code>; the language is Bayan. Operator members use an <code>Op</code> suffix.</p>
+<p><strong>Choice.</strong> BYN50xx rules apply to all code; BYN5001 and BYN51xx only to a package's public API. Domain words go in <code>grammar</code>. The source extension is <code>.byn</code>; the language is Bayan. Operator members use an <code>Op</code> suffix.</p>
 <p><strong>Excludes.</strong> Per-team naming arguments, and a separate linter configuration.</p>
 <p><strong>Why.</strong> The compiler enforces the names, so reviewers need not; see the <a href="ref-diagnostics.html">diagnostics index</a>.</p>
 

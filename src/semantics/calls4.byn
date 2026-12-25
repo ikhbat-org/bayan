@@ -1005,7 +1005,7 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
                     at: span,
                     by: (c.locals[l].name, "", "", "", ""),
                     label: why,
-                    help: "change the subject itself, or work on a `.copy(to: alloc)`; a loop or pattern variable of a unique type borrows from its subject",
+                    help: "change the subject itself, or work on a `.copy()`; a loop or pattern variable of a unique type borrows from its subject",
                 )
                 return false
             }
@@ -1060,6 +1060,13 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
             return checkWritable(ref b, through: ref c, for: receiver, at: span, by: why)
         case .tupleElement:
             return checkWritable(ref b, through: ref c, for: c.bTupleElements[i].receiver, at: span, by: why)
+        // A state's payload is read-only, except that `take()` hands it over and leaves its empty value (spec §9.2).
+        case .unionField:
+            if why == "`take` modifies it" {
+                return checkWritable(ref b, through: ref c, for: c.bUnionFields[i].receiver, at: span, by: why)
+            }
+            report(ref b, through: ref c, for: .mutateTemporary, at: span, by: ("", "", "", "", ""), label: why)
+            return false
         case .conversion:
             // A narrowed path is written in place (spec §7.2).
             if c.bConversions[i].kind == .narrow {
@@ -1227,6 +1234,7 @@ LocalId writtenLocal(ref Ctx c, for BExpr e) {
         case .local: return c.bLocals[i].local
         case .field: return writtenLocal(ref c, for: c.bFields[i].receiver)
         case .tupleElement: return writtenLocal(ref c, for: c.bTupleElements[i].receiver)
+        case .unionField: return writtenLocal(ref c, for: c.bUnionFields[i].receiver)
         case .conversion:
             return c.bConversions[i].kind == .narrow ? writtenLocal(ref c, for: c.bConversions[i].operand) : -1
         case .index:

@@ -223,7 +223,7 @@ string messageFormat(ParseCode code) => code switch {
     .requiresValue => "`value` in `requires` is now `it`",
     .exceptInCase => "`except` is not allowed in a `case` pattern",
     .exceptNotPattern => "`except` takes a pattern, not a condition",
-    .oneLineDeclarations => "`{0}` declares its cases on one line; write one per line",
+    .oneLineDeclarations => "`{0}` separates its cases with commas; write one per line, without commas",
     .tryCoversMore => "`try` covers `{0}`, which cannot fail",
     .fatArrowFunctionType => "`=>` in a type is an input form; write `->`",
     .returnErrorInput => "`return .{0}` returns an error; write `fail .{0}`",

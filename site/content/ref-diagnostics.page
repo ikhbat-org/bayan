@@ -331,7 +331,7 @@ void g() {}</code></pre>
 
 <h3 id="byn1006">BYN1006: <code>unless</code> cannot have an <code>else</code></h3>
 <p><strong>Why.</strong> <code>unless c A else B</code> reads as a double negative. When both branches matter, the positive form says the same thing directly.</p>
-<p><strong>Fix.</strong> Write <code>if ready { go(); } else { wait(); }</code>. The diagnostic offers this rewrite.</p>
+<p><strong>Fix.</strong> Write <code>if ready { go() } else { wait() }</code>. The diagnostic offers this rewrite.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">unless ready { wait(); } else { go(); }</code></pre>
 <figure class="diag">
@@ -366,7 +366,7 @@ return 0 unless not ok</code></pre>
 </figure>
 
 <h3 id="byn1008">BYN1008: postfix condition on a compound statement</h3>
-<p><strong>Why.</strong> A postfix <code>if</code> or <code>unless</code> (<code>return x if c;</code>) is meant for one short simple statement: a return, break, continue, assignment or call. On a block, loop or declaration it hides control flow at the end of a long construct, and on a declaration it would leave the name unassigned.</p>
+<p><strong>Why.</strong> A postfix <code>if</code> or <code>unless</code> (<code>return x if c</code>) is meant for one short simple statement: a return, break, continue, assignment or call. On a block, loop or declaration it hides control flow at the end of a long construct, and on a declaration it would leave the name unassigned.</p>
 <p><strong>Fix.</strong> Use a prefix <code>if ready { … }</code>, or declare the variable first and assign it conditionally.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">let y = 2 if ready</code></pre>
@@ -382,8 +382,8 @@ return 0 unless not ok</code></pre>
 </figure>
 
 <h3 id="byn1009">BYN1009: chained postfix conditions</h3>
-<p><strong>Why.</strong> <code>x if a if b;</code> is ambiguous to readers (which condition is checked first?) and adds nothing over <code>&amp;&amp;</code>.</p>
-<p><strong>Fix.</strong> Combine the conditions: <code>return 0 if a &amp;&amp; b;</code>.</p>
+<p><strong>Why.</strong> <code>x if a if b</code> is ambiguous to readers (which condition is checked first?) and adds nothing over <code>&amp;&amp;</code>.</p>
+<p><strong>Fix.</strong> Combine the conditions: <code>return 0 if a &amp;&amp; b</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">return 0 if a if b</code></pre>
 <figure class="diag">
@@ -399,7 +399,7 @@ return 0 unless not ok</code></pre>
 
 <h3 id="byn1010">BYN1010: <code>goto</code> is not supported</h3>
 <p><strong>Why.</strong> Bayan has no <code>goto</code>. Structured exits cover its legitimate uses: labeled <code>break</code> and <code>continue</code> leave nested loops, and <code>defer</code> handles cleanup. <code>goto case</code> is not supported either; switch sections never fall through.</p>
-<p><strong>Fix.</strong> Label the loop and use <code>break label;</code> or <code>continue label;</code>. For shared switch code, move it into a function.</p>
+<p><strong>Fix.</strong> Label the loop and use <code>break label</code> or <code>continue label</code>. For shared switch code, move it into a function.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">goto done</code></pre>
 <figure class="diag">
@@ -433,8 +433,8 @@ a + b += 1</code></pre>
 </figure>
 
 <h3 id="byn1012">BYN1012: expression has no effect as a statement</h3>
-<p><strong>Why.</strong> A statement that is only an expression must do something: call a function, <code>try</code> or <code>catch</code>, or jump with <code>?? return</code>. Expressions such as <code>a + b;</code> compute a value and throw it away, which is almost always a mistake.</p>
-<p><strong>Fix.</strong> Assign the value (<code>y = x + 1;</code>), use it, or remove the statement.</p>
+<p><strong>Why.</strong> A statement that is only an expression must do something: call a function, <code>try</code> or <code>catch</code>, or jump with <code>?? return</code>. Expressions such as <code>a + b</code> compute a value and throw it away, which is almost always a mistake.</p>
+<p><strong>Fix.</strong> Assign the value (<code>y = x + 1</code>), use it, or remove the statement.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">x + 1</code></pre>
 <figure class="diag">
@@ -444,7 +444,7 @@ a + b += 1</code></pre>
   1 │ x + 1
     │ ^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
         alone</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1012</code> prints the long form.</figcaption>
 </figure>
@@ -555,7 +555,7 @@ struct Point {
 </figure>
 
 <h3 id="byn1018">BYN1018: body needs braces</h3>
-<p><strong>What.</strong> A single statement as the body of <code>if</code>, <code>else</code>, <code>unless</code>, <code>while</code>, <code>for</code> or <code>do</code>, or a declaration as the body of <code>defer</code> (<code>defer stmt;</code> is otherwise legal, spec §7.6; <code>defer let x = 1;</code> declares a local nothing can see).</p>
+<p><strong>What.</strong> A single statement as the body of <code>if</code>, <code>else</code>, <code>unless</code>, <code>while</code>, <code>for</code> or <code>do</code>, or a declaration as the body of <code>defer</code> (<code>defer stmt</code> is otherwise legal, spec §7.6; <code>defer let x = 1</code> declares a local nothing can see).</p>
 <p><strong>Why.</strong> A braceless body invites the classic bug where a second indented line looks guarded but is not. Every body is a block.</p>
 <p><strong>Fix.</strong> Wrap the statement in <code>{ }</code> (the machine fix does this):</p>
 <pre><code class="byn">if done { return; }</code></pre>
@@ -863,7 +863,7 @@ else {
 </figure>
 
 <h3 id="byn1042">BYN1042: a value or modifier on the next line</h3>
-<p><strong>Why.</strong> <code>return</code>, <code>break</code>, <code>continue</code> and <code>fail</code> take their operand on the same line, and a postfix <code>if</code> or <code>unless</code> sits on the line of its statement. A newline ends the statement, so a value or condition left on the next line would otherwise be a separate statement. One code covers both forms: "<code>{0}</code> takes its value on the same line" for an operand, and "a postfix <code>{0}</code> must be on the line of its statement" for a modifier. <code>fail</code> is in scope (revision 0002), but <code>fail</code> statements do not parse yet (step 5.3f), so only <code>return</code>, <code>break</code> and <code>continue</code> raise it today.</p>
+<p><strong>Why.</strong> <code>return</code>, <code>break</code>, <code>continue</code> and <code>fail</code> take their operand on the same line, and a postfix <code>if</code> or <code>unless</code> sits on the line of its statement. A newline ends the statement, so a value or condition left on the next line would otherwise be a separate statement. One code covers both forms: "<code>{0}</code> takes its value on the same line" for an operand, and "a postfix <code>{0}</code> must be on the line of its statement" for a modifier. <code>return</code>, <code>break</code>, <code>continue</code> and <code>fail</code> all raise it.</p>
 <p><strong>Fix.</strong> Move the value to the line of <code>return</code>, or the <code>if</code> clause up to the statement's line. The diagnostic carries a machine-applicable fix that joins the lines.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">i64 f(i64 x) {
@@ -976,9 +976,9 @@ test "positive" (i32 n) {
 
 <h3 id="byn1046">BYN1046: <code>pattern</code> outside a <code>const</code></h3>
 <p><strong>Why.</strong> A named pattern is a <code>const</code> value of pattern type, so <code>except</code>, <code>is</code> and <code>switch</code> can share it (spec §6.5). <code>pattern</code> is a contextual keyword, valid only after <code>=</code> in a <code>const</code> declaration; anywhere else it is an ordinary name.</p>
-<p><strong>Fix.</strong> Declare the pattern as a <code>const</code>:</p>
-<pre><code class="byn">const inactive = pattern Line { status: .removed or .backordered }</code></pre>
-<p>There is no machine fix: the <code>const</code> may need to move out of the function.</p>
+<p><strong>Fix.</strong> Named patterns are not supported yet (a <code>const</code> one is BYN2022), so write the pattern where it is used:</p>
+<pre><code class="byn">let inactive = line.status is .removed or .backordered</code></pre>
+<p>There is no machine fix.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void main() {
     let inactive = pattern Line { status: .removed or .backordered }
@@ -1069,7 +1069,7 @@ i64 total(i64 price) =&gt; price</code></pre>
 <h3 id="byn1051">BYN1051: <code>except</code> is not allowed in a <code>case</code> pattern</h3>
 <p><strong>Why.</strong> <code>except</code> removes cases from a value ([grammar guide](../bayan-grammar.md)); it is an expression, not part of a pattern. A <code>case</code> label or a <code>switch</code> arm takes a pattern, and <code>not</code> already says "anything but this".</p>
 <p><strong>Fix.</strong> Write <code>not</code> before the pattern:</p>
-<pre><code class="byn">        not .circle =&gt; return s</code></pre>
+<pre><code class="byn">        case not .circle: return s</code></pre>
 <p><code>_ except p</code> carries a machine-applicable fix, and <code>bayan format</code> applies it. Any other left side has no fix: the parser reads it as <code>left and not p</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">Shape pick(Shape s) {
@@ -1093,8 +1093,9 @@ i64 total(i64 price) =&gt; price</code></pre>
 
 <h3 id="byn1052">BYN1052: <code>except</code> takes a pattern, not a condition</h3>
 <p><strong>Why.</strong> The right side of <code>except</code> is a pattern (<code>.timeout</code>, <code>"if"</code>, <code>0..=9</code>). A comparison, <code>and</code>, <code>or</code>, <code>is</code> or <code>in</code> after a constant makes it a condition, which <code>except</code> does not accept.</p>
-<p><strong>Fix.</strong> Move the condition to <code>where</code>, or write the pattern alone:</p>
-<pre><code class="byn">    if n is 0 where n &gt; 3 {</code></pre>
+<p><strong>Fix.</strong> Write the pattern alone, and join the condition with <code>&amp;&amp;</code>:</p>
+<pre><code class="byn">    if n is 0 &amp;&amp; n &lt;= 3 {</code></pre>
+<p>In a <code>case</code> arm the condition goes after <code>when</code> (<code>case 0 when n &lt;= 3:</code>). The help line says <code>where</code>, which is not accepted in either place.</p>
 <p>The diagnostic has no machine-applicable fix.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void check(i32 n) {
@@ -1124,7 +1125,7 @@ i64 total(i64 price) =&gt; price</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">union Shape { circle(f64 r), square(f64 side) }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1053:</span> `Shape` declares its cases on one line; write one per line
+<pre><span class="err">error BYN1053:</span> `Shape` separates its cases with commas; write one per line, without commas
   --&gt; main.byn:1:28
 
   1 │ union Shape { circle(f64 r), square(f64 side) }
@@ -1140,11 +1141,11 @@ i64 total(i64 price) =&gt; price</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1053</code> prints the long form.</figcaption>
 </figure>
 
-<h3 id="byn1054">BYN1054: <code>try</code> covers more than the call that fails</h3>
-<p><strong>Why.</strong> <code>try</code> covers the whole expression to its right, down to <code>??</code> (spec §8): one scope rule, with no exceptions to memorize. When the part that can fail is only a piece of that expression, the reader would take <code>try</code> to apply to the whole, so the compiler asks for parentheses around the failing piece.</p>
-<p><strong>Fix.</strong> Wrap the part that fails in parentheses, with <code>try</code> inside:</p>
+<h3 id="byn1054">BYN1054: <code>try</code> on an operand that cannot fail</h3>
+<p><strong>Why.</strong> <code>try</code> is a prefix operator over the postfix chain after it: calls, member access and indexing (spec §8). It is legal when at least one step of that chain can fail. When nothing in the chain fails, <code>try</code> marks nothing, and the reader would look for a failure that is not there. Parentheses hide what is in them, and <code>try !f()</code> starts at the <code>!</code>.</p>
+<p><strong>Fix.</strong> Put <code>try</code> on the operand that fails; a prefix operator goes in front of it, as in <code>!try isOpen(s)</code>:</p>
 <pre><code class="byn">i64 total(string s) fails ParseError {
-    return (try parse(s)) + 1
+    return one() + try parse(s)
 }</code></pre>
 <p>The diagnostic carries a machine-applicable fix. <code>bayan format</code> does not apply it: the code is a binder error, not an input form.</p>
 <p>A program that triggers it:</p>
@@ -1160,26 +1161,22 @@ i64 parse(string s) fails ParseError {
 i64 one() =&gt; 1
 
 i64 total(string s) fails ParseError {
-    return try parse(s) + 1
-}
-
-i64 wrapped(string s) fails ParseError {
-    return try one() + parse(s)
+    return try (one() + parse(s))
 }
 
 i64 fine(string s) fails ParseError {
-    return (try parse(s)) + try parse(s)
+    return try parse(s) + try parse(s)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `parse(s) + 1`, which cannot fail
+<pre><span class="err">error BYN1054:</span> `try` covers `(one() + parse(s))`, which cannot fail
   --&gt; main.byn:13:16
 
-  13 │     return try parse(s) + 1
-     │                ^^^^^^^^^^^^ cannot fail
+  13 │     return try (one() + parse(s))
+     │                ^^^^^^^^^^^^^^^^^^ cannot fail
      │
-  help: wrap the part that fails in parentheses: `(try parse(s))`
-     │ 13 │     return (try parse(s)) + 1
-     │    │            +++++++++++++</pre>
+  help: write `try` on the part that fails: `try parse(s)`
+     │ 13 │     return (one() + try parse(s))
+     │    │            ++++++++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1054</code> prints the long form.</figcaption>
 </figure>
 
@@ -1327,7 +1324,7 @@ i32 total(i32... xs) { … }</code></pre>
 <p><strong>Why.</strong> A field-shaped interface member, <code>Type name</code>, is already a read-only property requirement. <code>Type name { get }</code> is an input form.</p>
 <p><strong>Fix.</strong> Remove <code>{ get }</code>: <code>i64 length</code>. The diagnostic carries a machine-applicable fix, and <code>bayan format</code> applies it.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">interface Sized {
+<pre><code class="byn">interface ISized {
     i64 length { get }
 }</code></pre>
 <figure class="diag">
@@ -1425,19 +1422,19 @@ print(trust(name, reason: "checked against the allow list"))</code></pre>
 
 <h3 id="byn1065">BYN1065: function clauses out of order</h3>
 <p><strong>Why.</strong> The clauses after a function's parameters have one order, so every signature reads the same way: <code>where</code>, <code>expects</code>, <code>uses</code>, <code>becomes</code>, <code>fails</code>. The code is raised once, at the first clause out of order.</p>
-<p><strong>Fix.</strong> Put the clauses in order: <code>i64 parse(string s) uses io fails ParseError { … }</code>. The diagnostic carries a machine-applicable fix that sorts the clauses, and <code>bayan format</code> applies it.</p>
+<p><strong>Fix.</strong> Put the clauses in order: <code>i64 parse(string s) uses fs fails ParseError { … }</code>. The diagnostic carries a machine-applicable fix that sorts the clauses, and <code>bayan format</code> applies it.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">i64 parse(string s) fails ParseError uses io { … }</code></pre>
+<pre><code class="byn">i64 parse(string s) fails ParseError uses fs { … }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN1065:</span> `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`,
 `fails`
   --&gt; main.byn:1:38
 
-  1 │ i64 parse(string s) fails ParseError uses io { … }
+  1 │ i64 parse(string s) fails ParseError uses fs { … }
     │                                      ^^^^ out of order
     │
   help: move `uses` before `fails`
-    │ 1 │ i64 parse(string s) uses io fails ParseError { … }
+    │ 1 │ i64 parse(string s) uses fs fails ParseError { … }
     │   │                     ++++++++++++++++++++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1065</code> prints the long form.</figcaption>
 </figure>
@@ -1943,8 +1940,8 @@ let n = name.size</code></pre>
 <p><strong>Fix.</strong> Mark the declaration <code>public</code> if other modules should use it, or call a public API instead.</p>
 
 <h3 id="byn2006">BYN2006: duplicate declaration</h3>
-<p><strong>Why.</strong> Every name in a module, struct, parameter list or import list must be unique. Bayan has no overloading.</p>
-<p><strong>Fix.</strong> Rename one of them; for variants of a function, give each a descriptive name (<code>areaOfSquare</code>).</p>
+<p><strong>Why.</strong> Every name in a module, struct, parameter list or import list must be unique. Functions may share a name only when their parameter labels differ (<code>move(x)</code> beside <code>move(x, at: 2)</code>).</p>
+<p><strong>Fix.</strong> Rename one of them; for variants of a function, give them different labels or each a descriptive name (<code>areaOfSquare</code>).</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">interface IEnumerator {
     bool moveNext(ref this)
@@ -2130,7 +2127,7 @@ void main() {
 </figure>
 
 <h3 id="byn2019">BYN2019: not a value</h3>
-<p><strong>Why.</strong> Types and modules name things at compile time; they cannot be stored or passed. Neither can a function or method named without its call parentheses: there are no function values yet.</p>
+<p><strong>Why.</strong> Types and modules name things at compile time; they cannot be stored or passed. A function named without its call parentheses is a value only where a function type is expected (<code>let (i64 -&gt; i64) f = twice</code>); a method is never one.</p>
 <p><strong>Fix.</strong> Construct a value (<code>Money { cents: 0 }</code>) or call a function from the module (<code>money.parse(s)</code>). For a method, add the parentheses: <code>items.copy()</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">struct Money {
@@ -2326,9 +2323,10 @@ void main() {
 <h3 id="byn2031">BYN2031: <code>toString()</code> call</h3>
 <p><strong>What.</strong> A call to <code>toString()</code> or <code>ToString()</code>. Bayan has no such method.</p>
 <p><strong>Why.</strong> Display has one protocol (HANDOFF §13): a type writes itself with <code>formatInto(ref StrBuf)</code>, and the allocating <code>format()</code> is derived from it. Interpolation calls <code>formatInto</code> directly, so <code>$"{x}"</code> never builds a temporary string. A <code>toString()</code> beside them would be a second, allocating way to do the same thing.</p>
-<p><strong>Fix.</strong> Call <code>format()</code> (the machine fix renames the call), or interpolate the value where it is written:</p>
-<pre><code class="byn">let text = total.format()
-print($"{total}")</code></pre>
+<p><strong>Fix.</strong> Interpolate the value, <code>$"{total}"</code>:</p>
+<pre><code class="byn">let total = 1
+let text = $"{total}"
+print(text)</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">struct Point { i64 x }
 
@@ -2339,16 +2337,14 @@ void main() {
     print(p.ToString())
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; display is `format()` (derived from
-`formatInto(ref StrBuf)`)
+<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; a type shows itself through
+`formatInto(ref StrBuf)`
   --&gt; main.byn:6:13
 
   6 │     print(n.toString())
     │             ^^^^^^^^ not a Bayan method
     │
-  help: call `format()`, or interpolate the value: `$"{x}"`
-    │ 6 │     print(n.format())
-    │   │             ++++++</pre>
+  help: interpolate the value: `$"{x}"`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2031</code> prints the long form.</figcaption>
 </figure>
 
@@ -2364,7 +2360,8 @@ void main() {
 <span class="gut">  1 │</span> import std.nope
 <span class="gut">    │</span>        ^^^^^^^^
 <span class="gut">    │</span>
-  help: import one of `std.encoding`, `std.fs`, `std.json`, `std.path`, `std.regex`, `std.time`</pre>
+  help: import one of `std.encoding`, `std.fs`, `std.json`, `std.path`, `std.regex`, `std.text`,
+        `std.time`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2032</code> prints the long form.</figcaption>
 </figure>
 
@@ -2404,7 +2401,7 @@ i64 side(Box b) =&gt; b.side</code></pre>
 <p>Variables used before they have a value, assigned when they cannot be, or declared without enough information.</p>
 <h3 id="byn2101">BYN2101: missing initializer</h3>
 <p><strong>Why.</strong> <code>let</code> and <code>const</code> never change, so they must be given their value where they are declared.</p>
-<p><strong>Fix.</strong> Give it a value, or declare it with <code>var</code> (or a type, <code>i64 total;</code>) and assign it on every path before use.</p>
+<p><strong>Fix.</strong> Give it a value, or declare it with <code>var</code> (<code>var i64 total</code>) and assign it on every path before use.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">let total</code></pre>
 <figure class="diag">
@@ -2748,7 +2745,7 @@ let m = n with { value: 1 }</code></pre>
 <p>A value of the wrong type, an operator that does not apply, a conversion that is not allowed.</p>
 <h3 id="byn2201">BYN2201: string indexer</h3>
 <p><strong>Why.</strong> A <code>string</code> is UTF-8. <code>s[i]</code> would have to pick between a byte, a code point and a grapheme, and either be wrong for some text or hide an O(n) scan. Bayan makes you choose.</p>
-<p><strong>Fix.</strong> Read a byte, slice, or take characters: <code>s.bytes[i]</code> for the byte at offset <code>i</code> (the machine fix), <code>s[a..b]</code> for the text between byte offsets, <code>s.runes.take(n)</code> for the first <code>n</code> runes, or <code>s.graphemes</code> for user-perceived characters.</p>
+<p><strong>Fix.</strong> Read a byte, slice, or take characters: <code>s.bytes[i]</code> for the byte at offset <code>i</code> (the machine fix), <code>s[a..b]</code> for the text between byte offsets, or <code>s.runes.take(n)</code> for the first <code>n</code> runes.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">let name = "bayan"
 let first = name[0]</code></pre>
@@ -2763,7 +2760,7 @@ let first = name[0]</code></pre>
           `name.bytes[0]`       the byte at offset 0 (applied below)
           `name[a..b]`          the text between byte offsets a and b
           `name.runes.take(n)`  the first n runes
-          `name.graphemes`      user-perceived characters
+          `Text.graphemes(name)`  user-perceived characters (`import std.text`)
     │ 2 │ let first = name.bytes[0]
     │   │                 ++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2201</code> prints the long form.</figcaption>
@@ -3019,7 +3016,7 @@ let x = xs[3]</code></pre>
 
 <h3 id="byn2217">BYN2217: cannot infer type</h3>
 <p><strong>Why.</strong> A local's type comes from its value; <code>null</code>, <code>[]</code>, and a declaration with no value say nothing about the type.</p>
-<p><strong>Fix.</strong> Write the type: <code>i64? x = null;</code>.</p>
+<p><strong>Fix.</strong> Write the type: <code>var i64? x = null</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">let x = null</code></pre>
 <figure class="diag">
@@ -3065,7 +3062,7 @@ const i64 n = compute()</code></pre>
 
 <h3 id="byn2220">BYN2220: not callable</h3>
 <p><strong>Why.</strong> Only functions, methods and types with a constructor (or built-ins such as <code>List&lt;T&gt;()</code>) can be called, and so can a value of a function type.</p>
-<p><strong>Fix.</strong> Call a function, or for numbers convert with a cast: <code>(i64)x</code>.</p>
+<p><strong>Fix.</strong> Call a function, or for numbers convert with a call on the type: <code>i64(x)</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">let n = 5
 n()</code></pre>
@@ -3080,7 +3077,7 @@ n()</code></pre>
 
 <h3 id="byn2221">BYN2221: not iterable</h3>
 <p><strong>Why.</strong> <code>for</code> walks ranges, arrays, spans, lists, the characters of a string, and user types conforming to <code>IIndexable</code> or <code>IEnumerator</code>.</p>
-<p><strong>Fix.</strong> Iterate a range (<code>0..n</code>) or a collection, or make the type conform to <code>IIndexable</code> (<code>i64 count { get; }</code> and <code>Item get(i64 index)</code>) or <code>IEnumerator</code> (<code>bool moveNext(ref this)</code> and <code>Item current { get; }</code>).</p>
+<p><strong>Fix.</strong> Iterate a range (<code>0..n</code>) or a collection, or make the type conform to <code>IIndexable</code> (<code>i64 count</code> and <code>Item get(i64 index)</code>) or <code>IEnumerator</code> (<code>bool moveNext(ref this)</code> and <code>Item current</code>).</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">for x in 5 { }</code></pre>
 <figure class="diag">
@@ -3124,7 +3121,7 @@ n()</code></pre>
 </figure>
 
 <h3 id="byn2224">BYN2224: interpolation not allowed here</h3>
-<p><strong>Fix.</strong> None needed today. To keep text past a <code>using</code> arena, build it outside the arena's <code>context</code> or <code>.copy(to: alloc)</code> it into a longer-lived allocator.</p>
+<p><strong>Fix.</strong> None needed today. To keep text past a <code>using</code> arena, build it outside the arena's <code>context</code> or copy it into a longer-lived allocator.</p>
 <p>An example:</p>
 <pre><code class="byn">let n = 1
 let msg = $"total {n}"</code></pre>
@@ -3137,8 +3134,8 @@ let msg = $"total {n}"</code></pre>
     i64 x
     i64 y
 
-    void formatInto(ref StrBuf out) {
-        out.append($"({x}, {y})")
+    void formatInto(ref StrBuf buf) {
+        buf.append($"({x}, {y})")
     }
 }</code></pre>
 <p>For a collection, format the elements in a loop, or a summary such as <code>xs.length</code>.</p>
@@ -3269,7 +3266,7 @@ print(buf.asString())</code></pre>
 <h3 id="byn2234">BYN2234: <code>while let</code> on a value that cannot be null</h3>
 <p><strong>What.</strong> <code>while let x = e { … }</code> loops while <code>e</code> is non-null and binds <code>x</code> to its value. Here <code>e</code> is not an optional (<code>T?</code>), so the loop would never stop on its own.</p>
 <p><strong>Why.</strong> The loop's only exit test is "is the value null?"; a value that cannot be null makes the test meaningless and the loop endless.</p>
-<p><strong>Fix.</strong> Return <code>T?</code> from the source (<code>i64? next()</code>) so the loop ends at <code>null</code>, or loop with a condition: <code>while n &lt; 10 { … }</code>. To bind a value once, write <code>let n = next();</code>.</p>
+<p><strong>Fix.</strong> Return <code>T?</code> from the source (<code>i64? next()</code>) so the loop ends at <code>null</code>, or loop with a condition: <code>while n &lt; 10 { … }</code>. To bind a value once, write <code>let n = next()</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">i64 next() =&gt; 1
 
@@ -3605,7 +3602,7 @@ print($"{add(a: 1, "x")}")</code></pre>
 </figure>
 
 <h3 id="byn2305">BYN2305: argument must be named</h3>
-<p><strong>Why.</strong> <code>f(true)</code> doesn't say what the argument means. Bayan requires the parameter name for <code>bool</code> parameters. An argument that is a variable or field with the parameter's name (<code>verbose</code> or <code>options.verbose</code> for <code>verbose</code>) counts as named. Parameters that share a type no longer need names: since design round 3 every required parameter besides the object carries a particle, and the call writes it (BYN5005).</p>
+<p><strong>Why.</strong> <code>f(true)</code> doesn't say what the argument means. Bayan requires the parameter name for <code>bool</code> parameters. An argument that is a variable or field with the parameter's name (<code>verbose</code> or <code>options.verbose</code> for <code>verbose</code>) counts as named. Parameters that share a type no longer need names: since design round 3 every required parameter besides the object has a label (its particle or its own name), and the call writes it (BYN5005).</p>
 <p><strong>Fix.</strong> Name it: <code>show(verbose: true)</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void show(bool verbose) {
@@ -4187,8 +4184,8 @@ let n = try twice(2)</code></pre>
 </figure>
 
 <h3 id="byn2608">BYN2608: not an error set</h3>
-<p><strong>Why.</strong> A <code>fails</code> clause lists <code>error enum</code> types.</p>
-<p><strong>Fix.</strong> Name an error enum.</p>
+<p><strong>Why.</strong> A <code>fails</code> clause lists <code>union error</code> sets.</p>
+<p><strong>Fix.</strong> Name a <code>union error</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">i64 f() fails i64 { }</code></pre>
 <figure class="diag">
@@ -4551,7 +4548,7 @@ void main() {
 
 <h3 id="byn2708">BYN2708: borrowed union payload</h3>
 <p><strong>Why.</strong> A union payload is stored by value; a span would borrow memory the union may outlive.</p>
-<p><strong>Fix.</strong> Store an owned <code>List</code> copied with <code>.copy(to: alloc)</code> instead.</p>
+<p><strong>Fix.</strong> Store an owned <code>List</code> copied with <code>.copy()</code> instead.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">union Chunk {
     bytes(ReadOnlySpan&lt;u8&gt; data)
@@ -4564,14 +4561,17 @@ void main() {
   2 │     bytes(ReadOnlySpan&lt;u8&gt; data)
     │                            ^^^^
     │
-  help: store a `List` copied with `.copy(to: alloc)` instead</pre>
+  help: store a `List` copied with `.copy()` instead</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2708</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="byn2709">BYN2709: union case value is not an integer constant</h3>
-<p><strong>Why.</strong> A payload-free case may declare the integer it is stored as, for C interop: <code>union Mode { read = 1, write = 2 }</code>. The value becomes the case's tag, an <code>i32</code>, so it must be an integer literal (optionally negated) that fits in <code>i32</code>.</p>
+<p><strong>Why.</strong> A payload-free case may declare the integer it is stored as, for C interop: <code>read = 1</code> on its own line. The value becomes the case's tag, an <code>i32</code>, so it must be an integer literal (optionally negated) that fits in <code>i32</code>.</p>
 <p><strong>Fix.</strong> Write the value as an integer literal, or remove it:</p>
-<pre><code class="byn">union Mode { read = 1, write = 2 }</code></pre>
+<pre><code class="byn">union Mode {
+    read = 1
+    write = 2
+}</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">union Mode {
     read = 1.5
@@ -4593,7 +4593,10 @@ void main() {
 <h3 id="byn2710">BYN2710: union case with data has a value</h3>
 <p><strong>Why.</strong> Only payload-free cases can declare an integer value; a case that carries data is not a plain integer on the C side.</p>
 <p><strong>Fix.</strong> Remove the value from the case that carries data:</p>
-<pre><code class="byn">union Shape { circle(f32 r), none = 2 }</code></pre>
+<pre><code class="byn">union Shape {
+    circle(f32 r)
+    none = 2
+}</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">union Shape {
     circle(f32 r) = 1
@@ -4613,8 +4616,15 @@ void main() {
 <h3 id="byn2711">BYN2711: two union cases share a value</h3>
 <p><strong>Why.</strong> A case's value is its tag; two cases with the same tag could not be told apart. A case without a value takes one more than the case before it, so it can collide with a later explicit value.</p>
 <p><strong>Fix.</strong> Give each case its own value:</p>
-<pre><code class="byn">union Mode { read = 1, write = 2 }
-union Level { low = 1, mid, high = 3 }</code></pre>
+<pre><code class="byn">union Mode {
+    read = 1
+    write = 2
+}
+union Level {
+    low = 1
+    mid
+    high = 3
+}</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">union Mode {
     read = 1
@@ -4912,8 +4922,8 @@ end
 <p><strong>Why.</strong> Structs and unions are stored inline: a field or payload of type <code>T</code> holds a whole <code>T</code>. A type that contains itself by value, directly or through other structs, unions, optionals, arrays or tuples, would be infinitely large. The message lists the cycle, starting and ending at the reported type. <code>Owned&lt;T&gt;</code> is a pointer into an allocator and <code>List&lt;T&gt;</code> holds its elements elsewhere, so either breaks the cycle.</p>
 <p><strong>Fix.</strong> Refer to the inner value through <code>Owned&lt;…&gt;</code>, built with <code>Owned(value)</code> from <code>context.allocator</code>:</p>
 <pre><code class="byn">union Expr {
-    lit(i64 v),
-    add(Owned&lt;Expr&gt; l, Owned&lt;Expr&gt; r),
+    lit(i64 v)
+    add(Owned&lt;Expr&gt; l, Owned&lt;Expr&gt; r)
 }</code></pre>
 <p>or keep the children in a <code>List&lt;…&gt;</code>, or refer to them by index.</p>
 <p>A program that triggers it:</p>
@@ -4933,25 +4943,25 @@ end
 </figure>
 
 <h3 id="byn2762">BYN2762: a <code>Map</code> cannot be copied</h3>
-<p><strong>No longer reported.</strong> Retired in spec 002: replaced by BYN2780. Every collection, <code>StrBuf</code>, <code>Owned</code> and <code>unique struct</code> is now unique, and any implicit copy of one is BYN2780, with <code>move</code> or <code>.copy(to: alloc)</code> as the fix. The code stays reserved.</p>
+<p><strong>No longer reported.</strong> Retired in spec 002: replaced by BYN2780. Every collection, <code>StrBuf</code>, <code>Owned</code> and <code>unique struct</code> is now unique, and any implicit copy of one is BYN2780, with <code>move</code> or a copy as the fix. The code stays reserved.</p>
 <p><strong>Why (before spec 002).</strong> A <code>Map</code> (and a growable <code>StrBuf</code>) is a small header over storage on the heap. Copying the header would leave two values sharing that storage: a <code>set</code> through one can rehash, free the old arrays and leave the other pointing at freed memory. Until maps can be copied safely, storing an existing map anywhere else is rejected: in a <code>let</code> or <code>var</code>, an assignment, a struct, union or tuple, an array literal, a <code>for</code> loop variable declared with <code>var</code> (each iteration copies the element; <code>let</code> loop variables are immutable, so they are fine), a <code>with</code> that leaves a map field in place (a field it replaces is not copied), <code>List.add</code> or <code>Map.set</code>, or a <code>return</code> of anything but a local that is going out of scope. The same holds for a value that contains a map by value, through struct fields, union payloads, tuples, arrays, optionals or <code>Result</code>s. Reading the map in place is fine: calling its members, looping over it with <code>for</code>, formatting it, or passing it as an argument (read-only or by <code>ref</code>). A fresh map, from <code>Map&lt;K, V&gt;()</code> or any call, can be stored anywhere.</p>
 <p><strong>Fix.</strong> Keep one map and pass it by <code>ref</code> where it is changed:</p>
 <pre><code class="byn">void addTwenty(ref Map&lt;i64, i64&gt; m) {
-    m.set(2, 20)
+    m[2] = 20
 }
 
 var a = Map&lt;i64, i64&gt;()
-a.set(1, 10)
+a[1] = 10
 addTwenty(ref a)</code></pre>
 <p>or build a new map and copy the entries into it with a <code>for</code> loop.</p>
 <p>An example:</p>
 <pre><code class="byn">var a = Map&lt;i64, i64&gt;()
-a.set(1, 10)
+a[1] = 10
 var b = a
-b.set(2, 20)</code></pre>
+b[2] = 20</code></pre>
 
 <h3 id="byn2770">BYN2770: unknown attribute</h3>
-<p><strong>Why.</strong> Attributes change how a declaration compiles, so a misspelled or unsupported one is an error instead of being ignored. The attributes are <code>[ExitCode(n)]</code>, on an error variant, and <code>[Cases(...)]</code>, on a test that takes parameters.</p>
+<p><strong>Why.</strong> Attributes change how a declaration compiles, so a misspelled or unsupported one is an error instead of being ignored. The attributes are <code>@exitCode(n)</code>, on an error variant; <code>@cases(...)</code> and <code>@pairwise</code>, on a test that takes parameters; <code>@serial</code> and <code>@nightly</code>, on a test; <code>@sealed</code>, <code>@positional</code> and <code>@cLayout</code>, on a struct; <code>@sendable</code>, on a struct, union, enum or <code>type distinct</code>; <code>@discardable</code>, on a <code>ref this</code> builder method; <code>@unobservable</code>, before a statement; <code>@link</code>, on an <code>extern c</code> block; <code>@blocking</code> and <code>@cName</code>, on a function inside <code>extern c</code>; and <code>@exportC</code>, on a function outside it.</p>
 <p><strong>Fix.</strong> Remove the attribute, or correct its name.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">union error StepError {
@@ -5092,11 +5102,11 @@ test "positive" (i32 n) {
 
 <h3 id="byn2775">BYN2775: <code>assert</code> needs a <code>bool</code></h3>
 <p><strong>What.</strong> The expression after <code>assert</code> is not a <code>bool</code>.</p>
-<p><strong>Why.</strong> <code>assert expr;</code> checks that <code>expr</code> is <code>true</code> and panics otherwise, showing the value of each sub-expression (spec §20). There is no truthiness in Bayan: a number, a string or an optional is not true or false by itself, so the comparison must be written out.</p>
+<p><strong>Why.</strong> <code>assert expr</code> checks that <code>expr</code> is <code>true</code> and panics otherwise, showing the value of each sub-expression (spec §20). There is no truthiness in Bayan: a number, a string or an optional is not true or false by itself, so the comparison must be written out.</p>
 <p><strong>Fix.</strong> Compare the value with what you expect:</p>
 <pre><code class="byn">let count = items.length
 assert count == 3</code></pre>
-<p>For an optional, test it with <code>is not null</code>: <code>assert found is not null;</code>.</p>
+<p>For an optional, test it with <code>is not null</code>: <code>assert found is not null</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">let count = 3
 assert count
@@ -5119,7 +5129,7 @@ assert count == 3</code></pre>
 <p><strong>Why.</strong> A unique value owns storage: a <code>List</code>, <code>Map</code>, <code>StrBuf</code> or <code>Owned</code>, a <code>unique struct</code>, a type parameter inside a generic body, or anything that holds one of these by value (a struct field, a union payload, a tuple, array, optional, <code>Untrusted</code> or <code>Result</code>). Copying it would leave two values sharing that storage, and growing or freeing one would leave the other pointing at freed memory. So storing an existing place of a unique type is rejected: a <code>let</code> or <code>var</code> initializer, an assignment, a field in a struct literal or <code>with</code>, an element added to a collection, a tuple, array or optional, an argument to a <code>move</code> parameter, or a <code>return</code> of anything but a local or <code>move</code> parameter (returning those moves them). A plain parameter of unique type is a read-only borrow, so storing it is a copy too. Fresh values (calls, constructors, literals, <code>copy(to:)</code>, <code>move x</code>) are never copies, and reading in place (members, indexing, <code>for</code>, <code>switch</code>, comparison, formatting, passing to a plain or <code>ref</code> parameter) is fine. A field of unique type cannot stand for an interface getter either: the getter's result belongs to the caller, so reading the field in its place would copy it.</p>
 <p><strong>Fix.</strong> Hand the value over with <code>move</code>, after which <code>a</code> cannot be used until it is assigned again:</p>
 <pre><code class="byn">var b = move a</code></pre>
-<p>or make an independent copy with <code>a.copy(to: alloc)</code> (for a <code>List</code>, <code>Map</code> or <code>StrBuf</code>), or share the original by passing it by <code>ref</code>. In a function that should own a parameter, declare it <code>move p</code>.</p>
+<p>or make an independent copy with <code>a.copy()</code> for a <code>List</code> (a <code>Map</code> or <code>StrBuf</code> names the allocator: <code>a.copy(to: arena)</code>; the help line's <code>to: alloc</code> compiles only where something is named <code>alloc</code>), or share the original by passing it by <code>ref</code>. In a function that should own a parameter, declare it <code>move p</code>.</p>
 <p>A <code>with</code> that copies a unique value from a local hands it over the same way: <code>let copy = move tx with { label: "copy" }</code> is <code>(move tx) with { … }</code>, since <code>with</code> binds looser than every prefix operator. <code>x = x with { … }</code> is already a move and needs no <code>move</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">var a = List&lt;i64&gt;()
@@ -5132,7 +5142,7 @@ var b = a</code></pre>
   3 │ var b = a
     │         ^
     │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
+  help: hand the value over with `move a`; make an independent copy with `a.copy()`; pass
         it by `ref` to share it instead
     │ 3 │ var b = move a
     │   │         +++++</pre>
@@ -5145,7 +5155,7 @@ var b = a</code></pre>
 <pre><code class="byn">var b = move a
 a = List&lt;i64&gt;()
 a.append(2)</code></pre>
-<p>or move a copy instead, <code>move a.copy(to: alloc)</code>, and keep the original. In a loop, reassign the local before the next iteration.</p>
+<p>or take a copy instead, <code>a.copy()</code> for a <code>List</code>, and keep the original. In a loop, reassign the local before the next iteration.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">var a = List&lt;i64&gt;()
 var b = move a
@@ -5157,13 +5167,13 @@ a.append(2)</code></pre>
   3 │ a.append(2)
     │ ^ moved on line 2
     │
-  help: assign `a` a new value before using it again, or move a `.copy(to: alloc)` of it instead</pre>
+  help: assign `a` a new value before using it again, or move a `.copy()` of it instead</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2781</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="byn2782">BYN2782: cannot move out of this</h3>
 <p><strong>Why.</strong> <code>move</code> takes the value from an owner that then holds nothing, and the compiler has to know that owner is not used again. It can track that only for a local variable or a <code>move</code> parameter. Moving out of a field, an element, a plain or <code>ref</code> parameter would leave a hole that someone else still reads, and a call result or literal is already fresh, so there is nothing to move.</p>
-<p><strong>Fix.</strong> When <code>bag</code> can be written (a <code>var</code> local or a <code>ref</code> parameter), take the value with <code>bag.items.take()</code>, which leaves an empty list in the field (it works for a <code>List</code>, <code>Map</code>, <code>StrBuf</code> or an optional of a unique type), copy it with <code>bag.items.copy(to: alloc)</code>, or read it in place through the field. For a parameter, declare it <code>move p</code> so the function owns it. For a fresh value, remove <code>move</code>.</p>
+<p><strong>Fix.</strong> When <code>bag</code> can be written (a <code>var</code> local or a <code>ref</code> parameter), take the value with <code>bag.items.take()</code>, which leaves an empty list in the field (it works for a <code>List</code>, <code>Map</code>, <code>StrBuf</code> or an optional of a unique type), copy it with <code>bag.items.copy()</code> (for a <code>List</code>; a <code>Map</code> or <code>StrBuf</code> takes <code>copy(to: arena)</code>), or read it in place through the field. For a parameter, declare it <code>move p</code> so the function owns it. For a fresh value, remove <code>move</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">struct Bag {
     List&lt;i64&gt; items
@@ -5179,7 +5189,7 @@ void take(Bag bag) {
   6 │     var items = move bag.items
     │                      ^^^^^^^^^
     │
-  help: take it with `.take()`, or copy it with `.copy(to: alloc)`; its owner keeps it</pre>
+  help: take it with `.take()`, or copy it with `.copy()`; its owner keeps it</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2782</code> prints the long form.</figcaption>
 </figure>
 
@@ -5187,7 +5197,7 @@ void take(Bag bag) {
 <p><strong>Why.</strong> A <code>for</code> loop variable and a <code>switch</code> or <code>is</code> pattern binding of a unique type borrow from the value they were bound to: they name storage that the list, union or other subject still owns. This holds for <code>var</code> bindings too. Changing the binding (a mutating member call, an assignment to it or to its fields) or moving it would change or take storage behind the owner's back.</p>
 <p><strong>Fix.</strong> Change the element through its owner:</p>
 <pre><code class="byn">for i in 0..lists.length { lists[i].append(1); }</code></pre>
-<p>or copy the binding into a local of its own with <code>xs.copy(to: alloc)</code>.</p>
+<p>or copy the binding into a local of its own with <code>xs.copy()</code> for a <code>List</code> (a <code>Map</code> or <code>StrBuf</code> takes <code>copy(to: arena)</code>).</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">// A loop or pattern binding of a unique type borrows from its subject, even with `var` (BYN2783).
 union Slot {
@@ -5213,7 +5223,7 @@ void main() {
   10 │     for xs in lists { xs.append(1) }
      │                       ^^ `append` modifies it
      │
-  help: change the subject itself, or work on a `.copy(to: alloc)`; a loop or pattern variable of a
+  help: change the subject itself, or work on a `.copy()`; a loop or pattern variable of a
         unique type borrows from its subject</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2783</code> prints the long form.</figcaption>
 </figure>
@@ -5344,7 +5354,7 @@ let n = count.take()</code></pre>
 
 <h3 id="byn2789">BYN2789: <code>switch move …</code> needs a local or a <code>move</code> parameter</h3>
 <p><strong>Why.</strong> <code>switch move x</code> moves <code>x</code> into the switch so its pattern bindings own the parts they bind, and <code>x</code> is moved from afterwards. Only a value this function owns outright can be moved that way: a local or a <code>move</code> parameter. A field or element belongs to its owner, and a plain parameter is borrowed from the caller, so moving it into the switch would leave a half-moved value behind.</p>
-<p><strong>Fix.</strong> Drop <code>move</code> and the bindings borrow, as in <code>switch box.slot</code>. Declare a parameter <code>move</code> to own it. For a collection field, take it into a local first, <code>let items = box.items.take();</code>, and switch on that local.</p>
+<p><strong>Fix.</strong> Drop <code>move</code> and the bindings borrow, as in <code>switch box.slot</code>. Declare a parameter <code>move</code> to own it. For a collection field, take it into a local first, <code>let items = box.items.take()</code>, and switch on that local.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">// `switch move …` needs a local or a `move` parameter as its subject (BYN2789).
 union Slot {
@@ -5438,7 +5448,7 @@ void inspect() {
 
 <h3 id="byn2791">BYN2791: binding is mutated in the guard of <code>switch move …</code></h3>
 <p><strong>Why.</strong> In <code>switch move x</code> each pattern binding owns the part it binds, but only once its arm is selected. A <code>when</code> guard runs before that: when it fails, the value goes back to the switch and a later arm binds the same storage. A guard that changed the binding (grew a list, took a field, passed it by <code>ref</code> or <code>out</code>, moved it) would leave that later arm with a stale or freed copy. So inside the guard the arm's bindings and their parts are read-only.</p>
-<p><strong>Fix.</strong> Read the binding in the guard and change it in the arm's body: <code>case .full(var x) when x.items.length &gt; 49: x.grow(); …</code>. Without <code>move</code>, bindings borrow and this rule does not apply.</p>
+<p><strong>Fix.</strong> Read the binding in the guard and change it in the arm's body: <code>case .full(var x) when x.items.length &gt; 49: x.grow()</code>. Without <code>move</code>, bindings borrow and this rule does not apply.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">struct Bag {
     List&lt;i64&gt; items
@@ -5514,7 +5524,7 @@ back
 </figure>
 
 <h3 id="byn2801">BYN2801: missing interface member</h3>
-<p><strong>What.</strong> A struct lists an interface after <code>:</code> but does not provide one of the interface's members that has no default body. A field can provide a getter (<code>i64 count { get; }</code>) but not a method: a field named like a required method is reported here.</p>
+<p><strong>What.</strong> A struct lists an interface after <code>:</code> but does not provide one of the interface's members that has no default body. A field can provide a getter (<code>i64 count</code>) but not a method: a field named like a required method is reported here.</p>
 <p><strong>Why.</strong> Code written against the interface may call any of its members on the struct; a member without a body has nothing to run unless the struct provides it.</p>
 <p><strong>Fix.</strong> Add the member with the signature the interface declares:</p>
 <pre><code class="byn">struct Square : IShape {
@@ -5768,9 +5778,10 @@ void walk(dyn ref ICursor c) { }</code></pre>
 
 <h3 id="byn2809">BYN2809: <code>dyn I</code> by value is not supported yet</h3>
 <p><strong>What.</strong> A type is written <code>dyn I</code> without <code>ref</code>.</p>
-<p><strong>Why.</strong> An owned dynamic value would need its size at run time and an allocation to hold it. Only the borrowed form <code>dyn ref I</code> is supported: it points at a value that lives elsewhere and never allocates (spec 006, non-goals).</p>
+<p><strong>Why.</strong> An owned dynamic value would need its size at run time and an allocation to hold it. There is no <code>dyn I</code> by value: <code>dyn ref I</code> borrows a value that lives elsewhere and never allocates, and <code>Owned&lt;dyn I&gt;</code> owns one.</p>
 <p><strong>Fix.</strong> Borrow the value with <code>dyn ref</code> (or <code>dyn ref readonly</code> when only members without <code>ref this</code> are called):</p>
 <pre><code class="byn">void show(dyn ref IShape s) { }</code></pre>
+<p>To keep the value, take <code>Owned&lt;dyn IShape&gt;</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">interface IShape {
     f32 area()
@@ -5928,8 +5939,8 @@ struct Counter : ICounter {
 <p><strong>Why.</strong> Conformance is for structs only for now. Union and enum members are not in the language yet, so a union or enum has nowhere to provide an interface's members (spec 006, handoff Q100).</p>
 <p><strong>Fix.</strong> Wrap the union or enum in a struct that conforms, and switch on it inside the members:</p>
 <pre><code class="byn">union Shape {
-    circle(i64 r),
-    none,
+    circle(i64 r)
+    none
 }
 
 struct AnyShape : IShape {
@@ -7146,14 +7157,14 @@ void main() {
   2 │     Span&lt;u8&gt; bytes
     │     ^^^^^^^^
     │
-  help: store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in
+  help: store a `List` copied with `.copy()` instead; storing borrows in structs arrives in
         a later version</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3001</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="byn3002">BYN3002: borrow outlives its source</h3>
 <p><strong>Why.</strong> A <code>string</code>, <code>Span&lt;T&gt;</code> or <code>List&lt;T&gt;</code> that points into a stack buffer, a local array or an arena is only valid until that storage is freed at the end of its block. Storing it in a variable (or list) declared in an outer block would leave the variable pointing at freed memory.</p>
-<p><strong>Fix.</strong> Move the storage out to the block where the value is used, or copy the data with <code>.copy(to: alloc)</code> into an allocator that lives long enough.</p>
+<p><strong>Fix.</strong> Move the storage out to the block where the value is used, or copy the data with <code>.copy()</code>, or <code>.copy(to: arena)</code> into an arena that lives long enough.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">var view = ""
 {
@@ -7170,7 +7181,8 @@ print(view)</code></pre>
   6 │     view = sb.finish()
     │            ^^^^^^^^^^^ the `stackalloc` buffer on line 3 is freed at the end of its block
     │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough</pre>
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that
+        lives long enough</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3002</code> prints the long form.</figcaption>
 </figure>
 
@@ -7309,8 +7321,9 @@ void main() {
 <pre><code class="byn">void main() {
     let a = 1
     let x = a - 2
-    print(x)
+    print($"{x}")
 }</code></pre>
+<p>A bare operator expression such as <code>-2</code> is reported by the parser as <a href="#byn1012">BYN1012</a>; this code is for a dropped result such as a call <code>f()</code> alone on its line.</p>
 <p>There is no automatic fix: whether the value belongs to the line above or is not needed is a choice.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">i64 one() =&gt; 1
@@ -7781,8 +7794,8 @@ void main() {
 </figure>
 
 <h3 id="byn3223">BYN3223: capturing lambda stored</h3>
-<p><strong>Why.</strong> A lambda that captures a local keeps its captures in the frame that made it. A local or parameter of a function type may hold it, because it lives no longer than that frame. A struct field, a list, array or map element is stored data: it may be copied, appended to a longer-lived table or sent away, so it holds only a function value that captures nothing (a named function, or a lambda that uses only its parameters). Closures that carry state of their own are later work.</p>
-<p><strong>Fix.</strong> Store a named function or a lambda that captures nothing, and keep the state in data: pass it to the function through a parameter (<code>type Step = (ref App, i64) -&gt; i64</code>), or put it in a struct that implements an interface and store an <code>Owned&lt;dyn I&gt;</code>.</p>
+<p><strong>Why.</strong> A lambda that captures a local keeps its captures in the frame that made it. A local or parameter of a function type may hold it, because it lives no longer than that frame. A struct field, a list, array or map element is stored data: it may be copied, appended to a longer-lived table or sent away, so it holds only a function value that captures nothing (a named function, or a lambda that uses only its parameters). A closure that carries state of its own is a <code>dyn</code> function type.</p>
+<p><strong>Fix.</strong> Store a named function or a lambda that captures nothing, and keep the state in data: pass it to the function through a parameter (<code>type Step = (ref App, i64) -&gt; i64</code>), or put it in a struct that implements an interface and store an <code>Owned&lt;dyn I&gt;</code>. Or make the field a closure, which owns what it captures: declare it <code>dyn Step step</code> and write <code>move n =&gt; n + k</code>; a value that is called through it must be a <code>var</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">type Step = i64 -&gt; i64
 
@@ -8591,12 +8604,12 @@ struct Logged : IPricer {
 </figure>
 
 <h3 id="byn6007">BYN6007: not a handler</h3>
-<p><strong>Why.</strong> <code>provide</code> installs handlers, and the handler names are the effects plus <code>log</code>: <code>alloc</code>, <code>net</code>, <code>fs</code>, <code>clock</code>, <code>random</code>, <code>env</code>, <code>process</code>, <code>console</code> and <code>log</code>. <code>suspend</code> parks the fiber itself and has nothing to intercept, so it has no handler.</p>
+<p><strong>Why.</strong> <code>provide</code> installs handlers, and the handler names are the effects plus <code>log</code> and <code>io</code>: <code>alloc</code>, <code>net</code>, <code>fs</code>, <code>clock</code>, <code>random</code>, <code>env</code>, <code>process</code>, <code>console</code>, <code>log</code> and <code>io</code>. <code>suspend</code> parks the fiber itself and has nothing to intercept, so it has no handler.</p>
 <p><strong>Fix.</strong> Name the handler:</p>
 <pre><code class="byn">    provide alloc: arena {
         print("x")
     }</code></pre>
-<p><code>allocator</code> is still accepted for <code>alloc</code>. The compiler lowers only <code>alloc</code>; the other handler names are BYN2022.</p>
+<p><code>allocator</code> is still accepted for <code>alloc</code>. The compiler lowers only <code>alloc</code> and <code>io</code>; the other handler names are BYN2022.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void run(Arena arena) {
     provide memory: arena {
@@ -8613,6 +8626,36 @@ struct Logged : IPricer {
     │
   help: choose one of the handler names; `suspend` has no handler</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN6007</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn6008">BYN6008: a contract with an effect</h3>
+<p><strong>Why.</strong> An <code>expects</code> clause or a <code>requires</code> rule finds bugs in the program. How often it runs, and on which side of the call, is not specified, so it must not change anything or ask the outside world. <code>log</code> and <code>panic</code> are allowed. A <code>requires</code> rule may also make new memory; an <code>expects</code> may not.</p>
+<p><strong>Fix.</strong> Compare only the arguments, and check the rest in the body:</p>
+<pre><code class="byn">void transfer(i64 amount, from i64 payer, to i64 payee)
+    expects payer != payee
+    uses console fails LedgerError {
+    fail .unknownAccount unless lookup(payer)
+    print($"{amount}")
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">bool lookup(i64 account) {
+    print("looking up")
+    return account &gt; 0
+}
+
+void transfer(i64 amount, from i64 payer, to i64 payee)
+    expects payer != payee &amp;&amp; lookup(payer) {
+    print($"{amount}")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN6008:</span> `expects` must be pure, but this uses `console`
+  --&gt; main.byn:7:31
+
+  7 │     expects payer != payee &amp;&amp; lookup(payer) {
+    │                               ^^^^^^^^^^^^^ uses `console`
+    │
+  help: compare the arguments only; check anything else in the body, as in `fail .notFound unless …`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN6008</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="byn6009">BYN6009: <code>spawn</code> outside a <code>scope</code></h3>
@@ -9197,11 +9240,16 @@ void main() {
 <h3 id="byn8001">BYN8001: a safety bypass without <code>because</code></h3>
 <p><strong>Why.</strong> Some constructs switch off a check the compiler would otherwise make: <code>@allow</code>, <code>@json(expose)</code>, a call to a member ending in <code>Unchecked</code>, and <code>unsafe</code>. Each one names its reason in a <code>because "…"</code> clause on its line, so a reviewer and <code>bayan audit</code> can see why (spec §4.4). An empty reason is rejected too.</p>
 <p><strong>Fix.</strong> Explain the bypass in a <code>because</code> clause:</p>
-<pre><code class="byn">@allow(unusedValue) because "warming only fills the cache"
-void warm(Cache cache) {
-    cache.load()
+<pre><code class="byn">extern c {
+    c_int abs(c_int x)
+}
+
+c_int magnitude(c_int x) {
+    unsafe because "abs reads only its argument" {
+        return abs(x)
+    }
 }</code></pre>
-<p>There is no automatic fix: the reason is human text. This version reports <code>@allow</code>, <code>@json(expose)</code>, calls to a member ending in <code>Unchecked</code> and <code>unsafe { … }</code> blocks without a reason, and any empty reason.</p>
+<p>There is no automatic fix: the reason is human text. This version reports calls to a member ending in <code>Unchecked</code> and <code>unsafe { … }</code> blocks without a reason, and any empty reason. <code>@allow</code> and <code>@json</code> are not accepted yet: with or without a reason they are unknown attributes (BYN2770).</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">@allow(unusedValue)
 void warm(Cache cache) {

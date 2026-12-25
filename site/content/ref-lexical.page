@@ -55,7 +55,7 @@ print($"{a}")</code></pre>
 
 <h2 id="suffixes">Numeric suffixes</h2>
 <p>The suffixes <code>u</code>, <code>l</code>, <code>ul</code> and <code>f</code> are reserved for the built-in number types; a decimal literal is written <code>1.50dec</code>.</p>
-<note>Planned: the <code>dec</code> suffix is not in the compiler yet (BYN2022). Unit suffixes such as <code>5s</code> or <code>4KiB</code> (<a href="ref-types.html#units">Types</a>) are not in the compiler yet either.</note>
+<p>A literal with a unit suffix, such as <code>5s</code> or <code>4KiB</code>, is a value of that unit (<a href="ref-types.html#units">Types</a>).</p>
 <example name="ref-lexical-numbers"/>
 
 <h2 id="runes">Rune literals</h2>
@@ -96,13 +96,13 @@ print($"{a}")</code></pre>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Group</th><th scope="col">Words</th></tr></thead>
   <tbody>
-    <tr><td>Declarations</td><td><code>struct unique union enum open extensible interface extension derivation attribute error unit distinct type effect law import as public private static readonly required const let var embed extern unsafe rest</code></td></tr>
+    <tr><td>Declarations</td><td><code>struct unique union enum interface extension import as public private static readonly required const let var extern unsafe</code></td></tr>
     <tr><td>Control</td><td><code>if else unless switch case default for in while do break continue return yield defer using context provide become</code></td></tr>
     <tr><td>Errors and effects</td><td><code>fails fail try catch never requires uses because</code></td></tr>
     <tr><td>Concurrency</td><td><code>async await</code></td></tr>
     <tr><td>Expressions</td><td><code>is and or not except with move ref out this null true false comptime checked</code></td></tr>
     <tr><td>Tests</td><td><code>test property fuzz model assert</code></td></tr>
-    <tr><td>Held back</td><td><code>actor macro select ensures Gc gc</code></td></tr>
+    <tr><td>Held back</td><td><code>actor macro</code></td></tr>
   </tbody>
 </table></div>
 <p>The primitive names <code>sbyte byte short ushort int uint long ulong nint nuint float double</code> are reserved in every project; lowercase type names belong to the language.</p>
@@ -120,10 +120,10 @@ print($"{a}")</code></pre>
   help: choose another name</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<p>There is no <code>goto</code>. <code>foreach</code>, <code>errdefer</code> and <code>delegate</code> are not keywords; <code>new</code> is accepted and removed by the formatter.</p>
+<p>There is no <code>goto</code>. <code>goto</code>, <code>foreach</code>, <code>errdefer</code>, <code>delegate</code>, <code>noalloc</code>, <code>nosuspend</code> and <code>suspends</code> are not part of the language, but they cannot be names either: the compiler reads them to say what to write instead. <code>new</code> cannot be a name; before a type it is accepted and removed by the formatter.</p>
 
 <h2 id="contextual">Words that are keywords in one place</h2>
-<p>These words are keywords only where a declaration needs them; elsewhere they are ordinary names of locals, parameters, fields, functions and variants: <code>error unit distinct open extensible type effect law derivation attribute embed</code>.</p>
+<p>These words are keywords only where a declaration needs them; elsewhere they are ordinary names of locals, parameters, fields, functions and variants: <code>error unit distinct open extensible type effect law derivation attribute embed</code>. <code>flags</code> and <code>set</code> are ordinary names too.</p>
 <p>More words are special in one position:</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Words</th><th scope="col">Special in</th></tr></thead>
@@ -136,8 +136,11 @@ print($"{a}")</code></pre>
     <tr><td><code>states</code></td><td>at the start of a member when a <code>{</code> follows</td></tr>
     <tr><td><code>becomes</code></td><td>after a parameter list</td></tr>
     <tr><td><code>pattern</code></td><td>after <code>=</code> in a <code>const</code> declaration</td></tr>
+    <tr><td><code>rest</code></td><td>before a parameter's type</td></tr>
+    <tr><td><code>expects</code></td><td>after a parameter list</td></tr>
+    <tr><td><code>when</code></td><td>after a <code>switch</code> arm's pattern</td></tr>
     <tr><td>the effect names <code>alloc suspend net fs clock random env process console</code></td><td>inside a <code>uses</code> clause</td></tr>
-    <tr><td>the particles <code>from to until through at by for as</code></td><td>labels, not keywords; <code>for</code> and <code>as</code> stay reserved and are allowed only in label position, as in <code>for:</code></td></tr>
+    <tr><td>the particles <code>from to until through at by for as with into</code></td><td>labels, not keywords; <code>for</code>, <code>as</code> and <code>with</code> stay reserved and are allowed only in label position, as in <code>for:</code></td></tr>
   </tbody>
 </table></div>
 <example name="ref-lexical-names"/>
@@ -180,7 +183,7 @@ print($"{a}")</code></pre>
 <span class="gut">  4 │</span>     -w
 <span class="gut">    │</span>     <span class="hl">^^ the value is computed and discarded</span>
 <span class="gut">    │</span>
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
         alone</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
@@ -249,7 +252,7 @@ void main() {
 <p>Declarations are separated by newlines: fields, union cases, enum entries and states. A one-line <code>union U { a, b }</code> is rejected, and <code>bayan format</code> rewrites it (BYN1053). Entries in literals and argument lists are separated by commas.</p>
 <pre><code class="byn">union U { a, b }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1053:</span> `U` declares its cases on one line; write one per line
+<pre><span class="err">error BYN1053:</span> `U` separates its cases with commas; write one per line, without commas
   --&gt; oneline-union.byn:1:12
 
 <span class="gut">  1 │</span> union U { a, b }

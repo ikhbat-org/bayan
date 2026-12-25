@@ -1,0 +1,206 @@
+error BYN1054: `try` covers `num(1) switch {
+    1 => 5,
+    _ => 6,
+}`, which cannot fail
+
+  35 │ i64 a1() fails E => try num(1) switch {
+     │                         ^^^^^^^^^^^^^^^ cannot fail
+     │
+  help: `switch` binds tighter than `try`; write `(try num(1)) switch`
+     │ 35 │ i64 a1() fails E => (try num(1)) switch {
+     │    │                     +++++++++++
+     │ 36 │     1 => 5,
+     │ 37 │     _ => 6,
+     │ 38 │ }
+
+error BYN1054: `try` covers `af(1).get(1) switch {
+    1 => 5,
+    _ => 6,
+}`, which cannot fail
+
+  40 │ i64 a2() fails E => try af(1).get(1) switch {
+     │                         ^^^^^^^^^^^^^^^^^^^^^ cannot fail
+     │
+  help: `switch` binds tighter than `try`; write `(try af(1).get(1)) switch`
+     │ 40 │ i64 a2() fails E => (try af(1).get(1)) switch {
+     │    │                     +++++++++++++++++
+     │ 41 │     1 => 5,
+     │ 42 │     _ => 6,
+     │ 43 │ }
+
+error BYN1054: `try` covers `addF(num(1)) switch {
+    1 => 5,
+    _ => 6,
+}`, which cannot fail
+
+  45 │ i64 a3() fails E => try addF(num(1)) switch {
+     │                         ^^^^^^^^^^^^^^^^^^^^^ cannot fail
+     │
+  help: `switch` binds tighter than `try`; write `(try addF(num(1))) switch`
+     │ 45 │ i64 a3() fails E => (try addF(num(1))) switch {
+     │    │                     ++++++++++++++++
+     │ 46 │     1 => 5,
+     │ 47 │     _ => 6,
+     │ 48 │ }
+
+error BYN2602: `num` can fail; handle the error or pass it on
+
+  45 │ i64 a3() fails E => try addF(num(1)) switch {
+     │                              ^^^^^^
+     │
+  help: propagate the error with `try`, or handle it with `catch`
+     │ 45 │ i64 a3() fails E => try addF(try num(1)) switch {
+     │    │                              ++++
+
+error BYN1054: `try` covers `add(num(1)) switch {
+    1 => 5,
+    _ => 6,
+}`, which cannot fail
+
+  50 │ i64 a4() fails E => try add(num(1)) switch {
+     │                         ^^^^^^^^^^^^^^^^^^^^ cannot fail
+     │
+  help: write `try` on the part that fails: `try num(1)`
+     │ 50 │ i64 a4() fails E => add(try num(1)) switch {
+     │    │                     ++++++++
+     │ 51 │     1 => 5,
+     │ 52 │     _ => 6,
+     │ 53 │ }
+
+error BYN1054: `try` covers `-num(1) switch {
+    1 => 5,
+    _ => num(3),
+}`, which cannot fail
+
+  55 │ i64 a5() fails E => try -num(1) switch {
+     │                         ^^^^^^^^^^^^^^^^ cannot fail
+     │
+  help: `switch` binds tighter than `try`; write `(try num(1)) switch`
+     │ 55 │ i64 a5() fails E => -(try num(1)) switch {
+     │    │                     ++++++++++++
+     │ 56 │     1 => 5,
+     │ 57 │     _ => num(3),
+     │ 58 │ }
+
+error BYN2602: `num` can fail; handle the error or pass it on
+
+  57 │     _ => num(3),
+     │          ^^^^^^
+     │
+  help: propagate the error with `try`, or handle it with `catch`
+     │ 57 │     _ => try num(3),
+     │    │          ++++
+
+error BYN1054: `try` covers `(num(1) switch {
+    1 => 5,
+    _ => 6,
+} +num(2))`, which cannot fail
+
+  60 │ i64 a6() fails E => try (num(1) switch {
+     │                         ^^^^^^^^^^^^^^^^ cannot fail
+     │
+  help: `switch` binds tighter than `try`; write `(try num(1)) switch`
+     │ 60 │ i64 a6() fails E => ((try num(1)) switch {
+     │    │                     ++++++++++++
+     │ 61 │     1 => 5,
+     │ 62 │     _ => 6,
+     │ 63 │ } +num(2))
+
+error BYN2602: `num` can fail; handle the error or pass it on
+
+  63 │ } +num(2))
+     │    ^^^^^^
+     │
+  help: propagate the error with `try`, or handle it with `catch`
+     │ 63 │ } +try num(2))
+     │    │    ++++
+
+error BYN1054: `try` covers `num(1) switch {
+    1 => 5,
+    _ => 6,
+} switch {
+    5 => 1,
+    _ => 2,
+}`, which cannot fail
+
+  65 │ i64 a7() fails E => try num(1) switch {
+     │                         ^^^^^^^^^^^^^^^ cannot fail
+     │
+  help: `switch` binds tighter than `try`; write `(try num(1)) switch`
+     │ 65 │ i64 a7() fails E => (try num(1)) switch {
+     │    │                     +++++++++++
+     │ 66 │     1 => 5,
+     │ 67 │     _ => 6,
+     │ 68 │ } switch {
+     │ 69 │     5 => 1,
+     │ 70 │     _ => 2,
+     │ 71 │ }
+
+error BYN2602: `af` can fail; handle the error or pass it on
+
+  73 │ i64 h() => af(1).v catch 0
+     │            ^^^^^
+     │
+  help: `catch` handles only the last step of the chain; handle this one on its own:
+        `(af(1) catch …).v`
+
+error BYN2605: `catch` needs a call that can fail
+
+  73 │ i64 h() => af(1).v catch 0
+     │            ^^^^^^^
+
+error BYN2602: `af` can fail; handle the error or pass it on
+
+  74 │ i64 h2() => af(1).get(0) catch 0
+     │             ^^^^^
+     │
+  help: `catch` handles only the last step of the chain; handle this one on its own:
+        `(af(1) catch …).get(0)`
+
+error BYN2602: `af` can fail; handle the error or pass it on
+
+  75 │ i64 h3() fails E => af(1).get(0) catch 0
+     │                     ^^^^^
+     │
+  help: `catch` handles only the last step of the chain; handle this one on its own:
+        `(af(1) catch …).get(0)`
+
+error BYN2605: `catch` needs a call that can fail
+
+  76 │ i64 h4() fails E => (af(1).v) catch 0
+     │                     ^^^^^^^^^
+
+error BYN2602: `af` can fail; handle the error or pass it on
+
+  76 │ i64 h4() fails E => (af(1).v) catch 0
+     │                      ^^^^^
+     │
+  help: `catch` handles only the last step of the chain; handle this one on its own:
+        `((af(1) catch …).v)`
+
+error BYN2605: `catch` needs a call that can fail
+
+  77 │ i64 h5() => add(num(1)) catch 0
+     │             ^^^^^^^^^^^
+
+error BYN2602: `num` can fail; handle the error or pass it on
+
+  77 │ i64 h5() => add(num(1)) catch 0
+     │                 ^^^^^^
+     │
+  help: propagate the error with `try`, or handle it with `catch`
+     │ 77 │ i64 h5() => add(try num(1)) catch 0
+     │    │                 ++++
+
+error BYN2602: `af` can fail; handle the error or pass it on
+
+  78 │ i64 h6() fails E => try (af(1).v catch 0)
+     │                          ^^^^^
+     │
+  help: `catch` handles only the last step of the chain; handle this one on its own:
+        `(af(1) catch …).v`
+
+error BYN2605: `catch` needs a call that can fail
+
+  78 │ i64 h6() fails E => try (af(1).v catch 0)
+     │                          ^^^^^^^

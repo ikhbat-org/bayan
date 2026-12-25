@@ -56,7 +56,17 @@ string t112Call(
         let vars = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[3])
         return $"{name}({program}, {args}, {directory}, {vars}, {outArg})"
     }
-    let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    let place = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    // A `ChildReader` has no `close`, and closing a `ChildStdin` twice does nothing.
+    let receiver = builtin is .childStdinClose or .childReaderRead or .childReaderReadLine ? place : openHandle(
+        ref cc,
+        for: f,
+        from: ref c,
+        at: c.bCalls[n].receiver,
+        as: place,
+        by: builtin == .childStdinWrite ? "child stdin used after close" : "child used after wait",
+        with: c.bCalls[n].span,
+    )
     switch builtin {
         case .childTakeStdin or .childTakeStdout or .childTakeStderr:
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
@@ -76,7 +86,8 @@ string t112Call(
                 from: "static uint32_t bynh_child_wait(byn_child** c, int32_t* out, int64_t* detail)",
                 as: "{\n    byn_child* ch = *c;\n    *c = NULL;\n    int32_t code = 0;\n    int64_t signal = 0;\n    uint32_t err = byn_child_wait(ch, &code, &signal);\n    if (err == BYN_STATUS_CANCELED) err = 0;\n    if (err == BYN_IO_SIGNALED && detail) *detail = signal;\n    if (err == 0 && out) *out = code;\n    return err;\n}\n",
             )
-            return $"{name}(&{receiver}, {outArg}, {detail})"
+            return $"{name}(&{place}, {outArg}, {detail})" if receiver == place
+            return $"((void){receiver}, {name}(&{place}, {outArg}, {detail}))"
         case .childReaderReadLine:
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             let tooLong = t112Code(ref c, for: fn, by: "lineTooLong")

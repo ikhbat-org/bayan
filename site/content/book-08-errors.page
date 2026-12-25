@@ -120,21 +120,23 @@ or a panic
 <span class="gut">  explain: bayan explain BYN2604</span></pre>
 </figure>
 
-<h3 id="try-reach"><code>try</code> covers everything to its right</h3>
-<p><code>try</code> covers the whole expression after it, down to the weakest operator: in <code>try parseQty(text) * 2</code> the compiler sees a multiplication that cannot fail. Parentheses limit it to the call.</p>
-<pre><code class="byn">i64 twice(string text) fails ParseError {
-    return try parseQty(text) * 2
+<h3 id="try-reach">What <code>try</code> covers</h3>
+<p><code>try</code> is a prefix operator like <code>!</code>: it covers the call after it and what is chained to that call with <code>.</code> or <code>[…]</code>. <code>try parseQty(text) * 2</code> doubles the quantity, and <code>try load().port</code> handles a failing <code>load</code>. Every other operand needs its own: <code>try parseQty(a) + try parseQty(b)</code>. On something that cannot fail, such as <code>!inStock(text)</code>, it is an error:</p>
+<pre><code class="byn">bool inStock(string text) fails ParseError =&gt; try parseQty(text) &gt; 0
+
+bool soldOut(string text) fails ParseError {
+    return try !inStock(text)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `parseQty(text) * 2`, which cannot fail
+<pre><span class="err">error BYN1054:</span> `try` covers `!inStock(text)`, which cannot fail
 <span class="gut">  --&gt;</span> f6.byn:12:16
 
-<span class="gut">  12 │</span>     return try parseQty(text) * 2
-<span class="gut">     │</span>                <span class="hl">^^^^^^^^^^^^^^^^^^ cannot fail</span>
+<span class="gut">  12 │</span>     return try !inStock(text)
+<span class="gut">     │</span>                <span class="hl">^^^^^^^^^^^^^^ cannot fail</span>
 <span class="gut">     │</span>
-<span class="gut">  help:</span> wrap the part that fails in parentheses: `(try parseQty(text))`
-<span class="gut">     │</span> 12 │     return (try parseQty(text)) * 2
-<span class="gut">     │    │</span>            <span class="add">+++++++++++++++++++</span>
+<span class="gut">  help:</span> write `try` on the part that fails: `try inStock(text)`
+<span class="gut">     │</span> 12 │     return !try inStock(text)
+<span class="gut">     │    │</span>            <span class="add">+++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN1054</span></pre>

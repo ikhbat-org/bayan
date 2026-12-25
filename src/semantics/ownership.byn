@@ -212,7 +212,9 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
                 state = t24Expr(ref a, through: ref c, for: value, by: move state)
                 // A local or `move` parameter returned is going out of scope: it moves.
                 let core = t24StripConversions(c, for: value)
-                if !t24IsMovable(c, for: core) {
+                if t24IsCaptured(a, through: c, for: core) {
+                    t24CheckCaptured(ref a, with: ref c, for: core)
+                } else if !t24IsMovable(c, for: core) {
                     t24CheckStore(ref a, through: ref c, for: value)
                 } else {
                     // It moves before the cleanups run: one that reads or moves it again is a use after move.
@@ -498,7 +500,7 @@ void t24RunCleanups(ref Ownership a, through ref Ctx c, for ref OwnState state, 
             continue if b >= 0 && t24SameSpan(a.cleanups[i].movedBefore[b].site, as: site)
             let name = c.locals[l].name
             let label = $"{onFailure ? "a `defer failing`" : "a `defer`"} on line {line} uses it at scope exit"
-            let help = $"move `{name}` before the `{onFailure ? "defer failing" : "defer"}`, or move a `.copy(to: alloc)` of it instead"
+            let help = $"move `{name}` before the `{onFailure ? "defer failing" : "defer"}`, or move a `{t24CopyText(c, for: c.locals[l].type)}` of it instead"
             t24Report(ref a, through: ref c, for: .useAfterMove, at: site, by: name, label: label, help: help)
         }
         for x in a.cleanups[i].moves {
@@ -547,14 +549,16 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
                     at: c.bLocals[i].span,
                     by: name,
                     label: $"moved on line {line}",
-                    help: $"assign `{name}` a new value before using it again, or move a `.copy(to: alloc)` of it instead",
+                    help: $"assign `{name}` a new value before using it again, or move a `{t24CopyText(c, for: c.locals[l].type)}` of it instead",
                 )
             }
             return move state
         case .moveExpr:
             let operand = c.bMoves[i].operand
             state = t24Expr(ref a, through: ref c, for: operand, by: move state)
-            if t24IsMovable(in c, for: operand) && boundKind(operand) == .local {
+            if t24IsCaptured(a, through: c, for: operand) {
+                t24CheckCaptured(ref a, with: ref c, for: operand)
+            } else if t24IsMovable(in c, for: operand) && boundKind(operand) == .local {
                 let moved = c.bLocals[boundIndex(operand)].local
                 if isUnique(ref c, for: c.locals[moved].type) {
                     let span = c.bMoves[i].span
@@ -630,7 +634,12 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
             if receiver != -1 {
                 state = t24Expr(ref a, through: ref c, for: receiver, by: move state)
                 // A `move this` member (`join`, `wait`, `close`) consumes its receiver.
-                if c.functions[function].moveThis is not null && t24IsMovable(in c, for: receiver) {
+                let builtin = c.functions[function].builtin != .none
+                // A built-in `close` empties a capture, as it does any place that can be written; a method would end it.
+                if c.functions[function].moveThis is not null && !builtin
+                        && t24IsCaptured(a, through: c, for: receiver) {
+                    t24CheckCaptured(ref a, with: ref c, for: receiver, by: function)
+                } else if c.functions[function].moveThis is not null && t24IsMovable(in c, for: receiver) {
                     let moved = c.bLocals[boundIndex(receiver)].local
                     if isUnique(ref c, for: c.locals[moved].type) {
                         t24Set(ref state.moved, for: moved, at: c.bLocals[boundIndex(receiver)].span)
@@ -737,7 +746,7 @@ OwnState t24Fail(ref Ownership a, through ref Ctx c, for BExpr error, by move Ow
     for p in payload {
         state = t24Expr(ref a, through: ref c, for: p, by: move state)
         let moved = t24StripConversions(in c, for: p)
-        if !t24IsMovable(in c, for: moved) {
+        if t24IsCaptured(a, through: c, for: moved) || !t24IsMovable(in c, for: moved) {
             t24CheckStore(ref a, through: ref c, for: p)
             continue
         }
@@ -829,21 +838,26 @@ void t24CheckStore(ref Ownership a, through ref Ctx c, for BExpr value, bool cap
     var hasFix = false
     var fixSpan = TextSpan { start: 0, length: 0 }
     var fixReplacement = ""
-    if t24IsMovable(in c, for: core) {
+    if t24IsMovable(in c, for: core) && !t24IsCaptured(a, through: c, for: core) {
         options.append($"hand the value over with `move {text}`")
         hasFix = true
         fixSpan = TextSpan { start: span.start, length: 0 }
         fixReplacement = "move "
     }
     let coreType = exprType(in c, for: core)
+    // A state's payload goes on to the next state this way (`become .closed(items: items.take())`).
+    if boundKind(core) == .unionField && method(ref c, for: coreType, by: "take") is not null {
+        options.append($"take it out with `{text}.take()`")
+    }
     if kindOf(coreType) == .list
             || kindOf(coreType) == .map
             || (kindOf(coreType) == .builtin && builtinKindOf(typeIndex(coreType)) == .strBuf) {
-        options.append($"make an independent copy with `{text}.copy(to: alloc)`")
-        if !hasFix {
+        options.append($"make an independent copy with `{text}{t24CopyText(c, for: coreType)}`")
+        // Only a list is copied without naming an allocator, so only its copy can be written for the reader.
+        if !hasFix && kindOf(coreType) == .list {
             hasFix = true
             fixSpan = TextSpan { start: span.end, length: 0 }
-            fixReplacement = ".copy(to: alloc)"
+            fixReplacement = ".copy()"
         }
     }
     if boundKind(core) == .local {
@@ -874,6 +888,11 @@ void t24CheckStore(ref Ownership a, through ref Ctx c, for BExpr value, bool cap
     )
 }
 
+/// How a value of type `t` is copied: a `Map` and a `StrBuf` need the allocator named, everything else takes the
+/// one of the context.
+string t24CopyText(in Ctx c, for Type t) =>
+    kindOf(t) == .map || (kindOf(t) == .builtin && builtinKindOf(typeIndex(t)) == .strBuf) ? ".copy(to: …)" : ".copy()"
+
 /// Whether `value` is `local with { … }`, possibly under `try`, rebuilding `local` itself.
 bool t24IsSelfWith(in Ctx c, for BExpr value, by LocalId local) {
     let core = t24StripConversions(in c, for: value)
@@ -898,9 +917,10 @@ void t24CheckConsumed(ref Ownership a, through ref Ctx c, for BExpr receiver, by
     let place = t24StripConversions(in c, for: receiver)
     return if !t24IsPlace(ref c, for: place) || whyUnique(ref c, for: exprType(in c, for: place)) is null
     var root = place
-    while boundKind(root) is .field or .tupleElement or .index or .conversion {
+    while boundKind(root) is .field or .tupleElement or .index or .conversion or .unionField {
         let i = boundIndex(root)
         root = boundKind(root) switch {
+            .unionField   => c.bUnionFields[i].receiver,
             .field        => c.bFields[i].receiver,
             .tupleElement => c.bTupleElements[i].receiver,
             .index        => c.bIndexes[i].target,
@@ -937,6 +957,39 @@ void t24CheckConsumed(ref Ownership a, through ref Ctx c, for BExpr receiver, by
     )
 }
 
+/// Whether `e` is a local that function `fn`, a lambda, captured: a closure keeps it for its next call (spec §3.16).
+public bool t24IsCapture(Ctx c, by FuncId fn, for BExpr e) {
+    return false if boundKind(e) != .local || fn < 0 || c.functions[fn].kind != .lambda
+    let l = c.bLocals[boundIndex(e)].local
+    return !listContains(in c.functions[fn].locals, by: l) && !listContains(in c.functions[fn].parameters, by: l)
+}
+
+bool t24IsCaptured(Ownership a, through Ctx c, for BExpr e) => t24IsCapture(c, by: a.fn, for: e)
+
+/// The closure being analyzed gives its capture `e` away, by `move`, by returning it, or by the `move this` method
+/// `member`: its next call, and its release, would find a value that was ended (BYN2782).
+void t24CheckCaptured(ref Ownership a, with ref Ctx c, for BExpr e, by FuncId member = -1) {
+    let local = c.bLocals[boundIndex(e)].local
+    let type = c.locals[local].type
+    return if !isUnique(ref c, for: type)
+    let name = c.locals[local].name
+    let takes = method(ref c, for: type, by: "take") is not null
+    let value = kindOf(type) == .optional ? $"if let value = {name}.take()" : $"{name}.take()"
+    t24Report(
+        ref a,
+        through: ref c,
+        for: .cannotMove,
+        at: c.bLocals[boundIndex(e)].span,
+        by: $"captured `{name}`",
+        label: member >= 0
+            ? $"`{c.functions[member].name}` takes `move this`, and the closure still owns `{name}` for its next call"
+            : $"the closure still owns `{name}` for its next call",
+        help: takes
+            ? $"declare `{name}` with `var` and take the value out with `{value}`; a later call finds it empty"
+            : $"declare it `var {typeDisplay(ref c, by: type)}? {name}` and take the value out with `if let value = {name}.take()`; a later call finds `null`",
+    )
+}
+
 /// A local or `move` parameter this function owns, which `move` can hand over.
 bool t24IsMovable(in Ctx c, for BExpr e) {
     return false if boundKind(e) != .local
@@ -950,7 +1003,7 @@ bool t24IsMovable(in Ctx c, for BExpr e) {
 public bool t24IsPlace(ref Ctx c, for BExpr e) uses alloc {
     let i = boundIndex(e)
     switch boundKind(e) {
-        case .local or .thisRef or .field or .tupleElement or .index:
+        case .local or .thisRef or .field or .tupleElement or .index or .unionField:
             return true
         case .builtinCall:
             switch c.bBuiltinCalls[i].member {
@@ -994,7 +1047,8 @@ public bool t24IsPlace(ref Ctx c, for BExpr e) uses alloc {
                 }
                 return true if !updated && isUnique(ref c, for: c.fields[f].type)
             }
-            return false
+            let states = statesOf(ref c, for: typeIndex(targetType))
+            return states != -1 && isUnique(ref c, for: unionTypeOf(states))
         case .tryExpr:
             return t24IsPlace(ref c, for: c.bTries[i].operand)
         case .catchExpr:
@@ -1511,6 +1565,9 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .pathFullPath
             or .envGet
             or .fsRealPath
+            or .fsReadLink
+            or .fsExtendedAttribute
+            or .fsExtendedAttributes
             or .rtInternalExecutablePath
             or .testTempDir
             or .testFuzzInput:

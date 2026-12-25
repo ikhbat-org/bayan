@@ -3,7 +3,7 @@ error BYN3227: `g` is a plain function value, borrowed for the call, and cannot 
   30 │     h = g
      │         ^
      │
-  help: take `g` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: write `move dyn` before the function type of `g`, and keep that
 
 error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`, which borrows it
 
@@ -14,7 +14,8 @@ error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`,
      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `stackalloc` buffer on line 38 is freed at
      │                                             the end of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`, which borrows it
 
@@ -25,7 +26,8 @@ error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`,
      │         ^^^^^^^^^^^^^^^^^^^^^ the `stackalloc` buffer on line 38 is freed at the end of its
      │                               block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`, which borrows it
 
@@ -36,7 +38,8 @@ error BYN3002: the `stackalloc` buffer on line 38 does not live as long as `ui`,
      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `stackalloc` buffer on line 38 is freed at the end
      │                                        of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 error BYN3004: `other` is modified while `all` still borrows it
 

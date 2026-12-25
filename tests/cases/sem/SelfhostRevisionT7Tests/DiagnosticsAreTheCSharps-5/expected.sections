@@ -1,6 +1,6 @@
 == diags.kinds
 BYN2770 30:6 unknown attribute `allow`
-  help use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`, `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 BYN2006 15:23 `lines` is declared twice
   label already declared on line 12
 BYN2002 27:12 unknown type `Missing`

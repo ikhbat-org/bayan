@@ -10,10 +10,10 @@ void main() {
 }
 ```
 
-**Fix.** Declare the pattern as a `const`:
+**Fix.** Named patterns are not supported yet (a `const` one is BYN2022), so write the pattern where it is used:
 
 ```
-const inactive = pattern Line { status: .removed or .backordered }
+let inactive = line.status is .removed or .backordered
 ```
 
-There is no machine fix: the `const` may need to move out of the function.
+There is no machine fix.

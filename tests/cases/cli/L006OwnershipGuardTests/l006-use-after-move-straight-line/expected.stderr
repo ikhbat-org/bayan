@@ -14,7 +14,7 @@ error BYN2781: `a` is used after it was moved
   16 │     a.append(1)
      │     ^ moved on line 15
      │
-  help: assign `a` a new value before using it again, or move a `.copy(to: alloc)` of it instead
+  help: assign `a` a new value before using it again, or move a `.copy()` of it instead
 
 ✗ build failed: 1 error, 1 warning
   explain: bayan explain BYN2781

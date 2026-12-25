@@ -30,7 +30,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q371 | `HashMap` or `Map` (spec 008) | whether v0.1 or a later version adds an unordered `HashMap` (SPEC §3.5 had one). | `HashMap<K, V>` is BYN2830 with a fix to `Map<K, V>`, wherever a type is written, and then resolves as `Map<K, V>` so it is reported once; `bayan format` does not apply the fix (a checker diagnostic). | the user (designer) |
 | Q415 | 008 T10: the padding case of L016 cannot be made to fail on this toolchain | see the entry | L016 keeps the padding rows (`PaddedKeysBuiltApartAreOneEntry`) as a guard for other compilers, and the mutation is killed through `string` parts (raw bytes hash the pointer). | the user (designer) |
 | Q1007 | 012 T15: `Target.os`/`Target.arch` are not constant expressions without `--target`, and the `#else ""` arm is untestable (round 2, LOW 2/4) | see the entry | keep it; Q975 makes the value a preprocessor constant, which the binder cannot fold. | the user (designer) |
-| Q1084 | 017 T3: `clean` on Windows still follows a directory symlink | see the entry | none recorded | the user (designer) |
 | Q1094 | 017 T5: the colour of the style files | see the entry | none recorded | the user (designer) |
 | Q1099 | 017 T10: private pieces of semantics | see the entry | none recorded | the user (designer) |
 | Q1156 | 007 step 5: which builtin calls get the detail slot, and how it is written | see the entry | the slot is passed only to the four builtins whose C can write it, `Io.run` (`byn_io_run`), `Utf8.decode`, `Hex.decode` and the integer `parse` helpers (`CEmitter.cs` `LFailingCall`, `func.byn` `.failingCall`); every other builtin keeps the plain `{ .code = call }` wrap, so `Io.readText` and the … | the user (designer) |
@@ -42,7 +41,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1242 | std.time: which API takes the range labels | see the entry | no further API in Phase 1a; the bullet says the rest is open. | the user (designer) |
 | Q1243 | std.time: BYN2104 help for time values | see the entry | the text stays planned; the implementing phase adds it to the binder and the doc. | the user (designer) |
 | Q1272 | `expects` messages say `requires` (BYN2320, BYN2321) | see the entry | the messages stay; the user decides whether they say `expects` for an `expects` clause. | the user (designer) |
-| Q1273 | BYN6008 and the purity of `expects` and `requires` (revision 0022 Part C) | see the entry | no compiler change; the user schedules the task (code, `docs/diagnostics/BYN6008.md`, `docs/DIAGNOSTICS.md`, four goldens listed in revision 0022). | the user (designer) |
 | Q1278 | Spec 022 T10: the format landed unattended | see the entry | the format stays landed; undoing it is a revert of 2b80105c and its two regeneration commits. | the user |
 | Q1279 | Spec 022: the `functions.length` bound is fixed at 60 lines | see the entry | the bound stays fixed at 60. | the user (designer) |
 | Q1280 | Spec 022: should a parameter list take a trailing comma? | see the entry | grammar unchanged; a wrapped parameter list has no trailing comma. | the user (designer) |
@@ -171,10 +169,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 1007. **012 T15: `Target.os`/`Target.arch` are not constant expressions without `--target`, and the `#else ""` arm is untestable (round 2, LOW 2/4).** `const os = Target.os` fails with BYN2219 when there is no `--target`: `BoundHostTarget` has no `Constant` (BinderExpressions.cs:717), unlike the literal a given `--target` binds (BinderExpressions.cs:719-720), so the same program compiles or not depending on the flag. *Current choice (conservative, Q975):* keep it; Q975 makes the value a preprocessor constant, which the binder cannot fold. The alternative is to reject `Target.os` in constant position with a dedicated diagnostic, or to fold it for the host. The `#else BYN_STR("", 0)` arms of `BYN_HOST_OS`/`BYN_HOST_ARCH` in `bayan-rt.h` (Q973) cannot be reached on the supported hosts (macOS, Linux, Windows; x64, arm64), so no test covers them. Open.
 
-### Q1084
-
-1084. **017 T3: `clean` on Windows still follows a directory symlink.** `t3RemoveEntry` (cache.byn:87 `Io.remove(path) catch return false`, in `t3Unlinked`) relies on POSIX `unlink` removing a symlink to a directory. On Windows `DeleteFileW` does not remove a directory symlink, so `Io.remove` fails, `t3DirectoryExists` holds, and the self-hosted driver recurses into the target and deletes its contents, where the C# `Directory.Delete(recursive: true)` removes only the link. A fix needs an `Io` link query (an A1 exception, plan D7). Meanwhile the POSIX fix only; not run on Windows. Open.
-
 ### Q1094
 
 1094. **017 T5: the colour of the style files.** `t5Render` is file-private, so `SelfhostDefaultT5Tests` builds a copy of `SelfhostDriverHarness.BuildProbeNow`'s probe: `main.byn` with `main` renamed `driverMain` and a probe `main` appended that builds the check lists of StyleTests.cs:127-145 `DoctorShape` and prints `t5Render` (no new entry point in the driver). `doctor-{ok,fail}.plain` match byte for byte. The `.ascii` file is coloured (ASCII symbols) and the `.color` file is truecolor, and the driver paints `Palette.Ansi16` only (Q919), so the rows swap the four truecolor SGR prefixes of the file for their Ansi16 ones (`32`, `31`, `34`, `2`) and compare the rest byte for byte. Truecolor itself is not reachable from the driver. Status: open, conservative option taken.
@@ -218,10 +212,6 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 ### Q1272
 
 1272. **`expects` messages say `requires` (BYN2320, BYN2321).** SPEC §7.9 cites BYN2320 and BYN2321 for `expects`, but a non-bool `expects x` reports "a `requires` clause must be `bool`, got `i32`" and a constant argument that violates a clause reports "`5` violates `requires start <= end` of `width`" (revision 0022, D-1). Rewording changes the `.diag` goldens in both compilers. *Conservative option:* the messages stay; the user decides whether they say `expects` for an `expects` clause.
-
-### Q1273
-
-1273. **BYN6008 and the purity of `expects` and `requires` (revision 0022 Part C).** SPEC §7.9 records that an `expects` clause is pure, tagged not in 0.2. The check needs `EffectAnalysis.cs` to analyze `expects` and `requires` expressions, which it ignores today, so it is more than a small change. *Conservative option:* no compiler change; the user schedules the task (code, `docs/diagnostics/BYN6008.md`, `docs/DIAGNOSTICS.md`, four goldens listed in revision 0022). The purity sentence for `requires` rules waits for it.
 
 ### Q1278
 
@@ -575,10 +565,6 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 1372. **The assert diff and fixed arrays (2026-12-11, handoff `2026-12-11-2000-ccc-029-rest`).** Spec 029 R11 gives a diff under a failed `assert a == b` whose sides are a string, list, map or struct, and §20 adds "lists and maps once they have `==`". `List` and `Map` still have no `==` (BYN2208), so 029 T16's list and map half stays open. A fixed array (`i32[2]`, the type of `[1, 2]`) does have `==`, and neither R11 nor §20 names it. *Conservative option in force:* no diff for a fixed array; its failed `==` prints today's power-assert output (R18). *Options:* (a) keep it so; (b) treat a fixed array as a list for R11 and R13 (one element per line), which needs a list printer in `src/emitter/cprint/func.byn` (`diffFields` covers structs only) and a `run/` case. *Who decides:* the owner.
 
-### Q1379
-
-1379. **A function-typed field in a `@cLayout` struct (2026-12-11, Lawh ask, coordination board).** *Open:* should a `@cLayout` field of function type become a plain C function pointer (non-capturing only, same rules as extern callback parameters, pointer parameters allowed), for COM and UIA vtables? Before this, such a field was laid out as the Bayān function value `{fn, env}`, which is not C layout, with no error. *Conservative option implemented:* the field is refused, new BYN2890 (`cLayoutFunctionField`); the help says to keep the function table in C or pass the function as an `extern` callback parameter. A fixed array of function types is refused the same way; an optional function type is already refused by BYN2822. Status: open.
-
 ### Q1380
 
 1380. **Releasing a `StrBuf` when its block ends (2026-12-11, plan 031, `feat/list-drop`).** Plan 031 releases `List` and `Map` storage at scope end, on move and on assignment (Q1229, decision 021), but not a `StrBuf`'s: revision 0018 makes `finish()` and `view` a loan on what the buffer borrows (its allocator), not on the buffer local, so `string f() { var b = StrBuf(); b.append("hi"); return b.finish() }` is accepted and the string outlives the buffer; growth also leaves the old block for text taken earlier (Q745 (2)). Freeing the buffer at scope end would free that text. *Options:* (a) a `finish()` string borrows the buffer local (BYN3003 on the example; callers copy or build into a caller's buffer), then release at scope end; (b) a consuming `finish()` (`move this`, round 4 candidate, `docs/bayan-design-round-4-draft.md` §7) that hands the block to the string, the buffer releasing only what was not handed over; (c) keep the leak. *Conservative option in force:* (c), a `StrBuf` is never released (the `docs/memory-leaks.md` `StrBuf` row stays). *Owner:* the owner.
@@ -799,9 +785,109 @@ Recorded while the parser and checker were ported. Those specs are done; no late
      labeled"; (b) a style lint when a sole number or `bool`-like value is passed bare; (c) leave it. *Proposed:* (c).
      *Who decides:* the owner. Status: open.
 
-1422. **The `try` rule of revision 0028 (L8) is in the spec and not in the compiler (2026-12-24, found while writing
+1422. **The `try` rule of revision 0028 (L8) was in the spec and not in the compiler (2026-12-24, found while writing
      `skills/bayan/SKILL.md`).** Spec §8 makes `try` a prefix operator over the postfix chain after it, so
-     `try f() + try g()`, `try f() + 1` and `assert try f() == 42` compile. The compiler still reads everything to its right
-     as the operand and reports BYN1054 (`diag/try-covers-more`). *In force:* the old rule; `(try f()) + 1` compiles under both.
-     *Proposed:* build it before the 0.5.9 freeze, since it also narrows BYN1054, and mark §8 as not built until then.
-     *Who decides:* the owner, when. Status: open.
+     `try f() + try g()`, `try f() + 1` and `assert try f() == 42` compile; the compiler read everything to its right as the
+     operand and reported BYN1054. Built in 0.5.9 (`collectTrySteps`, `bindTryStep`; `run/try-prefix`,
+     `run/try-prefix-calls`, `diag/try-covers-more`). *Conservative option in force on one point the rule left out:* a `with`
+     after the chain belongs to it, so `try f with { password: p }` still handles the check the `with` runs, though `with`
+     binds looser than the other prefix operators. *Alternative:* require `try (f with { … })`, which contradicts
+     "parentheses hide the chain". *Who decides:* the owner, on the `with` point. Status: open.
+1423. **`Fs.rename` that refuses to replace (2026-12-24, 0.5.9, asked by Dalil).** The reply to Lawh and Dalil of 2026-12-18
+     (`docs/handoffs/2026-12-18-reply-lawh-harf.md`, row 16) proposes `Fs.rename(path, to: target, replacing: false)` over a
+     second name such as `Fs.renameExclusive`. *Conservative options in force:* that spelling, with `replacing` true when left
+     out; `unsupported` where the system or file system has no such rename (on Linux also a directory moved into itself, which
+     gives the same `EINVAL`). *Open:* (a) a rename onto the same file is the system's answer: macOS succeeds, which lets a
+     rename that only changes letter case work, and Linux says `alreadyExists`; (b) `Fs.swap(path, with: other)`, in the same
+     reply, is not built; (c) the message of `IoError.alreadyExists` still says "a rename onto a non-empty directory", and
+     changing it rewrites frozen expected files. *Who decides:* the owner. Status: open.
+1424. **Exclusive create and the flush of a directory (2026-12-24, 0.5.9, asked by Midad and Dalil).** No name was decided for
+     either. *Conservative options in force:* (a) `Io.create(path, replacing: false)`, the option `Fs.rename` has, rather than a
+     new `Io.createNew`; `Io.writeFile` has no such option. (b) `Fs.syncDirectory(path)`, after `File.sync()` and
+     `Io.createDirectory`; like `sync()` it is `fsync`, which on macOS does not empty the drive's own cache (Q1390 (d)). (c) On
+     Windows it fails for a path that is not a directory and otherwise does nothing, instead of failing `unsupported`, so a
+     program that saves safely needs no branch. *Who decides:* the owner. Status: open.
+1425. **`Fs.entries` read in bulk on macOS (2026-12-24, 0.5.9, asked by Dalil).** `getattrlistbulk` answers with the folder's own
+     record of a name. For a mount point, a mount trigger and a firmlink that record is another object than the one `fstatat`
+     reads (15 entries of `/` and `/System/Volumes` had another `modified`). *Conservative option in force:* those entries, and
+     any the file system answers in part, are still read with one `fstatat` each, so the results are what they were; only
+     `ENOTSUP` for the call as a whole sends the folder down the old road, and any other error is the result. *Open:* the bulk
+     call also gives `UF_HIDDEN`, so Q1392 (a), the Finder's hidden flag, could now be answered at no cost; not done, since the
+     results would change. *Who decides:* the owner, on that point. Status: open.
+1426. **Links and `Fs.info` (2026-12-24, 0.5.9, asked by Dalil, Lawh and Midad).** `Fs.readLink` and `Fs.symlink` were named in the
+     ask; nothing named the stat. *Conservative options in force:* (a) `Fs.info(path)` gives a `FileInfo`, following links as
+     `Fs.modified` does, with `followingLinks: false` for the link itself. (b) `FileKind` is a new enum; `EntryKind` keeps
+     `other` for a fifo, socket or device, since adding cases there would change `Fs.entries` and break a full `switch`. (c) What a
+     system does not tell is null, not 0: `mode` on Windows, `changed` where a Windows file system keeps none, `created` on
+     Linux (its `stat` lacks it; `statx` has it and can fill it later without a break). (d) `mode` is the permission bits alone
+     (`07777`). (e) No owner or group. (f) `Fs.symlink(path, to: target)`: the link comes first, as in `Fs.rename` and `Fs.copy`
+     `path` comes first; `ln -s` has them the other way round. (g) `Fs.readLink` of what is not a link is `invalidInput`. (h) On
+     Windows a target that does not exist makes a file link. *Who decides:* the owner. Status: open.
+1427. **Extended attributes (2026-12-24, 0.5.9, asked by Dalil).** No name was decided. *Conservative options in force:* (a) the full
+     words `extendedAttribute`, `setExtendedAttribute`, `extendedAttributes`, `removeExtendedAttribute`, after `Fs.modified` and
+     `Fs.setModified`; a bare `attribute` reads as the Windows file attributes. (b) One that is not there is null when read, as
+     `Env.get` gives, and `notFound` when removed, as `Io.remove` does. (c) A name is passed as given: no `user.` is added on
+     Linux. (d) A link is followed; there is no option for a link's own attributes, which a program that copies links on macOS
+     would need. (e) Windows is `unsupported`; NTFS streams are not a stand-in. (f) `Fs.copy` still does not copy them. *Who
+     decides:* the owner. Status: open.
+1428. **A copy that shares blocks (2026-12-24, 0.5.9, asked by Dalil).** *Conservative options in force:* (a) a call of its own,
+     `Fs.clone(path, to: target)`, that never copies bytes; `Fs.copy` does not try it by itself. (b) It refuses a taken name, as
+     `clonefile` does, where `Fs.copy` replaces. (c) A directory is `isDirectory`: Apple advises against cloning a tree in one
+     call. (d) Linux and Windows are `unsupported`; `FICLONE` (btrfs, XFS) and ReFS block cloning could follow. *Who decides:* the
+     owner. Status: open.
+
+### Q1429
+
+1429. **`titlecased` in `std.text` (2026-12-24, asked by Dalil).** Revision 0003 (§16.4) puts `titlecased()` only in `kit.intl`,
+     because title case depends on the language. Dalil needs title case for batch rename, and Unicode defines a default one
+     (Unicode Standard §3.13, R3): the first cased letter of each word of UAX #29 in title case, the rest in lower case.
+     *Conservative option in force:* `Text.titlecased(s)` is that default and takes no culture; the name with `for:` stays
+     `kit.intl`'s. It leaves no small word in lower case, gives Dutch `ij` as `Ij`, and makes `2.TXT` into `2.Txt`, so a
+     renamer passes the name without its extension. The word boundaries stay private: `words` is not built, since §16.4 does
+     not say whether it gives the text between words. *Alternatives:* (a) take it out until `kit.intl`; (b) another name for
+     the default, such as `Text.capitalized`. *Who decides:* the owner. Status: open.
+
+### Q1430
+
+1430. **`std.text` as a struct `Text`, not as members of `string` (2026-12-24).** §16.4 writes `s.caseFolded()`,
+     `s.normalized(as: .nfc)` and `s.graphemes`. A std module cannot add a member to a built-in type, and `Comparison` cannot be
+     named in source, so a function cannot take `as: .caseless`. *Conservative option in force:* static functions, as `Regex`
+     and `Base64` have: `Text.normalized(s, as: .nfc)`, `Text.equalsCaseless(s, to: t)`. `string.uppercased()`, `lowercased()`
+     and `equals(t, as: .caseless)` keep their simple and ASCII meaning (revision 0015). *Alternatives:* (a) the compiler
+     makes them members of `string` once `std.text` is imported; (b) the members of `string` take the full mappings, which
+     changes results without an import. *Who decides:* the owner. Status: open.
+
+### Q1431
+
+1431. **Whether caseless comparison also ignores normalization (2026-12-24).** The Unicode Standard §3.13 has a default caseless
+     match (D144, equal foldings) and a canonical one (D145), where a composed and a decomposed `é` are equal too. §16.4 asks
+     for "Unicode case folding without the Turkic special cases". *Conservative option in force:* D144, which allocates
+     nothing; a caller that compares names from macOS, often decomposed, normalizes both first. *Alternatives:* (a) D145 as
+     the only meaning; (b) D145 by an option of its own. *Who decides:* the owner. Status: open.
+
+### Q1432
+
+1432. **A final sigma beside U+0345 and other cased, case-ignorable characters (2026-12-24).** The Final_Sigma condition
+     (Unicode Standard §3.13) asks for a cased character before `Σ` and none after it, with only case-ignorable ones between.
+     A few characters are both (U+0345, modifier letters such as `ʰ`). *Conservative option in force:* the text of the
+     Standard: such a character counts as cased. Python 3.14 skips them as ignorable; in 20,000 random strings heavy in marks,
+     that was the only difference, in 118 of them. The official test files do not cover it. *Alternative:* skip them, as Python
+     does. *Who decides:* the owner. Status: open.
+
+1433. **`bayan bundle --dev`: four choices the spec does not settle (2026-12-24, asked by Lawh).** *Conservative option in
+     force:* (1) the identifier is a new `package.byn` field, `bundle: Bundle { id: "…" }`, and `--id` comes before it; a
+     field of its own leaves room for an icon or a display name, where `dist` holds only targets and a mode. (2) The
+     `locales` directory is in `Contents/Resources`, with a link beside the executable: `codesign -s - --force` fails on a
+     text file under `Contents/MacOS` ("code object is not signed at all"), and `--deep`, which signs such files through
+     extended attributes, is deprecated and its signatures are lost in a plain copy. (3) The app's name is the package's
+     short name; there is no `--name` and no `-o`, and it goes to `out/<mode>/<target>/`. (4) The default mode is `safe`, as
+     for `build`. *Alternatives:* `dist: Dist { bundleId: … }`; `Bundle { name: … }` for a display name with spaces.
+     *Who decides:* the owner. Status: open.
+1434. **`e.name` when the case has a payload field named `name` (2026-12-24, asked by Dalil).** `name` is the case's name on
+     every error value, as on an enum. Where the case is known (`.badName e => e.name`), `e.name` already read the payload,
+     and it still does, so no program changes meaning; the same expression gives the case's name where the case is not
+     known. *Conservative option in force:* the payload first. *Alternatives:* (a) refuse a payload field named `name` in a
+     `union error`, a breaking change; (b) a lint at such a field. Also open: `.name` on a plain union is in spec §3.12 and
+     not built; there an unknown case with such a payload reports BYN2704 today. *Who decides:* the owner. Status: open.
+
+1435. **Closing a field of a `let` in place (2026-12-24, review of the ownership rules).** `tx.close()` on a local uses it up, and a later use is BYN2781. On a field it does not: `link.sender.close()` compiles even when `link` is a `let`, and a later `link.sender.send(3)` panics with a message that the sender was closed (`run/channel-place-send-after-close`). *Open:* should closing a field need a `var`, as other changes of a field do? *Conservative option in force:* allowed, with the panic. *Who decides:* the owner. Status: open.

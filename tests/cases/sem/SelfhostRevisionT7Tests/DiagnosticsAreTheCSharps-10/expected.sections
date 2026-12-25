@@ -1,6 +1,6 @@
 == diags.members-older
 BYN2770 74:6 unknown attribute `json`
-  help use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`, `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 BYN2002 61:12 unknown type `Missing`
 BYN5101 9:17 `total` is a noun on a `ref this` member; name the action
   help rename it with the verb for what it does to `this`

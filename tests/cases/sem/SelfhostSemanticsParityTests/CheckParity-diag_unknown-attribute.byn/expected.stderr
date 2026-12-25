@@ -12,7 +12,8 @@ error BYN2770: unknown attribute `inline`
   7 │ @inline
     │  ^^^^^^
     │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
 error BYN1016: `@exitCode` is not allowed here
   --> tmp/t26-tests/cli/diag_unknown-attribute.byn/unknown-attribute.byn:10:1

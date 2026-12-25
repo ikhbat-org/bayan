@@ -192,6 +192,7 @@ public enum BuiltinMember {
     enumName
     enumOrdinal
     enumField
+    errorName
     processExitCode
     processStdout
     processStderr

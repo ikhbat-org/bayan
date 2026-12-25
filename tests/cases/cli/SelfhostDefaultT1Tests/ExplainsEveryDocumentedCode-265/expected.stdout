@@ -17,8 +17,8 @@ union Shape : IShape {
 
 ```
 union Shape {
-    circle(i64 r),
-    none,
+    circle(i64 r)
+    none
 }
 
 struct AnyShape : IShape {

@@ -29,6 +29,7 @@ template: docs
     <tr><td><code>c ? a : b</code></td><td></td></tr>
   </tbody>
 </table></div>
+<note>Planned: safe navigation <code>?.</code> is specified, not in the compiler (BYN2022).</note>
 <p>Bayan's own operators:</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Operator</th><th scope="col">Meaning</th></tr></thead>
@@ -62,10 +63,9 @@ let c = a + b</code></pre>
 <span class="gut">  3 │</span> let c = a + b
 <span class="gut">    │</span>         <span class="hl">^^^^^</span>
 <span class="gut">    │</span>
-  help: convert one side explicitly, e.g. `(i64)…`; mixed signedness never converts implicitly</pre>
+  help: convert one side explicitly, e.g. `i64(…)`; mixed signedness never converts implicitly</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>BYN2208's help suggests <code>(i64)…</code>, a C-style cast that is not Bayan; write <code>f64(b)</code>.</note>
 
 <h2 id="casts">Casts and conversions</h2>
 <p>A conversion is a call on the target type; a C cast <code>(T)x</code> is rejected (BYN1057).</p>
@@ -88,20 +88,19 @@ let c = a + b</code></pre>
 <pre><code class="byn">let n = 5
 print(n.toString())</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; display is `format()` (derived from
-`formatInto(ref StrBuf)`)
+<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; a type shows itself through
+`formatInto(ref StrBuf)`
   --&gt; x-tostring.byn:2:9
 
 <span class="gut">  2 │</span> print(n.toString())
 <span class="gut">    │</span>         <span class="hl">^^^^^^^^ not a Bayan method</span>
 <span class="gut">    │</span>
-  help: call `format()`, or interpolate the value: `$"{x}"`
-<span class="gut">    │</span> 2 │ print(n.format())
-<span class="gut">    │</span>   │         ++++++</pre>
+  help: interpolate the value: `$"{x}"`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <p>Numeric conversion examples are in <a href="ref-types.html#numbers">Types</a>.</p>
-<note>Planned: <code>x.truncate&lt;u8&gt;()</code>, <code>checked(expr)</code>, <code>IFrom</code>/<code>ITryFrom</code> for user types, and the <code>Radix</code> forms <code>string(n, as: .hex)</code> and <code>tryParse(text, as: .hex)</code>. Test before relying; <code>$"{n, as: .hex}"</code> gives hex today.</note>
+<note>Planned: <code>x.truncate&lt;u8&gt;()</code>, <code>checked(expr)</code> and <code>IFrom</code>/<code>ITryFrom</code> for user types.</note>
+<p>A radix is named with <code>as:</code>, in both directions: <code>string(255, as: .hex)</code> is <code>ff</code> and <code>i64.tryParse("ff", as: .hex)</code> is 255.</p>
 
 <h2 id="target-typed">Target-typed literals</h2>
 <p><code>[…]</code>, <code>["k": v]</code>, <code>{ f: v }</code> and <code>.member</code> take their type from context (variable, parameter or return). No type to take is an error; a <code>.member</code> the type lacks is BYN2003.</p>
@@ -145,7 +144,7 @@ let i64 c = .red</code></pre>
   <li>Type patterns apply only to <code>dyn</code> values and unions.</li>
 </ul>
 <example name="ref-expressions-patterns"/>
-<note>Planned: list patterns with slices (<code>[var first, .. var rest]</code>, BYN2022), string prefix (<code>"/api/v1/" + var rest</code>), property patterns, <code>switch</code> as an expression with value arms, and named patterns (<code>const inactive = pattern Line { … }</code>). A <code>switch</code> arm is a statement today.</note>
+<note>Planned: list patterns with slices (<code>[var first, .. var rest]</code>, BYN2022), string prefix (<code>"/api/v1/" + var rest</code>), property patterns and named patterns (<code>const inactive = pattern Line { … }</code>).</note>
 
 <h2 id="interpolation">Interpolation</h2>
 <p><code>$"…{expr}…"</code> writes each hole's value into the string; a format option is a named hole argument.</p>
@@ -204,9 +203,10 @@ if s == null { print("x") }</code></pre>
 <p>These operators handle expression failures; error sets and <code>fail</code> are in <a href="errors.html">Errors</a> and <a href="ref-types.html#error-sets">Types</a>.</p>
 <ul>
   <li><code>try f()</code> passes failure to the caller, whose <code>fails</code> clause must list the error.</li>
-  <li><strong><code>try</code> covers the whole expression to its right.</strong> Parenthesize the failing part: <code>(try f()) * 2</code>; otherwise BYN1054.</li>
+  <li><strong><code>try</code> is a prefix operator.</strong> It covers the chain after it: calls, <code>.member</code>, <code>[index]</code> and a <code>with { … }</code>. <code>try f() * 2</code> is <code>(try f()) * 2</code>, and each failing operand needs its own: <code>try f() + try g()</code>. On an operand that cannot fail, or on parentheses, it is BYN1054.</li>
   <li><code>f() catch v</code> gives <code>v</code> on failure.</li>
   <li><code>f() catch switch { … }</code> handles each case and must cover all.</li>
+  <li><code>f() catch (Set.variant) v</code> gives <code>v</code> for that case and passes the others to the caller, whose <code>fails</code> clause must list them.</li>
   <li><code>f() catch { … }</code> runs a block; if <code>f</code> returns a value, the block must end in <code>return</code>, <code>break</code>, <code>continue</code> or a panic (BYN2611).</li>
   <li><code>fail .x</code> leaves with an error; <code>return</code> always returns a value. <code>fail .x if cond</code> and <code>x ?? fail .x</code> follow postfix rules.</li>
 </ul>
@@ -215,18 +215,18 @@ if s == null { print("x") }</code></pre>
     nan
 }
 i64 parse(string s) fails Bad =&gt; i64.tryParse(s) ?? fail Bad.nan
-i64 twice(string s) fails Bad =&gt; try parse(s) * 2
+i64 twice(string s) fails Bad =&gt; try (parse(s) * 2)
 print("x")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `parse(s) * 2`, which cannot fail
+<pre><span class="err">error BYN1054:</span> `try` covers `(parse(s) * 2)`, which cannot fail
   --&gt; x-trymid.byn:5:38
 
-<span class="gut">  5 │</span> i64 twice(string s) fails Bad =&gt; try parse(s) * 2
-<span class="gut">    │</span>                                      <span class="hl">^^^^^^^^^^^^ cannot fail</span>
+<span class="gut">  5 │</span> i64 twice(string s) fails Bad =&gt; try (parse(s) * 2)
+<span class="gut">    │</span>                                      <span class="hl">^^^^^^^^^^^^^^ cannot fail</span>
 <span class="gut">    │</span>
-  help: wrap the part that fails in parentheses: `(try parse(s))`
-<span class="gut">    │</span> 5 │ i64 twice(string s) fails Bad =&gt; (try parse(s)) * 2
-<span class="gut">    │</span>   │                                  +++++++++++++</pre>
+  help: write `try` on the part that fails: `try parse(s)`
+<span class="gut">    │</span> 5 │ i64 twice(string s) fails Bad =&gt; (try parse(s) * 2)
+<span class="gut">    │</span>   │                                  +++++</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <pre><code class="byn">union error Bad {
@@ -245,8 +245,6 @@ or a panic
   help: leave the block instead of falling through; `parse` returns a value</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: <code>f() catch (Set.variant) value</code>, handling some cases and passing the rest on, is specified but unchecked.</note>
-
 <h2 id="except">except</h2>
 <p><code>except</code> subtracts a pattern from a sequence, set or error set, patterns only. A boolean after it is BYN1052; <code>case _ except .draft</code> is BYN1051, fixed to <code>case not .draft</code>. A line starting <code>except</code> continues the previous statement.</p>
 <p>On an error set it works today (see <a href="ref-types.html#error-sets">Error sets</a>); not on a sequence.</p>

@@ -6,7 +6,7 @@
 
 ```
 let a = 1;
-let b = 2; print(a + b);
+let b = 2; print($"{a + b}");
 ```
 
 **Fix.** Remove the `;`. When another statement follows on the same line, the fix puts it on its own line instead. `bayan format` applies the fix.

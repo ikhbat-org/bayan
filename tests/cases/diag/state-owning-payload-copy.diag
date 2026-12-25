@@ -1,0 +1,9 @@
+error BYN2780: implicit copy of a unique value: `Connection` is unique because state `opened` holds
+a `List<i64>`
+
+  21 │     let second = first
+     │                  ^^^^^
+     │
+  help: hand the value over with `move first`; pass it by `ref` to share it instead
+     │ 21 │     let second = move first
+     │    │                  +++++

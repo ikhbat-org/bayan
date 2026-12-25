@@ -4,7 +4,8 @@ error BYN2770: unknown attribute `experimental`
   10 │ @experimental
      │  ^^^^^^^^^^^^
      │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
 error BYN2770: unknown attribute `tag`
   --> input.byn:11:2
@@ -12,7 +13,8 @@ error BYN2770: unknown attribute `tag`
   11 │ @tag(level: 2)
      │  ^^^
      │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
 error BYN2770: unknown attribute `experimental`
   --> input.byn:14:2
@@ -20,7 +22,8 @@ error BYN2770: unknown attribute `experimental`
   14 │ @experimental
      │  ^^^^^^^^^^^^
      │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
 ✗ build failed: 3 errors, 0 warnings
   explain: bayan explain BYN2770

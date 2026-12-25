@@ -1,0 +1,18 @@
+union error Full {
+    full(List<i64> items)
+}
+
+i64 consume(move List<i64> items) => items.length
+
+void finish(move Full err) {
+    switch move err {
+        case .full(let items): print($"{consume(move items)}")
+    }
+}
+
+void main() {
+    let first = Full.full(items: [1, 2, 3])
+    let second = first
+    finish(move first)
+    finish(move second)
+}

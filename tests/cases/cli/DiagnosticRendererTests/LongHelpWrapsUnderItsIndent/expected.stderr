@@ -4,8 +4,8 @@ error BYN3001: a struct field cannot hold a borrowed `Span<i64>`
   2 │     Span<i64> items
     │     ^^^^^^^^^
     │
-  help: store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in
-        a later version
+  help: store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later
+        version
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN3001

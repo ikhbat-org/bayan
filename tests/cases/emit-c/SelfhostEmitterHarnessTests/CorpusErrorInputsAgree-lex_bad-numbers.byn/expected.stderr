@@ -10,8 +10,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ 0x
     │ ^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN0010: invalid numeric literal: `_` must sit between digits
   --> input.byn:2:2

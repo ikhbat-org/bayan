@@ -9,7 +9,7 @@ diag BYN1016 tmp/t11-cases/decls/one.byn 31:1 `@sealed` is not allowed here |  |
 diag BYN1016 tmp/t11-cases/decls/one.byn 33:5 `@exitCode` is not allowed here |  | put `@exitCode` on an error enum variant
 diag BYN1016 tmp/t11-cases/decls/one.byn 40:1 `@sealed` is not allowed here |  | put `@sealed` on a struct
 diag BYN1016 tmp/t11-cases/decls/one.byn 44:1 `@exitCode` is not allowed here |  | put `@exitCode` on an error enum variant
-diag BYN2770 tmp/t11-cases/decls/one.byn 46:2 unknown attribute `whatever` |  | use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+diag BYN2770 tmp/t11-cases/decls/one.byn 46:2 unknown attribute `whatever` |  | use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`, `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 diag BYN2815 tmp/t11-cases/decls/one.byn 47:14 `U` is a union; only structs can conform yet | listed here | wrap it in a struct that conforms
 diag BYN2815 tmp/t11-cases/decls/one.byn 50:15 `Color2` is an enum; only structs can conform yet | listed here | wrap it in a struct that conforms
 diag BYN2006 tmp/t11-cases/decls/one.byn 54:11 `IEnumerator` is declared twice | already declared as a built-in interface | 

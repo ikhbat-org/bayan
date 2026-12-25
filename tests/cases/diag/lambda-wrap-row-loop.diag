@@ -3,4 +3,4 @@ error BYN3227: `g` is a plain function value, borrowed for the call, and cannot 
   7 │ Row wrap(by (() -> void) g) => Row { f: g }
     │                                ^^^^^^^^^^^^
     │
-  help: take `g` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: write `move dyn` before the function type of `g`, and keep that

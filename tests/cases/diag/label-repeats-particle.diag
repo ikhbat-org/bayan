@@ -1,0 +1,52 @@
+error BYN5013: `send` uses the particle `from` twice
+
+  1 │ void send(i64 a, from i64 x, i64 from) {
+    │                                  ^^^^ used again, as this parameter's name
+    │
+  help: rename the parameter, or choose another particle
+
+error BYN5013: `object` uses the particle `to` twice
+
+  5 │ void object(i64 to, to i64 x) { }
+    │                     ^^ used again
+    │
+  help: rename the parameter, or choose another particle
+
+error BYN5013: `flag` uses the particle `at` twice
+
+  6 │ void flag(i64 a, at i64 x, bool at) { }
+    │                                 ^^ used again, as this parameter's name
+    │
+  help: rename the parameter, or choose another particle
+
+error BYN5013: `opt` uses the particle `at` twice
+
+  7 │ void opt(i64 a, at i64 x, i64 at = 3) { }
+    │                               ^^ used again, as this parameter's name
+    │
+  help: rename the parameter, or choose another particle
+
+error BYN5013: `twice` uses the particle `from` twice
+
+  8 │ void twice(from i64 a, from i64 b) { }
+    │                        ^^^^ used again
+    │
+  help: group the values in a struct, or choose another particle
+
+error BYN5005: `n` is passed without its label `n:`
+
+  20 │     wrap(true, 5)
+     │                ^ needs `n:`
+     │
+  help: add `n:` before the argument
+     │ 20 │     wrap(true, n: 5)
+     │    │                +++
+
+error BYN5005: `n` is passed without its label `n:`
+
+  22 │     let _ = k.first(true, 3)
+     │                           ^ needs `n:`
+     │
+  help: add `n:` before the argument
+     │ 22 │     let _ = k.first(true, n: 3)
+     │    │                           +++

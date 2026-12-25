@@ -11,8 +11,7 @@ error BYN3223: the lambda on line 18 captures, so `ops` cannot store it
      │               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 18 captures a
      │                                                           local of its frame
      │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
+  help: write `move` before the lambda and make the field's function type a `dyn` type
 
 error BYN2889: a lambda that captures `k` cannot be a C callback
 
@@ -52,8 +51,7 @@ error BYN3223: the lambda on line 18 captures, so `ops` cannot store it
   20 │     ops.table = ops.table
      │                 ^^^^^^^^^ the lambda on line 18 captures a local of its frame
      │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
+  help: write `move` before the lambda and make the field's function type a `dyn` type
 
 error BYN2889: a lambda that captures `k` cannot be a C callback
 
@@ -68,8 +66,7 @@ error BYN3223: the lambda on line 21 captures, so `ops` cannot store it
   21 │     ops.table[1] = (x) => k
      │                    ^^^^^^^^ the lambda on line 21 captures a local of its frame
      │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
+  help: write `move` before the lambda and make the field's function type a `dyn` type
 
 error BYN2887: the `@cLayout` pointer field `step` cannot be passed as `ref`
 

@@ -114,7 +114,7 @@ if let even = firstEven([1, 4, 6]) {
 print($"{firstEven([1]) ?? -1}")
 ```
 
-- Give a call with `try` its own `let`: `try f() + 1` does not compile.
+- `try` covers the call after it and its chain: `try load().port`, `try f() + 1`. Each failing operand needs its own: `try f() + try g()`. `try (f() + 1)` does not compile.
 - `fail` raises an error and `return` gives a value. They are not interchangeable.
 - A result may not be dropped: use it or write `let _ = f()`.
 - `panic` is for bugs. It ends the program and cannot be caught.

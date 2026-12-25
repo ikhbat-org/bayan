@@ -5,4 +5,4 @@ BYN2201 185:17 a `string` cannot be indexed |strings have no indexer|read a byte
   `str.bytes[0]`       the byte at offset 0 (applied below)
   `str[a..b]`          the text between byte offsets a and b
   `str.runes.take(n)`  the first n runes
-  `str.graphemes`      user-perceived characters|fix 3856..3862 str.bytes[0]
+  `Text.graphemes(str)`  user-perceived characters (`import std.text`)|fix 3856..3862 str.bytes[0]

@@ -56,7 +56,7 @@ template: docs
 <dd>A directory with a <code>package.byn</code> manifest; see <a href="ref-cli.html#projects">projects</a>.</dd>
 
 <dt id="particle">particle</dt>
-<dd>One of the argument labels <code>from to until through at by for as</code>.</dd>
+<dd>One of the argument labels <code>from to until through at by for as with into</code>.</dd>
 
 <dt id="ref-this">ref this</dt>
 <dd>Marks a method that can change its receiver.</dd>
@@ -65,7 +65,7 @@ template: docs
 <dd>A condition on a type, checked at construction.</dd>
 
 <dt id="result">Result</dt>
-<dd>What a <code>catch</code> produces: a success or an error; some standard-library calls return one directly.</dd>
+<dd><code>Result&lt;T, E&gt;</code> holds a success or an error; it is what a <code>fails</code> function returns, and some standard-library calls return one directly.</dd>
 
 <dt id="rune">rune</dt>
 <dd>One Unicode scalar value.</dd>

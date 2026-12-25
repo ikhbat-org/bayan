@@ -2,10 +2,13 @@
 //
 // A `CancelSource` is a `byn_cancel_cell*` and a `Sender<T>`/`Receiver<T>` a `byn_channel*`, both on the runtime heap.
 // A scope with `cancel:` keeps a handle of its own in `byn_sN_cell`, taken at the attach and dropped at its exit.
-// A channel slot holds the item: as is when it reaches no heap buffer (`t68Shape` 0); else as `bynh_chan_slot_<T>`,
-// the item relocated into a fresh arena and the arena, so `send` copies what the sender built out of the sender's
-// allocator, and `receive` relocates it into the receiver's `context.allocator` and frees the arena (D8). A channel
-// therefore holds at most `capacity` items' memory, and the receiver's drop frees what is still buffered. An item
+// A channel slot holds the item itself. While it is in the channel, everything it reaches lives in `byn_general`, which
+// any thread may use, and the item alone owns it: `send` takes the buffers of a value it is handed (`move x`, a fresh
+// value: `LTree.takenSends`) when they are there already, and copies the rest, texts included, since a `string` does
+// not say who owns its bytes. So `receive` hands the slot's value over as it is, and only a receiver whose
+// `context.allocator` is an arena has its texts copied there. An item nobody receives is released (`t86ItemDrop`), and so
+// is one whose `send` fails or is canceled (docs/design/2026-12-24-moving-between-tasks.md). A channel
+// therefore holds at most `capacity` items' memory, and the receiver's drop releases what is still buffered. An item
 // that cannot be relocated (`semantics.t68Shape` -1) is not sendable, `NotSendable` (BYN6017) at `Channel<T>.open`,
 // so none reaches the emitter.
 
@@ -125,32 +128,29 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
     return $"{name}({v})"
 }
 
-/// The C type of a channel slot of `item`: the item itself, or `bynh_chan_slot_<T>` when the item reaches a heap buffer.
-string t86SlotType(ref CCtx cc, from ref Ctx c, for Type item) uses alloc {
-    let it = cType(ref cc, from: ref c, for: item)
-    let shape = semantics.t68Shape(ref c, for: item, at: 0)
-    // coverage-exempt: unreachable, BYN3221 rejects the item
-    panic("internal compiler error: a channel item that cannot be relocated reached the emitter") if shape < 0
-    return it if shape == 0
-    let name = $"bynh_chan_slot_{key(ref c, for: item)}"
-    if !cc.statics.contains(name) {
-        cc.statics[name] = $"typedef struct {{ {it} v; byn_arena* a; }} {name};\n"
-        cc.staticOrder.append(name)
-    }
-    return name
-}
-
-/// The function the receiver's drop runs on each buffered slot of `item` (frees its arena), or `NULL`.
+/// The function that releases a slot of `item` in a channel, or a value ready to go into one (`t86ToSlot`): the receiver's
+/// drop runs it on each buffered slot. `NULL` when an item owns nothing.
 string t86ItemDrop(ref CCtx cc, from ref Ctx c, for Type item) uses alloc {
-    return "NULL" if semantics.t68Shape(ref c, for: item, at: 0) <= 0
-    let slot = t86SlotType(ref cc, from: ref c, for: item)
+    return "NULL" if !t291PayloadDrops(ref c, for: item)
+    let it = cType(ref cc, from: ref c, for: item)
+    let inner = t291ReleaseHelper(ref cc, from: ref c, for: item)
     return helper(
         ref cc,
         for: $"bynh_chan_item_drop_{key(ref c, for: item)}",
         from: $"static void bynh_chan_item_drop_{key(ref c, for: item)}(void* p)",
-        as: $"{{\n    byn_arena_free((({slot}*)p)->a);\n}}\n",
+        as: $"{{\n    {inner}(({it}*)p);\n}}\n",
     )
 }
+
+/// The C expression of `v`, a sent value of `item`, as a slot holds it: in `byn_general`, owned by the item alone. With
+/// `taken` the sender gave `v` up, so its own buffers move; else they are copied, and `v` stays the sender's.
+string t86ToSlot(ref CCtx cc, from ref Ctx c, for Type item, as string v, bool taken) uses alloc =>
+    taken ? t246MoveToGeneral(ref cc, from: ref c, for: item, as: v) : t246Shared(ref cc, from: ref c, for: item, as: v)
+
+/// Whether the send `e` takes its value: the sender gave it up (`LTree.takenSends`), and it owns something to take or
+/// release. A value that owns nothing (a `string`, a plain struct) is sent the same way by either sender.
+bool t86Takes(ref Ctx c, through in ltree.LTree t, for Type item, at BExpr e) =>
+    ltree.ownsHeap(c, for: item) && t.takenSends.contains(e & 0xFFFFFFFF)
 
 /// The code of `ChannelError.closed`, which the `send` function `fn` fails with.
 i64 t86ClosedCode(ref Ctx c, for FuncId fn) {
@@ -185,7 +185,18 @@ string t86Call(
     if builtin == .channelOpen {
         return t86Open(ref cc, for: ref f, from: ref c, through: t, at: e)
     }
-    let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    var receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    if builtin is .senderSend or .senderTrySend or .senderShare {
+        receiver = openHandle(
+            ref cc,
+            for: f,
+            from: ref c,
+            at: c.bCalls[n].receiver,
+            as: receiver,
+            by: "sender used after close",
+            with: c.bCalls[n].span,
+        )
+    }
     switch builtin {
         case .cancelSourceShare: return $"byn_cancel_source_share({receiver})"
         case .cancelSourceCancel: return $"byn_cancel_cell_cancel({receiver})"
@@ -209,7 +220,8 @@ string t86Call(
         case .senderSend:
             let item = c.locals[c.functions[fn].parameters[0]].type
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
-            return $"{t86Send(ref cc, from: ref c, for: item, by: t86ClosedCode(ref c, for: fn))}({receiver}, {value})"
+            let taken = t86Takes(ref c, through: in t, for: item, at: e)
+            return $"{t86Send(ref cc, from: ref c, for: item, by: t86ClosedCode(ref c, for: fn), taken: taken)}({receiver}, {value})"
         case .senderTrySend:
             // The helper drops a value it gives back when `out` is NULL. An unused `trySend` result is BYN3201 and
             // `let _ =` passes a temporary, so every call has a result place.
@@ -225,6 +237,7 @@ string t86Call(
                 for: item,
                 as: c.functions[fn].returnType,
                 by: t86ClosedCode(ref c, for: fn),
+                taken: t86Takes(ref c, through: in t, for: item, at: e),
             )
             return $"{helper}({receiver}, {value}, {outArg})"
         default:
@@ -240,7 +253,7 @@ string t86Open(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
     let pair = c.functions[fn].returnType
     let tt = cType(ref cc, from: ref c, for: pair)
     let item = c.handleTypes[i64(c.tupleTypes[i64(pair & 0xFFFFFFFF)][0].type & 0xFFFFFFFF)].item
-    let slot = t86SlotType(ref cc, from: ref c, for: item)
+    let slot = cType(ref cc, from: ref c, for: item)
     let name = $"bynh_chan_open_{key(ref c, for: item)}"
     var body = StrBuf()
     body.append($"{{\n    {tt} r;\n    byn_channel* ch = byn_channel_open(n, (int64_t)sizeof({slot}), file, line);\n")
@@ -255,71 +268,85 @@ string t86Open(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
     return $"{name}({capacity}, {loc(c, by: f, at: c.bCalls[n].span)})"
 }
 
-/// The helper that sends an `item`: relocated into the slot's arena first, freed again when nothing was sent. A
-/// cancel returns 0 here: the fiber's pending cancel is the cancel point after the call, not a failure.
-string t86Send(ref CCtx cc, from ref Ctx c, for Type item, by i64 closed) uses alloc {
+/// The helper that sends an `item`, made ready for the slot first (`t86ToSlot`) and released again when nothing was sent:
+/// the channel took the value, and it goes with the failure or the cancel. A cancel returns 0 here: the fiber's pending
+/// cancel is the cancel point after the call, not a failure.
+string t86Send(ref CCtx cc, from ref Ctx c, for Type item, by i64 closed, bool taken) uses alloc {
     let it = cType(ref cc, from: ref c, for: item)
-    let name = $"bynh_chan_send_{key(ref c, for: item)}"
+    let name = $"bynh_chan_{taken ? "give" : "send"}_{key(ref c, for: item)}"
     let proto = $"static uint32_t {name}(byn_channel* ch, {it} v)"
     return name if !helperReserve(ref cc, for: name, from: proto)
-    let slot = t86SlotType(ref cc, from: ref c, for: item)
+    let drop = t86ItemDrop(ref cc, from: ref c, for: item)
     var body = StrBuf()
-    if slot != it {
-        body.append($"{{\n    {slot} s;\n    s.a = byn_arena_new();\n")
-        body.append($"    s.v = {t68Relocate(ref cc, from: ref c, for: item, as: "v", to: "byn_arena_alloc(s.a)")};\n")
-        body.append($"    uint32_t st = byn_channel_send(ch, &s, UINT32_C({closed}));\n")
-        body.append("    if (st != 0) byn_arena_free(s.a);\n")
-    } else {
-        body.append($"{{\n    uint32_t st = byn_channel_send(ch, &v, UINT32_C({closed}));\n")
+    body.append($"{{\n    {it} s = {t86ToSlot(ref cc, from: ref c, for: item, as: "v", taken: taken)};\n")
+    body.append($"    uint32_t st = byn_channel_send(ch, &s, UINT32_C({closed}));\n")
+    if drop != "NULL" {
+        body.append($"    if (st != 0) {drop}(&s);\n")
     }
     body.append("    return st == BYN_STATUS_CANCELED ? 0 : st;\n}\n")
     return helperFill(ref cc, for: name, from: proto, as: body.finish())
 }
 
-/// The helper that receives an `item` as `optional` (`T?`): relocated out of the slot's arena into
-/// `context.allocator`, which then frees the arena. A cancel, like the end of the channel, gives `null`; the cancel
-/// point after the call unwinds.
+/// The helper that receives an `item` as `optional` (`T?`): the slot's value, which owns all it reaches, is the
+/// receiver's; in an arena its texts are copied there and freed, since the receiver frees no text. A cancel, like the end
+/// of the channel, gives `null`; the cancel point after the call unwinds, so an item taken just before it is released.
 string t86Receive(ref CCtx cc, from ref Ctx c, for Type item, as Type optional) uses alloc {
+    let it = cType(ref cc, from: ref c, for: item)
     let ot = cType(ref cc, from: ref c, for: optional)
     let name = $"bynh_chan_receive_{key(ref c, for: item)}"
     let proto = $"static {ot} {name}(byn_channel* ch)"
     return name if !helperReserve(ref cc, for: name, from: proto)
-    let slot = t86SlotType(ref cc, from: ref c, for: item)
+    let drop = t86ItemDrop(ref cc, from: ref c, for: item)
     var body = StrBuf()
-    body.append($"{{\n    {ot} r = {{0}};\n    {slot} s;\n    bool got = false;\n")
-    body.append("    (void)byn_channel_receive(ch, &s, &got);\n    if (!got) return r;\n    r.has = true;\n")
-    if semantics.t68Shape(ref c, for: item, at: 0) > 0 {
-        body.append($"    r.value = {t68Relocate(ref cc, from: ref c, for: item, as: "s.v", to: "byn_context")};\n")
-        body.append("    byn_arena_free(s.a);\n")
-    } else {
-        body.append("    r.value = s;\n")
+    body.append($"{{\n    {ot} r = {{0}};\n    {it} s;\n    bool got = false;\n")
+    body.append("    (void)byn_channel_receive(ch, &s, &got);\n    if (!got) return r;\n")
+    if drop != "NULL" {
+        body.append(
+            $"    if (byn_fiber_check_canceled() != 0) {{\n        {drop}(&s);\n        return r;\n    }}\n",
+        )
     }
+    body.append($"    r.has = true;\n    r.value = {t86Arrive(ref cc, from: ref c, for: item, as: "s")};\n")
     body.append("    return r;\n}\n")
     return helperFill(ref cc, for: name, from: proto, as: body.finish())
 }
 
+/// The C expression of `s`, a slot's value of `item`, as the running fiber owns it.
+string t86Arrive(ref CCtx cc, from ref Ctx c, for Type item, as string s) uses alloc {
+    return s if !t68HoldsText(ref c, for: item)
+    return $"(byn_context == &byn_general ? {s} : {t68Move(ref cc, from: ref c, for: item, as: s, to: "byn_context", by: .arrival)})"
+}
+
 /// Callbacks rule 22: the helper that tries to send an `item`, writing `optional` (`T?`) to `out`: null once queued,
-/// the item back when the channel is full. It never parks; the relocated copy is freed again when nothing was queued.
-/// Returns 0, or the closed code when the receiver is gone.
-string t86TrySend(ref CCtx cc, from ref Ctx c, for Type item, as Type optional, by i64 closed) uses alloc {
+/// the item back when the channel is full. It never parks. A full channel is seen before `v` is touched, so `v` goes back
+/// as it came (a copy of it, when the sender did not give it up); only when another worker's send takes the last slot in between does the sender get the value made ready
+/// for the slot. Returns 0, or the closed code when the receiver is gone; a value the channel took is released with it.
+string t86TrySend(ref CCtx cc, from ref Ctx c, for Type item, as Type optional, by i64 closed, bool taken)
+        uses alloc {
     let it = cType(ref cc, from: ref c, for: item)
     let ot = cType(ref cc, from: ref c, for: optional)
-    let name = $"bynh_chan_try_send_{key(ref c, for: item)}"
+    let name = $"bynh_chan_try_{taken ? "give" : "send"}_{key(ref c, for: item)}"
     let proto = $"static uint32_t {name}(byn_channel* ch, {it} v, {ot}* out)"
     return name if !helperReserve(ref cc, for: name, from: proto)
-    let slot = t86SlotType(ref cc, from: ref c, for: item)
+    let drop = t86ItemDrop(ref cc, from: ref c, for: item)
     var body = StrBuf()
-    body.append($"{{\n    {ot} r = {{0}};\n    bool queued = false;\n")
-    if slot != it {
-        body.append($"    {slot} s;\n    s.a = byn_arena_new();\n")
-        body.append($"    s.v = {t68Relocate(ref cc, from: ref c, for: item, as: "v", to: "byn_arena_alloc(s.a)")};\n")
-        body.append($"    uint32_t st = byn_channel_try_send(ch, &s, UINT32_C({closed}), &queued);\n")
-        body.append("    if (!queued) byn_arena_free(s.a);\n")
-    } else {
-        body.append($"    uint32_t st = byn_channel_try_send(ch, &v, UINT32_C({closed}), &queued);\n")
+    body.append($"{{\n    {ot} r = {{0}};\n    bool room = false;\n    bool queued = false;\n")
+    body.append($"    uint32_t st = byn_channel_try_room(ch, UINT32_C({closed}), &room);\n")
+    body.append("    if (st == 0 && room) {\n")
+    body.append($"        {it} s = {t86ToSlot(ref cc, from: ref c, for: item, as: "v", taken: taken)};\n")
+    body.append($"        st = byn_channel_try_send(ch, &s, UINT32_C({closed}), &queued);\n")
+    if drop != "NULL" {
+        body.append($"        if (st != 0) {drop}(&s);\n")
+    }
+    body.append("        if (st == 0 && !queued) {\n            r.has = true;\n")
+    body.append($"            r.value = {t86Arrive(ref cc, from: ref c, for: item, as: "s")};\n        }}\n")
+    body.append("    } else if (st == 0) {\n        r.has = true;\n")
+    let copies = !taken && ltree.ownsHeap(c, for: item)
+    let back = copies ? t68Relocate(ref cc, from: ref c, for: item, as: "v", to: "byn_context") : "v"
+    body.append($"        r.value = {back};\n    }}\n")
+    if taken {
+        body.append($"    else {ldReleaseHelper(ref cc, from: ref c, for: item)}(&v);\n")
     }
     body.append("    if (st != 0) return st;\n")
-    body.append("    if (!queued) {\n        r.has = true;\n        r.value = v;\n    }\n")
     body.append("    if (out) *out = r;\n    return 0;\n}\n")
     return helperFill(ref cc, for: name, from: proto, as: body.finish())
 }

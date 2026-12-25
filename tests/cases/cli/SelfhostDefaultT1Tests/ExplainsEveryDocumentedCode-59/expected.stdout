@@ -12,10 +12,12 @@ void check(i32 n) {
 }
 ```
 
-**Fix.** Move the condition to `where`, or write the pattern alone:
+**Fix.** Write the pattern alone, and join the condition with `&&`:
 
 ```
-    if n is 0 where n > 3 {
+    if n is 0 && n <= 3 {
 ```
+
+In a `case` arm the condition goes after `when` (`case 0 when n <= 3:`). The help line says `where`, which is not accepted in either place.
 
 The diagnostic has no machine-applicable fix.

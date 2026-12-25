@@ -11,4 +11,4 @@ i64 next() => 1
 while let n = next() { print($"{n}") }
 ```
 
-**Fix.** Return `T?` from the source (`i64? next()`) so the loop ends at `null`, or loop with a condition: `while n < 10 { … }`. To bind a value once, write `let n = next();`.
+**Fix.** Return `T?` from the source (`i64? next()`) so the loop ends at `null`, or loop with a condition: `while n < 10 { … }`. To bind a value once, write `let n = next()`.

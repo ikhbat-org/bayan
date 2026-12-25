@@ -1,6 +1,6 @@
 # BYN2006: duplicate declaration
 
-**Why.** Every name in a module, struct, parameter list or import list must be unique. Bayan has no overloading.
+**Why.** Every name in a module, struct, parameter list or import list must be unique. Functions may share a name only when their parameter labels differ (`move(x)` beside `move(x, at: 2)`).
 
 **Example.**
 
@@ -9,4 +9,4 @@ i64 area(i64 w) => w
 i64 area(i64 w, i64 h) => w * h
 ```
 
-**Fix.** Rename one of them; for variants of a function, give each a descriptive name (`areaOfSquare`).
+**Fix.** Rename one of them; for variants of a function, give them different labels or each a descriptive name (`areaOfSquare`).

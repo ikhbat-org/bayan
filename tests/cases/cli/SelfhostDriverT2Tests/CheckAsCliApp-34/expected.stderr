@@ -45,7 +45,8 @@ error BYN3002: `inner` does not live as long as `kept`, which borrows it
   35 │         kept = inner.tokens()
      │                ^^^^^^^^^^^^^^ `inner` is freed at the end of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 error BYN3001: a struct field cannot hold a borrowed `StrBuf`
   --> <repo>/tmp/t2/diag/borrow-own-field-mutated/borrow-own-field-mutated.byn:41:5
@@ -53,8 +54,8 @@ error BYN3001: a struct field cannot hold a borrowed `StrBuf`
   41 │     StrBuf text
      │     ^^^^^^
      │
-  help: store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in
-        a later version
+  help: store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later
+        version
 
 error BYN3003: cannot return a borrow of the temporary on line 43, which is freed when `view`
 returns

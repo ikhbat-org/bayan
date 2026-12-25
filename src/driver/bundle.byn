@@ -1,0 +1,296 @@
+// `bayan bundle --dev` (Q1433): the package's binary as an ad-hoc-signed macOS `.app`, so an app can test what macOS gives only to
+// bundles. The app is built under a hidden name beside its place in `out/` and renamed into it when it is complete.
+//
+//     <name>.app/Contents/Info.plist
+//                         MacOS/<name>
+//                         MacOS/locales -> ../Resources/locales     when the package has a `locales` directory
+//                         Resources/locales/
+//
+// `codesign` takes every file under `MacOS/` for code and refuses a text file there, so the locales are in `Resources/` and a link
+// stands beside the executable.
+
+import semantics
+
+/// The line of `Info.plist` that says this command made the bundle: only a bundle with it is ever replaced.
+const string bundleMark = "  <key>BayanDevBundle</key><true/>\n"
+
+const string bundleNoRelease = "bayan: release bundles are not built yet; `bayan bundle --dev` makes a development app\n"
+
+/// What stands where the app goes.
+enum BundlePlace {
+    empty
+    /// A bundle this command made.
+    ours
+    /// Anything else.
+    foreign
+}
+
+/// What `bundleCommand` has settled before the build.
+struct BundlePlan {
+    /// The short package name: the executable's, and the app's without `.app`.
+    string       name
+    string       id
+    string       version
+    /// The package's directory.
+    string       root
+    /// The directory the app goes into.
+    string       dir
+    /// `bayan build` with its arguments but `-o`.
+    List<string> build
+}
+
+/// `kept` is the command and its arguments.
+i32 bundleCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+    var string? path = null
+    var string? idArg = null
+    var dev = false
+    let args = t2Rest(kept)
+    // The options `bayan build` takes too.
+    var passed = List<string>()
+    var i64 i = 0
+    while i < args.length {
+        let a = args[i]
+        let valued = a is "--mode" or "--cpu" or "--link-object" or "--dep" or "--dep-unpinned" or "--diagnostics"
+        if a == "--dev" {
+            dev = true
+        } else if a == "--id" && i + 1 < args.length {
+            i += 1
+            idArg = args[i]
+        } else if a == "--all" {
+            passed.append(a)
+        } else if valued && i + 1 < args.length {
+            passed.append(a)
+            i += 1
+            passed.append(args[i])
+        } else if a.startsWith("-") || path is not null {
+            Io.stderr.write($"bayan: unexpected argument `{a}`; `bayan help bundle` lists the options\n")
+            return exitUsage
+        } else {
+            path = a
+        }
+        i += 1
+    }
+    if !dev {
+        Io.stderr.write(bundleNoRelease)
+        return exitUsage
+    }
+    if let id = idArg {
+        if !semantics.isBundleId(id) {
+            Io.stderr.write($"bayan: `{id}` is not a bundle identifier: use {semantics.bundleIdExpected()}\n")
+            return exitUsage
+        }
+    }
+    if let why = bundleHostFault($"{Target.os}") {
+        Io.stderr.write($"bayan: {why}\n")
+        return exitUsage
+    }
+    let dir = path ?? "."
+    passed.append(dir)
+    let o = t5ParseBuildOptions(in passed, by: true, for: false) ?? return exitUsage
+    let manifestPath = Path.combine(dir, "package.byn")
+    if !t1FileExists(manifestPath) {
+        Io.stderr.write($"bayan: `{dir}` isn't a project (no `package.byn`); only a package can be bundled\n")
+        return exitUsage
+    }
+    let m = semantics.manifestRead(manifestPath) catch {
+        Io.stderr.write($"bayan: cannot read {manifestPath}\n")
+        return exitFailure
+    }
+    if semantics.manifestErrorCount(in m) > 0 {
+        var reported = List<semantics.T26Reported>()
+        semantics.t26ReportManifest(
+            in t5T26(in o),
+            by: in t19Symbols(in d.styleErr),
+            for: in m,
+            at: manifestPath,
+            to: ref reported,
+        )
+        return exitFailure
+    }
+    if m.kind == .lib {
+        Io.stderr.write($"bayan: `{m.name}` is a library, so there is no program to bundle\n")
+        return exitUsage
+    }
+    let id = idArg ?? m.bundleId ?? ""
+    if id == "" {
+        Io.stderr.write("bayan: the app has no bundle identifier\n")
+        Io.stderr.write(
+            "  help: pass `--id org.example.app`, or set `bundle: Bundle { id: \"org.example.app\" }` in package.byn\n",
+        )
+        return exitUsage
+    }
+    var build = List<string>()
+    build.append("build")
+    for a in passed {
+        build.append(a)
+    }
+    let root = Path.fullPath(dir)
+    let plan = BundlePlan {
+        name: semantics.t10ShortName(in m),
+        id: id,
+        version: m.version,
+        root: root,
+        dir: Path.combine(Path.combine(Path.combine(root, "out"), o.mode), t5HostTarget()),
+        build: move build,
+    }
+    let code = bundleMake(in plan, with: ref d) catch switch {
+        IoError e => {
+            Io.stderr.write($"bayan: cannot make {plan.name}.app in {plan.dir}: {e}\n")
+            return exitFailure
+        }
+    }
+    if code == exitOk && !o.json {
+        let dot = semantics.t26Symbols(d.styleOut.ascii).dot
+        let shown = $"out/{o.mode}/{t5HostTarget()}/{plan.name}.app"
+        print(t5Paint(.success, by: d.styleOut, for: $"{dot} bundled {shown} ({id})"))
+    }
+    return code
+}
+
+/// Why no app can be made on `os`, or null.
+string? bundleHostFault(string os) uses alloc =>
+    os == "macos" ? null : $"`bayan bundle --dev` makes a macOS app and signs it with macOS's `codesign`; this is {os}"
+
+/// Builds the app under a hidden name of its own and puts it in place. Nothing that stood there changes unless the new app is
+/// complete, and a failure removes only what this run made. A run that is killed leaves the hidden directory in `out/`.
+i32 bundleMake(in BundlePlan plan, with ref DCtx d)
+        uses alloc, clock, console, env, fs, process, random
+        fails IoError {
+    try Io.createDirectory(plan.dir)
+    // Before the build, so a refusal costs nothing; again after it.
+    return exitUsage if !try bundleMayReplace(in plan)
+    let stage = Path.combine(plan.dir, $".{plan.name}.app.{t9Unique(ref d)}")
+    let code = bundleFill(stage, by: in plan, with: ref d) catch switch {
+        IoError e => {
+            t3RemoveEntry(stage)
+            fail e
+        }
+    }
+    if code != exitOk {
+        t3RemoveEntry(stage)
+        return code
+    }
+    let placed = bundlePlace(stage, by: in plan) catch switch {
+        IoError e => {
+            t3RemoveEntry(stage)
+            fail e
+        }
+    }
+    if !placed {
+        t3RemoveEntry(stage)
+        return exitUsage
+    }
+    return exitOk
+}
+
+/// Whether the app's place is empty or holds a bundle this command made; false after saying what is in the way.
+bool bundleMayReplace(in BundlePlan plan) uses alloc, console, fs fails IoError {
+    return true if (try bundlePlaceAt(plan.dir, for: $"{plan.name}.app")) != .foreign
+    Io.stderr.write($"bayan: {Path.combine(plan.dir, $"{plan.name}.app")} is not an app `bayan bundle` made\n")
+    Io.stderr.write("  help: move it away; it is never replaced\n")
+    return false
+}
+
+/// What `dir` holds under `name`. A link is foreign, whatever it leads to.
+BundlePlace bundlePlaceAt(string dir, for string name) uses alloc, fs fails IoError {
+    for entry in try Fs.entries(dir) {
+        continue if entry.name != name
+        return .foreign if entry.kind != .directory
+        let plist = Path.combine(Path.combine(Path.combine(dir, name), "Contents"), "Info.plist")
+        let text = Io.readText(plist) catch return .foreign
+        return text.contains(bundleMark) ? .ours : .foreign
+    }
+    return .empty
+}
+
+/// Builds, fills and signs the bundle `stage`; an exit code other than 0 after saying what went wrong.
+i32 bundleFill(string stage, by in BundlePlan plan, with ref DCtx d)
+        uses alloc, clock, console, env, fs, process, random
+        fails IoError {
+    let contents = Path.combine(stage, "Contents")
+    let programs = Path.combine(contents, "MacOS")
+    try Io.createDirectory(programs)
+    var build = plan.build.copy()
+    build.append("-o")
+    build.append(Path.combine(programs, plan.name))
+    let built = buildCommand(in build, by: ref d)
+    return built if built != exitOk
+    let plist = bundlePlist(plan.name, by: plan.id, for: plan.version)
+    try Io.writeFile(Path.combine(contents, "Info.plist"), plist.bytes)
+    let locales = Path.combine(plan.root, "locales")
+    if t5DirectoryExists(locales) {
+        let resources = Path.combine(contents, "Resources")
+        try Io.createDirectory(resources)
+        var walk = DistWalk { command: "bundle", copied: "`locales`" }
+        try distCopyDirectory(locales, to: Path.combine(resources, "locales"), with: ref walk, at: 0)
+        return exitFailure if walk.over
+        let link = Path.combine(programs, "locales")
+        return exitFailure if !try bundleRun("/bin/ln", by: ["-s", "../Resources/locales", link])
+    }
+    return exitToolchain if !try bundleRun("/usr/bin/codesign", by: ["-s", "-", "--force", stage])
+    return exitOk
+}
+
+/// Runs `program`; false after printing what it said when it does not exit 0.
+bool bundleRun(string program, by List<string> args) uses alloc, console, process fails IoError {
+    let r = try Io.run(program, args.span)
+    return true if r.exitCode == 0
+    Io.stderr.write($"bayan: {Path.fileName(program)} failed (exit {r.exitCode}):\n{r.stderr}")
+    return false
+}
+
+/// Moves the complete bundle `stage` into its place; false when something this command did not make stands there now. The old app
+/// steps aside first, and comes back when the new one cannot take its place.
+bool bundlePlace(string stage, by in BundlePlan plan) uses alloc, console, fs fails IoError {
+    return false if !try bundleMayReplace(in plan)
+    let app = Path.combine(plan.dir, $"{plan.name}.app")
+    if (try bundlePlaceAt(plan.dir, for: $"{plan.name}.app")) == .empty {
+        try t9MoveDirectory(stage, to: app)
+        return true
+    }
+    let old = $"{stage}.old"
+    try t9MoveDirectory(app, to: old)
+    t9MoveDirectory(stage, to: app) catch switch {
+        IoError e => {
+            try t9MoveDirectory(old, to: app)
+            fail e
+        }
+    }
+    t3RemoveEntry(old)
+    return true
+}
+
+/// The `Info.plist` of the app `name`. `CFBundleVersion` holds numbers and periods only, so a prerelease or build part of `version`
+/// is in `CFBundleShortVersionString` alone.
+string bundlePlist(string name, by string id, for string version) uses alloc {
+    var end = version.length
+    for mark in ["-", "+"] {
+        if let at = version[0..end].position(mark) {
+            end = at
+        }
+    }
+    var sb = StrBuf()
+    sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+    sb.append("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" ")
+    sb.append("\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n")
+    let rows = [
+        ("CFBundleIdentifier", id),
+        ("CFBundleExecutable", name),
+        ("CFBundleName", name),
+        ("CFBundlePackageType", "APPL"),
+        ("CFBundleInfoDictionaryVersion", "6.0"),
+        ("CFBundleShortVersionString", version),
+        ("CFBundleVersion", version[0..end]),
+    ]
+    for (key, value) in rows {
+        sb.append($"  <key>{key}</key><string>{bundleXml(value)}</string>\n")
+    }
+    sb.append("  <key>NSHighResolutionCapable</key><true/>\n")
+    sb.append(bundleMark)
+    sb.append("</dict>\n</plist>\n")
+    return sb.finish()
+}
+
+/// `text` as XML character data.
+string bundleXml(string text) uses alloc =>
+    text.replaced("&", by: "&amp;").replaced("<", by: "&lt;").replaced(">", by: "&gt;")

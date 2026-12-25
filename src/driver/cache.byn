@@ -98,11 +98,20 @@ bool t3Unlinked(string path) uses fs {
     return true
 }
 
+/// `Io.removeDirectory` succeeded: `path` was an empty directory or, on Windows, a link to a directory.
+bool t3DirectoryUnlinked(string path) uses fs {
+    Io.removeDirectory(path) catch return false
+    return true
+}
+
 /// One entry of `Directory.Delete(dir, recursive: true)`, or `dir` itself: a link is removed and its target kept, as in the C#. A failure
 /// panics with the `IoError` (the C# throws an unhandled exception, Q1085).
 void t3RemoveEntry(string path) uses alloc, fs {
     return if t3Unlinked(path)
     if t3DirectoryExists(path) {
+        // Before looking inside: on Windows only this removes a link to a directory, and it keeps the target (Q1084).
+        // It fails on a directory that holds anything.
+        return if t3DirectoryUnlinked(path)
         t3RemoveTree(path)
         return
     }

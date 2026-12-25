@@ -57,7 +57,7 @@ template: docs
 <span class="gut">  3 │</span>     quit
 <span class="gut">    │</span>     ^^^^ the value is computed and discarded
 <span class="gut">    │</span>
-<span class="gut">  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand</span>
+<span class="gut">  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand</span>
         alone
 
 <span class="err">error BYN1001:</span> expected a declaration or statement, found `}`

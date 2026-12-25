@@ -1114,7 +1114,7 @@ void checkStructShape(ref Ctx c, for StructId s) {
         if isBorrow(ref c, by: type) && kindOf(type) != .function {
             let help = isString(
                 type,
-            ) ? "store an index or an owned copy instead; storing borrows in structs arrives in a later version" : "store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in a later version"
+            ) ? "store an index or an owned copy instead; storing borrows in structs arrives in a later version" : "store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later version"
             report(
                 ref c,
                 for: .borrowField,
@@ -1155,7 +1155,7 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 if isBorrow(ref c, by: type) {
                     let help = isString(
                         type,
-                    ) ? "store an index or an owned copy instead; storing borrows in structs arrives in a later version" : "store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in a later version"
+                    ) ? "store an index or an owned copy instead; storing borrows in structs arrives in a later version" : "store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later version"
                     report(
                         ref c,
                         for: .borrowField,
@@ -1209,7 +1209,7 @@ void checkUnionShape(ref Ctx c, for UnionId u) {
                     from: file,
                     at: c.locals[f].span,
                     by: (typeDisplay(ref c, by: type), "", "", "", ""),
-                    help: "store a `List` copied with `.copy(to: alloc)` instead",
+                    help: "store a `List` copied with `.copy()` instead",
                 )
             }
         }

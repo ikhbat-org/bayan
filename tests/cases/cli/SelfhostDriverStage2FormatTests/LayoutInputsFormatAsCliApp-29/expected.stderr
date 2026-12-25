@@ -4,24 +4,24 @@ error BYN1012: this expression does nothing as a statement
   1 │ tmp
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case001.byn:1:1
 
   1 │ layout
     │ ^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case002.byn:1:1
 
   1 │ main.byn
     │ ^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> <repo>/tmp/t8-layout/LayoutTests-7/case044.byn:2:1
 
@@ -100,40 +100,40 @@ error BYN1012: this expression does nothing as a statement
     │                                                                              computed and
     │                                                                              discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case146.byn:1:1
 
   1 │ align
     │ ^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case147.byn:1:1
 
   1 │ package.byn
     │ ^^^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case148.byn:1:1
 
   1 │ format
     │ ^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case149.byn:1:1
 
   1 │ skipped
     │ ^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> <repo>/tmp/t8-layout/LayoutTests-7/case155.byn:1:8
 
@@ -168,24 +168,24 @@ error BYN1012: this expression does nothing as a statement
   1 │ knobs
     │ ^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case235.byn:1:1
 
   1 │ tokens
     │ ^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case237.byn:1:1
 
   1 │ the tokens changed
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case237.byn:1:4
@@ -202,8 +202,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ diagnostics
     │ ^^^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1005: expected a line break after the statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case239.byn:1:10
 
@@ -219,8 +219,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ the diagnostics changed
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case240.byn:1:4
@@ -237,16 +237,16 @@ error BYN1012: this expression does nothing as a statement
   1 │ comments
     │ ^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case244.byn:1:1
 
   1 │ the comments changed
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case244.byn:1:4
@@ -263,8 +263,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ adjacency
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1002: expected an expression, found `>`
   --> <repo>/tmp/t8-layout/LayoutTests-7/case247.byn:2:13
 
@@ -276,8 +276,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ the spacing the parser reads changed
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case248.byn:1:4
@@ -316,16 +316,16 @@ error BYN1012: this expression does nothing as a statement
   1 │ src
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tmp/t8-layout/LayoutTests-7/case252.byn:1:1
 
   1 │ lib
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1002: expected an expression, found `*`
   --> <repo>/tmp/t8-layout/LayoutTests-7/case253.byn:1:1
 
@@ -337,5 +337,5 @@ error BYN1012: this expression does nothing as a statement
   1 │ corpus
     │ ^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone

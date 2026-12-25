@@ -28,7 +28,8 @@ error BYN3002: arena `a` does not live as long as `outer`, which borrows it
   18 │             outer = Map<i64, string>()
      │                     ^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
 
 ✗ build failed: 4 errors, 0 warnings
   explain: bayan explain BYN3004

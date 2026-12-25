@@ -1162,7 +1162,7 @@ BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr o
         if c.locals[l].isParameter && paramIsByRef(ref c, by: l) {
             let mod = c.locals[l].modifier == .refKeyword ? "ref" : c.locals[l].modifier == .outKeyword ? "out" : "in"
             what = $"`{mod}` parameter `{c.locals[l].name}`"
-            help = "copy it with `.copy(to: alloc)`; the caller still owns it"
+            help = $"copy it with `{t24CopyText(c, for: c.locals[l].type)}`; the caller still owns it"
         } else if c.locals[l].isParameter {
             what = $"parameter `{c.locals[l].name}`"
             help = $"declare it `move {c.locals[l].name}` to take ownership; a plain parameter is borrowed from the caller"
@@ -1175,20 +1175,20 @@ BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr o
             ref c,
             for: exprType(in c, for: operand),
             by: "take",
-        ) is not null ? "take it with `.take()`, or copy it with `.copy(to: alloc)`; its owner keeps it" : "move the whole value, or copy the field with `.copy(to: alloc)`; its owner keeps it"
+        ) is not null ? $"take it with `.take()`, or copy it with `{t24CopyText(c, for: exprType(in c, for: operand))}`; its owner keeps it" : $"move the whole value, or copy the field with `{t24CopyText(c, for: exprType(in c, for: operand))}`; its owner keeps it"
     } else if k == .index || (k == .builtinCall && c.bBuiltinCalls[i].member == .mapIndex) {
         what = "an element"
         help = method(
             ref c,
             for: exprType(in c, for: operand),
             by: "take",
-        ) is not null ? "take it with `.take()`, or copy it with `.copy(to: alloc)`; its owner keeps it" : "copy the element with `.copy(to: alloc)`; the collection keeps it"
+        ) is not null ? $"take it with `.take()`, or copy it with `{t24CopyText(c, for: exprType(in c, for: operand))}`; its owner keeps it" : $"copy the element with `{t24CopyText(c, for: exprType(in c, for: operand))}`; the collection keeps it"
     } else if k == .tupleElement {
         what = "a tuple element"
         help = "move the whole tuple instead"
     } else if k == .thisRef {
         what = "`this`"
-        help = "move a `.copy(to: alloc)` of it instead; a method borrows `this`"
+        help = "move a `.copy()` of it instead; a method borrows `this`"
     } else if k is .call or .builtinCall or .structLiteral or .collection or .literal or .lambda {
         what = "a fresh value"
         help = "remove the `move`; a fresh value needs none"
@@ -1234,7 +1234,8 @@ SwitchSubjectResult t21SwitchSubject(
                         || lk == .varKeyword
                         || lk == .patternVariable
                         || (c.locals[l].isParameter && c.locals[l].modifier == .moveKeyword) {
-                    let owns = !c.locals[l].borrowsSubject
+                    // Copies of an error value share its payload, so only a unique subject gives its parts away.
+                    let owns = !c.locals[l].borrowsSubject && isUnique(ref c, for: c.locals[l].type)
                     return SwitchSubjectResult {
                         value: t21BindMove(
                             ref b,
@@ -1385,16 +1386,8 @@ BExpr t21Checked(
         handled = h == span
     }
     if !handled {
-        // `take` before a null check; `b.covered.append` once the seed narrows fields.
-        let collecting = b.covered is not null
-        var covered = b.covered.take() ?? List<CoveredCall>()
-        if collecting {
-            covered.append(CoveredCall { span: span, name: c.structs[s].name, structLiteral: structLiteral })
-            b.covered = move covered
-        } else {
-            let name = c.structs[s].name
-            reportUnhandled(ref b, through: ref c, at: span, by: name, structLiteral: structLiteral)
-        }
+        let name = c.structs[s].name
+        t20Unhandled(ref b, with: ref c, at: span, by: name, structLiteral: structLiteral)
     }
     return recordSyntaxNode(
         ref c,
@@ -1465,7 +1458,7 @@ i64 checkConstant(ref Binder b, through ref Ctx c, at TextSpan span, by BExpr li
             through: ref c,
             for: .requiresViolated,
             at: at,
-            by: (t15Text(in c, from: b.file, at: at), text, c.structs[s].name, "", ""),
+            by: (t15Text(in c, from: b.file, at: at), text, c.structs[s].name, "requires", ""),
             label: "fails the contract",
             help: $"pass a value that meets `requires {text}`",
         )

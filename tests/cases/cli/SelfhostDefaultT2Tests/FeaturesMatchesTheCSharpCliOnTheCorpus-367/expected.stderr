@@ -4,7 +4,8 @@ error BYN2770: unknown attribute `allow`
   1 │ @allow(unusedValue) because "the cache is warmed for its effect"
     │  ^^^^^
     │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
 error BYN1016: `@cases` is not allowed here
   --> <repo>/tests/cases/parse/because.byn:2:1

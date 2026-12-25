@@ -1,0 +1,39 @@
+union error E { bad }
+
+List<i64> load(i64 n) fails E {
+    fail .bad if n % 2 == 0
+    return [n, n]
+}
+
+List<i64>? find(i64 n) {
+    return null if n % 2 == 0
+    return [n, n, n]
+}
+
+List<i64>? maybe(i64 n) fails E {
+    fail .bad if n % 2 == 0
+    return [n]
+}
+
+void main() uses alloc, console {
+    let List<i64> own = [1, 2, 3, 4]
+    let List<i64>? other = [8, 9]
+    for i in 0..4 {
+        print($"{(load(i) catch own).length} {(find(i) ?? own).length} {(load(i) catch [i]).length}")
+        if let a = maybe(i) catch other {
+            print($"let {a.length}")
+        }
+        if let a = i % 2 == 0 ? find(i + 1) : other {
+            print($"cond {a.length}")
+        }
+        let n = (load(i) catch own).length
+        print($"{n}") if i > 9
+    }
+    var i64 k = 0
+    while let a = k < 5 ? (k % 2 == 0 ? find(k + 1) : other) : null {
+        k += 1
+        continue if k == 2
+        print($"while {a.length}")
+    }
+    print($"{own.length} {own[3]} {other is null}")
+}

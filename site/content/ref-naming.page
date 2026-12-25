@@ -57,7 +57,7 @@ print("x")</code></pre>
 print("x")</code></pre>
 <figure class="diag">
 <pre>◆ checked n-unknown in 0.02s
-<span class="err">warning BYN5014:</span> `upsert` is not a known verb or noun
+<span class="err">warning BYN5014:</span> `upsert` is not a known verb, noun or adjective
   --&gt; n-unknown.byn:3:10
 
 <span class="gut">  3 │</span>     void upsert(ref this) { n += 1 }
@@ -74,23 +74,24 @@ print("x")</code></pre>
   <thead><tr><th scope="col">Shape</th><th scope="col">Meaning</th><th scope="col">Contract</th><th scope="col">Code</th></tr></thead>
   <tbody>
     <tr><td><code>verb(ref this)</code></td><td>Changes the value.</td><td>Named with a verb.</td><td>BYN5101 (warning)</td></tr>
-    <tr><td><code>verbed()</code></td><td>A changed copy or a view.</td><td>Never takes <code>ref this</code>. The changing form is the plain verb.</td><td>BYN5001</td></tr>
+    <tr><td><code>verbed()</code></td><td>A changed copy or a view.</td><td>Never takes <code>ref this</code>. The changing form is the plain verb. Only checked on <code>public</code> members of <code>public</code> structs.</td><td>BYN5001 (warning)</td></tr>
     <tr><td><code>isX</code>, <code>hasX</code>, <code>canX</code></td><td>A state.</td><td>Returns <code>bool</code>, reads only, takes no <code>ref this</code>.</td><td>BYN5002</td></tr>
     <tr><td><code>tryX()</code></td><td>An attempt at <code>x()</code>.</td><td>Returns <code>T?</code> or <code>bool</code> when <code>x() fails</code> exists.</td><td>BYN5003</td></tr>
     <tr><td>a <code>bool</code> property</td><td>A state.</td><td>Starts with <code>is</code>, <code>has</code> or <code>can</code>. Only checked on <code>public</code> members.</td><td>BYN5102 (warning)</td></tr>
   </tbody>
 </table></div>
 <example name="ref-naming-patterns"/>
-<pre><code class="byn">struct Box {
-    i64 n
-    Box doubled(ref this) { n *= 2 }
-}</code></pre>
+<pre><code class="byn">public struct Box {
+    public i64 n
+    public void doubled(ref this) { n *= 2 }
+}
+print("x")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN5001:</span> `doubled` changes `this`; name it `double`
-  --&gt; n-ed.byn:3:9
+<pre><span class="err">warning BYN5001:</span> `doubled` changes `this`; name it `double`
+  --&gt; n-ed.byn:3:17
 
-<span class="gut">  3 │</span>     Box doubled(ref this) { n *= 2 }
-<span class="gut">    │</span>         <span class="hl">^^^^^^^</span>
+<span class="gut">  3 │</span>     public void doubled(ref this) { n *= 2 }
+<span class="gut">    │</span>                 <span class="hl">^^^^^^^</span>
 <span class="gut">    │</span>
   help: name the member that changes `this` with the plain verb, and keep `-ed` for the copy or view</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
@@ -133,11 +134,12 @@ print("x")</code></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <note>The help text of BYN5001 suggests the plain verb. If that verb is reserved, as <code>double</code> is, the suggestion does not compile (BYN0012); choose another verb.</note>
-<note>Planned: no rule yet for <code>ensureX</code> (idempotent), <code>xWith(other)</code> (with another value), <code>xInto(ref dst)</code> (write into a destination, allocating <code>x()</code> derived from it), <code>xOp</code> (the act as a value), <code>xUnchecked()</code> (needs a checked sibling), or the noun types <code>T.Builder</code>, <code>T.Patch</code>, <code>T.Id</code>, <code>T.Field</code> and <code>T.Shipped</code>-style events; their derivation is not in the compiler. The BYN5101 and <code>bool</code>-prefix BYN5102 warnings exist but did not fire in a small test program.</note>
+<note>Planned: no rule yet for <code>ensureX</code> (idempotent), <code>xWith(other)</code> (with another value), <code>xInto(ref dst)</code> (write into a destination, allocating <code>x()</code> derived from it), <code>xOp</code> (the act as a value), <code>xUnchecked()</code> (needs a checked sibling), or the noun types <code>T.Builder</code>, <code>T.Patch</code>, <code>T.Id</code>, <code>T.Field</code> and <code>T.Shipped</code>-style events; their derivation is not in the compiler.</note>
+<p>Two more lints check <code>public</code> members of <code>public</code> structs: BYN5101 warns about a <code>ref this</code> method named with a noun, such as <code>size</code>, and BYN5102 about a <code>bool</code> property with no <code>is</code>, <code>has</code> or <code>can</code>.</p>
 
 <h2 id="particles">Particle words</h2>
 <ul>
-  <li>The particles are <code>from to until through at by for as</code>; any other word before a parameter type is BYN5008, and each particle appears at most once per parameter list (BYN5013).</li>
+  <li>The particles are <code>from to until through at by for as with into</code>; any other word before a parameter type is BYN5008, and each particle appears at most once per parameter list (BYN5013).</li>
   <li>A particle is never a member name: <code>at(k)</code>, <code>to(x)</code> and <code>by(f)</code> are BYN5009. Name the member with a verb or noun and put the particle on the parameter: <code>tryGet(at: k)</code>.</li>
 </ul>
 <pre><code class="byn">struct Box {
@@ -175,9 +177,10 @@ print("x")</code></pre>
 <span class="gut">  1 │</span> void move2(i64 x, near i64 a) { }
 <span class="gut">    │</span>                   <span class="hl">^^^^ not a particle</span>
 <span class="gut">    │</span>
-  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`</pre>
+  help: choose one of `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with`, `into`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
+<p><code>bayan check</code> warns when <code>through</code> labels something that is not the last value of a range (BYN5108).</p>
 <p>How a call uses a particle is on the <a href="parameters.html">Parameters</a> page.</p>
 
 <h2 id="conversions">No toX and asX members</h2>
@@ -214,5 +217,5 @@ print("x")</code></pre>
 </figure>
 
 <h2 id="scope">Where the rules apply</h2>
-<p>The pattern rules (BYN50xx) apply to all code, because derived forms depend on them; the style rules (BYN51xx) apply only to <code>public</code> declarations. A name forced by an outside system, such as a JSON field or C symbol, should use a rename attribute or <code>@allow(…) because "…"</code> (see <a href="ref-declarations.html#because">Declarations</a>).</p>
+<p>The pattern rules (BYN50xx) apply to all code, because derived forms depend on them; BYN5001 and the style rules (BYN51xx) apply only to <code>public</code> declarations. A name forced by an outside system, such as a JSON field or C symbol, should use a rename attribute or <code>@allow(…) because "…"</code> (see <a href="ref-declarations.html#because">Declarations</a>).</p>
 <note>Planned: <code>@allow</code> and the rename attributes (<code>@json(name: …)</code>, <code>@column(…)</code>) are not in the compiler; the <code>on</code> prefix for event names (<code>onChange</code>, BYN5010) is specified, but such a method compiles today.</note>

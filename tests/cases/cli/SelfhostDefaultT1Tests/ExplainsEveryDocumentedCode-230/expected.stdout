@@ -21,8 +21,8 @@ struct Forest { Tree first }
 
 ```
 union Expr {
-    lit(i64 v),
-    add(Owned<Expr> l, Owned<Expr> r),
+    lit(i64 v)
+    add(Owned<Expr> l, Owned<Expr> r)
 }
 ```
 

@@ -4,4 +4,4 @@ error BYN3227: `f` is a plain function value, borrowed for the call, and cannot 
   2 │     g = f
     │         ^
     │
-  help: take `f` as a `dyn` function type, such as `move dyn (i64 -> void)`, and keep that
+  help: write `move dyn` before the function type of `f`, and keep that

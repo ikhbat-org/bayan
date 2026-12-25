@@ -1,0 +1,8 @@
+closed: send failed
+closed: ended, got 0
+buffered: ended, got 5
+send 0: sent
+send 1: closed
+receiver gone: ended, got 0
+send 0: sent
+canceled: ended, got 0

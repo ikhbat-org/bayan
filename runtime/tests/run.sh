@@ -190,8 +190,11 @@ fi
 if [ $windows = 1 ]; then skip io-run-threads.c "POSIX only"
 else
     check io-run-threads "pipes: failed 0 inherited 0
-groups: failed 0 listed 8 left 0
+groups: failed 0 listed 12 left 0
 input: failed 0
+blocked: survived 0
+no streams: exit 0
+interrupt: signal 2 started yes alive 0
 "
 fi
 
@@ -428,6 +431,16 @@ if build fs-entries-kind "$work/none.c"; then
     if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok fs-entries-kind.c
     else bad fs-entries-kind.c "exit $rc: $out"; fi
 else bad fs-entries-kind.c "build failed: $(cat "$work/fs-entries-kind.build")"; fi
+
+# fs-entries-bulk.c (macOS; elsewhere it only prints ok): `Fs.entries` read in bulk gives what one fstatat per name gives. It
+# reaches the runtime's private parts, so it includes bayan-rt.c and is built alone.
+if build fs-entries-bulk "$work/none.c"; then
+    "$work/fs-entries-bulk.exe" >"$work/fs-entries-bulk.out" 2>"$work/fs-entries-bulk.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/fs-entries-bulk.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok fs-entries-bulk.c
+    else bad fs-entries-bulk.c "exit $rc: $out"; fi
+else bad fs-entries-bulk.c "build failed: $(cat "$work/fs-entries-bulk.build")"; fi
 
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
@@ -1068,6 +1081,11 @@ lines 1600 whole:1
 ok
 "
 fi
+
+# own-table-threads.c: the ownership table of a debug build has a lock.
+if [ $windows = 1 ]; then skip own-table-threads.c "POSIX only (the driver uses pthreads)"
+else check own-table-threads "ok
+"; fi
 
 # symbol-intern-threads.c (spec 027 T215, P8): eight threads intern 5000 overlapping texts in their own orders while
 # reading texts back as the table grows: one id per text on every thread, distinct ids, each text reads back, literals

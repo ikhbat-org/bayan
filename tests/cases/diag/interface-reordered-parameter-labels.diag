@@ -1,0 +1,7 @@
+error BYN2802: `Rectangle.area` is `i64 area(i64 scale, i64 height, i64 width)` but `IShape`
+requires `i64 area(i64 scale, i64 width, i64 height)`
+
+  7 │     i64 area(i64 scale, i64 height, i64 width) => this.base + scale * 100 + width * 10 + height
+    │         ^^^^ labeled `height:` here, `width:` in `IShape`
+    │
+  help: change the signature to `i64 area(i64 scale, i64 width, i64 height)`

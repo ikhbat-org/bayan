@@ -1,2 +1,2 @@
 == dyn-ref-ref-argument-outlived
-BYN3002 23:16 `b` does not live as long as `late`, which borrows it |`b` is freed at the end of its block|copy the data with `.copy(to: alloc)` into an allocator that lives long enough|
+BYN3002 23:16 `b` does not live as long as `late`, which borrows it |`b` is freed at the end of its block|copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough|

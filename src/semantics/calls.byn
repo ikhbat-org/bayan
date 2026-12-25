@@ -274,7 +274,20 @@ BExpr bindCall(
             explicit: explicit,
         ) if fn == t9Function(ref c, for: "Path.combine")
             && call.args.length == 1
-        let chosen = t20Overload(ref c, for: fn, from: b.file, by: call)
+        // `Fs.rename(path, to: target, replacing: false)` and the like: the option's name selects the form that takes it.
+        if let named = t9NamedForm(ref c, for: fn) {
+            return t20BindGroupCall(
+                ref b,
+                through: ref c,
+                for: call,
+                from: call.callee,
+                at: syntax,
+                by: named.form,
+                as: -1,
+                explicit: explicit,
+            ) if t20HasArgument(c, from: b.file, for: call, by: named.option)
+        }
+        let chosen = t20Overload(ref c, for: fn, from: b.file, by: call, inInstance: bindsInstance(ref c, for: b))
         // Spec 031 R6: a bare `f(…)` needs the selected overload on every target of the site.
         switch call.callee {
             case .nameExpr(let ne):
@@ -390,7 +403,7 @@ BExpr bindCall(
         }
         var spawned = t9Member(ref c, for: receiverType, by: name)
         if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
-            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
+            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver, by: b.fn)
         }
         return bindFunctionCall(
             ref b,
@@ -612,7 +625,8 @@ BExpr t20BindGroupCall(
 /// BinderCalls.cs:106 Overload: the overload of `fn` the call's labels select (J65): the first whose labels fit the named
 /// arguments and whose unlabeled parameters fit the positional ones. Overloads cannot overlap, so at most one fits; with
 /// none, `fn` reports why.
-FuncId t20Overload(ref Ctx c, for FuncId fn, from FileId f, by parser.CallExpr call) {
+/// In an instance's body (`inInstance`) a call may also write the interface's name for the object (`parameterLabeled`).
+FuncId t20Overload(ref Ctx c, for FuncId fn, from FileId f, by parser.CallExpr call, bool inInstance) {
     var overloads = List<FuncId>()
     let name = c.functions[fn].name
     if c.functions[fn].owner != -1 {
@@ -635,20 +649,46 @@ FuncId t20Overload(ref Ctx c, for FuncId fn, from FileId f, by parser.CallExpr c
     for o in overloads {
         return o if t20Accepts(c, for: o, by: named, as: positional)
     }
+    if inInstance {
+        for o in overloads {
+            return o if t20Accepts(c, for: o, by: withObjectNamed(in c, for: o, by: named), as: positional)
+        }
+    }
     return fn
+}
+
+/// `named` with the one label that `f` does not have replaced by the name of `f`'s object.
+Map<string, bool> withObjectNamed(in Ctx c, for FuncId f, by in Map<string, bool> named) {
+    var result = Map<string, bool>()
+    let ps = t12Params(in c, for: f)
+    for (n, _) in named {
+        var text = n
+        if !hasLabel(ps, by: n) {
+            for p in ps {
+                if let x = p.syntax {
+                    if x.isObject && !named.contains(p.label) {
+                        text = p.label
+                    }
+                }
+            }
+        }
+        result[text] = true
+    }
+    return result
+}
+
+bool hasLabel(in List<T12Param> ps, by string label) {
+    for p in ps {
+        return true if p.label == label
+    }
+    return false
 }
 
 /// BinderCalls.cs:116 Accepts.
 bool t20Accepts(Ctx c, for FuncId f, by Map<string, bool> named, as i64 positional) {
     let ps = t12Params(in c, for: f)
     for (n, _) in named {
-        var any = false
-        for p in ps {
-            if p.label == n {
-                any = true
-            }
-        }
-        return false if !any
+        return false if !hasLabel(in ps, by: n)
     }
     for p in ps {
         if let x = p.syntax {
@@ -1050,7 +1090,7 @@ BExpr bindParse(
         handledHere = h == call.span
     }
     if !handledHere {
-        t20Unhandled(ref b, through: ref c, at: call.span, by: name)
+        t20Unhandled(ref b, with: ref c, at: call.span, by: name, structLiteral: false)
     }
     return recordSyntax(
         ref c,
@@ -1069,16 +1109,26 @@ BExpr bindParse(
 }
 
 /// BinderCalls.cs:174-178, :239-243: inside a `try` operand an unhandled failing call is collected in `covered` (Q731),
-/// elsewhere reported. The C# passes the `CallExpr`, so `structLiteral` (`c is StructLiteralExpr`) is false.
-void t20Unhandled(ref Binder b, through ref Ctx c, at TextSpan span, by string name) {
+/// elsewhere reported. `structLiteral` is the C# `c is StructLiteralExpr`. An earlier call of a chain that `catch` handles
+/// the end of is reported at once, with its own help: neither `try` before the chain nor the `catch` after it covers it.
+void t20Unhandled(ref Binder b, with ref Ctx c, at TextSpan span, by string name, bool structLiteral) {
+    var help = ""
+    for step in b.catchSteps {
+        help = $"{step.help}" if step.span == span
+    }
+    if !help.isEmpty {
+        let code = structLiteral ? SemaCode.literalNeedsTry : SemaCode.unhandledFailure
+        report(ref b, through: ref c, for: code, at: span, by: (name, "", "", "", ""), help: help)
+        return
+    }
     // `take` before a null check; `b.covered.append` once the seed narrows fields.
     let collecting = b.covered is not null
     var covered = b.covered.take() ?? List<CoveredCall>()
     if collecting {
-        covered.append(CoveredCall { span: span, name: name, structLiteral: false })
+        covered.append(CoveredCall { span: span, name: name, structLiteral: structLiteral })
         b.covered = move covered
     } else {
-        reportUnhandled(ref b, through: ref c, at: span, by: name, structLiteral: false)
+        reportUnhandled(ref b, through: ref c, at: span, by: name, structLiteral: structLiteral)
     }
 }
 
@@ -1313,7 +1363,7 @@ BExpr bindFunctionCall(
             handledHere = h == call.span
         }
         if !handledHere {
-            t20Unhandled(ref b, through: ref c, at: call.span, by: name)
+            t20Unhandled(ref b, with: ref c, at: call.span, by: name, structLiteral: false)
         }
     }
     let type = recv == -1 ? c.functions[target].returnType : returnTypeThrough(
@@ -1449,11 +1499,7 @@ FuncId t20Instantiate(
         if let n = arg.name {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
-            for x in fps {
-                if p == -1 && label(ref c, for: x) == text {
-                    p = x
-                }
-            }
+            p = parameterLabeled(ref c, by: text, from: in fps, inInstance: bindsInstance(ref c, for: b))
         } else if !sawNamed && positional < fps.length {
             p = fps[positional]
             positional += 1
@@ -1870,9 +1916,9 @@ List<BExpr> t21BindArgumentList(
     i64 syntax = -1
 ) {
     let name = displayName != "" ? displayName : fn != -1 ? c.functions[fn].name : "?"
-    // An instantiation follows its template's rule, so a `T` parameter is not a `bool` one at `T = bool`.
-    let template = fn != -1 ? c.functions[fn].template : -1
-    let rule = template != -1 ? copyIds(in c.functions[template].parameters) : copyIds(in ps)
+    // An instance's body repeats calls its template already checked: there a call through an interface is one of the
+    // conformer's own method, whose object may have another name (`t14SameLabels`).
+    let inInstance = bindsInstance(ref c, for: b)
     var result = List<BExpr>()
     var given = List<bool>()
     for _ in ps {
@@ -1924,11 +1970,7 @@ List<BExpr> t21BindArgumentList(
         if let n = args[ai].name {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
-            for x in ps {
-                if p == -1 && label(ref c, for: x) == text {
-                    p = x
-                }
-            }
+            p = parameterLabeled(ref c, by: text, from: in ps, inInstance: inInstance)
             if p == -1 {
                 var labels = List<string>()
                 for x in ps {
@@ -1980,7 +2022,7 @@ List<BExpr> t21BindArgumentList(
             let param = t20Param(c, for: p)
             var needsParticle = false
             var kindOfLabel = "particle"
-            if enforceNames {
+            if enforceNames && !inInstance {
                 if let x = param.syntax {
                     needsParticle = x.hasParticle
                     kindOfLabel = "label" if x.ownName
@@ -2001,7 +2043,8 @@ List<BExpr> t21BindArgumentList(
                     fixReplacement: $"{particle}: ",
                 )
             } else if enforceNames
-                    && isBool(c.locals[rule[c.locals[p].ordinal]].type)
+                    && !inInstance
+                    && (fn == -1 ? isBool(c.locals[p].type) : isFlagParameter(in c, for: p, from: fn))
                     && t20ImpliedName(c, from: b.file, for: args[ai].value) != pname {
                 report(
                     ref b,
@@ -2203,6 +2246,28 @@ T12Param t20Param(Ctx c, for LocalId p) {
 
 /// BinderCalls.cs:481 Label: the label a call writes for `p`: its particle (`to:`), else its name.
 string label(ref Ctx c, for LocalId p) => t20Param(c, for: p).label
+
+/// The parameter of `ps` that a call's label `text` names, or -1. In an instance's body a label no parameter has is the
+/// interface's name for the object: conformance requires every other label to be the same (`t14SameLabels`).
+LocalId parameterLabeled(ref Ctx c, by string text, from in List<LocalId> ps, bool inInstance) {
+    for p in ps {
+        return p if label(ref c, for: p) == text
+    }
+    if inInstance {
+        for p in ps {
+            if let x = t20Param(c, for: p).syntax {
+                return p if x.isObject
+            }
+        }
+    }
+    return -1
+}
+
+/// Whether `b` binds a body for one set of type arguments, or a default interface method for one conformer.
+bool bindsInstance(ref Ctx c, for in Binder b) {
+    let fn = host(b, through: c)
+    return fn != -1 && functionIsInstance(ref c, by: fn)
+}
 
 /// BinderCalls.cs:484 ImpliedName: `verbose` and `opts.verbose` name the argument for a `bool` parameter `verbose`.
 string? t20ImpliedName(Ctx c, from FileId f, for parser.Expr e) {

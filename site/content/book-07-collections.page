@@ -58,7 +58,7 @@ template: docs
 <span class="gut">  3 │</span>     let ys = xs
 <span class="gut">    │</span>              <span class="hl">^^</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> hand the value over with `move xs`; make an independent copy with `xs.copy(to: alloc)`; pass
+<span class="gut">  help:</span> hand the value over with `move xs`; make an independent copy with `xs.copy()`; pass
         it by `ref` to share it instead
 <span class="gut">    │</span> 3 │     let ys = move xs
 <span class="gut">    │   │</span>              <span class="add">+++++</span>
@@ -201,7 +201,7 @@ template: docs
           `word.bytes[0]`       the byte at offset 0 (applied below)
           `word[a..b]`          the text between byte offsets a and b
           `word.runes.take(n)`  the first n runes
-          `word.graphemes`      user-perceived characters
+          `Text.graphemes(word)`  user-perceived characters (`import std.text`)
 <span class="gut">    │</span> 3 │     print($"{word.bytes[0]}")
 <span class="gut">    │   │</span>                  <span class="add">++++++</span>
 
@@ -272,7 +272,7 @@ template: docs
 <p>In this first version a generator is a free or <code>static</code> function, not generic, with plain by-value parameters. It cannot fail, has no <code>defer</code> or <code>using</code>, and yields items that need no cleanup and borrow nothing, so <code>Seq&lt;string&gt;</code> is refused (BYN2845). <code>Seq&lt;T&gt;</code> is only a return type: a parameter, field or annotated local of that type is BYN2850, and <code>var g = evens(3)</code> infers it. <code>yield</code> is not how a task lets others run; that is <code>Fiber.yieldNow()</code> (<a href="book-17-concurrency.html">chapter 17</a>).</p>
 
 <h2 id="planned">What is planned</h2>
-<note>Planned: not in the compiler yet. The specification lists these and the compiler rejects them today: <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>hasItems</code>, <code>removeFirst()</code>, <code>reverse()</code>, <code>sorted()</code>, <code>prepend</code> and <code>insert</code> on lists; <code>Set&lt;T&gt;</code> and <code>Deque&lt;T&gt;</code>; and the members taking a lambda other than <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> (<code>select</code>, <code>all</code>, <code>removeWhere</code>; see <a href="ref-std.html#list">the <code>List</code> reference</a> for the built ones). It also gives <code>removeLast()</code> the type <code>T?</code>; today it returns <code>T</code> and panics on an empty list.</note>
+<note>Planned: not in the compiler yet. The specification lists these and the compiler rejects them today: <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>hasItems</code>, <code>removeFirst()</code>, <code>reverse()</code>, <code>sorted()</code>, <code>prepend</code> and <code>insert</code> on lists; <code>Set&lt;T&gt;</code> and <code>Deque&lt;T&gt;</code>; and the members taking a lambda other than <code>where</code>, <code>select</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> (such as <code>all</code> and <code>removeWhere</code>; see <a href="ref-std.html#list">the <code>List</code> reference</a> for the built ones). It also gives <code>removeLast()</code> the type <code>T?</code>; today it returns <code>T</code> and panics on an empty list.</note>
 <p>Write the loop yourself today, as the <a href="cookbook-collections.html">collections cookbook</a> shows. Trying one of these gives:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2003:</span> `last` is not a member of `List&lt;i32&gt;`

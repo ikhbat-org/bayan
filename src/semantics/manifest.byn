@@ -81,6 +81,8 @@ public struct Manifest {
     public List<string>?             capabilities    = null
     public List<string>              distTargets     = []
     public string                    distMode        = "safe"
+    /// `bundle: Bundle { id: "org.example.tally" }` (Q1433): the identifier of `bayan bundle`'s app; null when the manifest sets none.
+    public string?                   bundleId        = null
     public i64?                      minLines        = null
     public i64?                      minBranches     = null
     public i64?                      minErrorPaths   = null
@@ -278,6 +280,9 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     }
     if fields.contains("dist") {
         t10BindDist(ref m, from: in r, at: fields["dist"])
+    }
+    if fields.contains("bundle") {
+        t10BindBundle(ref m, from: in r, at: fields["bundle"])
     }
     if fields.contains("deps") {
         t10BindDeps(ref m, from: in r, at: fields["deps"])
@@ -885,6 +890,40 @@ void t10BindDist(ref Manifest m, from in T10Reader r, at i64 dist) {
     }
 }
 
+/// The `bundle` part of `Bind` (Q1433): `Bundle { id: "org.example.tally" }`; shape errors are BYN3101 and BYN3102.
+void t10BindBundle(ref Manifest m, from in T10Reader r, at i64 bundle) {
+    if r.values[bundle].kind != .objectValue || r.values[bundle].text != "Bundle" {
+        t10Invalid(ref m, from: in r, at: bundle, for: "bundle", as: "a `Bundle { … }`")
+        return
+    }
+    let fields = t10Fields(ref m, from: in r, at: bundle, by: t10BundleFields(), for: [])
+    return if !fields.contains("id")
+    let id = t10Text(ref m, from: in r, at: fields["id"], for: "bundle.id", as: bundleIdExpected()) ?? return
+    if isBundleId(id) {
+        m.bundleId = id
+    } else {
+        t10Invalid(ref m, from: in r, at: fields["id"], for: "bundle.id", as: bundleIdExpected())
+    }
+}
+
+/// What a bundle identifier is, for messages.
+public string bundleIdExpected() => "letters, digits and `-` in parts joined by `.`, e.g. `\"org.example.tally\"`"
+
+/// Whether `text` can be a `CFBundleIdentifier`: Apple allows ASCII letters, digits, `-` and `.`; an empty part (`a..b`) is refused too.
+public bool isBundleId(string text) {
+    var i64 part = 0
+    for c in text.bytes {
+        if c == 0x2E {
+            return false if part == 0
+            part = 0
+            continue
+        }
+        return false if !(c is 0x30..=0x39 or 0x41..=0x5A or 0x61..=0x7A or 0x2D)
+        part += 1
+    }
+    return part > 0
+}
+
 List<string> t10PackageFields() =>
     [
         "name",
@@ -900,11 +939,14 @@ List<string> t10PackageFields() =>
         "grammar",
         "workers",
         "memoryLimit",
+        "bundle",
     ]
 
 List<string> t10WorkersFields() => ["io", "compute", "blocking"]
 
 List<string> t10TestsFields() => ["lines", "branches", "errorPaths", "mutation", "summary", "diffCoverage", "nightly"]
+
+List<string> t10BundleFields() => ["id"]
 
 List<string> t10DistFields() => ["targets", "mode"]
 
@@ -1176,7 +1218,7 @@ public string camelOf(string kebab) uses alloc {
 }
 
 /// The part of `name` after the `/` (the C# `ShortName`).
-string t10ShortName(in Manifest m) {
+public string t10ShortName(in Manifest m) {
     let t = m.name.bytes
     let slash = t10IndexOf(t, for: 0x2F)
     return m.name[slash + 1..t.length]
@@ -1690,6 +1732,26 @@ test "manifest: tests fields parse" {
     assert(m.diagnostics.length == 0)
     assert(m.minLines == 100 && m.minBranches == 0 && m.minErrorPaths == 90 && m.minMutation == 75)
     assert(!m.summary)
+}
+
+@cases(
+    ("org.example.my-app2", true),
+    ("Tally", true),
+    ("", false),
+    ("org..tally", false),
+    (".org", false),
+    ("org.", false),
+    ("org.my_app", false),
+    ("org.my app", false),
+    ("org/app", false),
+    ("org.تطبيق", false),
+    ("a&b", false),
+)
+test "manifest: bundle identifiers" (string id, bool valid) {
+    assert isBundleId(id) == valid
+    let m = grammarDictParse($"Package {{ name: \"local/t\", version: \"0.1.0\", bundle: Bundle {{ id: \"{id}\" }} }}")
+    assert (m.diagnostics.length == 0) == valid
+    assert (m.bundleId == id) == valid
 }
 
 // ManifestTests.PercentFieldsRejectWrongTypeAndRange.

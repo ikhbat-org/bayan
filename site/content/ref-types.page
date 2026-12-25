@@ -21,7 +21,7 @@ template: docs
   </tbody>
 </table></div>
 <p>Setting <code>style.primitives</code> spells the integer and float types <code>int</code>, <code>long</code>, <code>double</code>; both spellings are the same type, and <code>bayan format</code> rewrites a project to its own. <code>char</code>, <code>decimal</code> and <code>object</code> have no equivalent.</p>
-<note>Planned: <code>dec</code> has no literal yet (<code>1.50dec</code> is rejected with BYN2022). <code>style.primitives</code> comes from <code>package.byn</code> (see the <a href="ref-cli.html">command reference</a>).</note>
+<note>A <code>dec</code> literal ends in <code>dec</code>, as in <code>1.50dec</code>. <code>style.primitives</code> comes from <code>package.byn</code> (see the <a href="ref-cli.html">command reference</a>).</note>
 
 <h2 id="numbers">Number conversions and arithmetic</h2>
 <p>Widening is implicit when no value can be lost (<code>i8</code> where <code>i64</code> is expected). Narrowing is a call, <code>u8(x)</code>, which panics in every build mode when the value does not fit; <code>u8.tryFrom(x)</code> gives <code>u8?</code>, <code>null</code> when it does not fit.</p>
@@ -62,7 +62,7 @@ print($"{s[1]}")</code></pre>
           `s.bytes[1]`       the byte at offset 1 (applied below)
           `s[a..b]`          the text between byte offsets a and b
           `s.runes.take(n)`  the first n runes
-          `s.graphemes`      user-perceived characters
+          `Text.graphemes(s)`  user-perceived characters (`import std.text`)
 <span class="gut">    │</span> 2 │ print($"{s.bytes[1]}")
 <span class="gut">    │</span>   │           ++++++</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
@@ -228,7 +228,7 @@ c.bump()</code></pre>
 <p><code>struct unique</code> declares a type that cannot be copied: one owner, cleaned up once when it goes away. Use it for files and locks.</p>
 <ul>
   <li>A type with a <code>unique</code> part is <code>unique</code>: a struct with a <code>List</code> field, a union with a <code>unique</code> payload, a tuple, array or optional of one, or a struct holding <code>Span&lt;T&gt;</code> (a mutable borrow).</li>
-  <li>A <code>unique</code> value is never copied by accident: <code>let g = f</code> is BYN2780; fix with <code>move f</code>, an explicit copy (<code>f.copy(to: alloc)</code>) or <code>ref</code>.</li>
+  <li>A <code>unique</code> value is never copied by accident: <code>let g = f</code> is BYN2780; fix with <code>move f</code>, an explicit copy (<code>f.copy()</code>) or <code>ref</code>.</li>
   <li>A <code>unique</code> parameter takes <code>move</code> to give ownership; a read-only one borrows.</li>
   <li>Once moved, the source cannot be used; a <code>unique</code> type cannot be <code>const</code> (BYN3209).</li>
 </ul>
@@ -241,7 +241,7 @@ let f = File { fd: 3 }
 let g = f
 print($"{g.fd}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `File` is declared `unique struct`
+<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `File` is declared `struct unique`
   --&gt; implicit-copy.byn:6:9
 
 <span class="gut">  6 │</span> let g = f
@@ -319,6 +319,7 @@ print($"{area(.empty)}")</code></pre>
   <li><strong>Compose</strong> with <code>=</code> and commas: <code>union error ShipError = CarrierError, StockError</code> takes all their cases, and a part converts to the whole implicitly.</li>
   <li><strong>Narrow</strong> with <code>except</code>: <code>union error Retryable = CarrierError except .rejected</code>.</li>
   <li>Two parts sharing a case name are an error (BYN3202); a case name belongs to its set, so <code>EmailError.invalid</code> and <code>UrlError.invalid</code> differ and an ambiguous <code>.invalid</code> is an error.</li>
+  <li><code>e.name</code> is the name of the case, <code>"timeout"</code> for <code>DbError.timeout</code>, with or without a payload. It works on any error value, so a report needs no mapping of its own.</li>
   <li>A doc comment on a case is its message; <code>$"{e}"</code> prints its first line (see <a href="ref-lexical.html#doc-comments">Doc comments</a>).</li>
   <li><code>IoError</code> and <code>Utf8Error</code> are built in.</li>
 </ul>
@@ -372,7 +373,8 @@ void main() {
 <span class="gut">    │</span>                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 9 captures a local of its
 <span class="gut">    │</span>                                              frame
 <span class="gut">    │</span>
-<span class="gut">  help: store a named function or a lambda that captures nothing, and keep the state in data</span>
+<span class="gut">  help: write `move` before the lambda and give the field a `dyn` function type, such as</span>
+<span class="gut">        `dyn (i64 -&gt; void)`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN3223</span></pre>
@@ -390,7 +392,7 @@ let (i32 -&gt; bool) f = isBig</code></pre>
   help: pass a function of type `i32 -&gt; bool`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Built since 0.5.7: <code>dyn (A -&gt; B)</code>, an owned closure a field or variable can hold, filled with a <code>move</code> lambda, a named function or a lambda that captures nothing; and <code>List</code>'s <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code>. Planned: plain function-typed returns, generic aliases (<code>type Predicate&lt;T&gt; = T -&gt; bool</code>), typed lambda parameters, and the other collection methods that take a lambda (<code>select</code>, <code>sumBy</code>).</note>
+<note>Built since 0.5.7: <code>dyn (A -&gt; B)</code>, an owned closure a field or variable can hold, filled with a <code>move</code> lambda, a named function or a lambda that captures nothing; and <code>List</code>'s <code>where</code>, <code>first</code>, <code>any</code>, <code>count</code>, <code>select</code> and <code>sort(by:)</code>. Planned: plain function-typed returns, generic aliases (<code>type Predicate&lt;T&gt; = T -&gt; bool</code>), typed lambda parameters, and <code>sumBy</code>.</note>
 
 <h2 id="c-types">C types</h2>
 <p>These types exist for <code>extern c</code> declarations (<a href="ref-declarations.html#extern">extern c</a>). Their sizes are the C compiler's for the target.</p>
@@ -474,4 +476,4 @@ print($"{o.payment}")</code></pre>
   help: match `.paid` with `is` or `switch` before reading `payment`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: the multi-state alias (<code>type Fulfilled = Order is .paid or .shipped</code>) and inline <code>Type name is .a or .b</code> parameters are specified only. The receiver form and <code>Order.paid</code> work today; test an alias first.</note>
+<p>A set of states can be named by an alias, <code>type Fulfilled = Order is .paid or .shipped</code>, or written on a parameter, <code>Order o is .paid or .shipped</code>. A value in another state is BYN7001.</p>

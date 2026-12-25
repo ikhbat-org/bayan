@@ -1,5 +1,5 @@
 == bag borrow-own-field-mutated
-BYN3002 35:16 `inner` does not live as long as `kept`, which borrows it |`inner` is freed at the end of its block|copy the data with `.copy(to: alloc)` into an allocator that lives long enough|
+BYN3002 35:16 `inner` does not live as long as `kept`, which borrows it |`inner` is freed at the end of its block|copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough|
 BYN3004 26:5 `lexer` is modified while `all` still borrows it |`all` is used again on line 28|finish using `all` first, or copy what it needs before changing `lexer`|
 BYN3004 27:5 `lexer` is modified while `all` still borrows it |`all` is used again on line 28|finish using `all` first, or copy what it needs before changing `lexer`|
 BYN3004 30:9 `lexer` is modified while the `for` loop still borrows it |the loop over `lexer` is still running|collect the changes in another list and apply them to `lexer` after the loop|

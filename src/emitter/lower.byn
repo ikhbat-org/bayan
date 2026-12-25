@@ -466,6 +466,7 @@ bool isLvalue(in Ctx c, through in LCtx l, for BExpr e) {
                 through: in l,
                 for: l.tree.optionalValues[ltree.lIndexOf(e)].optional,
             )
+            case .unionField: return isLvalue(in c, through: in l, for: l.tree.unionFields[ltree.lIndexOf(e)].unionValue)
             default: return false
         }
     }
@@ -539,6 +540,17 @@ void lowerBecome(ref Ctx c, through ref LCtx l, for BStmt b) uses alloc {
         ref c,
         from: BThis { span: span, type: semantics.makeType(.structType, at: c.functions[l.fn].owner) },
     )
+    // The old state's payload ends here: `take()` left empty what the new one took from it.
+    let type = semantics.structTypeOf(c.functions[l.fn].owner)
+    if ltree.payloadOwnsHeap(c, for: type) {
+        emit(
+            ref l,
+            for: ltree.addLFiber(
+                ref l.tree,
+                from: LdLFiber { span: span, op: .release, value: self, type: type, payload: true },
+            ),
+        )
+    }
     for k in 0..values.length {
         let field = ltree.addLUnionField(
             ref l.tree,
@@ -616,6 +628,9 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
             for k in 0..c.structs[i].fields.length {
                 return false unless plainValue(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
             }
+            if let states = c.states.tryGet(at: i) {
+                return plainValue(ref c, for: semantics.makeType(.unionType, at: states), at: depth + 1)
+            }
             return true
         case .unionType:
             for j in 0..c.unions[i].variants.length {
@@ -648,13 +663,28 @@ bool operands(
 ) uses alloc {
     let n = ops.length
     var pres = List<List<BStmt>>()
+    // An operand that owns storage is released when a later one leaves the expression (`ldGuard`).
+    var guards = List<LocalId>()
     for i in 0..n {
+        let lvalue = i < lvalues.length && lvalues[i]
+        let guarded = !lvalue
+            && i + 1 < n
+            && ldOwnsHeap(c, for: semantics.exprType(in c, for: ops[i]))
+            && ldLaterLeaves(in c, for: in ops, from: i + 1)
         var pre = List<BStmt>()
-        values.append(
-            captureExpr(ref c, through: ref l, for: ops[i], lvalue: i < lvalues.length && lvalues[i], to: ref pre),
-        )
+        var value = captureExpr(ref c, through: ref l, for: ops[i], lvalue: lvalue, to: ref pre)
+        if guarded {
+            captureBegin(ref l)
+            for s in pre {
+                emit(ref l, for: s)
+            }
+            value = ldGuard(ref c, through: ref l, for: value, from: ops[i], to: ref guards)
+            pre = captureEnd(ref l)
+        }
+        values.append(value)
         pres.append(move pre)
     }
+    ldUnguard(ref l, from: guards)
     var i64 barrier = -1
     for i in 0..n {
         if pres[i].length > 0 {
@@ -797,8 +827,16 @@ bool sourceOperands(
 /// With `reads`, an index or key that is no constant is stored as well, read before a later operand changes it (L072).
 BExpr hoistLvalue(ref Ctx c, through ref LCtx l, for BExpr e, bool reads, bool slots) uses alloc {
     if ltree.isLowered(e) {
-        return e unless ltree.lKindOf(e) == .optionalValue
         let i = ltree.lIndexOf(e)
+        if ltree.lKindOf(e) == .unionField {
+            let field = l.tree.unionFields[i]
+            let owner = hoistLvalue(ref c, through: ref l, for: field.unionValue, reads: reads, slots: slots)
+            return ltree.addLUnionField(
+                ref l.tree,
+                from: LUnionField { span: field.span, unionValue: owner, variant: field.variant, index: field.index },
+            )
+        }
+        return e unless ltree.lKindOf(e) == .optionalValue
         let span = l.tree.optionalValues[i].span
         let type = l.tree.optionalValues[i].type
         let optional = hoistLvalue(

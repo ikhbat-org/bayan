@@ -812,6 +812,12 @@ BExpr literal(ref Ctx c, at TextSpan span, as Type type, by in Constant value) {
 }
 
 BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to Type expected = -1) {
+    if b.trySteps.length > 0 && handles(in e) {
+        let span = parser.exprSpan(in e)
+        for i in 0..b.trySteps.length {
+            return bindTryStep(ref b, with: ref c, for: in e, at: i, to: expected) if b.trySteps[i] == span
+        }
+    }
     switch e {
         case .literalExpr(let l):
             return bindLiteral(ref b, through: ref c, for: in l.value, to: expected)
@@ -1927,6 +1933,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "ProcessResult"
             or "Panic"
             or "WorkerCount"
+            or "FileKind"
             or "Os"
             or "Arch" {
         var path = List<TextSpan>()

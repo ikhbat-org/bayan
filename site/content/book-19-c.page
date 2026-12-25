@@ -16,7 +16,7 @@ bayan: unknown target `bogus` (expected host, linux-x64, linux-arm64, macos-x64,
 <p>A build is generic by default: <code>bayan build</code> asks the C compiler for the baseline CPU of the platform, so the binary runs on any x86-64 or arm64 machine of its kind. Left to itself, <code>zig cc</code> tunes for the machine it runs on, and a binary built on one CI runner then died with <code>Illegal instruction</code> on others. <code>--cpu native</code> asks for that tuning on purpose (with <code>zig cc</code>; other C compilers get no <code>-mcpu</code> flag), for a program that only runs where you build it; it cannot be combined with a <code>--target</code> for another machine.</p>
 <p>A project's targets can live in <code>package.byn</code>'s <code>dist</code> field, which <code>bayan new</code> writes:</p>
 <pre><code class="byn">dist: Dist { targets: [.host], mode: .safe },</code></pre>
-<note><code>wasm32</code> is listed but does not build yet: <code>bayan build --target wasm32</code> failed inside the C runtime with errors such as <code>call to undeclared function 'pipe'</code>. Tested: <code>linux-x64</code> and <code>host</code>; the others were not tried here.</note>
+<note><code>wasm32</code> is listed but does not build yet: <code>bayan build --target wasm32</code> stops in the C runtime with BYN4001 (<code>wasm lacks signal support</code>). Tested: <code>linux-x64</code> and <code>host</code>; the others were not tried here.</note>
 
 <h2 id="ffi">Call a C function</h2>
 <p>Declare the C functions you need in an <code>extern c</code> block, then call them inside <code>unsafe because "…" { … }</code>. Wrap each one once in an ordinary Bayan function, so the rest of the program never sees C:</p>

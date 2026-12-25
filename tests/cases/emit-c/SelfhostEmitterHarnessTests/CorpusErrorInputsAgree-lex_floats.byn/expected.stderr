@@ -4,8 +4,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ 3.14 1e5 2.5e-3 6E+2 1.50dec 1..2 1..=3 5e x.y 2.5f
     │ ^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> input.byn:1:5

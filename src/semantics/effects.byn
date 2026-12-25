@@ -180,86 +180,24 @@ void analyzeEffects(ref Ctx c) {
                         && boundKind(c.bBuiltinCalls[i].arguments[0]) == .interpolated {
                     sinks.append(c.bBuiltinCalls[i].arguments[0])
                 }
-                var sources = List<string>()
-                var direct = false
-                var useSpan = nodeSpan(in c, for: node)
-                if kind == .interpolated {
-                    if !listContains(in sinks, by: node) {
-                        sources.append("alloc")
-                        direct = true
-                    }
-                } else if kind == .call {
-                    let callee = c.bCalls[i].function
-                    let receiver = c.bCalls[i].receiver
-                    let calleeKind = c.functions[callee].kind
-                    if calleeKind == .builtin && c.functions[callee].builtin is .callbacksCall or .callbacksCallShared or .reservedArm {
-                        // Spec §18.1: `Callbacks.call` runs its body here, and a registration's drop calls the unregister
-                        // function it was armed with: both charge the caller as any function passed to a call (R16).
-                        sources = t23PassedEffects(ref c, by: in e, for: i)
-                    } else if calleeKind == .builtin
-                            && c.functions[callee].builtin is .listWhere or .listSelect or .listFirstWhere or .listAny or .listCount or .listSortBy {
-                        // The `List<T>` queries run their function here (R16); `where` and `select` allocate their new list.
-                        sources = t23PassedEffects(ref c, by: in e, for: i)
-                        if c.functions[callee].builtin is .listWhere or .listSelect {
-                            sources.append("alloc")
-                            direct = true
-                        }
-                    } else if calleeKind == .builtin {
-                        sources = t23Builtin(c.functions[callee].builtin)
-                        direct = true
-                    } else if calleeKind == .invoke
-                            && receiver != -1
-                            && boundKind(receiver) == .local
-                            && c.locals[c.bLocals[boundIndex(receiver)].local].isParameter {
-                        // A call through a function-typed parameter adds nothing: whoever passed the value is charged (R16).
-                        // Its arguments are still charged here like any call's.
-                        sources = t23PassedEffects(ref c, by: in e, for: i)
-                    } else if calleeKind == .invoke
-                            && receiver != -1
-                            && kindOf(exprType(in c, for: receiver)) == .function {
-                        sources = copyStrings(in c.functionTypes[typeIndex(exprType(in c, for: receiver))].effects)
-                        for x in t23PassedEffects(ref c, by: in e, for: i) {
-                            sources.append(x)
-                        }
-                    } else {
-                        sources = t23Visible(ref c, by: in e, for: callee)
-                        for x in t23PassedEffects(ref c, by: in e, for: i) {
-                            sources.append(x)
-                        }
-                    }
-                } else if kind == .builtinCall {
-                    sources = t23Member(c.bBuiltinCalls[i].member)
-                    direct = true
-                } else if kind == .collection {
-                    let t = c.bCollections[i].type
-                    if kindOf(t) == .list || kindOf(t) == .map {
-                        sources.append("alloc")
-                        direct = true
-                    }
-                } else if kind == .block && t42IsScopeBody(ref c, for: fn, by: node) {
-                    // A `scope` waits for its children (spec 027 R8b); at its body's opening brace.
-                    sources.append("suspend")
-                    direct = true
-                    useSpan = TextSpan { start: useSpan.start, length: 1 }
-                } else if kind == .forStmt {
-                    sources = t23ForEffects(ref c, by: in e, for: i)
-                } else if kind == .localDecl {
-                    // Dropping a running `Child` parks the fiber for the bounded wait (spec 027 Decision 4, R8b).
-                    // Not direct, so a call that suspends (`Io.start`) names the use instead.
-                    if t42Holds(ref c, for: c.locals[c.bLocalDecls[i].local].type, by: ref holds) {
-                        sources.append("suspend")
-                    }
-                }
-                for effect in sources {
+                let use = t23NodeUse(
+                    ref c,
+                    for: node,
+                    by: in e,
+                    from: fn,
+                    through: ref holds,
+                    as: listContains(in sinks, by: node),
+                )
+                for effect in use.effects {
                     // A direct use replaces an indirect one, so a capability check sees it; otherwise the first use stays.
                     let at = t23UseIndex(e.used[k], by: effect)
                     if at >= 0 {
-                        continue if !direct || e.used[k][at].direct
-                        e.used[k][at] = T23Use { effect: effect, span: useSpan, direct: true }
+                        continue if !use.direct || e.used[k][at].direct
+                        e.used[k][at] = T23Use { effect: effect, span: use.span, direct: true }
                         changed = true
                         continue
                     }
-                    e.used[k].append(T23Use { effect: effect, span: useSpan, direct: direct })
+                    e.used[k].append(T23Use { effect: effect, span: use.span, direct: use.direct })
                     changed = true
                 }
             }
@@ -314,6 +252,7 @@ void analyzeEffects(ref Ctx c) {
     for k in 0..functions.length {
         let fn = functions[k]
         continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1 || c.functions[fn].file == -1
+        t23PureConditions(ref c, by: in e, from: fn, through: ref holds)
         let decl = t23DeclOf(ref c, for: fn)
         continue if t23IsCheck(ref c, for: fn, by: in decl)
         let file = c.functions[fn].file
@@ -322,7 +261,8 @@ void analyzeEffects(ref Ctx c) {
             let set = copyStrings(in e.declared[fn])
             var missing = List<T23Use>()
             for u in e.used[k] {
-                if !listContainsString(in set, by: u.effect) {
+                // An effect inside an `expects` is BYN6008; declaring it would not help.
+                if !listContainsString(in set, by: u.effect) && !t23InExpects(in c, for: fn, at: u.span) {
                     missing.append(T23Use { effect: u.effect, span: u.span, direct: u.direct })
                 }
             }
@@ -653,6 +593,154 @@ void t23SortBySpan(ref List<T23Use> list) {
             j -= 1
         }
     }
+}
+
+/// What one bound node uses by itself; `direct` marks a built-in source, `span` where to report it.
+struct T23NodeUse {
+    List<string> effects
+    TextSpan     span
+    bool         direct = false
+}
+
+/// The effects `node`, in `fn`, uses by itself: a call's, a built-in's, or those of the memory it makes. `written` says
+/// that it is an interpolation written straight into an output.
+T23NodeUse t23NodeUse(
+    ref Ctx c,
+    for BNode node,
+    by in T23Effects e,
+    from FuncId fn,
+    through ref Map<Type,
+    bool> holds,
+    as bool written
+) {
+    let kind = boundKind(node)
+    let i = boundIndex(node)
+    var sources = List<string>()
+    var direct = false
+    var useSpan = nodeSpan(in c, for: node)
+    if kind == .interpolated {
+        if !written {
+            sources.append("alloc")
+            direct = true
+        }
+    } else if kind == .call {
+        let callee = c.bCalls[i].function
+        let receiver = c.bCalls[i].receiver
+        let calleeKind = c.functions[callee].kind
+        if calleeKind == .builtin && c.functions[callee].builtin is .callbacksCall
+                or .callbacksCallShared
+                or .reservedArm {
+            // Spec §18.1: `Callbacks.call` runs its body here, and a registration's drop calls the unregister
+            // function it was armed with: both charge the caller as any function passed to a call (R16).
+            sources = t23PassedEffects(ref c, by: in e, for: i)
+        } else if calleeKind == .builtin
+                && c.functions[callee].builtin is .listWhere
+                or .listSelect
+                or .listFirstWhere
+                or .listAny
+                or .listCount
+                or .listSortBy {
+            // The `List<T>` queries run their function here (R16); `where` and `select` allocate their new list.
+            sources = t23PassedEffects(ref c, by: in e, for: i)
+            if c.functions[callee].builtin is .listWhere or .listSelect {
+                sources.append("alloc")
+                direct = true
+            }
+        } else if calleeKind == .builtin {
+            sources = t23Builtin(c.functions[callee].builtin)
+            direct = true
+        } else if calleeKind == .invoke
+                && receiver != -1
+                && boundKind(receiver) == .local
+                && c.locals[c.bLocals[boundIndex(receiver)].local].isParameter {
+            // A call through a function-typed parameter adds nothing: whoever passed the value is charged (R16).
+            // Its arguments are still charged here like any call's.
+            sources = t23PassedEffects(ref c, by: in e, for: i)
+        } else if calleeKind == .invoke
+                && receiver != -1
+                && kindOf(exprType(in c, for: receiver)) == .function {
+            sources = copyStrings(in c.functionTypes[typeIndex(exprType(in c, for: receiver))].effects)
+            for x in t23PassedEffects(ref c, by: in e, for: i) {
+                sources.append(x)
+            }
+        } else {
+            sources = t23Visible(ref c, by: in e, for: callee)
+            for x in t23PassedEffects(ref c, by: in e, for: i) {
+                sources.append(x)
+            }
+        }
+    } else if kind == .builtinCall {
+        sources = t23Member(c.bBuiltinCalls[i].member)
+        direct = true
+    } else if kind == .collection {
+        let t = c.bCollections[i].type
+        if kindOf(t) == .list || kindOf(t) == .map {
+            sources.append("alloc")
+            direct = true
+        }
+    } else if kind == .block && t42IsScopeBody(ref c, for: fn, by: node) {
+        // A `scope` waits for its children (spec 027 R8b); at its body's opening brace.
+        sources.append("suspend")
+        direct = true
+        useSpan = TextSpan { start: useSpan.start, length: 1 }
+    } else if kind == .forStmt {
+        sources = t23ForEffects(ref c, by: in e, for: i)
+    } else if kind == .localDecl {
+        // Dropping a running `Child` parks the fiber for the bounded wait (spec 027 Decision 4, R8b).
+        // Not direct, so a call that suspends (`Io.start`) names the use instead.
+        if t42Holds(ref c, for: c.locals[c.bLocalDecls[i].local].type, by: ref holds) {
+            sources.append("suspend")
+        }
+    }
+    return T23NodeUse { effects: move sources, span: useSpan, direct: direct }
+}
+
+/// Spec §7.9 (rev 0022, Q1273): an `expects` condition is pure, so BYN6008 at each call or value in it that uses an
+/// effect. A `requires` rule of a type is pure too, but may allocate: its check takes memory from `context.allocator`
+/// already (Q338), and nothing else would show an effect of the rule to who constructs the type.
+void t23PureConditions(ref Ctx c, by in T23Effects e, from FuncId fn, through ref Map<Type, bool> holds) {
+    let check = c.functions[fn].name == "requires" && c.functions[fn].owner != -1 && !t23DeclOf(ref c, for: fn).found
+    var conditions = copyIds(in c.functions[fn].requirements)
+    if check {
+        for rules in c.checks {
+            continue if rules.check != fn
+            for r in rules.rules {
+                conditions.append(r.condition)
+            }
+        }
+    }
+    let word = check ? "requires" : "expects"
+    for condition in conditions {
+        for node in descendants(in c, for: condition) {
+            let use = t23NodeUse(ref c, for: node, by: in e, from: fn, through: ref holds, as: false)
+            var named = ""
+            for effect in use.effects {
+                continue if named != "" || (check && effect == "alloc")
+                named = effect
+            }
+            continue if named == ""
+            report(
+                ref c,
+                for: .expectsNotPure,
+                from: c.functions[fn].file,
+                at: use.span,
+                by: (word, named, "", "", ""),
+                label: $"uses `{named}`",
+                help: check
+                    ? "test only the value itself; check a fact from outside in the function that makes the value"
+                    : "compare the arguments only; check anything else in the body, as in `fail .notFound unless …`",
+            )
+        }
+    }
+}
+
+/// Whether `at` lies in one of the `expects` conditions of `fn`.
+bool t23InExpects(in Ctx c, for FuncId fn, at TextSpan at) {
+    for r in c.functions[fn].requirements {
+        let span = nodeSpan(in c, for: r)
+        return true if at.start >= span.start && at.start + at.length <= span.start + span.length
+    }
+    return false
 }
 
 /// C# `Passed`: the functions and lambdas a call passes to function-typed parameters, which charge their effects to the caller (R16).
@@ -1037,7 +1125,8 @@ bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
             for f in fields {
                 return true if t42HoldsChild(ref c, for: c.fields[f].type, through: ref seen)
             }
-            return false
+            let states = statesOf(ref c, for: typeIndex(t))
+            return states != -1 && t42HoldsChild(ref c, for: unionTypeOf(states), through: ref seen)
         case .unionType:
             return false if listContains(in seen, by: t)
             seen.append(t)
@@ -1061,6 +1150,9 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .ioListDir
         or .fsEntries
         or .fsRealPath
+        or .fsReadLink
+        or .fsExtendedAttribute
+        or .fsExtendedAttributes
         or .rtInternalExecutablePath
         or .testTempDir
     return ["alloc"] if f == .testFuzzInput
@@ -1070,6 +1162,13 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .ioRemoveDirectory
         or .fsFileExists
         or .fsRename
+        or .fsRenameTo
+        or .fsSyncDirectory
+        or .fsSymlink
+        or .fsInfo
+        or .fsSetExtendedAttribute
+        or .fsRemoveExtendedAttribute
+        or .fsClone
         or .fsCopy
         or .fsModified
         or .fsFileSize
@@ -1079,7 +1178,7 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .rtInternalTryLockFile
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     // docs/design/2026-12-17-std-file-handle.md: the handle is on the runtime heap, as a `Child` is.
-    return ["fs", "alloc"] if f is .ioOpen or .ioCreate
+    return ["fs", "alloc"] if f is .ioOpen or .ioCreate or .ioCreateFile
     // §13.11: the receiver is on the runtime heap; `receive` parks on its pipe.
     return ["process", "alloc"] if f == .signalsOpen
     return ["process"] if f is .signalsStopNow or .signalReceiverClose

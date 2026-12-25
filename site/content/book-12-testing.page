@@ -21,9 +21,9 @@ string grade(i32 score) fails GradeError {
 }</code></pre>
 <p>A test is a <code>test</code> block with a name in quotes, in the same file as the code. Add this below <code>grade</code>:</p>
 <pre><code class="byn">test "ninety is an A" {
-    assert (try grade(90)) == "A"
+    assert try grade(90) == "A"
 }</code></pre>
-<p><code>grade</code> can fail, so calling it needs <code>try</code>, as anywhere else. The parentheses around <code>try grade(90)</code> matter; the next section shows why.</p>
+<p><code>grade</code> can fail, so calling it needs <code>try</code>, as anywhere else.</p>
 <p><code>bayan run</code> ignores tests, <code>bayan test</code> ignores the program. The complete file below has this chapter's tests, a <code>print</code>, and one <code>bayan run</code> output:</p>
 <example name="book-12-grade"/>
 <p>Test it:</p>
@@ -38,10 +38,10 @@ string grade(i32 score) fails GradeError {
 <pre><code class="other" data-lang="bayan test">running 5 tests in 1 module
 
   ✗ grade: ninety is an A
-      assert (try grade(90)) == "A"
-              │              │
-              │              false
-              B
+      assert try grade(90) == "A"
+             │             │
+             │             false
+             B
       grade.byn:17
 
 ◆ 4 passed · ✗ 1 failed · 0 pending · 0.17s
@@ -66,19 +66,7 @@ string grade(i32 score) fails GradeError {
      │    │            ++++</pre>
 <figcaption>Real output from the compiler. The path is shortened to <code>grade.byn</code>.</figcaption>
 </figure>
-<p>Half right: put <code>try</code> in front of the whole comparison and the compiler objects, because the comparison itself cannot fail:</p>
-<figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `grade(90) == "A"`, which cannot fail
-  --&gt; grade.byn:17:16
-
-  17 │     assert try grade(90) == "A"
-     │                ^^^^^^^^^^^^^^^^ cannot fail
-     │
-  help: wrap the part that fails in parentheses: `(try grade(90))`
-     │ 17 │     assert (try grade(90)) == "A"
-     │    │            ++++++++++++++</pre>
-<figcaption>Real output from the compiler. The path is shortened to <code>grade.byn</code>.</figcaption>
-</figure>
+<p>Put <code>try</code> in front of the call. It covers only the call, so the comparison needs no parentheses.</p>
 <p>For the <em>error</em> path you write no <code>catch</code>: <code>assert f() fails E.case</code> passes when the call fails with exactly that case, and <code>assert f() fails E</code> with any case of <code>E</code>.</p>
 <pre><code class="byn">test "negative scores fail" {
     assert grade(-1) fails GradeError.negative
@@ -101,7 +89,7 @@ string grade(i32 score) fails GradeError {
 <p>A table is a test with parameters and an <code>@cases</code> attribute above it. Each row is a tuple, or a single value for one parameter, and every row runs as its own test.</p>
 <pre><code class="byn">@cases((100, "A"), (89, "B"), (79, "C"))
 test "grade table" (i32 score, string expected) {
-    assert (try grade(score)) == expected
+    assert try grade(score) == expected
 }</code></pre>
 <p>With <code>-v</code> passing tests are listed, each row with its values:</p>
 <pre><code class="other" data-lang="bayan test -v">running 5 tests in 1 module
@@ -129,7 +117,7 @@ test "flags" (i32 n, bool ok) {
 
 @cases(passing)
 test "every passing score is an A" (i32 score) {
-    assert (try grade(score)) == "A"
+    assert try grade(score) == "A"
 }</code></pre>
 <p>When every parameter is a <code>bool</code> or an enum, <code>@pairwise</code> picks the rows for you: an all-pairs set, where every pair of values of any two parameters appears in some row, the same set on every run. Three parameters of two values each take 4 rows instead of 8:</p>
 <pre><code class="byn">enum Rounding {
@@ -139,7 +127,7 @@ test "every passing score is an A" (i32 score) {
 
 @pairwise
 test "rounding never fails" (Rounding r, bool strict, bool curved) {
-    assert (try grade(80)) == "B"
+    assert try grade(80) == "B"
 }</code></pre>
 <pre><code class="other" data-lang="bayan test -v">  ◆ grade: every passing score is an A (score: 90)
   ◆ grade: every passing score is an A (score: 95)
@@ -192,16 +180,16 @@ test "rounding never fails" (Rounding r, bool strict, bool curved) {
 
 test "chatty" {
     print("checking five")
-    assert (try grade(5)) == "B"
+    assert try grade(5) == "B"
 }</code></pre>
 <pre><code class="other" data-lang="bayan test">running 2 tests in 1 module
 
   ✗ grading: chatty
       checking five
-      assert (try grade(5)) == "B"
-              │             │
-              │             false
-              C
+      assert try grade(5) == "B"
+             │            │
+             │            false
+             C
       todo.test.byn:7
 
 ◆ 0 passed · ✗ 1 failed · 1 pending · 0.49s
@@ -321,15 +309,15 @@ test "invoice text" {
 <p>BYN2851: <code>@pairwise</code> combines only <code>bool</code> and enum parameters, and <code>i32</code> has too many values to pair. List the rows with <code>@cases</code> instead.</p>
 </details>
 <details class="quiz"><summary>You write <code>assert try grade(90) == "A"</code> where <code>grade</code> fails. What does the compiler say?</summary>
-<p>BYN1054, with <code>(try grade(90)) == "A"</code> as the fix; without <code>try</code>, BYN2602 (<a href="#fallible">details</a>).</p>
+<p>Nothing: <code>try</code> covers only the call, so the comparison sees the returned text. Without <code>try</code> it is BYN2602 (<a href="#fallible">details</a>).</p>
 </details>
 <details class="quiz"><summary>The failure below is from a real run. What did <code>grade(90)</code> return?
 <pre><code class="other" data-lang="bayan test">  ✗ grade: ninety is an A
-      assert (try grade(90)) == "A"
-              │              │
-              │              false
-              B</code></pre></summary>
-<p><code>"B"</code>, under <code>(try grade(90))</code>; an error would say <code>failed with</code>, and "A" is the expected value (<a href="#assert">details</a>).</p>
+      assert try grade(90) == "A"
+             │             │
+             │             false
+             B</code></pre></summary>
+<p><code>"B"</code>, under <code>try grade(90)</code>; an error would say <code>failed with</code>, and "A" is the expected value (<a href="#assert">details</a>).</p>
 </details>
 <details class="quiz"><summary>A test body is only <code>todo("later")</code>. How does <code>bayan test</code> report it?</summary>
 <p>Pending: in the summary and as <code>(pending)</code> under <code>-v</code>, never passed, and it does not fail the run (<a href="#output">details</a>).</p>

@@ -25,9 +25,9 @@ const i64 regionResult = -2
 struct StorePair {
     i64       source
     i64       target
-    TextSpan? site  = null
+    TextSpan? site   = null
     /// The stored value may point into the source's own storage, not only where the source points.
-    bool      lends = false
+    bool      lends  = false
     /// Q367 (e): the source reaches the target only by being called (`body(ref this)`), so it carries what a function
     /// value's captures borrow, never its environment.
     bool      called = false
@@ -69,6 +69,8 @@ struct Mutation {
 struct Share {
     LocalId   local
     List<i64> path
+    /// The subject is a struct with states, whose payload a `become` or a `take()` of it ends.
+    bool      state = false
 }
 
 /// A change of a place, whatever its type, by its `argPath` (L072).
@@ -635,14 +637,21 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
         case .ifStmt:
             let then = c.bIfs[i].then
             let elseBranch = c.bIfs[i].elseBranch
+            let held = letHoldsValue(in c, for: c.bIfs[i].condition) ? 1 : 0
+            r.depth += held
             let _ = exprRegions(ref r, through: ref c, for: c.bIfs[i].condition)
             stmtRegions(ref r, through: ref c, for: then)
+            r.depth -= held
             if elseBranch != -1 {
                 stmtRegions(ref r, through: ref c, for: elseBranch)
             }
         case .whileStmt:
             let body = c.bWhiles[i].body
-            iterateRegions(ref r, through: ref c, at: r.depth + 1, for: body, from: c.bWhiles[i].condition)
+            let held = letHoldsValue(in c, for: c.bWhiles[i].condition) ? 1 : 0
+            let depth = r.depth + 1
+            r.depth += held
+            iterateRegions(ref r, through: ref c, at: depth, for: body, from: c.bWhiles[i].condition)
+            r.depth -= held
         case .doWhile:
             iterateRegions(
                 ref r,
@@ -699,8 +708,42 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                     t41CheckOutlives(ref r, through: ref c, for: value, by: 0, as: "this", at: nodeSpan(in c, for: p))
                 }
             }
+            // The payload of the old state is released.
+            if r.reporting {
+                let old = fieldLocal(ref r, through: ref c, for: statePayload)
+                r.mutations.append(Mutation { target: old, span: c.bBecomes[i].span })
+                t25StatePathChanges(ref r, with: ref c, for: [argPathThis], at: c.bBecomes[i].span)
+            }
         default:
             return
+    }
+}
+
+/// Whether `condition` is the test of an `if let` or `while let` whose value, or a value it is part of, may be new: the
+/// statement releases it at its end (each round, for a loop), so a borrow of the bound name must not outlive that.
+bool letHoldsValue(in Ctx c, for BExpr condition) {
+    return false if boundKind(condition) != .isExpr
+    let i = boundIndex(condition)
+    return boundKind(c.bIses[i].pattern) == .propertyPattern && partOfNewValue(in c, for: c.bIses[i].value)
+}
+
+/// Whether `e` can give a new value or a part of one, rather than what a place holds.
+bool partOfNewValue(in Ctx c, for BExpr e) {
+    let i = boundIndex(e)
+    return boundKind(e) switch {
+        .local or .thisRef or .staticArray or .literal or .defaultValue => false,
+        .conversion   => partOfNewValue(in c, for: c.bConversions[i].operand),
+        .field        => partOfNewValue(in c, for: c.bFields[i].receiver),
+        .tupleElement => partOfNewValue(in c, for: c.bTupleElements[i].receiver),
+        .index        => partOfNewValue(in c, for: c.bIndexes[i].target),
+        .builtinCall => isFreshValue(in c, for: e)
+            || c.bBuiltinCalls[i].receiver == -1
+            || partOfNewValue(in c, for: c.bBuiltinCalls[i].receiver),
+        .conditional => partOfNewValue(in c, for: c.bConditionals[i].whenTrue)
+            || partOfNewValue(in c, for: c.bConditionals[i].whenFalse),
+        .coalesce => partOfNewValue(in c, for: c.bCoalesces[i].left)
+            || partOfNewValue(in c, for: c.bCoalesces[i].right),
+        _ => !isNever(exprType(in c, for: e)),
     }
 }
 
@@ -825,6 +868,9 @@ bool t25FreesStorage(Ctx c, for Type type) {
         case .structType:
             for f in c.structs[i].fields {
                 return true if t25FreesStorage(c, for: c.fields[f].type)
+            }
+            if let states = c.states.tryGet(at: i) {
+                return t25FreesStorage(c, for: unionTypeOf(states))
             }
             return false
         case .state: return t25FreesStorage(c, for: makeType(.structType, at: c.stateTypes[i].s))
@@ -1254,14 +1300,19 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             return t25WithoutOwners(receiver)
         case .listTake or .mapTake or .strBufTake or .optionalTake:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span, moved: true)
+            t25StateChanges(ref r, with: ref c, for: receiverExpr, at: span)
+            // Spec §13.10: what a lock holds lives in the general heap and refers to nothing outside itself, so a value
+            // moved out of it borrows neither the lock nor its guard.
+            return t25None() if t246SharedPlace(ref c, for: receiverExpr)
             return move receiver
         case .listRemoveLast:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span)
+            return t25None() if t246SharedPlace(ref c, for: receiverExpr)
             return t25WithoutOwners(receiver)
         case .mapIndex or .mapTryGet or .listTryGet:
             return t25WithoutOwners(receiver)
-        // An interned `Symbol`'s text lives until exit, like a literal.
-        case .mapLength or .mapContains or .symbolText:
+        // An interned `Symbol`'s text lives until exit, like a literal; an error's case name is one.
+        case .mapLength or .mapContains or .symbolText or .errorName:
             return t25None()
         case .mapRemove or .mapClear or .listRemoveRange or .listRemoveThrough or .listRemoveAt
             or .listRemoveAtRange or .listSort:

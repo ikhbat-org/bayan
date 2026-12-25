@@ -507,8 +507,9 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return t9Type(ref c, for: text)
         }
-        // `Fs.entries`'s element and its kind (docs/design/2026-12-17-std-dir-entries.md), types of the builtin module.
-        if text is "DirEntry" or "EntryKind" {
+        // `Fs.entries`'s element and its kind (docs/design/2026-12-17-std-dir-entries.md) and `Fs.info`'s result and its kind,
+        // types of the builtin module.
+        if text is "DirEntry" or "EntryKind" or "FileInfo" or "FileKind" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return t9Type(ref c, for: text)
         }
@@ -1427,6 +1428,8 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "Instant",
         "DirEntry",
         "EntryKind",
+        "FileInfo",
+        "FileKind",
         "Signal",
         "SignalReceiver",
     ]

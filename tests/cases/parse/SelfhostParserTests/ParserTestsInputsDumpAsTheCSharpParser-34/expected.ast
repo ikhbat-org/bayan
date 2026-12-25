@@ -7,5 +7,5 @@ error BYN1012: this expression does nothing as a statement
   2 │ -c
     │ ^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone

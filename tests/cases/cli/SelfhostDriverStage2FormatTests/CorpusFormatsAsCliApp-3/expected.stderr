@@ -76,8 +76,8 @@ error BYN1012: this expression does nothing as a statement
   2 │     a + b
     │     ^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1012: this expression does nothing as a statement
   --> {D}/diag/expression-statement.byn:3:5
@@ -85,8 +85,8 @@ error BYN1012: this expression does nothing as a statement
   3 │     a == b
     │     ^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1010: `goto` does not exist in Bayan
   --> {D}/diag/goto-case.byn:4:13
 
@@ -124,8 +124,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ i32!() f() { return 1 }
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/diag/input-fails-empty.byn:1:4
@@ -546,8 +546,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ ''
     │ ^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN0009: a char literal holds exactly one Unicode scalar
   --> {D}/lex/bad-chars.byn:2:1
@@ -594,8 +594,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ $"stray } here"
     │ ^^^^^^^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN0014: `}` in an interpolated string must be doubled
   --> {D}/lex/bad-interpolation.byn:1:9
@@ -633,8 +633,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ 0x
     │ ^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN0010: invalid numeric literal: `_` must sit between digits
   --> {D}/lex/bad-numbers.byn:2:2
@@ -746,8 +746,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ 'a' '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/lex/chars.byn:1:4
@@ -764,8 +764,8 @@ error BYN1012: this expression does nothing as a statement
   3 │    comment */ a
     │               ^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1001: expected `{`, found `b`
   --> {D}/lex/comments.byn:8:1
@@ -784,8 +784,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ 3.14 1e5 2.5e-3 6E+2 1.50dec 1..2 1..=3 5e x.y 2.5f
     │ ^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/lex/floats.byn:1:5
@@ -802,16 +802,16 @@ error BYN1012: this expression does nothing as a statement
   2 │ a >> b
     │ ^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/lex/identifiers.byn:1:1
 
   1 │ foo Bar _x camelCase2 بيان μετρητής x_1 é
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/lex/identifiers.byn:1:4
@@ -828,8 +828,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │ ^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/lex/integers.byn:1:2
@@ -846,8 +846,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │ ^^^^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/lex/interpolation.byn:1:13
@@ -980,8 +980,8 @@ error BYN1012: this expression does nothing as a statement
   3 │ macro select become
     │ ^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/lex/reserved.byn:3:6
@@ -998,8 +998,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ "text" "esc \"q\" \\ \n" """
     │ ^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/lex/strings.byn:1:7
@@ -1044,8 +1044,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ a /* never closed
     │ ^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN0004: unterminated block comment
   --> {D}/lex/unterminated-comment.byn:1:3
@@ -1085,8 +1085,8 @@ error BYN1012: this expression does nothing as a statement
   3 │     version: "0.1.0",
     │              ^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/manifest/colon-equals.byn:3:21
@@ -1105,8 +1105,8 @@ error BYN1012: this expression does nothing as a statement
   4 │     edition: 2027,
     │              ^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/manifest/colon-equals.byn:4:18
@@ -1125,8 +1125,8 @@ error BYN1012: this expression does nothing as a statement
   5 │     kind: .app,
     │           ^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/manifest/colon-equals.byn:5:15
@@ -1152,8 +1152,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ Package {
     │ ^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/manifest/colon-missing.byn:1:8
@@ -1188,8 +1188,8 @@ error BYN1012: this expression does nothing as a statement
   9 │     dist: Dist { targets: [.host], mode: .safe },
     │           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/manifest/colon.byn:9:49
@@ -1214,8 +1214,8 @@ error BYN1012: this expression does nothing as a statement
   15 │         lints: ["guards.postfix": .warning],
      │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the value is computed and discarded
      │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/manifest/colon.byn:15:44
@@ -1256,104 +1256,104 @@ error BYN1012: this expression does nothing as a statement
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/grammar-invalid.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/grammar-not-grammar.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/grammar-overlap-case.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/grammar-overlap.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/grammar-repeat.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/invalid-values.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/missing-fields.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/not-a-package.byn:1:1
 
   1 │ Dist {
     │ ^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/not-data.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/style-choices.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/style-invalid.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1012: this expression does nothing as a statement
   --> {D}/manifest/style-not-style.byn:1:1
 
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1001: expected a field name, found keyword `test`
   --> {D}/manifest/tests-invalid.byn:4:5
 
@@ -1404,8 +1404,8 @@ error BYN1012: this expression does nothing as a statement
   1 │ Package {
     │ ^^^^^^^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1001: expected a field name, found keyword `test`
   --> {D}/manifest/valid.byn:9:5
 
@@ -1430,8 +1430,8 @@ error BYN1012: this expression does nothing as a statement
   10 │     dist: Dist {
      │           ^^^^^^ the value is computed and discarded
      │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/manifest/valid.byn:13:6
@@ -1499,8 +1499,8 @@ error BYN1012: this expression does nothing as a statement
   23 │     (a, b) => a
      │     ^^^^^^^^^^^ the value is computed and discarded
      │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 error BYN1002: expected an expression, found `.`
   --> {D}/parse/pattern-branches-unicode.byn:2:15
 
@@ -1543,8 +1543,8 @@ error BYN1012: this expression does nothing as a statement
   21 │ let tb = order.paid { x: 1 }
      │                          ^ the value is computed and discarded
      │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1012: this expression does nothing as a statement
   --> {D}/parse/pattern-branches-unicode.byn:22:20
@@ -1552,8 +1552,8 @@ error BYN1012: this expression does nothing as a statement
   22 │ if Order.paid { x: 1 }
      │                    ^ the value is computed and discarded
      │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1001: expected a declaration or statement, found `}`
   --> {D}/parse/pattern-branches-unicode.byn:23:1
@@ -1585,8 +1585,8 @@ error BYN1012: this expression does nothing as a statement
   8 │ let h = v is ω { x: 1 }
     │                     ^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN1005: expected a line break after the statement
   --> {D}/parse/struct-literal-unicode-upper.byn:9:10
@@ -1604,8 +1604,8 @@ error BYN1012: this expression does nothing as a statement
   9 │ let i = ω { x: 1 }
     │                ^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
 error BYN0005: identifier `Åp` is not in Unicode normalization form C
   --> {D}/parse/struct-literal-unicode-upper.byn:10:9

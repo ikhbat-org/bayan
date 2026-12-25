@@ -3479,3 +3479,15 @@ Question numbers not used in the 011 range (748–890): 794–797, 821–822 and
 ### Q1318
 
 1318. **Approvals 2026-12-04 L21: where the callee-declares-`uses` rule applies.** The rule says a parameter whose function type has `uses E` requires the callee to declare `uses E` (BYN6014, draft allocation); open was whether it also applies to private functions (which infer their effects, §14), interface methods and function types. *Decided (owner, 2026-12-04):* (a), public function declarations only; a private function infers the effect and a function type is unchanged. Rejected: (b) also private functions, which would report what inference already finds. Status: answered. *Owner:* none.
+
+### Q1084
+
+1084. **017 T3: `clean` on Windows still follows a directory symlink.** Fixed on 2026-12-24: `t3RemoveEntry` (`src/driver/cache.byn`) tries `Io.removeDirectory` before it looks inside a directory. On Windows that removes a link or junction and keeps its target, and it fails on a directory that holds anything. Run on Windows with a junction: the old code deleted the target's file, the new one keeps it.
+
+### Q1273
+
+1273. **BYN6008 and the purity of `expects` and `requires` (revision 0022 Part C).** Built on 2026-12-24, as the owner scheduled it on 2026-11-12: `t23PureConditions` in `src/semantics/effects.byn`. An `expects` may use no effect, `alloc` included. A `requires` rule may allocate, since its check already does (Q338), and use no other effect: until now `requires lookup(it)` hid the effects of `lookup` from every caller.
+
+### Q1379
+
+1379. **A function-typed field in a `@cLayout` struct (2026-12-11, Lawh ask, coordination board).** *Open:* should a `@cLayout` field of function type become a plain C function pointer (non-capturing only, same rules as extern callback parameters, pointer parameters allowed), for COM and UIA vtables? Before this, such a field was laid out as the Bayān function value `{fn, env}`, which is not C layout, with no error. *Conservative option implemented:* the field is refused, new BYN2890 (`cLayoutFunctionField`); the help says to keep the function table in C or pass the function as an `extern` callback parameter. A fixed array of function types is refused the same way; an optional function type is already refused by BYN2822. **Answered: yes, shipped in 0.5.8** (`run/ffi-clayout-function-field`, `CHANGELOG.md`): the field and a fixed array of them are C function pointers; BYN2890 is left for one inside an optional.

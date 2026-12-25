@@ -1,0 +1,1 @@
+Collected the 0.5.9 worker branches in six non-fast-forward merges on `integrate/059-worker-handoff`. The [handoff](../handoffs/2026-12-24-worker-integration.md) separates completed deliverables, interrupted patches, and older work preserved separately. Freeze and static inventory checks passed. Bootstrap regeneration, goldens, and host gates remain before landing on `dev`.

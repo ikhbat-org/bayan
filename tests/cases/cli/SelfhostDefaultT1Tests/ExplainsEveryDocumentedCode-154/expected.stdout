@@ -1,6 +1,6 @@
 # BYN2220: not callable
 
-**Why.** Only functions, methods and types with a constructor (or built-ins such as `List<T>()`) can be called. Bayan has no function values in v0.1.
+**Why.** Only functions, methods and types with a constructor (or built-ins such as `List<T>()`) can be called. A function value (a parameter or local of a function type, or a `dyn` closure) is callable too.
 
 **Example.**
 
@@ -9,4 +9,4 @@ let n = 5
 n()
 ```
 
-**Fix.** Call a function, or for numbers convert with a cast: `(i64)x`.
+**Fix.** Call a function, or for numbers convert with a call on the type: `i64(x)`.
