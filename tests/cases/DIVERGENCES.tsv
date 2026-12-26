@@ -7609,3 +7609,4 @@ diag/spawn-receiver-used-by-parent	Q1442	semantics	`spawn` of a method or built-
 diag/compute-borrow-not-shareable	Q1442	semantics	`spawn` of a method or built-in is BYN6026 (Q1442): the case gains that error, since the program panicked at build
 diag/l063-sibling-borrows-rejected	Q1442	semantics	`spawn` of a method or built-in is BYN6026 (Q1442): the case gains that error, since the program panicked at build
 diag/l063-sibling-borrows-accepted	Q1442	semantics	the accepted rows spawn module functions in place of methods, which are BYN6026 (Q1442)
+diag/spawn-lambda-in-collectall	Q1442	semantics	a `spawn` in a lambda body with no `scope` of its own is BYN6009 (Q1442); the program panicked at build
