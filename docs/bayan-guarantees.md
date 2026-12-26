@@ -127,6 +127,8 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1439, data race:** `xs[0]` read while a task writes `xs` through a writable view, and two tasks with writable views of the
   same plain items, are accepted, as in 0.5.8. A store into what a task reads (`h.xs[0] = 4`) is BYN3004.
 - **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
+- **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
+  touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.
 - **`run/for-temp-list-kept-items`:** leaks 176 bytes under LeakSanitizer (`scripts/hardening/lsan-ratchet.tsv`).
 
