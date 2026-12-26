@@ -7315,11 +7315,16 @@ int byn_rt_interrupt_depth_of(const char* s) {
     return d > 6 ? 6 : d;
 }
 
-static int byn_interrupt_depth_read = -1;
+/* -1: not read yet. Atomic: several threads that start children may fill it at once, and the signal handler reads it. */
+static int64_t byn_interrupt_depth_read = -1;
 
 int byn_rt_interrupt_depth(void) {
-    if (byn_interrupt_depth_read < 0) byn_interrupt_depth_read = byn_rt_interrupt_depth_of(getenv("BAYAN_INTERRUPT_DEPTH"));
-    return byn_interrupt_depth_read;
+    int64_t depth = byn_atomic_load(&byn_interrupt_depth_read);
+    if (depth < 0) {
+        depth = byn_rt_interrupt_depth_of(getenv("BAYAN_INTERRUPT_DEPTH"));
+        byn_atomic_store(&byn_interrupt_depth_read, depth);
+    }
+    return (int)depth;
 }
 
 /* The `BAYAN_INTERRUPT_DEPTH` value every child gets: min(depth + 1, 6), one digit. */
@@ -8213,8 +8218,10 @@ static void byn_forward_handler(int sig) {
         int64_t grace = depth >= 6 ? 0 : 1500 - 250 * (int64_t)depth;
         if (depth < 6 && grace < 150) grace = 150;
         if (!byn_handler_wait(done, byn_handler_ms() + grace, true)) {
-            for (int i = 0; i < BYN_GROUPS_MAX; i++)
-                if (byn_groups[i].group != 0 && !done[i]) kill(-byn_groups[i].group, SIGKILL);
+            for (int i = 0; i < BYN_GROUPS_MAX; i++) {
+                pid_t g = __atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST);
+                if (g != 0 && !done[i]) kill(-g, SIGKILL);
+            }
             byn_handler_wait(done, byn_handler_ms() + 100, false);
         }
     }
@@ -8419,7 +8426,7 @@ static void byn_group_remove(int* slot) {
 int byn_rt_interrupt_groups(void) {
     int n = 0;
     for (int i = 0; i < BYN_GROUPS_MAX; i++)
-        if (byn_groups[i].group != 0) n++;
+        if (__atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST) != 0) n++;
     return n;
 }
 
@@ -9421,6 +9428,21 @@ byn_time byn_time_now(void) {
 #include <sanitizer/asan_interface.h>
 #include <sanitizer/common_interface_defs.h>
 #endif
+#if defined(__SANITIZE_THREAD__)
+#define BYN_TSAN_ON 1
+#elif defined(__has_feature)
+#if __has_feature(thread_sanitizer)
+#define BYN_TSAN_ON 1
+#endif
+#endif
+#if defined(BYN_TSAN_ON)
+#define BYN_FIBER_TSAN /* TSan keeps a shadow call stack per fiber, so it is told each switch */
+/* declared here: zig's clang ships no <sanitizer/tsan_interface.h> */
+void* __tsan_get_current_fiber(void);
+void* __tsan_create_fiber(unsigned flags);
+void __tsan_destroy_fiber(void* fiber);
+void __tsan_switch_to_fiber(void* fiber, unsigned flags);
+#endif
 #endif
 
 /* The 027 T24 per-fiber items, kept in a fiber (or the thread) while it is switched out. The panic text is copied
@@ -9494,6 +9516,9 @@ struct byn_fiber {
 #if defined(BYN_FIBER_ASAN)
     const void* asan_bottom; /* its stack bounds for ASan; the thread's are recorded when a fiber first arrives from it */
     size_t asan_size;
+#endif
+#if defined(BYN_FIBER_TSAN)
+    void* tsan; /* TSan's state for it; a thread's own is recorded when it first switches away */
 #endif
     BYN_FIBER_SCHED_FIELDS
 };
@@ -9786,6 +9811,9 @@ byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     f->asan_bottom = base + page;
     f->asan_size = size;
 #endif
+#if defined(BYN_FIBER_TSAN)
+    f->tsan = __tsan_create_fiber(0);
+#endif
     return f;
 }
 
@@ -9800,6 +9828,10 @@ void byn_fiber_switch(byn_fiber* to) {
     byn_fiber_asan_from = from;
     __sanitizer_start_switch_fiber(from->done ? NULL : &fake, to->asan_bottom, to->asan_size);
 #endif
+#if defined(BYN_FIBER_TSAN)
+    if (!from->tsan) from->tsan = __tsan_get_current_fiber();
+    __tsan_switch_to_fiber(to->tsan, 0); /* 0: the switch orders the two fibers */
+#endif
     byn_fiber_swap(&from->sp, to->sp);
 #if defined(BYN_FIBER_ASAN)
     byn_fiber_asan_finish(fake);
@@ -9808,6 +9840,9 @@ void byn_fiber_switch(byn_fiber* to) {
 
 void byn_fiber_destroy(byn_fiber* f) {
     if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+#if defined(BYN_FIBER_TSAN)
+    __tsan_destroy_fiber(f->tsan);
+#endif
     if (f->size == BYN_FIBER_STACK && byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
     else munmap(f->base, byn_fiber_page() + f->size);
 }
