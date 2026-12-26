@@ -1,0 +1,15 @@
+// A list a sibling task holds by `ref` reaches no `.compute` child, also in a nested scope (spec §13.9, Q1439).
+void bump(ref List<i64> items) {
+    items[0] += 1
+}
+i64 sum(List<i64> items) => items[0]
+
+void main() {
+    var List<i64> xs = [0]
+    scope {
+        spawn bump(ref xs)
+        scope(workers: .compute) {
+            spawn sum(xs)
+        }
+    }
+}

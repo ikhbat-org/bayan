@@ -1,0 +1,9 @@
+// A `.compute` child hands back no borrowed view, even of what it was only lent to read (spec §13.9).
+ReadOnlySpan<i64> head(ReadOnlySpan<i64> items) => items[0..1]
+
+void main() {
+    let List<i64> xs = [0]
+    scope(workers: .compute) {
+        let view = spawn head(xs[..])
+    }
+}

@@ -32,12 +32,16 @@ Visuals (open in a browser):
 Every runtime feature gets a `run/` case and every diagnostic a `diag/` case; expected files come from the
 implementation (the frozen `csharp-final` tag for ported work), never typed by hand.
 
+A feature that lets a value or a place cross threads (a new way onto a worker, a new shared type, a new borrow a task may
+hold) lands with both: a `diag/` case for each way it must refuse, shown to fail with the check disabled, and a `run/` case
+that exercises it on two threads, which the race gate (`sanitize.sh --tsan`, `docs/RELEASING.md`) runs.
+
 ## 2. Release
 
 1. Roadmap and site pages name the new version (`cut.sh` refuses stale pages).
 2. `cut.sh X.Y.Z`: `VERSION`, mirrors, the `CHANGELOG` section.
 3. Bootstrap regenerated; stage 1 prints the new version. Version goldens in their own commit.
-4. Fil-C gate on wp1 (0 findings) and the memory gate (`docs/memory-leaks.md` *Release gate*) on the release sha.
+4. Fil-C gate on wp1 (0 findings), the race gate (`sanitize.sh --tsan`, exit 0) and the memory gate (`docs/memory-leaks.md` *Release gate*) on the release sha.
 5. Owner: PR to `main` (merge commit), `release.yml` dry run with `X.Y.Z-rc.N`, then the tag.
 6. `release.yml` builds the three targets, runs laws and ddc, drafts the release; Pages update from `main`.
 7. After the release: download, verify, install to `~/.local/opt`, relink `bayan` and `bayan-lsp`.

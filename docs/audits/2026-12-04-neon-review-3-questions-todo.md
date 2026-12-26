@@ -174,7 +174,7 @@ In `todo.md`, `## Dropped` says `(nothing yet)` and is immediately followed by h
 | Q371 | Unordered `HashMap` | Keep `Map` only; deterministic iteration is a superpower for self-hosting and tests
 
  | 95% |
-| Q1160 / Q1161 | `series(by:until:)` / `Period` SQL | Keep `until:` only; keep two integer columns (`months`, `days`) for Postgres
+| Q1160 / Q1161 | `series(by:until:)` / `Period` SQL Replaced 2026-12-26 by the owner (decision 037): `interval`. | Keep `until:` only; keep two integer columns (`months`, `days`) for Postgres
 
  | 85% |
 | Q1272 / Q1273 | `expects` messages / `BYN6008` purity | Reword `BYN2320`/`2321` to say `expects`; schedule `BYN6008` purity check

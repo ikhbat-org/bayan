@@ -1,0 +1,23 @@
+error BYN6017: `Span<i64>` can't move to another thread: `Span<i64>` is `Span<i64>`
+
+  4 │     let shared = Arc(xs.mutableSpan())
+    │                  ^^^^^^^^^^^^^^^^^^^^^ the last `Arc<Span<i64>>` handle may drop it on any
+    │                                        thread
+    │
+  help: keep owned data in it: no borrow and no handle bound to one worker
+
+error BYN6017: `Span<i64>` can't move to another thread: `Span<i64>` is `Span<i64>`
+
+  8 │     let shared = Mutex(xs.mutableSpan())
+    │                  ^^^^^^^^^^^^^^^^^^^^^^^ `Mutex<Span<i64>>` hands it to whichever thread holds
+    │                                          the lock
+    │
+  help: keep owned data in it: no borrow and no handle bound to one worker
+
+error BYN6017: `Span<i64>` can't move to another thread: `AsyncMute` is `Span<i64>`
+
+  12 │     let shared = AsyncMutex(xs.mutableSpan())
+     │                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `AsyncMutex<Span<i64>>` hands it to whichever
+     │                                               thread holds the lock
+     │
+  help: keep owned data in it: no borrow and no handle bound to one worker
