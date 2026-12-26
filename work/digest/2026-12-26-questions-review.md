@@ -20,12 +20,13 @@
 ## Questions
 
 **1. Q60: should program arguments and file contents be `Untrusted` one day?** Stdin already is.
+
 ```bayan
 let name = args[1]                  // plain today
 Io.run("git", ["log", name])        // would stop compiling if arguments were marked
 ```
 Fable: decide now, a later change breaks nearly every tool. Neon: defer.
-- [ ] Never mark them; lint the sinks in 0.6 (recommended)
+- [x] Never mark them; lint the sinks in 0.6 (recommended)
 - [ ] Lint in 0.6, error in a named later release
 - [ ] Leave undecided
 Note:
@@ -41,7 +42,7 @@ scope(workers: .compute) {
 }
 ```
 Neon: refuse every shared writable view and add `split(at:)`. Fable: the two plain shapes now, the rest in 0.6.
-- [ ] Narrow now, `split(at:)` in 0.6 (recommended)
+- [x] Narrow now, `split(at:)` in 0.6 (recommended)
 - [ ] All of it in 0.5.9
 Note:
 
@@ -51,7 +52,7 @@ rent_every_months integer, rent_every_days integer   -- accepted
 rent_every interval                                  -- '1 mon 3 days'; adds to timestamps in SQL
 ```
 Fable: `interval`. Neon: two columns.
-- [ ] `interval`, rejecting a non-zero time part on read (recommended)
+- [x] `interval`, rejecting a non-zero time part on read (recommended)
 - [ ] Keep two integer columns
 Note:
 
@@ -61,7 +62,7 @@ print("café".uppercased())        // CAFé (ASCII)
 print(Text.uppercased("café"))    // CAFÉ
 ```
 Fable: lint the ASCII one on non-literal text. Neon: keep as is.
-- [ ] Add the lint in 0.6 (recommended)
+- [x] Add the lint in 0.6 (recommended)
 - [ ] Keep as is
 Note:
 
@@ -70,7 +71,7 @@ Note:
 i64 Änderung = 1    // not flagged; `Change = 1` is
 ```
 Neon: use Unicode case tables. Fable: keep ASCII.
-- [ ] Keep ASCII until someone writes such names (recommended)
+- [x] Keep ASCII until someone writes such names (recommended)
 - [ ] Unicode tables
 Note:
 
@@ -80,15 +81,17 @@ i64 count(List<i64> xs) => xs.length
 let n = count(move g)    // valid; `g` is freed after this statement
 ```
 Both keep it. Fable: lint, off by default. Neon: style warning.
-- [ ] Lint, off by default (recommended)
+- [x] Lint, off by default (recommended)
 - [ ] Warning
 Note:
 
 **7. Smaller ones.**
 - Q66, the `-DBYN_DEBUG` checker misses storage inside optionals and lists. Fable: document it. Neon: extend it.
 - Q1381, three conservative guards on locks and atomics. Both keep them; Neon would also lift two in 0.6.
-- [ ] Document Q66, keep the guards until an app needs more (recommended)
-- [ ] Do Neon's work in 0.6
-Note:
+- [x] Document Q66, keep the guards until an app needs more (recommended)
+- [x] Do Neon's work in 0.6
+Note: What are we extending to and how much work is it? I'd like to see it. 
 
 **Owner-accepted rows a reviewer would change:** Q1387, keep `if let` (Neon: it reverses decision 025; still your sign-off in the roadmap digest); Q60 and Q1161 above. Fable also notes that `\d` accepts digits `i64.parse` refuses (Q1391): record it, add an ASCII flag in 0.6.
+
+Done: 2026-12-26, questions 1–6 go into the decision doc (Q1161 replaces the accepted two columns with `interval`). Question 7: Q66 documented and the guards kept for now; Neon's extensions are queued for 0.6 and being sized so you can see them first.
