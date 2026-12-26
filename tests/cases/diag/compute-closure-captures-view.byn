@@ -1,0 +1,27 @@
+// A function value that captures a writable view reaches no `.compute` child, as an argument or spawned itself (spec §13.9).
+void run(() -> void work) {
+    work()
+}
+
+void argument() {
+    var List<i64> xs = [0]
+    let items = xs.mutableSpan()
+    let () -> void work = () => { items[0] = 1 }
+    scope(workers: .compute) {
+        spawn run(work)
+    }
+}
+
+void spawned() {
+    var List<i64> xs = [0]
+    let items = xs.mutableSpan()
+    let () -> void work = () => { items[0] = 1 }
+    scope(workers: .compute) {
+        spawn work()
+    }
+}
+
+void main() {
+    argument()
+    spawned()
+}

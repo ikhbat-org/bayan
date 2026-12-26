@@ -50,6 +50,26 @@ out=$(HARDEN_SETARCH="$tmp/no-such-setarch" bash "$san" --asan 2>&1); rc=$?
 has "$(cat "$tmp/seen")" "golden 2000000 0"; check "no setarch: the golden runner runs plainly, default cap 2000000" $?
 has "$(cat "$tmp/seen")" "runtime 2000000 0"; check "no setarch: run.sh runs plainly, default cap 2000000" $?
 
+# --tsan: the fake driver writes a report to TSAN_OPTIONS' log_path when $tmp/race exists.
+cat >"$tmp/tsan-bayan" <<STUB
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >"$tmp/tsan.args"
+log=\${TSAN_OPTIONS#*log_path=}; log=\${log%%:*}
+[ ! -f "$tmp/race" ] || echo "WARNING: ThreadSanitizer: data race (pid=1)" >"\$log.run_alpha.1"
+echo "passed run/alpha"
+STUB
+chmod +x "$tmp/tsan-bayan"
+printf 'echo "ok a.c"\n' >"$tmp/tsan-run.sh"
+out=$(BAYAN_EXE="$tmp/tsan-bayan" HARDEN_RUNSH="$tmp/tsan-run.sh" bash "$san" --tsan 2>&1); rc=$?
+[ $rc = 0 ]; check "--tsan exits 0 without a report" $?
+has "$out" "tsan: golden 1 passed, 0 failed; runtime 1 ok, 0 failed; findings 0"; check "--tsan counts" $?
+grep -q -- '--only run/compute-' "$tmp/tsan.args" && ! grep -qE -- '--only run/( |$)' "$tmp/tsan.args"; check "--tsan selects the threaded cases" $?
+: >"$tmp/race"
+out=$(BAYAN_EXE="$tmp/tsan-bayan" HARDEN_RUNSH="$tmp/tsan-run.sh" bash "$san" --tsan 2>&1); rc=$?
+[ $rc = 3 ]; check "--tsan exits 3 on a race report" $?
+has "$out" "  finding alpha: WARNING: ThreadSanitizer: data race (pid=1)"; check "--tsan names the racing case" $?
+bash "$san" --tsan --asan >/dev/null 2>&1; [ $? = 2 ]; check "--tsan is not combined with another mode" $?
+
 # LeakSanitizer parsing and ratchet (plan 035): lsan-lib.sh sourced, no compiler.
 . "$root/scripts/hardening/lsan-lib.sh"
 # leak <dir> <file name> <bytes>: a leak report; asan <dir> <file name>: a heap-use-after-free report.
