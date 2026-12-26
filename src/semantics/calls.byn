@@ -1324,9 +1324,16 @@ BExpr bindFunctionCall(
         recv = mapWriteTarget(ref c, for: recv)
     }
     // A `dyn ref` writes through the borrow, not into the local holding it; `dyn ref readonly` is BYN2813.
-    if recv != -1 && functionHasThis(ref c, by: target) && kindOf(exprType(in c, for: recv)) != .dynRef {
+    let empties = recv != -1 && emptiesPart(ref c, for: recv, by: target, from: host(b, through: c))
+    if empties || recv != -1 && functionHasThis(ref c, by: target) && kindOf(exprType(in c, for: recv)) != .dynRef {
         c.mutationChecks.append(
-            MutationCheck { source: b.file, function: host(b, through: c), callee: target, receiver: recv },
+            MutationCheck {
+                source: b.file,
+                function: host(b, through: c),
+                callee: target,
+                receiver: recv,
+                empties: empties,
+            },
         )
     }
     var anyConstant = false

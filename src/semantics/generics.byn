@@ -32,6 +32,8 @@ struct MutationCheck {
     FuncId function
     FuncId callee
     BExpr  receiver
+    /// A built-in call that empties the part of a value it is called on (`emptiesPart`).
+    bool   empties  = false
 }
 
 /// The C# `RequiresCheck(Source, Call, Callee, Arguments)`. `Call` is its span and the file and span
@@ -1442,14 +1444,31 @@ i64? t13Find(in List<i64> xs, for i64 x) {
 
 bool t13Contains(in List<i64> xs, for i64 x) => t13Find(in xs, for: x) is not null
 
+/// Whether `callee`, called in `fn`, is a built-in `close`, `wait` or `unlock` on part of a value (`link.sender.close()`),
+/// which it empties: a change of that value (Q1435). `t24CheckConsumed` refuses one on part of a borrowed value.
+bool emptiesPart(ref Ctx c, for BExpr receiver, by FuncId callee, from FuncId fn) {
+    return false if c.functions[callee].moveThis is null || c.functions[callee].builtin is .none or .taskJoin
+    let place = t24StripConversions(in c, for: receiver)
+    var root = place
+    while boundKind(root) is .field or .tupleElement or .index or .unionField or .conversion {
+        root = placeReceiver(c, for: root)
+    }
+    return false if root == place
+    return fn != -1 && c.functions[fn].refThis is not null if boundKind(root) == .thisRef
+    return false if boundKind(root) != .local
+    let l = c.bLocals[boundIndex(root)].local
+    return t24IsMovable(in c, for: root)
+        || (c.locals[l].isParameter && c.locals[l].modifier is .refKeyword or .outKeyword)
+}
+
 /// Compilation.cs:1885 CheckMutation: a method is mutating when it is declared `ref this`. Every call of one needs a
 /// writable receiver, and a method that writes `this` without `ref this` is BYN2115.
 void checkMutation(ref Ctx c) {
     for i in 0..c.mutationChecks.length {
         let callee = c.mutationChecks[i].callee
-        continue if !c.functions[callee].isMutating
         let fn = c.mutationChecks[i].function
         let receiver = c.mutationChecks[i].receiver
+        continue if !c.functions[callee].isMutating && !c.mutationChecks[i].empties
         var b = t13NewBinder(c.mutationChecks[i].source, fn: fn, owner: fn != -1 ? c.functions[fn].owner : -1)
         let why = $"`{c.functions[callee].name}` modifies it"
         if !(fn != -1 && functionIsInstance(ref c, by: fn)) {
