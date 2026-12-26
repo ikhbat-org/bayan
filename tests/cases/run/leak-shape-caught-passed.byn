@@ -1,0 +1,40 @@
+// mode: debug
+// Leak shapes (release 0.5.9): a caught error passed to functions that only read it (its case name, a plain part of its
+// payload) is released when the handler ends. One passed to a function that may keep it stays as it was.
+// 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable.
+union error Bad {
+    held(List<i64> items)
+    plain
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 refuse(i64 n) fails Bad {
+    fail .held(items: make(n)) if n > 0
+    return 0
+}
+
+string label(Bad e) => e.name
+
+string relabel(in Bad e) => label(e)
+
+bool same(Bad e) => e == Bad.plain
+
+void main() {
+    var i64 t = 0
+    for _ in 0..2000 {
+        t += refuse(1000) catch switch {
+            let e => label(e).length + relabel(in e).length,
+        }
+        t += refuse(1000) catch switch {
+            let e => same(e) ? 100 : 1,
+        }
+    }
+    print($"caught-passed {t}")
+}

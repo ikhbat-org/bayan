@@ -192,6 +192,8 @@ bool ldUseReads(ref Ctx c, through ref LdReadScan s, at i64 at) uses alloc {
         case .conversion: part = c.bConversions[i].operand == n
         case .builtinCall:
             return true if c.bBuiltinCalls[i].member == .stringJoined && c.bBuiltinCalls[i].receiver == n
+            // An error's case name is static text.
+            return true if c.bBuiltinCalls[i].member == .errorName
             part = c.bBuiltinCalls[i].member == .ownedValue && c.bBuiltinCalls[i].receiver == n
         case .forStmt:
             let item = c.bFors[i].variable

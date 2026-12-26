@@ -36,6 +36,11 @@ static int inheritable(void) {
     return n;
 }
 
+static void freed(byn_process* out) {
+    byn_release(&byn_general, (void*)out->out.ptr);
+    byn_release(&byn_general, (void*)out->err.ptr);
+}
+
 static void* fds_run(void* arg) {
     int t = (int)(intptr_t)arg;
     for (int i = 0; i < ROUNDS; i++) {
@@ -45,6 +50,7 @@ static void* fds_run(void* arg) {
         uint32_t r = byn_io_run_with(S(self), args, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, t % 2 ? 60000 : -1, &out, NULL, &byn_general);
         if (r != 0) failed[t]++;
         else if (out.out.len < 1 || out.out.ptr[0] != '0') leaked[t]++;
+        freed(&out);
     }
     return NULL;
 }
@@ -61,6 +67,7 @@ static void* timed_run(void* arg) {
     byn_str args[2] = {S("-c"), S("sleep 1")};
     byn_process out = {0};
     if (byn_io_run_with(S("/bin/sh"), args, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, 60000, &out, NULL, &byn_general) != 0) failed[t]++;
+    freed(&out);
     return NULL;
 }
 
@@ -70,6 +77,7 @@ static void* feed_run(void* arg) {
         byn_str args[2] = {S("-c"), S("exec 0<&-; exit 0")};
         byn_process out = {0};
         if (byn_io_run_with(S("/bin/sh"), args, 2, NULL, big, 1 << 20, NULL, NULL, NULL, 0, -1, &out, NULL, &byn_general) != 0) failed[t]++;
+        freed(&out);
     }
     return NULL;
 }
@@ -98,6 +106,7 @@ static void* masked_run(void* arg) {
         int64_t sig = 0;
         if (byn_io_run_with(S("/bin/sh"), args, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, i ? 60000 : -1, &out, &sig, &byn_general) != BYN_IO_SIGNALED || sig != SIGTERM)
             leaked[0]++;
+        freed(&out);
     }
     return NULL;
 }
@@ -110,6 +119,7 @@ static void* endless_run(void* arg) {
         byn_str args[2] = {S("-c"), S(script)};
         byn_process out = {0};
         byn_io_run_with(S("/bin/sh"), args, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, 60000, &out, NULL, &byn_general);
+        freed(&out);
     }
     return NULL;
 }
@@ -120,6 +130,7 @@ static void* stubborn_run(void* arg) {
     byn_str args[2] = {S("-c"), S("trap '' INT; sleep 1")};
     byn_process out = {0};
     byn_io_run_with(S("/bin/sh"), args, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, 60000, &out, NULL, &byn_general);
+    freed(&out);
     return NULL;
 }
 

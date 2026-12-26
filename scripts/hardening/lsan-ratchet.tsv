@@ -7,8 +7,13 @@
 # strbuf-view-aliases, if-let-owned-optional (the text `last` keeps), temp-stored-out-of-sight, temp-stored-through-result, temp-stored-through-span, text-list-kept, text-structs-kept; for-temp-list-kept-items and ide-p3-cancel in part.
 # Rows of 2026-12-22 that rose by one to six bytes: a viewed `StrBuf` block now holds one more byte, its "viewed" mark (Q1380).
 # Q1418: stacks and registers are not scanned (2026-12-24), so a stale address hides nothing; seeded on wp1 that day. A row whose leak holds
-# a path or a variable's value differs between hosts and keeps the higher count: env-get (`PATH`; about 312 in CI), fs-real-path,
+# a path or a variable's value differs between hosts and keeps the higher count: env-get (`PATH`, without the Windows part WSL adds; about 312 in CI), fs-real-path,
 # script-run-moved-panic; ide-p2-streams depends on timing.
+# Cases of 2026-12-24/25, added after the seed (release 0.5.9): `string` text only, no list, map or byte buffer, so they go with spec 033
+# too. Text held in a list, map or struct, or copied with one between tasks: channel-move-list, channel-move-receiver-canceled,
+# channel-try-send-list, fs-extended-attributes (in part), mutex-move-out, switch-not-null-let (in part), task-move-list. Text a function
+# returns on one path and a literal on another: errors-case-name, fs-extended-attributes, fs-info, fs-links, switch-not-null-let. A local
+# given to a builtin (Q1443): fs-entries-hidden-flag, fs-info, fs-links (its 1025 bytes are the viewed `StrBuf` of `longLink`, Q1380).
 # skip memory-set-limit-off
 # skip memory-limit-env-over-baked_main
 arc-share-drop	16
@@ -18,9 +23,12 @@ borrowed-result-escapes	144
 builtin-list-operands	58
 channel-map-arena-reset	266
 channel-map-from-child	54
+channel-move-list	304
+channel-move-receiver-canceled	74
 channel-sender-close	3
 channel-streaming-bounded	36
 channel-try-send	64
+channel-try-send-list	41
 channel-union-payload	46
 child-combined-read	11
 child-directory-signals	1
@@ -47,8 +55,9 @@ compute-join-string	8909
 compute-under-blocking	19
 compute-untrusted-arg	52
 debug-state-payload-return	96
-env-get	2587
+env-get	312
 error-payload-drop	64
+errors-case-name	16
 errors-except-narrowing	32
 errors-extensible-fallback	16
 float-try-parse	250
@@ -60,7 +69,11 @@ format-width-cut-code-point	4095
 fresh-text-locals-kept	64
 fs-copy	4
 fs-entries	335
+fs-entries-hidden-flag	175
 fs-entries-long-name	1650
+fs-extended-attributes	157
+fs-info	208
+fs-links	1076
 fs-real-path	106
 fs-rename	2
 fs-rename-exists	4
@@ -107,6 +120,7 @@ list-replace	84
 list-sort	162
 map-key-symbol	17
 map-many	32000
+mutex-move-out	33
 mutex-store-survives-fiber	26
 path-combine	57
 path-combine-span	21
@@ -159,12 +173,14 @@ string-views	8
 suq-money	16
 suq-packing	705
 switch-and-query-item-views	3406
+switch-not-null-let	80
 symbol-intern-workers	6400
 symbol-literal-runtime	17
 symbol-order	20
 symbol-text-interpolated	16
 symbol-text-outlives	17
 take	34
+task-move-list	179
 temp-stored-out-of-sight	645
 temp-stored-through-result	348
 temp-stored-through-span	4353
