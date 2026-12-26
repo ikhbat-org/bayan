@@ -3899,6 +3899,9 @@ List<SpawnStore> placeReads(ref Regions r, with ref Ctx c, for List<BNode> nodes
         } else if kind == .assign {
             // A store, reported as one.
             meetPlace(c, for: c.bAssigns[i].target, to: ref met)
+        } else if kind == .moveExpr && !holdsWritableView(ref c, for: exprType(c, for: node)) {
+            // A move, reported as one (BYN3006).
+            meetPlace(c, for: c.bMoves[i].operand, to: ref met)
         } else if kind == .builtinCall
                 && (c.bBuiltinCalls[i].member is .listLength
                     or .listIsEmpty
