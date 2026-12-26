@@ -2169,7 +2169,7 @@ Only parameterized `sql"…"` literals with `$n` placeholders are in scope now; 
 | Decoding | Depth and size limits in `fromJson` and `fromForm` |
 | `expects` | Never reads an `Untrusted` value (BYN8006, §7.9) |
 
-- **Sources** return `Untrusted<T>` in their signatures: request query, body, headers, cookies, route parameters, uploaded files, third-party API responses, files from user-chosen paths, stdin, command-line arguments, text from C. Startup environment and config, literals, constants and the program's own database rows are trusted.
+- **Sources** return `Untrusted<T>` in their signatures: request query, body, headers, cookies, route parameters, uploaded files, third-party API responses, stdin, text from C. Command-line arguments, file contents, startup environment and config, literals, constants and the program's own database rows are trusted; arguments and file contents are never marked (Q60, decision 037), and lints on the sinks are planned for 0.6.
 - Operations on an `Untrusted` value return `Untrusted` (strings and structs derived from it). Facts like `isEmpty`, `length` and `equals` are clean, so branching on untrusted data is allowed.
 - Filtering (`except`, `where`, patterns) preserves taint. **Only construction of a type with `requires` removes it.**
 - `T.fromJson(untrusted)` returns a trusted `T` only if every field's type is either a type with `requires` or a non-text scalar (numbers, bools, units, plain unions); any free `string` or byte field makes the result `Untrusted<T>`.
@@ -2187,7 +2187,7 @@ Only parameterized `sql"…"` literals with `$n` placeholders are in scope now; 
 - **Clones.** `void Fs.clone(string path, to: string target) uses fs fails IoError` makes `target` a file that shares the blocks of the file `path` until one of them is written, with its mode, last write and extended attributes (macOS `fclonefileat`, on APFS). It never copies the bytes: a file system that cannot, and for now Linux and Windows, is `unsupported`, and another volume `crossDevice`; call `Fs.copy` then. A taken `target` is `alreadyExists`, a directory `isDirectory` (Q1428).
 - **Random.** `u64 Io.randomU64() uses random` returns 64 bits from the operating system's CSPRNG, the source of the map hash seed (`getrandom` on Linux, `arc4random_buf` elsewhere on POSIX, `BCryptGenRandom` on Windows); a failure to read it panics. It is not a seeded generator and has no handler yet. (User, 2026-11-13, plan 011.)
 - Terminal output and logs escape control characters in untrusted values.
-- **Implemented so far:** `Untrusted<T>` has the C representation of `T`; `Untrusted(x)` wraps (of an `x` that is already untrusted it is `x`) and `x.trustUnchecked() because "…"` unwraps, with a non-empty string literal as the reason; the old `trust(x, reason: "…")` form is BYN1062. There is no implicit conversion either way. Sources wrapped so far: all of standard input (`Io.stdin.readLine`, `read(to:)`, `readAll()` and `readAllBytes()`, Q60) and a child process's line and chunk reads; command-line arguments, files and the environment are not.
+- **Implemented so far:** `Untrusted<T>` has the C representation of `T`; `Untrusted(x)` wraps (of an `x` that is already untrusted it is `x`) and `x.trustUnchecked() because "…"` unwraps, with a non-empty string literal as the reason; the old `trust(x, reason: "…")` form is BYN1062. There is no implicit conversion either way. Sources wrapped so far: all of standard input (`Io.stdin.readLine`, `read(to:)`, `readAll()` and `readAllBytes()`, Q60) and a child process's line and chunk reads; command-line arguments, files and the environment are not (Q60).
 
 > Round 3 §17, O10: a dedicated sink type stops injection regardless of where the text came from; `Untrusted<T>` covers the sinks escaping cannot protect; an `expects` that trapped on outside data would let a request crash the program. Codes: BYN1062, BYN8003, BYN8004, BYN8005, BYN8006.
 
@@ -2685,7 +2685,7 @@ let meeting = ZonedDateTime(local, at: kl) catch switch {
 | `Date` | `date` |
 | `Time` | `time` (never `timetz`) |
 | `Duration` | `bigint` ns |
-| `Period` | two integer columns (`months integer`, `days integer`); see Q1161 |
+| `Period` | `interval` (months and days); a non-zero time part is rejected on read (Q1161) |
 
 - **C ABI:** `std.c` maps `time_t` with an integer width check.
 

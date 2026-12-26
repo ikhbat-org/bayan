@@ -56,7 +56,7 @@ How to answer: "all as recommended, except …" is enough. Only the first eight 
 | 40 | Q1381 | Three limits on data shared through locks | Keep; relax on request | Later |
 | 41 | Q1367 | Can a generic type promise it is safe to send? | Accept as built | Later |
 | 42 | Q1160 | Does a date series have an inclusive end? | No | Later, with dates |
-| 43 | Q1161 | How is a calendar period stored in Postgres? | Two whole-number columns | Later, with dates |
+| 43 | Q1161 | How is a calendar period stored in Postgres? | Two whole-number columns | Later, with dates Replaced 2026-12-26 by the owner (decision 037): `interval`. |
 | 44 | Q1240 | What does zoned time plus a period do? | Step the calendar, then resolve the zone | Later, with dates |
 | 45 | Q1241 | When does a day start if midnight happens twice? | At the first one | Later, with dates |
 | 46 | Q1242 | Which other date calls take `from:`/`until:`? | None until one is needed | Later, with dates |
@@ -595,7 +595,7 @@ day.startOfDay(at: zone)              // Q1241
 ```
 
 - **42. Q1160.** **(a) `until:` only.** (b) Add `through:`: a second form. Recommend (a). Sure: fairly.
-- **43. Q1161.** **(a) Two columns, months and days**: can be sorted and summed. (b) Text such as `P1Y2M3D`: one column, opaque. Recommend (a). Sure: somewhat; look again when Postgres support is built.
+- **43. Q1161.** **(a) Two columns, months and days**: can be sorted and summed. (b) Text such as `P1Y2M3D`: one column, opaque. Recommend (a). Sure: somewhat; look again when Postgres support is built. Replaced 2026-12-26 by the owner (decision 037): `interval`.
 - **44. Q1240.** **(a) Move the calendar date, then find the matching moment in the zone.** (b) Refuse, and make people convert. Recommend (a). Sure: very.
 - **45. Q1241.** **(a) The first of the two midnights.** (b) Fail: callers must handle a rare case. Recommend (a). Sure: very.
 - **46. Q1242.** **(a) No further calls until a program needs one.** (b) Add a set now. Recommend (a). Sure: very.

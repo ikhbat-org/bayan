@@ -1,35 +1,40 @@
 # Decision 037: the review of the open-questions log
 
-Status: resolved by agreement of three reviewers (Fable, Neon, the lead session); the owner may reverse any row
+Status: resolved by agreement of three reviewers (Fable, Neon, the lead session) or by the owner; the owner may reverse any row
 Release: 0.5.9
 Sources: `docs/bayan-questions.md`; the reviews of 2026-12-26 (`tmp/q-review/`, not in git); decision 036
 
-176 entries judged: 165 resolved (82 done, 42 accepted as built, 37 agreed with work or a text change, 4 being fixed in 0.5.9), 11 left open.
+176 entries judged: 168 resolved (81 done, 41 accepted as built, 35 agreed with work or a text change, 4 being fixed in 0.5.9, 7 answered by the owner), 8 left open.
 `#1`, `#2` are the first and second entry of a number that has two. "Done" rests on the spec, source or a test, or on the
 entry's own record; porting notes about the removed C# compiler are done as obsolete. Entries stay in the log until the
 owner has read this.
+
+## The owner's answers, 2026-12-26
+
+Rows with state `owner`, and Q1439. Q1161 replaces decision 036 row 43 (two columns), and Q60 replaces the later half of
+its row 4. The owner also asked for Neon's three extensions in 0.6 and to see their sizes first: Q66 and Q1381 (2), (3)
+are queued as pending that choice.
 
 ## Left open
 
 | Entry | Why |
 |---|---|
-| Q60 | owner: marking of arguments and files (stdin is built) |
-| Q66 | owner: whether the debug owner table is extended |
 | Q473 | reviewers disagree: porting note, or fix parent spans |
-| Q550 | owner: non-ASCII names in the naming lints |
 | Q1099 | reviewers disagree: internal note, or remove the duplicated `t10Big*` |
-| Q1161 | owner: how a `Period` is stored in Postgres |
 | Q1243 | not confirmed: the BYN2104 help `write a + 1w` is still only planned |
-| Q1381 | owner: the three lock limits |
+| Q1375 | not in Neon's tables (Fable: exactly `digits` places, as built) |
+| Q1376 | not in Neon's review tables (Fable: help text only, 0.6); decision 036 row 24 already has the same answer as agreed |
+| Q1377 | not in Neon's review tables (Fable: integer literals adopt `dec`, 0.6); decision 036 row 23 already has the same answer as agreed |
+| Q1378 | not in Neon's tables (Fable: accept the details, add `{d, digits: 2}` first) |
 | Q1407 | reviewers disagree: whether `string` and floats stay ordered types |
-| Q1430 | owner: ASCII methods beside `Text.*` |
-| Q1437 | owner: lint or warning |
 
 ## Resolved
 
 | Entry | State | Release | Verdict |
 |---|---|---|---|
+| Q60 | owner | 0.6 | program arguments and file contents are never marked `Untrusted`; lint the sinks |
 | Q64 | done | none | `take()` on `List`, `Map`, `StrBuf` and their optionals; no `take()` on a `unique struct` |
+| Q66 | owner | none | a documented limit for now; extending the checker is 0.6, pending the owner's choice in the extensions digest |
 | Q68 | accepted | none | keep the statement as written |
 | Q69 | accepted | none | keep `move` as a prefix |
 | Q70 | accepted | none | keep guard mutations refused |
@@ -64,6 +69,7 @@ owner has read this.
 | Q522 | done | none | porting note |
 | Q544 | done | none | process note |
 | Q547 | done | none | fixed: `bigToF32` |
+| Q550 | owner | none | keep ASCII until someone writes such names |
 | Q551 | done | none | porting note |
 | Q552 | done | none | porting note |
 | Q562 | done | none | stale: `isUnique` is real |
@@ -79,6 +85,7 @@ owner has read this.
 | Q1094 | done | none | obsolete: C# comparison removed |
 | Q1156 | done | none | compiler internal, built |
 | Q1160 | accepted | later | `series` takes `until:` only |
+| Q1161 | owner | later | `Period` maps to Postgres `interval`, rejecting a non-zero time part on read; replaces decision 036 row 43 |
 | Q1219 | done | none | obsolete with the C# compiler |
 | Q1240 | agreed, queued | later | step the civil date, then resolve the zone (with dates) |
 | Q1241 | agreed, queued | later | the earlier midnight (with dates) |
@@ -132,12 +139,9 @@ owner has read this.
 | Q1372 | agreed, queued | 0.6 | element diff for fixed arrays, with lists |
 | Q1373 | agreed, queued | 0.6 | more property generators; save failures |
 | Q1374 | agreed, queued | 0.6 | byte fuzzing; save and replay findings |
-| Q1375 | done | none | built: exactly `digits` places |
-| Q1376 | agreed, queued | 0.6 | help text only for `dec(x)` (Fable and lead; Neon did not list it) |
-| Q1377 | agreed, queued | 0.6 | integer literals adopt `dec` (Fable and lead; Neon did not list it) |
-| Q1378 | accepted | none | `dec` details as built (Fable and lead; Neon did not list it) |
 | Q1380#1 | agreed, queued | 0.6 | `StrBuf` leak is an open defect, fixed through spec 033 |
 | Q1380#2 | done | none | narrowing note to the entry above |
+| Q1381 | owner | none | the guards stay for now; lifting two is 0.6, pending the owner's choice in the extensions digest |
 | Q1383 | done | none | built |
 | Q1384 | agreed | later | constants per target later, types no; spec §12.4 says so |
 | Q1385 | accepted | none | keep BYN2906 |
@@ -184,13 +188,15 @@ owner has read this.
 | Q1427 | agreed, queued | later | names accepted; `followingLinks: false` later |
 | Q1428 | accepted | none | `Fs.clone` as built (Neon's Linux and ReFS clone not agreed) |
 | Q1429 | accepted | none | Unicode default title case |
+| Q1430 | owner | 0.6 | lint ASCII `uppercased`/`lowercased` on non-literal text |
 | Q1431 | accepted | later | keep D144; canonical matching later if asked |
 | Q1432 | accepted | none | follow the Unicode Standard |
 | Q1433 | accepted | none | `bayan bundle --dev` as built |
 | Q1434 | agreed, queued | 0.6 | keep payload-first; warn at a payload field named `name` |
 | Q1435 | being fixed in 0.5.9 | 0.5.9 | being fixed |
 | Q1436 | done | none | built: BYN3004 |
+| Q1437 | owner | 0.6 | a lint, off by default |
 | Q1438 | agreed, queued | 0.6 | open defect: built strings of a `List<string>` leak |
-| Q1439 | being fixed in 0.5.9 | 0.5.9 | the narrow rule is being fixed; `split(at:)` and `chunks(of:)` queued for 0.6 |
+| Q1439 | being fixed in 0.5.9 | 0.5.9 | owner: the narrow rule in 0.5.9, `split(at:)` in 0.6 |
 | Q1440 | agreed, queued | 0.6 | open defect: a fresh list passed to `spawn` in a loop leaks |
 | Q1441 | agreed, queued | 0.6 | keep the rejection; compare constant ranges |
