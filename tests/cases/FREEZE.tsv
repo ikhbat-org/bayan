@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	968
+cases	run	972
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -12915,7 +12915,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Te
 file	0788d6360bea8129ae27090a80f214b8c5333b9e	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-87/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-88/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-88/expected.stderr
-file	c2c951795b2f62fc40846364c7ac5e1b706de9eb	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-88/expected.stdout
+file	75efa8a57c8a0a58bf8c814109ec2be794a1c288	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-88/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-89/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-89/expected.stderr
 file	1aff9dd4191377e7e1d38ed774aa1cfa4514629d	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-89/expected.stdout
@@ -12930,7 +12930,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Te
 file	9d05cf16d881df4d05be5ea89f221536ed5ed14c	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-91/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-92/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-92/expected.stderr
-file	7b1ea7dc22a159c04eecdc8ce4f703a4a053fa94	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-92/expected.stdout
+file	659510b41d1d4e7847f0e323538cbfcbf6005ac7	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-92/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-93/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-93/expected.stderr
 file	7a2184aec2db5ecfd8a9ef558f8bfd8749689e39	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-93/expected.stdout
@@ -16127,11 +16127,11 @@ file	dd61f61ec4602426425a78cc690a44013c2c9407	tests/cases/emit-c/SelfhostDefault
 file	986a9fe4fcb2d6b9c251d8bd96df77b8e9f96836	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-format-spec-struct.byn --coverage/expected.c
 file	7afe6c2183bdda91bab2e28674e96cb404d4c097	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-format-specs.byn --coverage/expected.c
 file	e9ac3d580ae113848f3650403864f7ab16b4db67	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-format-width-cut-code-point.byn --coverage/expected.c
-file	ab9ff7ae7724ca659462170b91d68bd1b52c34bf	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-fs-copy.byn --coverage/expected.c
+file	e23e0988b675ea4c746ca13c462d7d37b8763152	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-fs-copy.byn --coverage/expected.c
 file	c6a53e54fa816b88bd5cee74bf9c3315b39e13f8	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-fs-file-exists.byn --coverage/expected.c
 file	610f63d168d054120722dcd84512b65a8366cdcd	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-fs-modified.byn --coverage/expected.c
 file	66411eb8ad3eb72ada6fc71d62a3d1a66fcbcfcc	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-fs-real-path.byn --coverage/expected.c
-file	b3cfb183d2e061be18a5d7313d7093fa56ba240a	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-fs-rename.byn --coverage/expected.c
+file	28af0da6b9fb7185fbc61309954bad06e8ac47db	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-fs-rename.byn --coverage/expected.c
 file	49de3948bbf0c71acf672414ce0d092cd1297a0c	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-fs-set-modified.byn --coverage/expected.c
 file	23b851a7d6bf6353e9276e60ebd15454575a4515	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-function-type-key-nested-fails.byn --coverage/expected.c
 file	3bc2796470b533c63bb291e2894c2c770aeb9574	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-function-value-receiver-once.byn --coverage/expected.c
@@ -16492,11 +16492,11 @@ file	bd0d4cf907f47340158f1cafc54b09a51c8bb11b	tests/cases/emit-c/SelfhostDefault
 file	73f8fac7793abc4ffe99364eb66eb4e1c3aab46e	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-format-spec-struct.byn --mutate/expected.c
 file	e2a049c7b777576cc09c3508a645cbc330cc6fd2	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-format-specs.byn --mutate/expected.c
 file	7776a25af9de16614971a3890a3475e4835eb332	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-format-width-cut-code-point.byn --mutate/expected.c
-file	a646a841db56910edd31c5dc6dcdd478c980cb03	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-fs-copy.byn --mutate/expected.c
+file	be4f48bc52d7577313203cf795653d3fb7671955	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-fs-copy.byn --mutate/expected.c
 file	53d991167842567bcaf3d11fd57038c378c692e7	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-fs-file-exists.byn --mutate/expected.c
 file	e34d21fe617259bd04f76ed5674aefc75b93d628	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-fs-modified.byn --mutate/expected.c
 file	7a1aab92a67e624924fb195cd2a7ef0a4bcaa306	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-fs-real-path.byn --mutate/expected.c
-file	1d20a0fe62ee419992a31e62020cd678bc3eb792	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-fs-rename.byn --mutate/expected.c
+file	f98d83d7a2137f99708615339193991365569fc9	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-fs-rename.byn --mutate/expected.c
 file	ef90c5693783e38b51e4dada452216935c28cac0	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-fs-set-modified.byn --mutate/expected.c
 file	80de2cbca289c75687f66b5fd63f4e99f90e15f5	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-function-type-key-nested-fails.byn --mutate/expected.c
 file	93956d1e9503bb57ae80d6d48eba502d327744fe	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-function-value-receiver-once.byn --mutate/expected.c
@@ -23150,11 +23150,11 @@ file	9334d206081501678b96bcf42b40fa8f6dfe3039	tests/cases/emit-c/SelfhostEmitter
 file	a1272b4692e2ccbd8970f66c351ce8e6b6d690a1	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_format-spec-struct.byn/expected.c
 file	368a98d5e8747938d87b999bceadbba9c3fba4c0	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_format-specs.byn/expected.c
 file	0788d6360bea8129ae27090a80f214b8c5333b9e	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_format-width-cut-code-point.byn/expected.c
-file	c2c951795b2f62fc40846364c7ac5e1b706de9eb	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_fs-copy.byn/expected.c
+file	75efa8a57c8a0a58bf8c814109ec2be794a1c288	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_fs-copy.byn/expected.c
 file	1aff9dd4191377e7e1d38ed774aa1cfa4514629d	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_fs-file-exists.byn/expected.c
 file	ecede5df1bb10c1bb14489af34e716d822572fe2	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_fs-modified.byn/expected.c
 file	9d05cf16d881df4d05be5ea89f221536ed5ed14c	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_fs-real-path.byn/expected.c
-file	7b1ea7dc22a159c04eecdc8ce4f703a4a053fa94	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_fs-rename.byn/expected.c
+file	659510b41d1d4e7847f0e323538cbfcbf6005ac7	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_fs-rename.byn/expected.c
 file	7a2184aec2db5ecfd8a9ef558f8bfd8749689e39	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_fs-set-modified.byn/expected.c
 file	de4cc9b5260a2cf4743ab6578848d4eeed799f08	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_function-type-key-nested-fails.byn/expected.c
 file	7662152bcbc711cb08b4ae03f82e103e7e88ba4a	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_function-value-receiver-once.byn/expected.c
@@ -28063,7 +28063,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	7aaf40d0123e5e655f6ec1771532dd4888eb0e1c	tests/cases/emit/run-c.sha256
+file	79c1068cc66a3fe035c452cd293dc110bc9c7d15	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50174,6 +50174,7 @@ file	005b6af07f7bf3a305b68c33b226df322628d124	tests/cases/run/l072-order-ref-slo
 file	5c91fc456a55f62b231b0bb99a48540e5320a73b	tests/cases/run/l072-order-take.stdout
 file	c36db5645dd1b6cfe9f717b7620e1cbe2e974f1b	tests/cases/run/l072-order-this-field.stdout
 file	f599e28b8ab0d8c9c57a486c89c4a5132dcbd3b2	tests/cases/run/l072-order-value-index-key.stdout
+file	4270eaa678b51bcbef8d16bac7ee3afcf30000c3	tests/cases/run/l072-order-view.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/l072-read-before-take.stdout
 file	aac0998210682881a0702affeb13ce9f5209f5a9	tests/cases/run/l072-receiver-changed-by-arg.stdout
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/l072-ref-same-path.stdout
@@ -50194,6 +50195,7 @@ file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/lambda-uses-provid
 file	6fb85804d12e7371a798fd0b4b4342a575b5de25	tests/cases/run/leak-shape-borrowed-result-live.stdout
 file	9e7d265d40ec74121c9f6daa858e2381aa704635	tests/cases/run/leak-shape-borrowed-result.stdout
 file	6bbea5361fcfa0aa577551d81ee3527cf7d09ee8	tests/cases/run/leak-shape-builtin-args.stdout
+file	c9495deb6fd482b5baf685db66ca0ed34f75cba3	tests/cases/run/leak-shape-caught-passed.stdout
 file	a593260ebab21cec32687f7fb3b034ffd686d63f	tests/cases/run/leak-shape-closure.stdout
 file	2d46bb73c3a82ed02e6016415d3163bef7ca732c	tests/cases/run/leak-shape-composites.stdout
 file	36d4815d2bccbac1c4de4de85a4b41c9dc253e23	tests/cases/run/leak-shape-edges.stdout
@@ -50215,9 +50217,11 @@ file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-moved-r
 file	332e7be285008f4c19e78cbdebe9473ad7a57710	tests/cases/run/leak-shape-owned-box.stdout
 file	0878813fe6b46fbdeeb10cf825872a4885b1f213	tests/cases/run/leak-shape-owned-param.stdout
 file	a4fd279efd8249288cf255ad1c54cc2d5473e5e8	tests/cases/run/leak-shape-owned.stdout
+file	b8a6b6c1d8ddc9bdb7349a13068fe3f5e79718ac	tests/cases/run/leak-shape-read-text.stdout
 file	47d6b9a961b91d99db1c719020a62e38ad37d96b	tests/cases/run/leak-shape-region-args.stdout
 file	89aaa266be6caa668af6a06fe3332b08212d3978	tests/cases/run/leak-shape-result.stdout
 file	9140210917a331c6ac1cc437e4a92f66e68620b7	tests/cases/run/leak-shape-scope-nested-locals.stdout
+file	ee5701ebd263e5d35148d42fe539b100625c51e8	tests/cases/run/leak-shape-send-kept.stdout
 file	b15fd6d982867741e3197226dfd9c91f84fa37e6	tests/cases/run/leak-shape-spawn-fresh-list.stdout
 file	6bea041c8cf058e76bcc69f814fde93f79be3d09	tests/cases/run/leak-shape-strbuf-places.stdout
 file	6e7bfcd1b2453c21d3aa904288773cf88f550d15	tests/cases/run/leak-shape-strbuf.stdout
