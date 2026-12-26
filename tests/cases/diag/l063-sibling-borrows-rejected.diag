@@ -40,6 +40,14 @@ error BYN3006: `items` is moved while the task `appendOne` still borrows it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
+error BYN6026: `spawn` starts only a call to a plain function, and the method `add` is not one
+
+  88 │         spawn counter.add(1)
+     │         ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
 error BYN3220: `counter` is used while the task `add` holds `ref` to it
 
   89 │         print($"{counter.total}")
@@ -74,6 +82,22 @@ error BYN3004: `n` is modified while the task `bump` still borrows it
       │                        ^ the task still holds it
       │
   help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN6026: `spawn` starts only a call to a plain function, and the method `add` is not one
+
+  135 │         spawn counter.add(1)
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and the method `read` is not one
+
+  136 │         spawn counter.read()
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
 
 error BYN3220: `counter` is used while the task `add` holds `ref` to it
 
@@ -144,6 +168,22 @@ error BYN3004: `items` is modified while the task `show` still borrows it
       │                             ^^^^^ the task still holds it
       │
   help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN6026: `spawn` starts only a call to a plain function, and the method `read` is not one
+
+  220 │         spawn counter.read()
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and the method `add` is not one
+
+  221 │         spawn counter.add(1)
+      │         ^^^^^^^^^^^^^^^^^^^^
+      │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
 
 error BYN3004: `counter` is modified while the task `read` still borrows it
 
