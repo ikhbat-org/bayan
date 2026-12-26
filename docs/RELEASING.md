@@ -95,7 +95,7 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
    candidate commit and run `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/sanitize.sh --tsan` (the `run/` cases whose
    sources name `.compute` workers, channels, `Arc`, atomics or locks, and the runtime tests). The release waits until it exits
    0. Exit 3 is a report: a data race or other misuse, to fix with a `run/` case or to hold the release (the owner's call).
-   Exit 1 means a program failed or was not checked. The fiber switches are not annotated for TSan, so it judges accesses of
+   Exit 1 means a program failed or was not checked. The runtime tells TSan each fiber switch, so it judges accesses of
    different threads only; a race the program never runs is not found, so a new thread-crossing feature brings its own cases
    (`docs/bayan-dev-process.md`).
    **Leak ratchet.** The `leak-check` job compares each case's leaked bytes with `scripts/hardening/lsan-ratchet.tsv` and uploads
