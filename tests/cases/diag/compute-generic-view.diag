@@ -1,0 +1,22 @@
+warning BYN2310: `value` is never written through; use `ReadOnlySpan<i64>`
+
+  2 │ void use<T>(T value) {}
+    │             ^
+    │
+  help: take a `ReadOnlySpan`; it also accepts strings and read-only views
+    │ 2 │ void use<T>(ReadOnlySpan value) {}
+    │   │             ++++++++++++
+
+error BYN6018: `Span<i64>` can't be read from another thread: `Span<i64>` is `Span<i64>`
+
+  8 │         spawn use(xs.mutableSpan())
+    │                   ^^^^^^^^^^^^^^^^ a `.compute` worker reads it while this fiber holds it
+    │
+  help: pass data any thread may read, or move an owned copy into the child
+
+error BYN6017: `Span<i64>` can't move to another thread: `Span<i64>` is `Span<i64>`
+
+  16 │         spawn keep(move items)
+     │                    ^^^^^^^^^^ moves to a `.compute` worker
+     │
+  help: pass owned data instead (a `string`, a `List<T>`, a struct of them)

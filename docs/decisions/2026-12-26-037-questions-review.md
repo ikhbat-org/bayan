@@ -197,6 +197,6 @@ are queued as pending that choice.
 | Q1436 | done | none | built: BYN3004 |
 | Q1437 | owner | 0.6 | a lint, off by default |
 | Q1438 | agreed, queued | 0.6 | open defect: built strings of a `List<string>` leak |
-| Q1439 | being fixed in 0.5.9 | 0.5.9 | owner: the narrow rule in 0.5.9, `split(at:)` in 0.6 |
+| Q1439 | owner | 0.5.9 | open: also a race across two threads (Q1439 notes), the rule is with the owner; `split(at:)`/`chunks(of:)` not scheduled until an app needs parallel writes into one buffer |
 | Q1440 | agreed, queued | 0.6 | open defect: a fresh list passed to `spawn` in a loop leaks |
 | Q1441 | agreed, queued | 0.6 | keep the rejection; compare constant ranges |

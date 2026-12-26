@@ -4,7 +4,9 @@
 # Each cell runs in tmp/hardening/<cell>/, so the golden runner's child BAYAN_CACHE (tmp/cache below the working directory) is
 # fresh per cell. Sanitizer reports go to tmp/hardening/<cell>/log/san.<program>.<pid>; a finding is a report file holding
 # `runtime error:` or `ERROR: AddressSanitizer`, and the golden programs are named run_<case>. Prints counts per cell and the
-# failing names; full logs are under tmp/hardening/<cell>/log. Exits 0 when it ran, 1 when the harness could not run, 2 on usage, 3 (--lsan only) on a leak over its ratchet or an ASan finding.
+# failing names; full logs are under tmp/hardening/<cell>/log. Exits 0 when it ran, 1 when the harness could not run, 2 on usage, 3 on a leak over its ratchet or an ASan finding (--lsan) or a race (--tsan).
+# --tsan: the threaded run/ cases and the runtime tests with -fsanitize=thread; exits 3 on a report, 1 when a program failed or
+# was not checked. The fiber switches are not annotated for TSan, so it judges accesses of different threads.
 # --lsan (plan 035; not in --all; Linux only, elsewhere `lsan: skipped`): the asan flags with the leak check on and
 # LSAN_OPTIONS=exitcode=0 (and no scan of stacks and registers, so a stale address hides nothing, Q1418), so a leak writes its report and the golden case still passes. Each report holding `ERROR: LeakSanitizer`
 # has a `SUMMARY: ... <N> byte(s) leaked`; N is summed per program (run_<case> is <case>, a runtime test is runtime/<name>) and
@@ -34,7 +36,7 @@
 # path-relative-cases.exe looped on `AddressSanitizer:DEADLYSIGNAL` and wrote 25 GB in 68 min; 0 of 30 with -R (2026-11-27). Each runner
 # also runs under `ulimit -f` ($HARDEN_FSIZE blocks of 512 bytes, default 2000000, about 1 GB), so a loop stops at SIGXFSZ. Overrides
 # for the tests: $HARDEN_DIR (default tmp/hardening), $HARDEN_RUNSH (default runtime/tests/run.sh).
-usage() { echo "usage: BAYAN_EXE=<driver> $0 --ubsan|--asan|--lsan [--lsan-update|--lsan-seed]|--all [--only <case filter>] (default filter run/) | --leak-shapes [--also <file>]" >&2; exit 2; }
+usage() { echo "usage: BAYAN_EXE=<driver> $0 --ubsan|--asan|--tsan|--lsan [--lsan-update|--lsan-seed]|--all [--only <case filter>] (default filter run/, --tsan: the threaded run/ cases) | --leak-shapes [--also <file>]" >&2; exit 2; }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Plan 033: these cells run with the process memory ceiling off (a run/ case's own env file still sets one).
@@ -58,6 +60,7 @@ while [ $# -gt 0 ]; do
         --ubsan) addmode ubsan ;;
         --asan) addmode asan ;;
         --lsan) addmode lsan ;;
+        --tsan) addmode tsan ;;
         --lsan-update) update=1 ;;
         --lsan-seed) update=2 ;;
         --all) addmode ubsan; addmode asan ;;
@@ -110,6 +113,18 @@ if [ $shapes = 1 ]; then
     runsh=""
 fi
 [ -n "$modes" ] || usage
+# --tsan (Q1439, the race gate of docs/RELEASING.md) alone runs, without --only, the run/ cases whose sources name a thread or a
+# value shared between threads. It is not combined with another mode, which would take its narrower selection.
+case "$modes" in *tsan*)
+    [ "$modes" = " tsan" ] || usage
+    if [ $onlyset = 0 ]; then
+        only_args=()
+        for c in $(cd "$root/tests/cases" && grep -rlE --include='*.byn' 'workers: *\.|Channel(<|\.)|Arc[<(]|Atomic[<(]|Mutex[<(]|CancelSource|Io\.Hosted|@threadLocal' run | sed -E 's#^run/([^/]*).*#\1#; s#\.byn$##' | sort -u); do
+            only_args+=(--only "run/$c")
+        done
+        [ ${#only_args[@]} -gt 0 ] || { echo "sanitize: --tsan found no threaded run/ case" >&2; exit 1; }
+    fi ;;
+esac
 case "$modes" in *lsan*) ;; *) [ $update = 0 ] || usage ;; esac
 if [ $update != 0 ] && [ "$only" != "run/" ]; then
     echo "sanitize: --lsan-update and --lsan-seed rewrite the whole ratchet, so they need the default filter (got --only $only)" >&2; exit 2
@@ -119,7 +134,7 @@ command -v ${HARDEN_CC:-cc} >/dev/null 2>&1 || { echo "sanitize: no C compiler $
 case "$BAYAN_EXE" in /*) ;; *) BAYAN_EXE="$PWD/$BAYAN_EXE" ;; esac
 export BAYAN_EXE
 
-harness=0; lsan_rc=0
+harness=0; lsan_rc=0; race_rc=0
 # cell <name> <extra flags> <stripped flags> <sanitizer options variable> <options> [<NAME=value for a second options variable>]
 cell() {
     local name=$1 dir="$base/$1"
@@ -170,6 +185,27 @@ cell() {
         sed -n 's/^FAIL \([^:]*\).*/  runtime failed \1/p' "$dir/log/runtime.txt" 2>/dev/null
         return
     fi
+    if [ "$name" = tsan ]; then
+        # a finding is a report with a WARNING (a data race, or another misuse TSan names); a FATAL one means TSan did not run.
+        # A failed or unrun program was not checked, so it fails the gate too.
+        local races fatal n=0
+        races=$(grep -l 'WARNING: ThreadSanitizer' "$dir"/log/san.* 2>/dev/null)
+        fatal=$(grep -l 'FATAL: ThreadSanitizer' "$dir"/log/san.* 2>/dev/null)
+        [ -z "$races" ] || { n=$(printf '%s\n' "$races" | wc -l | tr -d ' '); race_rc=3; }
+        echo "$name: golden $gp passed, $gf failed; $rt; findings $n"
+        for f in $races; do
+            local prog=${f##*/san.}; prog=${prog%.*}
+            echo "  finding ${prog#run_}: $(grep -m1 'WARNING: ThreadSanitizer' "$f" | cut -c1-160)"
+        done
+        for f in $fatal; do
+            local prog=${f##*/san.}; prog=${prog%.*}
+            echo "  harness ${prog#run_}: $(grep -m1 'FATAL: ThreadSanitizer' "$f" | cut -c1-160)"
+        done
+        [ -z "$fatal" ] && [ "$gf" = 0 ] && [ "$rf" = 0 ] && [ "$gp" != 0 ] || harness=1
+        sed -nE "s/^(failed|timed out) /  golden \1 /p" "$dir/log/golden.txt"
+        sed -n 's/^FAIL \([^:]*\).*/  runtime failed \1/p' "$dir/log/runtime.txt" 2>/dev/null
+        return
+    fi
     local reports
     reports=$(grep -lE 'runtime error:|ERROR: AddressSanitizer' "$dir"/log/san.* 2>/dev/null)
     local findings=0
@@ -188,6 +224,8 @@ for m in $modes; do
         ubsan)
             cell ubsan-wrapv "-fsanitize=undefined -fno-sanitize-recover=undefined" "" UBSAN_OPTIONS print_stacktrace=1
             cell ubsan-nowrapv "-fsanitize=undefined -fno-sanitize-recover=undefined" "-fwrapv" UBSAN_OPTIONS print_stacktrace=1 ;;
+        tsan)
+            cell tsan "-fsanitize=thread -g" "" TSAN_OPTIONS exitcode=0:halt_on_error=0 ;;
         asan)
             cell asan "-fsanitize=address" "" ASAN_OPTIONS detect_leaks=0:detect_stack_use_after_return=0:abort_on_error=0 ;;
         lsan)
@@ -196,6 +234,7 @@ for m in $modes; do
             cell $lname "-fsanitize=address" "" ASAN_OPTIONS detect_leaks=1:detect_stack_use_after_return=0:abort_on_error=0 LSAN_OPTIONS=exitcode=0:use_stacks=0:use_registers=0 ;;
     esac
 done
+[ $race_rc = 0 ] || exit 3
 [ $harness = 0 ] || exit 1
 [ $lsan_rc = 0 ] || exit 3
 exit 0

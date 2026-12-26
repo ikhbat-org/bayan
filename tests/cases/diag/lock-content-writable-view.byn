@@ -1,0 +1,14 @@
+// A writable view goes into no `Arc`, `Mutex` or `AsyncMutex`, the shared places that cross threads (spec §13.9).
+void arc() uses alloc {
+    var List<i64> xs = [0]
+    let shared = Arc(xs.mutableSpan())
+}
+void lock() uses alloc {
+    var List<i64> xs = [0]
+    let shared = Mutex(xs.mutableSpan())
+}
+void asyncLock() uses alloc {
+    var List<i64> xs = [0]
+    let shared = AsyncMutex(xs.mutableSpan())
+}
+void main() {}

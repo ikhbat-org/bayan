@@ -1,0 +1,16 @@
+// A list a task holds a writable view of is not moved through a channel (spec §13.9).
+void fill(Span<i64> items) {
+    items[0] = 1
+}
+
+void main() fails ChannelError {
+    var List<i64> xs = [0]
+    let ends = Channel<List<i64>>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn fill(xs.mutableSpan())
+                try tx.send(move xs)
+            }
+    }
+}

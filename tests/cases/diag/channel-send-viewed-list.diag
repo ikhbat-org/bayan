@@ -1,0 +1,13 @@
+error BYN3006: `xs` is moved while the task `fill` still borrows it
+
+  13 │                 try tx.send(move xs)
+     │                             ^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3006: `xs` is moved while the task `fill` still borrows it
+
+  13 │                 try tx.send(move xs)
+     │                                  ^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

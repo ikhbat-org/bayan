@@ -91,6 +91,13 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
    every case built under Fil-C (a case listed as `unbuilt` was never checked). A finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
    133 with `filc user error: abort() called`, where it expects 134, is not a finding. The `run/extern-c-*` cases are
    excluded and listed as such: their asm labels bind the raw C symbol, past Fil-C's own symbol names (spec 023). A `run/` case with a `<case>.filc-no-fibers` sidecar file (decision 031) is likewise excluded and listed (`filc: excluded N (no Fil-C fiber backend: ...)`; each `  excluded <case>` row ends with its reason), never counted or a finding even when the golden runner's substring `--only` ran it, because the runtime has no fiber backend under Fil-C yet; the pthread fiber backend is a 0.5.7 item. An unmarked case that reaches the fiber stub is still `fibers unchecked` and fails the gate. A `<case>.filc-slow` sidecar (one-line reason, may be empty) likewise excludes a case too slow for Fil-C's runtime (the 2,000-iteration leak shapes); the ASan/LSan leak-shape gate covers it, and the row reads `excluded <case> (too slow under Fil-C: ...)`.
+   **Race gate.** Every release runs ThreadSanitizer over the threaded cases (Q1439): on a Linux x86_64 host, build the
+   candidate commit and run `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/sanitize.sh --tsan` (the `run/` cases whose
+   sources name `.compute` workers, channels, `Arc`, atomics or locks, and the runtime tests). The release waits until it exits
+   0. Exit 3 is a report: a data race or other misuse, to fix with a `run/` case or to hold the release (the owner's call).
+   Exit 1 means a program failed or was not checked. The fiber switches are not annotated for TSan, so it judges accesses of
+   different threads only; a race the program never runs is not found, so a new thread-crossing feature brings its own cases
+   (`docs/bayan-dev-process.md`).
    **Leak ratchet.** The `leak-check` job compares each case's leaked bytes with `scripts/hardening/lsan-ratchet.tsv` and uploads
    the measured table as the artifact `lsan-measured`. Seed or raise rows from that CI artifact, never from wp1 (decision 029). A
    `# skip <key>` line exempts a stress case whose bytes are a memory ceiling, not a leak.
