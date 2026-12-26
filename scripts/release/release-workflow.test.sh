@@ -33,6 +33,9 @@ if [ -n "$(git -C "$root" tag -l | sed -n 1p)" ]; then
   git -C "$root" rev-parse -q --verify "refs/tags/$ddcref^{commit}" >/dev/null || fail "ddc.yml defaults to ref '$ddcref', which is not a tag here"
 fi
 grep -qx '  workflow_call:' "$ln" || fail "laws-nightly.yml is not callable"
+# Every checkout takes dev on a schedule (which fires on main) and the exact commit otherwise, release.yml's call included.
+[ "$(grep -c 'ref="$GITHUB_SHA"; if \[ "$GITHUB_EVENT_NAME" = schedule \]; then ref=refs/heads/dev; fi$' "$ln")" = "$(grep -c -- '- name: Checkout$' "$ln")" ] || fail "laws-nightly.yml has a checkout that does not take dev on a schedule"
+! grep -q 'GITHUB_REPOSITORY.git" "$GITHUB_SHA"' "$ln" || fail "laws-nightly.yml fetches the schedule's commit (main)"
 grep -q "cron: '0 4 \* \* \*'" "$ln" || fail "laws-nightly.yml lost its schedule"
 grep -q 'timeout-minutes: 180' "$ln" || fail "laws-nightly.yml's job no longer allows 180 min"
 # bootstrap-check.sh builds from HEAD^1, which a depth-1 fetch does not have

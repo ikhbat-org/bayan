@@ -52,9 +52,23 @@ wkf="$(job windows-known-failures)"
 grep -qx '    needs: \[compiler-win-x64, other-win-x64, golden-win-x64\]' <<<"$wkf" || fail "ci.yml's windows-known-failures job does not need the Windows jobs alone"
 parts="$(sed -n 's/^        part: \[\(.*\)\]$/\1/p' <<<"$(job golden-win-x64)" | tr -d ,)"
 [ -n "$parts" ] && grep -qxF "          for p in other $parts; do" <<<"$wkf" || fail "ci.yml's windows-known-failures does not read other and golden-win-x64's shards ($parts)"
-for j in COMPILER GOLDEN; do
+for j in COMPILER OTHER GOLDEN; do
   grep -qF "case \"\$${j}_RESULT\" in (skipped|cancelled)" <<<"$wkf" || fail "ci.yml's windows-known-failures passes a skipped or cancelled $j job"
 done
+# Its check step, run with a stub python: a skipped or cancelled job, or a missing report, is "not checked" and fails without
+# comparing the list; with every report and job present the list is compared.
+k="$root/tmp/known-failures-step"; rm -rf "$k"; mkdir -p "$k/bin"
+printf '#!/bin/sh\necho COMPARED\n' > "$k/bin/python"; chmod +x "$k/bin/python"
+awk '/- name: Check known failures \(Windows\)/{s=1} s && /^        run: \|$/{r=1; next} r && !/^          /{exit} r' <<<"$wkf" > "$k/step.sh"
+for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do : > "$k/test-report-$p.txt"; done
+wkf_step() { (cd "$k" && PATH="$k/bin:$PATH" COMPILER_RESULT=$1 OTHER_RESULT=$2 GOLDEN_RESULT=$3 bash -e step.sh 2>&1); }
+out="$(wkf_step success success failure)" && [ "$out" = COMPARED ] || fail "windows-known-failures does not compare the list when every report is there: $out"
+rc=0; out="$(wkf_step success success cancelled)" || rc=$?
+[ $rc = 1 ] && [ "$out" = "known-failures: not checked; golden-win-x64 cancelled" ] || fail "windows-known-failures with a cancelled job: exit $rc: $out"
+rm "$k/test-report-3.txt"
+rc=0; out="$(wkf_step success success failure)" || rc=$?
+[ $rc = 1 ] && [ "$out" = "known-failures: not checked; no report from the win-x64 job(s): 3" ] || fail "windows-known-failures with a missing report: exit $rc: $out"
+rm -rf "$k"
 ! grep -nE '^\s+(bash scripts/.*\.test\.sh|for f in scripts/docs)' "$ci" || fail "ci.yml runs a script test outside script-tests.sh"
 rc=0; bash "$s" nope > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown group exited $rc, not 2"
 

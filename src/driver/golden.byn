@@ -4776,10 +4776,10 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     // `cache` is the program cache `goldenEnv` names (CACHEDIR.TAG, kept between runs as the C# classes keep it), not scratch: a fresh
     // clone has no tmp/cache before the first run. `golden-programs` is the exported cases' program cache (`goldenProgram`, its `<key>`
     // entries kept between runs), not scratch either. `zig-global` is the zig cache a T9 case gets when ZIG_GLOBAL_CACHE_DIR is unset
-    // (goldenexport.byn `goldenCliZigCache`, as scripts/test.sh exports it), kept between runs.
+    // (goldenexport.byn `goldenCliZigCache`, as scripts/test.sh exports it), kept between runs. `golden-history.tsv` too.
     var left = List<string>()
     for name in after {
-        continue if name is "cache" or "golden-programs" or "zig-global"
+        continue if name is "cache" or "golden-programs" or "zig-global" or "golden-history.tsv"
         var old = false
         for b in before {
             old = old || b == name
