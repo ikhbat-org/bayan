@@ -111,6 +111,126 @@ scope {
     print($"{t.join()}")
     xs.append(4)
 }</code></pre>
+<h3 id="m-narrowed">A view of a narrowed optional field borrows the field (BYN3004, BYN3005)</h3>
+<p>Inside <code>if o.xs is not null</code>, a view of <code>o.xs</code> that a task or a local holds keeps <code>o.xs</code> borrowed: setting it to <code>null</code> or appending to it is BYN3004. 0.5.8 accepted this and could read freed memory. Make the change after the view ends.</p>
+<pre><code>// before
+i64 sum(ReadOnlySpan&lt;i64&gt; xs) =&gt; xs.length
+
+struct Box {
+    List&lt;i64&gt;? xs
+}
+
+void main() {
+    var o = Box { xs: [1, 2] }
+    scope {
+        if o.xs is not null {
+            let t = spawn sum(o.xs.span)
+            o.xs = null
+            print($"{t.join()}")
+        }
+    }
+}</code></pre>
+<pre><code>// after
+i64 sum(ReadOnlySpan&lt;i64&gt; xs) =&gt; xs.length
+
+struct Box {
+    List&lt;i64&gt;? xs
+}
+
+void main() {
+    var o = Box { xs: [1, 2] }
+    scope {
+        if o.xs is not null {
+            let t = spawn sum(o.xs.span)
+            print($"{t.join()}")
+            o.xs = null
+        }
+    }
+}</code></pre>
+<p>Passing part of a narrowed field to a method that may change the field is BYN3005, as it is for a field that is not optional. Copy the value into a local first.</p>
+<pre><code>// before
+struct Guest {
+    string name
+}
+
+struct Table {
+    Guest? guest
+    List&lt;string&gt; served
+
+    void serve(ref this, string name) uses alloc {
+        guest = null
+        served.append(name)
+    }
+}
+
+void main() {
+    var table = Table { guest: Guest { name: "Ada" }, served: [] }
+    if table.guest is not null {
+        table.serve(table.guest.name)
+    }
+}</code></pre>
+<pre><code>// after
+struct Guest {
+    string name
+}
+
+struct Table {
+    Guest? guest
+    List&lt;string&gt; served
+
+    void serve(ref this, string name) uses alloc {
+        guest = null
+        served.append(name)
+    }
+}
+
+void main() {
+    var table = Table { guest: Guest { name: "Ada" }, served: [] }
+    if table.guest is not null {
+        let name = table.guest.name
+        table.serve(name)
+    }
+}</code></pre>
+<h3 id="m-defer">A top-level <code>defer</code> in a script keeps what it reads borrowed (BYN3004)</h3>
+<p>The <code>defer</code> runs after the script's last statement. Changing a list that it reads through a view is now an error, as it is in <code>main</code>. Copy what the <code>defer</code> needs, or make the change before the view is taken.</p>
+<pre><code>// before
+var List&lt;i64&gt; xs = [1, 2, 3]
+let view = xs.span
+defer { print($"{view[0]}") }
+xs.append(4)</code></pre>
+<pre><code>// after
+var List&lt;i64&gt; xs = [1, 2, 3]
+let view = xs.span.copy()
+defer { print($"{view[0]}") }
+xs.append(4)</code></pre>
+<h3 id="m-range">A task's view is compared by field, not by range (BYN3004)</h3>
+<p>While a task holds a writable slice such as <code>xs.mutableSpan()[0..2]</code>, a write to <code>xs</code> outside the slice is refused too, though the two share no item. 0.5.8 accepted it. Write after the <code>scope</code> ends, or after joining the task.</p>
+<pre><code>// before
+void fill(Span&lt;i64&gt; part) {
+    part[0] = 9
+}
+
+void main() {
+    var List&lt;i64&gt; xs = [1, 2, 3, 4]
+    scope {
+        spawn fill(xs.mutableSpan()[0..2])
+        xs[3] = 5
+    }
+    print($"{xs[3]}")
+}</code></pre>
+<pre><code>// after
+void fill(Span&lt;i64&gt; part) {
+    part[0] = 9
+}
+
+void main() {
+    var List&lt;i64&gt; xs = [1, 2, 3, 4]
+    scope {
+        spawn fill(xs.mutableSpan()[0..2])
+    }
+    xs[3] = 5
+    print($"{xs[3]}")
+}</code></pre>
 <h3 id="m-iflet">A view of a value bound from a call cannot outlive the block (BYN3002)</h3>
 <p>The name <code>if let</code> or <code>while let</code> binds to a call's result now owns it.</p>
 <pre><code>// before

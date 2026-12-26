@@ -11,6 +11,9 @@ Each item has a before and after example under "Moving from 0.5.8 to 0.5.9" in `
 - A plain function parameter is for the call only; take `dyn` to keep it. (BYN3227)
 - A value with a live writable view cannot be read or viewed another way. (BYN3008)
 - Changing what is viewed or borrowed is refused in more places: through writable views, methods, function values and tasks. (BYN3002, BYN3004, BYN3005, BYN3006)
+- A view of a narrowed optional field borrows the field: setting it to `null` or appending to it while the view lives, or passing part of it to a method that may change it, is an error. (BYN3004, BYN3005)
+- In a script, a top-level `defer` keeps what it reads borrowed to the end of the script. (BYN3004)
+- While a task holds a writable slice of a list, a write elsewhere in the list is refused too: views are compared by field, not by range. (BYN3004)
 - `move this` needs a value you own, and a closure cannot move a capture out. (BYN2782)
 - A struct whose state payload owns storage is unique (BYN2780); `switch move` on a copyable error value lends its payload (BYN2783).
 - `case { } x` is now `case not null let x`; `bayan fix` rewrites it. (BYN1093)
@@ -21,7 +24,7 @@ Each item has a before and after example under "Moving from 0.5.8 to 0.5.9" in `
 - `expects` and `requires` must be pure. (BYN6008)
 - Interface implementations keep the interface's labels (BYN2802); a parameter's name may not repeat another's particle (BYN5013).
 - `bayan cc` refuses a `.byn` input; build it with `bayan build`, linking C objects with `--link-object`.
-- Behavior: regex `\s` matches all Unicode spaces, `Fs.entries` marks Finder-hidden files as `hidden` on macOS, `bayan test --only` that would run nothing fails, and a second `join` of a task panics.
+- Behavior: regex `\s` matches all Unicode spaces, `Fs.entries` marks Finder-hidden files as `hidden` on macOS, `bayan test --only` that would run nothing fails, a second `join` of a task panics, BYN5001 is now a warning on public members only, and there are new warnings for `through` on a value that does not end a range (BYN5108) and for parameter names such as `source` and `via` (BYN5110).
 
 ### Known limits
 - Some values are still not freed: strings held in lists, maps and structs, some temporaries borrowed by a stored result, and a viewed `StrBuf` block.
