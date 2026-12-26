@@ -1,0 +1,90 @@
+error BYN3004: `this.xs` is used while the task `fill` may write it
+
+  12 │             print($"{this.xs[0]}")
+     │                      ^^^^^^^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `this.xs` is used while the task `fill` may write it
+
+  13 │             print($"{xs[0]}")
+     │                      ^^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `this.xs` is used while the task `fill` may write it
+
+  14 │             print($"{this.first()}")
+     │                      ^^^^^^^^^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `s` is used while the task `fill` may write it
+
+  31 │         print($"{s[0]}")
+     │                  ^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `s` is used while the task `fill` may write it
+
+  32 │         spawn fill(s)
+     │                    ^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `xs` is used while the task `fill` may write it
+
+  41 │         print($"{xs[0]}")
+     │                  ^^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `xs` is used while the task `fill` may write it
+
+  42 │         print($"{sum(xs)}")
+     │                      ^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `xs` is used while the task `fill` may write it
+
+  43 │         for x in xs {
+     │                  ^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `xs` is used while the task `fill` may write it
+
+  46 │         spawn fill(xs.mutableSpan())
+     │                    ^^^^^^^^^^^^^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `xs` is used while the task `fill` may write it
+
+  50 │         print($"{xs[3]}")
+     │                  ^^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `all` is used while the task `fill` may write it
+
+  55 │         print($"{all[0]}")
+     │                  ^^^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `all` is used while the task `fill` may write it
+
+  56 │         spawn fill(all)
+     │                    ^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice
+
+error BYN3004: `xs` is used while the task `fill` may write it
+
+  60 │             spawn fill(xs.mutableSpan())
+     │                        ^^^^^^^^^^^^^^^^ the task still holds a writable view of it
+     │
+  help: finish with the task first by ending its `scope`, or give each task its own slice

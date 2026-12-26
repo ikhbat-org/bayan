@@ -7,7 +7,9 @@ warning BYN2311: `x` is never reassigned; declare it with `let`
      │ 14 │     let x = List<i64>()
      │    │     +++
 
-warning BYN2405: unreachable code
+error BYN2781: `x` is used after it was moved
 
   17 │         print($"{x.length}")
-     │         ^^^^^^^^^^^^^^^^^^^^
+     │                  ^ moved on line 15
+     │
+  help: assign `x` a new value before using it again, or move a `.copy()` of it instead
