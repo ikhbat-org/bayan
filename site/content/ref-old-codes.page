@@ -3,7 +3,8 @@ nav: Reference
 order: 86
 template: docs
 ---
-<p>Every diagnostic code was renumbered once, in Bayan 0.5.9, so that its digits have a meaning (<a href="ref-diagnostics.html#codes">Reading a code</a>). Use this table for a number from an older log, commit or comment. <code>bayan explain</code> also knows the old numbers. A number is never reused or changed again.</p>
+<p>Every diagnostic code was renumbered once, in Bayan 0.5.9, so that its digits have a meaning (<a href="ref-diagnostics.html#codes">Reading a code</a>). Use this table for a number from an older log, commit or comment. <code>bayan explain</code> also knows the old numbers. From 0.5.9 on, a number is never reused or changed.</p>
+<p>Many old numbers are in use again with another meaning: <code>BYN3004</code> was <code>ModifiedWhileBorrowed</code>, now <code>BYN3323</code>, and today it is a read before assignment. To update a script or an <code>@allow(BYN…)</code>, replace all numbers in one pass, from the first column to the second.</p>
 <table>
 <tr><th>Before 0.5.9</th><th>Now</th><th>Name</th></tr>
 <tr><td>BYN0001</td><td><a href="ref-diagnostics.html#byn1005">BYN1005</a></td><td>BidiControl</td></tr>
