@@ -1,0 +1,65 @@
+// `spawn` of anything but a module-level function is BYN6026 (the emitter cannot lower it); a `spawn` in a lambda body
+// with no `scope` of its own is BYN6009.
+struct Counter {
+    i64 total = 0
+
+    Counter() {}
+
+    void show() {}
+
+    static void reset() {}
+}
+
+struct Box<T> {
+    T value
+
+    void show(i64 n) {}
+}
+
+union Shape {
+    dot(i64 size)
+    none
+}
+
+i64 one() => 1
+
+void apply((() -> void) f) => f()
+
+void a01Targets(Counter counter, Box<i64> box, (i64 -> void) callback) {
+    var items = List<i64>()
+    scope {
+        spawn counter.show()
+        spawn box.show(1)
+        spawn Counter.reset()
+        spawn Counter()
+        spawn callback(1)
+        spawn print("x")
+        spawn Fiber.sleep(for: 1ms)
+        let kept = spawn counter.show()
+        let appended = spawn items.append(1)
+        let shape = spawn Shape.dot(1)
+    }
+}
+
+void a02LambdaWithoutScope() {
+    scope {
+        apply(() => {
+            spawn one()
+        })
+    }
+}
+
+void a03Accepted(Counter counter) {
+    var items = List<i64>()
+    scope {
+        spawn one()
+        spawn items.append(one())
+        apply(() => {
+            scope {
+                spawn one()
+            }
+        })
+    }
+}
+
+void main() {}
