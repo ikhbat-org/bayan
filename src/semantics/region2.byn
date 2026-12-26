@@ -3733,7 +3733,7 @@ struct SpawnBorrow {
     List<i64> path   = []
     /// Of a `view`, the type of the items viewed; -1 for a value that is no span.
     Type      item   = -1
-    /// Of a `view`, whether the task may write through it.
+    /// Whether the task may write through a view it gets, this one or one that `local` holds.
     bool      writes = false
 }
 
@@ -3871,6 +3871,151 @@ bool storeReaches(SpawnStore store, by SpawnBorrow borrow) {
     return false if store.target != borrow.local || !borrow.view || store.viewed && borrow.writes
     return !pathsApart(borrow.path, by: store.place) if borrow.path.length > 0
     return borrow.item != -1 && t37HasId(store.items, for: borrow.item)
+}
+
+/// Whether the parent's use `read` (`placeReads`) may reach what the task writes through `borrow` (Q1439).
+bool readReaches(SpawnStore read, by SpawnBorrow borrow) {
+    return false if read.target != borrow.local || !borrow.writes || borrow.exclusive
+    return read.viewed if !borrow.view
+    return !pathsApart(borrow.path, by: read.place) if borrow.path.length > 0
+    return borrow.item != -1 && t37HasId(read.items, for: borrow.item)
+}
+
+/// Each use among `nodes` of a whole place that may read its items, a spawned call's arguments too. `viewed` tells that
+/// it goes through a writable view or holds one. Two uses read none: a length, and a slice, which is how tasks split a
+/// list (`xs.mutableSpan()[2..4]`); whether two slices overlap is not checked.
+List<SpawnStore> placeReads(ref Regions r, with ref Ctx c, for List<BNode> nodes) {
+    var reads = List<SpawnStore>()
+    var Map<LocalId, BExpr> values = []
+    var Map<BNode, bool> met = []
+    // A node comes before its parts.
+    for node in nodes {
+        let i = boundIndex(node)
+        let kind = boundKind(node)
+        if kind == .localDecl {
+            values[c.bLocalDecls[i].local] = c.bLocalDecls[i].initializer
+        } else if kind == .slice {
+            meetPlace(c, for: c.bSlices[i].target, to: ref met)
+        } else if kind == .assign {
+            // A store, reported as one.
+            meetPlace(c, for: c.bAssigns[i].target, to: ref met)
+        } else if kind == .builtinCall
+                && (c.bBuiltinCalls[i].member is .listLength
+                    or .listIsEmpty
+                    or .arrayLength
+                    or .spanLength
+                    or .spanIsEmpty)
+                && !readsItem(c, for: c.bBuiltinCalls[i].receiver) {
+            meetPlace(c, for: c.bBuiltinCalls[i].receiver, to: ref met)
+        } else if kind == .call && c.bCalls[i].receiver != -1 {
+            let place = knownPath(ref c, for: c.bCalls[i].receiver)
+            if place.length > 0 {
+                if let touched = touchedFields(ref r, with: ref c, by: c.bCalls[i].function) {
+                    meetPlace(c, for: c.bCalls[i].receiver, to: ref met)
+                    addFieldReads(ref r, with: ref c, for: touched, from: place, at: c.bCalls[i].span, to: ref reads)
+                }
+            }
+        }
+        continue if met.contains(node) || node < 0 || !isPlaceKind(c, for: node)
+        let place = knownPath(ref c, for: node)
+        continue if place.length == 0
+        meetPlace(c, for: node, to: ref met)
+        let before = reads.length
+        addStore(ref r, with: ref c, for: node, at: nodeSpan(c, for: node), to: ref reads)
+        if reads.length == before && place[0] >= 0 {
+            // Through a span (`s[0]`), which names no storage.
+            reads.append(SpawnStore { target: place[0], place: copyIds(place), items: [], span: nodeSpan(c, for: node) })
+        }
+        if reads.length > before {
+            reads[before].viewed = holdsWritableView(ref c, for: exprType(c, for: node)) || readsSpan(c, for: node)
+        }
+        // A `let` that holds a view of a whole list reads that list.
+        continue if place[0] < 0 || !r.letPaths.contains(place[0]) || slicedValue(c, for: place[0], by: values)
+        let source = copyIds(r.letPaths[place[0]])
+        let field = source.length > 1 ? source[1] : -1
+        continue if source[0] < 0 && field < 0
+        reads.append(
+            SpawnStore {
+                target: source[0] >= 0 ? source[0] : fieldLocal(ref r, through: ref c, for: field),
+                place: copyIds(source),
+                items: [itemTypeOf(c, for: c.locals[place[0]].type)],
+                span: nodeSpan(c, for: node),
+                viewed: true,
+            },
+        )
+    }
+    return reads
+}
+
+/// Marks the place `e` and the places it is a part of as met.
+void meetPlace(Ctx c, for BExpr e, to ref Map<BNode, bool> met) {
+    var at = e
+    while at != -1 {
+        met[at] = true
+        at = placeReceiver(c, for: at)
+    }
+}
+
+/// Adds the uses of the fields `touched` of `place` by the method call at `at`.
+void addFieldReads(
+    ref Regions r,
+    with ref Ctx c,
+    for List<FieldId> touched,
+    from List<i64> place,
+    at TextSpan span,
+    to ref List<SpawnStore> reads
+) {
+    for field in touched {
+        let target = place[0] >= 0 ? place[0]
+            : fieldLocal(ref r, through: ref c, for: place.length > 1 ? place[1] : field)
+        var path = copyIds(place)
+        path.append(field)
+        let type = c.fields[field].type
+        reads.append(
+            SpawnStore {
+                target: target,
+                place: move path,
+                items: [itemTypeOf(c, for: type)],
+                span: span,
+            },
+        )
+    }
+}
+
+/// Whether the place `e` is an item of a list, array or span, or a part of one.
+bool readsItem(Ctx c, for BExpr e) {
+    var at = e
+    while at != -1 {
+        return true if boundKind(at) == .index
+        at = placeReceiver(c, for: at)
+    }
+    return false
+}
+
+/// Whether the place `e` lies behind a span (`s[0]`).
+bool readsSpan(Ctx c, for BExpr e) {
+    var at = e
+    while at != -1 {
+        return true if boundKind(at) == .index && kindOf(exprType(c, for: c.bIndexes[boundIndex(at)].target)) == .span
+        at = placeReceiver(c, for: at)
+    }
+    return false
+}
+
+/// Whether the `let` `local` holds a slice, itself or through another `let`; `values` are the initializers.
+bool slicedValue(Ctx c, for LocalId local, by Map<LocalId, BExpr> values) {
+    var at = local
+    while values.contains(at) {
+        var value = values[at]
+        while boundKind(value) is .conversion or .moveExpr {
+            let i = boundIndex(value)
+            value = boundKind(value) == .conversion ? c.bConversions[i].operand : c.bMoves[i].operand
+        }
+        return true if boundKind(value) == .slice
+        return false if boundKind(value) != .local
+        at = c.bLocals[boundIndex(value)].local
+    }
+    return false
 }
 
 /// The whole place each local or field access among `nodes` is the start of (`h` in `h.xs[0]`), as `argPath`.
@@ -4178,6 +4323,8 @@ i64 runsAt(i64 position, by List<(TextSpan span, i64 last)> delayed) {
 
 const string spawnBorrowHelp = "finish with the task first by ending its `scope`, or give the task its own copy"
 
+const string spawnWriteHelp = "finish with the task first by ending its `scope`, or give each task its own slice"
+
 /// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
 /// what it borrows (R2). A `ref` borrow is exclusive: the parent and the siblings may not use the local (BYN3220) and
 /// may not move it (BYN3006); a read-only borrow forbids writes (BYN3004) and moves (BYN3006) by either. A local that
@@ -4328,6 +4475,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         addMethodStores(ref r, with: ref c, for: fieldsOf[fn], at: nodeSpan(c, for: call), to: ref stores)
     }
     let places = outerPlaces(ref c, for: nodes)
+    let reads = placeReads(ref r, with: ref c, for: nodes)
     for si in 0..spawns.length {
         let call = spawns[si]
         let span = spans[si]
@@ -4373,6 +4521,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                     local: rootLocal(ref c, for: arguments[a]),
                     exclusive: modifier == .refKeyword || modifier == .outKeyword,
                     at: nodeSpan(in c, for: arguments[a]),
+                    writes: holdsWritableView(ref c, for: c.locals[c.functions[fn].parameters[a]].type),
                 })
             }
             let parameterType = c.locals[c.functions[fn].parameters[a]].type
@@ -4464,6 +4613,27 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                     by: (name, $"the task `{c.functions[fn].name}`", "", "", ""),
                     label: "the task still holds a view of it",
                     help: spawnBorrowHelp,
+                )
+            }
+            // What the task writes through a view, nobody else may read. A task joined in its own loop round is over
+            // before the next one.
+            let again = inLoop && borrowEnd == end
+            for read in reads {
+                let at = read.span
+                continue if changed.contains(at.start) || !readReaches(read, by: borrow)
+                let run = runsAt(at.start, by: delayed)
+                let after = run >= span.end && run < (again ? end : borrowEnd)
+                continue if !(again && loopStart <= at.start && at.start < loopEnd)
+                    && !(after && !inOtherArm(c, for: nodes, from: span, to: at))
+                changed[at.start] = true
+                regionReport(
+                    ref r,
+                    through: ref c,
+                    for: .usedWhileTaskWrites,
+                    at: at,
+                    by: (name, $"the task `{c.functions[fn].name}`", "", "", ""),
+                    label: "the task still holds a writable view of it",
+                    help: spawnWriteHelp,
                 )
             }
             for node in nodes {

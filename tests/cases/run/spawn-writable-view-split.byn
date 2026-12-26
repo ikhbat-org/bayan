@@ -1,0 +1,62 @@
+// Q1439: tasks may each write their own slice of a list, and the parent may read it once a task is joined.
+struct Hub {
+    List<i64> xs
+    List<i64> ys
+
+    void run(ref this) uses suspend, console {
+        scope {
+            spawn fill(this.xs.mutableSpan(), with: 5)
+            print($"other field: {this.ys[0]}, length: {this.xs.length}")
+        }
+        print($"{this.xs[0]} {this.xs[1]}")
+    }
+}
+
+void fill(Span<i64> s, with i64 value) uses suspend {
+    for i in 0..s.length {
+        s[i] = value + i
+    }
+}
+
+void split(Span<i64> s) uses suspend {
+    scope {
+        spawn fill(s[..2], with: 100)
+        spawn fill(s[2..], with: 200)
+    }
+}
+
+void show(ReadOnlySpan<i64> xs) {
+    for x in xs {
+        print($"{x}")
+    }
+}
+
+void main() {
+    var List<i64> xs = [0, 0, 0, 0]
+    scope {
+        spawn fill(xs.mutableSpan()[0..2], with: 10)
+        spawn fill(xs.mutableSpan()[2..4], with: 20)
+        print($"length: {xs.length}")
+    }
+    show(xs)
+    scope {
+        for k in 0..2 {
+            spawn fill(xs.mutableSpan()[k * 2..k * 2 + 2], with: 30 + k * 10)
+        }
+    }
+    show(xs)
+    split(xs.mutableSpan())
+    show(xs)
+    scope {
+        for k in 0..2 {
+            let task = spawn fill(xs.mutableSpan(), with: k)
+            task.join()
+            print($"round {k}: {xs[0]}")
+        }
+        let last = spawn fill(xs.mutableSpan(), with: 7)
+        last.join()
+        print($"{xs[3]}")
+    }
+    var hub = Hub { xs: [1, 2], ys: [3] }
+    hub.run()
+}
