@@ -164,9 +164,9 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         t25CallChanges(ref r, with: ref c, for: recv, by: fn, at: span)
         t25SameCall(ref r, with: ref c, for: call, by: args, as: receiver, at: -1, from: before)
     }
-    // A `move this` method takes its receiver away: a change of it for an enclosing call's earlier arguments (L072).
+    // A `move this` method ends loans into its receiver, just like an explicit `move`.
     if recv != -1 && c.functions[fn].moveThis is not null {
-        argChange(ref r, through: ref c, for: recv, at: span)
+        mutateBorrow(ref r, through: ref c, for: recv, at: span, moved: true)
         t25ShareChanges(ref r, with: ref c, for: recv, at: span, moved: true)
     }
     // Through a writable `dyn ref` it modifies every owner the `dyn ref` borrows.
@@ -453,9 +453,36 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     }
     // A method returning a span or `dyn ref` may lend its own fields' storage: the result borrows the receiver.
     if recv != -1 && t37SpanOrDynRef(callType) {
-        var lentReceiver = lendBorrow(ref r, through: ref c, for: recv, by: in receiver, at: span.end)
+        var List<FieldId>? fields = null
+        if named && boundKind(recv) == .thisRef {
+            var loans = List<FieldId>()
+            let owner = c.functions[fn].owner
+            for source in returned {
+                continue if source > regionFieldBase - statePayload
+                var field = regionFieldBase - source
+                if field != statePayload && owner != -1 && owner != c.functions[template].owner {
+                    let name = c.fields[field].name
+                    field = findField(ref c, by: owner, for: name)
+                }
+                loans.append(field) if field != -1
+            }
+            fields = move loans
+        }
+        var lentReceiver = lendBorrow(ref r, through: ref c, for: recv, by: in receiver, at: span.end, from: fields)
         if mutating && writableView(c, for: callType) {
-            viewPlace(ref r, with: ref c, for: recv, to: ref lentReceiver, at: span)
+            if boundKind(recv) == .thisRef {
+                let owner = c.functions[r.fn].owner
+                let ownedFields = owner != -1 ? t37AllFields(c, for: owner) : []
+                let freeing = viewsItems(c, for: callType)
+                for field in ownedFields {
+                    let local = r.thisFields.tryGet(at: field) ?? -1
+                    continue if !t37HasId(lentReceiver.owners, for: local)
+                    let List<i64> path = [argPathThis, (field == statePayload ? argPathPayload : field)]
+                    viewOwner(ref r, to: ref lentReceiver, for: local, by: path, at: span, freeing: freeing)
+                }
+            } else {
+                viewPlace(ref r, with: ref c, for: recv, to: ref lentReceiver, at: span)
+            }
         }
         @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
         result = unionBorrow(in result, by: in lentReceiver)
@@ -504,13 +531,9 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         )
     }
     // Spec 027 P12, P14 (T242): a guard borrows its mutex (§9.4 rule 8), as `list.span` borrows its list, so it cannot be
-    // stored or returned past the mutex (BYN3305, BYN3306), and `unlock(move this)` ends every borrow of its `value`
-    // (BYN3324).
+    // stored or returned past the mutex (BYN3305, BYN3306).
     if c.functions[fn].builtin is .mutexLock or .asyncMutexLock && recv != -1 {
         result = unionBorrow(result, by: lendBorrow(ref r, through: ref c, for: recv, by: in receiver, at: span.end))
-    }
-    if c.functions[fn].builtin is .mutexGuardUnlock or .asyncMutexGuardUnlock && recv != -1 {
-        mutateBorrow(ref r, through: ref c, for: recv, at: span, moved: true)
     }
     // And one whose body returns a borrow of a `ref` argument's own storage, whatever the result's type (`string`, an optional).
     for pair in stores {
@@ -1249,7 +1272,9 @@ string t41ParameterName(Ctx c, for FuncId fn, at i64 index) =>
     index == regionThis ? "this" : c.locals[c.functions[fn].parameters[index]].name
 
 /// A borrow of `source`'s own storage (a span of an array or list, a `StrBuf`'s text), taken at `at`.
-Borrow lendBorrow(ref Regions r, through ref Ctx c, for BExpr source, by in Borrow sourceBorrow, at i64 at) {
+Borrow lendBorrow(
+    ref Regions r, through ref Ctx c, for BExpr source, by Borrow sourceBorrow, at i64 at, from List<FieldId>? receiverFields = null
+) {
     return t37CopyBorrow(in sourceBorrow) if boundKind(source) == .staticArray
     var b = t37CopyBorrow(in sourceBorrow)
     // Inside a method returning a span or `dyn ref`, its own fields are the caller's data; the call site lends the receiver (Q75).
@@ -1258,6 +1283,18 @@ Borrow lendBorrow(ref Regions r, through ref Ctx c, for BExpr source, by in Borr
     @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
     if field != -1 {
         b = lent(in b, for: field, at: at)
+    } else if boundKind(source) == .thisRef {
+        let owner = c.functions[r.fn].owner
+        var fields = List<FieldId>()
+        if let known = receiverFields {
+            fields = copyIds(known)
+        } else if owner != -1 {
+            fields = t37AllFields(c, for: owner)
+        }
+        for f in fields {
+            let local = fieldLocal(ref r, through: ref c, for: f)
+            b = lent(b, for: local, at: at)
+        }
     }
     if t37SpanOrDynRef(c.functions[r.fn].returnType) && isThisRooted(in c, for: source) {
         let caller = Borrow { regions: [Region { depth: 0, name: "the caller's data" }], owners: [] }
@@ -1789,6 +1826,13 @@ void checkReturn(ref Regions r, through ref Ctx c, for in Borrow value, at TextS
                 r.returns.append(region.source)
             }
         }
+        if t37SpanOrDynRef(c.functions[r.fn].returnType) && r.thisFields.length > 0 {
+            var fields = List<i64>()
+            for (field, local) in r.thisFields {
+                fields.append(regionFieldBase - field) if t37HasId(value.owners, for: local)
+            }
+            t37UnionIds(ref r.returns, by: fields)
+        }
     }
     return if !r.reporting
     let ordered = t37Ordered(in value.regions)
@@ -1924,18 +1968,18 @@ void viewPlace(
 ) {
     let owner = t41Root(ref r, through: ref c, for: source)
     return if owner == -1 || !t37HasId(view.owners, for: owner)
-    var path = List<i64>()
-    if !argPath(ref c, for: source, to: ref path) {
-        path.clear()
-        path.append(owner)
-    }
-    let freeing = viewFrees(c, for: source)
-    addViewed(to: ref view.writable, by: ViewedPlace { owner: owner, path: move path, freeing: freeing })
+    let path = knownPath(ref c, for: source)
+    viewOwner(ref r, to: ref view, for: owner, by: path, at: span, freeing: viewFrees(c, for: source), loop: loop)
+}
+
+void viewOwner(
+    ref Regions r, to ref Borrow view, for LocalId owner, by List<i64> path, at TextSpan span, bool freeing, bool loop = false
+) {
+    let viewed = path.length > 0 ? copyIds(path) : [owner]
+    addViewed(to: ref view.writable, by: ViewedPlace { owner: owner, path: move viewed, freeing: freeing })
     // A `for` over `dyn ref` items stores none.
-    return if !r.reporting || loop
-    if freeing {
-        let place = knownPath(ref c, for: source)
-        r.mutations.append(Mutation { target: owner, span: span, viewed: true, path: copyIds(place) })
+    if r.reporting && !loop && freeing {
+        r.mutations.append(Mutation { target: owner, span: span, viewed: true, path: copyIds(path) })
     }
 }
 
@@ -2299,6 +2343,14 @@ void mutateBorrow(ref Regions r, through ref Ctx c, for BExpr target, at TextSpa
     let root = t41Root(ref r, through: ref c, for: target)
     if root != -1 {
         r.mutations.append(Mutation { target: root, span: span, moved: moved, path: knownPath(ref c, for: target) })
+        return
+    }
+    if moved && boundKind(target) == .thisRef && c.functions[r.fn].owner != -1 {
+        let fields = t37AllFields(c, for: c.functions[r.fn].owner)
+        for field in fields {
+            let local = fieldLocal(ref r, through: ref c, for: field)
+            r.mutations.append(Mutation { target: local, span: span, moved: true })
+        }
         return
     }
     for owner in itemOwners(r, with: c, for: target) {
@@ -4355,9 +4407,10 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         let borrowEnd = spawnJoinEnd(ref c, for: call, from: nodes, until: end)
         var borrows = List<SpawnBorrow>()
         let receiver = c.bCalls[i].receiver
-        if receiver != -1 && rootLocal(ref c, for: receiver) != -1 && c.functions[fn].moveThis is null {
+        let receiverRoot = receiver != -1 ? t41Root(ref r, through: ref c, for: receiver) : -1
+        if receiverRoot != -1 && c.functions[fn].moveThis is null {
             borrows.append(SpawnBorrow {
-                local: rootLocal(ref c, for: receiver),
+                local: receiverRoot,
                 exclusive: c.functions[fn].refThis is not null,
                 at: nodeSpan(in c, for: receiver),
             })
@@ -4368,9 +4421,10 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             continue if a >= c.functions[fn].parameters.length
             checkSpawnFile(ref r, through: ref c, for: arguments[a], by: c.functions[fn].parameters[a], as: fn)
             let modifier = c.locals[c.functions[fn].parameters[a]].modifier
-            if rootLocal(ref c, for: arguments[a]) != -1 && modifier != .moveKeyword {
+            let root = t41Root(ref r, through: ref c, for: arguments[a])
+            if root != -1 && modifier != .moveKeyword {
                 borrows.append(SpawnBorrow {
-                    local: rootLocal(ref c, for: arguments[a]),
+                    local: root,
                     exclusive: modifier == .refKeyword || modifier == .outKeyword,
                     at: nodeSpan(in c, for: arguments[a]),
                 })
@@ -4527,9 +4581,11 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
 bool namesPlace(ref Regions r, with ref Ctx c, for BNode node, by SpawnBorrow borrow) {
     let i = boundIndex(node)
     return c.bLocals[i].local == borrow.local if boundKind(node) == .local
-    return false if !borrow.view || !borrow.exclusive
-    return thisField(ref r, through: ref c, for: node) == borrow.local if boundKind(node) == .field
-    return false if boundKind(node) != .call || c.bCalls[i].receiver == -1
+    if boundKind(node) is .field or .unionField {
+        let field = thisFieldSymbol(c, for: node)
+        return (r.thisFields.tryGet(at: field) ?? -1) == borrow.local
+    }
+    return false if !borrow.exclusive || boundKind(node) != .call || c.bCalls[i].receiver == -1
     return false if boundKind(c.bCalls[i].receiver) != .thisRef
     var FieldId place = -1
     for (field, local) in r.thisFields {
