@@ -100,6 +100,8 @@ byn_err byn_main__main(void) {
     }
 #line 6 "fs-copy.byn"
     (void)byn_print(((byn_builtin_Stream)0), t4);
+#line 6 "fs-copy.byn"
+    byn_str_release(&t4);
 #line 7 "fs-copy.byn"
     {
         uint8_t wb[256];
@@ -132,7 +134,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 136 "main.c"
+#line 138 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

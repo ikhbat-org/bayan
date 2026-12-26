@@ -1,0 +1,51 @@
+// mode: debug
+// Leak shapes (release 0.5.9): the channel copies a sent value that the sender does not give up, so a new one that
+// `catch`, `??` or `?:` may have replaced by a place stays the sender's: released at the end of the statement, while the
+// place is left alone. The same for `trySend`, whose full channel gives a copy back.
+// 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable.
+union error Bad {
+    refused
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+List<i64> tried(i64 n, bool ok) fails Bad {
+    fail .refused if !ok
+    return make(n)
+}
+
+List<i64>? maybe(i64 n, bool ok) => ok ? make(n) : null
+
+void main() fails ChannelError {
+    let ends = Channel<List<i64>>.open(capacity: 1)
+    switch move ends {
+        case (let tx, var rx):
+            let own = make(3)
+            var i64 t = 0
+            for i in 0..2000 {
+                let ok = i % 2 == 0
+                try tx.send(tried(1000, ok: ok) catch own)
+                if let back = try tx.trySend(tried(500, ok: ok) catch own) {
+                    t += back.length
+                }
+                if let got = rx.receive() {
+                    t += got.length
+                }
+                try tx.send(maybe(1000, ok: ok) ?? own)
+                if let got = rx.receive() {
+                    t += got.length
+                }
+                try tx.send(ok ? make(1000) : own)
+                if let got = rx.receive() {
+                    t += got.length
+                }
+            }
+            print($"send-kept {t} {own.length} {own[2]}")
+    }
+}

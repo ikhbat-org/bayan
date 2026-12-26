@@ -1,0 +1,79 @@
+// L072: an operand that reads an item through a view (`s[0]`, a field of one, a read-only copy of the view) reads it before a later
+// operand changes the item: a call given the view, a lambda that captured it, or a builtin that changes the item in place.
+// The reverse order holds too: after a call that changed the item, the read sees the change.
+struct Seat {
+    i64 number
+    string name
+}
+
+i64 set(Span<i64> xs, to i64 v) {
+    xs[0] = v
+    return v
+}
+
+i64 renumber(Span<Seat> xs, to i64 v) {
+    xs[0] = Seat { number: v, name: v % 2 == 0 ? "even" : "odd" }
+    return v
+}
+
+i64 clear(Span<List<i64>> rows) {
+    rows[0] = [9, 9, 9, 9, 9, 7]
+    return 1
+}
+
+i64 call(() -> i64 f) => f()
+
+void show(i64 a, by i64 b) {
+    print($"{a} {b}")
+}
+
+void tell(string a, by i64 b) {
+    print($"{a} {b}")
+}
+
+struct Two {
+    i64 a
+    i64 b
+}
+
+void pair(Two p) {
+    print($"{p.a} {p.b}")
+}
+
+void main() {
+    var List<i64> xs = [1, 2]
+    let s = xs.mutableSpan()
+    show(s[0], by: set(s, to: 3))
+    show(set(s, to: 4), by: s[0])
+    show(s[s[1] - 2], by: set(s, to: 5))
+    show(s[1] + s[0], by: set(s, to: 6))
+    print($"{s[0]} {set(s, to: 7)} {s[0]}")
+    let sum = s[0] + set(s, to: 8)
+    print($"{sum}")
+    pair(Two { a: s[0], b: set(s, to: 9) })
+    let two = (a: s[0], b: set(s, to: 10))
+    print($"{two.a}")
+    let three = [s[0], set(s, to: 11)]
+    print($"{three[0]}")
+    let less = s[0] < set(s, to: 12)
+    print($"{less}")
+    let ReadOnlySpan<i64> r = s
+    show(r[0], by: set(s, to: 13))
+    let () -> i64 put = () => set(s, to: 14)
+    show(s[0], by: call(put))
+    let () -> i64 put2 = () => set(s, to: 15)
+    show(s[0], by: put2())
+    var List<List<i64>> rows = [[1, 2], [3]]
+    let w = rows.mutableSpan()
+    show(w[0][0], by: clear(w))
+    show(w[0].length, by: clear(w))
+    show(w[0][5], by: w[0].removeLast())
+    var List<Seat> seats = [Seat { number: 1, name: "before" }]
+    let u = seats.mutableSpan()
+    show(u[0].number, by: renumber(u, to: 2))
+    tell(u[0].name, by: renumber(u, to: 3))
+    tell(u[0].name, by: renumber(u, to: 4))
+    for x in u {
+        show(x.number, by: renumber(u, to: 5))
+    }
+}
