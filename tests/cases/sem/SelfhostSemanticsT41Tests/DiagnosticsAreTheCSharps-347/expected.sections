@@ -6,3 +6,4 @@ BYN2708 2:27 `toString` is not a member of type parameter `T`
 BYN2708 7:26 `count` is not a member of type parameter `T`
   help add `where T : …` naming an interface that declares `count`, or use a concrete type
 returns label
+returns size

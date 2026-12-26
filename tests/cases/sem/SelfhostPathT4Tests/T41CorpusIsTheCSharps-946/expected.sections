@@ -15,6 +15,7 @@ returns give
 returns make 0
 returns make2 0
 returns many
+store fill -1 0 143..144
 store give -1 0 72..73
 store many 0 2 251..252
 store many 0 3 231..232

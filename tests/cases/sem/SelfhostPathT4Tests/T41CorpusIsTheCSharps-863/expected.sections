@@ -9,4 +9,6 @@ BYN2404 17:10 `==` cannot be applied to `List<i64>` and `List<i64>`
   label the generic code needs this of its type arguments
 BYN2306 18:7 `Arena` cannot be formatted
   label the generic code needs this of its type arguments
+returns countOf
+returns same
 returns show

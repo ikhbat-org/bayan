@@ -6,3 +6,4 @@ BYN6005 6:15 `get` uses `alloc`, beyond the bound `pure` declared by `IIndexable
   label uses `alloc`
   help declare `alloc` on `IIndexable.get`, or pass a function without it
 returns get
+returns walk

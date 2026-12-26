@@ -14,3 +14,4 @@ BYN2004 7:15 `isBig` is a function, not a value
 BYN9207 26:19 a function type is not supported as the value of an optional yet
   label the generic code needs this of its type arguments
   help take the function as a parameter instead
+returns h
