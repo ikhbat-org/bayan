@@ -7,18 +7,18 @@ never stop() fails Stop {
     fail Stop.halted
 }
 
-i64 count(move List<string> names) => names.length
+i64 count(move List<i64> items) => items.length
 
-/// Moves `names` on the failing path only, so it is released once on either one.
-void give(move List<string> names, bool now) {
+/// Moves `items` on the failing path only, so it is released once on either one.
+void give(move List<i64> items, bool now) {
     if now {
         stop() catch {
-            print($"handler: {count(move names)}")
+            print($"handler: {count(move items)}")
         }
         print("after the handler")
         return
     }
-    print($"kept: {names[0]}")
+    print($"kept: {items[0]}")
 }
 
 i64 pick(string? name) {
@@ -35,8 +35,8 @@ void swallow() => stop() catch {
 }
 
 void main() {
-    give([$"a{1}", $"b{2}"], now: true)
-    give([$"c{3}"], now: false)
+    give([1, 2], now: true)
+    give([3], now: false)
     print($"{pick(null)} {pick("four")}")
     swallow()
 }
