@@ -1,17 +1,17 @@
 # Plan: systematic memory safety
 
 Status: proposed; waits for the owner's answers in "Owner decides"
-Release: unscheduled (proposed: stage 0 in 0.5.9, though 0.3 and 0.4 may follow; stages 1 to 3 in 0.6; stages 4 to 6 after a go/no-go)
-Sources: owner request 2026-12-27; Neon's design study of 2026-12-26 (`ask-202612261619-rt0i`, checked against `dev` at 4093e2e04c); `docs/bayan-guarantees.md`; `docs/bayan-spec.md` §9.3, §9.4; plans 058 and 061; spec 033; decision 037; Q66, Q78, Q1381, Q1399, Q1412, Q1439 to Q1441
+Release: unscheduled (proposed: stage 0 in 0.5.9, though its items 0.3 and 0.4 may come later; stages 1 to 3 in 0.6; stages 4 to 6 after a go/no-go)
+Sources: owner request 2026-12-27; Neon's design study of 2026-12-26 (`ask-202612261619-rt0i`, checked against `dev` at 4093e2e04c); `docs/bayan-guarantees.md`; `docs/bayan-spec.md` §9.3, §9.4; plans 058 and 061; spec 033; decision 037; Q66, Q78, Q1381, Q1399, Q1412, Q1439 to Q1441, Q1444
 
 **In short.** The compiler decides "is this borrow safe?" and "who frees this?" in separate walks over the syntax-shaped tree, and each walk needs a case for every shape. Fix the hole below now, build a generated test matrix first, then move the checks onto one small control-flow IR that refuses what it cannot follow. Replace the old checks only when the matrix shows the new ones are better.
 
-## A use-after-free found while checking the study
+## A use-after-free found while checking the study (Q1444)
 
-`dev` and 0.5.8 accept this, and AddressSanitizer reports a heap-use-after-free at the `print`:
+Both 0.5.8 and 0.5.9-dev accept this program, and with both AddressSanitizer reports a heap-use-after-free at the `print`:
 
 ```bayan
-void keep(Span<ReadOnlySpan<i64>> into, ReadOnlySpan<i64> v) {
+void keep(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) {
     into[0] = v
 }
 void main() {
@@ -19,7 +19,7 @@ void main() {
     var List<ReadOnlySpan<i64>> held = [a.span]
     {
         let List<i64> b = [4, 5, 6]
-        keep(held.mutableSpan(), v: b.span)
+        keep(held.mutableSpan(), with: b.span)
     }
     print($"{held[0][0]}")      // reads b's freed items
 }
@@ -43,11 +43,11 @@ Causes, from reading the code: `t41IsTarget` (`src/semantics/region.byn:522`) co
 
 ### The study's claims, checked
 
-Checked by reading the code at 4093e2e04c. The store-summary row was also run: small programs, compiled with a 0.5.9-dev compiler and run under ASan. The study's time estimates were not checked.
+Checked by reading the code at 4093e2e04c. The store-summary row was also run: small programs, compiled with 0.5.8 and a 0.5.9-dev compiler and run under ASan. The study's time estimates were not checked.
 
 | Claim | Verdict |
 |---|---|
-| Separate walks with different models of place, borrow and move | **Right.** The emitter reads none of `ownership.byn`'s move states, only one small helper (`t24IsPlace`) |
+| Separate walks with different models of place, borrow and move | **Right.** The emitter reads none of `ownership.byn`'s move states, only two shape helpers (`t24IsPlace`, `t24IsCapture`) |
 | Unhandled kinds fall into a silent `default:`, which is how new features slip past | **Overstated.** Of the 79 kinds in `BoundKind`, `children()` omits 22, almost all leaves; the two statement walkers omit only leaf statements, and the expression defaults visit all children. The holes are kinds that are handled but only for some shapes. Some defaults are cautious (`region.byn:876`, `:1354`) |
 | Summaries are fail-open | **Right for stores, proven above. Wrong for returns:** a function with no body, or a builtin not on the "fresh" list, is taken to borrow every argument (`region2.byn:410-425`). Functions with no body are cautious for stores too |
 | `lowerkeep.byn` shows the fail-open problem | **Half right.** Its comment describes the checker's summaries. The file itself is fail-closed: no proof means a leak, not a use after free |
@@ -58,7 +58,7 @@ Checked by reading the code at 4093e2e04c. The store-summary row was also run: s
 | `callBorrow` runs many separate rule loops, so a fix to one does not reach the others | **Right**, and the best argument for one `Place` |
 | Close Q1439 before 0.6 by refusing two writable views of one root across tasks | **Not advised.** It refuses safe code (`rows[0]` and `rows[1]` to two tasks) and goes against the owner's decision of 2026-12-26 to fix it in 0.6 |
 | Make the debug owner table a release gate (Q66) | **Later.** It finds compiler bugs that ASan already catches in the matrix, and risks false panics |
-| Turn the ownership verifier on in `bayan test`; freeze the gap list | **Already done.** It is on in test blocks and golden runs, and `leak-shape-gaps.tsv` has no rows |
+| Turn the ownership verifier on in `bayan test`; freeze the gap list | **Half done.** Golden runs set `BAYAN_VERIFY_OWNERSHIP=1` (`scripts/test.sh:182`); the `src/` and `lib/` test blocks run without it, and so does a user's `bayan test`. Item 1.1 below turns it on for ours. The shell gap list, `leak-shape-gaps.tsv`, already has no rows |
 
 ## Two separate problems
 
@@ -110,9 +110,10 @@ Generate programs from a table: *what is held* (list, span, string view, `Owned`
 
 - Each unsafe program has a **safe twin** that differs only in lifetime. Unsafe accepted = hole. Twin refused = false rejection. Both are counted.
 - Accepted programs run under ASan, and task programs under TSan. Because a leak can hide a bug, the expected answer comes from the table, not only from the sanitizer.
+- **Item 1.1:** `scripts/test.sh` and the Linux host runs also set `BAYAN_VERIFY_OWNERSHIP=1` for the `src/` and `lib/` test blocks. A user's `bayan test` gets it once the verifier's allowlist is empty (plan 061, wave 2), so that a known gap never fails a user's build.
 - Extend the existing generators instead of adding a third. Run it on the Linux hosts; a sample on each PR, all of it nightly and before a release.
 
-**Accept when:** the unsafe programs in every use-after-free fix since 0.5.8 are cells of the table; putting back three of those bugs makes it fail; zero unsafe programs are accepted, apart from a list of open questions that may only shrink; the false-rejection count is recorded and may only fall.
+**Accept when:** the unsafe programs in every use-after-free fix since 0.5.8 are cells of the table; putting back three of those bugs makes it fail; zero unsafe programs are accepted, apart from exceptions the owner has named one by one (decision 4), a list that may only shrink; item 1.1 is on and passes; the false-rejection count is recorded and may only fall.
 Risk: low. A wrong expected answer costs triage time. **Breakage:** none by itself.
 
 ### Stage 2: harden the current checker (0.6)
@@ -161,7 +162,7 @@ Risk: medium. **Breakage: yes**, source changes per spec 033, with `bayan fix` w
 
 ## Owner decides
 
-1. **Does the use after free hold 0.5.9?** Plan 061 says one the fuzzer finds does. Recommended: yes for 0.1 and 0.2; 0.3 and 0.4 may follow. It is also in 0.5.8, so shipping with it documented is possible but not advised.
+1. **Does the use after free hold 0.5.9?** Plan 061 says one the fuzzer finds does. Recommended: yes for items 0.1 and 0.2; items 0.3 and 0.4 may come later. The hole is also in 0.5.8, so shipping with it documented is possible but not advised.
 2. **Direction:** D (recommended), B only, or the study's C.
 3. **Refuse when unsure:** accept that some safe programs are refused until stage 4? Recommended: yes, each with a workaround in its help text.
 4. **Gate strength:** does an accepted unsafe program always block a release, with exceptions only by you, by name? Recommended: yes.
