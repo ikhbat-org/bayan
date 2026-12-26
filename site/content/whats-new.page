@@ -1,12 +1,12 @@
-title: What's new in 0.5.8
+title: What's new in 0.5.9
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.8 is the current release, a prerelease. This page covers 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.8/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.9 is the current release, a prerelease. This page covers 0.5.9, 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.9/CHANGELOG.md">CHANGELOG</a>.</p>
 
 <h2 id="moving-059">Moving from 0.5.8 to 0.5.9</h2>
-<p>0.5.9 is not released yet. These changes can stop code that 0.5.8 accepted. <code>bayan explain BYNnnnn</code> describes each code.</p>
+<p>0.5.9 closes memory-safety holes in views and borrows. These changes can stop code that 0.5.8 accepted. <code>bayan explain BYNnnnn</code> describes each code.</p>
 <h3 id="m-instant"><code>Time</code> is now <code>Instant</code> (BYN2001)</h3>
 <p>The moment type is <code>Instant</code>, with no alias. <code>Time</code> is kept for a time of day.</p>
 <pre><code>// before
@@ -554,6 +554,43 @@ bayan build app.byn --link-object glue.o</code></pre>
 <li>Joining a task a second time through a list, a field or a loop variable panics; before, it read freed memory.</li>
 <li>New warnings: <code>through</code> on a value that does not end a range (BYN5108), a suggested particle for names such as <code>source</code> and <code>via</code> (BYN5110). BYN5001 is now a warning, on public members only.</li>
 </ul>
+
+<h2 id="safety-059">Memory safety and leaks (0.5.9)</h2>
+<p>A value with a live writable view, a field that is replaced while something views it and what a task views are now protected, and code that could read freed memory or race is refused; the sections above show what to change. Fewer borrows are refused by mistake: two tasks may read the same struct, a task that views one field leaves the other fields free, and a change in one arm of an <code>if</code> or <code>switch</code> no longer ends a borrow that only a sibling arm uses.</p>
+<p>A list or map now moves between tasks without copying its storage (<code>send(move xs)</code> and <code>receive()</code>, a <code>move</code> argument of a <code>spawn</code> with <code>workers: .compute</code>, a result that <code>join()</code> returns). More is freed: what <code>if let</code> and <code>while let</code> bind from a call, arguments a call only borrows, and subjects of a <code>switch</code>. Releasing a deeply nested value no longer overflows the stack. Some values are still not freed, such as strings held in lists, maps and structs.</p>
+
+<h2 id="language-059">Language (0.5.9)</h2>
+<p><code>try</code> is a prefix operator over the call after it, so <code>try f() + 1</code> needs no parentheses. <code>e.name</code> is the name of an error's case. A required parameter without a particle is labeled by its own name. <code>case not null let x</code> binds a present optional. <code>@discardable</code> on a builder method lets a caller leave out its result.</p>
+<pre><code>import std.text
+
+union error StockError {
+    empty
+}
+
+i64 stock() fails StockError {
+    fail .empty
+}
+
+i64 total() fails StockError =&gt; try stock() + 1
+
+void transfer(i64 amount, i64 fee) uses console, alloc {
+    print($"{amount} {fee}")
+}
+
+void main() {
+    transfer(7, fee: 2)                  // 7 2
+    print(Text.uppercased("straße"))     // STRASSE
+    let n = total() catch switch {
+        let e =&gt; e.name.length,
+    }
+    print($"{n}")                        // 5
+}</code></pre>
+
+<h2 id="std-059">Files and text (0.5.9)</h2>
+<p><code>Fs</code> gains <code>info</code>, <code>readLink</code> and <code>symlink</code>, <code>clone</code> (APFS), extended attributes (macOS and Linux), <code>syncDirectory</code> and a <code>rename</code> that can refuse to replace; <code>Io.create(path, replacing: false)</code> makes a file only if nothing has the name. On macOS <code>Fs.entries</code> is about twice as fast on a large folder. <code>std.text</code> has Unicode text operations (Unicode 16.0.0): upper, lower and title case, case folding, normalization and graphemes. <code>Io.run</code> and <code>Io.start</code> are safe to use from several threads.</p>
+
+<h2 id="tools-059">Tools (0.5.9)</h2>
+<p><code>bayan bundle --dev</code> builds a package into an ad-hoc-signed macOS app; release bundles are not built yet. <code>bayan build --link-object</code> links an object file or static library, and <code>bayan cc</code> takes <code>--cpu</code>. <code>bayan test --mutate</code> mutates only the project's own code. <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.9/skills/bayan/SKILL.md"><code>skills/bayan/SKILL.md</code></a> is a short guide for AI agents that write Bayan.</p>
 
 <h2 id="memory-058">Memory that is freed (0.5.8)</h2>
 <p>An <code>Arena</code> is now a <code>unique</code> handle, freed when its scope ends on every path. Runtime handles and arenas inside structs, lists and maps are freed with their owner. The temporaries a statement makes for a call are freed at the end of the statement unless something keeps them, and <code>Owned&lt;T&gt;</code>, <code>Result</code> values and error payloads have owners. An ownership check over the compiler's lowering runs in the test suite, and every landing runs the leak-shape cases and each new or changed <code>run/</code> case under AddressSanitizer and LeakSanitizer, with every remaining leak named and capped. What a build checks, what leaks by design and what is trusted is written down in <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.8/docs/bayan-guarantees.md">the guarantees</a>. Still leaking: strings in containers and string results that are not fresh (0.6), and a few call results that a <code>for</code> loop, a <code>switch</code> arm or a list query keeps (0.5.9).</p>

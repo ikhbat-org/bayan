@@ -3,6 +3,8 @@ Bayān 0.5.9 closes memory-safety holes in views and borrows, and changes a few 
 ### Highlights
 - A value with a live writable view, a field that is replaced while something views it, and a task's views are now protected; code that read freed memory is refused.
 - New in the standard library: much more of `Fs` (links, `info`, clone, extended attributes, safe rename and create) and Unicode text operations in `std.text`.
+- Language: `try` is a prefix operator (`try f() + 1`), `e.name` names an error's case, `case not null let x` binds a present optional, `@discardable` on builder methods, and a required parameter without a particle is labeled by its own name.
+- Tools: `bayan bundle --dev` builds a macOS app, and `bayan build --link-object` links object files.
 - A list or map moves between tasks without copying its storage, and more temporaries are freed.
 
 ### Before you upgrade
