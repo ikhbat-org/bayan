@@ -1,0 +1,13 @@
+error BYN6018: `() -> void` can't be read from another thread: `() -> void` is `() -> void`
+
+  11 │         spawn run(work)
+     │                   ^^^^ a `.compute` worker reads it while this fiber holds it
+     │
+  help: pass data any thread may read, or move an owned copy into the child
+
+error BYN6018: `() -> void` can't be read from another thread: `() -> void` is `() -> void`
+
+  20 │         spawn work()
+     │               ^^^^ a `.compute` worker reads it while this fiber holds it
+     │
+  help: pass data any thread may read, or move an owned copy into the child
