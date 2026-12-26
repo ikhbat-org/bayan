@@ -8299,11 +8299,11 @@ void main() {
 
 <h2 id="h71"><code>requires</code> (BYN71xx)</h2>
 <p><strong>BYN710x: <code>requires</code>.</strong></p>
-<h3 id="byn7103">BYN7103: <code>requires</code> clause is not <code>bool</code></h3>
-<p><strong>What.</strong> A function's <code>requires</code> clause has a type other than <code>bool</code>.</p>
-<p><strong>Why.</strong> A <code>requires</code> clause is a condition the arguments must meet on entry; the function panics in every build mode when it is false. Only a <code>bool</code> can be true or false (HANDOFF §7).</p>
+<h3 id="byn7103">BYN7103: <code>requires</code> or <code>expects</code> condition is not <code>bool</code></h3>
+<p><strong>What.</strong> A struct field's <code>requires</code> rule or a function's <code>expects</code> clause has a type other than <code>bool</code>. The message names the clause.</p>
+<p><strong>Why.</strong> A <code>requires</code> rule checks a field value and an <code>expects</code> clause checks the arguments on entry; each panics in every build mode when it is false. Only a <code>bool</code> can be true or false (HANDOFF §7).</p>
 <p><strong>Fix.</strong> Write the condition the argument must meet:</p>
-<pre><code class="byn">i32 half(i32 n) requires n &gt;= 0 {
+<pre><code class="byn">i32 half(i32 n) expects n &gt;= 0 {
     return n / 2
 }</code></pre>
 <p>A program that triggers it:</p>
@@ -8323,9 +8323,9 @@ print($"{half(4)}")</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN7103</code> prints the long form.</figcaption>
 </figure>
 
-<h3 id="byn7104">BYN7104: constant argument violates <code>requires</code></h3>
-<p><strong>What.</strong> A call passes a constant argument that makes one of the callee's <code>requires</code> clauses false.</p>
-<p><strong>Why.</strong> A <code>requires</code> clause is the caller's obligation. A violation is a bug and panics at run time in every build mode; when the argument is a constant, the compiler already knows the call would panic, so it reports it here instead (HANDOFF §7).</p>
+<h3 id="byn7104">BYN7104: constant value violates a <code>requires</code> or <code>expects</code> contract</h3>
+<p><strong>What.</strong> A struct literal sets a field to a constant that fails its <code>requires</code> rule, or a call passes a constant argument that fails one of the callee's <code>expects</code> clauses.</p>
+<p><strong>Why.</strong> A <code>requires</code> rule or an <code>expects</code> clause is an obligation on the value. A violation is a bug and panics at run time in every build mode; when the value is a constant, the compiler already knows the call would panic, so it reports it here instead (HANDOFF §7).</p>
 <p><strong>Fix.</strong> Pass a value that meets the clause:</p>
 <pre><code class="byn">let price = discount(total: 200, percent: 50)</code></pre>
 <p>A program that triggers it:</p>
