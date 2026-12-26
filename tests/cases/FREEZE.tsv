@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	968
+cases	run	972
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -28063,7 +28063,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	7aaf40d0123e5e655f6ec1771532dd4888eb0e1c	tests/cases/emit/run-c.sha256
+file	79c1068cc66a3fe035c452cd293dc110bc9c7d15	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50174,6 +50174,7 @@ file	005b6af07f7bf3a305b68c33b226df322628d124	tests/cases/run/l072-order-ref-slo
 file	5c91fc456a55f62b231b0bb99a48540e5320a73b	tests/cases/run/l072-order-take.stdout
 file	c36db5645dd1b6cfe9f717b7620e1cbe2e974f1b	tests/cases/run/l072-order-this-field.stdout
 file	f599e28b8ab0d8c9c57a486c89c4a5132dcbd3b2	tests/cases/run/l072-order-value-index-key.stdout
+file	4270eaa678b51bcbef8d16bac7ee3afcf30000c3	tests/cases/run/l072-order-view.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/l072-read-before-take.stdout
 file	aac0998210682881a0702affeb13ce9f5209f5a9	tests/cases/run/l072-receiver-changed-by-arg.stdout
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/l072-ref-same-path.stdout
@@ -50194,6 +50195,7 @@ file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/lambda-uses-provid
 file	6fb85804d12e7371a798fd0b4b4342a575b5de25	tests/cases/run/leak-shape-borrowed-result-live.stdout
 file	9e7d265d40ec74121c9f6daa858e2381aa704635	tests/cases/run/leak-shape-borrowed-result.stdout
 file	6bbea5361fcfa0aa577551d81ee3527cf7d09ee8	tests/cases/run/leak-shape-builtin-args.stdout
+file	c9495deb6fd482b5baf685db66ca0ed34f75cba3	tests/cases/run/leak-shape-caught-passed.stdout
 file	a593260ebab21cec32687f7fb3b034ffd686d63f	tests/cases/run/leak-shape-closure.stdout
 file	2d46bb73c3a82ed02e6016415d3163bef7ca732c	tests/cases/run/leak-shape-composites.stdout
 file	36d4815d2bccbac1c4de4de85a4b41c9dc253e23	tests/cases/run/leak-shape-edges.stdout
@@ -50215,9 +50217,11 @@ file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-moved-r
 file	332e7be285008f4c19e78cbdebe9473ad7a57710	tests/cases/run/leak-shape-owned-box.stdout
 file	0878813fe6b46fbdeeb10cf825872a4885b1f213	tests/cases/run/leak-shape-owned-param.stdout
 file	a4fd279efd8249288cf255ad1c54cc2d5473e5e8	tests/cases/run/leak-shape-owned.stdout
+file	b8a6b6c1d8ddc9bdb7349a13068fe3f5e79718ac	tests/cases/run/leak-shape-read-text.stdout
 file	47d6b9a961b91d99db1c719020a62e38ad37d96b	tests/cases/run/leak-shape-region-args.stdout
 file	89aaa266be6caa668af6a06fe3332b08212d3978	tests/cases/run/leak-shape-result.stdout
 file	9140210917a331c6ac1cc437e4a92f66e68620b7	tests/cases/run/leak-shape-scope-nested-locals.stdout
+file	ee5701ebd263e5d35148d42fe539b100625c51e8	tests/cases/run/leak-shape-send-kept.stdout
 file	b15fd6d982867741e3197226dfd9c91f84fa37e6	tests/cases/run/leak-shape-spawn-fresh-list.stdout
 file	6bea041c8cf058e76bcc69f814fde93f79be3d09	tests/cases/run/leak-shape-strbuf-places.stdout
 file	6e7bfcd1b2453c21d3aa904288773cf88f550d15	tests/cases/run/leak-shape-strbuf.stdout
