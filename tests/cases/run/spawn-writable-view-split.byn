@@ -1,4 +1,4 @@
-// Q1439: tasks may each write their own slice of a list, and the parent may read it once a task is joined.
+// Tasks may each write their own slice of a list, and the parent may read it once a task is joined.
 struct Hub {
     List<i64> xs
     List<i64> ys

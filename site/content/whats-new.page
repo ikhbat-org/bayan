@@ -231,33 +231,6 @@ void main() {
     xs[3] = 5
     print($"{xs[3]}")
 }</code></pre>
-<h3 id="m-taskread">A list a task writes cannot be read (BYN3004)</h3>
-<p>While a task holds a writable view, the parent may not read the list, and no other task may be given the whole view. The length can be read, and each task can be given its own slice.</p>
-<pre><code>// before
-void fill(Span&lt;i64&gt; part) {
-    part[0] = 9
-}
-
-void main() {
-    var List&lt;i64&gt; xs = [1, 2, 3, 4]
-    scope {
-        spawn fill(xs.mutableSpan())
-        print($"{xs[0]}")
-    }
-}</code></pre>
-<pre><code>// after
-void fill(Span&lt;i64&gt; part) {
-    part[0] = 9
-}
-
-void main() {
-    var List&lt;i64&gt; xs = [1, 2, 3, 4]
-    scope {
-        spawn fill(xs.mutableSpan()[0..2])
-        spawn fill(xs.mutableSpan()[2..4])
-    }
-    print($"{xs[0]}")
-}</code></pre>
 <h3 id="m-iflet">A view of a value bound from a call cannot outlive the block (BYN3002)</h3>
 <p>The name <code>if let</code> or <code>while let</code> binds to a call's result now owns it.</p>
 <pre><code>// before

@@ -124,9 +124,10 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1438:** built strings of a `List<string>` that is cleared, replaced or lent to tasks leak.
 - **Q1440:** a new list passed straight to a task (`spawn rl([[1]])`) leaks when the `spawn` is in a loop or another block inside
   the `scope`, or the task may keep the list or return a borrow; directly in the `scope` it is freed.
-- **Q1439:** slices are not compared with each other. Two tasks given overlapping slices of one writable view
-  (`xs.mutableSpan()[0..3]` and `[1..4]`) of plain items, and a slice read (`sum(xs[0..2])`) while a task writes those items, are
-  accepted, as in 0.5.8. Every other read of what a task may write, a `.compute` child's too, is BYN3004.
+- **Q1439, data race:** `xs[0]` read while a task writes `xs` through a writable view, and two tasks with writable views of the
+  same plain items, are accepted, as in 0.5.8. **Across two threads too:** beside a plain task that writes `xs` through a
+  writable view, a `.compute` child in a nested scope, or in a function a sibling task calls, may read `xs` (or `h.xs`) with no
+  diagnostic. A store into what a task reads (`h.xs[0] = 4`) is BYN3004.
 - **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
   touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
