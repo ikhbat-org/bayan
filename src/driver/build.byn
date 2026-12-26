@@ -788,7 +788,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             } else {
                 output = targetExecutableName(semantics.programName(ref compiled, for: o.path), for: target)
             }
-            sourceBuf.append(source)
+            t9AppendSource(ref sourceBuf, from: source, by: linkLines)
             outputBuf.append(output)
             nameBuf.append(semantics.programName(ref compiled, for: o.path))
             if o.verbose {
@@ -820,7 +820,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             }
         }
     }
-    let source = t9WithLinkObjects(sourceBuf.finish(), by: linkLines)
+    let source = sourceBuf.finish()
     let output = outputBuf.finish()
     let name = nameBuf.finish()
     let native = Io.monotonicNanos()
