@@ -234,6 +234,8 @@ for m in $modes; do
         lsan)
             if [ "$(uname -s)" != Linux ]; then echo "lsan: skipped (LeakSanitizer needs Linux)"; continue; fi
             lname=lsan; [ $shapes = 0 ] || lname=leak-shapes
+            # run/env-get leaks the bytes of PATH; WSL appends the Windows one (2.4 KB on wp1), which grows with each install there
+            PATH=$(lsan_path "$PATH")
             cell $lname "-fsanitize=address" "" ASAN_OPTIONS detect_leaks=1:detect_stack_use_after_return=0:abort_on_error=0 LSAN_OPTIONS=exitcode=0:use_stacks=0:use_registers=0 ;;
     esac
 done

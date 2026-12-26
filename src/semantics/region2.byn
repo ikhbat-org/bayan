@@ -2005,7 +2005,7 @@ BExpr viewSource(Ctx c, for BExpr e) {
 
 /// Whether a value of type `t` can hold a writable `Span<T>` or `dyn ref`, at any depth. What a function value captured or
 /// an interface hides is unknown, so they count.
-bool holdsWritableView(ref Ctx c, for Type t) {
+public bool holdsWritableView(ref Ctx c, for Type t) uses alloc {
     var seen = List<Type>()
     return holdsView(ref c, for: t, by: ref seen)
 }

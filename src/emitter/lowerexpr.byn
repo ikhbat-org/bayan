@@ -1692,7 +1692,7 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let binding = c.bCatches[i].binding
     // Q311: the caught error's payload is released when the handler ends (lowerdrop.byn).
     let owner = binding != -1 ? binding : r.error
-    let releases = ldCatchReleases(c, through: in l, for: i, as: owner)
+    let releases = ldCatchReleases(ref c, through: in l, for: i, as: owner)
     if releases {
         l.scopes.append(LScope {})
         l.scopes[l.scopes.length - 1].cleanups.append(.releaseCaught(span, owner))

@@ -124,6 +124,7 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1438:** built strings of a `List<string>` that is cleared, replaced or lent to tasks leak.
 - **Q1440:** a new list passed straight to a task (`spawn rl([[1]])`) leaks when the `spawn` is in a loop or another block inside
   the `scope`, or the task may keep the list or return a borrow; directly in the `scope` it is freed.
+- **Q1443:** text from a builtin (`Io.readText`, `Path.combine`) held by a local, or from a function that can fail, leaks (spec 033).
 - **Q1439, data race:** `xs[0]` read while a task writes `xs` through a writable view, and two tasks with writable views of the
   same plain items, are accepted, as in 0.5.8. **Across two threads too:** beside a plain task that writes `xs` through a
   writable view, a `.compute` child in a nested scope, or in a function a sibling task calls, may read `xs` (or `h.xs`) with no
