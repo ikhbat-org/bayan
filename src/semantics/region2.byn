@@ -4085,7 +4085,8 @@ void findTaskFields(ref Ctx c, for FuncId fn) {
         }
     }
     // A callee or a writable `dyn ref` given all of `this` may write any field.
-    for (_, use) in bareThis(c, for: nodes) {
+    let bare = bareThis(c, for: nodes)
+    for (_, use) in bare {
         t37UnionIds(ref fields, by: c.structs[c.functions[fn].owner].fields) if use == .written
             && c.functions[fn].owner != -1
     }

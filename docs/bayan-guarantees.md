@@ -134,6 +134,8 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1444 (rest):** a lambda that stores its `string` parameter through a captured `Span<string>` (`(v) => { s[0] = v }`) is
   accepted without a check that the text lives long enough. No program tried reads freed memory by it; the same store of a
   `Span` is refused (BYN3305).
+- **A map a call returns, looped over directly:** `for (_, v) in counts() { … }` leaks the map (memory grows, no unsafe read).
+  Bind it first: `let m = counts()`.
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
   touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.
