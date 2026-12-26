@@ -129,30 +129,36 @@ List<Type> ldInside(ref Ctx c, for Type type) uses alloc {
     return found
 }
 
-/// Every type inside `type`, at any depth; `type` itself only when it is recursive.
-Map<Type, bool> ldReach(ref Ctx c, for Type type) uses alloc {
+/// The types that `type` holds and that hold `type`, itself included; empty when `type` is not recursive. One walk of the
+/// types inside `type` records each step, and the steps are then followed back from `type`: a walk per type inside took
+/// 0.9 GB for the compiler's own types.
+Map<Type, bool> ldRing(ref Ctx c, for Type type) uses alloc {
     var seen = Map<Type, bool>()
-    var open = ldInside(ref c, for: type)
+    var holders = List<Type>()
+    var held = List<Type>()
+    var open = List<Type>()
+    open.append(type)
     while open.length > 0 {
         let next = open[open.length - 1]
         open.remove(at: open.length - 1)
         continue if seen.contains(next)
         seen[next] = true
         for inner in ldInside(ref c, for: next) {
-            open.append(inner)
+            holders.append(next)
+            held.append(inner)
+            open.append(inner) if !seen.contains(inner)
         }
     }
-    return seen
-}
-
-/// The types that `type` holds and that hold `type`, itself included; empty when `type` is not recursive.
-Map<Type, bool> ldRing(ref Ctx c, for Type type) uses alloc {
     var ring = Map<Type, bool>()
-    let reach = ldReach(ref c, for: type)
-    return ring if !reach.contains(type)
-    for (inner, _) in reach {
-        let back = ldReach(ref c, for: inner)
-        ring[inner] = true if back.contains(type)
+    var grew = true
+    while grew {
+        grew = false
+        for i in 0..holders.length {
+            continue if held[i] != type && !ring.contains(held[i])
+            continue if ring.contains(holders[i])
+            ring[holders[i]] = true
+            grew = true
+        }
     }
     return ring
 }
