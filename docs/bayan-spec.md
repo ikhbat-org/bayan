@@ -724,7 +724,7 @@ Lint: a type with `@noDefault` or a constructor-like pattern (`parse`, `validate
 ### 4.2 Module-level declarations
 - Functions may be declared at module level.
 - Module-level `let` must be a compile-time constant.
-- A named constant is declared with `const` and the type first, and takes the visibility keywords of §4.1: `public const i64 MaxGuests = 40` is readable from other packages. (revised 2026-12-04)
+- A named constant is declared with `const` and the type first, and takes the visibility keywords of §4.1: `public const i64 MaxGuests = 40` is readable from other packages (not in 0.5: at module level `public const` is BYN1001, Q1316). (revised 2026-12-04)
 - **A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`** (§13.10; not in 0.4, phase 2 of spec 027). Such a `var` is module storage in any module: a module member, visible across modules by §4.1's rules, with a constant initializer. A `Mutex<T>` is initialized as `Mutex(<constant>)` (`Mutex([])`, `Mutex(0)`), in static storage that lives until exit; `Atomic<T>` holds its value inline; a `@threadLocal` `var` has one copy per worker, initialized when the worker starts. Any other top-level `var` outside the entry module is BYN6023; in the entry module it is a statement of the program's `main` and declares a local of `main`, not module storage. `@threadLocal` on a local, a field or a `let` is BYN1016. (rev 0029)
 
   ```csharp
@@ -1783,7 +1783,7 @@ Deterministic. Allowed: pure computation, reading files by **literal path inside
 - `typeof(T)` returns `TypeInfo` (name, fields, methods, interfaces, attributes, size, align, kind).
 - `comptime for`, `comptime if`, `this.[field]` field access.
 - `comptime if Target.os is .windows { … }` replaces `#if`; all branches are type-checked for all targets (spec 031):
-  - **Place.** A statement, or a file-level item whose branches hold declarations (functions, types, `extern c` blocks with their `@link`). Not in a type body, a parameter list, an expression, a postfix modifier or around `import`; no `comptime unless`, `comptime if let` or `else comptime if` (BYN1092).
+  - **Place.** A statement, or a file-level item whose branches hold declarations (functions, types, `extern c` blocks with their `@link`). Not in a type body, a parameter list, an expression, a postfix modifier or around `import`; no `comptime unless`, `comptime if let` or `else comptime if` (BYN1092). Only a function may repeat a name in disjoint branches: a `const`, struct, union or enum of one name in two of them is BYN2006, so a per-target value is a function (a per-target `const` is not in 0.5; Q1384).
   - **Condition.** Only `Target.os is P` / `Target.arch is P` (and `is not`), `P` a case or an `or` of cases, joined by `and`/`&&`, `or`/`||`, `not` and parentheses (BYN2900; `==` gets a fix to `is`). An unknown case is BYN2003 with the nearest case. Each branch has a set of targets (§21 names); an empty one is BYN2904 (warning).
   - **Build.** The build target is `--target`, else the compiler's own machine (BYN2906 when that is no Bayān target). Only the taken branch reaches the C: no code, literal, prototype, `@link` line or test of another branch. A test in a branch not taken counts as skipped ("for other targets"). The C has no `#if` for it.
   - **Checking.** Every branch is checked on every build, so diagnostics do not depend on `--target`. A function declared in branches is usable where its branches cover every target the use can run on (BYN2902); declarations of one name in disjoint branches share one signature (BYN2903); a `public` function is declared for every target (BYN2902).
@@ -3265,6 +3265,7 @@ Every diagnostic states **what**, **where**, **why** and a **fix** (machine-appl
 | `bayan --version` | Compiler version; the commit it was built from is not in 0.5 |
 | `bayan format [--check] <path>` | Lay out the `.byn` files of a file or directory by `style` in `package.byn` (§19.2) and rewrite input forms (§21.5). `--check` writes nothing, prints each file that would change and exits 1 if any would. `--prose`, `--from-prose`, `--check-prose` are prose translation (§22) (not in 0.5) |
 | `bayan fix [<path>…]` | Apply the machine fix of every style lint (BYN1072–BYN1080), whatever its severity in `lints` (§19.2), and of `imports.qualified` (BYN1085) when the package turns it on, to the `.byn` files or directories named (default `.`); repeats until nothing changes (at most 10 passes), rewrites only changed files and prints each one's fix count. It does not format. A missing path exits 2 |
+| `bayan deps [--dep <name>=<path>] [<path>]` | Print each dependency of the package `<path>` is in (default: the current directory), transitive ones included, once, as a `name path rev` line (`-` without a rev), for setup scripts. A dependency whose directory is not there yet is listed and not followed |
 | `bayan lint`, `bayan doc`, `bayan repl`, `bayan lsp` | (not in 0.5) |
 | `bayan pkg` | Packages (`add`, `audit`, `export --json`) (not in 0.5) |
 | `bayan expand X` | Show every derived member and the derived effects of each function (not in 0.5) |
