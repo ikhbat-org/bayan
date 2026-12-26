@@ -14,7 +14,11 @@ Each item has a before and after example under "Moving from 0.5.8 to 0.5.9" in `
 - A view of a narrowed optional field borrows the field: setting it to `null` or appending to it while the view lives, or passing part of it to a method that may change it, is an error. (BYN3004, BYN3005)
 - In a script, a top-level `defer` keeps what it reads borrowed to the end of the script. (BYN3004)
 - While a task holds a writable slice of a list, a write elsewhere in the list is refused too: views are compared by field, not by range. (BYN3004)
+- While a task holds a writable view of a list, the list cannot be read, or given whole to another task. Its length can be read, and it can be split into slices. (BYN3004)
 - `move this` needs a value you own, and a closure cannot move a capture out. (BYN2782)
+- After `this.finish()`, a `move this` method that uses `this` up, `this` cannot be read. (BYN2781)
+- Closing a handle in a field, tuple item or list element of a `let` is an error; declare it with `var`. (BYN2104)
+- `stop() catch { … }` on a `never … fails` call: the handler starts from the state before the call, the code after it is checked as reachable, and a handler that gives no value where one is needed is an error. (BYN2781, BYN2611, BYN2211, BYN2401)
 - A struct whose state payload owns storage is unique (BYN2780); `switch move` on a copyable error value lends its payload (BYN2783).
 - `case { } x` is now `case not null let x`; `bayan fix` rewrites it. (BYN1093)
 - A comparison, `&&` or `||` after `catch` needs parentheses. (BYN1094)
@@ -28,5 +32,5 @@ Each item has a before and after example under "Moving from 0.5.8 to 0.5.9" in `
 
 ### Known limits
 - Some values are still not freed: strings held in lists, maps and structs, some temporaries borrowed by a stored result, and a viewed `StrBuf` block.
-- A write to an item of a list while a task reads that list is now BYN3004. Reading an item while a task writes the list through a writable view, and two tasks with writable views of the same items, are still accepted, as in 0.5.8.
+- Two tasks given overlapping slices of the same list through writable views are still accepted, as in 0.5.8, and are a data race. Give each task its own part.
 - The full list is "Known holes" in `docs/bayan-guarantees.md`.
