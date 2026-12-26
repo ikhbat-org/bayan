@@ -94,7 +94,7 @@ a.deposit(25)</code></pre>
     return None</code></pre>
 <example name="guide-py-none"/>
 <p><code>find</code>'s second parameter is <code>by string prefix</code>. Every required parameter after the first is labeled at the call, by a particle or else by its own name: <code>find(names, by: "fa")</code>. The <a href="parameters.html">parameters page</a> lists the particles and how to pick one.</p>
-<note>Planned: <code>?.</code> (<code>name?.length</code>); the parser rejects it today (BYN2022). Use <code>is not null</code> or <code>??</code>.</note>
+<note>Planned: <code>?.</code> (<code>name?.length</code>); the parser rejects it today (BYN9200). Use <code>is not null</code> or <code>??</code>.</note>
 
 <h2 id="errors">Exceptions become fails and catch</h2>
 <p>A failing function lists its error type after the parameters with <code>fails</code>, so a failure is visible. The caller passes one up with <code>try</code> or handles it with <code>catch</code>. Python's <code>except</code> clauses map to <code>catch switch</code> arms, which the compiler checks cover every case.</p>
@@ -128,7 +128,7 @@ with open(path) as f:
 ys = sorted(xs)
 squares = [x * x for x in xs]</code></pre>
 <example name="guide-py-sort"/>
-<note><code>xs.where(it &gt; 1)</code> returns a new list; <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take an <code>it</code> lambda too, and <code>select</code> maps a list. Planned: <code>sumBy</code> (BYN2003 today).</note>
+<note><code>xs.where(it &gt; 1)</code> returns a new list; <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take an <code>it</code> lambda too, and <code>select</code> maps a list. Planned: <code>sumBy</code> (BYN2021 today).</note>
 <p>A lambda needs a function type and appears where one is expected: <code>apply(5, by: it * 3)</code> or <code>apply(5, by: x =&gt; x - 1)</code>. A bare <code>let f = x =&gt; x + 1</code> is rejected.</p>
 
 <h2 id="match">match becomes switch</h2>
@@ -151,7 +151,7 @@ squares = [x * x for x in xs]</code></pre>
 </figure>
 <p>Smaller integers widen on their own, never narrow; you write <code>i32(a)</code> and decide the value fits.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `i32`, found `i64`
+<pre><span class="err">error BYN2300:</span> expected `i32`, found `i64`
   --&gt; narrow.byn:3:17
 
   3 │     let i32 b = a
@@ -162,7 +162,7 @@ squares = [x * x for x in xs]</code></pre>
     │   │                 ++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2202</pre>
+  explain: bayan explain BYN2300</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p><b>Why:</b> silent wraparound or lost bits surface far from their cause; Bayan makes narrowing visible and overflow loud.</p>
@@ -170,14 +170,14 @@ squares = [x * x for x in xs]</code></pre>
 <h3 id="s-truth">There is no truthiness</h3>
 <p>A condition is a <code>bool</code>; empty lists, zero and <code>null</code> are not false. Write the test you mean: <code>xs.isEmpty</code>, <code>n != 0</code>, <code>x is null</code>.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `bool`, found `i32`
+<pre><span class="err">error BYN2300:</span> expected `bool`, found `i32`
   --&gt; truthy.byn:3:8
 
   3 │     if n {
     │        ^
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2202</pre>
+  explain: bayan explain BYN2300</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p><b>Why:</b> <code>if items:</code> cannot tell "no items" from "items is None"; spelling it removes the guess.</p>
@@ -185,7 +185,7 @@ squares = [x * x for x in xs]</code></pre>
 <h3 id="s-copy">Assignment does not alias</h3>
 <p>In Python <code>b = a</code> makes two names for one list. A Bayan <code>List</code> owns its memory, so <code>var b = a</code> is an error; the compiler suggests <code>move a</code> (<code>a</code> then gone), <code>a.copy()</code> (independent copy), or <code>ref</code> (shared).</p>
 <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
+<pre><span class="err">error BYN3223:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
   --&gt; copy.byn:3:13
 
   3 │     var b = a
@@ -197,7 +197,7 @@ squares = [x * x for x in xs]</code></pre>
     │   │             +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2780</pre>
+  explain: bayan explain BYN3223</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p>Numbers and <code>bool</code> copy freely; only storage-owning types such as lists and maps are moved or copied by name.</p>
@@ -206,7 +206,7 @@ squares = [x * x for x in xs]</code></pre>
 <h3 id="s-let">let is the default</h3>
 <p>A <code>let</code> cannot be assigned twice, and a changing method cannot be called on one.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `x` is immutable
+<pre><span class="err">error BYN3100:</span> `x` is immutable
   --&gt; immut.byn:3:5
 
   3 │     x = 2
@@ -217,7 +217,7 @@ squares = [x * x for x in xs]</code></pre>
     │   │     +++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104</pre>
+  explain: bayan explain BYN3100</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p>Declare <code>var</code> where a value changes; the compiler warns when a <code>var</code> is never reassigned. Every <code>let</code> is a fact you need not track.</p>
@@ -225,7 +225,7 @@ squares = [x * x for x in xs]</code></pre>
 <h3 id="s-strings">Strings are bytes you view, not a sequence you rebuild</h3>
 <p>A <code>string</code> is immutable UTF-8 text. <code>length</code> counts bytes and <code>runeCount</code> characters, so <code>"héllo"</code> has length 6 and <code>runeCount</code> 5. Slice by byte offsets, <code>s[0..5]</code> (end excluded); a cut splitting a character panics. There is no <code>+</code> on strings:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2209:</span> strings cannot be joined with `+`; use interpolation
+<pre><span class="err">error BYN2805:</span> strings cannot be joined with `+`; use interpolation
   --&gt; concat.byn:3:11
 
   3 │     print(a + "y")
@@ -236,10 +236,10 @@ squares = [x * x for x in xs]</code></pre>
     │   │           +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2209</pre>
+  explain: bayan explain BYN2805</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
-<p>Use interpolation, <code>$"{a}y"</code>, or a <code>StrBuf</code> in a loop. Each <code>+</code> copies the text, and the cost hides in a line that looks free; rebuilding a string from itself in a loop (<code>s = $"{s}…"</code>) is warned as BYN3224.</p>
+<p>Use interpolation, <code>$"{a}y"</code>, or a <code>StrBuf</code> in a loop. Each <code>+</code> copies the text, and the cost hides in a line that looks free; rebuilding a string from itself in a loop (<code>s = $"{s}…"</code>) is warned as BYN3903.</p>
 
 <h3 id="s-params">Arguments carry labels</h3>
 <p>Python passes any argument by keyword; Bayan requires a label on every required argument after the first: a particle from a fixed list (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code>) where the declaration has one, else the parameter's name. <code>find(names, by: "gr")</code> says what the second argument is for; call sites read as sentences and swapped arguments are a compile error. See <a href="parameters.html">Parameters and arguments</a>.</p>

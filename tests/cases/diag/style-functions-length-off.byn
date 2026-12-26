@@ -1,4 +1,4 @@
-// BYN1076 is off by default: a body over 60 lines is quiet without `lints`.
+// BYN1913 is off by default: a body over 60 lines is quiet without `lints`.
 void main() {
     print("step 1")
     print("step 2")

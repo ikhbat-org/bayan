@@ -1,4 +1,4 @@
-// A writable view taken while a task may still read the list is a write of it (BYN3004).
+// A writable view taken while a task may still read the list is a write of it (BYN3323).
 struct Holder {
     List<i64> xs
 }

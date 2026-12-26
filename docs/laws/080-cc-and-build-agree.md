@@ -10,7 +10,7 @@ proof: src/driver/bounds.byn
 ---
 
 ## Statement
-For every target name `t`, mode `m` and CPU `c` that `bayan build` accepts together, `bayan cc --target t --mode m --cpu c` starts the C compiler that `bayan build --target t --mode m --cpu c` starts, with the same flags before the source files, or both refuse with BYN4004.
+For every target name `t`, mode `m` and CPU `c` that `bayan build` accepts together, `bayan cc --target t --mode m --cpu c` starts the C compiler that `bayan build --target t --mode m --cpu c` starts, with the same flags before the source files, or both refuse with BYN9106.
 
 ## Counterexample looks like
 `bayan build --target linux-x64 --mode fast` running `zig cc -target x86_64-linux-musl … -O2 -DBYN_NDEBUG` while `bayan cc` with the same options leaves out `-DBYN_NDEBUG` or picks `/usr/bin/cc`.

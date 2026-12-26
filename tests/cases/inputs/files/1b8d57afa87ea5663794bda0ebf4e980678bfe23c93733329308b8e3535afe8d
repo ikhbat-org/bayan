@@ -1,0 +1,4 @@
+error BYN4103: `DbError` cannot match `ParseError`
+
+  18 │     DbError e => 1,
+     │     ^^^^^^^^^

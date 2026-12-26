@@ -1,4 +1,4 @@
-// A `try` that propagates did not assign its `out` argument: a `defer failing` reading a local moved before it is a use after move (BYN2781).
+// A `try` that propagates did not assign its `out` argument: a `defer failing` reading a local moved before it is a use after move (BYN3203).
 union error E {
     bad
 }

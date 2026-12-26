@@ -1,0 +1,77 @@
+// BYN1923: the text `bayan fix` writes over the `if let` forms is the run/ case's fixed file, byte for byte, and compiles.
+
+import semantics
+
+test "BYN1923: fix repairs BYN1844 into run/style-fix-optionals-bind-forms-fixed.byn, which compiles without BYN2327" {
+    // The input has BYN1844, so it is a diag/ case; the fixed file runs.
+    let input = Io.readText(Path.fullPath("tests/cases/diag/optionals-bind-fix-forms.byn")) catch ""
+    let expected = Io.readText(Path.fullPath("tests/cases/run/style-fix-optionals-bind-forms-fixed.byn")) catch ""
+    assert input != "" && expected != ""
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "fix-byn1923"), "app")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "main.byn", as: input)
+    let file = Path.combine(root, "main.byn")
+    var before = List<semantics.T26Reported>()
+    var compiled = true
+    let _ = t5Compile(in T5Options { path: file }, by: in t19Symbols(in DStyle {}), to: ref before, through: ref compiled)
+    assert !compiled
+    var removedForm = false
+    for r in before {
+        removedForm = removedForm || r.code == "BYN1844"
+    }
+    assert removedForm
+    assert fixCommand(["fix", file], by: newDCtx()) == exitOk
+    let fixed = Io.readText(file) catch ""
+    assert fixed == expected
+    var reported = List<semantics.T26Reported>()
+    var ok = false
+    let _ = t5Compile(in T5Options { path: file }, by: in t19Symbols(in DStyle {}), to: ref reported, through: ref ok)
+    assert ok
+    for r in reported {
+        assert r.code != "BYN2327"
+    }
+    deleteWorkDir(root)
+}
+
+test "BYN1844: fix leaves a form it cannot rewrite, reports it and exits 1" {
+    let sources = ["i32? g() { return 1 }\nvoid main() {\n    if (g() is { } k && k > 1) { print(k) }\n}\n"]
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "fix-byn1844-left"), "app")
+    for source in sources {
+        deleteWorkDir(root)
+        goldenWrite(root, for: "main.byn", as: source)
+        let file = Path.combine(root, "main.byn")
+        assert fixCommand(["fix", file], by: newDCtx()) == exitFailure
+        assert (Io.readText(file) catch "") == source
+    }
+    deleteWorkDir(root)
+}
+
+test "BYN1844: fix writes `not null let k` in an arm and inside another pattern" {
+    let source = """
+        struct Foo {
+            i32? bar
+        }
+
+        i32? g() => 1
+
+        void main() {
+            switch g() {
+                case { } k: print($"{k}")
+                case null: {}
+            }
+            let f = Foo { bar: g() }
+            if (f is Foo { bar: { } k }) {
+                print($"{k}")
+            }
+        }
+
+        """
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "fix-byn1844-arm"), "app")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "main.byn", as: source)
+    let file = Path.combine(root, "main.byn")
+    assert fixCommand(["fix", file], by: newDCtx()) == exitOk
+    let fixed = Io.readText(file) catch ""
+    assert fixed == source.replaced("{ } k", by: "not null let k")
+    deleteWorkDir(root)
+}

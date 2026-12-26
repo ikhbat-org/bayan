@@ -131,7 +131,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             let views = k == -1 ? copyViewed(receiver.writable) : copyViewed(args[k].writable)
             continue if views.length == 0
             for j in -1..args.length {
-                // A `ref` or `out` argument is BYN3005's, below.
+                // A `ref` or `out` argument is BYN3326's, below.
                 continue if j == k || j >= 0 && j < parameters.length && t37RefOrOut(c, for: parameters[j])
                 let other = j == -1 ? recv : arguments[j]
                 continue if other == -1
@@ -239,7 +239,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         }
         i += 1
     }
-    // Only a `ref` or `out` argument, or the receiver of a `ref this` method (index -1), is passed by `ref` (BYN3005).
+    // Only a `ref` or `out` argument, or the receiver of a `ref this` method (index -1), is passed by `ref` (BYN3326).
     for k in -1..arguments.length {
         var LocalId root = -1
         // `this` itself has no local: it stands for the fields of `this` the callee may change.
@@ -365,7 +365,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             // anything else no function value goes, so no lambda environment does: the callee stores at most what the
             // lambda's captures borrow. Where it can hold one but the callee only calls the parameter (a `called`
             // pair), only the passed lambda's own environment stays out: a function value it captured may be kept.
-            // Decision 035 item 1: a Bayān callee cannot keep it at all (BYN3227 in its body), whatever the target holds.
+            // Decision 035 item 1: a Bayān callee cannot keep it at all (BYN3318 in its body), whatever the target holds.
             if pair.source < parameters.length && t41CannotKeep(c, for: fn, by: parameters[pair.source]) {
                 source.regions = t41WithoutEnvironments(r, for: source.regions)
                 t41MarkCalled(ref r, through: ref c, for: arguments[pair.source], by: ref source.regions)
@@ -409,7 +409,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     }
     // A callee with a body borrows what its return summary names; a builtin what its table entry names; any other, every argument (rule 4).
     // A function value's environment is not one unless the result's type can hold a function value (a field, element or
-    // closure box of one: `t41HoldsFunction`), since no function type can be returned (BYN2822); what its captures borrow
+    // closure box of one: `t41HoldsFunction`), since no function type can be returned (BYN9207); what its captures borrow
     // is (spec 007 R10).
     let builtin = c.functions[fn].builtin
     // C# `returned is not null`, and the set it names.
@@ -496,7 +496,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         }
     }
     // Spec 027 T164: a chunk read's chunk is a loan on its buffer local (as `list.span` is on the list), so the next read
-    // into that buffer, which modifies it (above), is BYN3004 while the chunk is still used.
+    // into that buffer, which modifies it (above), is BYN3323 while the chunk is still used.
     if c.functions[fn].builtin is .childReaderRead or .childRead or .ioStdinRead && arguments.length > 0 {
         result = unionBorrow(
             result,
@@ -504,8 +504,8 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         )
     }
     // Spec 027 P12, P14 (T242): a guard borrows its mutex (§9.4 rule 8), as `list.span` borrows its list, so it cannot be
-    // stored or returned past the mutex (BYN3002, BYN3003), and `unlock(move this)` ends every borrow of its `value`
-    // (BYN3006).
+    // stored or returned past the mutex (BYN3305, BYN3306), and `unlock(move this)` ends every borrow of its `value`
+    // (BYN3324).
     if c.functions[fn].builtin is .mutexLock or .asyncMutexLock && recv != -1 {
         result = unionBorrow(result, by: lendBorrow(ref r, through: ref c, for: recv, by: in receiver, at: span.end))
     }
@@ -925,7 +925,7 @@ void t41LaterMutations(
     }
 }
 
-/// Reports each change in `r.changes[from..to]` that breaks what `holder` lends at `lent` (L072, BYN3004): by value,
+/// Reports each change in `r.changes[from..to]` that breaks what `holder` lends at `lent` (L072, BYN3323): by value,
 /// a change of the same path, a prefix or an extension; by `ref`, a strict prefix under which `lent` passes through
 /// storage that can move or switch (a list or map element, a payload). `f(ref c, by: g(ref c))` stays legal.
 void argLaterChanges(
@@ -1473,7 +1473,7 @@ void t41StoreBorrow(
 
 /// Callbacks task 1 (option C): a capturing lambda's environment lives in the frame that made it, so only a local or
 /// parameter of a function type may hold it. Storing one in a struct, list, array or map that holds function values
-/// is BYN3223 (closures are later work, as sugar on `Owned<dyn I>`). Reports and returns true when `value` carries one.
+/// is BYN3315 (closures are later work, as sugar on `Owned<dyn I>`). Reports and returns true when `value` carries one.
 bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to LocalId local, at TextSpan span) {
     let type = c.locals[local].type
     return false if kindOf(type) == .function
@@ -1497,7 +1497,7 @@ bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to L
 }
 
 /// Whether a value of `t` can hold a function value inside a struct, list, array, map, optional or tuple. Unions and
-/// channels are not walked: a function payload is rejected there already (BYN2822, BYN3221).
+/// channels are not walked: a function payload is rejected there already (BYN9207, BYN3221).
 bool t41HoldsFunction(ref Ctx c, for Type t, by ref List<Type> seen) {
     let i = typeIndex(t)
     switch kindOf(t) {
@@ -1813,7 +1813,7 @@ void checkReturn(ref Regions r, through ref Ctx c, for in Borrow value, at TextS
 bool t41LentParameter(Ctx c, for LocalId p) => kindOf(c.locals[p].type) == .function && !t37RefOrOut(c, for: p)
 
 /// Decision 035 item 1: whether a call of `fn` cannot keep the function value passed as its parameter `p`, since keeping
-/// it is BYN3227 in every body the call can reach. A builtin and an `extern` function have no Bayān body.
+/// it is BYN3318 in every body the call can reach. A builtin and an `extern` function have no Bayān body.
 bool t41CannotKeep(Ctx c, for FuncId fn, by LocalId p) =>
     t41LentParameter(c, for: p) && c.functions[fn].builtin == .none && (c.functions[fn].modifiers & 128) == 0
 
@@ -1848,7 +1848,7 @@ List<Region> t41WithoutLent(in Regions r, for in List<Region> regions) {
     return kept
 }
 
-/// Reports BYN3227 and returns true when `region` is a plain function value lent for the call (decision 035 item 1).
+/// Reports BYN3318 and returns true when `region` is a plain function value lent for the call (decision 035 item 1).
 bool t41FunctionKept(ref Regions r, through ref Ctx c, for in Region region, at TextSpan span) {
     return false if !t37HasRegion(r.lentFunctions, for: region)
     regionReport(
@@ -2127,7 +2127,7 @@ BExpr placeReceiver(Ctx c, for BExpr e) {
 
 /// While some local holds a writable view: records every use of a place in the body as a mutation that is only `used`.
 /// Each is the whole place written (`b.items[0]`, not also `b`); a method call uses the fields its body touches. A lambda
-/// needs no rule: it captures no `var` and no field of `this` (BYN2821), so nothing a writable view can be taken of.
+/// needs no rule: it captures no `var` and no field of `this` (BYN3313), so nothing a writable view can be taken of.
 void addPlaceUses(ref Regions r, with ref Ctx c) {
     var views = false
     for l in r.loans {
@@ -4002,7 +4002,7 @@ i64 spawnScopeStart(in Ctx c, for FileId file, at i64 position) {
     return found
 }
 
-/// BYN3225: a `spawn` argument holding a `File` that no place holds (a call result, `try Io.open(p)`, a struct literal
+/// BYN6215: a `spawn` argument holding a `File` that no place holds (a call result, `try Io.open(p)`, a struct literal
 /// around one, a `move`), for a parameter the task only borrows. The parent would close the file at the end of the
 /// statement while the task still reads it, and nothing else can close it (docs/design/2026-12-17-std-file-handle.md).
 void checkSpawnFile(ref Regions r, through ref Ctx c, for BExpr argument, by LocalId parameter, as FuncId fn) {
@@ -4179,9 +4179,9 @@ i64 runsAt(i64 position, by List<(TextSpan span, i64 last)> delayed) {
 const string spawnBorrowHelp = "finish with the task first by ending its `scope`, or give the task its own copy"
 
 /// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
-/// what it borrows (R2). A `ref` borrow is exclusive: the parent and the siblings may not use the local (BYN3220) and
-/// may not move it (BYN3006); a read-only borrow forbids writes (BYN3004) and moves (BYN3006) by either. A local that
-/// dies before the scope ends cannot be borrowed (BYN3002). The borrow lasts to the end of the scope, or to a `join()`
+/// what it borrows (R2). A `ref` borrow is exclusive: the parent and the siblings may not use the local (BYN6214) and
+/// may not move it (BYN3324); a read-only borrow forbids writes (BYN3323) and moves (BYN3324) by either. A local that
+/// dies before the scope ends cannot be borrowed (BYN3305). The borrow lasts to the end of the scope, or to a `join()`
 /// that surely runs (`spawnJoinEnd`; a spawn in a loop keeps the scope end).
 void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     // The fiber rules this pass reports: a channel item that holds a reference (R9) needs no `scope` around it.
@@ -4907,7 +4907,7 @@ struct TaskWalk {
 }
 
 /// Spec 027 R3: a `Task<T>` borrows its `scope`, so it cannot be stored in a place that outlives the scope body (a
-/// local declared outside it, a parameter, a field of `this`), BYN3002, or returned, BYN3003. A local that holds a task
+/// local declared outside it, a parameter, a field of `this`), BYN3305, or returned, BYN3306. A local that holds a task
 /// is followed to its later uses; a loop body is walked without reports until `held` stops changing first, so a store
 /// sees what any earlier iteration left held.
 void checkTaskEscape(ref Regions r, through ref Ctx c) {
@@ -5287,7 +5287,7 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
 }
 
 /// Spec 027 R9, R16 (P10, T225): `NotSendable` at each `Channel<T>.open` whose `T` cannot move to another thread,
-/// naming the field path (`sendable.byn`). It replaces phase 1's BYN3217 (an item holding a reference) and BYN3221
+/// naming the field path (`sendable.byn`). It replaces phase 1's BYN6213 (an item holding a reference) and BYN3221
 /// (an item `t68Shape` cannot relocate), both retired.
 void checkChannelItems(ref Regions r, through ref Ctx c) {
     for node in descendants(in c, for: c.functions[r.fn].body) {

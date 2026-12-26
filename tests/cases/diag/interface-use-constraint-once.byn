@@ -1,4 +1,4 @@
-// InterfaceUseTests.AnUnsatisfiedConstraintInsideAGenericIsReportedOnceAtTheOuterCall: one BYN2807, at `twice`, none
+// InterfaceUseTests.AnUnsatisfiedConstraintInsideAGenericIsReportedOnceAtTheOuterCall: one BYN2724, at `twice`, none
 // repeated inside it at `measure`.
 interface IShape {
     i64 area()

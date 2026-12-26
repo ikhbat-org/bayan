@@ -446,7 +446,7 @@ public struct LexResult {
         }
     }
 
-    /// BYN1047's fix for the comment `[start, end)`: one `//` line per trimmed content line, the outer
+    /// BYN1804's fix for the comment `[start, end)`: one `//` line per trimmed content line, the outer
     /// blank lines dropped, at the indent of the `/*` line; code after `*/` moves to its own line.
     string lineComments(ref this, i64 start, until i64 end) {
         let text = source.bytes.span
@@ -743,7 +743,7 @@ public struct LexResult {
         add(kind, at: TextSpan { start: start, length: pos - start })
     }
 
-    /// Reports BYN0005 when the identifier `span` (valid UTF-8) is not in NFC.
+    /// Reports BYN1043 when the identifier `span` (valid UTF-8) is not in NFC.
     void checkNfc(ref this, ReadOnlySpan<u8> span, at i64 start) {
         var input = List<u32>()
         var i64 at = 0

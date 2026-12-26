@@ -6,7 +6,7 @@ import parser
 
 /// Reports a non-exhaustive `switch`. Expressions must always be exhaustive; statements only over finite types
 /// (`bool`, error sets, enums, their optionals). Returns whether every value is covered. A null pattern or guard is -1.
-/// `caught` is a `catch switch`, the word BYN2412 names.
+/// `caught` is a `catch switch`, the word BYN4104 names.
 bool checkExhaustive(
     ref Binder b,
     through ref Ctx c,
@@ -54,18 +54,18 @@ bool checkExhaustive(
         collect(ref c, for: pattern, as: type, to: ref covered)
     }
     // Spec 026 R5-R7: an extensible set needs `_`, `default:` or an arm naming the set; naming every case is not enough.
-    // Its cases are left out of BYN2410, which still checks the closed members of a composition.
+    // Its cases are left out of BYN4100, which still checks the closed members of a composition.
     let unwrapped = unwrap(ref c, for: type)
     var open = List<string>()
     var openKeys = List<string>()
     // A marked composition cannot be named as an arm pattern (spec 026 OQ6), so its label offers only `_`. Every mark
-    // is named in one BYN2412; the sets outside every mark follow the per-set rules.
+    // is named in one BYN4104; the sets outside every mark follow the per-set rules.
     var whole = ""
     if isExtensibleError(ref c, for: type) {
         if kindOf(unwrapped) == .errorSet {
             if !listContains(in named, by: typeIndex(unwrapped)) {
                 open.append(typeDisplay(ref c, by: unwrapped))
-                // Its cases leave BYN2410 to the rest of the subject: a `Fault?` with no `null` arm is still not covered.
+                // Its cases leave BYN4100 to the rest of the subject: a `Fault?` with no `null` arm is still not covered.
                 for v in copyIds(in c.errorSets[typeIndex(unwrapped)].variants) {
                     openKeys.append(t39VariantKey(ref c, for: v, as: type))
                 }
@@ -197,7 +197,7 @@ bool checkExhaustive(
         by: (typeDisplay(ref c, by: type), "", "", "", ""),
         label: listed ? $"not covered: {t39Join(in missing)}" : "",
         help: statement ? "add the missing cases or a `default:` section"
-            // A `_` arm on a union of this package is BYN2712, so name the arms instead.
+            // A `_` arm on a union of this package is BYN4902, so name the arms instead.
             : kindOf(type) == .unionType && listed ? $"add the missing arms: {t39Join(in missing)}"
             : "add the missing arms, or `_ => …` for the rest",
     )
@@ -489,7 +489,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         b.holeRole = savedRole
         let _ = rebindEndedTarget(ref b, through: ref c, for: in a, from: reads, to: targetReads)
         constrain(ref b, through: ref c, for: target, as: assigned, from: in a.value)
-        // A `ref` parameter or `this` keeps its state: only a value in the one state its type names may replace it (BYN7012).
+        // A `ref` parameter or `this` keeps its state: only a value in the one state its type names may replace it (BYN7014).
         let tk = boundKind(target)
         var refOrThis = tk == .thisRef
         if tk == .local {
@@ -552,7 +552,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         if cField != -1 && targetType != -1 {
             checkCFunctionFieldValue(ref b, through: ref c, for: cField, from: converted, as: targetType)
         }
-        // A `Span` place needs a writable slice, which a `let` would not give (BYN2311).
+        // A `Span` place needs a writable slice, which a `let` would not give (BYN3901).
         if targetType != -1 && kindOf(targetType) == .span && !c.spanTypes[typeIndex(targetType)].readOnly {
             markSpanViewed(ref c, for: converted)
         }
@@ -657,7 +657,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     }
     if targetType == builtinType(.uptime) && (bop is .add or .sub) {
         // Spec 028 R15 (Q1307): `t += d` and `t -= d` take the right sides `Uptime ± d` takes, a `Duration` or a coarser
-        // time unit, with `t` evaluated once; a bare integer constant is BYN3203 through `convert`, anything else BYN2208.
+        // time unit, with `t` evaluated once; a bare integer constant is BYN2346 through `convert`, anything else BYN2404.
         let duration = t9Type(ref c, for: "Nanoseconds")
         var bare = false
         if let k = exprConstant(in c, for: value) {
@@ -679,8 +679,8 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     }
     var unitApplies = false
     if kindOf(targetType) == .unitType && (bop is .add or .sub) {
-        // Spec 028 R6, R10, D-U7: a bare integer constant is BYN3203 and a unit of the target's family converts or is
-        // BYN3205, both through `convert` below; anything else is BYN2208.
+        // Spec 028 R6, R10, D-U7: a bare integer constant is BYN2346 and a unit of the target's family converts or is
+        // BYN2347, both through `convert` below; anything else is BYN2404.
         if let k = exprConstant(in c, for: value) {
             unitApplies = k.kind == .integer && isInteger(valueType)
         }
@@ -768,7 +768,7 @@ BStmt bindIncDec(ref Binder b, through ref Ctx c, for in parser.IncDecStmt i) {
 }
 
 /// J78 (O11, revision 0007): a field of a struct with `requires`, states or `@sealed` is written only by its own
-/// methods (BYN3216 elsewhere); there, a field of a struct with `requires` is BYN3208, since the rules are checked at
+/// methods (BYN3105 elsewhere); there, a field of a struct with `requires` is BYN7108, since the rules are checked at
 /// construction. A constructor sets fields freely, and plain data is written anywhere. `checkWritable` asks it for
 /// every field on a written place, so `ref`/`out` arguments, `ref this` calls, `dyn ref` borrows and nested writes are
 /// covered.
@@ -776,7 +776,7 @@ bool t39CheckFieldWrite(ref Binder b, through ref Ctx c, for BExpr target, at Te
     return true if boundKind(target) != .field
     let field = c.bFields[boundIndex(target)].field
     let owner = c.fields[field].owner
-    // Still a write for BYN2311, whichever way it is reported.
+    // Still a write for BYN3901, whichever way it is reported.
     let written = writtenLocal(ref c, for: target)
     if written != -1 {
         c.locals[written].written = true
@@ -829,7 +829,7 @@ bool t39CanWriteField(ref Binder b, through ref Ctx c, for BExpr target) {
     return (b.fn != -1 && c.functions[b.fn].kind == .constructor) || !c.checksOf.contains(ownerDecl)
 }
 
-/// Walks through a `ReadOnlySpan` slice chain to report BYN3216 / BYN3208 when the slice's underlying place is a
+/// Walks through a `ReadOnlySpan` slice chain to report BYN3105 / BYN7108 when the slice's underlying place is a
 /// field protected by `requires`, states or `@sealed`. Returns true if no protected field blocked the write.
 bool t39CheckSliceFieldWrite(ref Binder b, through ref Ctx c, for BExpr e, at TextSpan span) {
     let i = boundIndex(e)
@@ -869,7 +869,7 @@ bool t39CheckSliceFieldWrite(ref Binder b, through ref Ctx c, for BExpr e, at Te
     }
 }
 
-/// Why BYN3216 protects `s`'s fields, the first of `requires`, states and `@sealed`; null for plain data.
+/// Why BYN3105 protects `s`'s fields, the first of `requires`, states and `@sealed`; null for plain data.
 string? t39Invariant(ref Ctx c, for StructId s) {
     let file = c.structs[s].file
     let d = c.structs[s].declIndex
@@ -913,7 +913,7 @@ BExpr mapWriteTarget(ref Ctx c, for BExpr target) {
     }), from: target)
 }
 
-/// BYN2115 for a method that writes `this` at `span` first, with a fix inserting `ref this`. C# reports through the
+/// BYN3113 for a method that writes `this` at `span` first, with a fix inserting `ref this`. C# reports through the
 /// binder that saw the write; its file is kept in `c.thisWrites` (Q694).
 void reportMutatesWithoutRefThis(ref Ctx c, for FuncId fn, at TextSpan span) {
     let d = t39DeclFacts(ref c, for: fn)
@@ -984,7 +984,7 @@ struct T39ThisWrite {
 }
 
 /// Reports when `target` may not be written. A write through `this` in a method not declared `ref this` is noted
-/// for BYN2115; getters may not write. `why` is "" where C# has null.
+/// for BYN3113; getters may not write. `why` is "" where C# has null.
 bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpan span, by string why) {
     let written = writtenLocal(ref c, for: target)
     if written != -1 {

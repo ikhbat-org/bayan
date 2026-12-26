@@ -1,4 +1,4 @@
-// BYN1085 at `.warning`: each bare imported type, with the fix to its qualified spelling; the qualified use is not reported.
+// BYN1941 at `.warning`: each bare imported type, with the fix to its qualified spelling; the qualified use is not reported.
 import std.regex
 
 bool whole(Regex pattern, for string text) uses alloc => pattern.matches(text)

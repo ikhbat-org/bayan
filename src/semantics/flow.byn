@@ -141,7 +141,7 @@ void t23CheckOutAssigned(ref Flow f, through ref Ctx c, for in FlowState state, 
     }
 }
 
-/// BYN7009: a normal return from a function that `becomes .s` must follow a `become`; not after BYN7010.
+/// BYN7017: a normal return from a function that `becomes .s` must follow a `become`; not after BYN7018.
 void t23CheckBecame(ref Flow f, through ref Ctx c, for in FlowState state, at TextSpan span) {
     let fn = f.fn
     return if state.became
@@ -328,7 +328,7 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
             state.became = true
             return move state
         case .errorStmt:
-            // An unknown state was already reported (BYN7007); count the `become` so BYN7009 does not follow it.
+            // An unknown state was already reported (BYN7001); count the `become` so BYN7017 does not follow it.
             if t23IsBecomeSyntax(ref c, for: f.file, at: c.bErrorStmts[i].span) {
                 state.became = true
             }
@@ -493,7 +493,7 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
                     }
                 }
             }
-            // A `becomes` call on `this` counts as `become` (BYN7003's third form makes the caller declare it; revision 0010).
+            // A `becomes` call on `this` counts as `become` (BYN7016's third form makes the caller declare it; revision 0010).
             if receiver != -1 && boundKind(receiver) == .thisRef && c.functions[function].becomes is not null {
                 state.became = true
             }

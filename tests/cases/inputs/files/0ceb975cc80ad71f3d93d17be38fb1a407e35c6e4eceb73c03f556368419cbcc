@@ -1,0 +1,6 @@
+error BYN1000: expected `}`, found end of file
+
+  3 │ 
+    │ ^
+    │
+  help: close the struct opened on line 1

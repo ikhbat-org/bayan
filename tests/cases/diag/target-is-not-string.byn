@@ -1,4 +1,4 @@
-// Spec 031 R21 (BYN2901): `Target.os` and `Target.arch` are `Os` and `Arch`, not strings; each string use has its fix.
+// Spec 031 R21 (BYN0504): `Target.os` and `Target.arch` are `Os` and `Arch`, not strings; each string use has its fix.
 void takes(string name) {}
 
 void main() uses console {

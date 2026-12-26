@@ -1,0 +1,4 @@
+error BYN4011: no enclosing loop is labeled `outer`
+
+  2 │     break outer
+    │           ^^^^^

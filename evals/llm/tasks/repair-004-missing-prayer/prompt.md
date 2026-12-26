@@ -60,7 +60,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN2410: `switch` does not handle every `Prayer`
+error BYN4100: `switch` does not handle every `Prayer`
   --> solution.byn:23:12
 
   23 │     switch prayer {
@@ -69,7 +69,7 @@ error BYN2410: `switch` does not handle every `Prayer`
   help: add the missing cases or a `default:` section
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2410
+  explain: bayan explain BYN4100
 ```
 
 Example input:

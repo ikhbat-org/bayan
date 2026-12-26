@@ -1,4 +1,4 @@
-// A local a `defer` uses runs at scope exit: moving it later in the scope is a use after move (BYN2781).
+// A local a `defer` uses runs at scope exit: moving it later in the scope is a use after move (BYN3203).
 void consume(move List<i64> xs) {
     print($"{xs.length}")
 }

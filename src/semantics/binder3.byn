@@ -555,7 +555,7 @@ BStmt bindReturn(ref Binder b, through ref Ctx c, for in parser.ReturnStmt r) {
     if c.functions[fn].hasFails {
         let failure = tryBindFailure(ref b, through: ref c, for: in r.value)
         if failure != -1 {
-            // `return` always returns a value; an error leaves with `fail` (BYN1056).
+            // `return` always returns a value; an error leaves with `fail` (BYN4801).
             if boundKind(failure) == .errorVariant {
                 let name = c.errorVariants[c.bErrorVariants[boundIndex(failure)].variant].name
                 let keyword = TextSpan { start: r.span.start, length: "return".length }
@@ -710,7 +710,7 @@ string matchedSets(ref Ctx c, for in List<VariantId> matches) {
 // ── Binder.cs:1215 BindFail ──────────────────────────────────────────────────
 
 /// `yield e` (spec 030 R3): the value converts to the generator's `T` as a `return` value would. Outside a generator it
-/// is BYN2839 (R2) with a fix-it to `Seq<…>`, and in a lambda BYN2846 (R8).
+/// is BYN4713 (R2) with a fix-it to `Seq<…>`, and in a lambda BYN4714 (R8).
 BStmt bindYield(ref Binder b, through ref Ctx c, for in parser.YieldStmt y) {
     let failed = recordNodeSyntax(
         ref c,
@@ -997,7 +997,7 @@ BStmt bindFail(ref Binder b, through ref Ctx c, for in parser.FailStmt f) {
     )
 }
 
-/// Binder.cs:1274 CheckCanFailWith: BYN2603 for a set the `fails` clause does not name (unless it is inferred).
+/// Binder.cs:1274 CheckCanFailWith: BYN4203 for a set the `fails` clause does not name (unless it is inferred).
 void checkCanFailWith(ref Binder b, through ref Ctx c, for ErrorSetId set, at TextSpan span) {
     let fn = b.fn
     for s in c.functions[fn].errorSets {
@@ -1023,7 +1023,7 @@ void checkCanFailWith(ref Binder b, through ref Ctx c, for ErrorSetId set, at Te
     )
 }
 
-/// Binder.cs:1285 CheckNotExcluded: BYN2603 for a case the `fails` clause takes out with `except`.
+/// Binder.cs:1285 CheckNotExcluded: BYN4203 for a case the `fails` clause takes out with `except`.
 void checkNotExcluded(ref Binder b, through ref Ctx c, for VariantId variant, at TextSpan span) {
     var excluded = false
     for v in c.functions[b.fn].excludedErrors {
@@ -1201,7 +1201,7 @@ BStmt bindCancelDefer(ref Binder b, through ref Ctx c, for parser.DeferStmt d) {
 
 // ── Binder.cs:1348 BindPanicDefer ────────────────────────────────────────────
 
-/// `defer panicking [(p)] body`: `return`, `break`, `continue` and `try` in the body are BYN2612; T27's panic-handler check checks the rest.
+/// `defer panicking [(p)] body`: `return`, `break`, `continue` and `try` in the body are BYN4604; T27's panic-handler check checks the rest.
 BStmt bindPanicDefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
     pushScope(ref b)
     var LocalId panic = -1
@@ -1227,7 +1227,7 @@ BStmt bindPanicDefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d)
 // ── Binder.cs:1364 BindOnPanic ───────────────────────────────────────────────
 
 /// `Panic.handler = f;` with `f` a named `void f(Panic p)`: only as the first statement of the program's entry
-/// function, once (BYN2614). Round 2's `Panic.onPanic` is BYN2230 and binds the same way.
+/// function, once (BYN4603). Round 2's `Panic.onPanic` is BYN2801 and binds the same way.
 /// `Process.cleanup = f;` (`cleanup`) binds the same way, with `f` a named `void f()`; the two hooks may be set in either
 /// order as the leading statements of `main`.
 BStmt bindOnPanic(ref Binder b, through ref Ctx c, for in parser.AssignStmt a, bool cleanup = false) {
@@ -1348,7 +1348,7 @@ BStmt bindOnPanic(ref Binder b, through ref Ctx c, for in parser.AssignStmt a, b
 
 // ── Binder.cs:1398 InPanicHandler ────────────────────────────────────────────
 
-/// BYN2612 for `keyword` inside a `defer panicking` body; true when reported.
+/// BYN4604 for `keyword` inside a `defer panicking` body; true when reported.
 bool inPanicHandler(ref Binder b, through ref Ctx c, at TextSpan span, for string keyword) {
     return false if !b.inPanicHandler
     report(

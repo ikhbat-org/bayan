@@ -2617,7 +2617,7 @@ string goldenStyleShape(string shape, for string ending, by string exe, through 
         case "test-control-chars":
             tests = "test \"ok\\u{1b}]0;PWNED\\u{7}\" {\n    assert(true);\n}\n\ntest \"later\\u{1b}[2J\" {\n    todo(\"soon\");\n}\n\ntest \"y\\u{1b}]0;PWNED\\u{7}\\u{1b}[2J\" {\n    panic(\"boom\\u{1b}[2J\\u{9b}31m\");\n}\n"
         case "audit":
-            source = "@allow(BYN2230) because \"kept for the C ABI\"\nvoid toHex() {\n}\n\nunsafe void poke() {\n}\n"
+            source = "@allow(BYN2801) because \"kept for the C ABI\"\nvoid toHex() {\n}\n\nunsafe void poke() {\n}\n"
             args.append("audit")
         default:
             failure = $"unknown style shape `{shape}`"
@@ -3723,8 +3723,8 @@ test "a diag case's first line `// target: <name>` sets its build target, and a 
     let wasm = goldenDiag(Path.combine(root, "wasm.byn"))
     let host = goldenDiag(Path.combine(root, "host.byn"))
     deleteWorkDir(root)
-    assert(wasm.contains("BYN6012"))
-    assert(!host.contains("BYN6012"))
+    assert(wasm.contains("BYN9104"))
+    assert(!host.contains("BYN9104"))
 }
 
 /// `chmod <mode> <path>`; false when it cannot run or fails.
@@ -4725,7 +4725,7 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     }
     // The sampled run's report is in the work directory, deleted below: keep its `failed` and `timed out` rows (at most 20) for the message,
     // each with the first 12 indented lines under it (the case's file and why it failed; laws-nightly 44875305683 named only the rows,
-    // and 44886790373 kept 4, which cut a BYN4001 row before the C compiler's own output).
+    // and 44886790373 kept 4, which cut a BYN9003 row before the C compiler's own output).
     var failedRows = List<string>()
     var i64 detail = -1
     for line in goldenLines(Io.readText(Path.combine(root, "exit.out")) catch "") {
@@ -5303,7 +5303,7 @@ test "a run case is built in its // mode:, the C of its build arguments matching
 }
 
 // `@cases` rows (spec 019 T7, R7): each case of a test is one reported test that `--only` can select by its title; a non-constant value is
-// BYN2774. The expected text is the frozen `run/test-cases.test` and `diag/cases-not-constant` files.
+// BYN0304. The expected text is the frozen `run/test-cases.test` and `diag/cases-not-constant` files.
 
 /// `bayan test -v` through `$BAYAN_EXE` of `dir` with `extra` after it: its exit code and stdout with the seconds masked.
 GoldenOutcome goldenRowsRun(string dir, by in List<string> extra) uses alloc, clock, env, fs, process {
@@ -5415,7 +5415,7 @@ test "--only with one row's title runs that row alone, passing or failing" {
     assert(fRows.length == 1 && fRows[0] == failing)
 }
 
-test "a non-constant @cases value is BYN2774 under check, as the frozen diag case says" {
+test "a non-constant @cases value is BYN0304 under check, as the frozen diag case says" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cases-constant")
     deleteWorkDir(root)
     goldenCopy(root, for: "diag/cases-not-constant.byn")

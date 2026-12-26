@@ -1,4 +1,4 @@
-// A `defer canceling` body is cleanup like a `defer` body: using a local moved before it is a use after move (BYN2781).
+// A `defer canceling` body is cleanup like a `defer` body: using a local moved before it is a use after move (BYN3203).
 void consume(move List<i64> xs) {
     print($"{xs.length}")
 }

@@ -11,7 +11,7 @@
 import lexer
 
 /// The end of a statement or declaration: a line break, `}` or the end of the file. Each `;` here is
-/// the input form (BYN1040); another statement on the same line is BYN1005.
+/// the input form (BYN1801); another statement on the same line is BYN1206.
 void expectEnd(ref Parser p) {
     if p.kind() == .semicolon {
         while p.kind() == .semicolon {
@@ -46,7 +46,7 @@ void expectEnd(ref Parser p) {
     )
 }
 
-/// BYN1040 for a `;` just consumed: deleted, or a line break when a statement follows on its line.
+/// BYN1801 for a `;` just consumed: deleted, or a line break when a statement follows on its line.
 void reportSemicolon(ref Parser p, for Token semicolon) {
     var from = semicolon.start
     while from > 0 && (p.lexed.source.bytes[from - 1] == ' ' || p.lexed.source.bytes[from - 1] == '\t') {
@@ -163,9 +163,9 @@ bool endsBefore(ref Parser p, at i64 index) {
     return kind == .semicolon || kind == .closeBrace || kind == .endOfFile || breaksLine(ref p, at: index)
 }
 
-// ── Line-join lint (BYN5103) ─────────────────────────────────────────────────
+// ── Line-join lint (BYN1902) ─────────────────────────────────────────────────
 
-/// BYN5103, a warning: a waṣl line indented no deeper than the line its statement starts on. Reported by a
+/// BYN1902, a warning: a waṣl line indented no deeper than the line its statement starts on. Reported by a
 /// compilation and fixed by `bayan format`, not by `bayan parse`. Ports `LintLineJoins`.
 public List<Diagnostic> lintLineJoins(ref Parser p) uses alloc {
     var lints = List<Diagnostic>()
@@ -213,7 +213,7 @@ public List<Diagnostic> lintLineJoins(ref Parser p) uses alloc {
         let line = p.lexed.source.getLineIndex(p.lexed.tokens[start].start) + 1
         let lineStart = p.lexed.source.getLineSpan(p.lexed.source.getLineIndex(token.start)).start
         lints.append(Diagnostic {
-            code: "BYN5103",
+            code: "BYN1902",
             span: spanOf(token),
             message: $"a line starting with `{p.textOf(token)}` joins the statement above; indent it deeper",
             label: $"joins the statement on line {line}",
@@ -226,7 +226,7 @@ public List<Diagnostic> lintLineJoins(ref Parser p) uses alloc {
     return lints
 }
 
-// ── Style lints (BYN1072–BYN1076) ────────────────────────────────────────────
+// ── Style lints (BYN1911–BYN1921, BYN1931) ────────────────────────────────────────────
 // Reported by `bayan check` only, at the severity of the manifest's `lints` (compile.byn `styleLintsAt`). Each lint
 // appends to `p.styleLints` through `reportStyleLint`; the parse functions call them where `Parser.cs` does.
 
@@ -280,7 +280,7 @@ Diagnostic styleLintOf(
     }
 }
 
-/// BYN1072 on an `if` without `else` whose block holds only a `return`, `fail`, `break` or `continue`; the fix writes it
+/// BYN1911 on an `if` without `else` whose block holds only a `return`, `fail`, `break` or `continue`; the fix writes it
 /// as a postfix guard. `span` is the `if` statement's span.
 // Parser.cs: LintPostfixGuard
 void lintPostfixGuard(
@@ -331,7 +331,7 @@ void lintPostfixGuard(
     if plain {
         reportStyleLint(
             ref p,
-            for: "BYN1072",
+            for: "BYN1911",
             at: at,
             by: message,
             label: "an early exit in a block",
@@ -342,7 +342,7 @@ void lintPostfixGuard(
     } else {
         reportStyleLint(
             ref p,
-            for: "BYN1072",
+            for: "BYN1911",
             at: at,
             by: message,
             label: "an early exit in a block",
@@ -354,7 +354,7 @@ void lintPostfixGuard(
 /// A space, tab or line-break byte.
 bool isTriviaSpace(u8 b) => b == ' ' || b == '\t' || b == '\r' || b == '\n'
 
-/// BYN1073 on a lambda argument `x => x.f`; the fix writes `it.f`. `startIndex` is the lambda's first token.
+/// BYN1931 on a lambda argument `x => x.f`; the fix writes `it.f`. `startIndex` is the lambda's first token.
 // Parser.cs: LintItLambda
 void lintItLambda(ref Parser p, at TextSpan span, for List<TextSpan> parameters, by Expr body, from i64 startIndex) {
     return if parameters.length != 1 || startIndex >= p.count || !p.argumentStarts[startIndex]
@@ -369,7 +369,7 @@ void lintItLambda(ref Parser p, at TextSpan span, for List<TextSpan> parameters,
                     let member = p.lexed.source.getText(m.value.member)
                     reportStyleLint(
                         ref p,
-                        for: "BYN1073",
+                        for: "BYN1931",
                         at: span,
                         by: $"`{param} => {param}.…` reads one member and can use `it`",
                         label: "reads one member of its parameter",
@@ -385,7 +385,7 @@ void lintItLambda(ref Parser p, at TextSpan span, for List<TextSpan> parameters,
     }
 }
 
-/// BYN1074 on a control head whose condition continues on a later line than the keyword at token `keywordIndex`.
+/// BYN1921 on a control head whose condition continues on a later line than the keyword at token `keywordIndex`.
 // Parser.cs: LintWrappedCondition
 void lintWrappedCondition(ref Parser p, from i64 keywordIndex, for Expr condition) {
     for i in (keywordIndex + 1)..p.pos {
@@ -394,7 +394,7 @@ void lintWrappedCondition(ref Parser p, from i64 keywordIndex, for Expr conditio
         }
         reportStyleLint(
             ref p,
-            for: "BYN1074",
+            for: "BYN1921",
             at: exprSpan(in condition),
             by: "this condition wraps; name it with a `let`",
             label: "the condition wraps",
@@ -404,14 +404,14 @@ void lintWrappedCondition(ref Parser p, from i64 keywordIndex, for Expr conditio
     }
 }
 
-/// BYN1075 at the `{` of a block opened more than 4 levels below its function's body; `parseBlock` counts the depth.
+/// BYN1912 at the `{` of a block opened more than 4 levels below its function's body; `parseBlock` counts the depth.
 // Parser.cs: ParseBlock (its `_blockDepth` check)
 void lintNestingDepth(ref Parser p, at Token open) {
     p.blockDepth += 1
     return if p.blockDepth != maxNesting + 1
     reportStyleLint(
         ref p,
-        for: "BYN1075",
+        for: "BYN1912",
         at: spanOf(open),
         by: "blocks nested more than 4 deep; flatten them with early exits",
         label: $"nested more than {maxNesting} deep",
@@ -419,7 +419,7 @@ void lintNestingDepth(ref Parser p, at Token open) {
     )
 }
 
-/// BYN1076 on a function body of more than 60 lines between its braces.
+/// BYN1913 on a function body of more than 60 lines between its braces.
 // Parser.cs: LintFunctionLength
 void lintFunctionLength(ref Parser p, at TextSpan body) {
     return if body.length == 0
@@ -427,7 +427,7 @@ void lintFunctionLength(ref Parser p, at TextSpan body) {
     return if lines <= maxFunctionLines
     reportStyleLint(
         ref p,
-        for: "BYN1076",
+        for: "BYN1913",
         at: TextSpan { start: body.start, length: 1 },
         by: $"this function body is {lines} lines; split it into named steps",
         label: $"{lines} lines",

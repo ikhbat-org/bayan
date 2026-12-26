@@ -1,5 +1,5 @@
 // Spec §18 (Q1365): only a field typed exactly `T*` or `T*?` may hold a pointer; one nested in a type argument is
-// BYN1067, as on a field outside `@cLayout`.
+// BYN1113, as on a field outside `@cLayout`.
 @cLayout
 struct Nested {
     c_void*            ok

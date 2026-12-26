@@ -1,4 +1,4 @@
-// BYN2308: a `List<Sender<i64>>` holds unique handles in its elements, so sending a local list of them needs `move`.
+// BYN3206: a `List<Sender<i64>>` holds unique handles in its elements, so sending a local list of them needs `move`.
 void main() fails ChannelError {
     let ends = Channel<List<Sender<i64>>>.open(capacity: 2)
     switch move ends {

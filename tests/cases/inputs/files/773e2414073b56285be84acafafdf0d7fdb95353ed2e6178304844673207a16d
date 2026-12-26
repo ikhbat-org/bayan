@@ -1,4 +1,0 @@
-error BYN2022: `?.` is not supported in v0.1
-
-  6 │ let v = b?.value
-    │         ^^^

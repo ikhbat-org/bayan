@@ -1,6 +1,6 @@
 // Spec 027 P16 (review 2026-12-12 of 027-p2-w6): a loop variable or a pattern binding that borrows its subject is a
 // copy of it, so `add`, `store`, `exchange` or `compareExchange` on an `Atomic` held in place in one would change the
-// copy: BYN2780. A `load` there, an `Atomic` reached by index, and one in a list the variable shares are accepted.
+// copy: BYN3223. A `load` there, an `Atomic` reached by index, and one in a list the variable shares are accepted.
 struct Stats {
     Atomic<i64> hits
 }

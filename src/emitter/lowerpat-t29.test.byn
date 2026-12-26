@@ -101,7 +101,7 @@ test "lowerpat t29: the binder refuses null on a non-optional and an optional co
     for d in c.diagnostics {
         sb.append($"{d.code} {d.span.start} {d.message}\n") if !d.isWarning
     }
-    assert sb.finish() == "BYN2219 15 a `const` must be a compile-time constant\nBYN2411 40 `null` cannot match `i64`\n"
+    assert sb.finish() == "BYN2316 15 a `const` must be a compile-time constant\nBYN4103 40 `null` cannot match `i64`\n"
 }
 
 test "lowerpat t29: an optional-typed constant is compared with the optional itself" {
@@ -113,7 +113,7 @@ test "lowerpat t29: an optional-typed constant is compared with the optional its
         }
         """,
     )
-    // The binder refuses an optional constant (BYN2219 above), so the literal's type is made `i64?` here.
+    // The binder refuses an optional constant (BYN2316 above), so the literal's type is made `i64?` here.
     let optional = semantics.internOptional(ref c, by: semantics.prim(.i64))
     for p in c.bConstantPatterns {
         if semantics.boundKind(p.value) == .literal {

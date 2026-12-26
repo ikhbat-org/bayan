@@ -29,28 +29,28 @@ work="$root/tmp/diagnostic-codes"; rm -rf "$work"; mkdir -p "$work"
 
 # The C# skip lists (DiagnosticCodesTests.cs UncompilableExamples, StructuralExamples, AllowedExtras, CompleteFixBlocks); the reasons
 # are in the C# file.
-uncompilable="BYN0001 BYN0005 BYN0015 BYN0016 BYN1030 BYN1032 BYN1049 BYN2005 BYN2006 BYN2010 BYN2011 BYN1072 BYN1073 BYN1074 BYN1075
-  BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2015 BYN2026 BYN2033 BYN2035 BYN2113 BYN2116 BYN2224 BYN2247 BYN2307 BYN2322 BYN2707 BYN2762 BYN2787 BYN3100
-  BYN3101 BYN3102 BYN3103 BYN3104 BYN3201 BYN3213 BYN3215 BYN3217 BYN3221 BYN4001 BYN4002 BYN4003 BYN4004 BYN6004 BYN6012 BYN6013
-  BYN2854 BYN2855 BYN2856 BYN2857 BYN2858 BYN2859 BYN2860 BYN2861 BYN2862 BYN2863 BYN2864 BYN2865 BYN2866 BYN2867 BYN2868 BYN2869 BYN2870 BYN2871 BYN2872 BYN2906
-  BYN3105 BYN3106 BYN5004 BYN5006 BYN5109"
-# Bayan only: BYN5109 (`params.resultStruct`) is a style lint off by default, so a lone example with no `package.byn` reports nothing.
+uncompilable="BYN1005 BYN1043 BYN1004 BYN1017 BYN1030 BYN1032 BYN1049 BYN2028 BYN2002 BYN2043 BYN2033 BYN1911 BYN1931 BYN1921 BYN1912
+  BYN1913 BYN1901 BYN1922 BYN1932 BYN1923 BYN1941 BYN0204 BYN2026 BYN2053 BYN2012 BYN2113 BYN3116 BYN2224 BYN2247 BYN2307 BYN2322 BYN2707 BYN2762 BYN8004 BYN0100
+  BYN0103 BYN0105 BYN0104 BYN0801 BYN3403 BYN2523 BYN2524 BYN6213 BYN3221 BYN9003 BYN9004 BYN9103 BYN9106 BYN6004 BYN9104 BYN6013
+  BYN0401 BYN0403 BYN0404 BYN0405 BYN0413 BYN0412 BYN0414 BYN0415 BYN0402 BYN0406 BYN0423 BYN0424 BYN0432 BYN0431 BYN0433 BYN0434 BYN0435 BYN0443 BYN0441 BYN9105
+  BYN0106 BYN0107 BYN5004 BYN5006 BYN2931"
+# Bayan only: BYN2931 (`params.resultStruct`) is a style lint off by default, so a lone example with no `package.byn` reports nothing.
 # Bayan only: BYN5004 and BYN5006 are retired (Q1312, 0.5.9): a second unlabeled parameter is labeled by its own name.
-# Bayan only: BYN3105-BYN3106 (plan 036) are `package.byn` diagnostics like BYN3100-BYN3104; their examples are manifests, not programs.
-# Bayan only: BYN2906 (spec 031 D8) fires only on a compiler whose own machine is no Bayān target, so its example reports nothing
+# Bayan only: BYN0106, BYN0107 (plan 036) are `package.byn` diagnostics like BYN0100-BYN0105, BYN0801; their examples are manifests, not programs.
+# Bayan only: BYN9105 (spec 031 D8) fires only on a compiler whose own machine is no Bayān target, so its example reports nothing
 # on a supported host; tests/cases/diag/comptime-if-no-build-target.byn reaches it through an unknown `// target:`.
-# Bayan only: BYN2854-BYN2872 (path dependencies, spec §19.2-19.3) need a package.byn and other directories, which a lone example file has not.
+# Bayan only: BYN0401-BYN0443 (path dependencies, spec §19.2-19.3) need a package.byn and other directories, which a lone example file has not.
 # Bayan only: BYN2247 is retired (plan 028, `take` on a narrowed optional returns the payload), so its example no longer reports it.
-# Bayan only: BYN3221 (now NotSendable, BYN6017) and BYN6013 (027 T218-T219) are retired by phase 2 of the concurrency model.
-structural="BYN0001 BYN0005 BYN0015 BYN0016 BYN1072 BYN1073 BYN1074 BYN1075 BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2005 BYN2010
-  BYN2015 BYN2033 BYN3100 BYN3101 BYN3102 BYN3103 BYN3104 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN4004 BYN6004 BYN6012
-  BYN2854 BYN2855 BYN2856 BYN2857 BYN2858 BYN2859 BYN2860 BYN2861 BYN2862 BYN2863 BYN2864 BYN2865 BYN2866 BYN2867 BYN2868 BYN2869 BYN2870 BYN2871 BYN2872
-  BYN3105 BYN3106"
-extras="BYN1066/BYN1016"
-# Bayan only (BYN2745, Decision 2026-11-19): its doc example `G<i64> {}` also leaves the field `g` unset (BYN2109).
-extras="$extras BYN2745/BYN2109"
-no_entry=BYN2014
-complete_fix="BYN2027 BYN2235 BYN2236 BYN2320 BYN2321 BYN2612"
+# Bayan only: BYN3221 (now NotSendable, BYN6403) and BYN6013 (027 T218-T219) are retired by phase 2 of the concurrency model.
+structural="BYN1005 BYN1043 BYN1004 BYN1017 BYN1911 BYN1931 BYN1921 BYN1912 BYN1913 BYN1901 BYN1922 BYN1932 BYN1923 BYN1941 BYN2028 BYN2043
+  BYN0204 BYN2053 BYN0100 BYN0103 BYN0105 BYN0104 BYN0801 BYN2523 BYN2524 BYN6213 BYN9003 BYN9004 BYN9103 BYN9106 BYN6004 BYN9104
+  BYN0401 BYN0403 BYN0404 BYN0405 BYN0413 BYN0412 BYN0414 BYN0415 BYN0402 BYN0406 BYN0423 BYN0424 BYN0432 BYN0431 BYN0433 BYN0434 BYN0435 BYN0443 BYN0441
+  BYN0106 BYN0107"
+extras="BYN1833/BYN1103"
+# Bayan only (BYN2037, Decision 2026-11-19): its doc example `G<i64> {}` also leaves the field `g` unset (BYN2203).
+extras="$extras BYN2037/BYN2203"
+no_entry=BYN0203
+complete_fix="BYN2804 BYN2426 BYN2427 BYN7103 BYN7104 BYN4604"
 in_list() { case " $(echo $2) " in (*" $1 "*) return 0 ;; (*) return 1 ;; esac; }
 
 # blocks <file> <heading> <prefix>: the fenced blocks of the paragraph starting with <heading>, up to the next `**` line, as
@@ -176,20 +176,20 @@ done
 [ -z "$failures" ] || fail "complete-fix-blocks-compile-clean:$failures"
 
 # precondition-docs-name-requires-and-expects-and-example-612-agrees-with-its-fix
-for c in BYN2320 BYN2321; do
+for c in BYN7103 BYN7104; do
   grep -q requires "$docs/$c.md" && grep -q expects "$docs/$c.md" || fail "precondition-docs-name-requires-and-expects: $c"
 done
-blocks "$docs/BYN2612.md" "**Example" "$work/p612-ex-" >/dev/null; blocks "$docs/BYN2612.md" "**Fix" "$work/p612-fix-" >/dev/null
+blocks "$docs/BYN4604.md" "**Example" "$work/p612-ex-" >/dev/null; blocks "$docs/BYN4604.md" "**Fix" "$work/p612-fix-" >/dev/null
 grep -qF "db.name" "$work/p612-fix-1" && grep -qF "string name" "$work/p612-ex-1" || fail "example-612-agrees-with-its-fix"
 
-# no-doc-bayan-block-ends-a-line-with-a-semicolon: BYN1040 shows `;` on purpose in its first Example block; its fix blocks are checked
+# no-doc-bayan-block-ends-a-line-with-a-semicolon: BYN1801 shows `;` on purpose in its first Example block; its fix blocks are checked
 found="$(for f in "$docs"/*.md; do
   awk -v code="$(basename "$f" .md)" '
     !inb && /^\*\*Example/ { seen = 1 }
     /^```/ {
       inb = !inb; fence = $0; sub(/[ \t]+$/, "", fence)
       bayan = inb && (fence == "```" || fence == "```bayan" || fence == "```byn")
-      if (inb) skipping = (code == "BYN1040" && seen); else if (skipping) { skipping = 0; seen = 0 }
+      if (inb) skipping = (code == "BYN1801" && seen); else if (skipping) { skipping = 0; seen = 0 }
       next }
     inb && bayan && !skipping && /;[ \t]*(\}|$)/ { print code ":" NR }' "$f"
 done)"

@@ -22,47 +22,47 @@ string t29s2bManifestCodes(Manifest m) uses alloc {
 
 test "manifest t29: a lexer error" {
     let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\" } \"open\n")
-    assert t29s2bManifestDiags(in m) == "BYN0003 unterminated string literal\n"
+    assert t29s2bManifestDiags(in m) == "BYN1013 unterminated string literal\n"
 }
 
 test "manifest t29: text after the package" {
     let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\" } 1\n")
     assert t29s2bManifestDiags(
         in m,
-    ) == "BYN3100 `package.byn` is data only: expected the end of the file after `Package { … }`\n"
+    ) == "BYN0100 `package.byn` is data only: expected the end of the file after `Package { … }`\n"
 }
 
 test "manifest t29: fields of the wrong kind" {
     let m = grammarDictParse(
         "Package { name: 1, version: \"0.1.0\", capabilities: 1, dist: 1, style: Style { booleans: .symbols, primitives: .sized } }\n",
     )
-    assert t29s2bManifestCodes(in m) == "BYN3102 BYN3102 BYN3102 "
+    assert t29s2bManifestCodes(in m) == "BYN0105 BYN0105 BYN0105 "
     assert m.booleans == .symbols && m.primitives == .sized
 }
 
 test "manifest t29: a field given twice" {
     let m = grammarDictParse("Package { name: \"local/a\", name: \"local/b\", version: \"0.1.0\" }\n")
-    assert t29s2bManifestDiags(in m) == "BYN3100 `package.byn` is data only: expected `name` only once\n"
+    assert t29s2bManifestDiags(in m) == "BYN0100 `package.byn` is data only: expected `name` only once\n"
 }
 
 test "manifest t29: a field name that is not a name" {
     let m = grammarDictParse("Package { 1: 2 }\n")
-    assert t29s2bManifestDiags(in m) == "BYN3100 `package.byn` is data only: expected `field: value` or `}`\n"
+    assert t29s2bManifestDiags(in m) == "BYN0100 `package.byn` is data only: expected `field: value` or `}`\n"
 }
 
 test "manifest t29: a list without commas" {
     let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", capabilities: [.fs .net] }\n")
-    assert t29s2bManifestDiags(in m) == "BYN3100 `package.byn` is data only: expected `,` or `]`\n"
+    assert t29s2bManifestDiags(in m) == "BYN0100 `package.byn` is data only: expected `,` or `]`\n"
 }
 
 test "manifest t29: an equals sign and then a bad value" {
     let m = grammarDictParse("Package { name = \"local/a\", version: . }\n")
-    assert t29s2bManifestDiags(in m) == "BYN3104 `package.byn` uses `field: value`\n"
+    assert t29s2bManifestDiags(in m) == "BYN0801 `package.byn` uses `field: value`\n"
 }
 
 test "manifest t29: a bare word value" {
     let m = grammarDictParse("Package { name: local, version: \"0.1.0\" }\n")
-    assert t29s2bManifestCodes(in m) == "BYN3100 "
+    assert t29s2bManifestCodes(in m) == "BYN0100 "
 }
 
 test "manifest t29: string escapes" {
@@ -107,26 +107,26 @@ test "manifest t220: workers below one" {
         "Package { name: \"local/a\", version: \"0.1.0\", workers: Workers { io: 0, compute: 2, blocking: .many } }\n",
     )
     let expected = "must be `.perCore` or an integer of at least 1, e.g. `4`\n"
-    let io = $"BYN3102 `workers.io` {expected}"
-    assert t29s2bManifestDiags(in m) == $"{io}BYN3102 `workers.blocking` {expected}"
+    let io = $"BYN0105 `workers.io` {expected}"
+    assert t29s2bManifestDiags(in m) == $"{io}BYN0105 `workers.blocking` {expected}"
     assert m.workersIo is null && m.workersCompute == 2 && m.workersBlocking == 64
 }
 
 test "manifest t220: workers not a Workers" {
     let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", workers: 4 }\n")
-    assert t29s2bManifestDiags(in m) == "BYN3102 `workers` must be a `Workers { … }`\n"
+    assert t29s2bManifestDiags(in m) == "BYN0105 `workers` must be a `Workers { … }`\n"
 }
 
 test "manifest t220: workers unknown field" {
     let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", workers: Workers { threads: 2 } }\n")
-    assert t29s2bManifestCodes(in m) == "BYN3101 "
+    assert t29s2bManifestCodes(in m) == "BYN0103 "
 }
 
 test "manifest t220: workers in a library" {
     let m = grammarDictParse(
         "Package { name: \"local/a\", version: \"0.1.0\", kind: .lib, workers: Workers { io: 2 } }\n",
     )
-    let expected = "BYN3102 `workers` must be left out of a library: a library never chooses an `Io`\n"
+    let expected = "BYN0105 `workers` must be left out of a library: a library never chooses an `Io`\n"
     assert t29s2bManifestDiags(in m) == expected
     assert m.workersIo is null
 }
@@ -153,15 +153,15 @@ test "manifest 036: memoryLimit malformed" {
         assert t10MemorySize(text) is null
     }
     let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", memoryLimit: \"4GB\" }\n")
-    assert t29s2bManifestDiags(in m) == "BYN3105 `memoryLimit` must be a size such as \"512M\", \"16G\" or \"0\"\n"
+    assert t29s2bManifestDiags(in m) == "BYN0106 `memoryLimit` must be a size such as \"512M\", \"16G\" or \"0\"\n"
     assert m.memoryLimit is null
     let number = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", memoryLimit: 1024 }\n")
-    assert t29s2bManifestCodes(in number) == "BYN3105 "
+    assert t29s2bManifestCodes(in number) == "BYN0106 "
 }
 
 test "manifest 036: memoryLimit in a library" {
     let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", kind: .lib, memoryLimit: \"1G\" }\n")
-    let expected = "BYN3106 `memoryLimit` must be left out of a library: a library never chooses the memory ceiling\n"
+    let expected = "BYN0107 `memoryLimit` must be left out of a library: a library never chooses the memory ceiling\n"
     assert t29s2bManifestDiags(in m) == expected
     assert m.memoryLimit is null
 }

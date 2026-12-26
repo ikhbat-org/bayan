@@ -1,5 +1,5 @@
-- (c) BYN1044 `KeywordOrder` "`{0}` is an input form; write `{1}`" (label at the keywords; help "put the kind first: `{1}`"; fix yes).
-- (c) BYN1043 `TypeNameOrder` (revised), two forms. A field: "`{0}: {1}` is an input form; write `{1} {0}`" (label "name before type"; help "put the type before the name; declarations are type-first"; fix yes).
-- (c) BYN1053 `OneLine` "`{0}` declares its cases on one line" (O1; label at the first `,`; help "write each case on its own line"; fix yes).
-- (c) BYN6006 `ContextInput` "`context (…) { }` is now `provide … { }`" (label at `context`; help "write `provide`"; fix yes).
-- (c) BYN7005 `StateLiteralNeedsState` "`{0}` has states; write `{0}.{1} {{ … }}`" (label at the type name; help "write the state"; fix no). BYN7008 (plan) `StateShadowsStatic` "state `.{0}` shadows `{1}.{0}`" (label at the state; help "write another name"; fix no). BYN7009 (plan, revision 0002) `MissingBecome` "`{0}` returns without `become`" (label at the return; help "write `become .{1}(…)`"; fix no).
+- (c) BYN1822 `KeywordOrder` "`{0}` is an input form; write `{1}`" (label at the keywords; help "put the kind first: `{1}`"; fix yes).
+- (c) BYN1821 `TypeNameOrder` (revised), two forms. A field: "`{0}: {1}` is an input form; write `{1} {0}`" (label "name before type"; help "put the type before the name; declarations are type-first"; fix yes).
+- (c) BYN1105 `OneLine` "`{0}` declares its cases on one line" (O1; label at the first `,`; help "write each case on its own line"; fix yes).
+- (c) BYN6802 `ContextInput` "`context (…) { }` is now `provide … { }`" (label at `context`; help "write `provide`"; fix yes).
+- (c) BYN7006 `StateLiteralNeedsState` "`{0}` has states; write `{0}.{1} {{ … }}`" (label at the type name; help "write the state"; fix no). BYN7007 (plan) `StateShadowsStatic` "state `.{0}` shadows `{1}.{0}`" (label at the state; help "write another name"; fix no). BYN7017 (plan, revision 0002) `MissingBecome` "`{0}` returns without `become`" (label at the return; help "write `become .{1}(…)`"; fix no).

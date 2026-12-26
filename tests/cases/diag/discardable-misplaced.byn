@@ -45,7 +45,7 @@ struct Ui {
         return NodeId { slot: 3 }
     }
 
-    // Not marked: its result is still BYN3201 when left out.
+    // Not marked: its result is still BYN3403 when left out.
     public NodeId insert(ref this) {
         n += 1
         return NodeId { slot: 4 }

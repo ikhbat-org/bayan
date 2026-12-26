@@ -148,7 +148,7 @@ void mutatorFunction(ref Ctx c, through ref MutatorWalker w, for FuncId fn, at F
             w.uninitialized[c.bLocalDecls[d & 0xFFFFFFFF].local] = true
         }
     }
-    // An `out` parameter must be assigned before every return (BYN2103).
+    // An `out` parameter must be assigned before every return (BYN3005).
     for p in c.functions[fn].parameters {
         if c.locals[p].modifier == .outKeyword {
             w.uninitialized[p] = true
@@ -218,7 +218,7 @@ void mutatorVisit(ref Ctx c, through ref MutatorWalker w, for BNode node, at BNo
             if syntaxKind == .exprStmt
                     && (exprKind is .call or .builtinCall)
                     && semantics.isVoid(semantics.exprType(in c, for: expr)) {
-                // A call's `out` argument is that variable's assignment (BYN2102, BYN2103).
+                // A call's `out` argument is that variable's assignment (BYN3004, BYN3005).
                 if exprKind == .call && t10AssignsUninitialized(in c, through: in w, for: expr) {
                     w.notEmitted[mutatorStatement] += 1
                 } else {

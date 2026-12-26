@@ -13,7 +13,7 @@ test "lexer t29: checkSpans names every span outside the input" {
     assert sb.finish() == ""
     result.tokens.append(Token { kind: .identifier, tokenFlags: 0, start: 1, length: 1, docStart: -1, docLength: 0 })
     result.diagnostics.append(Diagnostic {
-        code: "BYN0002",
+        code: "BYN1003",
         span: TextSpan { start: 0, length: 5 },
         message: "m",
         label: "",
@@ -27,8 +27,8 @@ test "lexer t29: checkSpans names every span outside the input" {
     let expected = """
             span out of range: token 1+1
             span out of range: doc -1+0
-            span out of range: BYN0002 0+5
-            span out of range: BYN0002 fix 2+0
+            span out of range: BYN1003 0+5
+            span out of range: BYN1003 fix 2+0
 
             """
     assert bad.finish() == expected

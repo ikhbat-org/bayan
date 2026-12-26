@@ -117,7 +117,7 @@ if name is not null {
     print(name)          // `name` is a string here
 }
 let shown = name ?? "nobody"</code></pre>
-<p><code>T?</code> is "a <code>T</code> or nothing"; plain types are never null. <code>is null</code> and <code>is not null</code> are the checks, and after <code>is not null</code> the value has its non-null type. <code>??</code> gives a fallback, <code>?.</code> stops at null (planned: not supported yet), and <code>x ?? return …</code> leaves early. <code>if let v = x { … }</code> binds the plain value for its block, and <code>while let</code> does the same for a loop. <code>x == null</code> is rejected with a fix, and the old <code>x is { } v</code> binding is BYN1093.</p>
+<p><code>T?</code> is "a <code>T</code> or nothing"; plain types are never null. <code>is null</code> and <code>is not null</code> are the checks, and after <code>is not null</code> the value has its non-null type. <code>??</code> gives a fallback, <code>?.</code> stops at null (planned: not supported yet), and <code>x ?? return …</code> leaves early. <code>if let v = x { … }</code> binds the plain value for its block, and <code>while let</code> does the same for a loop. <code>x == null</code> is rejected with a fix, and the old <code>x is { } v</code> binding is BYN1844.</p>
 <example name="reading-optional"/>
 
 <h2 id="checked-types">Types that check for you</h2>
@@ -141,7 +141,7 @@ let t = 2s + 500ms             // Milliseconds 2500</code></pre>
 <h2 id="attributes">Attributes and reasons</h2>
 
 <h3 id="because"><code>@attr because "…"</code></h3>
-<pre><code class="byn">@allow(BYN5102) because "the name matches the C API"
+<pre><code class="byn">@allow(BYN5902) because "the name matches the C API"
 struct Header { … }
 
 @json(expose) because "the client needs the key"

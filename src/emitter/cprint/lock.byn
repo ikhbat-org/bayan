@@ -23,7 +23,7 @@
 // relocated (P2W6 Questions).
 // `Arc(move value)` (T291) calls the same helper, and module storage (T264) is to. An `Arc<T>` is a `byn_arc*`, the
 // address of its counted block (T275); `share()` counts one more handle and each handle's drop one fewer, the last
-// one dropping the `T` and freeing the block. `a.value` is read only (BYN2106 at the checker), so nothing is stored
+// one dropping the `T` and freeing the block. `a.value` is read only (BYN3104 at the checker), so nothing is stored
 // into an `Arc`'s `T` after the constructor.
 
 import semantics

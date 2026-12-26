@@ -1,5 +1,5 @@
 // Closures task 4 (design 2026-12-10): a `move` lambda cannot capture a borrow (a `dyn ref I` local), a `ref`
-// parameter or `this` (BYN2821, as for every lambda).
+// parameter or `this` (BYN3313, as for every lambda).
 interface IShape {
     i64 area()
 }

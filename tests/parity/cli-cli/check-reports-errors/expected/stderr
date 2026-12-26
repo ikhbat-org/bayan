@@ -1,5 +1,5 @@
 == 1
-error BYN8001: `@json(expose)` bypasses a safety rule and needs `because "…"`
+error BYN8003: `@json(expose)` bypasses a safety rule and needs `because "…"`
   --> $WORK/because-json-expose.byn:1:1
 
   1 │ @json(expose)
@@ -7,7 +7,7 @@ error BYN8001: `@json(expose)` bypasses a safety rule and needs `because "…"`
     │
   help: explain the bypass in a `because` clause
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
   --> $WORK/block-comment.byn:1:1
 
   1 │ /* Prices are in cents.
@@ -19,7 +19,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 2 │ // Discounts round down.
     │   │ ++++++++++++++++++++++++
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
   --> $WORK/block-comment.byn:6:15
 
   6 │     let x = 1 /* inline */ + 2
@@ -31,7 +31,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 7 │      + 2
     │   │ ++++
 
-warning BYN5103: a line starting with `.` joins the statement above; indent it deeper
+warning BYN1902: a line starting with `.` joins the statement above; indent it deeper
   --> $WORK/line-join-member.byn:4:1
 
   4 │ .length
@@ -41,7 +41,7 @@ warning BYN5103: a line starting with `.` joins the statement above; indent it d
     │ 4 │     .length
     │   │ ++++
 
-warning BYN5103: a line starting with `.` joins the statement above; indent it deeper
+warning BYN1902: a line starting with `.` joins the statement above; indent it deeper
   --> $WORK/line-join-member.byn:9:5
 
   9 │     .length
@@ -52,4 +52,4 @@ warning BYN5103: a line starting with `.` joins the statement above; indent it d
     │   │     ++++
 
 ✗ build failed: 3 errors, 2 warnings
-  explain: bayan explain BYN8001
+  explain: bayan explain BYN8003

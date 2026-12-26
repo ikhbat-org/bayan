@@ -1,5 +1,5 @@
 // Spec 026 R3, R5: a composition of a composition marked `extensible` inherits the mark, one level deeper too;
-// BYN2412 names the marked composition. A closed composition of closed sets still needs no fallback arm.
+// BYN4104 names the marked composition. A closed composition of closed sets still needs no fallback arm.
 union error Closed {
     a
 }

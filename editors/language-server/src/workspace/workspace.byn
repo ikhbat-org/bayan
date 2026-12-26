@@ -115,7 +115,7 @@ public struct Document {
         roots = ix.roots.take()
         var diags = List<Diagnostic>()
         for p in lx.problems {
-            diags.append(Diagnostic { start: p.start, length: p.length, message: p.message, code: p.code, severity: p.code == "BYN1047" ? 2 : 1 })
+            diags.append(Diagnostic { start: p.start, length: p.length, message: p.message, code: p.code, severity: p.code == "BYN1804" ? 2 : 1 })
         }
         if lx.hidden > 0 {
             diags.append(Diagnostic { start: 0, length: 0, message: $"{lx.hidden} more problems not shown", code: null, severity: 2 })
@@ -1196,7 +1196,7 @@ public struct Workspace {
                 imported.append(module)
             }
         }
-        // A type of this module wins; otherwise two plain imports exporting the name make it ambiguous (BYN2035).
+        // A type of this module wins; otherwise two plain imports exporting the name make it ambiguous (BYN2012).
         for e in named {
             let c = docs[e.doc].symbols[e.sym]
             return e if c.isType && c.containerStart < 0 && directoryOf(docs[e.doc].uri) == directoryOf(doc.uri)

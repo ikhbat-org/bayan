@@ -15,8 +15,8 @@
 // gaps are in docs/memory-leaks.md). An `Owned<dyn I>` passed by value without `move` is borrowed by the callee: the
 // caller's owner (a local, or the statement's temporary) releases it (`run/leak-shape-owned-param`). A local of a
 // `scope` body's own block is released after the scope joins its children; a local of a block nested inside a `scope`
-// body is released at its own block's exit (no task can borrow it, BYN3002), and a place assigned over in a `scope`
-// body releases its old value (no task can borrow a place assigned over, BYN3004). What is not released (the old leak
+// body is released at its own block's exit (no task can borrow it, BYN3305), and a place assigned over in a `scope`
+// body releases its old value (no task can borrow a place assigned over, BYN3323). What is not released (the old leak
 // stays, nothing is freed twice): a `StrBuf` block text was viewed from (`finish()`, `view`: the text may outlive the
 // buffer, revision 0018, Q1380; the block itself records it, `byn_strbuf_str`), a `Result` whose error payload alone owns storage when it is held in a field or
 // element, or is a local copied or passed (spec 036 R1, R3: a `Result` owning its value is released as a struct is; one
@@ -26,7 +26,7 @@
 // `switch move` arm does not bind when an owning binding sits under `not`, `or`, or a builtin member step (release
 // 0.5.6 releases the rest for places; plan 058 task 5 also releases for `and`, getters and error patterns), a temporary
 // the region summaries say a bound, stored or returned result may borrow (Q1399), and the text a call returns (Q1400,
-// spec 033). A generator cannot hold such a local (R7, BYN2844). A `File` operand no place holds closes at the end of
+// spec 033). A generator cannot hold such a local (R7, BYN9213). A `File` operand no place holds closes at the end of
 // its statement in any statement (including a `scope` body), or once the loop condition or switch subject that made it
 // has its value (`ldLowerReleasing`).
 
@@ -44,7 +44,7 @@ type LdBTupleElement = semantics.BTupleElement
 public bool ldOwnsHeap(Ctx c, for Type type) => ltree.ownsHeap(c, for: type)
 
 /// Whether `local` owns its value for the release: a `let`/`var` local or an owning pattern binding (not one that
-/// borrows its subject), or a `move` parameter; never in a generator (R7 keeps such locals out, BYN2844).
+/// borrows its subject), or a `move` parameter; never in a generator (R7 keeps such locals out, BYN9213).
 bool ldOwnedLocal(Ctx c, through in LCtx l, for LocalId local) {
     return false if l.generator >= 0
     let k = c.locals[local].kind
@@ -105,7 +105,7 @@ bool ldErrorReadOnly(Ctx c, by BNode parent, for BNode n) uses alloc {
 }
 
 /// Whether `n`, a read of a `Result` local under `parent` (whose parent is `grand`), keeps nothing of it: `isOk`,
-/// `value` (unique when it owns storage, BYN2780), `err` only read (`ldCatchReadOnly`), `return` or `move` (the owner
+/// `value` (unique when it owns storage, BYN3223), `err` only read (`ldCatchReadOnly`), `return` or `move` (the owner
 /// changes, `ldMovedLocal`), or the target of an assignment (the old value is released).
 bool ldSwitchEscapes(Ctx c, at BNode n) uses alloc {
     let i = i64(n & 0xFFFFFFFF)
@@ -132,7 +132,7 @@ bool ldSwitchBindsView(ref Ctx c, at BNode n) uses alloc {
     if kind is .bindPattern or .propertyPattern {
         let i = i64(n & 0xFFFFFFFF)
         let local = kind == .bindPattern ? c.bBindPatterns[i].local : c.bPropertyPatterns[i].designation
-        // An owning binding (`let xs` of a `List`) cannot be copied out (BYN2780), so only a copyable view counts.
+        // An owning binding (`let xs` of a `List`) cannot be copied out (BYN3223), so only a copyable view counts.
         if local != -1 {
             let type = c.locals[local].type
             return true if !plainValue(ref c, for: type, at: 0) && !ldOwnsHeap(c, for: type)
@@ -214,7 +214,7 @@ void ldScanResults(Ctx c, through ref LCtx l, for BNode body) uses alloc {
 /// Registers the release of `local` at the end of the innermost block, when it owns `List` or `Map` storage. A local
 /// of a `scope` body's own block is released once the scope has joined its children (the scope level `t56LowerScope`
 /// keeps below its exit); one of a block nested inside a `scope` body is released at its own block's exit (no task can
-/// borrow it, BYN3002).
+/// borrow it, BYN3305).
 void ldNoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
     return if !ldReleases(c, through: in l, for: local)
     var at = l.scopes.length - 1
@@ -466,7 +466,7 @@ void ldReleasePlace(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr t
 // (`plainValue`) or nothing, reached from the call through field, tuple item, index and map index reads, and the use
 // is the receiver of a builtin member (not `take()`), a field, tuple item or index read, an argument to a plain or `in`
 // parameter of a Bayān function, the receiver of its method that does not take `move this`, or a statement of its
-// own. Unique parts cannot leave it without a copy (BYN2780). Only statements that run once per arrival hold
+// own. Unique parts cannot leave it without a copy (BYN3223). Only statements that run once per arrival hold
 // temporaries (`let`/`var`, an expression, an assignment, `return`, `fail`, `if`), never in a `scope` body (a child
 // may borrow the value) or a cleanup being lowered. In a generator (its frame may be copied between steps) no
 // temporary may live across a `yield`: only `let`/`var`, an expression and an assignment, which hold no `yield`, and
@@ -512,7 +512,7 @@ bool ldHoldsFile(Ctx c, for Type type, at i64 depth) {
 
 /// Whether statement `s` holds a `File` operand no place holds until its end (`ldHoldFile`): any statement, but in a
 /// generator only those that reach no `yield` while it is held (its frame may be copied between steps), as
-/// `ldTempsAllowed`. A task never borrows one: a `spawn` argument is a place or is taken with `move` (BYN3225).
+/// `ldTempsAllowed`. A task never borrows one: a `spawn` argument is a place or is taken with `move` (BYN6215).
 bool ldFilesAllowed(Ctx c, through in LCtx l, for BStmt s) {
     return semantics.boundKind(s) is .localDecl or .exprStmt or .assign or .yieldStmt if l.generator >= 0
     return true
@@ -776,7 +776,7 @@ bool ldNamed(ref Ctx c, for BExpr e) uses alloc {
 
 /// Whether a use whose result is of `type` keeps nothing of an operand holding a `File` past its statement: a plain
 /// value or nothing (`ldDetached`), storage of its own (`ldSelfContained`), or a value holding a `File` (unique, so not
-/// a copy of the operand's parts, BYN2780: a part read borrows it only for the statement).
+/// a copy of the operand's parts, BYN3223: a part read borrows it only for the statement).
 bool ldKeepsNothing(ref Ctx c, for Type type) =>
     ldDetached(ref c, for: type) || ldSelfContained(ref c, for: type, at: 0) || ldHoldsFile(c, for: type, at: 0)
 
@@ -950,7 +950,7 @@ void ldMarkTemporary(
 
 /// Q1417: the value of the condition `x is { } y` that `if let` and `while let` bind (`bindPresent`), when its type owns
 /// storage, else -1. `y` is a view of the value, which nothing else names when it is a call's result: the statement holds
-/// and releases it. The view cannot be moved or copied out (BYN2780); a view that can be copied (`string`) has a type
+/// and releases it. The view cannot be moved or copied out (BYN3223); a view that can be copied (`string`) has a type
 /// that owns nothing here, and is left alone.
 BExpr ldLetValue(Ctx c, for BExpr condition) {
     return -1 if ltree.isLowered(condition) || semantics.boundKind(condition) != .isExpr
@@ -1269,7 +1269,7 @@ bool ldGivesUp(Ctx c, for BExpr e) {
 /// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,
 /// tuple, optional, fixed array and union compositions of them (no `string`, span, `Owned`, type parameter or other
 /// handle that could point into another value). A call result of such a type keeps nothing of an operand it borrowed:
-/// its lists and maps are new or were moved in, since storing a borrowed one is a copy (BYN2780).
+/// its lists and maps are new or were moved in, since storing a borrowed one is a copy (BYN3223).
 bool ldSelfContained(ref Ctx c, for Type type, at i64 depth) {
     return true if plainValue(ref c, for: type, at: depth)
     return false if depth >= 8
@@ -1413,7 +1413,7 @@ void ldMarkOperand(
     let foreign = (c.functions[fn].modifiers & 128) != 0
     // A `dyn F` closure's hidden `invoke` interface method is `isMutating: true` (for captured `var`s), so `t41Stores`
     // conservatively reports a store into `regionThis`. A plain (non-`move`) owning operand (`List`/`Map`/etc.) cannot
-    // be stored into the closure environment without a copy (BYN2780), nor can a borrow of it outlive the call; only a
+    // be stored into the closure environment without a copy (BYN3223), nor can a borrow of it outlive the call; only a
     // `ref`/`out` parameter (not `regionThis`) can keep a borrow of it. Copyable `string` temporaries stay conservative.
     let recv = c.bCalls[ci].receiver
     let dynClosureOwning = k >= 0
@@ -1515,7 +1515,7 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
 /// Release 0.5.8 (plan 058 task 4 step 3): marks the arguments of the call `e` of builtin member `member` by default
 /// when its result is detached (`ldDetached`: plain value or nothing, so the result cannot alias an argument).
 /// Denylist: members that store or move an argument into the receiver (`listAdd`, `mapIndexSet`, `mapSlot`).
-/// `listAppendAll` and `listReplace` only accept non-unique elements (BYN2784 / `t9IsUnique`) and copy them in, so a
+/// `listAppendAll` and `listReplace` only accept non-unique elements (BYN3224 / `t9IsUnique`) and copy them in, so a
 /// fresh list argument passed as the source span is safe to release. The text its items view is not: the receiver holds
 /// the copied items, so the call that made the list is not one that is only read (`readOnly`).
 void ldMarkMemberArguments(ref Ctx c, through ref LCtx l, for BExpr e, as semantics.BuiltinMember member) uses alloc {
@@ -1847,7 +1847,7 @@ void ldReleaseTemporaries(ref Ctx c, through ref LCtx l, at TextSpan span, from 
 // and release them. The arm then clears the bound places in the temporary and releases the rest at its exit, and a value
 // no section matched is released after the switch. Places include fields, tuple items, optional values, union payloads
 // and both sides of an `and` pattern (both matched). A getter step returns an independent value (its `this` is borrowed,
-// BYN2780), and an error pattern's payload is not walked by the subject's release (`ltree.ownsHeap`), so neither aliases
+// BYN3223), and an error pattern's payload is not walked by the subject's release (`ltree.ownsHeap`), so neither aliases
 // storage the subject frees; `ldClearBound` leaves the subject untouched for them and releases it whole. Owning bindings
 // under `not`, `or` (disallowed by the binder) or a builtin member (`.resultValue`, `.ownedValue`, `.guardValue`,
 // `.arcValue` alias subject storage without an lvalue) keep the old behavior: the temporary is not released.
@@ -2596,14 +2596,14 @@ void ldComputeFreshText(ref Ctx c, to ref LCtx l) uses alloc {
 
 // ── Caught error payloads (Q311) ─────────────────────────────────────────────
 //
-// A caught error owns its payload (BYN2780 keeps a borrowed `List` or `Map` out of one), so the fields that own storage
+// A caught error owns its payload (BYN3223 keeps a borrowed `List` or `Map` out of one), so the fields that own storage
 // of the case it holds are released when the `catch` handler ends, on every exit (fall-through, `return`, `break`,
 // `continue`), through a `.releaseCaught` cleanup of the caught error's local. A failure exit skips it: `fail e` carries
 // the error on (another failure leaves the old leak). An error value copies, so the
 // release is skipped (the old leak stays) when the handler may keep the error or a part of it: a read of an error-typed
 // local other than as a field's receiver, a `switch` or `is` subject, an operand of `==`/`!=`, an interpolation hole
 // or the operand of `fail` (return, store, pass); any `move`; any lambda; a pattern binding that owns its part (`switch move`); a
-// handler in a generator or inside a `scope` body. A part that owns storage cannot be copied out (BYN2780).
+// handler in a generator or inside a `scope` body. A part that owns storage cannot be copied out (BYN3223).
 
 /// Whether `n`, a read of an error-typed local, is only read where `parent` uses it.
 bool ldCatchReadOnly(Ctx c, by BNode parent, for BNode n) {

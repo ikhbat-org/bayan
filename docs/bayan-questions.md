@@ -211,7 +211,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 ### Q1272
 
-1272. **`expects` messages say `requires` (BYN2320, BYN2321).** SPEC §7.9 cites BYN2320 and BYN2321 for `expects`, but a non-bool `expects x` reports "a `requires` clause must be `bool`, got `i32`" and a constant argument that violates a clause reports "`5` violates `requires start <= end` of `width`" (revision 0022, D-1). Rewording changes the `.diag` goldens in both compilers. *Conservative option:* the messages stay; the user decides whether they say `expects` for an `expects` clause. *Resolved 2026-12-26 (decision 037):* agreed, queued (0.5.9): say `expects` in BYN2320/BYN2321, in the renumbering commit (plan 061 Phase 3.2).
+1272. **`expects` messages say `requires` (BYN2320, BYN2321).** SPEC §7.9 cites BYN2320 and BYN2321 for `expects`, but a non-bool `expects x` reports "a `requires` clause must be `bool`, got `i32`" and a constant argument that violates a clause reports "`5` violates `requires start <= end` of `width`" (revision 0022, D-1). Rewording changes the `.diag` goldens in both compilers. *Conservative option:* the messages stay; the user decides whether they say `expects` for an `expects` clause. *Resolved 2026-12-26 (decision 037):* agreed, queued (0.5.9): say `expects` in BYN2320/BYN2321, in the renumbering commit (plan 061 Phase 3.2). *Done (spec 038 T8):* the messages (now BYN7103, BYN7104) name the clause.
 
 ### Q1278
 

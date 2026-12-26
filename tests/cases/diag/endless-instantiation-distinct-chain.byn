@@ -1,4 +1,4 @@
-// 70 distinct finite generics nest 70 deep: no template nests inside itself, so no BYN2745.
+// 70 distinct finite generics nest 70 deep: no template nests inside itself, so no BYN2037.
 struct S0<T> { S1<T> f }
 struct S1<T> { S2<T> f }
 struct S2<T> { S3<T> f }

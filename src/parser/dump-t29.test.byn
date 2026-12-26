@@ -50,7 +50,7 @@ test "parser t29: the dump writes rare modifiers and statement forms" {
               Function f() -> void
                 Block
 
-            error BYN1045: `[Obsolete]` is an input form; write `@obsolete`
+            error BYN1823: `[Obsolete]` is an input form; write `@obsolete`
 
               1 │ [Obsolete] void f() { }
                 │ ^
@@ -67,14 +67,14 @@ test "parser t29: the dump writes rare modifiers and statement forms" {
                   Attribute @a
                   Expr <error>
 
-            error BYN1069: attribute `@a` is not allowed before a statement
+            error BYN1503: attribute `@a` is not allowed before a statement
 
               3 │     @a ;
                 │     ^^ before a statement
                 │
               help: remove the attribute; only `@unobservable` may come before a statement
 
-            error BYN1040: `;` is an input form; a statement ends at the newline
+            error BYN1801: `;` is an input form; a statement ends at the newline
 
               3 │     @a ;
                 │        ^ remove `;`
@@ -83,14 +83,14 @@ test "parser t29: the dump writes rare modifiers and statement forms" {
                 │ 3 │     @a ;
                 │   │       --
 
-            error BYN1069: attribute `@a` is not allowed before a statement
+            error BYN1503: attribute `@a` is not allowed before a statement
 
               4 │     @a )
                 │     ^^ before a statement
                 │
               help: remove the attribute; only `@unobservable` may come before a statement
 
-            error BYN1002: expected an expression, found `)`
+            error BYN1300: expected an expression, found `)`
 
               4 │     @a )
                 │        ^
@@ -102,7 +102,7 @@ test "parser t29: the dump writes rare modifiers and statement forms" {
                   Attribute @a
                   <error>
 
-            error BYN1007: `unless` with a negated condition is a double negative
+            error BYN1214: `unless` with a negated condition is a double negative
 
               2 │     unless (!x) {
                 │     ^^^^^^^^^^^ `unless` already negates
@@ -111,14 +111,14 @@ test "parser t29: the dump writes rare modifiers and statement forms" {
                 │ 2 │     if x {
                 │   │     ++++
 
-            error BYN1069: attribute `@a` is not allowed before a statement
+            error BYN1503: attribute `@a` is not allowed before a statement
 
               4 │     @a
                 │     ^^ before a statement
                 │
               help: remove the attribute; only `@unobservable` may come before a statement
 
-            error BYN1001: expected a statement after the attribute, found `}`
+            error BYN1000: expected a statement after the attribute, found `}`
 
               5 │ }
                 │ ^

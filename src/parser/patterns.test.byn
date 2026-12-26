@@ -95,9 +95,9 @@ test "parser t3: patterns parse" {
             (positional _ (var a)) pos 6 noLambda false
             (list 0+17 _ (.. none) (.. (var r))) pos 9 noLambda false
             (property 2:_ 1:(var d) as e) pos 13 noLambda false
-            (property 1:_) pos 4 noLambda false [BYN1001 7+0 expected `}`, found end of file]
+            (property 1:_) pos 4 noLambda false [BYN1000 7+0 expected `}`, found end of file]
             (rel lt) pos 2 noLambda false
-            (var int) pos 2 noLambda false [BYN0012 4+3 `int` is reserved and cannot be used as an identifier]
+            (var int) pos 2 noLambda false [BYN1044 4+3 `int` is reserved and cannot be used as an identifier]
 
             """
     assert sb.finish() == expected

@@ -1,4 +1,4 @@
-// NamingGrammarTests.ParticipleNamesItsVerbFirst: each `-ed` member on `ref this` is BYN5001, and the message names the verb
+// NamingGrammarTests.ParticipleNamesItsVerbFirst: each `-ed` member on `ref this` is BYN5905, and the message names the verb
 // Naming.ParticipleStems puts first.
 public struct Words {
     i64 n

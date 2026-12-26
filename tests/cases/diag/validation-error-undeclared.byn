@@ -1,4 +1,4 @@
-// Revision 0011: BYN2603 names each `ValidationError` with its type argument, in the message and the help.
+// Revision 0011: BYN4203 names each `ValidationError` with its type argument, in the message and the help.
 struct Signup {
     string name
         requires it.runeCount >= 3

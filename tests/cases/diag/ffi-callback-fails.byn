@@ -1,5 +1,5 @@
-// Spec §18.1 rule 1: a callback is not `fails`. The function type is BYN2888; a `fails` function passed as the
-// argument is refused by the ordinary mismatch, BYN2202, since its type is not the parameter's.
+// Spec §18.1 rule 1: a callback is not `fails`. The function type is BYN8433; a `fails` function passed as the
+// argument is refused by the ordinary mismatch, BYN2300, since its type is not the parameter's.
 union error Oops { bad }
 
 extern c {

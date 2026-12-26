@@ -91,7 +91,7 @@ void setMismatchSetsLast(ref Ctx c, for string kind, by move List<string> missin
     }
 }
 
-/// Payload for a typed hole (`???`, BYN2249), attached via `setHoleLast`.
+/// Payload for a typed hole (`???`, BYN2365), attached via `setHoleLast`.
 struct HolePayload {
     string          expectedType  = ""
     string          expectedState = ""
@@ -191,7 +191,7 @@ struct Mark {
 
 /// Renders a diagnostic as plain text (the format `DiagnosticRenderer` fixes):
 ///
-///     error BYN2104: `total` is immutable
+///     error BYN3100: `total` is immutable
 ///
 ///       12 │     total += line.price;
 ///          │     ^^^^^ declared with `let` on line 9

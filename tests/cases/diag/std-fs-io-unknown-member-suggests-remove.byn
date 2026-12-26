@@ -1,4 +1,4 @@
-// StdFsTests.IoUnknownMemberSuggestsRemove: `Io.remov` is not a member; the nearest is `remove` (BYN2003).
+// StdFsTests.IoUnknownMemberSuggestsRemove: `Io.remov` is not a member; the nearest is `remove` (BYN2021).
 void f() uses fs {
     let x = Io.remov("A")
 }

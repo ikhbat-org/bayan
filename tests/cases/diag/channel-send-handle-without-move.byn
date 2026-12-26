@@ -1,4 +1,4 @@
-// BYN2308: `send` copies its value into the channel, so a local `Sender` passed without `move` would still be dropped
+// BYN3206: `send` copies its value into the channel, so a local `Sender` passed without `move` would still be dropped
 // at the end of its block, freeing the channel the receiver gets.
 void main() fails ChannelError {
     let ends = Channel<Sender<i64>>.open(capacity: 2)

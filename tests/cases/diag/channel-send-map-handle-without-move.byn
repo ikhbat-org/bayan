@@ -1,4 +1,4 @@
-// BYN2308: `m["k"]` is a map value, which `move` cannot take, so sending it would leave the map and the channel both
+// BYN3206: `m["k"]` is a map value, which `move` cannot take, so sending it would leave the map and the channel both
 // owning the `Sender`; there is no fix-it.
 void main() fails ChannelError {
     let ends = Channel<Sender<i64>>.open(capacity: 2)

@@ -1,4 +1,4 @@
-// A panic handler can run at any later panic in its scope, so what it reads may not be moved after it (BYN2615).
+// A panic handler can run at any later panic in its scope, so what it reads may not be moved after it (BYN4606).
 void sink(move List<i64> ys) {
     print($"{ys.length}")
 }

@@ -1,4 +1,4 @@
-// An index into a `ReadOnlySpan` points into existing storage, from whatever expression: a writable `for dyn ref` over it is rejected (BYN2106).
+// An index into a `ReadOnlySpan` points into existing storage, from whatever expression: a writable `for dyn ref` over it is rejected (BYN3104).
 interface IC {
     void bump(ref this)
     i64 n

@@ -1,33 +1,33 @@
 kind	f1	f2	f3
-desc	BYN1010	gotoKeyword	Goto
-desc	BYN2742	genericArgumentCount	GenericArgumentCount
-severity	BYN1072	Note
-severity	BYN1073	Note
-severity	BYN1074	Note
-severity	BYN1075	Note
-severity	BYN1076	Note
-severity	BYN1077	Note
-severity	BYN1078	Note
-severity	BYN1079	Note
-severity	BYN1080	Note
-severity	BYN1085	Note
-severity	BYN5108	Note
-severity	BYN5109	Note
-severity	BYN5110	Note
+desc	BYN1814	gotoKeyword	Goto
+desc	BYN2704	genericArgumentCount	GenericArgumentCount
+severity	BYN1911	Note
+severity	BYN1931	Note
+severity	BYN1921	Note
+severity	BYN1912	Note
+severity	BYN1913	Note
+severity	BYN1901	Note
+severity	BYN1922	Note
+severity	BYN1932	Note
+severity	BYN1923	Note
+severity	BYN1941	Note
+severity	BYN5931	Note
+severity	BYN2931	Note
+severity	BYN5932	Note
 retired	BYN1030	(design round 3 §28): the C# primitive names are accepted in type positions and `bayan format` respells them per `style.primitives`. Never reuse it.
 retired	BYN1032	(design round 3 §5): `if !x {}` and `if not x {}` are both accepted and nothing rewrites them. Never reuse it.
-retired	BYN1049	before it was raised: a round-3 draft gave `unless not` this code, which BYN1007 covers (and an earlier draft used it for a return-type order check, now covered by BYN1043 `TypeNameOrder`). Never reuse it.
-retired	BYN2026	a braceless body of `if`, `unless`, `while` or `for` is reported (BYN1018); a `defer` body may be a single statement, and only a declaration there is rejected (BYN1018), in design round 2. Never reuse it.
-retired	BYN2307	(design round 3 §15): particles replace the same-type naming rule, so a swapped pair is a particle mismatch (BYN5005). Never reuse it.
+retired	BYN1049	before it was raised: a round-3 draft gave `unless not` this code, which BYN1214 covers (and an earlier draft used it for a return-type order check, now covered by BYN1821 `TypeNameOrder`). Never reuse it.
+retired	BYN2026	a braceless body of `if`, `unless`, `while` or `for` is reported (BYN1205); a `defer` body may be a single statement, and only a declaration there is rejected (BYN1205), in design round 2. Never reuse it.
+retired	BYN2307	(design round 3 §15): particles replace the same-type naming rule, so a swapped pair is a particle mismatch (BYN5104). Never reuse it.
 retired	BYN2322	`requires` on fields and distinct types is checked at construction (round 3 step 5.3b, revision 0006). Never reuse it.
-retired	BYN2762	(a `Map` or `StrBuf` cannot be copied): replaced by BYN2780 in spec 002. Never reuse it.
-reserved	BYN3213	v0.1 overloads differ by particle set only. Its help, once reported: "change a parameter type or particle so the overloads cannot overlap".
-reserved	BYN3215	v0.1 has no references to overloaded names. Its help, once reported: "annotate it: `let f: A -> B = {0}`".
-reserved	BYN3217	v0.1 has no fibers. Its help, once reported: "copy the data first, or spawn the fiber in a scope that ends before `{1}`".
-round4	BYN1070	NegatedIsInput	`!(x is .s)`; round 4's draft says BYN1069, which spec 013 gives StatementAttribute. // target: 19xx input form
-round4	BYN1071	SwitchExpressionNeedsElse	subjectless `switch`. // target: 41xx switch
-round4	BYN2825	BorrowedClosureStored	closure escape rule. // target: 3xxx borrows
-round4	BYN7013	FinalStateNotReached	`final` states; round 4's draft says BYN7010, which is BecomesNeedsRef. // target: 7xxx typestate
+retired	BYN2762	(a `Map` or `StrBuf` cannot be copied): replaced by BYN3223 in spec 002. Never reuse it.
+reserved	BYN2523	v0.1 overloads differ by particle set only. Its help, once reported: "change a parameter type or particle so the overloads cannot overlap".
+reserved	BYN2524	v0.1 has no references to overloaded names. Its help, once reported: "annotate it: `let f: A -> B = {0}`".
+reserved	BYN6213	v0.1 has no fibers. Its help, once reported: "copy the data first, or spawn the fiber in a scope that ends before `{1}`".
+round4	BYN1813	NegatedIsInput	`!(x is .s)`; round 4's draft says BYN1503, which spec 013 gives StatementAttribute. // target: 19xx input form
+round4	BYN4105	SwitchExpressionNeedsElse	subjectless `switch`. // target: 41xx switch
+round4	BYN3314	BorrowedClosureStored	closure escape rule. // target: 3xxx borrows
+round4	BYN7015	FinalStateNotReached	`final` states; round 4's draft says BYN7018, which is BecomesNeedsRef. // target: 7xxx typestate
 kw	actor	37
 kw	and	30
 kw	as	16

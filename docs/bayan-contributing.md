@@ -40,7 +40,7 @@ bayan/
     parity/
   docs/
     bayan-spec.md
-    diagnostics/BYN0001.md …            one file per diagnostic code (`bayan explain`)
+    diagnostics/BYN1005.md …            one file per diagnostic code (`bayan explain`)
   examples/
     hello/main.byn
     tally-lite/…
@@ -66,11 +66,12 @@ Spec 019b removed `csharp/`, `src/tests/*.cs`, `Bayan.slnx`, the C# language ser
 
 ### Diagnostics
 
-- Every diagnostic: a `BYN####` code, span, message, optional **help** and optional **fix** (replacement text plus span). Code ranges in use: `AGENTS.md`; `docs/revisions/0017-addendum-a2-diagnostic-codes.md` assigns target areas that differ for 0xxx (project and CLI), 4xxx (control flow and failure) and 9xxx (build, C backend and runtime traps), and the codes have not been renumbered to them yet.
+- Every diagnostic: a `BYN####` code, span, message, optional **help** and optional **fix** (replacement text plus span). The scheme is spec §21.1.
+- Numbering a new error: pick the kind of mistake (first digit), the topic (second) and the group (third) from `scripts/docs/data/diagnostic-groups.tsv`; when two fit, the construct wins. Then `scripts/agents/alloc-id.sh diag --group NNN --for <note>` gives the lowest free number. Pass `--digit 1` for "no such X", `--digit 2` for "X twice, or in conflict", `--digit 0` for the group's general error. A warning or note goes in `x9xx`, an old or foreign spelling in `x8xx`. A new group needs a revision. `scripts/ci/diagnostic-map.test.sh` checks this.
 - Rendered (fixed by the renderer tests in `src/semantics/diag.test.byn` and `src/lexer/diagnostics-t29.test.byn`):
 
 ```
-error BYN2104: `total` is immutable
+error BYN3100: `total` is immutable
 
   12 │     total += line.price;
      │     ^^^^^ declared with `let` on line 9
@@ -79,7 +80,7 @@ error BYN2104: `total` is immutable
      │  9 │     var total = 0;
 ```
 
-- `docs/diagnostics/BYN####.md` per code (why, example, fix); `bayan explain BYN2104` prints it.
+- `docs/diagnostics/BYN####.md` per code (why, example, fix); `bayan explain BYN3100` prints it.
 
 ### Golden tests
 
@@ -142,7 +143,7 @@ macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only wh
 
 ### Allocating IDs across branches
 
-`scripts/agents/alloc-id.sh q|rt|diag [--range 2000-3999] --for <note>` prints the next free question number (`q`), runtime version (`rt`) or BYN code in a range (`diag`). It reads dev and every unmerged `worker/`, `feat/` and `fix/` branch with `git show` (no checkout) and records each answer in `.git/bayan-id-reservations` (git-ignored, locked), so parallel branches never take the same ID. Use it instead of "last + 1".
+`scripts/agents/alloc-id.sh q|rt|diag [--group NNN [--digit 0|1|2]] --for <note>` prints the next free question number (`q`), runtime version (`rt`) or BYN code of a group (`diag`). It reads dev and every unmerged `worker/`, `feat/` and `fix/` branch with `git show` (no checkout) and records each answer in `.git/bayan-id-reservations` (git-ignored, locked), so parallel branches never take the same ID. Use it instead of "last + 1".
 
 ### Landing worker branches
 

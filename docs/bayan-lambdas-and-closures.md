@@ -90,7 +90,7 @@ var rows = new List<Row> { new("twice", n => n * 2), new("square", n => n * n) }
 foreach (var row in rows) Console.WriteLine($"{row.Label}: {row.Step(5)}");
 ```
 
-Same shape. In Bayān a stored lambda must capture nothing (BYN3223 says so, with a hint) until tier 3 lands.
+Same shape. In Bayān a stored lambda must capture nothing (BYN3315 says so, with a hint) until tier 3 lands.
 
 ### 4. A button with a click counter: a stored closure with state (tier 3, being built)
 
@@ -110,7 +110,7 @@ let ok = Button {
 }
 ok.clicked(1)        // Salam, Bilal! 1
 ok.clicked(2)        // Salam, Bilal! 3
-// print(count)      // BYN2781: `count` was moved into the lambda
+// print(count)      // BYN3203: `count` was moved into the lambda
 ```
 
 ```csharp
@@ -172,10 +172,10 @@ var b = new Buffer(new(), () => t = t.AddSeconds(1));
 |---|---|---|
 | Lambda forms | `x => …`, `(a, b) => …`, `() => …`, block bodies | same arrows as C# |
 | One-parameter shorthand | `it` (`where(it.isActive)`) | like Kotlin's `it`; C# has none |
-| Parameter types | inferred from the expected function type only | a typed parameter is BYN1001 |
+| Parameter types | inferred from the expected function type only | a typed parameter is BYN1000 |
 | Function types | `A -> B`, `(A, B) -> C`, `() -> void`, with `uses` and `fails` | replaces `Func`/`Action`/`delegate` |
 | Type aliases | `type Pred = i64 -> bool` | not generic yet |
-| Named functions as values | module-level, non-generic functions | methods, built-ins, generics: wrap in a lambda (BYN2824) |
+| Named functions as values | module-level, non-generic functions | methods, built-ins, generics: wrap in a lambda (BYN2516) |
 | Generic functions taking lambdas | `T twice<T>(T x, by (T -> T) step)` | monomorphized |
 | Captures | by copy, at creation (law L014) | no shared mutable capture |
 | Cost when passed | inlined, zero allocation | C# allocates a closure object for captures |
@@ -218,12 +218,12 @@ var b = new Buffer(new(), () => t = t.AddSeconds(1));
 | Shared mutable capture (two closures, one counter) | a closure owns its state; shared state lives in app data or a channel | yes, the default |
 | Typed lambda parameters `(int x) => …` | types come from the context only | yes |
 | `@` as lambda shorthand; `.member` as a lambda | `it` is the one shorthand; `.member` means a member of the expected type | n/a |
-| `==` on closures | find a handler by its key, not by comparing code (BYN2208) | yes (reference equality) |
+| `==` on closures | find a handler by its key, not by comparing code (BYN2404) | yes (reference equality) |
 | Closures crossing into C | owner decision Q5; C gets stateless pointers plus keys | via `GCHandle` |
 | Copying a closure (`.copy()`) | closures are `unique`; move them | delegates are shared references |
 | Re-entrant closures, closures moved across workers or sent on channels | not in the design; use a handler struct or a message | yes |
 | A closure-based row API (`rows.each { }`) | loses `break`, `continue` and outer `return` | n/a |
-| Capturing `this` | copy the fields you need into `let` values first (BYN2821) | yes |
+| Capturing `this` | copy the fields you need into `let` values first (BYN3313) | yes |
 
 No record either way (not decided): expression trees (`Expression<Func<…>>`), local named functions inside functions,
 discard parameters `(_, b) => …`.

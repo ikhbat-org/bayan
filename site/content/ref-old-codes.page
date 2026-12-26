@@ -1,0 +1,505 @@
+title: Old and new diagnostic codes
+nav: Reference
+order: 86
+template: docs
+---
+<p>Every diagnostic code was renumbered once, in Bayan 0.5.9, so that its digits have a meaning (<a href="ref-diagnostics.html#codes">Reading a code</a>). Use this table for a number from an older log, commit or comment. <code>bayan explain</code> also knows the old numbers. A number is never reused or changed again.</p>
+<table>
+<tr><th>Before 0.5.9</th><th>Now</th><th>Name</th></tr>
+<tr><td>BYN0001</td><td><a href="ref-diagnostics.html#byn1005">BYN1005</a></td><td>BidiControl</td></tr>
+<tr><td>BYN0002</td><td><a href="ref-diagnostics.html#byn1003">BYN1003</a></td><td>UnexpectedCharacter</td></tr>
+<tr><td>BYN0003</td><td><a href="ref-diagnostics.html#byn1013">BYN1013</a></td><td>UnterminatedString</td></tr>
+<tr><td>BYN0004</td><td><a href="ref-diagnostics.html#byn1006">BYN1006</a></td><td>UnterminatedComment</td></tr>
+<tr><td>BYN0005</td><td><a href="ref-diagnostics.html#byn1043">BYN1043</a></td><td>IdentifierNotNfc</td></tr>
+<tr><td>BYN0006</td><td><a href="ref-diagnostics.html#byn1014">BYN1014</a></td><td>InvalidEscape</td></tr>
+<tr><td>BYN0007</td><td><a href="ref-diagnostics.html#byn1023">BYN1023</a></td><td>EmptyCharLiteral</td></tr>
+<tr><td>BYN0008</td><td><a href="ref-diagnostics.html#byn1024">BYN1024</a></td><td>UnterminatedCharLiteral</td></tr>
+<tr><td>BYN0009</td><td><a href="ref-diagnostics.html#byn1025">BYN1025</a></td><td>CharLiteralTooLong</td></tr>
+<tr><td>BYN0010</td><td><a href="ref-diagnostics.html#byn1033">BYN1033</a></td><td>InvalidNumber</td></tr>
+<tr><td>BYN0011</td><td><a href="ref-diagnostics.html#byn1034">BYN1034</a></td><td>SuffixOnHexOrBinary</td></tr>
+<tr><td>BYN0012</td><td><a href="ref-diagnostics.html#byn1044">BYN1044</a></td><td>ReservedKeyword</td></tr>
+<tr><td>BYN0013</td><td><a href="ref-diagnostics.html#byn1015">BYN1015</a></td><td>InvalidUnicodeEscape</td></tr>
+<tr><td>BYN0014</td><td><a href="ref-diagnostics.html#byn1016">BYN1016</a></td><td>UnescapedCloseBrace</td></tr>
+<tr><td>BYN0015</td><td><a href="ref-diagnostics.html#byn1004">BYN1004</a></td><td>InvalidUtf8</td></tr>
+<tr><td>BYN0016</td><td><a href="ref-diagnostics.html#byn1017">BYN1017</a></td><td>InterpolationTooDeep</td></tr>
+<tr><td>BYN1001</td><td><a href="ref-diagnostics.html#byn1000">BYN1000</a></td><td>Expected</td></tr>
+<tr><td>BYN1002</td><td><a href="ref-diagnostics.html#byn1300">BYN1300</a></td><td>ExpectedExpression</td></tr>
+<tr><td>BYN1003</td><td><a href="ref-diagnostics.html#byn1110">BYN1110</a></td><td>ExpectedType</td></tr>
+<tr><td>BYN1004</td><td><a href="ref-diagnostics.html#byn1100">BYN1100</a></td><td>ExpectedMember</td></tr>
+<tr><td>BYN1005</td><td><a href="ref-diagnostics.html#byn1206">BYN1206</a></td><td>MissingLineBreak</td></tr>
+<tr><td>BYN1006</td><td><a href="ref-diagnostics.html#byn1213">BYN1213</a></td><td>UnlessWithElse</td></tr>
+<tr><td>BYN1007</td><td><a href="ref-diagnostics.html#byn1214">BYN1214</a></td><td>UnlessNegated</td></tr>
+<tr><td>BYN1008</td><td><a href="ref-diagnostics.html#byn1223">BYN1223</a></td><td>PostfixNotSimple</td></tr>
+<tr><td>BYN1009</td><td><a href="ref-diagnostics.html#byn1224">BYN1224</a></td><td>PostfixChained</td></tr>
+<tr><td>BYN1010</td><td><a href="ref-diagnostics.html#byn1814">BYN1814</a></td><td>Goto</td></tr>
+<tr><td>BYN1011</td><td><a href="ref-diagnostics.html#byn1204">BYN1204</a></td><td>InvalidAssignmentTarget</td></tr>
+<tr><td>BYN1012</td><td><a href="ref-diagnostics.html#byn1203">BYN1203</a></td><td>InvalidExpressionStatement</td></tr>
+<tr><td>BYN1013</td><td><a href="ref-diagnostics.html#byn1303">BYN1303</a></td><td>TernaryInCollection</td></tr>
+<tr><td>BYN1014</td><td><a href="ref-diagnostics.html#byn1403">BYN1403</a></td><td>StackedCaseLabels</td></tr>
+<tr><td>BYN1015</td><td><a href="ref-diagnostics.html#byn1815">BYN1815</a></td><td>CStyleFor</td></tr>
+<tr><td>BYN1016</td><td><a href="ref-diagnostics.html#byn1103">BYN1103</a></td><td>ModifierNotAllowed</td></tr>
+<tr><td>BYN1017</td><td><a href="ref-diagnostics.html#byn1811">BYN1811</a></td><td>ParenthesizedCondition</td></tr>
+<tr><td>BYN1018</td><td><a href="ref-diagnostics.html#byn1205">BYN1205</a></td><td>BodyNeedsBraces</td></tr>
+<tr><td>BYN1019</td><td><a href="ref-diagnostics.html#byn1812">BYN1812</a></td><td>ForInputForm</td></tr>
+<tr><td>BYN1020</td><td><a href="ref-diagnostics.html#byn4805">BYN4805</a></td><td>ErrdeferInput</td></tr>
+<tr><td>BYN1021</td><td><a href="ref-diagnostics.html#byn1841">BYN1841</a></td><td>FieldInitEquals</td></tr>
+<tr><td>BYN1022</td><td><a href="ref-diagnostics.html#byn1215">BYN1215</a></td><td>UnlessCompound</td></tr>
+<tr><td>BYN1023</td><td><a href="ref-diagnostics.html#byn1216">BYN1216</a></td><td>UnlessNull</td></tr>
+<tr><td>BYN1025</td><td><a href="ref-diagnostics.html#byn4804">BYN4804</a></td><td>CatchBinding</td></tr>
+<tr><td>BYN1028</td><td><a href="ref-diagnostics.html#byn1824">BYN1824</a></td><td>DelegateDecl</td></tr>
+<tr><td>BYN1029</td><td><a href="ref-diagnostics.html#byn4803">BYN4803</a></td><td>ErrorSetPipe</td></tr>
+<tr><td>BYN1030</td><td>retired</td><td>RetiredCSharpTypeName</td></tr>
+<tr><td>BYN1031</td><td><a href="ref-diagnostics.html#byn4802">BYN4802</a></td><td>FailsShorthand</td></tr>
+<tr><td>BYN1032</td><td>retired</td><td>RetiredNegatedIfToUnless</td></tr>
+<tr><td>BYN1033</td><td><a href="ref-diagnostics.html#byn1217">BYN1217</a></td><td>UnlessLikelihood</td></tr>
+<tr><td>BYN1040</td><td><a href="ref-diagnostics.html#byn1801">BYN1801</a></td><td>SemicolonInput</td></tr>
+<tr><td>BYN1041</td><td><a href="ref-diagnostics.html#byn1802">BYN1802</a></td><td>ElseOnNewLine</td></tr>
+<tr><td>BYN1042</td><td><a href="ref-diagnostics.html#byn1803">BYN1803</a></td><td>OnNewLine</td></tr>
+<tr><td>BYN1043</td><td><a href="ref-diagnostics.html#byn1821">BYN1821</a></td><td>TypeNameOrder</td></tr>
+<tr><td>BYN1044</td><td><a href="ref-diagnostics.html#byn1822">BYN1822</a></td><td>DeclarationKeywordOrder</td></tr>
+<tr><td>BYN1045</td><td><a href="ref-diagnostics.html#byn1823">BYN1823</a></td><td>BracketAttribute</td></tr>
+<tr><td>BYN1046</td><td><a href="ref-diagnostics.html#byn1404">BYN1404</a></td><td>PatternOutsideConst</td></tr>
+<tr><td>BYN1047</td><td><a href="ref-diagnostics.html#byn1804">BYN1804</a></td><td>BlockComment</td></tr>
+<tr><td>BYN1048</td><td><a href="ref-diagnostics.html#byn1831">BYN1831</a></td><td>CharInput</td></tr>
+<tr><td>BYN1049</td><td>retired</td><td>RetiredUnlessNot</td></tr>
+<tr><td>BYN1050</td><td><a href="ref-diagnostics.html#byn7811">BYN7811</a></td><td>RequiresValue</td></tr>
+<tr><td>BYN1051</td><td><a href="ref-diagnostics.html#byn1413">BYN1413</a></td><td>ExceptInCase</td></tr>
+<tr><td>BYN1052</td><td><a href="ref-diagnostics.html#byn1414">BYN1414</a></td><td>ExceptNotPattern</td></tr>
+<tr><td>BYN1053</td><td><a href="ref-diagnostics.html#byn1105">BYN1105</a></td><td>OneLineDeclarations</td></tr>
+<tr><td>BYN1054</td><td><a href="ref-diagnostics.html#byn4305">BYN4305</a></td><td>TryCoversMore</td></tr>
+<tr><td>BYN1055</td><td><a href="ref-diagnostics.html#byn1832">BYN1832</a></td><td>FatArrowFunctionType</td></tr>
+<tr><td>BYN1056</td><td><a href="ref-diagnostics.html#byn4801">BYN4801</a></td><td>ReturnErrorInput</td></tr>
+<tr><td>BYN1057</td><td><a href="ref-diagnostics.html#byn1842">BYN1842</a></td><td>CastInput</td></tr>
+<tr><td>BYN1058</td><td><a href="ref-diagnostics.html#byn1826">BYN1826</a></td><td>RestInput</td></tr>
+<tr><td>BYN1059</td><td><a href="ref-diagnostics.html#byn7802">BYN7802</a></td><td>StateLineInput</td></tr>
+<tr><td>BYN1060</td><td><a href="ref-diagnostics.html#byn1825">BYN1825</a></td><td>InterfaceGetInput</td></tr>
+<tr><td>BYN1061</td><td><a href="ref-diagnostics.html#byn7803">BYN7803</a></td><td>ReceiverWithoutState</td></tr>
+<tr><td>BYN1062</td><td><a href="ref-diagnostics.html#byn8801">BYN8801</a></td><td>TrustInput</td></tr>
+<tr><td>BYN1063</td><td><a href="ref-diagnostics.html#byn7812">BYN7812</a></td><td>RequiresOnFunction</td></tr>
+<tr><td>BYN1064</td><td><a href="ref-diagnostics.html#byn1106">BYN1106</a></td><td>PayloadNeedsName</td></tr>
+<tr><td>BYN1065</td><td><a href="ref-diagnostics.html#byn1104">BYN1104</a></td><td>ClauseOrder</td></tr>
+<tr><td>BYN1066</td><td><a href="ref-diagnostics.html#byn1833">BYN1833</a></td><td>PrefixPointerInput</td></tr>
+<tr><td>BYN1067</td><td><a href="ref-diagnostics.html#byn1113">BYN1113</a></td><td>PointerOutsideExtern</td></tr>
+<tr><td>BYN1068</td><td><a href="ref-diagnostics.html#byn1843">BYN1843</a></td><td>CompactFormatSpec</td></tr>
+<tr><td>BYN1069</td><td><a href="ref-diagnostics.html#byn1503">BYN1503</a></td><td>StatementAttribute</td></tr>
+<tr><td>BYN1070</td><td>BYN1813</td><td>NegatedIsInput</td></tr>
+<tr><td>BYN1071</td><td>BYN4105</td><td>SwitchExpressionNeedsElse</td></tr>
+<tr><td>BYN1072</td><td><a href="ref-diagnostics.html#byn1911">BYN1911</a></td><td>GuardsPostfix</td></tr>
+<tr><td>BYN1073</td><td><a href="ref-diagnostics.html#byn1931">BYN1931</a></td><td>LambdasIt</td></tr>
+<tr><td>BYN1074</td><td><a href="ref-diagnostics.html#byn1921">BYN1921</a></td><td>ConditionsNamed</td></tr>
+<tr><td>BYN1075</td><td><a href="ref-diagnostics.html#byn1912">BYN1912</a></td><td>NestingDepth</td></tr>
+<tr><td>BYN1076</td><td><a href="ref-diagnostics.html#byn1913">BYN1913</a></td><td>FunctionsLength</td></tr>
+<tr><td>BYN1077</td><td><a href="ref-diagnostics.html#byn1901">BYN1901</a></td><td>SectionsBanner</td></tr>
+<tr><td>BYN1078</td><td><a href="ref-diagnostics.html#byn1922">BYN1922</a></td><td>ConditionsPatterns</td></tr>
+<tr><td>BYN1079</td><td><a href="ref-diagnostics.html#byn1932">BYN1932</a></td><td>LiteralsEmpty</td></tr>
+<tr><td>BYN1080</td><td><a href="ref-diagnostics.html#byn1923">BYN1923</a></td><td>OptionalsBind</td></tr>
+<tr><td>BYN1081</td><td><a href="ref-diagnostics.html#byn6803">BYN6803</a></td><td>AsyncAwaitInput</td></tr>
+<tr><td>BYN1082</td><td><a href="ref-diagnostics.html#byn6804">BYN6804</a></td><td>IoThreadedInput</td></tr>
+<tr><td>BYN1083</td><td><a href="ref-diagnostics.html#byn6301">BYN6301</a></td><td>UnknownIoDirective</td></tr>
+<tr><td>BYN1084</td><td><a href="ref-diagnostics.html#byn6303">BYN6303</a></td><td>IoDirectiveMisplaced</td></tr>
+<tr><td>BYN1085</td><td><a href="ref-diagnostics.html#byn1941">BYN1941</a></td><td>ImportsQualified</td></tr>
+<tr><td>BYN1086</td><td><a href="ref-diagnostics.html#byn1233">BYN1233</a></td><td>IfLetOneValue</td></tr>
+<tr><td>BYN1087</td><td><a href="ref-diagnostics.html#byn1218">BYN1218</a></td><td>UnlessLet</td></tr>
+<tr><td>BYN1088</td><td>BYN6805</td><td>ProvideAllocatorForm</td></tr>
+<tr><td>BYN1089</td><td><a href="ref-diagnostics.html#byn1207">BYN1207</a></td><td>SpawnBlockOperand</td></tr>
+<tr><td>BYN1090</td><td><a href="ref-diagnostics.html#byn1208">BYN1208</a></td><td>BareYield</td></tr>
+<tr><td>BYN1091</td><td><a href="ref-diagnostics.html#byn1107">BYN1107</a></td><td>EnumBodyItem</td></tr>
+<tr><td>BYN1092</td><td>BYN0508</td><td>ComptimeIfPlacement</td></tr>
+<tr><td>BYN1093</td><td><a href="ref-diagnostics.html#byn1844">BYN1844</a></td><td>EmptyPatternBind</td></tr>
+<tr><td>BYN1094</td><td>BYN1304</td><td>CatchFallbackPrecedence</td></tr>
+<tr><td>BYN2001</td><td><a href="ref-diagnostics.html#byn2001">BYN2001</a></td><td>UndefinedName</td></tr>
+<tr><td>BYN2002</td><td><a href="ref-diagnostics.html#byn2011">BYN2011</a></td><td>UnknownType</td></tr>
+<tr><td>BYN2003</td><td><a href="ref-diagnostics.html#byn2021">BYN2021</a></td><td>UnknownMember</td></tr>
+<tr><td>BYN2004</td><td><a href="ref-diagnostics.html#byn2041">BYN2041</a></td><td>UnknownModule</td></tr>
+<tr><td>BYN2005</td><td><a href="ref-diagnostics.html#byn2028">BYN2028</a></td><td>NotVisible</td></tr>
+<tr><td>BYN2006</td><td><a href="ref-diagnostics.html#byn2002">BYN2002</a></td><td>DuplicateDeclaration</td></tr>
+<tr><td>BYN2007</td><td><a href="ref-diagnostics.html#byn2003">BYN2003</a></td><td>Shadowing</td></tr>
+<tr><td>BYN2008</td><td><a href="ref-diagnostics.html#byn5203">BYN5203</a></td><td>TypeCasing</td></tr>
+<tr><td>BYN2009</td><td><a href="ref-diagnostics.html#byn5204">BYN5204</a></td><td>ValueCasing</td></tr>
+<tr><td>BYN2010</td><td><a href="ref-diagnostics.html#byn2043">BYN2043</a></td><td>ImportCycle</td></tr>
+<tr><td>BYN2011</td><td><a href="ref-diagnostics.html#byn2033">BYN2033</a></td><td>CircularAlias</td></tr>
+<tr><td>BYN2012</td><td><a href="ref-diagnostics.html#byn2034">BYN2034</a></td><td>CircularConstant</td></tr>
+<tr><td>BYN2013</td><td><a href="ref-diagnostics.html#byn0202">BYN0202</a></td><td>DuplicateMain</td></tr>
+<tr><td>BYN2014</td><td><a href="ref-diagnostics.html#byn0203">BYN0203</a></td><td>NoMain</td></tr>
+<tr><td>BYN2015</td><td><a href="ref-diagnostics.html#byn0204">BYN0204</a></td><td>StatementOutsideEntry</td></tr>
+<tr><td>BYN2017</td><td><a href="ref-diagnostics.html#byn2023">BYN2023</a></td><td>InstanceMemberWithoutThis</td></tr>
+<tr><td>BYN2018</td><td><a href="ref-diagnostics.html#byn2024">BYN2024</a></td><td>ThisOutsideMethod</td></tr>
+<tr><td>BYN2019</td><td><a href="ref-diagnostics.html#byn2004">BYN2004</a></td><td>NotAValue</td></tr>
+<tr><td>BYN2020</td><td><a href="ref-diagnostics.html#byn4011">BYN4011</a></td><td>UnknownLabel</td></tr>
+<tr><td>BYN2021</td><td><a href="ref-diagnostics.html#byn2501">BYN2501</a></td><td>UnknownParameter</td></tr>
+<tr><td>BYN2022</td><td><a href="ref-diagnostics.html#byn9200">BYN9200</a></td><td>Unsupported</td></tr>
+<tr><td>BYN2023</td><td><a href="ref-diagnostics.html#byn2703">BYN2703</a></td><td>WrongTypeArgumentCount</td></tr>
+<tr><td>BYN2024</td><td><a href="ref-diagnostics.html#byn2323">BYN2323</a></td><td>NestedOptional</td></tr>
+<tr><td>BYN2025</td><td><a href="ref-diagnostics.html#byn2305">BYN2305</a></td><td>VoidValue</td></tr>
+<tr><td>BYN2026</td><td>retired</td><td>DeclarationAsBody</td></tr>
+<tr><td>BYN2027</td><td><a href="ref-diagnostics.html#byn2804">BYN2804</a></td><td>NullEquality</td></tr>
+<tr><td>BYN2028</td><td><a href="ref-diagnostics.html#byn2911">BYN2911</a></td><td>SameTypeShadowing</td></tr>
+<tr><td>BYN2029</td><td><a href="ref-diagnostics.html#byn2025">BYN2025</a></td><td>NestedIt</td></tr>
+<tr><td>BYN2031</td><td><a href="ref-diagnostics.html#byn2802">BYN2802</a></td><td>ToStringCall</td></tr>
+<tr><td>BYN2032</td><td><a href="ref-diagnostics.html#byn2051">BYN2051</a></td><td>UnknownStdModule</td></tr>
+<tr><td>BYN2033</td><td><a href="ref-diagnostics.html#byn2053">BYN2053</a></td><td>StdImportsPackage</td></tr>
+<tr><td>BYN2034</td><td><a href="ref-diagnostics.html#byn2035">BYN2035</a></td><td>CircularFieldDefault</td></tr>
+<tr><td>BYN2035</td><td><a href="ref-diagnostics.html#byn2012">BYN2012</a></td><td>AmbiguousImportedType</td></tr>
+<tr><td>BYN2101</td><td><a href="ref-diagnostics.html#byn3003">BYN3003</a></td><td>MissingInitializer</td></tr>
+<tr><td>BYN2102</td><td><a href="ref-diagnostics.html#byn3004">BYN3004</a></td><td>UseBeforeAssign</td></tr>
+<tr><td>BYN2103</td><td><a href="ref-diagnostics.html#byn3005">BYN3005</a></td><td>OutNotAssigned</td></tr>
+<tr><td>BYN2104</td><td><a href="ref-diagnostics.html#byn3100">BYN3100</a></td><td>ImmutableAssignment</td></tr>
+<tr><td>BYN2105</td><td><a href="ref-diagnostics.html#byn3103">BYN3103</a></td><td>ReadonlyField</td></tr>
+<tr><td>BYN2106</td><td><a href="ref-diagnostics.html#byn3104">BYN3104</a></td><td>MutateTemporary</td></tr>
+<tr><td>BYN2107</td><td><a href="ref-diagnostics.html#byn3114">BYN3114</a></td><td>GetterMutates</td></tr>
+<tr><td>BYN2108</td><td><a href="ref-diagnostics.html#byn2204">BYN2204</a></td><td>RequiredWithDefault</td></tr>
+<tr><td>BYN2109</td><td><a href="ref-diagnostics.html#byn2203">BYN2203</a></td><td>MissingFields</td></tr>
+<tr><td>BYN2110</td><td><a href="ref-diagnostics.html#byn2202">BYN2202</a></td><td>DuplicateFieldInit</td></tr>
+<tr><td>BYN2111</td><td><a href="ref-diagnostics.html#byn2205">BYN2205</a></td><td>LiteralWithConstructor</td></tr>
+<tr><td>BYN2112</td><td><a href="ref-diagnostics.html#byn2206">BYN2206</a></td><td>NoConstructor</td></tr>
+<tr><td>BYN2113</td><td>retired</td><td>RecursiveStruct</td></tr>
+<tr><td>BYN2114</td><td><a href="ref-diagnostics.html#byn2207">BYN2207</a></td><td>NotAStruct</td></tr>
+<tr><td>BYN2115</td><td><a href="ref-diagnostics.html#byn3113">BYN3113</a></td><td>MutatesWithoutRefThis</td></tr>
+<tr><td>BYN2116</td><td><a href="ref-diagnostics.html#byn3116">BYN3116</a></td><td>RefThisOnOperator</td></tr>
+<tr><td>BYN2117</td><td><a href="ref-diagnostics.html#byn3115">BYN3115</a></td><td>RefThisNotFirst</td></tr>
+<tr><td>BYN2201</td><td><a href="ref-diagnostics.html#byn2414">BYN2414</a></td><td>StringIndexer</td></tr>
+<tr><td>BYN2202</td><td><a href="ref-diagnostics.html#byn2300">BYN2300</a></td><td>TypeMismatch</td></tr>
+<tr><td>BYN2203</td><td><a href="ref-diagnostics.html#byn2313">BYN2313</a></td><td>LiteralOutOfRange</td></tr>
+<tr><td>BYN2204</td><td><a href="ref-diagnostics.html#byn2314">BYN2314</a></td><td>ConstantOverflow</td></tr>
+<tr><td>BYN2205</td><td><a href="ref-diagnostics.html#byn2315">BYN2315</a></td><td>DivisionByZero</td></tr>
+<tr><td>BYN2206</td><td><a href="ref-diagnostics.html#byn2304">BYN2304</a></td><td>InvalidCast</td></tr>
+<tr><td>BYN2207</td><td><a href="ref-diagnostics.html#byn2403">BYN2403</a></td><td>BadUnaryOperand</td></tr>
+<tr><td>BYN2208</td><td><a href="ref-diagnostics.html#byn2404">BYN2404</a></td><td>BadBinaryOperands</td></tr>
+<tr><td>BYN2209</td><td><a href="ref-diagnostics.html#byn2805">BYN2805</a></td><td>StringConcatenation</td></tr>
+<tr><td>BYN2210</td><td><a href="ref-diagnostics.html#byn2324">BYN2324</a></td><td>CoalesceNotOptional</td></tr>
+<tr><td>BYN2211</td><td><a href="ref-diagnostics.html#byn2325">BYN2325</a></td><td>MemberOfOptional</td></tr>
+<tr><td>BYN2212</td><td><a href="ref-diagnostics.html#byn2413">BYN2413</a></td><td>NotIndexable</td></tr>
+<tr><td>BYN2213</td><td><a href="ref-diagnostics.html#byn2415">BYN2415</a></td><td>IndexOutOfRange</td></tr>
+<tr><td>BYN2214</td><td><a href="ref-diagnostics.html#byn2416">BYN2416</a></td><td>FromEndOutsideIndex</td></tr>
+<tr><td>BYN2215</td><td><a href="ref-diagnostics.html#byn2417">BYN2417</a></td><td>OpenRange</td></tr>
+<tr><td>BYN2216</td><td><a href="ref-diagnostics.html#byn2303">BYN2303</a></td><td>BranchTypeMismatch</td></tr>
+<tr><td>BYN2217</td><td><a href="ref-diagnostics.html#byn2363">BYN2363</a></td><td>CannotInferType</td></tr>
+<tr><td>BYN2218</td><td><a href="ref-diagnostics.html#byn2364">BYN2364</a></td><td>NoTargetType</td></tr>
+<tr><td>BYN2219</td><td><a href="ref-diagnostics.html#byn2316">BYN2316</a></td><td>NotConstant</td></tr>
+<tr><td>BYN2220</td><td><a href="ref-diagnostics.html#byn2513">BYN2513</a></td><td>NotCallable</td></tr>
+<tr><td>BYN2221</td><td><a href="ref-diagnostics.html#byn2423">BYN2423</a></td><td>NotIterable</td></tr>
+<tr><td>BYN2222</td><td><a href="ref-diagnostics.html#byn2424">BYN2424</a></td><td>ArrayLengthMismatch</td></tr>
+<tr><td>BYN2223</td><td><a href="ref-diagnostics.html#byn2425">BYN2425</a></td><td>TupleNameMismatch</td></tr>
+<tr><td>BYN2224</td><td>retired</td><td>InterpolationNotAllowed</td></tr>
+<tr><td>BYN2225</td><td><a href="ref-diagnostics.html#byn2306">BYN2306</a></td><td>NotFormattable</td></tr>
+<tr><td>BYN2226</td><td><a href="ref-diagnostics.html#byn3226">BYN3226</a></td><td>NotDisposable</td></tr>
+<tr><td>BYN2227</td><td><a href="ref-diagnostics.html#byn2622">BYN2622</a></td><td>AmbiguousVariant</td></tr>
+<tr><td>BYN2228</td><td><a href="ref-diagnostics.html#byn2621">BYN2621</a></td><td>UnknownVariant</td></tr>
+<tr><td>BYN2229</td><td><a href="ref-diagnostics.html#byn2317">BYN2317</a></td><td>InvalidConstArray</td></tr>
+<tr><td>BYN2230</td><td><a href="ref-diagnostics.html#byn2801">BYN2801</a></td><td>RenamedMember</td></tr>
+<tr><td>BYN2233</td><td>BYN4903</td><td>UnlikelyOnErrorReturn</td></tr>
+<tr><td>BYN2234</td><td><a href="ref-diagnostics.html#byn2326">BYN2326</a></td><td>WhileLetNotOptional</td></tr>
+<tr><td>BYN2235</td><td><a href="ref-diagnostics.html#byn2426">BYN2426</a></td><td>SpreadNotSequence</td></tr>
+<tr><td>BYN2236</td><td><a href="ref-diagnostics.html#byn2427">BYN2427</a></td><td>MapLiteralMixed</td></tr>
+<tr><td>BYN2237</td><td><a href="ref-diagnostics.html#byn2333">BYN2333</a></td><td>UnitStorageNotInteger</td></tr>
+<tr><td>BYN2238</td><td><a href="ref-diagnostics.html#byn2334">BYN2334</a></td><td>InvalidUnitScale</td></tr>
+<tr><td>BYN2239</td><td><a href="ref-diagnostics.html#byn2331">BYN2331</a></td><td>UnknownUnitSymbol</td></tr>
+<tr><td>BYN2240</td><td><a href="ref-diagnostics.html#byn2343">BYN2343</a></td><td>UnitOnFloatLiteral</td></tr>
+<tr><td>BYN2241</td><td><a href="ref-diagnostics.html#byn2332">BYN2332</a></td><td>DuplicateUnitSymbol</td></tr>
+<tr><td>BYN2242</td><td><a href="ref-diagnostics.html#byn2344">BYN2344</a></td><td>MinutesNotMeters</td></tr>
+<tr><td>BYN2243</td><td><a href="ref-diagnostics.html#byn2803">BYN2803</a></td><td>RetiredDoubleSuffix</td></tr>
+<tr><td>BYN2244</td><td><a href="ref-diagnostics.html#byn2345">BYN2345</a></td><td>UnitFamilyMismatch</td></tr>
+<tr><td>BYN2246</td><td><a href="ref-diagnostics.html#byn2327">BYN2327</a></td><td>IfLetNotOptional</td></tr>
+<tr><td>BYN2247</td><td>retired</td><td>OptionalMethodWins</td></tr>
+<tr><td>BYN2248</td><td><a href="ref-diagnostics.html#byn2921">BYN2921</a></td><td>AlwaysHoldsValue</td></tr>
+<tr><td>BYN2249</td><td>BYN2365</td><td>TypedHole</td></tr>
+<tr><td>BYN2301</td><td><a href="ref-diagnostics.html#byn2503">BYN2503</a></td><td>MissingArgument</td></tr>
+<tr><td>BYN2302</td><td><a href="ref-diagnostics.html#byn2504">BYN2504</a></td><td>TooManyArguments</td></tr>
+<tr><td>BYN2303</td><td><a href="ref-diagnostics.html#byn2502">BYN2502</a></td><td>DuplicateArgument</td></tr>
+<tr><td>BYN2304</td><td><a href="ref-diagnostics.html#byn2505">BYN2505</a></td><td>PositionalAfterNamed</td></tr>
+<tr><td>BYN2305</td><td><a href="ref-diagnostics.html#byn2506">BYN2506</a></td><td>ArgumentMustBeNamed</td></tr>
+<tr><td>BYN2306</td><td><a href="ref-diagnostics.html#byn2507">BYN2507</a></td><td>ArgumentModifierMismatch</td></tr>
+<tr><td>BYN2307</td><td>retired</td><td>RetiredArgumentsSwapped</td></tr>
+<tr><td>BYN2308</td><td>BYN3206</td><td>SendNeedsMove</td></tr>
+<tr><td>BYN2310</td><td><a href="ref-diagnostics.html#byn3902">BYN3902</a></td><td>SpanParameterNeverWritten</td></tr>
+<tr><td>BYN2311</td><td><a href="ref-diagnostics.html#byn3901">BYN3901</a></td><td>NeverReassignedVar</td></tr>
+<tr><td>BYN2320</td><td><a href="ref-diagnostics.html#byn7103">BYN7103</a></td><td>RequiresNotBool</td></tr>
+<tr><td>BYN2321</td><td><a href="ref-diagnostics.html#byn7104">BYN7104</a></td><td>RequiresViolated</td></tr>
+<tr><td>BYN2322</td><td>retired</td><td>RetiredRequiresNotHere</td></tr>
+<tr><td>BYN2401</td><td><a href="ref-diagnostics.html#byn4003">BYN4003</a></td><td>MissingReturn</td></tr>
+<tr><td>BYN2402</td><td><a href="ref-diagnostics.html#byn4004">BYN4004</a></td><td>MissingReturnValue</td></tr>
+<tr><td>BYN2403</td><td><a href="ref-diagnostics.html#byn4005">BYN4005</a></td><td>ReturnValueInVoid</td></tr>
+<tr><td>BYN2404</td><td><a href="ref-diagnostics.html#byn4006">BYN4006</a></td><td>NeverReturns</td></tr>
+<tr><td>BYN2405</td><td><a href="ref-diagnostics.html#byn4901">BYN4901</a></td><td>UnreachableCode</td></tr>
+<tr><td>BYN2406</td><td><a href="ref-diagnostics.html#byn4013">BYN4013</a></td><td>JumpOutsideLoop</td></tr>
+<tr><td>BYN2407</td><td><a href="ref-diagnostics.html#byn4014">BYN4014</a></td><td>ContinueSwitch</td></tr>
+<tr><td>BYN2408</td><td><a href="ref-diagnostics.html#byn4015">BYN4015</a></td><td>LabelNotOnLoop</td></tr>
+<tr><td>BYN2409</td><td><a href="ref-diagnostics.html#byn4102">BYN4102</a></td><td>DuplicateDefault</td></tr>
+<tr><td>BYN2410</td><td><a href="ref-diagnostics.html#byn4100">BYN4100</a></td><td>NonExhaustive</td></tr>
+<tr><td>BYN2411</td><td><a href="ref-diagnostics.html#byn4103">BYN4103</a></td><td>PatternMismatch</td></tr>
+<tr><td>BYN2412</td><td><a href="ref-diagnostics.html#byn4104">BYN4104</a></td><td>ExtensibleNeedsFallback</td></tr>
+<tr><td>BYN2601</td><td><a href="ref-diagnostics.html#byn4503">BYN4503</a></td><td>TryInDefer</td></tr>
+<tr><td>BYN2602</td><td><a href="ref-diagnostics.html#byn4300">BYN4300</a></td><td>UnhandledFailure</td></tr>
+<tr><td>BYN2603</td><td><a href="ref-diagnostics.html#byn4203">BYN4203</a></td><td>UndeclaredError</td></tr>
+<tr><td>BYN2604</td><td><a href="ref-diagnostics.html#byn4303">BYN4303</a></td><td>PropagateFromInfallible</td></tr>
+<tr><td>BYN2605</td><td><a href="ref-diagnostics.html#byn4304">BYN4304</a></td><td>NothingToHandle</td></tr>
+<tr><td>BYN2606</td><td><a href="ref-diagnostics.html#byn4505">BYN4505</a></td><td>ErrdeferWithoutFails</td></tr>
+<tr><td>BYN2607</td><td><a href="ref-diagnostics.html#byn4204">BYN4204</a></td><td>PublicInferredFails</td></tr>
+<tr><td>BYN2608</td><td><a href="ref-diagnostics.html#byn4205">BYN4205</a></td><td>NotAnErrorSet</td></tr>
+<tr><td>BYN2609</td><td><a href="ref-diagnostics.html#byn4206">BYN4206</a></td><td>EmptyErrorSet</td></tr>
+<tr><td>BYN2610</td><td><a href="ref-diagnostics.html#byn4504">BYN4504</a></td><td>JumpOutOfDefer</td></tr>
+<tr><td>BYN2611</td><td><a href="ref-diagnostics.html#byn4403">BYN4403</a></td><td>CatchBlockCompletes</td></tr>
+<tr><td>BYN2612</td><td><a href="ref-diagnostics.html#byn4604">BYN4604</a></td><td>PanicHandlerRestricted</td></tr>
+<tr><td>BYN2613</td><td><a href="ref-diagnostics.html#byn4605">BYN4605</a></td><td>PanicHandlerReads</td></tr>
+<tr><td>BYN2614</td><td><a href="ref-diagnostics.html#byn4603">BYN4603</a></td><td>OnPanicPlacement</td></tr>
+<tr><td>BYN2615</td><td><a href="ref-diagnostics.html#byn4606">BYN4606</a></td><td>PanicHandlerReadsMoved</td></tr>
+<tr><td>BYN2700</td><td><a href="ref-diagnostics.html#byn2601">BYN2601</a></td><td>UnknownUnionVariant</td></tr>
+<tr><td>BYN2701</td><td><a href="ref-diagnostics.html#byn2602">BYN2602</a></td><td>DuplicateUnionVariant</td></tr>
+<tr><td>BYN2702</td><td><a href="ref-diagnostics.html#byn2603">BYN2603</a></td><td>EmptyUnion</td></tr>
+<tr><td>BYN2703</td><td><a href="ref-diagnostics.html#byn2607">BYN2607</a></td><td>VariantPatternArity</td></tr>
+<tr><td>BYN2704</td><td><a href="ref-diagnostics.html#byn2606">BYN2606</a></td><td>PayloadNeedsPattern</td></tr>
+<tr><td>BYN2705</td><td><a href="ref-diagnostics.html#byn2604">BYN2604</a></td><td>VariantNeedsPayload</td></tr>
+<tr><td>BYN2706</td><td><a href="ref-diagnostics.html#byn2605">BYN2605</a></td><td>VariantHasNoPayload</td></tr>
+<tr><td>BYN2707</td><td>retired</td><td>RecursiveUnion</td></tr>
+<tr><td>BYN2708</td><td><a href="ref-diagnostics.html#byn3304">BYN3304</a></td><td>BorrowPayload</td></tr>
+<tr><td>BYN2709</td><td><a href="ref-diagnostics.html#byn2613">BYN2613</a></td><td>UnionValueNotInteger</td></tr>
+<tr><td>BYN2710</td><td><a href="ref-diagnostics.html#byn2614">BYN2614</a></td><td>UnionValueOnPayload</td></tr>
+<tr><td>BYN2711</td><td><a href="ref-diagnostics.html#byn2612">BYN2612</a></td><td>DuplicateUnionValue</td></tr>
+<tr><td>BYN2712</td><td><a href="ref-diagnostics.html#byn4902">BYN4902</a></td><td>WildcardOnLocalUnion</td></tr>
+<tr><td>BYN2720</td><td><a href="ref-diagnostics.html#byn2631">BYN2631</a></td><td>UnknownEnumMember</td></tr>
+<tr><td>BYN2721</td><td><a href="ref-diagnostics.html#byn2632">BYN2632</a></td><td>DuplicateEnumMember</td></tr>
+<tr><td>BYN2722</td><td><a href="ref-diagnostics.html#byn2633">BYN2633</a></td><td>EmptyEnum</td></tr>
+<tr><td>BYN2723</td><td><a href="ref-diagnostics.html#byn2634">BYN2634</a></td><td>EnumArgumentNotConstant</td></tr>
+<tr><td>BYN2724</td><td><a href="ref-diagnostics.html#byn2635">BYN2635</a></td><td>InvalidEnumParameter</td></tr>
+<tr><td>BYN2740</td><td><a href="ref-diagnostics.html#byn2705">BYN2705</a></td><td>CannotInferTypeArgument</td></tr>
+<tr><td>BYN2741</td><td><a href="ref-diagnostics.html#byn2706">BYN2706</a></td><td>ConflictingTypeArgument</td></tr>
+<tr><td>BYN2742</td><td><a href="ref-diagnostics.html#byn2704">BYN2704</a></td><td>GenericArgumentCount</td></tr>
+<tr><td>BYN2743</td><td><a href="ref-diagnostics.html#byn2709">BYN2709</a></td><td>TypeParameterOperator</td></tr>
+<tr><td>BYN2744</td><td><a href="ref-diagnostics.html#byn2708">BYN2708</a></td><td>TypeParameterMember</td></tr>
+<tr><td>BYN2745</td><td><a href="ref-diagnostics.html#byn2037">BYN2037</a></td><td>EndlessInstantiation</td></tr>
+<tr><td>BYN2760</td><td><a href="ref-diagnostics.html#byn2433">BYN2433</a></td><td>InvalidMapKey</td></tr>
+<tr><td>BYN2761</td><td><a href="ref-diagnostics.html#byn2036">BYN2036</a></td><td>RecursiveByValue</td></tr>
+<tr><td>BYN2762</td><td>retired</td><td>SharedStorageCopy</td></tr>
+<tr><td>BYN2770</td><td><a href="ref-diagnostics.html#byn1501">BYN1501</a></td><td>UnknownAttribute</td></tr>
+<tr><td>BYN2771</td><td><a href="ref-diagnostics.html#byn0205">BYN0205</a></td><td>InvalidMainSignature</td></tr>
+<tr><td>BYN2772</td><td><a href="ref-diagnostics.html#byn0206">BYN0206</a></td><td>InvalidExitCode</td></tr>
+<tr><td>BYN2773</td><td><a href="ref-diagnostics.html#byn0303">BYN0303</a></td><td>CasesArity</td></tr>
+<tr><td>BYN2774</td><td><a href="ref-diagnostics.html#byn0304">BYN0304</a></td><td>CasesNotConstant</td></tr>
+<tr><td>BYN2775</td><td><a href="ref-diagnostics.html#byn0323">BYN0323</a></td><td>AssertNotBool</td></tr>
+<tr><td>BYN2780</td><td><a href="ref-diagnostics.html#byn3223">BYN3223</a></td><td>ImplicitCopy</td></tr>
+<tr><td>BYN2781</td><td><a href="ref-diagnostics.html#byn3203">BYN3203</a></td><td>UseAfterMove</td></tr>
+<tr><td>BYN2782</td><td><a href="ref-diagnostics.html#byn3204">BYN3204</a></td><td>CannotMove</td></tr>
+<tr><td>BYN2783</td><td><a href="ref-diagnostics.html#byn3325">BYN3325</a></td><td>MutateBorrow</td></tr>
+<tr><td>BYN2784</td><td><a href="ref-diagnostics.html#byn3224">BYN3224</a></td><td>CopyUniqueElement</td></tr>
+<tr><td>BYN2785</td><td><a href="ref-diagnostics.html#byn2436">BYN2436</a></td><td>MapSlotNoDefault</td></tr>
+<tr><td>BYN2786</td><td><a href="ref-diagnostics.html#byn8103">BYN8103</a></td><td>UntrustedSink</td></tr>
+<tr><td>BYN2787</td><td><a href="ref-diagnostics.html#byn8004">BYN8004</a></td><td>TrustReason</td></tr>
+<tr><td>BYN2788</td><td><a href="ref-diagnostics.html#byn3205">BYN3205</a></td><td>TakeUnsupported</td></tr>
+<tr><td>BYN2789</td><td><a href="ref-diagnostics.html#byn3213">BYN3213</a></td><td>SwitchMoveSubject</td></tr>
+<tr><td>BYN2790</td><td><a href="ref-diagnostics.html#byn3214">BYN3214</a></td><td>OwningPatternOverlap</td></tr>
+<tr><td>BYN2791</td><td><a href="ref-diagnostics.html#byn3215">BYN3215</a></td><td>OwningBindingMutatedInGuard</td></tr>
+<tr><td>BYN2800</td><td><a href="ref-diagnostics.html#byn5205">BYN5205</a></td><td>InterfaceName</td></tr>
+<tr><td>BYN2801</td><td><a href="ref-diagnostics.html#byn2714">BYN2714</a></td><td>MissingInterfaceMember</td></tr>
+<tr><td>BYN2802</td><td><a href="ref-diagnostics.html#byn2715">BYN2715</a></td><td>InterfaceMemberMismatch</td></tr>
+<tr><td>BYN2803</td><td><a href="ref-diagnostics.html#byn2716">BYN2716</a></td><td>MissingAssociatedType</td></tr>
+<tr><td>BYN2804</td><td><a href="ref-diagnostics.html#byn2713">BYN2713</a></td><td>NotAnInterface</td></tr>
+<tr><td>BYN2805</td><td><a href="ref-diagnostics.html#byn2712">BYN2712</a></td><td>DuplicateConformance</td></tr>
+<tr><td>BYN2806</td><td><a href="ref-diagnostics.html#byn2723">BYN2723</a></td><td>ConstraintMember</td></tr>
+<tr><td>BYN2807</td><td><a href="ref-diagnostics.html#byn2724">BYN2724</a></td><td>ConstraintNotSatisfied</td></tr>
+<tr><td>BYN2808</td><td><a href="ref-diagnostics.html#byn2733">BYN2733</a></td><td>NotDynSafe</td></tr>
+<tr><td>BYN2809</td><td><a href="ref-diagnostics.html#byn9203">BYN9203</a></td><td>DynByValue</td></tr>
+<tr><td>BYN2810</td><td><a href="ref-diagnostics.html#byn9204">BYN9204</a></td><td>StaticAbstract</td></tr>
+<tr><td>BYN2811</td><td><a href="ref-diagnostics.html#byn9205">BYN9205</a></td><td>ExtensionConformance</td></tr>
+<tr><td>BYN2812</td><td><a href="ref-diagnostics.html#byn2721">BYN2721</a></td><td>WhereUnknownParameter</td></tr>
+<tr><td>BYN2813</td><td><a href="ref-diagnostics.html#byn2734">BYN2734</a></td><td>DynReadonlyMutation</td></tr>
+<tr><td>BYN2814</td><td><a href="ref-diagnostics.html#byn2717">BYN2717</a></td><td>RefThisMismatch</td></tr>
+<tr><td>BYN2815</td><td><a href="ref-diagnostics.html#byn9206">BYN9206</a></td><td>NonStructConformance</td></tr>
+<tr><td>BYN2816</td><td><a href="ref-diagnostics.html#byn2013">BYN2013</a></td><td>InterfaceAsType</td></tr>
+<tr><td>BYN2820</td><td><a href="ref-diagnostics.html#byn2514">BYN2514</a></td><td>LambdaArity</td></tr>
+<tr><td>BYN2821</td><td><a href="ref-diagnostics.html#byn3313">BYN3313</a></td><td>CannotCapture</td></tr>
+<tr><td>BYN2822</td><td><a href="ref-diagnostics.html#byn9207">BYN9207</a></td><td>FunctionTypeNotHere</td></tr>
+<tr><td>BYN2823</td><td><a href="ref-diagnostics.html#byn2515">BYN2515</a></td><td>MemberNotLambda</td></tr>
+<tr><td>BYN2824</td><td><a href="ref-diagnostics.html#byn2516">BYN2516</a></td><td>NotAFunctionValue</td></tr>
+<tr><td>BYN2825</td><td>BYN3314</td><td>BorrowedClosureStored</td></tr>
+<tr><td>BYN2830</td><td><a href="ref-diagnostics.html#byn9208">BYN9208</a></td><td>HashMapNotSupported</td></tr>
+<tr><td>BYN2831</td><td><a href="ref-diagnostics.html#byn2434">BYN2434</a></td><td>KeyPartNotHashable</td></tr>
+<tr><td>BYN2832</td><td><a href="ref-diagnostics.html#byn2435">BYN2435</a></td><td>StringNotSymbol</td></tr>
+<tr><td>BYN2833</td><td><a href="ref-diagnostics.html#byn2027">BYN2027</a></td><td>InternalBuiltin</td></tr>
+<tr><td>BYN2834</td><td>BYN2912</td><td>ShadowsCoreType</td></tr>
+<tr><td>BYN2835</td><td>BYN2913</td><td>ShadowsImportedType</td></tr>
+<tr><td>BYN2836</td><td>BYN2208</td><td>NamespaceStructConstructed</td></tr>
+<tr><td>BYN2837</td><td><a href="ref-diagnostics.html#byn0324">BYN0324</a></td><td>MisplacedSerial</td></tr>
+<tr><td>BYN2838</td><td><a href="ref-diagnostics.html#byn4703">BYN4703</a></td><td>GeneratorWithoutYield</td></tr>
+<tr><td>BYN2839</td><td><a href="ref-diagnostics.html#byn4713">BYN4713</a></td><td>YieldOutsideGenerator</td></tr>
+<tr><td>BYN2840</td><td><a href="ref-diagnostics.html#byn4704">BYN4704</a></td><td>GeneratorShape</td></tr>
+<tr><td>BYN2841</td><td><a href="ref-diagnostics.html#byn4705">BYN4705</a></td><td>GeneratorReturnValue</td></tr>
+<tr><td>BYN2842</td><td><a href="ref-diagnostics.html#byn4706">BYN4706</a></td><td>GeneratorParameter</td></tr>
+<tr><td>BYN2843</td><td><a href="ref-diagnostics.html#byn4715">BYN4715</a></td><td>YieldAcrossBorrow</td></tr>
+<tr><td>BYN2844</td><td><a href="ref-diagnostics.html#byn9213">BYN9213</a></td><td>GeneratorDroppable</td></tr>
+<tr><td>BYN2845</td><td><a href="ref-diagnostics.html#byn9214">BYN9214</a></td><td>GeneratorItemType</td></tr>
+<tr><td>BYN2846</td><td><a href="ref-diagnostics.html#byn4714">BYN4714</a></td><td>YieldPlacement</td></tr>
+<tr><td>BYN2847</td><td><a href="ref-diagnostics.html#byn9215">BYN9215</a></td><td>GeneratorCleanup</td></tr>
+<tr><td>BYN2848</td><td><a href="ref-diagnostics.html#byn4707">BYN4707</a></td><td>GeneratorFails</td></tr>
+<tr><td>BYN2849</td><td><a href="ref-diagnostics.html#byn4708">BYN4708</a></td><td>GeneratorRecursive</td></tr>
+<tr><td>BYN2850</td><td><a href="ref-diagnostics.html#byn4716">BYN4716</a></td><td>SeqOutsideGenerator</td></tr>
+<tr><td>BYN2851</td><td><a href="ref-diagnostics.html#byn0313">BYN0313</a></td><td>PairwiseParameter</td></tr>
+<tr><td>BYN2852</td><td><a href="ref-diagnostics.html#byn0305">BYN0305</a></td><td>CasesWithPairwise</td></tr>
+<tr><td>BYN2853</td><td><a href="ref-diagnostics.html#byn2517">BYN2517</a></td><td>LambdaModifierMismatch</td></tr>
+<tr><td>BYN2854</td><td><a href="ref-diagnostics.html#byn0401">BYN0401</a></td><td>DepNotFound</td></tr>
+<tr><td>BYN2855</td><td><a href="ref-diagnostics.html#byn0403">BYN0403</a></td><td>DepNameMismatch</td></tr>
+<tr><td>BYN2856</td><td><a href="ref-diagnostics.html#byn0404">BYN0404</a></td><td>DepNotLibrary</td></tr>
+<tr><td>BYN2857</td><td><a href="ref-diagnostics.html#byn0405">BYN0405</a></td><td>DepEditionUnsupported</td></tr>
+<tr><td>BYN2858</td><td><a href="ref-diagnostics.html#byn0413">BYN0413</a></td><td>DepPrefixReserved</td></tr>
+<tr><td>BYN2859</td><td><a href="ref-diagnostics.html#byn0412">BYN0412</a></td><td>DepPrefixDuplicate</td></tr>
+<tr><td>BYN2860</td><td><a href="ref-diagnostics.html#byn0414">BYN0414</a></td><td>DepPrefixShadowsModule</td></tr>
+<tr><td>BYN2861</td><td><a href="ref-diagnostics.html#byn0415">BYN0415</a></td><td>DepPrefixShadowsScriptDir</td></tr>
+<tr><td>BYN2862</td><td><a href="ref-diagnostics.html#byn0402">BYN0402</a></td><td>DepTwoPaths</td></tr>
+<tr><td>BYN2863</td><td><a href="ref-diagnostics.html#byn0406">BYN0406</a></td><td>DepCycle</td></tr>
+<tr><td>BYN2864</td><td><a href="ref-diagnostics.html#byn0423">BYN0423</a></td><td>DepCapabilityWider</td></tr>
+<tr><td>BYN2865</td><td><a href="ref-diagnostics.html#byn0424">BYN0424</a></td><td>DepUnbounded</td></tr>
+<tr><td>BYN2866</td><td><a href="ref-diagnostics.html#byn0432">BYN0432</a></td><td>DepRevConflict</td></tr>
+<tr><td>BYN2867</td><td><a href="ref-diagnostics.html#byn0431">BYN0431</a></td><td>DepRevNotFound</td></tr>
+<tr><td>BYN2868</td><td><a href="ref-diagnostics.html#byn0433">BYN0433</a></td><td>DepRevMismatch</td></tr>
+<tr><td>BYN2869</td><td><a href="ref-diagnostics.html#byn0434">BYN0434</a></td><td>DepRevDirty</td></tr>
+<tr><td>BYN2870</td><td><a href="ref-diagnostics.html#byn0435">BYN0435</a></td><td>DepRevNoGit</td></tr>
+<tr><td>BYN2871</td><td><a href="ref-diagnostics.html#byn0443">BYN0443</a></td><td>DepLocalNotIgnored</td></tr>
+<tr><td>BYN2872</td><td><a href="ref-diagnostics.html#byn0441">BYN0441</a></td><td>DepLocalOverrideUnknownPath</td></tr>
+<tr><td>BYN2873</td><td>BYN0314</td><td>PropertyParameter</td></tr>
+<tr><td>BYN2874</td><td>BYN0306</td><td>PropertyWithCases</td></tr>
+<tr><td>BYN2875</td><td>BYN0315</td><td>FuzzParameter</td></tr>
+<tr><td>BYN2876</td><td>BYN0325</td><td>TestSkipOutsideTest</td></tr>
+<tr><td>BYN2880</td><td><a href="ref-diagnostics.html#byn8403">BYN8403</a></td><td>CTypeNotPointer</td></tr>
+<tr><td>BYN2881</td><td><a href="ref-diagnostics.html#byn8404">BYN8404</a></td><td>NotCType</td></tr>
+<tr><td>BYN2882</td><td><a href="ref-diagnostics.html#byn8413">BYN8413</a></td><td>BitcastSizeMismatch</td></tr>
+<tr><td>BYN2883</td><td><a href="ref-diagnostics.html#byn8405">BYN8405</a></td><td>CTypeOperator</td></tr>
+<tr><td>BYN2884</td><td><a href="ref-diagnostics.html#byn8423">BYN8423</a></td><td>CNameNotIdentifier</td></tr>
+<tr><td>BYN2885</td><td><a href="ref-diagnostics.html#byn8422">BYN8422</a></td><td>DuplicateCName</td></tr>
+<tr><td>BYN2886</td><td><a href="ref-diagnostics.html#byn8414">BYN8414</a></td><td>BitcastTargetSize</td></tr>
+<tr><td>BYN2887</td><td><a href="ref-diagnostics.html#byn8424">BYN8424</a></td><td>CLayoutPointerByRef</td></tr>
+<tr><td>BYN2888</td><td><a href="ref-diagnostics.html#byn8433">BYN8433</a></td><td>ExternCallbackType</td></tr>
+<tr><td>BYN2889</td><td><a href="ref-diagnostics.html#byn8434">BYN8434</a></td><td>ExternCallbackCaptures</td></tr>
+<tr><td>BYN2890</td><td>BYN8425</td><td>CLayoutFunctionField</td></tr>
+<tr><td>BYN2891</td><td>BYN8443</td><td>ExportCEffect</td></tr>
+<tr><td>BYN2892</td><td>BYN8444</td><td>ExportCMethod</td></tr>
+<tr><td>BYN2893</td><td>BYN8445</td><td>ExportCSymbolTaken</td></tr>
+<tr><td>BYN2894</td><td>BYN8435</td><td>CallbackKeyOutsideFfi</td></tr>
+<tr><td>BYN2895</td><td>BYN8436</td><td>ExternCallbackUserData</td></tr>
+<tr><td>BYN2896</td><td>BYN8437</td><td>CallbackArmWrongForm</td></tr>
+<tr><td>BYN2897</td><td>BYN2735</td><td>DynNotFunction</td></tr>
+<tr><td>BYN2898</td><td>BYN2806</td><td>OwnedDynFunction</td></tr>
+<tr><td>BYN2899</td><td>BYN3316</td><td>ClosureNeedsMove</td></tr>
+<tr><td>BYN2900</td><td>BYN0503</td><td>ComptimeConditionNotTarget</td></tr>
+<tr><td>BYN2901</td><td>BYN0504</td><td>TargetIsNotString</td></tr>
+<tr><td>BYN2902</td><td>BYN0505</td><td>NotAvailableOnTarget</td></tr>
+<tr><td>BYN2903</td><td>BYN0506</td><td>TargetVariantMismatch</td></tr>
+<tr><td>BYN2904</td><td>BYN0901</td><td>BranchNeverTaken</td></tr>
+<tr><td>BYN2905</td><td>BYN0507</td><td>LinkNeverApplies</td></tr>
+<tr><td>BYN2906</td><td>BYN9105</td><td>NoBuildTarget</td></tr>
+<tr><td>BYN2907</td><td>BYN0902</td><td>RedundantLinkOs</td></tr>
+<tr><td>BYN2908</td><td>BYN2518</td><td>MoveLambdaNotDyn</td></tr>
+<tr><td>BYN2909</td><td>BYN3317</td><td>ClosureCaptureAssigned</td></tr>
+<tr><td>BYN3001</td><td><a href="ref-diagnostics.html#byn3303">BYN3303</a></td><td>BorrowField</td></tr>
+<tr><td>BYN3002</td><td><a href="ref-diagnostics.html#byn3305">BYN3305</a></td><td>BorrowOutlivesSource</td></tr>
+<tr><td>BYN3003</td><td><a href="ref-diagnostics.html#byn3306">BYN3306</a></td><td>BorrowReturned</td></tr>
+<tr><td>BYN3004</td><td><a href="ref-diagnostics.html#byn3323">BYN3323</a></td><td>ModifiedWhileBorrowed</td></tr>
+<tr><td>BYN3005</td><td><a href="ref-diagnostics.html#byn3326">BYN3326</a></td><td>RefAndValue</td></tr>
+<tr><td>BYN3006</td><td><a href="ref-diagnostics.html#byn3324">BYN3324</a></td><td>MovedWhileBorrowed</td></tr>
+<tr><td>BYN3008</td><td><a href="ref-diagnostics.html#byn3327">BYN3327</a></td><td>UsedWhileViewed</td></tr>
+<tr><td>BYN3100</td><td><a href="ref-diagnostics.html#byn0100">BYN0100</a></td><td>ManifestNotData</td></tr>
+<tr><td>BYN3101</td><td><a href="ref-diagnostics.html#byn0103">BYN0103</a></td><td>ManifestUnknownField</td></tr>
+<tr><td>BYN3102</td><td><a href="ref-diagnostics.html#byn0105">BYN0105</a></td><td>ManifestInvalidValue</td></tr>
+<tr><td>BYN3103</td><td><a href="ref-diagnostics.html#byn0104">BYN0104</a></td><td>ManifestMissingField</td></tr>
+<tr><td>BYN3104</td><td><a href="ref-diagnostics.html#byn0801">BYN0801</a></td><td>ManifestEquals</td></tr>
+<tr><td>BYN3105</td><td>BYN0106</td><td>ManifestMemoryLimitInvalid</td></tr>
+<tr><td>BYN3106</td><td>BYN0107</td><td>ManifestMemoryLimitInLib</td></tr>
+<tr><td>BYN3201</td><td><a href="ref-diagnostics.html#byn3403">BYN3403</a></td><td>UnusedValue</td></tr>
+<tr><td>BYN3202</td><td><a href="ref-diagnostics.html#byn4202">BYN4202</a></td><td>DuplicateErrorCase</td></tr>
+<tr><td>BYN3203</td><td><a href="ref-diagnostics.html#byn2346">BYN2346</a></td><td>BareLiteralForUnit</td></tr>
+<tr><td>BYN3204</td><td><a href="ref-diagnostics.html#byn2353">BYN2353</a></td><td>BareLiteralForDistinct</td></tr>
+<tr><td>BYN3205</td><td><a href="ref-diagnostics.html#byn2347">BYN2347</a></td><td>CoarserUnitImplicit</td></tr>
+<tr><td>BYN3206</td><td><a href="ref-diagnostics.html#byn7105">BYN7105</a></td><td>RuleTargetNotField</td></tr>
+<tr><td>BYN3207</td><td><a href="ref-diagnostics.html#byn7107">BYN7107</a></td><td>LiteralNeedsTry</td></tr>
+<tr><td>BYN3208</td><td><a href="ref-diagnostics.html#byn7108">BYN7108</a></td><td>CheckedFieldAssignment</td></tr>
+<tr><td>BYN3209</td><td><a href="ref-diagnostics.html#byn3225">BYN3225</a></td><td>UniqueConst</td></tr>
+<tr><td>BYN3210</td><td>BYN2418</td><td>IndexTypeMismatch</td></tr>
+<tr><td>BYN3211</td><td>BYN2213</td><td>RowNotFlat</td></tr>
+<tr><td>BYN3212</td><td>BYN2428</td><td>ExceptOnNonSequence</td></tr>
+<tr><td>BYN3213</td><td><a href="ref-diagnostics.html#byn2523">BYN2523</a></td><td>OverlappingOverloads</td></tr>
+<tr><td>BYN3214</td><td><a href="ref-diagnostics.html#byn3307">BYN3307</a></td><td>RestEscapes</td></tr>
+<tr><td>BYN3215</td><td><a href="ref-diagnostics.html#byn2524">BYN2524</a></td><td>AmbiguousOverloadReference</td></tr>
+<tr><td>BYN3216</td><td><a href="ref-diagnostics.html#byn3105">BYN3105</a></td><td>FieldWriteOutside</td></tr>
+<tr><td>BYN3217</td><td><a href="ref-diagnostics.html#byn6213">BYN6213</a></td><td>BorrowCrossesFiber</td></tr>
+<tr><td>BYN3218</td><td><a href="ref-diagnostics.html#byn7106">BYN7106</a></td><td>RequiresMixesFields</td></tr>
+<tr><td>BYN3219</td><td><a href="ref-diagnostics.html#byn2401">BYN2401</a></td><td>UnknownMutationOperator</td></tr>
+<tr><td>BYN3220</td><td><a href="ref-diagnostics.html#byn6214">BYN6214</a></td><td>UsedWhileFiberBorrows</td></tr>
+<tr><td>BYN3221</td><td>retired</td><td>ChannelItemNotRelocatable</td></tr>
+<tr><td>BYN3222</td><td><a href="ref-diagnostics.html#byn2005">BYN2005</a></td><td>ImportNameCollision</td></tr>
+<tr><td>BYN3223</td><td><a href="ref-diagnostics.html#byn3315">BYN3315</a></td><td>CapturingLambdaStored</td></tr>
+<tr><td>BYN3224</td><td>BYN3903</td><td>StringRebuiltInLoop</td></tr>
+<tr><td>BYN3225</td><td>BYN6215</td><td>SpawnFileTemporary</td></tr>
+<tr><td>BYN3226</td><td>BYN2725</td><td>ConstraintNotCopyable</td></tr>
+<tr><td>BYN3227</td><td><a href="ref-diagnostics.html#byn3318">BYN3318</a></td><td>FunctionParameterKept</td></tr>
+<tr><td>BYN4001</td><td><a href="ref-diagnostics.html#byn9003">BYN9003</a></td><td>CCompilerRejected</td></tr>
+<tr><td>BYN4002</td><td><a href="ref-diagnostics.html#byn9004">BYN9004</a></td><td>ErrorNodeReachedLowering</td></tr>
+<tr><td>BYN4003</td><td><a href="ref-diagnostics.html#byn9103">BYN9103</a></td><td>NoSuspendingClock</td></tr>
+<tr><td>BYN4004</td><td>BYN9106</td><td>NoUsableCCompiler</td></tr>
+<tr><td>BYN5001</td><td><a href="ref-diagnostics.html#byn5905">BYN5905</a></td><td>ParticipleChangesThis</td></tr>
+<tr><td>BYN5002</td><td><a href="ref-diagnostics.html#byn5003">BYN5003</a></td><td>StateMemberMutates</td></tr>
+<tr><td>BYN5003</td><td><a href="ref-diagnostics.html#byn5005">BYN5005</a></td><td>TryWrongReturn</td></tr>
+<tr><td>BYN5004</td><td>retired</td><td>ParticleRequired</td></tr>
+<tr><td>BYN5005</td><td><a href="ref-diagnostics.html#byn5104">BYN5104</a></td><td>ArgumentNeedsParticle</td></tr>
+<tr><td>BYN5006</td><td>retired</td><td>ParameterNeedsParticle</td></tr>
+<tr><td>BYN5007</td><td><a href="ref-diagnostics.html#byn5013">BYN5013</a></td><td>LogLevelAsVerb</td></tr>
+<tr><td>BYN5008</td><td><a href="ref-diagnostics.html#byn5101">BYN5101</a></td><td>UnknownParticle</td></tr>
+<tr><td>BYN5009</td><td><a href="ref-diagnostics.html#byn5014">BYN5014</a></td><td>ParticleAsMemberName</td></tr>
+<tr><td>BYN5010</td><td>BYN5015</td><td>EventOnPrefix</td></tr>
+<tr><td>BYN5011</td><td><a href="ref-diagnostics.html#byn7901">BYN7901</a></td><td>ExpectsSingleParameter</td></tr>
+<tr><td>BYN5013</td><td><a href="ref-diagnostics.html#byn5102">BYN5102</a></td><td>RepeatedParticle</td></tr>
+<tr><td>BYN5014</td><td><a href="ref-diagnostics.html#byn5921">BYN5921</a></td><td>UnknownWord</td></tr>
+<tr><td>BYN5101</td><td><a href="ref-diagnostics.html#byn5901">BYN5901</a></td><td>NounOnMutator</td></tr>
+<tr><td>BYN5102</td><td><a href="ref-diagnostics.html#byn5902">BYN5902</a></td><td>BoolWithoutPrefix</td></tr>
+<tr><td>BYN5103</td><td><a href="ref-diagnostics.html#byn1902">BYN1902</a></td><td>LineJoinIndent</td></tr>
+<tr><td>BYN5104</td><td><a href="ref-diagnostics.html#byn5911">BYN5911</a></td><td>NumberAgreement</td></tr>
+<tr><td>BYN5105</td><td><a href="ref-diagnostics.html#byn5912">BYN5912</a></td><td>CountName</td></tr>
+<tr><td>BYN5106</td><td><a href="ref-diagnostics.html#byn5903">BYN5903</a></td><td>DoerWithoutVerb</td></tr>
+<tr><td>BYN5107</td><td><a href="ref-diagnostics.html#byn5904">BYN5904</a></td><td>InstrumentChangesThis</td></tr>
+<tr><td>BYN5108</td><td>BYN5931</td><td>ThroughNotInclusiveEnd</td></tr>
+<tr><td>BYN5109</td><td>BYN2931</td><td>ResultThroughParams</td></tr>
+<tr><td>BYN5110</td><td>BYN5932</td><td>OwnNameSaysParticle</td></tr>
+<tr><td>BYN6001</td><td><a href="ref-diagnostics.html#byn6801">BYN6801</a></td><td>NoallocRemoved</td></tr>
+<tr><td>BYN6002</td><td><a href="ref-diagnostics.html#byn6003">BYN6003</a></td><td>EffectNotDeclared</td></tr>
+<tr><td>BYN6003</td><td><a href="ref-diagnostics.html#byn6001">BYN6001</a></td><td>UnknownEffect</td></tr>
+<tr><td>BYN6004</td><td><a href="ref-diagnostics.html#byn6004">BYN6004</a></td><td>CapabilityExceeded</td></tr>
+<tr><td>BYN6005</td><td><a href="ref-diagnostics.html#byn6005">BYN6005</a></td><td>EffectBoundExceeded</td></tr>
+<tr><td>BYN6006</td><td><a href="ref-diagnostics.html#byn6802">BYN6802</a></td><td>ContextBlockInput</td></tr>
+<tr><td>BYN6007</td><td><a href="ref-diagnostics.html#byn6101">BYN6101</a></td><td>UnknownHandler</td></tr>
+<tr><td>BYN6008</td><td><a href="ref-diagnostics.html#byn7203">BYN7203</a></td><td>ExpectsNotPure</td></tr>
+<tr><td>BYN6009</td><td><a href="ref-diagnostics.html#byn6203">BYN6203</a></td><td>SpawnOutsideScope</td></tr>
+<tr><td>BYN6010</td><td><a href="ref-diagnostics.html#byn6204">BYN6204</a></td><td>SpawnFailureLost</td></tr>
+<tr><td>BYN6011</td><td><a href="ref-diagnostics.html#byn6205">BYN6205</a></td><td>CountBelowOne</td></tr>
+<tr><td>BYN6012</td><td><a href="ref-diagnostics.html#byn9104">BYN9104</a></td><td>SuspendOnWasm</td></tr>
+<tr><td>BYN6013</td><td>retired</td><td>WorkersNotOne</td></tr>
+<tr><td>BYN6014</td><td>BYN6006</td><td>ParameterEffectNotDeclared</td></tr>
+<tr><td>BYN6015</td><td><a href="ref-diagnostics.html#byn4904">BYN4904</a></td><td>DeferFailingSkipsCancel</td></tr>
+<tr><td>BYN6016</td><td><a href="ref-diagnostics.html#byn6007">BYN6007</a></td><td>GeneratorNotPure</td></tr>
+<tr><td>BYN6017</td><td>BYN6403</td><td>NotSendable</td></tr>
+<tr><td>BYN6018</td><td>BYN6404</td><td>NotShareable</td></tr>
+<tr><td>BYN6019</td><td>BYN6405</td><td>SendableContractBroken</td></tr>
+<tr><td>BYN6020</td><td>BYN6413</td><td>GuardAcrossSuspend</td></tr>
+<tr><td>BYN6021</td><td>BYN6414</td><td>ThreadLocalBorrowAcrossSuspend</td></tr>
+<tr><td>BYN6022</td><td>BYN6415</td><td>AtomicTypeNotSupported</td></tr>
+<tr><td>BYN6023</td><td>BYN6407</td><td>ModuleVarNotSynchronized</td></tr>
+<tr><td>BYN6024</td><td>BYN6206</td><td>ComputeRefArgument</td></tr>
+<tr><td>BYN6025</td><td>BYN6416</td><td>SharedPlaceLent</td></tr>
+<tr><td>BYN6026</td><td>BYN6207</td><td>SpawnTargetNotPlain</td></tr>
+<tr><td>BYN7001</td><td><a href="ref-diagnostics.html#byn7003">BYN7003</a></td><td>WrongState</td></tr>
+<tr><td>BYN7002</td><td><a href="ref-diagnostics.html#byn7004">BYN7004</a></td><td>PayloadNotInState</td></tr>
+<tr><td>BYN7003</td><td><a href="ref-diagnostics.html#byn7016">BYN7016</a></td><td>BecomeUndeclared</td></tr>
+<tr><td>BYN7004</td><td><a href="ref-diagnostics.html#byn7005">BYN7005</a></td><td>StateSwitchNotExhaustive</td></tr>
+<tr><td>BYN7005</td><td><a href="ref-diagnostics.html#byn7006">BYN7006</a></td><td>StateLiteralNeedsState</td></tr>
+<tr><td>BYN7006</td><td><a href="ref-diagnostics.html#byn7801">BYN7801</a></td><td>SingleStateInline</td></tr>
+<tr><td>BYN7007</td><td><a href="ref-diagnostics.html#byn7001">BYN7001</a></td><td>UnknownState</td></tr>
+<tr><td>BYN7008</td><td><a href="ref-diagnostics.html#byn7007">BYN7007</a></td><td>StateShadowsStatic</td></tr>
+<tr><td>BYN7009</td><td><a href="ref-diagnostics.html#byn7017">BYN7017</a></td><td>MissingBecome</td></tr>
+<tr><td>BYN7010</td><td><a href="ref-diagnostics.html#byn7018">BYN7018</a></td><td>BecomesNeedsRef</td></tr>
+<tr><td>BYN7011</td><td><a href="ref-diagnostics.html#byn7013">BYN7013</a></td><td>BecomesOnRefParameter</td></tr>
+<tr><td>BYN7012</td><td><a href="ref-diagnostics.html#byn7014">BYN7014</a></td><td>AssignmentChangesState</td></tr>
+<tr><td>BYN7013</td><td>BYN7015</td><td>FinalStateNotReached</td></tr>
+<tr><td>BYN8001</td><td><a href="ref-diagnostics.html#byn8003">BYN8003</a></td><td>MissingBecause</td></tr>
+<tr><td>BYN8002</td><td>BYN8203</td><td>SecretInDerivation</td></tr>
+<tr><td>BYN8003</td><td>BYN8105</td><td>SinkNeedsType</td></tr>
+<tr><td>BYN8004</td><td>BYN8106</td><td>-</td></tr>
+<tr><td>BYN8005</td><td>BYN8303</td><td>SqlArgumentCount</td></tr>
+<tr><td>BYN8006</td><td><a href="ref-diagnostics.html#byn8104">BYN8104</a></td><td>ExpectsReadsUntrusted</td></tr>
+<tr><td>BYN8007</td><td><a href="ref-diagnostics.html#byn8005">BYN8005</a></td><td>UnsafeOperation</td></tr>
+</table>

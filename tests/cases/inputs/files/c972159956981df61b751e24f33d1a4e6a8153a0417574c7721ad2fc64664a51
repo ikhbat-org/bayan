@@ -1,0 +1,4 @@
+error BYN2204: required field `max` has a default value
+
+  2 │     required i64 max = 10
+    │                  ^^^

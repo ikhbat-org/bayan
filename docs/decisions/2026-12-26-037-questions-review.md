@@ -87,7 +87,7 @@ are queued as pending that choice.
 | Q1240 | agreed, queued | later | step the civil date, then resolve the zone (with dates) |
 | Q1241 | agreed, queued | later | the earlier midnight (with dates) |
 | Q1242 | accepted | later | no other range labels until needed |
-| Q1272 | agreed, queued | 0.5.9 | say `expects` in BYN2320/BYN2321, in the renumbering commit (plan 061 Phase 3.2) |
+| Q1272 | done | none | BYN7103 and BYN7104 (BYN2320 and BYN2321 before 0.5.9) name the clause, `expects` or `requires` (spec 038 T8) |
 | Q1278 | done | none | the format landed (2b80105c71) and stayed |
 | Q1279 | accepted | none | keep the fixed 60 |
 | Q1280 | agreed, queued | 0.6 | allow a trailing comma in parameter lists |

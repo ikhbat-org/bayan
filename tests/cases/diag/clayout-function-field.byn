@@ -1,6 +1,6 @@
 // Spec §18 (Q1379): a `@cLayout` function field, or a fixed array of them, is a C function pointer under the rules of an
-// `extern` callback parameter (BYN2888 for a type C cannot take); a function inside an optional has no C layout
-// (BYN2890). A plain struct may hold any function value.
+// `extern` callback parameter (BYN8433 for a type C cannot take); a function inside an optional has no C layout
+// (BYN8425). A plain struct may hold any function value.
 @cLayout
 struct Vtbl {
     (c_void*) -> c_uint addRef

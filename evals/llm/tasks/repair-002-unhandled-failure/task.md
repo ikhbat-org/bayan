@@ -1,6 +1,6 @@
 # repair-002-unhandled-failure
 
-Title: Repair BYN2602
+Title: Repair BYN4300
 Category: repair
 Tier: 2
 Split: dev
@@ -15,7 +15,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`starter/solution.byn` fails `bayan check` with BYN2602. The fix the diagnostic offers first (`try`) does not give the expected output; the task needs `catch`. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
+`starter/solution.byn` fails `bayan check` with BYN4300. The fix the diagnostic offers first (`try`) does not give the expected output; the task needs `catch`. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
 
 ## Check command
 ```sh

@@ -1,5 +1,5 @@
 // Q1436: a method called on `this` that stores into a field or an item of it frees the old value's storage, so a borrow of
-// that field may not be live over the call (BYN3004); other fields are left alone.
+// that field may not be live over the call (BYN3323); other fields are left alone.
 struct Row {
     List<i64> cells
     i64 n = 0

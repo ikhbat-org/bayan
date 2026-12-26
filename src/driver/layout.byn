@@ -840,7 +840,7 @@ struct LayoutEngine {
                 } else if (first == .requiresKeyword
                         || first == .catchKeyword
                         && prev == .closeBrace) && originalIndent(i) <= frames[top].statementIndent {
-                    // A struct-level `requires` and a `catch` after `}` may sit at the statement's indentation (BYN5103 exempts them).
+                    // A struct-level `requires` and a `catch` after `}` may sit at the statement's indentation (BYN1902 exempts them).
                     level = frames[top].statement
                 } else {
                     let clause = isClause(i)
@@ -1020,7 +1020,7 @@ struct LayoutEngine {
     }
 
     /// Layout.cs: Engine.CommaSafe. Whether the parser takes a trailing comma in the list `(o, c)`: an argument list, a `[ ]` literal or
-    /// a struct literal. A parameter list (BYN1003), a lambda's, an index and a group do not.
+    /// a struct literal. A parameter list (BYN1110), a lambda's, an index and a group do not.
     bool commaSafe(i64 o, until i64 c) uses alloc {
         let k = kind(o)
         return isStructLiteral(o) if k == .openBrace
@@ -1577,7 +1577,7 @@ struct LayoutEngine {
         }
         // Otherwise the outermost chain or list on the line: a chain before a list at the same depth, then the leftmost.
         // A chain in a ternary that has not broken stays whole, and nothing breaks inside an index. A control head's
-        // `(` never opens: a line after its `)` would end the condition (BYN1017).
+        // `(` never opens: a line after its `)` would end the condition (BYN1811).
         var depths = List<i64>()
         var ternary = List<bool>()
         var i64 d = 0
@@ -1687,7 +1687,7 @@ struct LayoutEngine {
                     ternaries -= 1
                 }
                 let o = enclosing[k]
-                // `if (a) ⏎ && b` would read `(a)` as the whole condition (BYN1017), on any line of the header.
+                // `if (a) ⏎ && b` would read `(a)` as the whole condition (BYN1811), on any line of the header.
                 let afterHead = kind(k - 1) == .closeParen && matchOf[k - 1] > 0
                     && (kind(matchOf[k - 1] - 1) == .ifKeyword
                         || kind(matchOf[k - 1] - 1) == .whileKeyword

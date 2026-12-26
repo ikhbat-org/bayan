@@ -1,6 +1,6 @@
 // Q1379 (spec §18.1 rules 1 and 4): a `@cLayout` function field takes a named function or a lambda that captures
-// nothing, and a table of them an array literal of those (BYN2888 otherwise); a capture is BYN2889. The field holds a
-// C function pointer, so it cannot be passed as `ref` (BYN2887).
+// nothing, and a table of them an array literal of those (BYN8433 otherwise); a capture is BYN8434. The field holds a
+// C function pointer, so it cannot be passed as `ref` (BYN8424).
 @cLayout
 struct Ops {
     (c_int) -> c_int step

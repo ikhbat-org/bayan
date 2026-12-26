@@ -11,8 +11,8 @@
 //        bayan run tools/fuzz/owner-fuzz.byn -- -h
 //
 // Case k depends only on (seed, k, hazard). `--hazard` (default 30) is the percentage of programs that carry one risky
-// step (a mutation while a binding into the same field is still in use), which the compiler should refuse with BYN3004
-// or BYN3005: such a rejection is counted, not a failure. Any other refusal is a finding.
+// step (a mutation while a binding into the same field is still in use), which the compiler should refuse with BYN3323
+// or BYN3326: such a rejection is counted, not a failure. Any other refusal is a finding.
 // Each run writes into a new directory `<out>/run-XXXXXX`, and removes only what it made there. `report.txt` lists
 // every rejection and finding; each finding's first case is `finding-N.byn` (minimized by dropping declarations and
 // steps while the signature holds, at most `--minimize` builds per signature, default 80; 0 keeps the original) with
@@ -767,7 +767,7 @@ bool ownershipRefusal(string log) {
         if !line.startsWith("error") {
             continue
         }
-        if !line.startsWith("error BYN3004") && !line.startsWith("error BYN3005") {
+        if !line.startsWith("error BYN3323") && !line.startsWith("error BYN3326") {
             return false
         }
         seen = true
@@ -791,7 +791,8 @@ Verdict failedBuild(i64 code, string log, bool risky) uses alloc {
     }
     if code == 1 {
         if let refused = errorCode(log) {
-            if !refused.startsWith("BYN4") {
+            // BYN900x and BYN910x are the compiler and the target, not the program.
+            if !refused.startsWith("BYN900") && !refused.startsWith("BYN910") {
                 let why = risky ? "risky step" : "no risky step"
                 return Verdict { kind: "finding", text: $"rejected {refused} ({why})", log: log.copy(), built: false }
             }
@@ -1180,7 +1181,7 @@ test "signatures group by report kind and frames" {
     assert signature("panic: index 4 out of range\n", by: 134) == "panic: index N out of range"
     assert signature("work0 3\n", by: 0) is null
     assert signature("", by: 124) == "timeout"
-    assert errorCode("warning BYN2311: x\nerror BYN3004: y\n") == "BYN3004"
+    assert errorCode("warning BYN3901: x\nerror BYN3323: y\n") == "BYN3323"
     assert errorCode("◆ built") is null
 }
 
@@ -1201,12 +1202,13 @@ test "the run sets both sanitizer variables whole, in both modes" {
 }
 
 test "only an ownership diagnostic of a risky program is a rejection" {
-    let owner = "error BYN3004: `h` is modified\n"
+    let owner = "error BYN3323: `h` is modified\n"
     assert failedBuild(1, log: owner, risky: true).kind == "rejected"
-    assert failedBuild(1, log: owner, risky: false).text == "rejected BYN3004 (no risky step)"
-    assert failedBuild(1, log: "error BYN1054: cannot fail\n", risky: true).text == "rejected BYN1054 (risky step)"
-    assert failedBuild(1, log: "error BYN3004: a\nerror BYN2001: b\n", risky: true).kind == "finding"
-    assert failedBuild(1, log: "error BYN4001: c\n", risky: true).kind == "finding"
+    assert failedBuild(1, log: owner, risky: false).text == "rejected BYN3323 (no risky step)"
+    assert failedBuild(1, log: "error BYN4305: cannot fail\n", risky: true).text == "rejected BYN4305 (risky step)"
+    assert failedBuild(1, log: "error BYN3323: a\nerror BYN2001: b\n", risky: true).kind == "finding"
+    assert failedBuild(1, log: "error BYN9003: c\n", risky: true).kind == "finding"
+    assert failedBuild(1, log: "error BYN9003: c\n", risky: true).text.startsWith("compiler exit 1")
     assert failedBuild(124, log: "", risky: true).kind == "finding"
     assert failedBuild(127, log: "", risky: false).kind == "harness"
     assert status(0, failures: 0) == 0

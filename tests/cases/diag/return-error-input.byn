@@ -1,4 +1,4 @@
-// `return .x` returns a value; leaving with an error is `fail .x` (BYN1056).
+// `return .x` returns a value; leaving with an error is `fail .x` (BYN4801).
 union error ParseError {
     empty
     tooLong

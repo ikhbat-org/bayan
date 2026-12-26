@@ -1,7 +1,7 @@
 // Q1380 leftovers: assigning a new value to an optional, tuple, union or fixed array that holds a `List` frees the old
-// storage, so it is a structural change while a borrow of the place's root is alive (BYN3004). A pattern binding that
+// storage, so it is a structural change while a borrow of the place's root is alive (BYN3323). A pattern binding that
 // borrows its subject shares the subject's storage: assigning over the subject's place, or a part of it, while the
-// binding is used again is BYN3004 too, as for a span of the subject; a change that frees nothing (a plain field) or a
+// binding is used again is BYN3323 too, as for a span of the subject; a change that frees nothing (a plain field) or a
 // change of another place is accepted.
 struct Holder {
     List<i64> xs

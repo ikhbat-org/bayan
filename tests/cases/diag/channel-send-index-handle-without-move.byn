@@ -1,4 +1,4 @@
-// BYN2308: `xs[0]` is a list element, which `move` cannot take, so sending it would leave the list and the channel
+// BYN3206: `xs[0]` is a list element, which `move` cannot take, so sending it would leave the list and the channel
 // both owning the `Sender`; there is no fix-it.
 void main() fails ChannelError {
     let ends = Channel<Sender<i64>>.open(capacity: 2)

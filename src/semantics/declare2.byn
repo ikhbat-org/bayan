@@ -611,7 +611,7 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
             )
         }
     }
-    // Only a `ref this` caller still holds the value whose state changed (revision 0010); a static `becomes` is BYN2022 at its `become`.
+    // Only a `ref this` caller still holds the value whose state changed (revision 0010); a static `becomes` is BYN9200 at its `become`.
     if let becomes = decl.becomes {
         if decl.refThis is null && instanceMethod {
             // `move this is .s` and `this is .s` are written; a method with neither takes `this` unwritten.
@@ -650,7 +650,7 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         continue if t12Text(in c, from: file, at: a.name) != "exportC" || a.args.length != 1
             || !t11CIdentifier(t11StringArg(in a)) || functionIsInstance(ref c, by: fn)
         if c.functions[fn].owner != -1 {
-            // A method has a receiver C cannot pass; its signature is read as any method's, so a pointer is BYN1067.
+            // A method has a receiver C cannot pass; its signature is read as any method's, so a pointer is BYN1113.
             report(
                 ref c,
                 for: .exportCMethod,
@@ -699,7 +699,7 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
     } else if c.exportCNames.contains(declKey(file, at: c.functions[fn].declIndex)) {
         checkExternSignature(ref c, for: fn, from: in decl, by: file, exported: true)
         // A C caller has one signature and no error to receive: a generic or `fails` export has no C wrapper to call
-        // (`uses suspend` is refused in effects.byn; a method gets BYN2892 instead).
+        // (`uses suspend` is refused in effects.byn; a method gets BYN8444 instead).
         let name = c.functions[fn].name
         if decl.typeParams.length > 0 {
             report(
@@ -847,7 +847,7 @@ public Type? nullablePointee(in Ctx c, for Type t) {
 }
 
 /// Whether field `f` is a `T*`, `T*?`, `cstr` or `cstr?` field of a `@cLayout` struct: C's bare pointer, which is not
-/// the Bayān value in memory, so it has no place to pass as `ref` or `out` (spec §18, Q1341, BYN2887).
+/// the Bayān value in memory, so it has no place to pass as `ref` or `out` (spec §18, Q1341, BYN8424).
 public bool isCLayoutPointerField(in Ctx c, for FieldId f) {
     let s = c.fields[f].owner
     return false if s == -1 || !listContainsString(in c.structs[s].attributes, by: "cLayout")
@@ -903,7 +903,7 @@ bool isExternPointee(in Ctx c, for Type t) {
     return kindOf(t) == .structType && (c.structs[typeIndex(t)].modifiers & 128) != 0
 }
 
-/// BYN2881 for each parameter or return type of extern function `fn` that cannot cross the C boundary; the
+/// BYN8404 for each parameter or return type of extern function `fn` that cannot cross the C boundary; the
 /// parameter modifiers other than `out` (Q3) are rejected the same way.
 void checkExternSignature(
     ref Ctx c,
@@ -1011,7 +1011,7 @@ bool isExternCallbackValue(in Ctx c, for Type t) {
 }
 
 /// Spec §18.1 rules 1 and 4: a function type in an `extern` signature is a C function pointer. Its parameters and return
-/// are C types, it takes no `ref` or `out` parameter, and it is neither `fails` nor `suspend`. BYN2888 otherwise.
+/// are C types, it takes no `ref` or `out` parameter, and it is neither `fails` nor `suspend`. BYN8433 otherwise.
 void checkExternCallback(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
     let ft = typeIndex(t)
     var reason = ""
@@ -1110,7 +1110,7 @@ void checkStructShape(ref Ctx c, for StructId s) {
         let type = c.fields[f].type
         // Spec §18.1 rule 2: a key is not stored; its `Reserved` or `Registration` is.
         t023CheckKeyPlace(ref c, for: type, from: file, at: span, as: $"the type of the field `{c.fields[f].name}`")
-        // Callbacks task 1 (option C): a field may hold a function value that captures nothing (BYN3223 otherwise).
+        // Callbacks task 1 (option C): a field may hold a function value that captures nothing (BYN3315 otherwise).
         if isBorrow(ref c, by: type) && kindOf(type) != .function {
             let help = isString(
                 type,

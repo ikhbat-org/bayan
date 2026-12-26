@@ -1,4 +1,4 @@
-// Spec 026 R7: BYN2412 leaves the rest of the subject to BYN2410, so a `Fault?` switch with no `null` arm is still
+// Spec 026 R7: BYN4104 leaves the rest of the subject to BYN4100, so a `Fault?` switch with no `null` arm is still
 // not covered (review 2026-11-29-4 item 2).
 union error extensible Fault {
     a

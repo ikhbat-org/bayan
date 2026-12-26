@@ -24,52 +24,52 @@ Status values:
 | `then` | round-4 draft `docs/bayan-design-round-4-draft.md:270` | proposed | Not in `Keywords.cs` |
 | `ensures` | Not adopted in the round-4 draft (:348); unreserved by rev 0019 (:33) | rejected | Not in `Keywords.cs`; `run/ensures-identifier.byn:1` uses it as a name; see AUDIT A18, A25. SPEC Appendix A records "No `ensures`" (rev 0022) |
 | Build modes (`debug`, `safe`, `fast`, `small`) | SPEC §19.5 | partial | `debug`, `safe` and `fast` are built (`Toolchain.cs:96-99`, `TryParseMode`); `small` is `deferred` (owner 2026-12-02: kept in SPEC, returns once the driver calls the native backend, spec 024 phase 2; rev 0022) |
-| `-er` doer pattern | SPEC §5.2 (:760) | spec-only | SPEC §5.2's pattern, with no checker (GRAMMAR:25, "No dedicated code yet"); no code is allocated for it (rev 0020). BYN5101 is `NounOnMutator` (`DiagnosticCodes.cs:350`, `Naming.cs:79`, `diag/noun-on-mutator.diag`); see AUDIT A1 |
-| BYN5100 | Only in round-4 draft :269 ("Naming rules BYN5100/5101") | not found | BYN5100 is unallocated (rev 0020): no descriptor; no document states an iḍāfa rule; see AUDIT A1 |
-| `Secret<T>` | SPEC §15.2 | spec-only | SPEC §15.2 is tagged (not in 0.3); `bayan 0.3.0` reports `Secret<string>` as BYN2002 (unknown type) and `@secret` as BYN2770 (unknown attribute) |
+| `-er` doer pattern | SPEC §5.2 (:760) | spec-only | SPEC §5.2's pattern, with no checker (GRAMMAR:25, "No dedicated code yet"); no code is allocated for it (rev 0020). BYN5901 is `NounOnMutator` (`DiagnosticCodes.cs:350`, `Naming.cs:79`, `diag/noun-on-mutator.diag`); see AUDIT A1 |
+| BYN5100 | Only in round-4 draft :269 ("Naming rules BYN5100/5101") | not found | The number is of before 0.5.9 and was never allocated (rev 0020): no descriptor; no document states an iḍāfa rule; see AUDIT A1 |
+| `Secret<T>` | SPEC §15.2 | spec-only | SPEC §15.2 is tagged (not in 0.3); `bayan 0.3.0` reports `Secret<string>` as BYN2011 (unknown type) and `@secret` as BYN1501 (unknown attribute) |
 | `Untrusted<T>` | SPEC §15.1 | built | `TypeResolver.cs:128`, `Types.cs:341`, `BinderCalls.cs:753`; `diag/run-untrusted.diag`, `diag/expects-reads-untrusted.byn:1` |
 | `xOp` | SPEC §5.2 (:746) | spec-only | `Op<T, E>` is defined nowhere; see AUDIT A34 |
 | `T.Builder` | SPEC §5.2 (:760) | spec-only | SPEC §5.3: "(not in 0.3: neither the `derivation` mechanism nor `@derive` is implemented)" |
 | `T.Patch` | SPEC §5.2 (:765) | spec-only | SPEC §5.3 |
 | `T.Field` | SPEC §5.2 (:762) | spec-only | SPEC §5.3 |
 | typestate (`becomes`, `become`) | SPEC; codes BYN70xx | built | `run/typestate-order.byn:3`, `diag/become-undeclared.diag`; 14 codes, `DiagnosticCodes.cs:363-379` |
-| `except` | SPEC §6.8 | partial | Error-set form built (`TypeResolver.cs:433`, `run/errors-except-narrowing.byn:7`). Sequence form is parsed (`Parser.cs:3375`, `parse/except-expr.byn:1`) but not bound (BYN2022, `src/semantics/express.byn:625`); see AUDIT A15 |
-| `because` | SPEC §15 | built | BYN8001 (`BinderCalls.cs:32`, `Parser.cs:676`); `diag/missing-because.diag`, `diag/because-unchecked.diag`, `parse/because.byn:1` |
+| `except` | SPEC §6.8 | partial | Error-set form built (`TypeResolver.cs:433`, `run/errors-except-narrowing.byn:7`). Sequence form is parsed (`Parser.cs:3375`, `parse/except-expr.byn:1`) but not bound (BYN9200, `src/semantics/express.byn:625`); see AUDIT A15 |
+| `because` | SPEC §15 | built | BYN8003 (`BinderCalls.cs:32`, `Parser.cs:676`); `diag/missing-because.diag`, `diag/because-unchecked.diag`, `parse/because.byn:1` |
 | particles | GRAMMAR | built | `Lexicon.cs:98`, `Particles.cs:28`, `BinderCalls.cs:425`; `diag/argument-needs-particle.diag` |
 | units | SPEC §3.4, §16.5; spec 028 | built | `unit` declarations, the core time units (`Nanoseconds` … `Hours`, `type Duration = Nanoseconds`) and `Uptime` (spec 028); `run/unit-arithmetic.byn:1`, `run/uptime-arithmetic.byn:1`, `diag/unit-bare-plus.diag`. `Io.run(timeout:)` takes a `Duration?` and `Millis` is gone, an unknown type (R17, `diag/millis-unknown.diag`) |
-| BYN2106 (cannot modify this value) | SPEC §10, §16; Q1289 | built | A writable `Span` or `ref` argument must be a writable place: a call result or map value (`fill(make())`, `fill(m["a"])`) is BYN2106 since 0.4.2; in-place change of a map element is `ref m.slot(k)` (§16), which cannot yet be passed as a writable `Span` (BYN2306, BYN2785 for `List<T>` values); `diag/field-write-slice.diag`, `diag/for-dyn-ref-readonly-span.diag`, `src/semantics/calls2-t29.test.byn:121` |
+| BYN3104 (cannot modify this value) | SPEC §10, §16; Q1289 | built | A writable `Span` or `ref` argument must be a writable place: a call result or map value (`fill(make())`, `fill(m["a"])`) is BYN3104 since 0.4.2; in-place change of a map element is `ref m.slot(k)` (§16), which cannot yet be passed as a writable `Span` (BYN2507, BYN2436 for `List<T>` values); `diag/field-write-slice.diag`, `diag/for-dyn-ref-readonly-span.diag`, `src/semantics/calls2-t29.test.byn:121` |
 | `dec` | SPEC §3.1, §6.2; rev 0024 | built | 128-bit .NET layout (`byn_decimal`, `runtime/bayan-rt.c`); literals, arithmetic, conversions, `rounded`/`floor`/`ceiling`, `fromF64`/`tryFromF64`/`tryParse`; `run/dec-arithmetic.byn`, `run/dec-conversions.byn`, `diag/dec-from-float-literal.diag`; open choices Q1375–Q1378 |
 | effects (`uses`) | SPEC §14 | built | `EffectAnalysis.cs:18`; `parse/clauses-line-start.byn:5`; 7 codes BYN60xx, `DiagnosticCodes.cs:354-361` |
 | `provide` | SPEC §14 | partial | Only `alloc` (and `allocator`) is supported (`Binder.cs:1425-1440`); other handlers are reported Unsupported (:1433); `parse/provide-become.byn:2`; see AUDIT A10, A32 |
 | `rest` | SPEC §2.4, §8 | built | `Parser.cs:1436`, `:1471`; `BinderCalls.cs:382`; `RegionAnalysis.cs:159`; `run/rest.byn:3` |
-| `expects` | SPEC §2.5 | built | `Parser.cs:250`, `:1211`; `Binder.cs:234` (BYN8006), `:238` (BYN5011); `diag/expects-reads-untrusted.byn:1` |
-| subjectless `switch` | round-4 draft :226, :239-244; rev 0016 :78 | deferred | `Parser.cs:2907` requires a subject; BYN1071 reserved (`DiagnosticCodes.cs:388`) |
+| `expects` | SPEC §2.5 | built | `Parser.cs:250`, `:1211`; `Binder.cs:234` (BYN8104), `:238` (BYN7901); `diag/expects-reads-untrusted.byn:1` |
+| subjectless `switch` | round-4 draft :226, :239-244; rev 0016 :78 | deferred | `Parser.cs:2907` requires a subject; BYN4105 reserved (`DiagnosticCodes.cs:388`) |
 | `when` guards | SPEC §6.5 | built | `Parser.cs:2955`, `:3601`; `diag/non-exhaustive-union-guard.byn:8`; rev 0016 :78 still says deferred (AUDIT A17) |
 
 ## Other features
 
 | name | decided in | status | evidence |
 |---|---|---|---|
-| Clause order `where` → `expects` → `uses` → `becomes` → `fails` | round-4 draft (feature table); rev 0002 :11 gave another order | built | BYN1065 (`DiagnosticCodes.cs:101`), `Parser.cs:1304-1321`; `diag/clause-order-inserts.byn`; AUDIT A21 |
+| Clause order `where` → `expects` → `uses` → `becomes` → `fails` | round-4 draft (feature table); rev 0002 :11 gave another order | built | BYN1104 (`DiagnosticCodes.cs:101`), `Parser.cs:1304-1321`; `diag/clause-order-inserts.byn`; AUDIT A21 |
 | `requires` contracts | SPEC | built | `parse/requires-rules.byn:1`, `run/requires-block.byn:1` |
 | Error sets | SPEC | built | `parse/error-set.byn:3`, `run/errors-except-narrowing.byn:7` |
-| `format()` and `Display.formatInto` | SPEC §6.6 (:916); rev 0003 | built | `BinderExpressions.cs:962`; BYN2031 `ToStringCall` (`DiagnosticCodes.cs:137`); `run/enums.byn:18` |
+| `format()` and `Display.formatInto` | SPEC §6.6 (:916); rev 0003 | built | `BinderExpressions.cs:962`; BYN2802 `ToStringCall` (`DiagnosticCodes.cs:137`); `run/enums.byn:18` |
 | Debug format (`as: .debug`) | SPEC §6.6 | built | `BinderExpressions.cs:2049`, `:2133` |
 | Text to float `tryParse` | rev 0015 | built | `run/float-try-parse.byn:15`; not yet in SPEC (AUDIT A29) |
 | GC tier | SPEC §9.8; rev 0019 | rejected | SPEC:1325-1326; AUDIT A19 |
 | `scope` / `spawn` concurrency | rev 0019 | built | 0.5.0 phase 1 (spec 027): fibers on one thread, SPEC §13.1–§13.8; `run/scope-cancel-and-timeout.byn`, `run/scope-limit-latch.byn`, `run/scope-child-failed-canceled.byn`; phase 2 partial in 0.5.3 (`scope(workers: .compute)`, `Mutex`, `AsyncMutex`, `Arc`, `Atomic`; module storage shared between workers, `@threadLocal`, watchdog and deadlock detector not built; sockets a separate spec); design in `docs/bayan-concurrency.md` |
-| Type overloads | rev 0019; SPEC §10 (not in 0.3) | deferred | BYN2006 (`diag/duplicate-overload-types.byn`); AUDIT A22 |
+| Type overloads | rev 0019; SPEC §10 (not in 0.3) | deferred | BYN2002 (`diag/duplicate-overload-types.byn`); AUDIT A22 |
 | Lockfile `package.lock.byn` | `docs/bayan-milestones.md:207`; SPEC §21.4 (rev 0020) | spec-only | SPEC §21.4 names `package.lock.byn`, tagged "not in 0.3: no lockfile is written"; no `package.lock` in `csharp/` or `src/` (AUDIT A23) |
-| `Event<T>` / `raise` | SPEC §16.1 | spec-only | Not implemented: `Event<i32>` is BYN2002 (unknown type) in `bayan 0.3.0` (AUDIT, Dropped N11) |
-| `derivation` mechanism | SPEC §5.3 | deferred | Tagged (not in 0.3); `@derive(Json)` is BYN2770 (unknown attribute) in `bayan 0.3.0` |
+| `Event<T>` / `raise` | SPEC §16.1 | spec-only | Not implemented: `Event<i32>` is BYN2011 (unknown type) in `bayan 0.3.0` (AUDIT, Dropped N11) |
+| `derivation` mechanism | SPEC §5.3 | deferred | Tagged (not in 0.3); `@derive(Json)` is BYN1501 (unknown attribute) in `bayan 0.3.0` |
 | `bayan expand` | SPEC §21.2 | deferred | Tagged (not in 0.3); `bayan help` lists no `expand` command |
 | `.par()` | `docs/design/laws-contracts-and-parallel-iterators.md:146` | proposed | Not in SPEC (AUDIT A31) |
 | `bayan verify` | `docs/design/laws-contracts-and-parallel-iterators.md:137` | proposed | Not in SPEC (AUDIT A31) |
-| Naming checks BYN5001-5003, BYN5102 | GRAMMAR; SPEC §5 | built | `Naming.cs:70`, `:75`, `:99`, `:205`; `diag/try-wrong-return.diag`, `diag/bool-without-prefix.diag`, `diag/participle-changes-this.diag` |
+| Naming checks BYN5003, BYN5005, BYN5905, BYN5902 | GRAMMAR; SPEC §5 | built | `Naming.cs:70`, `:75`, `:99`, `:205`; `diag/try-wrong-return.diag`, `diag/bool-without-prefix.diag`, `diag/participle-changes-this.diag` |
 | Style guide | `docs/bayan-style.md`; spec 022 | built | Every rule has a Do and a Don't block, tested by `StyleGuideExamplesTests`; `docs/bayan-style-proposal.md` is its source |
 | `bayan format` layout engine | SPEC §19.2, §21.2; spec 022 | built | Wraps at `style.width`, aligns runs, keeps or drops trailing commas, in the C# CLI (`Format.cs`) and the self-hosted driver (`src/`); `LayoutTests`, `SelfhostDriverStage2FormatTests` |
 | Style knobs `width`, `align`, `trailingCommas`, `lints` | SPEC §19.2; spec 022 | built | `Manifest.cs:44`; the old knobs `braces`, `maxLine` and a bool `trailingCommas` are manifest errors |
-| Style lints BYN1072–BYN1080 and `bayan fix` | SPEC §19.2, §21.2; spec 022 | built | Nine lints with per-lint severity, `functions.length` off by default; `bayan fix` applies every fix (`FixCommand.cs`) |
+| Style lints BYN1901, BYN1911–BYN1932 and `bayan fix` | SPEC §19.2, §21.2; spec 022 | built | Nine lints with per-lint severity, `functions.length` off by default; `bayan fix` applies every fix (`FixCommand.cs`) |
 | Reformat of `src/`, `lib/` and `examples/` | spec 022 T10 | built | Format commit 2b80105c, listed in `.git-blame-ignore-revs`; `src/` grew from 69,705 to 88,439 lines |
 | `dyn (A -> B)` closures | SPEC §3.16; `docs/design/2026-12-10-closures-on-owned-dyn.md` | built | 0.5.7: owned, `unique` closures filled with a `move` lambda, a named function or a capture-free lambda; `run/closure-counter.byn`, `run/closure-moves-unique.byn`, `run/closure-to-plain-param.byn`; open: Q1396 |
 | `List` queries (`where`, `first`, `any`, `count`, `sort(by:)`) | SPEC §16; Q1393 | partial | 0.5.7; `run/list-query.byn`, `run/list-query-capture-borrow.byn`, `diag/list-query-misuse`; `select`, `sumBy`, `all`, `contains` and lazy queries are spec-only |
@@ -80,7 +80,7 @@ Status values:
 | `std.time` | SPEC §16.5; spec 028 | partial | `Uptime` (`run/uptime-arithmetic.byn`) with the core time units and `Duration`; the built-in `Instant` (`now`, `fromNanos`, `nanos`; `Fs.modified`) is a wall-clock reading; its arithmetic, `Date`, `Time`, `DateTime`, `Offset`, `TimeZone`, formatting and parsing are spec-only |
 | `std.regex` | SPEC §15.4; spec 015 S3 | built | `lib/std/regex/regex.test.byn`; 0.5.7 adds `(?i)`/`(?m)` flags, Unicode `\w`, `\d`, `\b` (Q1391), `Match.groupSpan`, `find(from:)` |
 | `std.text` | SPEC §16.4; rev 0003 | partial | 0.5.9; `lib/std/text/text.test.byn`: full case mapping and folding, `equalsCaseless`, NFC and NFD, grapheme clusters, Unicode 16.0.0 (Q1429 to Q1432); `words`, `truncated`, `wrapped`, `slugged`, `Utf16.decode` and the other members are spec-only |
-| `Test.skip(reason)` | SPEC §20 | built | 0.5.7; `run/test-skip.test.byn`, `diag/test-skip-outside.test.byn` (BYN2876) |
+| `Test.skip(reason)` | SPEC §20 | built | 0.5.7; `run/test-skip.test.byn`, `diag/test-skip-outside.test.byn` (BYN0325) |
 | Proposals in `docs/bayan-shorthands-proposal.md` | that file only | proposed | Items not listed one by one (unverified) |
 | Proposals in `docs/bayan-style-proposal.md` | that file only | proposed | Items not listed one by one (unverified) |
 
@@ -88,7 +88,7 @@ Status values:
 
 | name | decided in | status | evidence |
 |---|---|---|---|
-| `tryX` from `x() fails` | SPEC §5.2 (:742) | partial | A hand-written `tryX` is checked (BYN5003, `Naming.cs:75`); no derivation (AUDIT A14) |
+| `tryX` from `x() fails` | SPEC §5.2 (:742) | partial | A hand-written `tryX` is checked (BYN5005, `Naming.cs:75`); no derivation (AUDIT A14) |
 | `xOp` | SPEC §5.2 (:746) | spec-only | See the Features row |
 | `T.Builder`, verb + `er` | SPEC §5.2 (:760) | spec-only | See the Features rows |
 | `T.Field` | SPEC §5.2 (:762) | spec-only | See the Features row |
@@ -118,30 +118,30 @@ Keywords whose status is not `built`; every keyword is in the generated table be
 
 | name | decided in | status | evidence |
 |---|---|---|---|
-| `flags` | SPEC §2.4 (:127 says not a keyword) | rejected | `Keywords.cs:10`; contextual; used as a name in `parse/contextual-keywords.byn`; no teaching error: `flags Perm { … }` is BYN1012 and BYN1005 in `bayan 0.3.0`; AUDIT A13 |
-| `open` | SPEC §2.4, §3.12 | spec-only | `Keywords.cs:10`; contextual; `enum open Colour { … }` is BYN1001 in `bayan 0.3.0`; SPEC §3.12 tagged (not in 0.3) |
-| `extensible` | SPEC §2.4, §3.12, §3.13 (rev 0025) | partial (spec 026 in progress) | `Keywords.cs:11`; contextual; used as a name in `parse/contextual-keywords.byn`; error sets: built, spec 026 in progress until T11 (`union error extensible`, BYN2412); enums and unions: spec-only, spec 023 item #6 |
+| `flags` | SPEC §2.4 (:127 says not a keyword) | rejected | `Keywords.cs:10`; contextual; used as a name in `parse/contextual-keywords.byn`; no teaching error: `flags Perm { … }` is BYN1203 and BYN1206 in `bayan 0.3.0`; AUDIT A13 |
+| `open` | SPEC §2.4, §3.12 | spec-only | `Keywords.cs:10`; contextual; `enum open Colour { … }` is BYN1000 in `bayan 0.3.0`; SPEC §3.12 tagged (not in 0.3) |
+| `extensible` | SPEC §2.4, §3.12, §3.13 (rev 0025) | partial (spec 026 in progress) | `Keywords.cs:11`; contextual; used as a name in `parse/contextual-keywords.byn`; error sets: built, spec 026 in progress until T11 (`union error extensible`, BYN4104); enums and unions: spec-only, spec 023 item #6 |
 | `delegate` | SPEC §2.4 (:127, not a keyword) | rejected | `Keywords.cs:12`; teaching error at `Parser.cs:554`; `diag/input-delegate-semicolon.byn:3` |
 | `derivation` | SPEC §2.4; SPEC §5.3 (not in 0.3) | spec-only | `Keywords.cs:13`; contextual; used only as a name in `parse/contextual-keywords.byn` |
-| `attribute` | SPEC §2.4, §4.4 | spec-only | `Keywords.cs:13`; contextual; used as a name in `parse/contextual-keywords.byn`; `struct attribute Route { … }` is BYN1001 in `bayan 0.3.0` |
+| `attribute` | SPEC §2.4, §4.4 | spec-only | `Keywords.cs:13`; contextual; used as a name in `parse/contextual-keywords.byn`; `struct attribute Route { … }` is BYN1000 in `bayan 0.3.0` |
 | `set` | SPEC §2.4 (:131 says it left) | rejected | `Keywords.cs:14`; contextual; used as a name in `parse/contextual-keywords.byn`; `error set X = A \| B` is an input form for `union error` (`diag/input-error-set-pipe.byn:11`); AUDIT A13 |
 | `unit` | SPEC §3.4 | spec-only | `Keywords.cs:14`; contextual; `Builtins.cs:187` |
-| `embed` | SPEC §2.4, §3.10 | spec-only | `Keywords.cs:19`; contextual; used as a name in `parse/contextual-keywords.byn`; `embed Base` in a struct is BYN1004 in `bayan 0.3.0` |
-| `extern` | SPEC §2.4, §18 | spec-only | `Keywords.cs:19`; no golden outside `lex/`; `extern c { … }` is BYN1001 and `extern i32 abs(i32 x)` is BYN1016 in `bayan 0.3.0`; SPEC §18 tagged (not in 0.3) |
-| `unsafe` | SPEC §2.4, §18 | spec-only | `Keywords.cs:20`; no golden outside `lex/`; an `unsafe { … }` block is BYN1002 in `bayan 0.3.0` |
+| `embed` | SPEC §2.4, §3.10 | spec-only | `Keywords.cs:19`; contextual; used as a name in `parse/contextual-keywords.byn`; `embed Base` in a struct is BYN1100 in `bayan 0.3.0` |
+| `extern` | SPEC §2.4, §18 | spec-only | `Keywords.cs:19`; no golden outside `lex/`; `extern c { … }` is BYN1000 and `extern i32 abs(i32 x)` is BYN1103 in `bayan 0.3.0`; SPEC §18 tagged (not in 0.3) |
+| `unsafe` | SPEC §2.4, §18 | spec-only | `Keywords.cs:20`; no golden outside `lex/`; an `unsafe { … }` block is BYN1300 in `bayan 0.3.0` |
 | `do` | SPEC §2.4 | built | `Keywords.cs:23`; `src/parser/stmts.byn:111`; `parse/statements.byn`, `diag/input-parenthesized-condition.byn:13`; a `do { … } while` loop runs in `bayan 0.3.0` |
 | `yield` | SPEC §2.4, §7.4 | built | revision 0029; `src/semantics/generators.byn`, `src/emitter/lowergen.byn`; `parse/generator-*`, `diag/generator-*`, `run/generator-*` |
 | `errdefer` | SPEC §2.4 (:127, not a keyword) | rejected | `Keywords.cs:25`; teaching error at `Parser.cs:2309`, `:2992`; `diag/input-errdefer.byn:7` |
-| `context` | SPEC §2.4, §7.7 | partial | `Keywords.cs:26`; the value `context.allocator` is built (`diag/path-escapes-context.byn`); the block form `context (…) { … }` is an input form for `provide` (`diag/context-block-input.byn:2`, BYN6006) |
-| `noalloc` | SPEC §2.4 (:131, left) | rejected | `Keywords.cs:27`; BYN6001 at `Parser.cs:1346-1355`; `diag/noalloc-removed.byn:1` |
-| `nosuspend` | SPEC §2.4 (:131, left) | rejected | `Keywords.cs:28`; BYN6001 at `Parser.cs:1346-1355`; `diag/nosuspend-removed.byn` |
-| `suspends` | SPEC §2.4 (:131, left) | rejected | `Keywords.cs:28`; BYN6001 at `Parser.cs:1346-1355`; `diag/nosuspend-removed.byn` |
+| `context` | SPEC §2.4, §7.7 | partial | `Keywords.cs:26`; the value `context.allocator` is built (`diag/path-escapes-context.byn`); the block form `context (…) { … }` is an input form for `provide` (`diag/context-block-input.byn:2`, BYN6802) |
+| `noalloc` | SPEC §2.4 (:131, left) | rejected | `Keywords.cs:27`; BYN6801 at `Parser.cs:1346-1355`; `diag/noalloc-removed.byn:1` |
+| `nosuspend` | SPEC §2.4 (:131, left) | rejected | `Keywords.cs:28`; BYN6801 at `Parser.cs:1346-1355`; `diag/nosuspend-removed.byn` |
+| `suspends` | SPEC §2.4 (:131, left) | rejected | `Keywords.cs:28`; BYN6801 at `Parser.cs:1346-1355`; `diag/nosuspend-removed.byn` |
 | `async` | SPEC §13; replaced by rev 0019 | rejected | Still lexed at `Keywords.cs:29`; no golden outside `lex/`; AUDIT A12, A20 |
 | `await` | SPEC §13; replaced by rev 0019 | rejected | Still lexed at `Keywords.cs:29`; no golden outside `lex/`; AUDIT A12, A20 |
 | `comptime` | SPEC §2.4 | spec-only | `Keywords.cs:33`; no golden outside `lex/` |
 | `checked` | SPEC §2.4 | spec-only | `Keywords.cs:34`; no golden outside `lex/` |
-| `property` | SPEC §2.4, §20 | partial | `property "name" (T a, …) { … }` runs generated, shrunk cases (`run/property-requires-shrink.test.byn`, `parse/property.byn`; BYN2873, BYN2874 in `diag/property-*.test.byn`); integer, `bool` and range-ruled `type distinct` parameters only, nothing saved into `testdata/` (Q1373) |
-| `fuzz` | SPEC §2.4, §20 | partial | `fuzz "name" (string s) { … }` runs generated inputs, minimized on failure (`run/fuzz-minimize.test.byn`, `parse/fuzz.byn`; BYN2875 in `diag/fuzz-parameter.test.byn`); nothing saved into `testdata/fuzz/`, no corpus (Q1374) |
+| `property` | SPEC §2.4, §20 | partial | `property "name" (T a, …) { … }` runs generated, shrunk cases (`run/property-requires-shrink.test.byn`, `parse/property.byn`; BYN0314, BYN0306 in `diag/property-*.test.byn`); integer, `bool` and range-ruled `type distinct` parameters only, nothing saved into `testdata/` (Q1373) |
+| `fuzz` | SPEC §2.4, §20 | partial | `fuzz "name" (string s) { … }` runs generated inputs, minimized on failure (`run/fuzz-minimize.test.byn`, `parse/fuzz.byn`; BYN0315 in `diag/fuzz-parameter.test.byn`); nothing saved into `testdata/fuzz/`, no corpus (Q1374) |
 | `model` | SPEC §2.4 | spec-only | `Keywords.cs:36`; no golden outside `lex/` |
 | `foreach` | SPEC §21.5 (input form) | rejected | `Keywords.cs:36`; `TokenKind.cs:176-177` ("Accepted for C# compatibility"); `diag/input-for.byn:6` |
 | `new` | SPEC §2.4 (accepted, removed by the formatter) | built | `Keywords.cs:37`; `TokenKind.cs:176-178`; `src/parser/exprs.byn:298`; no golden outside `lex/`; `new P { x: 1 }` runs in `bayan 0.3.0` |

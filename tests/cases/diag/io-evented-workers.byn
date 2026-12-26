@@ -1,4 +1,4 @@
-// Spec 027 P9: BYN6013 is retired in phase 2, so a constant `workers:` other than 1 is accepted; one below 1 is BYN6011
+// Spec 027 P9: BYN6013 is retired in phase 2, so a constant `workers:` other than 1 is accepted; one below 1 is BYN6205
 // (`diag/io-evented-workers-zero`).
 void constants(i64 n) {
     let two = Io.Evented(workers: 2)

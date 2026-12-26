@@ -169,7 +169,7 @@ listed there yet, and `bayan dump-contracts` (`bayan help dump-contracts`), kept
 | `bayan test` | One process per test; `--coverage` (lines, branches, error paths); `--mutate` (mutation testing); `--changed` (modules touched since `HEAD`); `--json` |
 | `bayan check` | Report diagnostics without building; `--diagnostics json` for tools |
 | `bayan format` | Rewrite input forms and apply the `style` in `package.byn`; `--check` writes nothing |
-| `bayan explain` | Explain a diagnostic code, for example `bayan explain BYN6002` |
+| `bayan explain` | Explain a diagnostic code, for example `bayan explain BYN6003` |
 | `bayan doctor` | Check the C compiler, zig, git and build cache, with a fix for each problem |
 | `bayan dist` | Build release binaries into `dist/<version>/`; `--target all` cross-compiles through zig |
 | `bayan mutate` | Run a command once per mutant site of a prebuilt `--mutate` binary |
@@ -334,7 +334,7 @@ the fix:
 <summary>The compiler error</summary>
 
 ```text
-error BYN6002: `guestsIn` uses `alloc` but does not declare it
+error BYN6003: `guestsIn` uses `alloc` but does not declare it
   --> ~/iftar/main.byn:12:20
 
   12 │     let list = try Io.readText(path)
@@ -345,7 +345,7 @@ error BYN6002: `guestsIn` uses `alloc` but does not declare it
      │    │                                         +++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN6002
+  explain: bayan explain BYN6003
 ```
 
 </details>
@@ -410,7 +410,7 @@ Deliver before paying (drop `order.pay(120)`) and it does not compile:
 <summary>The compiler error</summary>
 
 ```text
-error BYN7001: `deliver` needs `order` to be `.paid`, but it is `Order.placed`
+error BYN7003: `deliver` needs `order` to be `.paid`, but it is `Order.placed`
   --> ~/iftar/main.byn:29:5
 
   29 │     order.deliver()
@@ -419,7 +419,7 @@ error BYN7001: `deliver` needs `order` to be `.paid`, but it is `Order.placed`
   help: check the state with `is` or `switch` first
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN7001
+  explain: bayan explain BYN7003
 ```
 
 </details>
@@ -457,7 +457,7 @@ Assalamu alaykum Bilal, join us for iftar on Friday
 - **Closures** are values of type `dyn (A -> B)`: a `move` lambda owns what it captures, so a struct
   field can hold one (`dyn (i64 -> void uses console) clicked`).
 - **`stmt if condition`** guards a statement: `fail .full if left == 0`.
-- **Errors teach.** Each has a code; `bayan explain BYN1043` explains it.
+- **Errors teach.** Each has a code; `bayan explain BYN1821` explains it.
 
 ---
 

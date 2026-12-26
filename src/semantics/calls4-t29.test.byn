@@ -65,10 +65,10 @@ test "calls4 t29: patterns on optionals" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2410 `switch` does not handle every `i64?`
-        BYN2410 `switch` does not handle every `P?`
-        BYN2411 `null` cannot match `i64`
-        BYN2410 `switch` does not handle every `i64`
+        BYN4100 `switch` does not handle every `i64?`
+        BYN4100 `switch` does not handle every `P?`
+        BYN4103 `null` cannot match `i64`
+        BYN4100 `switch` does not handle every `i64`
         BYN2001 `Nope` is not defined
 
         """
@@ -102,7 +102,7 @@ test "calls4 t29: assignments with states" {
         void main() {}
         """
     let c = t29s2bCompile(text)
-    assert t29s2bDiags(in c) == "BYN7012 `o` would change state here; a state changes only through `become`\n"
+    assert t29s2bDiags(in c) == "BYN7014 `o` would change state here; a state changes only through `become`\n"
 }
 
 test "calls4 t29: compound assignments that do not apply" {
@@ -129,15 +129,15 @@ test "calls4 t29: compound assignments that do not apply" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2210 `??` needs an optional value on the left, found `i64`
-        BYN2208 `<<` cannot be applied to `f64` and `i32`
-        BYN2208 `<<` cannot be applied to `i64` and `f64`
-        BYN2208 `-` cannot be applied to `bool` and `bool`
-        BYN2207 `++` cannot be applied to `string`
-        BYN2207 `--` cannot be applied to `string`
-        BYN2106 cannot modify this value
-        BYN2104 `y` is immutable
-        BYN2311 `s` is never reassigned; declare it with `let`
+        BYN2324 `??` needs an optional value on the left, found `i64`
+        BYN2404 `<<` cannot be applied to `f64` and `i32`
+        BYN2404 `<<` cannot be applied to `i64` and `f64`
+        BYN2404 `-` cannot be applied to `bool` and `bool`
+        BYN2403 `++` cannot be applied to `string`
+        BYN2403 `--` cannot be applied to `string`
+        BYN3104 cannot modify this value
+        BYN3100 `y` is immutable
+        BYN3901 `s` is never reassigned; declare it with `let`
 
         """
     assert t29s2bDiags(in c) == expected
@@ -174,7 +174,7 @@ test "calls4 t29: a slice passed as a Span writes the local it slices" {
         }
         """
     let c = t29s2bCompile(text)
-    assert t29s2bDiags(in c) == "BYN2311 `f` is never reassigned; declare it with `let`\n"
+    assert t29s2bDiags(in c) == "BYN3901 `f` is never reassigned; declare it with `let`\n"
 }
 
 test "calls4 t29: a slice assigned to a Span local writes the local it slices" {
@@ -201,7 +201,7 @@ test "calls4 t29: a slice assigned to a Span local writes the local it slices" {
         }
         """
     let c = t29s2bCompile(text)
-    assert t29s2bDiags(in c) == "BYN2311 `e` is never reassigned; declare it with `let`\n"
+    assert t29s2bDiags(in c) == "BYN3901 `e` is never reassigned; declare it with `let`\n"
 }
 
 test "calls4 t29: a Span passed by ref writes the local it views" {
@@ -222,7 +222,7 @@ test "calls4 t29: a Span passed by ref writes the local it views" {
         }
         """
     let c = t29s2bCompile(text)
-    assert t29s2bDiags(in c) == "BYN2311 `b` is never reassigned; declare it with `let`\n"
+    assert t29s2bDiags(in c) == "BYN3901 `b` is never reassigned; declare it with `let`\n"
 }
 
 test "calls4 t29: every arm of a Span argument writes the local it slices" {
@@ -263,7 +263,7 @@ test "calls4 t29: every arm of a Span argument writes the local it slices" {
         }
         """
     let c = t29s2bCompile(text)
-    assert t29s2bDiags(in c) == "BYN2311 `h` is never reassigned; declare it with `let`\n"
+    assert t29s2bDiags(in c) == "BYN3901 `h` is never reassigned; declare it with `let`\n"
 }
 
 test "calls4 t29: writes through things that cannot change" {
@@ -296,10 +296,10 @@ test "calls4 t29: writes through things that cannot change" {
     let c = t29s2bCompile(text)
     let expected = """
         BYN2001 `nope` is not defined
-        BYN2106 cannot modify this value
-        BYN2106 cannot modify this value
-        BYN2105 field `value` is readonly
-        BYN2106 cannot modify this value
+        BYN3104 cannot modify this value
+        BYN3104 cannot modify this value
+        BYN3103 field `value` is readonly
+        BYN3104 cannot modify this value
 
         """
     assert t29s2bDiags(in c) == expected
@@ -354,9 +354,9 @@ test "calls4 t29: switches over error unions" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2410 `switch` does not handle every `CarrierError | QuoteError`
-        BYN2410 `switch` does not handle every `Single`
-        BYN2410 `switch` does not handle every `CarrierError`
+        BYN4100 `switch` does not handle every `CarrierError | QuoteError`
+        BYN4100 `switch` does not handle every `Single`
+        BYN4100 `switch` does not handle every `CarrierError`
 
         """
     assert t29s2bDiags(in c) == expected
@@ -404,11 +404,11 @@ test "calls4 t29: writes to this and to readonly fields" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2105 field `value` is readonly
-        BYN2111 `Id` has a constructor; call it instead of using a struct literal
-        BYN2105 field `value` is readonly
-        BYN2018 `this` is only available inside instance methods
-        BYN2115 `bump` modifies `this` but is not declared `ref this`
+        BYN3103 field `value` is readonly
+        BYN2205 `Id` has a constructor; call it instead of using a struct literal
+        BYN3103 field `value` is readonly
+        BYN2024 `this` is only available inside instance methods
+        BYN3113 `bump` modifies `this` but is not declared `ref this`
 
         """
     assert t29s2bDiags(in c) == expected
@@ -432,9 +432,9 @@ test "calls4 t29: compound assignment to a unit (spec 028 T14)" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN3205 `Milliseconds` to `Seconds` loses precision
-        BYN3203 `1` has no unit; `Seconds` needs a unit literal
-        BYN2208 `*` cannot be applied to `Seconds` and `i32`
+        BYN2347 `Milliseconds` to `Seconds` loses precision
+        BYN2346 `1` has no unit; `Seconds` needs a unit literal
+        BYN2404 `*` cannot be applied to `Seconds` and `i32`
 
         """
     assert t29s2bDiags(in c) == expected

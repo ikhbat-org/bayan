@@ -1,4 +1,4 @@
-// Spec 031 R6 (BYN2902): a call is checked against the overload it selects, not the first one declared.
+// Spec 031 R6 (BYN0505): a call is checked against the overload it selects, not the first one declared.
 void f(at i64 x) {}
 
 comptime if Target.os is .macos {

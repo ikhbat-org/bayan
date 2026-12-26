@@ -163,7 +163,7 @@ test "builtins t29: `Test.tempDir()` binds to `testTempDir` and returns `string`
     assert found
     assert t028LocalType(in c, for: "d") == prim(.string)
     let wrong = t29s1Compile("void main() {\n    let d = Test.tempDirs()\n}\n")
-    assert t29s1Diags(in wrong) == "BYN2003 `tempDirs` is not a member of `Test`\n"
+    assert t29s1Diags(in wrong) == "BYN2021 `tempDirs` is not a member of `Test`\n"
 }
 
 test "builtins t29: `Io.run` takes `timeout: Duration?` and `IoError.timeout` carries a `Duration` (spec 028 T35)" {

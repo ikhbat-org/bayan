@@ -1,4 +1,4 @@
-// Spec 031 R15: `bayan format` keeps every branch of a `comptime if` chain and removes a redundant `@link` `os:` (BYN2907).
+// Spec 031 R15: `bayan format` keeps every branch of a `comptime if` chain and removes a redundant `@link` `os:` (BYN0902).
 
 import semantics
 

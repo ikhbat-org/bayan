@@ -1,7 +1,7 @@
 // Law=L052: No bare literals for units
-// Spec 028 R6, R15: a bare literal (including `0`) meeting a unit or `Uptime` reports BYN3203 in every
+// Spec 028 R6, R15: a bare literal (including `0`) meeting a unit or `Uptime` reports BYN2346 in every
 // position: initialize, assign, return, pass, binary, compound assignment, beside `Uptime`. Each target
-// gets the full table of literals below in every position, so each site reports one BYN3203:
+// gets the full table of literals below in every position, so each site reports one BYN2346:
 // 0, 1, -1, 2, 9, 60, 500, 1000, 4294967295, 9223372036854775807, 18446744073709551615.
 import std.time
 

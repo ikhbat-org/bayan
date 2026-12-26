@@ -1,5 +1,5 @@
 // Spec 027 R3, §9.4 rule 8: a `continue` or `break` before a `t = null` in the loop body can skip it, so the task
-// spawned in one iteration is still held in the next (or after the loop) and the store reports BYN3002.
+// spawned in one iteration is still held in the next (or after the loop) and the store reports BYN3305.
 i32 work(i32 n) => n
 
 void continued() {
