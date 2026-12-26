@@ -52,7 +52,8 @@ A panic aborts the process; no scope catches it, and only `defer panicking` hand
   parameter that only borrows (Q1437).
 - **The ownership verifier.** After lowering, `ldVerifyFunction` checks that every expression making an owning value is
   moved, returned, bound, stored or held by a cleanup, and stops the build with an internal error otherwise (Q1412).
-  It is off by default and on in test blocks and golden runs (landing 62); its allowlist holds only known gaps and may
+  It is off by default and on in golden runs, which set `BAYAN_VERIFY_OWNERSHIP=1`; `bayan test` on test blocks runs it
+  only with that variable set. Its allowlist holds only known gaps and may
   only shrink (Q1412). On its first golden run it found 6 classes of real leaks and 4 blind spots of its own
   (`docs/handoffs/digests/2026-12-20-0430-night-7-verifier.md`).
 - **What still leaks by design today:**
@@ -124,11 +125,16 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1438:** built strings of a `List<string>` that is cleared, replaced or lent to tasks leak.
 - **Q1440:** a new list passed straight to a task (`spawn rl([[1]])`) leaks when the `spawn` is in a loop or another block inside
   the `scope`, or the task may keep the list or return a borrow; directly in the `scope` it is freed.
+- **Q1443:** text from a builtin (`Io.readText`, `Path.combine`) held by a local, or from a function that can fail, leaks (spec 033).
 - **Q1439, data race:** `xs[0]` read while a task writes `xs` through a writable view, and two tasks with writable views of the
   same plain items, are accepted, as in 0.5.8. **Across two threads too:** beside a plain task that writes `xs` through a
   writable view, a `.compute` child in a nested scope, or in a function a sibling task calls, may read `xs` (or `h.xs`) with no
   diagnostic. A store into what a task reads (`h.xs[0] = 4`) is BYN3004.
-- **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
+- **Q1412:** the ownership verifier is off by default outside golden runs, test blocks included; its allowlist holds known gaps.
+- **Q1444, use after free:** a function that stores a view through a `Span` parameter taken by value
+  (`void keep(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) { into[0] = v }`), or through a `ref List<...>?`
+  parameter narrowed by `is not null`, is not known to its callers as storing it. A caller may then keep a view of a list
+  that is already freed, with no diagnostic, in 0.5.8 too. Workaround: take a plain `ref List<...>`, which is checked.
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
   touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.
@@ -141,8 +147,8 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Golden cases** (`tests/cases/<kind>/`), by file count: `diag` 3,358
   (each diagnostic has one), `emit-c` 33,867, `sem` 31,286, `run` 2,299 (each runtime feature has one), `parse` 3,168,
   `manifest` 86, `cli` 28,543, `lex` 50,276, `programs` 19, `typed` 36. The ported compiler's expected lines came from the C# compiler, never typed by hand (AGENTS.md).
-- **Bayān test blocks:** `test` blocks in `.byn` sources, run by `bayan test`; they turn the ownership verifier on
-  (Q1412).
+- **Bayān test blocks:** `test` blocks in `.byn` sources, run by `bayan test`; the ownership verifier runs on
+  them only with `BAYAN_VERIFY_OWNERSHIP=1` (Q1412).
 - **CLI parity:** `scripts/parity/run.sh` per `tests/parity/cli-*` (`scripts/test.sh` header).
 - **Script tests:** the `*.test.sh` beside each script.
 - **Runtime C tests:** `runtime/tests/`, 141 files, with `runtime/tests/runtime-version.c` tracking each runtime version.

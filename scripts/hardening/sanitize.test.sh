@@ -189,6 +189,8 @@ out=$(lsan_report "$d" "$r"); rc=$?
 fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t-3\n' >> "$r"
 lsan_report "$d" "$r" >/dev/null; [ $? = 1 ]; check "a ratchet row with a non-integer byte count is a harness error" $?
 
+[ "$(lsan_path '/usr/bin:/mnt/c/Program Files/x y:/opt/mnt/c:/mnt/d:/mnt/data/bin:/bin')" = "/usr/bin:/opt/mnt/c:/mnt/data/bin:/bin" ]; check "the Windows directories WSL adds are taken out of PATH, nothing else" $?
+
 # sanitize.sh --lsan end to end on a fake Linux: the fake run.sh has a FAIL line, so the cell is a harness failure; --all keeps --lsan.
 cat >"$tmp/bin/uname" <<'STUB'
 #!/bin/sh

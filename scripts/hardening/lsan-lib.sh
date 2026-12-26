@@ -150,3 +150,8 @@ lsan_report() {
     [ -z "$refused" ] || echo "$refused"
     [ -z "$found" ] && ! printf '%s\n' "$over" | grep -q '^  leak ' || return 3
 }
+
+# lsan_path <PATH>: the same list without the Windows directories WSL appends (/mnt/<drive letter>/...).
+lsan_path() {
+    printf '%s\n' "$1" | tr ':' '\n' | grep -vE '^/mnt/[a-z](/|$)' | paste -sd: -
+}

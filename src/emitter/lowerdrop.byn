@@ -863,7 +863,9 @@ void ldMarkTemporary(
             case .tryExpr:
                 // Release 0.5.8: `try f()` of a Bayān function: its value is new, as a call result is
                 // (`ldHoldTemporary` holds the temporary `lowerTry` put it in).
-                if ldFreshCall(c, for: c.bTries[i].operand) && ldOwnsHeap(c, for: c.bTries[i].type) {
+                // Release 0.5.9: so is the text a builtin read (`print(try Io.readText(path))`).
+                if ldFreshCall(c, for: c.bTries[i].operand) && ldOwnsHeap(c, for: c.bTries[i].type)
+                        || ldReadsText(c, for: c.bTries[i].operand) {
                     l.tempCalls[core] = true
                     l.scopeTempCalls[core] = true if keepForBlock
                 }
@@ -1188,6 +1190,12 @@ bool ldFreshCall(Ctx c, for BExpr e) {
     return c.functions[fn].builtin is .none || ldFreshBuiltin(c.functions[fn].builtin)
 }
 
+/// Release 0.5.9: whether `e` is a call of a builtin that reads new text, which nothing else holds.
+bool ldReadsText(Ctx c, for BExpr e) =>
+    !ltree.isLowered(e)
+        && semantics.boundKind(e) == .call
+        && c.functions[c.bCalls[i64(e & 0xFFFFFFFF)].function].builtin is .ioReadText or .fsReadLink or .fsRealPath
+
 /// Release 0.5.8: whether `e` is a composite rvalue whose every owning part is fresh (a fresh call, fresh builtin
 /// member, interpolation, `move` of a local, or nested fresh composite), so owning it as a temporary cannot double free.
 bool ldFreshComposite(Ctx c, for BExpr e) => ldFreshPart(c, for: e, at: 0)
@@ -1479,6 +1487,20 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         }
         return
     }
+    // Release 0.5.9: the text these return is new, and no error they give names a path, so the path is only read.
+    if builtin is .ioReadText or .fsReadLink or .fsRealPath {
+        for argument in t4Copy(in c.bCalls[i].arguments) {
+            ldMarkTemporary(ref c, through: ref l, for: argument)
+        }
+        return
+    }
+    // Release 0.5.9: the channel copies a value the sender does not give up, texts included, so a new one
+    // (`send(f() catch b)`) is still the sender's to release.
+    if builtin is .senderSend or .senderTrySend {
+        let value = c.bCalls[i].arguments[0]
+        ldMarkTemporary(ref c, through: ref l, for: value) if !ldGivesUp(c, for: value)
+        return
+    }
     return if !ldDetached(ref c, for: c.bCalls[i].type)
     return if builtin is .ownedNew
         or .untrustedNew
@@ -1494,8 +1516,6 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         or .ioEvented
         or .ioBlocking
         or .ioSimulated
-        or .senderSend
-        or .senderTrySend
         or .reservedArm
         or .reservedPermanent
         or .callbacksReserve
@@ -2602,7 +2622,7 @@ void ldComputeFreshText(ref Ctx c, to ref LCtx l) uses alloc {
 // the error on (another failure leaves the old leak). An error value copies, so the
 // release is skipped (the old leak stays) when the handler may keep the error or a part of it: a read of an error-typed
 // local other than as a field's receiver, a `switch` or `is` subject, an operand of `==`/`!=`, an interpolation hole
-// or the operand of `fail` (return, store, pass); any `move`; any lambda; a pattern binding that owns its part (`switch move`); a
+// or the operand of `fail` (return, store, pass, unless to a call that only reads it: `ldReadsOnly`); any `move`; any lambda; a pattern binding that owns its part (`switch move`); a
 // handler in a generator or inside a `scope` body. A part that owns storage cannot be copied out (BYN2780).
 
 /// Whether `n`, a read of an error-typed local, is only read where `parent` uses it.
@@ -2623,7 +2643,21 @@ bool ldCatchReadOnly(Ctx c, by BNode parent, for BNode n) {
     }
 }
 
-void ldScanCatch(Ctx c, through ref bool escapes, at BNode n, by BNode parent) uses alloc {
+/// Whether `n` is a plain argument of the call `parent`, which only reads it (`ldReadsOnly`).
+bool ldPassedToRead(ref Ctx c, by BNode parent, for BNode n) uses alloc {
+    return false if parent == -1 || semantics.boundKind(parent) != .call
+    let i = i64(parent & 0xFFFFFFFF)
+    let fn = c.bCalls[i].function
+    return false if c.functions[fn].kind == .invoke
+    for k in 0..c.functions[fn].parameters.length {
+        continue if k >= c.bCalls[i].arguments.length || c.bCalls[i].arguments[k] != n
+        return c.locals[c.functions[fn].parameters[k]].modifier is .none or .inKeyword
+            && ldReadsOnly(ref c, for: fn, at: k)
+    }
+    return false
+}
+
+void ldScanCatch(ref Ctx c, through ref bool escapes, at BNode n, by BNode parent) uses alloc {
     return if escapes
     let i = i64(n & 0xFFFFFFFF)
     switch semantics.boundKind(n) {
@@ -2640,7 +2674,8 @@ void ldScanCatch(Ctx c, through ref bool escapes, at BNode n, by BNode parent) u
         case .local:
             let local = c.bLocals[i].local
             let kind = semantics.kindOf(c.locals[local].type)
-            if (kind is .errorSet or .errorUnion) && !ldCatchReadOnly(c, by: parent, for: n) {
+            let reads = ldCatchReadOnly(c, by: parent, for: n) || ldPassedToRead(ref c, by: parent, for: n)
+            if (kind is .errorSet or .errorUnion) && !reads {
                 escapes = true
                 return
             }
@@ -2653,17 +2688,17 @@ void ldScanCatch(Ctx c, through ref bool escapes, at BNode n, by BNode parent) u
         default: break
     }
     for child in semantics.children(in c, for: n) {
-        ldScanCatch(c, through: ref escapes, at: child, by: n)
+        ldScanCatch(ref c, through: ref escapes, at: child, by: n)
     }
 }
 
 /// Whether the `catch` `i`, whose caught error is the local `owner`, releases that error's payload when its handler
 /// ends.
-bool ldCatchReleases(Ctx c, through in LCtx l, for i64 i, as LocalId owner) uses alloc {
+bool ldCatchReleases(ref Ctx c, through in LCtx l, for i64 i, as LocalId owner) uses alloc {
     return false if l.generator >= 0 || l.fiberScopes.length > 0
     return false if ltree.errorOwningVariants(c, for: c.locals[owner].type).length == 0
     var escapes = false
-    ldScanCatch(c, through: ref escapes, at: c.bCatches[i].handler, by: -1)
+    ldScanCatch(ref c, through: ref escapes, at: c.bCatches[i].handler, by: -1)
     return !escapes
 }
 

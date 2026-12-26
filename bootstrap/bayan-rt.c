@@ -5220,6 +5220,12 @@ uint32_t byn_io_read(byn_str path, uint8_t** ptr, int64_t* len, byn_alloc* alloc
     return 0;
 }
 
+/* The `n` bytes read into `p` as a text. An empty text has no owner to free its buffer, so it gets none. */
+static void byn_text_read(uint8_t* p, int64_t n, byn_str* out, byn_alloc* alloc) {
+    if (n == 0) byn_release(alloc, p), p = NULL;
+    if (out) *out = (byn_str){p, n};
+}
+
 uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc) {
     uint8_t* p;
     int64_t n;
@@ -5229,7 +5235,7 @@ uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc) {
         byn_release(alloc, p);
         return BYN_IO_INVALID_UTF8;
     }
-    if (out) *out = (byn_str){p, n};
+    byn_text_read(p, n, out, alloc);
     return 0;
 }
 
@@ -5298,7 +5304,7 @@ uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc) {
         byn_release(alloc, p);
         return BYN_IO_INVALID_UTF8;
     }
-    if (out) *out = (byn_str){p, n};
+    byn_text_read(p, n, out, alloc);
     return 0;
 }
 
