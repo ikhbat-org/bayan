@@ -9,9 +9,13 @@ import parser
 
 /// One entry of C# `State.Moved`: a local and where it was moved.
 struct T24Moved {
+    /// `movedThis` for `this`.
     LocalId  local
     TextSpan site
 }
+
+/// `this` among the moved locals, once a `move this` method was called on the whole of it (Q1420).
+const LocalId movedThis = -2
 
 /// C# `OwnershipAnalysis.State`: reachability plus the locals moved on some path, with where.
 struct OwnState {
@@ -47,6 +51,8 @@ struct Ownership {
     List<T24Cleanup>   cleanups  = []
     /// How many cleanups were active where each loop or switch began: a jump to it runs the rest.
     Map<i64, i64>      depths    = []
+    /// The state just before the last `never … fails` call: where its failing path starts (Q1287).
+    OwnState           stopped   = OwnState { reachable: false }
 }
 
 void analyzeOwnership(ref Ctx c, for FuncId fn) {
@@ -459,6 +465,8 @@ void t24Register(
             if !listContains(in reads, by: c.bLocals[i].local) {
                 reads.append(c.bLocals[i].local)
             }
+        } else if kind == .thisRef {
+            reads.append(movedThis) if !listContains(in reads, by: movedThis)
         } else if kind == .moveExpr && boundKind(c.bMoves[i].operand) == .local {
             let operand = c.bMoves[i].operand
             let m = c.bLocals[boundIndex(operand)].local
@@ -498,9 +506,9 @@ void t24RunCleanups(ref Ownership a, through ref Ctx c, for ref OwnState state, 
             let site = state.moved[k].site
             let b = t24Find(in a.cleanups[i].movedBefore, by: l)
             continue if b >= 0 && t24SameSpan(a.cleanups[i].movedBefore[b].site, as: site)
-            let name = c.locals[l].name
+            let name = l == movedThis ? "this" : c.locals[l].name
             let label = $"{onFailure ? "a `defer failing`" : "a `defer`"} on line {line} uses it at scope exit"
-            let help = $"move `{name}` before the `{onFailure ? "defer failing" : "defer"}`, or move a `{t24CopyText(c, for: c.locals[l].type)}` of it instead"
+            let help = l == movedThis ? "read what you need of `this` before the call that takes it, not in the cleanup" : $"move `{name}` before the `{onFailure ? "defer failing" : "defer"}`, or move a `{t24CopyText(c, for: c.locals[l].type)}` of it instead"
             t24Report(ref a, through: ref c, for: .useAfterMove, at: site, by: name, label: label, help: help)
         }
         for x in a.cleanups[i].moves {
@@ -553,6 +561,21 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
                 )
             }
             return move state
+        case .thisRef:
+            let k = t24Find(in state.moved, by: movedThis)
+            if state.reachable && k >= 0 {
+                let line = t24Line(in c, for: a.file, at: state.moved[k].site.start)
+                t24Report(
+                    ref a,
+                    through: ref c,
+                    for: .useAfterMove,
+                    at: nodeSpan(in c, for: e),
+                    by: "this",
+                    label: $"moved on line {line}",
+                    help: "read what you need of `this` before the call that takes it",
+                )
+            }
+            return move state
         case .moveExpr:
             let operand = c.bMoves[i].operand
             state = t24Expr(ref a, through: ref c, for: operand, by: move state)
@@ -585,7 +608,7 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
             // The failing path starts from before and after the operand: a failed call assigned no `out` argument.
             let before = t24Clone(state)
             state = t24Expr(ref a, through: ref c, for: c.bTries[i].operand, by: move state)
-            var failed = state.reachable ? t24Join(before, by: state) : t24Clone(state)
+            var failed = t24Failed(a, for: c.bTries[i].operand, with: c, from: before, by: state)
             t24RunCleanups(ref a, through: ref c, for: ref failed, from: 0, failing: true)
             return isNever(c.bTries[i].type) ? t24Unreachable() : move state
         case .binary:
@@ -646,6 +669,11 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
                     }
                 } else if c.functions[function].moveThis is not null {
                     t24CheckConsumed(ref a, through: ref c, for: receiver, by: function)
+                    // The method ended the whole of `this`, so nothing is left to read (Q1420).
+                    let place = t24StripConversions(in c, for: receiver)
+                    if boundKind(place) == .thisRef && isUnique(ref c, for: exprType(c, for: place)) {
+                        t24Set(ref state.moved, for: movedThis, at: nodeSpan(in c, for: e))
+                    }
                 }
             }
             var outs = List<LocalId>()
@@ -666,13 +694,15 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
             for l in outs {
                 t24Remove(ref state.moved, by: l)
             }
-            return isNever(c.bCalls[i].type) ? t24Unreachable() : move state
+            return move state if !isNever(c.bCalls[i].type)
+            a.stopped = move state
+            return t24Unreachable()
         case .catchExpr:
             let handler = c.bCatches[i].handler
             let before = t24Clone(state)
             state = t24Expr(ref a, through: ref c, for: c.bCatches[i].operand, by: move state)
             // As `try`: the failing path and the handler start from before and after the operand.
-            let failed = state.reachable ? t24Join(before, by: state) : t24Clone(state)
+            let failed = t24Failed(a, for: c.bCatches[i].operand, with: c, from: before, by: state)
             if c.bCatches[i].variant != -1 {
                 var propagated = t24Clone(failed)
                 t24RunCleanups(ref a, through: ref c, for: ref propagated, from: 0, failing: true)
@@ -689,6 +719,15 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
         default:
             return t24Default(ref a, through: ref c, for: e, by: move state)
     }
+}
+
+/// The state in which the failing path of `operand` starts, of the states `before` and `after` it: a call of a `never`
+/// function that failed did not complete, so its path goes on from the state just before the call (Q1287).
+OwnState t24Failed(Ownership a, for BExpr operand, with Ctx c, from OwnState before, by OwnState after) {
+    if isNever(exprType(c, for: operand)) {
+        return a.stopped.reachable ? t24Join(before, by: a.stopped) : t24Unreachable()
+    }
+    return after.reachable ? t24Join(before, by: after) : t24Clone(after)
 }
 
 /// The C# `default` arm of `Expr`.

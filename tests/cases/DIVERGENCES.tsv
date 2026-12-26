@@ -6527,6 +6527,10 @@ diag/narrowing-dyn-ref-passed-on	Q1320	semantics	a value with a live writable vi
 diag/narrowing-dyn-ref-passed-ref	Q1320	semantics	a value with a live writable view may not be used (Q1320): BYN3008 is new and the run program reads the view first
 diag/narrowing-ended-through-dyn-ref	Q1320	semantics	a value with a live writable view may not be used (Q1320): BYN3008 is new and the run program reads the view first
 diag/task-switch-move-binding	Q1387	semantics	`{ } x` in arms and nested patterns is BYN1093, and `not null let x` binds there (Q1387)
+diag/ownership-catch-never-handler	Q1287	semantics	the failing path of a `never … fails` call starts from the state before the call (Q1287 (b)): the handler is reachable and a local moved before the call is BYN2781 in it
+diag/ownership-try-never-failing-cleanup	Q1287	semantics	the failing path of a `never … fails` call starts from the state before the call (Q1287 (b)): BYN2781 in the `defer failing` cleanup
+diag/flow-catch-never-body	Q1287	semantics	a handler that falls through after a `never … fails` call ends the body without a value (Q1287 (b)): BYN2401
+diag/flow-catch-never-call	Q1287	semantics	the code after `stop() catch {}` is reachable (Q1287 (b)): BYN2405 is gone
 emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-809	Q1320	emitter	the stored input follows its rewritten run/ program (input.byn.ref changed): a value with a live writable view may not be used (Q1320): BYN3008 is new and the run program reads the view first
 emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-812	Q1320	emitter	the stored input follows its rewritten run/ program (input.byn.ref changed): a value with a live writable view may not be used (Q1320): BYN3008 is new and the run program reads the view first
 emit-c/SelfhostEmitterT2Tests/Corpus_MatchesCSharp-810	Q1320	emitter	the stored input follows its rewritten run/ program (input.byn.ref changed): a value with a live writable view may not be used (Q1320): BYN3008 is new and the run program reads the view first

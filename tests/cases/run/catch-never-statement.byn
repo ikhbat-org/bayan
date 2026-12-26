@@ -1,0 +1,42 @@
+// Q1287: a `never … fails` call that fails runs its handler, then the code after the statement.
+union error Stop {
+    halted
+}
+
+never stop() fails Stop {
+    fail Stop.halted
+}
+
+i64 count(move List<string> names) => names.length
+
+/// Moves `names` on the failing path only, so it is released once on either one.
+void give(move List<string> names, bool now) {
+    if now {
+        stop() catch {
+            print($"handler: {count(move names)}")
+        }
+        print("after the handler")
+        return
+    }
+    print($"kept: {names[0]}")
+}
+
+i64 pick(string? name) {
+    if name is null {
+        stop() catch {
+            return -1
+        }
+    }
+    return name.length
+}
+
+void swallow() => stop() catch {
+    print("swallowed")
+}
+
+void main() {
+    give([$"a{1}", $"b{2}"], now: true)
+    give([$"c{3}"], now: false)
+    print($"{pick(null)} {pick("four")}")
+    swallow()
+}
