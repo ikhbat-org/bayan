@@ -1,0 +1,80 @@
+// A store into what a task views is a change of it, whether or not it frees anything: the task may run on another thread.
+struct Holder {
+    List<i32>    xs    = []
+    List<string> names = []
+    i32[2]       pair  = [1, 2]
+    i32          n     = 0
+
+    void update(ref this) {
+        scope {
+            spawn sum(xs.span)
+            xs[0] = 5
+            fill()
+            n = 1
+            count()
+        }
+    }
+
+    void fill(ref this) {
+        deep()
+    }
+
+    void deep(ref this) {
+        xs[0] = 7
+    }
+
+    void count(ref this) {
+        n += 1
+    }
+}
+
+i64 sum(ReadOnlySpan<i32> xs) => xs.length
+
+i64 texts(ReadOnlySpan<string> xs) => xs.length
+
+void bump(ref i32 x) {
+    x += 1
+}
+
+void main() {
+    var h = Holder { xs: [1, 2], names: ["a"] }
+    scope {
+        spawn sum(h.xs.span)
+        h.xs[0] = 4
+        h.xs[1] += 4
+        bump(ref h.xs[0])
+        h.n = 2
+    }
+    scope(workers: .compute) {
+        spawn sum(h.xs.span)
+        h.xs[0] = 4
+    }
+    scope {
+        spawn texts(h.names.span)
+        h.names[0] = "b"
+    }
+    scope {
+        spawn sum(h.pair.span)
+        h.pair[0] = 9
+        h.pair = [3, 4]
+    }
+    scope {
+        let v = h.xs.span
+        spawn sum(v)
+        h.xs[0] = 4
+        h.n = 3
+    }
+    var xs = [1, 2]
+    scope {
+        for i in 0..2 {
+            xs[i] = 3
+            spawn sum(xs.span)
+        }
+    }
+    scope {
+        let t = spawn sum(xs.span)
+        let _ = t.join()
+        xs[0] = 4
+    }
+    print($"{h.xs.length} {xs.length}")
+}

@@ -1,0 +1,76 @@
+error BYN3004: `this.xs` is modified while the task `sum` still borrows it
+
+  11 │             xs[0] = 5
+     │             ^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `this.xs` is modified while the task `sum` still borrows it
+
+  12 │             fill()
+     │             ^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `sum` still borrows it
+
+  43 │         h.xs[0] = 4
+     │         ^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `sum` still borrows it
+
+  44 │         h.xs[1] += 4
+     │         ^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `sum` still borrows it
+
+  45 │         bump(ref h.xs[0])
+     │                  ^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `sum` still borrows it
+
+  50 │         h.xs[0] = 4
+     │         ^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `texts` still borrows it
+
+  54 │         h.names[0] = "b"
+     │         ^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `sum` still borrows it
+
+  58 │         h.pair[0] = 9
+     │         ^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `sum` still borrows it
+
+  59 │         h.pair = [3, 4]
+     │         ^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `h` is modified while the task `sum` still borrows it
+
+  64 │         h.xs[0] = 4
+     │         ^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `xs` is modified while the task `sum` still borrows it
+
+  70 │             xs[i] = 3
+     │             ^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

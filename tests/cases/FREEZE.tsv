@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1559
+cases	diag	1562
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	962
+cases	run	966
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14617,6 +14617,7 @@ file	0feaac12de28aff38729146889c8b60b13d79105	tests/cases/diag/defer-declaration
 file	84c10b49bfc5edd150d6f3056f0995fc0163f0da	tests/cases/diag/defer-failing-binding-cancel.diag
 file	6708d3a1683b67ab26bf8c5eac1c1c17dcb72da5	tests/cases/diag/defer-failing-no-fails-help.diag
 file	9ecf710d5b6eaa2d5658515f5edf1da189d5439f	tests/cases/diag/defer-failing-without-fails.diag
+file	7fb59d4ff52c63e3ef79577b4b2f7deaf51f1fd4	tests/cases/diag/defer-view-script.diag
 file	37727d42645cc6f8620942351d190046f2e14e8c	tests/cases/diag/dep-capability-empty-list/src/app/main.diag
 file	0372c3c353c3fddea76d9a84d215be9f4bd24ee3	tests/cases/diag/dep-capability-own/src/app/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-capability-unbounded-ok/src/app/main.diag
@@ -15315,6 +15316,7 @@ file	eaac86085c842e6834979e69b609438336b4d72e	tests/cases/diag/on-panic-signatur
 file	f14a6b2a107bbd868d7354af35f78c1165adfe29	tests/cases/diag/on-panic-twice.diag
 file	15dcf3576626d3e0dc1e26f04a868b5219439be4	tests/cases/diag/one-line-cases.diag
 file	13e39d6ab52679ae74a06029b475b537719b9d48	tests/cases/diag/open-range.diag
+file	e1e578cac887863006f00c028c840903d18bcb4f	tests/cases/diag/optional-view-narrowed.diag
 file	0aa8caa7a67a88403051323f2178688864c4b30a	tests/cases/diag/optionals-bind-fix-forms.diag
 file	c672b615ff941071a130953d1ccf09f95d2b8b35	tests/cases/diag/optionals-bind-fix.diag
 file	2b6fbc6818b04d0cd4a3c615ae19e499f753b303	tests/cases/diag/out-not-assigned.diag
@@ -15654,6 +15656,7 @@ file	22b9e9c6a024c2e370f8ac8d6f9620177c4023da	tests/cases/diag/spawn-ref-used-by
 file	8827aa4c6f9df0c119cb88089b5d238be5d8ffcb	tests/cases/diag/spawn-span-in-scope.diag
 file	cdbaa37d3dbc02c7b5a5c0f339934f7db1afb60e	tests/cases/diag/spawn-task-typed.diag
 file	ed4def6e64ae5518480d382acd9f4a00bf371854	tests/cases/diag/spawn-view-replaced.diag
+file	484b3a683dada67f1adcb011998d2afdcb387a74	tests/cases/diag/spawn-view-stored.diag
 file	9a796afb6512e29f412da96edc2417c8660feddb	tests/cases/diag/spread-not-sequence.diag
 file	610f6a1e941e8644354074d330c1d11ae4413a60	tests/cases/diag/spread-run-time-length.diag
 file	607d1c1ab5e5a68847edfbbf9cc6c710789e3e15	tests/cases/diag/stacked-case.diag
@@ -28046,7 +28049,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	3dc2e772ccd4bda65475d2f5264e96799e8d998c	tests/cases/emit/run-c.sha256
+file	449878073da20384e7fac3cca492673ed32018bf	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50200,6 +50203,7 @@ file	a4fd279efd8249288cf255ad1c54cc2d5473e5e8	tests/cases/run/leak-shape-owned.s
 file	47d6b9a961b91d99db1c719020a62e38ad37d96b	tests/cases/run/leak-shape-region-args.stdout
 file	89aaa266be6caa668af6a06fe3332b08212d3978	tests/cases/run/leak-shape-result.stdout
 file	9140210917a331c6ac1cc437e4a92f66e68620b7	tests/cases/run/leak-shape-scope-nested-locals.stdout
+file	b15fd6d982867741e3197226dfd9c91f84fa37e6	tests/cases/run/leak-shape-spawn-fresh-list.stdout
 file	6bea041c8cf058e76bcc69f814fde93f79be3d09	tests/cases/run/leak-shape-strbuf-places.stdout
 file	6e7bfcd1b2453c21d3aa904288773cf88f550d15	tests/cases/run/leak-shape-strbuf.stdout
 file	03b568ef314a3d69a37e9835f34e88fef87aeeea	tests/cases/run/leak-shape-string-result-live.stdout
@@ -50598,9 +50602,12 @@ file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-pare
 file	29863ce3e0a64166bfccb34c0b500265157ac756	tests/cases/run/spawn-readers-then-span.stdout
 file	c7b35bb623b4877a15ff89a7aa270f7aa89bce20	tests/cases/run/spawn-reads-views.stdout
 file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-union.stdout
+file	cbe06a025763ff1eda85753655b60977b60df4d5	tests/cases/run/spawn-script-local.stdout
 file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
 file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
+file	bb4632ae85d5098fd2e60c0a5b34ded68e22dc29	tests/cases/run/spawn-view-let-path.stdout
+file	d0a615c1039b48abdc5166f68e753ee4067e40b8	tests/cases/run/spawn-view-sibling-field.stdout
 file	90bc8a7b31e65b219a3f067ae02097ee26afb0e2	tests/cases/run/state-owning-payload.stdout
 file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdout
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout

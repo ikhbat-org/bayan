@@ -1,0 +1,39 @@
+// A `let` that holds a view keeps the place it names (`h.data.span`), and a narrowed `T?` is a place like any other: a
+// store into another field frees and writes nothing the task reads.
+struct Holder {
+    List<i64>  data    = []
+    List<i64>  results = []
+    List<i64>? extra   = null
+}
+
+i64 sum(ReadOnlySpan<i64> xs) {
+    var i64 n = 0
+    for x in xs {
+        Fiber.yieldNow()
+        n += x
+    }
+    return n
+}
+
+void main() {
+    var h = Holder { data: [1, 2, 3], results: [0, 0], extra: [4, 5] }
+    scope {
+        let all = h.data.span
+        let tail = all[1..]
+        let t = spawn sum(all)
+        let u = spawn sum(tail)
+        h.results[0] = 9
+        h.results.append(8)
+        h.results[1] = t.join() + u.join()
+    }
+    scope {
+        if h.extra is not null {
+            let t = spawn sum(h.extra.span)
+            h.results = [7]
+            h.data[0] = 6
+            h.results.append(t.join())
+        }
+    }
+    h.extra = null
+    print($"{h.data[0]} {h.results[0]} {h.results[1]}")
+}

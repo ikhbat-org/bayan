@@ -122,8 +122,10 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1380 / spec 036 R1:** a viewed `StrBuf` block is never freed.
 - **Q1437:** `move x` into a parameter that only borrows is released, but a call that may keep it and `extern` stay as Q1399.
 - **Q1438:** built strings of a `List<string>` that is cleared, replaced or lent to tasks leak.
-- **`spawn rl([[1]])`:** leaks 32 bytes (`work/digest/2026-12-26-059-regressions-landed.md`).
-- **Data race:** `h.xs[0] = 4` while a task reads `h.xs` is accepted, as in 0.5.8 (same digest).
+- **Q1440:** a new list passed straight to a task (`spawn rl([[1]])`) leaks when the `spawn` is in a loop or another block inside
+  the `scope`, or the task may keep the list or return a borrow; directly in the `scope` it is freed.
+- **Q1439, data race:** `xs[0]` read while a task writes `xs` through a writable view, and two tasks with writable views of the
+  same plain items, are accepted, as in 0.5.8. A store into what a task reads (`h.xs[0] = 4`) is BYN3004.
 - **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.
 - **`run/for-temp-list-kept-items`:** leaks 176 bytes under LeakSanitizer (`scripts/hardening/lsan-ratchet.tsv`).

@@ -1,0 +1,20 @@
+error BYN3004: `first` is modified while `view` still borrows it
+
+  7 │ first.append(2)
+    │ ^^^^^^^^^^^^^^^ `view` is used again on line 20
+    │
+  help: finish using `view` first, or copy what it needs before changing `first`
+
+error BYN3004: `rows` is modified while `kept` still borrows it
+
+  17 │     rows.append(more)
+     │     ^^^^^^^^^^^^^^^^^ `kept` is used again on line 20
+     │
+  help: finish using `kept` first, or copy what it needs before changing `rows`
+
+error BYN3004: `rows` is modified while `kept` still borrows it
+
+  19 │ rows = [4]
+     │ ^^^^^^^^^^ `kept` is used again on line 20
+     │
+  help: finish using `kept` first, or copy what it needs before changing `rows`
