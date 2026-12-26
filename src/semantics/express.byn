@@ -1179,7 +1179,7 @@ BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at 
             if let h = b.handled {
                 if h == call.value.span {
                     let statement = bindExpr(ref b, through: ref c, for: in operand)
-                    checkSpawnTarget(ref b, through: ref c, for: statement, at: span, as: false)
+                    checkSpawnTarget(ref b, with: ref c, for: statement, at: span, as: false)
                     return statement
                 }
             }
@@ -1189,7 +1189,7 @@ BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at 
             b.handled = saved
             let t = exprType(in c, for: bound)
             return bound if isError(t) || isNever(t)
-            checkSpawnTarget(ref b, through: ref c, for: bound, at: span, as: true)
+            checkSpawnTarget(ref b, with: ref c, for: bound, at: span, as: true)
             if boundKind(bound) == .call && b.scopeDepth > 0 && !(b.collectAll && b.fn == b.scopeFn) {
                 let fn = c.bCalls[boundIndex(bound)].function
                 if c.functions[fn].hasFails {
@@ -1215,7 +1215,7 @@ BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at 
 /// built-in, function value), and, when the task is `kept`, an operand that is no call at all (a built-in method, a
 /// conversion, a union case). A bare `spawn` of the latter runs in the parent, so it stays. A call spawned in a lambda
 /// that has no `scope` of its own is BYN6009: the scope around the lambda is another function's.
-void checkSpawnTarget(ref Binder b, through ref Ctx c, for BExpr bound, at TextSpan span, as bool kept) {
+void checkSpawnTarget(ref Binder b, with ref Ctx c, for BExpr bound, at TextSpan span, as bool kept) {
     let isCall = boundKind(bound) == .call
     return if b.scopeDepth == 0 || isError(exprType(in c, for: bound)) || !isCall && !kept
     var what = "this expression"
