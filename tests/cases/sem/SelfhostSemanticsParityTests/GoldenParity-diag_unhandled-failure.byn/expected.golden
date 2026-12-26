@@ -1,4 +1,4 @@
-error BYN2602: `parse` can fail; handle the error or pass it on
+error BYN4300: `parse` can fail; handle the error or pass it on
 
   10 │ let n = parse("1")
      │         ^^^^^^^^^^

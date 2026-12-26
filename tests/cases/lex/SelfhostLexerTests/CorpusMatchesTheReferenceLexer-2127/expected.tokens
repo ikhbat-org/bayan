@@ -12,7 +12,7 @@
 5:2 RawStringLiteral `""" `
 5:6 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  """ 
     │  ^^^ raw string starts here

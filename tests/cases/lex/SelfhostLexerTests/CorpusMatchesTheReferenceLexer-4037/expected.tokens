@@ -81,7 +81,7 @@
 6:140 StringLiteral `"}"`
 6:144 EndOfFile
 
-error BYN0005: identifier `Å1_` is not in Unicode normalization form C
+error BYN1043: identifier `Å1_` is not in Unicode normalization form C
 
   4 │  Å1_
     │  ^^^^ same letters, different encoding
@@ -90,12 +90,12 @@ error BYN0005: identifier `Å1_` is not in Unicode normalization form C
     │ 4 │  Å1_
     │   │  +
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{x}"}"}" 
     │                                                 ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{x}"}"}" 
     │                                                                                                  ^^ this

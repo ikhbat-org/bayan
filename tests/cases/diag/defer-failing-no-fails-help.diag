@@ -1,4 +1,4 @@
-error BYN2606: `defer failing` in a function that cannot fail
+error BYN4505: `defer failing` in a function that cannot fail
 
   5 │     defer failing {
     │     ^^^^^^^^^^^^^

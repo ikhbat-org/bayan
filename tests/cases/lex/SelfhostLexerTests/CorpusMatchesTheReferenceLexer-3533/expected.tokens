@@ -16,17 +16,17 @@
 9:1 Identifier `a`
 10:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   2 │ 0b_
     │ ^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 1__
     │  ^^
@@ -34,7 +34,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 0xF__
     │    ^^
@@ -42,17 +42,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 0xF__
     │   │    --
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   6 │ var �s: List<List<i64>>
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC4)
+error BYN1004: source is not valid UTF-8 (byte 0xC4)
 
   8 │ �o
     │ ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   9 │ a /* never closed
     │   ^^ comment starts here

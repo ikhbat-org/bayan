@@ -1,4 +1,4 @@
-# BYN2722: empty enum
+# BYN2633: empty enum
 
 **Why.** An enum with no members has no values, so nothing can ever have its type.
 

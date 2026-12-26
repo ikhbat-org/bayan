@@ -1,4 +1,4 @@
-error BYN5003: `tryParse` must return `i64?` or `bool`; it is derived from `parse() fails`
+error BYN5005: `tryParse` must return `i64?` or `bool`; it is derived from `parse() fails`
   --> <repo>/tests/cases/diag/try-wrong-return.byn:10:5
 
   10 │     i64 tryParse() => 0

@@ -1,4 +1,4 @@
-# BYN2781: use after move
+# BYN3203: use after move
 
 **Why.** `move x` (or passing `x` to a `move` parameter) hands its value to a new owner, so `x` no longer holds anything. Reading it, calling a member on it or moving it again on any path after the move would touch storage that now belongs to someone else. A move in one branch of an `if` or `switch` makes the local unusable after the branches join, and a move inside a loop of a local declared outside it fails on the next iteration.
 

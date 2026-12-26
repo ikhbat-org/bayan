@@ -1,4 +1,4 @@
-# BYN2602: unhandled failure
+# BYN4300: unhandled failure
 
 **Why.** Errors are values that must be dealt with where they occur: passed on with `try`, or handled with `catch`. Ignoring one silently is not possible.
 

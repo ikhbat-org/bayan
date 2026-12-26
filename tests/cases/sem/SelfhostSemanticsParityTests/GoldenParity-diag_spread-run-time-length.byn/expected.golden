@@ -1,25 +1,25 @@
-error BYN2219: the length of `..xs` in a `T[N]` literal must be a compile-time constant
+error BYN2316: the length of `..xs` in a `T[N]` literal must be a compile-time constant
 
   2 │ let i32[3] fixed = [..xs, 3]
     │                     ^^^^ a `List<i32>` has a run-time length
     │
   help: spread a fixed array `T[N]` here, or build a list: `List<i32> all = [..xs, 3]`
 
-error BYN2219: the length of `..xs` in a `Span` literal must be a compile-time constant
+error BYN2316: the length of `..xs` in a `Span` literal must be a compile-time constant
 
   3 │ let Span<i32> view = [..xs]
     │                       ^^^^ a `List<i32>` has a run-time length
     │
   help: spread a fixed array `T[N]` here, or build a list: `List<i32> all = [..xs]`
 
-error BYN2219: the length of `..xs` in a `T[N]` literal must be a compile-time constant
+error BYN2316: the length of `..xs` in a `T[N]` literal must be a compile-time constant
 
   4 │ let inferred = [0, ..xs]
     │                    ^^^^ a `List<i32>` has a run-time length
     │
   help: spread a fixed array `T[N]` here, or build a list: `List<i32> all = [0, ..xs]`
 
-error BYN2202: expected `i64`, found `i32`
+error BYN2300: expected `i64`, found `i32`
 
   5 │ let List<i64> wide = [..xs]
     │                       ^^^^ `xs` holds `i32`

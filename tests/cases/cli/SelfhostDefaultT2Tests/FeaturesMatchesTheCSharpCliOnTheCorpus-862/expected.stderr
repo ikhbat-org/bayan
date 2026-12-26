@@ -1,4 +1,4 @@
-error BYN2104: `list` is immutable
+error BYN3100: `list` is immutable
   --> <repo>/tests/cases/diag/ref-this-let-collection.byn:10:1
 
   10 │ list[0].record()
@@ -8,7 +8,7 @@ error BYN2104: `list` is immutable
      │  9 │ var list = [Stat { hits: 0 }]
      │    │ +++
 
-error BYN2104: `stats` is immutable
+error BYN3100: `stats` is immutable
   --> <repo>/tests/cases/diag/ref-this-let-collection.byn:13:1
 
   13 │ stats["api"].record()

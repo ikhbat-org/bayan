@@ -1,4 +1,4 @@
-# BYN2019: not a value
+# BYN2004: not a value
 
 **Why.** Types and modules name things at compile time; they cannot be stored or passed. A function named without its call parentheses is a value only where a function type is expected (`let (i64 -> i64) f = twice`); a method is never one.
 

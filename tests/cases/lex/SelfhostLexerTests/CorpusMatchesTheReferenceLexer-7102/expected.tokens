@@ -11,17 +11,17 @@
 4:1 Identifier `U`
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   1 │ let b =�` 2
     │        ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ let b =�` 2
     │         ^
 
-error BYN0002: unexpected character `\u{13}`
+error BYN1003: unexpected character `\u{13}`
 
   3 │ ( ) [ ] {�}
     │          ^

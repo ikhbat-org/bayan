@@ -20,7 +20,7 @@
 6:3 NumericSuffix `f`
 7:1 EndOfFile
 
-error BYN0002: unexpected character `\u{12}`
+error BYN1003: unexpected character `\u{12}`
 
   3 │ t�ch never noalloc nosuspe
     │  ^

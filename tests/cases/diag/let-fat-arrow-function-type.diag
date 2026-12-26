@@ -1,4 +1,4 @@
-error BYN1043: `let f: i32 => bool` is an input form; write `let (i32 => bool) f`
+error BYN1821: `let f: i32 => bool` is an input form; write `let (i32 => bool) f`
 
   2 │     let f: i32 => bool = x => x > 0
     │         ^^^^^^^^^^^^^^ name before type
@@ -7,7 +7,7 @@ error BYN1043: `let f: i32 => bool` is an input form; write `let (i32 => bool) f
     │ 2 │     let (i32 => bool) f = x => x > 0
     │   │         +++++++++++++++
 
-error BYN1055: `=>` in a type is an input form; write `->`
+error BYN1832: `=>` in a type is an input form; write `->`
 
   2 │     let f: i32 => bool = x => x > 0
     │                ^^ the input form

@@ -25,7 +25,7 @@
 4:36 NumericSuffix `UxFFu`
 4:43 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{ac >>= 1
     │ ^^ this string never ends

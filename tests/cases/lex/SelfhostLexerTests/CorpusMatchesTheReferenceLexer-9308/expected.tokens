@@ -8,12 +8,12 @@
 3:6 Identifier `c`
 3:8 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │  = $ 1
     │    ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   2 │ let b = `2
     │         ^

@@ -1,4 +1,4 @@
-# BYN2005: not visible
+# BYN2028: not visible
 
 **Why.** Declarations are module-private by default; `private` members are visible only inside their struct. Other modules see only `public` declarations.
 

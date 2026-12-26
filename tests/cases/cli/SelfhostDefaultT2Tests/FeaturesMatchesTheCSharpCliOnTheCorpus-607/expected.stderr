@@ -1,4 +1,4 @@
-error BYN2760: `f64` cannot be a `Map` key
+error BYN2433: `f64` cannot be a `Map` key
   --> <repo>/tests/cases/diag/generic-instantiation-rules.byn:14:10
 
   14 │ print($"{countOf(1.5)}")
@@ -7,19 +7,19 @@ error BYN2760: `f64` cannot be a `Map` key
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key
 
-error BYN2208: `==` cannot be applied to `List<i64>` and `List<i64>`
+error BYN2404: `==` cannot be applied to `List<i64>` and `List<i64>`
   --> <repo>/tests/cases/diag/generic-instantiation-rules.byn:17:10
 
   17 │ print($"{same(xs, as: xs)}")
      │          ^^^^^^^^^^^^^^^^ the generic code needs this of its type arguments
 
-error BYN2225: `Arena` cannot be formatted
+error BYN2306: `Arena` cannot be formatted
   --> <repo>/tests/cases/diag/generic-instantiation-rules.byn:18:7
 
   18 │ print(show(Arena()))
      │       ^^^^^^^^^^^^^ the generic code needs this of its type arguments
 
-error BYN2760: `f64` cannot be a `Map` key
+error BYN2433: `f64` cannot be a `Map` key
   --> <repo>/tests/cases/diag/generic-instantiation-rules.byn:19:5
 
   19 │ var Index<f64> idx

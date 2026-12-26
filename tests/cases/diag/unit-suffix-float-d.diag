@@ -1,4 +1,4 @@
-error BYN2243: `d` is not a suffix
+error BYN2803: `d` is not a suffix
 
   2 │     let x = 1.5d
     │                ^

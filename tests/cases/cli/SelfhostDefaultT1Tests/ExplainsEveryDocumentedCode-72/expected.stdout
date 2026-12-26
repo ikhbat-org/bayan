@@ -1,4 +1,4 @@
-# BYN1065: function clauses out of order
+# BYN1104: function clauses out of order
 
 **Why.** The clauses after a function's parameters have one order, so every signature reads the same way: `where`, `expects`, `uses`, `becomes`, `fails`. The code is raised once, at the first clause out of order.
 

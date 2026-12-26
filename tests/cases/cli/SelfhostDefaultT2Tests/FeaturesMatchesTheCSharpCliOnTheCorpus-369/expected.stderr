@@ -10,7 +10,7 @@ error BYN2001: `s` is not defined
   1 │ let n = parse(s) catch { return -1 }
     │               ^
 
-error BYN2403: `main` returns nothing, but `return` has a value
+error BYN4005: `main` returns nothing, but `return` has a value
   --> <repo>/tests/cases/parse/catch-block.byn:1:33
 
   1 │ let n = parse(s) catch { return -1 }
@@ -32,7 +32,7 @@ error BYN2001: `s` is not defined
     │ 2 │ let m = parse(n) catch {
     │   │               +
 
-error BYN2406: `break` outside a loop
+error BYN4013: `break` outside a loop
   --> <repo>/tests/cases/parse/catch-block.byn:4:5
 
   4 │     break

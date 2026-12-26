@@ -24,7 +24,7 @@
 7:36 Identifier `é`
 8:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ nt � hidden
     │    ^ invisible character that reorders how the text displays
@@ -34,7 +34,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │ nt � hidden
     │   │    -
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   5 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -44,7 +44,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 5 │ let x� = 1
     │   │      -
 
-error BYN0005: identifier `é_` is not in Unicode normalization form C
+error BYN1043: identifier `é_` is not in Unicode normalization form C
 
   6 │  é_ test assert property fuzz model foreach new goto
     │  ^^^ same letters, different encoding
@@ -53,7 +53,7 @@ error BYN0005: identifier `é_` is not in Unicode normalization form C
     │ 6 │  é_ test assert property fuzz model foreach new goto
     │   │  +
 
-error BYN0015: source is not valid UTF-8 (byte 0xDF)
+error BYN1004: source is not valid UTF-8 (byte 0xDF)
 
   7 │ r _x ca�melCase2 بيان μετρητής x_1 é
     │        ^

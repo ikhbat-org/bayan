@@ -45,39 +45,39 @@
 5:1 RawStringLiteral `"""`
 5:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE3)
+error BYN1004: source is not valid UTF-8 (byte 0xE3)
 
   2 │ 0b�__
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   4 │ �0� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   4 │ �0� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   4 │ �0� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"
     │   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ �0� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"
     │                                               ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │ �0� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"
     │                                                     ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ """
     │ ^^^ raw string starts here

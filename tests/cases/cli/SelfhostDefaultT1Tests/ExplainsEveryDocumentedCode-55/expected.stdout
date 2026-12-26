@@ -1,4 +1,4 @@
-# BYN1048: `char` is now `rune`
+# BYN1831: `char` is now `rune`
 
 **Why.** A Bayan character is a Unicode scalar value, not a UTF-16 unit as in C#, so it is named `rune`. `char` is an input form; a character literal such as `'a'` is a `rune`.
 

@@ -27,12 +27,12 @@
 5:31 Identifier `ent`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   5 │ � let café = 1; ok � in comm-ent
     │ ^
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   5 │ � let café = 1; ok � in comm-ent
     │       ^^^^^ same letters, different encoding
@@ -41,7 +41,7 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 5 │ � let café = 1; ok � in comm-ent
     │   │          +
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   5 │ � let café = 1; ok � in comm-ent
     │                     ^

@@ -1,4 +1,4 @@
-# BYN2230: renamed member
+# BYN2801: renamed member
 
 **What.** A built-in member is used under its old name: `add` or `map` on a `List` (now `append` and `select`), `asString()` on a `StrBuf`, `onPanic` on `Panic`, or a round-3 rename that changes the call's shape.
 

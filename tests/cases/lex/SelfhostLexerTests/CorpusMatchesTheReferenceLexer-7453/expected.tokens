@@ -9,7 +9,7 @@
 3:2 Identifier `a`
 4:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   2 │ $"stray } here"
     │         ^
@@ -17,7 +17,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 2 │ $"stray }} here"
     │   │          +
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │  a /* neverV closed
     │    ^^ comment starts here

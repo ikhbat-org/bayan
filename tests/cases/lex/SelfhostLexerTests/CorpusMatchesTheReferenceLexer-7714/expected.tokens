@@ -67,35 +67,35 @@
 5:1 IntegerLiteral `0b102`
 6:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 0}'
     │   ^
     │
   help: close it with `'`
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   2 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   5 │ 0b102
     │     ^

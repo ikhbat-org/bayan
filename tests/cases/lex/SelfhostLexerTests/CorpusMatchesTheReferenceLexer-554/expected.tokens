@@ -11,12 +11,12 @@
 4:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\r\n\r\nstruct S\r\n\r\nlet a = "open\r\n\r\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"\r\n\r\r\n let a = 1\r\n\r\n`
 14:1 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ let a = $ 1
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

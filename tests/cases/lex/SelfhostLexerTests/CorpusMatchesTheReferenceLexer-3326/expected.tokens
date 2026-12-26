@@ -7,7 +7,7 @@
 2:27 RawStringLiteral `"""\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" '\u{202E}'+ - O  % +% -% *% +| -| *| ++ --\n `
 4:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  "text" "esc \"q\" \\ \n" """
     │                           ^^^ raw string starts here

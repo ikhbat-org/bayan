@@ -1,4 +1,4 @@
-# BYN0007: empty char literal
+# BYN1023: empty char literal
 
 **Why.** A `rune` is one Unicode scalar; `''` holds none.
 

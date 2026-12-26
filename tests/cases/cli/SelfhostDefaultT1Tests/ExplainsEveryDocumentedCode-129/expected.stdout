@@ -1,4 +1,4 @@
-# BYN2112: no constructor
+# BYN2206: no constructor
 
 **Why.** Structs without a constructor are built with a struct literal, which names each field.
 

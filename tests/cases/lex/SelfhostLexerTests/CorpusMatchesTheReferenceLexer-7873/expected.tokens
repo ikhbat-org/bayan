@@ -65,24 +65,24 @@
 3:87 StringLiteral `" `
 3:89 EndOfFile
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   1 │ 0b102
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}}"}"}"}"}"}" 
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │ $"{$"{$"{"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}}"}"}"}"}"}" 
     │                                                     ^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ $"{$"{$"{"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}}"}"}"}"}"}" 
     │                                                                            ^
@@ -90,7 +90,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ $"{$"{$"{"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}}}"}"}"}"}"}" 
     │   │                                                                             +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}}"}"}"}"}"}" 
     │                                                                                       ^^ string

@@ -11,7 +11,7 @@
 1:57 RawStringLiteral `"""never closed\n `
 2:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ ry catch never noalloc nosuspend suspends async let c = """never closed
     │                                                         ^^^ raw string starts here

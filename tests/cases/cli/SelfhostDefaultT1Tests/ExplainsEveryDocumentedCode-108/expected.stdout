@@ -1,4 +1,4 @@
-# BYN2024: nested optional
+# BYN2323: nested optional
 
 **Why.** `T??` would need two kinds of null, which hides a missing case. Use an error or a small struct to tell them apart.
 

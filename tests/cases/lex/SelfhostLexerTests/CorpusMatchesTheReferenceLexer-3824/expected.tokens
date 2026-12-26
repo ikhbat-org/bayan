@@ -18,26 +18,26 @@
 7:3 InterpolationStart `{`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let a = "open
     │         ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ leb = "bad \q escape"
     │            ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   3 │  �
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{
     │ ^^ this string never ends

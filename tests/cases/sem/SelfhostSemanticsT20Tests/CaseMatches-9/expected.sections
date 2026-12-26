@@ -1,2 +1,2 @@
 == diag.not-callable
-BYN2220 2:9 `i32` cannot be called |||
+BYN2513 2:9 `i32` cannot be called |||

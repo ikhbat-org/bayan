@@ -9,7 +9,7 @@
 2:45 GotoKeyword `goto`
 3:2 EndOfFile
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   1 │ '\u{110000}'
     │  ^^^^^^^^^^

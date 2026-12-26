@@ -1,4 +1,4 @@
-warning BYN5104: `criterion` holds a collection; name it with a plural, `criteria`
+warning BYN5911: `criterion` holds a collection; name it with a plural, `criteria`
   --> <repo>/tmp/t2/diag/grammar-forms-class/main/main.byn:10:23
 
   10 │     public List<Rule> criterion
@@ -8,7 +8,7 @@ warning BYN5104: `criterion` holds a collection; name it with a plural, `criteri
      │ 10 │     public List<Rule> criteria
      │    │                              +
 
-warning BYN5001: `reground` changes `this`; name it `regrind`
+warning BYN5905: `reground` changes `this`; name it `regrind`
   --> <repo>/tmp/t2/diag/grammar-forms-class/main/main.byn:13:17
 
   13 │     public void reground(ref this) {
@@ -16,7 +16,7 @@ warning BYN5001: `reground` changes `this`; name it `regrind`
      │
   help: name the member that changes `this` with the plain verb, and keep `-ed` for the copy or view
 
-warning BYN5014: `zorby` is not a known verb, noun or adjective
+warning BYN5921: `zorby` is not a known verb, noun or adjective
   --> <repo>/tmp/t2/diag/grammar-forms-class/main/main.byn:27:19
 
   27 │     public bool isZorby => true

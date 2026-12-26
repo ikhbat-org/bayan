@@ -1,4 +1,4 @@
-error BYN2305: argument for `verbose` must be named
+error BYN2506: argument for `verbose` must be named
   --> input.byn:6:6
 
   6 │ show(true)
@@ -9,4 +9,4 @@ error BYN2305: argument for `verbose` must be named
     │   │      +++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2305
+  explain: bayan explain BYN2506

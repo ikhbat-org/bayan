@@ -14,7 +14,7 @@
 5:1 Identifier `b`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{a   raw "quoted"
     │  ^^ this string never ends

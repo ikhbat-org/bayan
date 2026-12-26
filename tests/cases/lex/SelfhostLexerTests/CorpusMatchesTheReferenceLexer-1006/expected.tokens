@@ -44,7 +44,7 @@
 7:16 InterpolatedStringEnd `"`
 7:18 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -52,22 +52,22 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xD4)
+error BYN1004: source is not valid UTF-8 (byte 0xD4)
 
   3 │  00 42 1_000_000 0xFF 0x_ff 0b1010 �0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │                                    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   5 │ � 0b102
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   5 │ � 0b102
     │  ^
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   5 │ � 0b102
     │       ^

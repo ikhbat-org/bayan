@@ -6,7 +6,7 @@
 3:15 InterpolatedStringEnd `"`
 10:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"stray } here"
     │         ^
@@ -14,7 +14,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray }} here"
     │   │          +
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ $"stray } here"
     │         ^
@@ -22,14 +22,14 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ $"stray }} here"
     │   │          +
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │  /* block
     │  ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   5 │  let x� =�1
     │       ^ invisible character that reorders how the text displays
@@ -39,17 +39,17 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 5 │  let x� =�1
     │   │       -
 
-error BYN0015: source is not valid UTF-8 (byte 0xA3)
+error BYN1004: source is not valid UTF-8 (byte 0xA3)
 
   5 │  let x� =�1
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   9 │ ��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   9 │ ��
     │  ^

@@ -2,7 +2,7 @@ CompilationUnit
   ErrorEnum public E
     Variant a
 
-error BYN1044: `error union` is an input form; write `union error`
+error BYN1822: `error union` is an input form; write `union error`
 
   1 │ public error union E {
     │        ^^^^^^^^^^^ the input form

@@ -14,7 +14,7 @@
 4:8 RawStringLiteral `"""never closed\nerror set unit distinct type import as public private static readonly required const let var embed extern unsafe\n\né `
 7:4 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ et c = """never closed
     │        ^^^ raw string starts here

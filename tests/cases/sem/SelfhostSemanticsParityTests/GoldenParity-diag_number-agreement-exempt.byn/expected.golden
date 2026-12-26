@@ -1,4 +1,4 @@
-warning BYN5104: `draft` holds a collection; name it with a plural, `drafts`
+warning BYN5911: `draft` holds a collection; name it with a plural, `drafts`
 
   12 │     public Untrusted<List<Line>> draft
      │                                  ^^^^^
@@ -7,7 +7,7 @@ warning BYN5104: `draft` holds a collection; name it with a plural, `drafts`
      │ 12 │     public Untrusted<List<Line>> drafts
      │    │                                       +
 
-error BYN2770: unknown attribute `json`
+error BYN1501: unknown attribute `json`
 
   22 │     @json(name: "line")
      │      ^^^^

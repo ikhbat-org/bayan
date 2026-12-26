@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
   --> <repo>/tmp/t2/diag/unique-implicit-copy/unique-implicit-copy.byn:6:13
 
   6 │     let b = a
@@ -9,7 +9,7 @@ error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns i
     │ 6 │     let b = move a
     │   │             +++++
 
-error BYN2780: implicit copy of a unique value: `Map<string, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<string, i64>` is unique: it owns its storage
   --> <repo>/tmp/t2/diag/unique-implicit-copy/unique-implicit-copy.byn:8:13
 
   8 │     let n = m
@@ -20,7 +20,7 @@ error BYN2780: implicit copy of a unique value: `Map<string, i64>` is unique: it
     │ 8 │     let n = move m
     │   │             +++++
 
-error BYN2780: implicit copy of a unique value: `StrBuf` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `StrBuf` is unique: it owns its storage
   --> <repo>/tmp/t2/diag/unique-implicit-copy/unique-implicit-copy.byn:11:17
 
   11 │     let other = sb
@@ -32,4 +32,4 @@ error BYN2780: implicit copy of a unique value: `StrBuf` is unique: it owns its 
      │    │                 +++++
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2780
+  explain: bayan explain BYN3223

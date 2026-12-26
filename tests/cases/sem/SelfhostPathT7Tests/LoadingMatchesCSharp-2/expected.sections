@@ -11,6 +11,6 @@ import x a.b
 import c a.c
 file tests/x.test.byn test
 import b a.b
-diag BYN2010 src/a/c/c.byn 1:8 import cycle: a.b → a.c → a.b |  | move the shared declarations into a module both can import
-diag BYN2004 src/app/main.byn 2:8 no module `nope.deep` |  | put the module's `.byn` files in `nope/deep/` next to the entry file; a module is a directory
-diag BYN2006 src/app/main.byn 5:8 `c` is declared twice |  | 
+diag BYN2043 src/a/c/c.byn 1:8 import cycle: a.b → a.c → a.b |  | move the shared declarations into a module both can import
+diag BYN2041 src/app/main.byn 2:8 no module `nope.deep` |  | put the module's `.byn` files in `nope/deep/` next to the entry file; a module is a directory
+diag BYN2002 src/app/main.byn 5:8 `c` is declared twice |  | 

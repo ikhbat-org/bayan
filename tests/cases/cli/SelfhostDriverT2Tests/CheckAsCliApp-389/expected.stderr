@@ -1,4 +1,4 @@
-error BYN1016: `@sealed` is not allowed here
+error BYN1103: `@sealed` is not allowed here
   --> <repo>/tmp/t2/diag/sealed-misplaced/sealed-misplaced.byn:1:1
 
   1 │ @sealed
@@ -6,7 +6,7 @@ error BYN1016: `@sealed` is not allowed here
     │
   help: put `@sealed` on a struct
 
-error BYN1016: `@sealed(strict)` is not allowed here
+error BYN1103: `@sealed(strict)` is not allowed here
   --> <repo>/tmp/t2/diag/sealed-misplaced/sealed-misplaced.byn:4:1
 
   4 │ @sealed(strict)
@@ -15,4 +15,4 @@ error BYN1016: `@sealed(strict)` is not allowed here
   help: write `@sealed` with no arguments and no `because`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1016
+  explain: bayan explain BYN1103

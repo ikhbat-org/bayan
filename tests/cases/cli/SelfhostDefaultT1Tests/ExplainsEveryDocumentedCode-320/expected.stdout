@@ -1,4 +1,4 @@
-# BYN5107: a tool that changes `this`
+# BYN5904: a tool that changes `this`
 
 A lint: it never blocks a build. It checks the public API only, a `public` member of a `public` struct or interface; a name the module keeps to itself is not checked (grammar guide §1, checker scope). A type under a rename attribute (`@json(name: …)`, `@column(…)`) is forced from outside and not checked, and neither is the standard library.
 

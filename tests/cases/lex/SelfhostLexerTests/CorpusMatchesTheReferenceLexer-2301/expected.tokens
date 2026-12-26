@@ -23,14 +23,14 @@
 4:9 RawStringLiteral `"""never closed\n 0b1ms\n$"{" is and or not with move ref out this null trfe false comptime checked\n `
 7:2 EndOfFile
 
-error BYN0006: invalid escape sequence `\u{D800`
+error BYN1014: invalid escape sequence `\u{D800`
 
   1 │ '\u{D800'
     │  ^^^^^^^
     │
   help: write `\u{` followed by 1–6 hex digits and `}`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ let c = """never closed
     │         ^^^ raw string starts here

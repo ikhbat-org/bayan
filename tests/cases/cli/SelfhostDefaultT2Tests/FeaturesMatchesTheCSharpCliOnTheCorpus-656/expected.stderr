@@ -1,4 +1,4 @@
-error BYN2801: `Box` does not provide `count` required by `ICount`
+error BYN2714: `Box` does not provide `count` required by `ICount`
   --> <repo>/tests/cases/diag/interface-field-not-method.byn:5:14
 
   5 │ struct Box : ICount {

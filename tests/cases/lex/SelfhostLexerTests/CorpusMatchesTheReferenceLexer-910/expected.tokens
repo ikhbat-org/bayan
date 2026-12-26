@@ -23,7 +23,7 @@
 2:7 IntegerLiteral `1`
 4:1 EndOfFile
 
-error BYN0002: unexpected character `\u{18}`
+error BYN1003: unexpected character `\u{18}`
 
   1 │ if lse unless witch case default for in while do break continue return yield defer errdefer using conte�t
     │                                                                                                        ^

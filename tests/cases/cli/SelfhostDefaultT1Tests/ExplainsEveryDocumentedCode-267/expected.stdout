@@ -1,4 +1,4 @@
-# BYN2820: lambda parameter count
+# BYN2514: lambda parameter count
 
 **Why.** A lambda takes its parameter types from the function type it is passed or assigned to, so it must name exactly as many parameters as that type has.
 

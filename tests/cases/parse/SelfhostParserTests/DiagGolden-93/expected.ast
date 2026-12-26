@@ -4,7 +4,7 @@ CompilationUnit
     State draft
     State paid(i64 payment)
 
-error BYN1059: `state draft` is an input form; declare the states in one `states { … }` block
+error BYN7802: `state draft` is an input form; declare the states in one `states { … }` block
 
   3 │     state draft
     │     ^^^^^^^^^^^ the input form
@@ -20,7 +20,7 @@ error BYN1059: `state draft` is an input form; declare the states in one `states
     │   │ +++++
     │ 7 │ }
 
-error BYN1059: `state paid(i64 payment)` is an input form; declare the states in one `states { … }`
+error BYN7802: `state paid(i64 payment)` is an input form; declare the states in one `states { … }`
 block
 
   4 │     state paid(i64 payment)

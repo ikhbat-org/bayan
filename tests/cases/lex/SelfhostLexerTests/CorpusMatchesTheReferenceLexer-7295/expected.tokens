@@ -56,26 +56,26 @@
 5:10 StringLiteral `"{ `
 5:13 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{i"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"
     │                                  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   3 │ 'ab'
     │ ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0002: unexpected character `\u{C}`
+error BYN1003: unexpected character `\u{C}`
 
   5 │ let�x� = "{ 
     │    ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   5 │ let�x� = "{ 
     │      ^ invisible character that reorders how the text displays
@@ -85,7 +85,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 5 │ let�x� = "{ 
     │   │      -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ let�x� = "{ 
     │          ^^^ string ends at the end of the line

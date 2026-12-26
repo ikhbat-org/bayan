@@ -1,4 +1,4 @@
-error BYN2771: `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
+error BYN0205: `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
   --> <repo>/tests/cases/diag/invalid-main-signature.byn:1:8
 
   1 │ string main(i64 count) {

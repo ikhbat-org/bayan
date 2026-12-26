@@ -11,7 +11,7 @@
 4:3 RawStringLiteral `""" "text" u16"wide" "\u{202E} allowed in strings" "" "u{48}i"\n$"stray } here"\n\n`
 7:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ e" "� allowed in string 7l
     │     ^ invisible character that reorders how the text displays
@@ -21,14 +21,14 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ e" "� allowed in string 7l
     │   │     -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{a
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ "text" u16"wide" "� allowed in strings" "" "u{48}i"
     │   ^^^ raw string starts here

@@ -105,26 +105,26 @@
 7:2 InterpolatedStringEnd
 7:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}""}"}"}"}"}"}"}"}"}"}"}"  0x_ff 0b101�0 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}""}"}"}"}"}"}"}"}"}"}"}"  0x_ff 0b101�0 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7
     │       ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}""}"}"}"}"}"}"}"}"}"}"}"  0x_ff 0b101�0 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7
     │                                                 ^^
 
-error BYN0002: unexpected character `\u{1}`
+error BYN1003: unexpected character `\u{1}`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}""}"}"}"}"}"}"}"}"}"}"}"  0x_ff 0b101�0 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7
     │                                                                                                                     ^

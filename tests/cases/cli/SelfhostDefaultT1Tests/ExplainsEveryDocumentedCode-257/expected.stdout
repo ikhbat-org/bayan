@@ -1,4 +1,4 @@
-# BYN2807: type argument does not conform
+# BYN2724: type argument does not conform
 
 **What.** A call or a type names a type argument that does not meet its parameter's `where` constraint. The error is reported where the type is chosen: at the call, or at a generic's own call when it passes one of its type parameters along.
 

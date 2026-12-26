@@ -15,17 +15,17 @@
 2:89 AttributeKeyword `attribute`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ ��$"stray } here"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ��$"stray } here"
     │  ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ ��$"stray } here"
     │           ^

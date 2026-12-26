@@ -1,6 +1,6 @@
-# BYN2744: member of a type parameter
+# BYN2708: member of a type parameter
 
-**Why.** A type parameter with no `where` clause has no known members: a field, property or method that one type argument has, another lacks. (With a `where T : I` clause, a missing member is [BYN2806](BYN2806.md).)
+**Why.** A type parameter with no `where` clause has no known members: a field, property or method that one type argument has, another lacks. (With a `where T : I` clause, a missing member is [BYN2723](BYN2723.md).)
 
 **Example.**
 

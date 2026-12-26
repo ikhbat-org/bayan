@@ -1,4 +1,4 @@
-error BYN6002: `total` uses `alloc` but does not declare it
+error BYN6003: `total` uses `alloc` but does not declare it
 
   12 │     for w in widths(count) {
      │     ^^^^^^^^^^^^^^^^^^^^^^^^ uses `alloc`

@@ -36,12 +36,12 @@
 5:13 NumericSuffix `f`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   2 │  b�
     │   ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   3 │ 1./* � */   comment */ a
     │   ^^^^^^^ block comment
@@ -51,7 +51,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │    +++
     │ 4 │    comment */ a
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   3 │ 1./* � */   comment */ a
     │      ^ invisible character that reorders how the text displays

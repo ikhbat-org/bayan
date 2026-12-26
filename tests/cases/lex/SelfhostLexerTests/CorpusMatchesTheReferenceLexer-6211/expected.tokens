@@ -88,24 +88,24 @@
 5:7 StringLiteral `"quo var xs: List<List<i64>>`
 9:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ test assert property fuzz model foreach �new goto
     │                                         ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                          ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │   raw "quo var xs: List<List<i64>>
     │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   7 │ /* block
     │ ^^ comment starts here

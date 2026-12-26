@@ -23,12 +23,12 @@
 4:52 IntegerLiteral `0x`
 4:54 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   4 │ _000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0�0x
     │                                                   ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ _000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0�0x
     │                                                    ^^

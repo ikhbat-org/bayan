@@ -25,7 +25,7 @@
 5:35 NumericSuffix `f`
 7:1 EndOfFile
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   2 │ � let effect = 2
     │ ^

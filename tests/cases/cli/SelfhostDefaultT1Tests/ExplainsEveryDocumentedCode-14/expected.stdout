@@ -1,4 +1,4 @@
-# BYN0014: single `}` in an interpolated string
+# BYN1016: single `}` in an interpolated string
 
 **Why.** In `$"…"` strings `{` opens an expression and `}` closes it. A lone `}` in the text is ambiguous, so literal braces are written doubled.
 

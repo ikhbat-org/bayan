@@ -49,42 +49,42 @@
 10:11 IntegerLiteral `1`
 11:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ FF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1u et � = 2
     │                                                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   4 │ // ok � in comment
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   6 │ ����
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   6 │ ����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ ����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ ����
     │    ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   7 │ let b = ` 
     │         ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   10 │  let x� = 1
      │       ^ invisible character that reorders how the text displays
@@ -94,7 +94,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
      │ 10 │  let x� = 1
      │    │       -
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   11 │ ‏
      │ ^

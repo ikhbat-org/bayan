@@ -1,4 +1,4 @@
-error BYN3004: `expenses` is modified while `shares` still borrows it
+error BYN3323: `expenses` is modified while `shares` still borrows it
 
   17 │     expenses[0].participants.clear()
      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `shares` is used again on line 18

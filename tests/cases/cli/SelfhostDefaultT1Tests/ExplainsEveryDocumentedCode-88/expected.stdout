@@ -1,4 +1,4 @@
-# BYN2003: unknown member
+# BYN2021: unknown member
 
 **Why.** Members are fixed by the type's declaration; Bayan has no dynamic members or extension methods in v0.1.
 

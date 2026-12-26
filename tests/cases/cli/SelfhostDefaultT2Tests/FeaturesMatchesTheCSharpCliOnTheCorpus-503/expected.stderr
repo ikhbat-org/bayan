@@ -1,4 +1,4 @@
-error BYN2805: `Square` lists `IShape` twice
+error BYN2712: `Square` lists `IShape` twice
   --> <repo>/tests/cases/diag/duplicate-conformance.byn:5:25
 
   5 │ struct Square : IShape, IShape {

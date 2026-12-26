@@ -1,4 +1,4 @@
-error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+error BYN2325: `length` is not a member of `List<i64>?`; the value may be null
 
   5 │         let _ = xs.take()
     │                 ------- `take` empties it here, which ends the narrowing

@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
   14 │     let ParseError e = .bad(xs)
      │                             ^^
@@ -8,7 +8,7 @@ error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns i
      │ 14 │     let ParseError e = .bad(move xs)
      │    │                             +++++
 
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
   15 │     return .bad(xs)
      │                 ^^
@@ -18,7 +18,7 @@ error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns i
      │ 15 │     return .bad(move xs)
      │    │                 +++++
 
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
   19 │     fail .bad(xs)
      │               ^^
@@ -28,7 +28,7 @@ error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns i
      │ 19 │     fail .bad(xs.copy())
      │    │                 +++++++
 
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
   23 │     fail .bad(h.xs)
      │               ^^^^
@@ -37,7 +37,7 @@ error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns i
      │ 23 │     fail .bad(h.xs.copy())
      │    │                   +++++++
 
-error BYN2781: `xs` is used after it was moved
+error BYN3203: `xs` is used after it was moved
 
   29 │     fail .bad(xs)
      │               ^^ a `defer failing` on line 28 uses it at scope exit

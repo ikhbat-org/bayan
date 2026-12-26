@@ -1,5 +1,5 @@
 == distinct
-diag BYN2002 3:19 unknown type `Missing` |  | 
+diag BYN2011 3:19 unknown type `Missing` |  | 
 struct X
   field value i64 public required=False default=False at=1:19
 struct P

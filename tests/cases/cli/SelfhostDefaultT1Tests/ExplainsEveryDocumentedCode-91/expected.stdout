@@ -1,4 +1,4 @@
-# BYN2006: duplicate declaration
+# BYN2002: duplicate declaration
 
 **Why.** Every name in a module, struct, parameter list or import list must be unique. Functions may share a name only when their parameter labels differ (`move(x)` beside `move(x, at: 2)`).
 

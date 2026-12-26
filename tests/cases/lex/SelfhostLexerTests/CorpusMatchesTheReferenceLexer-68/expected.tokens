@@ -24,14 +24,14 @@
 8:7 IntegerLiteral `1`
 9:1 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   2 │ '��'
     │ ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │ '��'
     │  ^ invisible character that reorders how the text displays
@@ -41,43 +41,43 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │ '��'
     │   │  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   2 │ '��'
     │   ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ $"{}"{D800t}'
     │             ^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `\u{6}`
+error BYN1003: unexpected character `\u{6}`
 
   4 │ �\u{110000}'
     │ ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │ �\u{110000}'
     │  ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ �\u{110000}'
     │            ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   6 │ '\q'
     │  ^^

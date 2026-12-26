@@ -1,4 +1,4 @@
-# BYN2320: `requires` or `expects` condition is not `bool`
+# BYN7103: `requires` or `expects` condition is not `bool`
 
 **What.** A condition has a type other than `bool`. The condition is either a struct field's `requires` rule or a function's `expects` clause. The message reads "a `requires` clause must be `bool`, got `i64`" for both.
 

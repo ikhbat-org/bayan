@@ -1,4 +1,4 @@
-error BYN2244: `Grams` is not a coarser unit in the family of `Milliseconds`
+error BYN2345: `Grams` is not a coarser unit in the family of `Milliseconds`
 
   4 │     let w = 1500ms.floor<Grams>()
     │             ^^^^^^^^^^^^^^^^^^^^^

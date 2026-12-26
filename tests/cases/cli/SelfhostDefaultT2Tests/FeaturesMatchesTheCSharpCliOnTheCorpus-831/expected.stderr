@@ -1,4 +1,4 @@
-error BYN2105: field `value` is readonly
+error BYN3103: field `value` is readonly
   --> <repo>/tests/cases/diag/readonly-field.byn:6:1
 
   6 │ id.value = 2

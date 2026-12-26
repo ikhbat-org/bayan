@@ -89,27 +89,27 @@
 9:108 InterpolatedStringEnd `"`
 10:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   1 │ ����é
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   1 │ ����é
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ����é
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ����é
     │    ^
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   1 │ ����é
     │     ^^ same letters, different encoding
@@ -118,7 +118,7 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 1 │ ����é
     │   │     +
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   2 │ � ﻿
     │ ^ invisible character that reorders how the text displays
@@ -128,29 +128,29 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 2 │ � ﻿
     │   │ -
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   2 │ � ﻿
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   6 │  � = 1
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   9 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                             ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   9 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                           ^^

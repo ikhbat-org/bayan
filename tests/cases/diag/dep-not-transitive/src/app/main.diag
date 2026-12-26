@@ -1,4 +1,4 @@
-error BYN2004: no module `qalam.kit.ui`
+error BYN2041: no module `qalam.kit.ui`
   --> src/app/main.byn:1:8
 
   1 │ import qalam.kit.ui

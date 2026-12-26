@@ -1,4 +1,4 @@
 == diags.diag/unobservable-operator
-BYN3219 2:19 `bogus` is not a mutation operator
+BYN2401 2:19 `bogus` is not a mutation operator
   label not an operator
   help use one of `boundary`, `relational`, `logical`, `condition`, `bool`, `arithmetic`, `literal`, `negation`, `statement`, `emptyReturn`, `variant`, or no argument for all

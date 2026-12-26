@@ -1,4 +1,4 @@
-error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
+error BYN1844: `is { } p` is not Bayān; bind the optional with `if let p = …`
   --> <repo>/tests/cases/run/take.byn:50:20
 
   50 │     if (pending is { } p) { print($"optional {p.length}") }

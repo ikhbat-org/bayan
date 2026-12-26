@@ -8,31 +8,31 @@
 5:11 Identifier `x_1`
 5:15 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{ '�b'
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ $"{ '�b'
     │     ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0015: source is not valid UTF-8 (byte 0x8D)
+error BYN1004: source is not valid UTF-8 (byte 0x8D)
 
   1 │ $"{ '�b'
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ �1_
     │ ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ �1_
     │   ^
@@ -40,32 +40,32 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ �1_
     │   │   -
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │  0x
     │  ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   5 │ � ετ�ητής x_1 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   5 │ � ετ�ητής x_1 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   5 │ � ετ�ητής x_1 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE4)
+error BYN1004: source is not valid UTF-8 (byte 0xE4)
 
   5 │ � ετ�ητής x_1 
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   5 │ � ετ�ητής x_1 
     │      ^

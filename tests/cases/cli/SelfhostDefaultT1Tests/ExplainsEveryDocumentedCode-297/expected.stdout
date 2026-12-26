@@ -1,6 +1,6 @@
-# BYN3217: a channel item holds a reference
+# BYN6213: a channel item holds a reference
 
-**No longer reported since phase 2 of the concurrency model.** `ISendable` replaced this rule: a channel item that holds a reference is not sendable, and `Channel<T>.open` reports `NotSendable` (BYN6017) with the field path. The code stays reserved.
+**No longer reported since phase 2 of the concurrency model.** `ISendable` replaced this rule: a channel item that holds a reference is not sendable, and `Channel<T>.open` reports `NotSendable` (BYN6403) with the field path. The code stays reserved.
 
 **Message.** "`{0}` holds a reference and cannot be a channel item"
 

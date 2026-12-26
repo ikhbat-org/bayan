@@ -22,7 +22,7 @@
 5:57 InterpolationStart `{`
 5:59 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  ble interface delegate extension derivation att $"x{ $"{ 
     │                                                       ^^ this string never ends

@@ -53,19 +53,19 @@
 2:82 LessLessEquals `<<=`
 4:1 EndOfFile
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   1 │ ' '\0'
     │    ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ ' '\0'
     │      ^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"+= -= *= /= %= &= |= ^= <<=
     │                             ^^ this string never ends

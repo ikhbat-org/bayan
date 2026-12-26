@@ -1,4 +1,4 @@
-error BYN2614: `Process.cleanup` may be set only in the leading statements of `main`
+error BYN4603: `Process.cleanup` may be set only in the leading statements of `main`
 
   7 │     Process.cleanup = restore
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^ not a leading statement of `main`

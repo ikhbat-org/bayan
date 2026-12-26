@@ -1,4 +1,4 @@
-# BYN1017: parenthesized condition
+# BYN1811: parenthesized condition
 
 **What.** Parentheses around the whole condition of `if`, `unless`, `while`, `switch` or `do … while`.
 

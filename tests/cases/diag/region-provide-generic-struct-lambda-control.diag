@@ -1,4 +1,4 @@
-warning BYN5014: `via` is not a known verb, noun or adjective
+warning BYN5921: `via` is not a known verb, noun or adjective
 
   4 │     string via() uses alloc {
     │            ^^^

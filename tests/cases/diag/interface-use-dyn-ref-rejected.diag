@@ -1,4 +1,4 @@
-warning BYN2311: `s` is never reassigned; declare it with `let`
+warning BYN3901: `s` is never reassigned; declare it with `let`
 
   21 │     var s = Square { side: 2 }
      │         ^
@@ -7,12 +7,12 @@ warning BYN2311: `s` is never reassigned; declare it with `let`
      │ 21 │     let s = Square { side: 2 }
      │    │     +++
 
-error BYN2202: expected `dyn ref IShape`, found `Square`
+error BYN2300: expected `dyn ref IShape`, found `Square`
 
   22 │     show(s)
      │          ^
 
-warning BYN2311: `n` is never reassigned; declare it with `let`
+warning BYN3901: `n` is never reassigned; declare it with `let`
 
   23 │     var i64 n = 3
      │             ^
@@ -21,12 +21,12 @@ warning BYN2311: `n` is never reassigned; declare it with `let`
      │ 23 │     let i64 n = 3
      │    │     +++
 
-error BYN2202: expected `dyn ref IShape`, found `i64`
+error BYN2300: expected `dyn ref IShape`, found `i64`
 
   24 │     let dyn ref IShape m = n
      │                            ^
 
-warning BYN2311: `c` is never reassigned; declare it with `let`
+warning BYN3901: `c` is never reassigned; declare it with `let`
 
   25 │     var c = Circle { r: 2 }
      │         ^
@@ -35,7 +35,7 @@ warning BYN2311: `c` is never reassigned; declare it with `let`
      │ 25 │     let c = Circle { r: 2 }
      │    │     +++
 
-error BYN2202: expected `dyn ref IShape`, found `dyn ref readonly IShape`
+error BYN2300: expected `dyn ref IShape`, found `dyn ref readonly IShape`
 
   27 │     let dyn ref IShape w = r
      │                            ^

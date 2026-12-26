@@ -1,4 +1,4 @@
-# BYN3101: unknown manifest field
+# BYN0103: unknown manifest field
 
 **Why.** `package.byn` is checked against the `Package` type (and `Dist` for `dist: Dist { … }`). A misspelled field would otherwise be ignored silently.
 

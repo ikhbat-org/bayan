@@ -1,4 +1,4 @@
-error BYN2761: `Node` contains itself by value: Node → Node
+error BYN2036: `Node` contains itself by value: Node → Node
 
   1 │ struct Node {
     │        ^^^^

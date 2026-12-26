@@ -1,4 +1,4 @@
-# BYN2115: method modifies `this` without `ref this`
+# BYN3113: method modifies `this` without `ref this`
 
 **What.** A method assigns to a field of `this`, or calls a `ref this` member on `this`, but does not declare `ref this` as its first parameter.
 

@@ -1,4 +1,4 @@
-error BYN2202: expected `void f(Panic p)`, found `void report(string)`
+error BYN2300: expected `void f(Panic p)`, found `void report(string)`
 
   6 │     Panic.handler = report
     │                     ^^^^^^

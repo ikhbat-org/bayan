@@ -1,4 +1,4 @@
-# BYN2411: pattern cannot match
+# BYN4103: pattern cannot match
 
 **Why.** A pattern that can never match its input's type is always a bug.
 

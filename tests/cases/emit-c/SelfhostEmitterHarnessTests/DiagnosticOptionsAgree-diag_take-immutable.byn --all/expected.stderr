@@ -1,4 +1,4 @@
-error BYN2104: `plain` is immutable
+error BYN3100: `plain` is immutable
   --> input.byn:7:13
 
   7 │     let a = plain.take()
@@ -6,7 +6,7 @@ error BYN2104: `plain` is immutable
     │
   help: copy it into a local `var`, or take it by `ref` if the caller's value should change
 
-error BYN2104: `bag` is immutable
+error BYN3100: `bag` is immutable
   --> input.byn:11:13
 
   11 │     let b = bag.items.take()
@@ -14,13 +14,13 @@ error BYN2104: `bag` is immutable
      │
   help: copy it into a local `var`, or take it by `ref` if the caller's value should change
 
-error BYN2106: cannot modify this value
+error BYN3104: cannot modify this value
   --> input.byn:15:13
 
   15 │     let c = view[0].take()
      │             ^^^^^^^ a `ReadOnlySpan` cannot be written through
 
-error BYN2104: `items` is immutable
+error BYN3100: `items` is immutable
   --> input.byn:20:13
 
   20 │     let d = items.take()
@@ -31,4 +31,4 @@ error BYN2104: `items` is immutable
      │    │     +++
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

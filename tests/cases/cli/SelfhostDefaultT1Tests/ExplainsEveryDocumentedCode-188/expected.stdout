@@ -1,4 +1,4 @@
-# BYN2409: duplicate default
+# BYN4102: duplicate default
 
 **Why.** Only one section can handle the values that no other section matches.
 

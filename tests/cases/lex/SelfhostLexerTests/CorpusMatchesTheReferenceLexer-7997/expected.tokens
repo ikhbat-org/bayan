@@ -2,7 +2,7 @@
 1:3 Identifier `x`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   1 │ 0�x
     │  ^

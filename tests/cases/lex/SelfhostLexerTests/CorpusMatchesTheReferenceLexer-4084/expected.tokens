@@ -84,21 +84,21 @@
 10:8 Identifier `S`
 11:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ tra } here"
     │           ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   6 │  café� = 1
     │  ^^^^^ same letters, different encoding
@@ -107,24 +107,24 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 6 │  café� = 1
     │   │     +
 
-error BYN0015: source is not valid UTF-8 (byte 0xA7)
+error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   6 │  café� = 1
     │       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 가�O�x
     │     ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   7 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 가�O�x
     │                                               ^^
 
-error BYN0005: identifier `가` is not in Unicode normalization form C
+error BYN1043: identifier `가` is not in Unicode normalization form C
 
   7 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 가�O�x
     │                                                                                          ^^ same
@@ -136,22 +136,22 @@ error BYN0005: identifier `가` is not in Unicode normalization form C
     │ 7 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 가�O�x
     │   │                                                                                          +
 
-error BYN0015: source is not valid UTF-8 (byte 0xE1)
+error BYN1004: source is not valid UTF-8 (byte 0xE1)
 
   7 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 가�O�x
     │                                                                                            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x86)
+error BYN1004: source is not valid UTF-8 (byte 0x86)
 
   7 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 가�O�x
     │                                                                                             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA8)
+error BYN1004: source is not valid UTF-8 (byte 0xA8)
 
   7 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 가�O�x
     │                                                                                              ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   8 │ 1_
     │  ^

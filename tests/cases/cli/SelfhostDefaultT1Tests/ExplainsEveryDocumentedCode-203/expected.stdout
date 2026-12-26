@@ -1,4 +1,4 @@
-# BYN2613: panic handler reads a `var`
+# BYN4605: panic handler reads a `var`
 
 **What.** A `defer panicking` body, or the function named by `Panic.handler`, reads a `var` declared outside it. `let` bindings, `is let` and `for` loop variables, and parameters are fine.
 

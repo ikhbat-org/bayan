@@ -1,4 +1,4 @@
-note BYN1072: an early exit in a block can be a postfix guard
+note BYN1911: an early exit in a block can be a postfix guard
   --> <repo>/tmp/t2/diag/valid-control-flow/valid-control-flow.byn:14:5
 
   14 │     if n < 0 {

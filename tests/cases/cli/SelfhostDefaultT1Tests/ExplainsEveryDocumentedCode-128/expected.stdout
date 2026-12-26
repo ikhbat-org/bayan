@@ -1,4 +1,4 @@
-# BYN2111: struct literal bypasses a constructor
+# BYN2205: struct literal bypasses a constructor
 
 **Why.** A constructor establishes invariants; a struct literal from outside the struct would skip them.
 

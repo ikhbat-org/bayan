@@ -2,7 +2,7 @@
 1:2 NumericSuffix `L`
 2:1 EndOfFile
 
-error BYN0002: unexpected character `\u{1C}`
+error BYN1003: unexpected character `\u{1C}`
 
   1 │ 0L�
     │   ^

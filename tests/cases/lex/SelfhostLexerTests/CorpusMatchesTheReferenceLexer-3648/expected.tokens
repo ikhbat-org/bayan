@@ -30,26 +30,26 @@
 8:11 IntegerLiteral `1`
 10:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ 0x$"a{b}c
     │ ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ 0x$"a{b}c
     │   ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   8 │ fet a = $ 1
     │         ^

@@ -10,28 +10,28 @@
 2:9 StringLiteral `"bad \�q e`
 2:19 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{{"=  = "open
     │           ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let b = "bad \�q e
     │         ^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\�`
+error BYN1014: invalid escape sequence `\�`
 
   2 │ let b = "bad \�q e
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   2 │ let b = "bad \�q e
     │               ^

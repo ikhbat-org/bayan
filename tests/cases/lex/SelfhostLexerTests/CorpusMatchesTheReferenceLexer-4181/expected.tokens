@@ -72,12 +72,12 @@
 1:117 RawStringLiteral `"""\n 'x\n� `
 3:3 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}""text" "esc \"q\" \\ \n" """
     │                                                 ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}""text" "esc \"q\" \\ \n" """
     │                                                                                                                     ^^^ raw
@@ -87,7 +87,7 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ � 
     │ ^

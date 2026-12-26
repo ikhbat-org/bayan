@@ -3,12 +3,12 @@
 1:5 InterpolationStart `{`
 1:6 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC9)
+error BYN1004: source is not valid UTF-8 (byte 0xC9)
 
   1 │ �p$"{
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ �p$"{
     │   ^^ this string never ends

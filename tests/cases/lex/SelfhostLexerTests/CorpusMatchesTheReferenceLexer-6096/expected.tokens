@@ -3,12 +3,12 @@
 1:8 Identifier `commen`
 2:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBE)
+error BYN1004: source is not valid UTF-8 (byte 0xBE)
 
   1 │ / line commen��
     │              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAA)
+error BYN1004: source is not valid UTF-8 (byte 0xAA)
 
   1 │ / line commen��
     │               ^

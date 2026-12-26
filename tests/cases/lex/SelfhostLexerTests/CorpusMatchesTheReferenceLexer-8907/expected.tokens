@@ -15,7 +15,7 @@
 6:12 IntegerLiteral `3`
 7:2 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ x� = 1
     │  ^ invisible character that reorders how the text displays
@@ -25,14 +25,14 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ x� = 1
     │   │  -
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   5 │ macro select becom1__
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   6 │  let c = � 3
     │          ^

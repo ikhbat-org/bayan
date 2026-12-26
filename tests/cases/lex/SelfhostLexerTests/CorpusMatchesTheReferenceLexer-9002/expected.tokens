@@ -22,21 +22,21 @@
 10:4 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n `
 11:2 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   2 │ macro select ect = 2
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │    """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
      │    ^^^ raw string starts here

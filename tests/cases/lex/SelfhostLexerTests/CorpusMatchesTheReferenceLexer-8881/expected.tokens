@@ -24,12 +24,12 @@
 6:16 Identifier `x_1__`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   3 │ 0b102
     │     ^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   5 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan

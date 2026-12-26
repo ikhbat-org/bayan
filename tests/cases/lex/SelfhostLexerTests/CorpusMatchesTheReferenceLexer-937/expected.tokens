@@ -42,17 +42,17 @@
 6:74 InterpolatedStringEnd `"`
 7:1 EndOfFile
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   2 │ ‏ /// Doc line one.
     │ ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │  0x
     │  ^^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   4 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan

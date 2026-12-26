@@ -86,22 +86,22 @@
 5:20 IntegerLiteral `1_`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xEF)
+error BYN1004: source is not valid UTF-8 (byte 0xEF)
 
   1 │ $"{$"{$"{$"�$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" ?? ??= ?. => -> @ #
     │            ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"�$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" ?? ??= ?. => -> @ #
     │                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x99)
+error BYN1004: source is not valid UTF-8 (byte 0x99)
 
   1 │ $"{$"{$"{$"�$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" ?? ??= ?. => -> @ #
     │                    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"�$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" ?? ??= ?. => -> @ #
     │                                                                             ^^ this string
@@ -109,12 +109,12 @@ error BYN0003: unterminated string literal
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"�$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" ?? ??= ?. => -> @ #
     │                                                                                ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"�$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" ?? ??= ?. => -> @ #
     │                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^ string
@@ -128,29 +128,29 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   4 │ � 2
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   4 │ � 2
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   4 │ � 2
     │  ^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   5 │ macro select becom 1_
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ macro select becom 1_
     │                     ^

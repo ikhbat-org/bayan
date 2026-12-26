@@ -9,14 +9,14 @@
 2:26 RawStringLiteral `"""\n$"open {x";\n\n  raw "quoted"\n is and or not with move ref out this null true false comptime checked\n\n''\n\n`
 10:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"x{ $"{ 1__
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ $"x{ $"{ 1__
     │           ^^
@@ -24,7 +24,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ $"x{ $"{ 1__
     │   │           --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  "text" "ec \"q\" \\ \n" """
     │                          ^^^ raw string starts here

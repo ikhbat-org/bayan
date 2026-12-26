@@ -1,4 +1,4 @@
-error BYN1051: `except` is not allowed in a `case` pattern
+error BYN1413: `except` is not allowed in a `case` pattern
   --> tmp/t26-tests/cli/diag_except-in-case.byn/except-in-case.byn:3:16
 
   3 │         case _ except .circle: return s
@@ -9,4 +9,4 @@ error BYN1051: `except` is not allowed in a `case` pattern
     │   │              ++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1051
+  explain: bayan explain BYN1413

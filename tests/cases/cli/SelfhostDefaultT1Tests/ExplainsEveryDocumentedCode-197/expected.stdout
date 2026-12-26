@@ -1,4 +1,4 @@
-# BYN2607: public function with inferred errors
+# BYN4204: public function with inferred errors
 
 **Why.** A public function's error sets are part of its API; inferring them would let a change inside the body silently change what callers must handle.
 

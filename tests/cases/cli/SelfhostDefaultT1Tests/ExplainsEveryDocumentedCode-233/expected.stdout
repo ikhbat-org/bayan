@@ -1,4 +1,4 @@
-# BYN2771: invalid `main` signature
+# BYN0205: invalid `main` signature
 
 **Why.** The runtime calls `main` itself, so it accepts only the shapes it knows how to call: return `void` or `i32` (the exit code), take nothing or `ReadOnlySpan<string> args` (the command-line arguments without the program name), with or without `fails`.
 

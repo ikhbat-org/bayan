@@ -1,4 +1,4 @@
-error BYN6002: `stamp` uses `clock` but does not declare it
+error BYN6003: `stamp` uses `clock` but does not declare it
 
   3 │ public Uptime stamp() => Uptime.now()
     │                          ^^^^^^^^^^^^ uses `clock`

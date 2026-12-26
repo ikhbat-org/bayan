@@ -1,4 +1,4 @@
-error BYN2105: field `value` is readonly
+error BYN3103: field `value` is readonly
   --> tmp/t26-tests/cli/diag_readonly-field.byn/readonly-field.byn:6:1
 
   6 │ id.value = 2
@@ -7,4 +7,4 @@ error BYN2105: field `value` is readonly
   help: set `readonly` fields only in a constructor or a struct literal
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2105
+  explain: bayan explain BYN3103

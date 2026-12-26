@@ -11,14 +11,14 @@
 5:1 Identifier `b`
 8:2 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   7 │ /* block
     │ ^^ comment starts here

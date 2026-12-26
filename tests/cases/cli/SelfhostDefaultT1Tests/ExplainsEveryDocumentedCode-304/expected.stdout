@@ -1,4 +1,4 @@
-# BYN5003: `tryX` with the wrong return type
+# BYN5005: `tryX` with the wrong return type
 
 **What.** A hand-written `tryX` returns something other than `T?` or `bool`, and the type has an `x()` that `fails`.
 

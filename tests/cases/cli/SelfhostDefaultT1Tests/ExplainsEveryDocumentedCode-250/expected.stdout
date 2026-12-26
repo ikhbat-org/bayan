@@ -1,4 +1,4 @@
-# BYN2800: interface name must start with `I`
+# BYN5205: interface name must start with `I`
 
 **What.** An `interface` is named without the `I` prefix, or the `I` is not followed by an uppercase letter.
 

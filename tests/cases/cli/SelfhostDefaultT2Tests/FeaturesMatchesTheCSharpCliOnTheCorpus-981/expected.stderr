@@ -1,4 +1,4 @@
-error BYN2710: `circle` carries data and cannot have a value
+error BYN2614: `circle` carries data and cannot have a value
   --> <repo>/tests/cases/diag/union-value-on-payload.byn:2:21
 
   2 │     circle(f32 r) = 1

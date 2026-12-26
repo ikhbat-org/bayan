@@ -19,54 +19,54 @@
 2:47 NumericSuffix `l`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let a = "open
     │         ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   2 │  �������� 10 B1 5s 250ms �KiB 1u 0xFFu 0b1ul 7l
     │                          ^

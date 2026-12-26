@@ -1,6 +1,6 @@
 6:1 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ /* bloc5k
     │ ^^^^^^^^^ block comment
@@ -16,32 +16,32 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │ ++++++++++++++
     │ 5 │ /* block
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   2 │  ����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   2 │  ����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  ����
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  ����
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   4 │  letl�aw = 3
     │      ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   5 │ *//* block
     │   ^^ comment starts here

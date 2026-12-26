@@ -35,24 +35,24 @@
 5:1 CharLiteral `' $"{"`
 6:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   1 │ x́-�
     │    ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │ 0b__
     │ ^^^^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ ' $"{"
     │ ^^^^^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   6 │ ̈́
     │ ^

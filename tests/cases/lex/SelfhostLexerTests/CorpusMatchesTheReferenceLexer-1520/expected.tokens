@@ -92,17 +92,17 @@
 6:87 InterpolatedStringEnd `"`
 6:89 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ ��0xF__
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ��0xF__
     │  ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ ��0xF__
     │      ^^
@@ -110,22 +110,22 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ ��0xF__
     │   │      --
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   4 │ "a�b"��� error set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   4 │ "a�b"��� error set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ "a�b"��� error set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │        ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │  wide" "� allowed in strings
     │         ^ invisible character that reorders how the text displays
@@ -135,12 +135,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 5 │  wide" "� allowed in strings
     │   │         -
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}�"}"}"}"}"}"}"}"}"}"}"}" 
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}�"}"}"}"}"}"}"}"}"}"}"}" 
     │                                                                ^

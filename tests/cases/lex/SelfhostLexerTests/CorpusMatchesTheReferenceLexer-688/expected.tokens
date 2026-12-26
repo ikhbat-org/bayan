@@ -30,40 +30,40 @@
 7:1 IntegerLiteral `0b__`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{b}c μετρητΣ�ς x_1 é
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0015: source is not valid UTF-8 (byte 0xAE)
+error BYN1004: source is not valid UTF-8 (byte 0xAE)
 
   1 │ $"a{b}c μετρητΣ�ς x_1 é
     │                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  ay } here"
     │           ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   7 │ 0b__
     │ ^^^^

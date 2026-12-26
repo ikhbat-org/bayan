@@ -93,7 +93,7 @@
 8:4 GotoKeyword `goto`
 9:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ if else unless switch case default for]in  $"{$"{$"A{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"
     │                                                                        ^^ this string never
@@ -101,7 +101,7 @@ error BYN0003: unterminated string literal
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   7 │ if else unless switch case default for]in  $"{$"{$"A{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"
     │                                                                                             ^^

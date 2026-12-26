@@ -62,7 +62,7 @@
 8:69 NumericSuffix `l`
 9:4 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ + - * / % +% -%1__
     │                 ^^
@@ -70,7 +70,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ + - * / % +% -%1__
     │   │                 --
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   6 │ let b = "bad \q escape"
     │              ^^

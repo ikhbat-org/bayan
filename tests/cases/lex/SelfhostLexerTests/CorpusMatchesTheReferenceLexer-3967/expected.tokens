@@ -6,7 +6,7 @@
 2:11 StringLiteral `";`
 5:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^
@@ -14,21 +14,21 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1__
     │   │  --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"open {x";
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"open {x";
     │           ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ �
     │ ^ invisible character that reorders how the text displays

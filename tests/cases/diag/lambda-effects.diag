@@ -1,4 +1,4 @@
-error BYN6002: `quiet` uses `console` but does not declare it
+error BYN6003: `quiet` uses `console` but does not declare it
 
   15 │     each(xs, by: x => print($"{x}"))
      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ uses `console`

@@ -1,4 +1,4 @@
-error BYN8001: `@json(expose)` bypasses a safety rule and needs `because "…"`
+error BYN8003: `@json(expose)` bypasses a safety rule and needs `because "…"`
 
   1 │ @json(expose)
     │ ^^^^^^^^^^^^^ bypasses a safety rule

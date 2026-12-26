@@ -1,10 +1,10 @@
-error BYN2002: unknown type `Day`
+error BYN2011: unknown type `Day`
   --> input.byn:1:13
 
   1 │ string name(Day d) {
     │             ^^^
 
-warning BYN2311: `other` is never reassigned; declare it with `let`
+warning BYN3901: `other` is never reassigned; declare it with `let`
   --> input.byn:8:18
 
   8 │         case var other when other.isHoliday:
@@ -25,4 +25,4 @@ error BYN2001: `n` is not defined
      │    │                +
 
 ✗ build failed: 2 errors, 1 warning
-  explain: bayan explain BYN2002
+  explain: bayan explain BYN2011

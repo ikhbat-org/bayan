@@ -1,4 +1,4 @@
-error BYN2815: `Shape` is a union; only structs can conform yet
+error BYN9206: `Shape` is a union; only structs can conform yet
   --> tmp/t26-tests/cli/diag_non-struct-conformance.byn/non-struct-conformance.byn:5:15
 
   5 │ union Shape : IShape {
@@ -6,7 +6,7 @@ error BYN2815: `Shape` is a union; only structs can conform yet
     │
   help: wrap it in a struct that conforms
 
-error BYN2815: `Color` is an enum; only structs can conform yet
+error BYN9206: `Color` is an enum; only structs can conform yet
   --> tmp/t26-tests/cli/diag_non-struct-conformance.byn/non-struct-conformance.byn:10:14
 
   10 │ enum Color : IShape {
@@ -15,4 +15,4 @@ error BYN2815: `Color` is an enum; only structs can conform yet
   help: wrap it in a struct that conforms
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2815
+  explain: bayan explain BYN9206

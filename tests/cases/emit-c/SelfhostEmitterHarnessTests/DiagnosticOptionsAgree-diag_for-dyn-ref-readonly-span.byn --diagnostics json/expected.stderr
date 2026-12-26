@@ -1,1 +1,1 @@
-{"code":"BYN2106","severity":"error","file":"input.byn","span":{"start":381,"end":382,"line":18,"column":29,"endLine":18,"endColumn":30},"message":"cannot modify this value","label":"a `ReadOnlySpan` cannot be written through","help":null,"fixes":[]}
+{"code":"BYN3104","severity":"error","file":"input.byn","span":{"start":381,"end":382,"line":18,"column":29,"endLine":18,"endColumn":30},"message":"cannot modify this value","label":"a `ReadOnlySpan` cannot be written through","help":null,"fixes":[]}

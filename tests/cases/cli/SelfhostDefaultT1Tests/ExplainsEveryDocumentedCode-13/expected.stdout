@@ -1,4 +1,4 @@
-# BYN0013: escape is not a Unicode scalar value
+# BYN1015: escape is not a Unicode scalar value
 
 **Why.** `\u{…}` must name a Unicode scalar: U+0000–U+D7FF or U+E000–U+10FFFF. Surrogates and values above U+10FFFF cannot be encoded in UTF-8.
 

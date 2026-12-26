@@ -1,4 +1,4 @@
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
   --> <repo>/tmp/t2/diag/null-equality/null-equality.byn:3:8
 
   3 │     if name == null {
@@ -8,7 +8,7 @@ error BYN2027: compare with `is null` / `is not null`, not `==`
     │ 3 │     if name is null {
     │   │             ++
 
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
   --> <repo>/tmp/t2/diag/null-equality/null-equality.byn:6:8
 
   6 │     if name != null {
@@ -18,7 +18,7 @@ error BYN2027: compare with `is null` / `is not null`, not `==`
     │ 6 │     if name is not null {
     │   │             ++++++
 
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
   --> <repo>/tmp/t2/diag/null-equality/null-equality.byn:9:8
 
   9 │     if null == name {
@@ -29,4 +29,4 @@ error BYN2027: compare with `is null` / `is not null`, not `==`
     │   │         +++++++++++
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2027
+  explain: bayan explain BYN2804

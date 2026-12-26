@@ -9,14 +9,14 @@
 3:3 RawStringLiteral `""" c"+= -= *= /= % &= |= ^= <<=\n\n�$"open {x";\n 0x\n\n\u{2066}`
 8:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │   """ c"+= -= *= /= % &= |= ^= <<=
     │   ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ �$"open {x";
     │ ^

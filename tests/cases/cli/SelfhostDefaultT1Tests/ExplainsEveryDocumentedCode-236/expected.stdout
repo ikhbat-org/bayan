@@ -1,4 +1,4 @@
-# BYN2774: `@cases` value is not a constant
+# BYN0304: `@cases` value is not a constant
 
 **What.** A value in `@cases(...)` is not a constant literal: an integer, float, string, rune, `true`, `false`, `null` or a `.case` value.
 

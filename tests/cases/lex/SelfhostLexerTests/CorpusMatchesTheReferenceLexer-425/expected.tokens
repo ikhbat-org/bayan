@@ -7,7 +7,7 @@
 4:8 Identifier `S`
 5:2 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^
@@ -15,12 +15,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1__
     │   │  --
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   3 │ ‏let x� = 1
     │ ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   3 │ ‏let x� = 1
     │       ^ invisible character that reorders how the text displays

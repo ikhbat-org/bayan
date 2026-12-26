@@ -17,7 +17,7 @@
 5:27 RawStringLiteral `"""\nerror set unit distinct type import as public private static �readonly required const let var embed extern unsafe\n\n, . .. .�= : ? ?? ??= ?. => -> @ #\n`
 9:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 0xF__
     │    ^^
@@ -25,19 +25,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ �"text" "esc \"q\" \\ \n" """
     │                           ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   6 │ error set unit distinct type import as public private static �readonly required const let var embed extern unsafe
     │                                                              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCA)
+error BYN1004: source is not valid UTF-8 (byte 0xCA)
 
   8 │ , . .. .�= : ? ?? ??= ?. => -> @ #
     │         ^

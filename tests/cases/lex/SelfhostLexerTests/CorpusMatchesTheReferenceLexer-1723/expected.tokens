@@ -21,19 +21,19 @@
 4:39 StringLiteral `"`
 5:1 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │ let lawallowed in strings" "" "\u{48}i"
     │                                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ let lawallowed in strings" "" "\u{48}i"
     │                                       ^ string ends at the end of the line

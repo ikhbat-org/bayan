@@ -71,24 +71,24 @@
 2:89 InterpolatedStringEnd `"`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{b}c    comment */ a
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   2 │ � $"{$"{$"{$"�$"{$"{$"{$"{$"{$"{$"{c"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}}"}"}"}"}"}"}"}"}"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDE)
+error BYN1004: source is not valid UTF-8 (byte 0xDE)
 
   2 │ � $"{$"{$"{$"�$"{$"{$"{$"{$"{$"{$"{c"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}}"}"}"}"}"}"}"}"}"
     │              ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   2 │ � $"{$"{$"{$"�$"{$"{$"{$"{$"{$"{$"{c"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}}"}"}"}"}"}"}"}"}"
     │                                                                        ^

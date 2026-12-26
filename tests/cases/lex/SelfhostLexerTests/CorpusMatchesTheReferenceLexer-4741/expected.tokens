@@ -82,36 +82,36 @@
 12:1 IntegerLiteral `0b102`
 14:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   7 │ 0b__
     │ ^^^^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   11 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$A"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"
      │                             ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   11 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$A"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"
      │                                          ^^ this string never ends
      │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   11 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$A"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"
      │                                                      ^^
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   12 │ 0b102
      │     ^

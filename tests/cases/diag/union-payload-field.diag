@@ -1,4 +1,4 @@
-error BYN2704: the payload of a `Shape` is read with a pattern, not `.r`
+error BYN2606: the payload of a `Shape` is read with a pattern, not `.r`
 
   8 │     print(s.r)
     │             ^

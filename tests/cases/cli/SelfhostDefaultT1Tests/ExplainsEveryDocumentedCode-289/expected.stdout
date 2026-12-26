@@ -1,4 +1,4 @@
-# BYN3206: rule target is not a field
+# BYN7105: rule target is not a field
 
 **Message.** "`at .{0}` names no field of `{1}`"
 

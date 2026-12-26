@@ -1,4 +1,4 @@
-# BYN2705: variant used without its payload
+# BYN2604: variant used without its payload
 
 **Why.** A variant with payload fields is constructed by calling it with a value for each field. The same holds for a `union error` case in `fail`.
 

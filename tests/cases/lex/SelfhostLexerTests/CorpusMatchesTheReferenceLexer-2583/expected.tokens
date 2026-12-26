@@ -21,21 +21,21 @@
 7:10 IntegerLiteral `1`
 8:1 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   1 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0006: invalid escape sequence `\ `
+error BYN1014: invalid escape sequence `\ `
 
   3 │ let b = "bad \ escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   7 │ let x� = 1
     │      ^ invisible character that reorders how the text displays

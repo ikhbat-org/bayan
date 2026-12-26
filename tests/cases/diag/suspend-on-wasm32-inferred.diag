@@ -1,4 +1,4 @@
-error BYN6012: `pause` suspends, and `wasm32` has no fibers
+error BYN9104: `pause` suspends, and `wasm32` has no fibers
 
   4 │     Fiber.yieldNow()
     │     ^^^^^^^^^^^^^^^^ suspends

@@ -1,7 +1,7 @@
 CompilationUnit
   Let a = 1
 
-error BYN1040: `;` is an input form; a statement ends at the newline
+error BYN1801: `;` is an input form; a statement ends at the newline
 
   1 │ let a = 1;
     │          ^ remove `;`

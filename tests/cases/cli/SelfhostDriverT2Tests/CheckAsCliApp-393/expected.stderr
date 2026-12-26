@@ -1,4 +1,4 @@
-error BYN2612: allocation is not allowed in a panic handler
+error BYN4604: allocation is not allowed in a panic handler
   --> <repo>/tmp/t2/diag/panic-handler-path/panic-handler-path.byn:4:16
 
   4 │     let name = Path.fileName(p.message)
@@ -6,7 +6,7 @@ error BYN2612: allocation is not allowed in a panic handler
     │
   help: remove it; panic handlers can't recover
 
-error BYN2612: allocation is not allowed in a panic handler
+error BYN4604: allocation is not allowed in a panic handler
   --> <repo>/tmp/t2/diag/panic-handler-path/panic-handler-path.byn:5:15
 
   5 │     let rel = Path.relative(from: "/", to: p.message)
@@ -15,4 +15,4 @@ error BYN2612: allocation is not allowed in a panic handler
   help: remove it; panic handlers can't recover
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2612
+  explain: bayan explain BYN4604

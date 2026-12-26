@@ -7,12 +7,12 @@
 3:2 CharLiteral `'`
 4:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ 0b__
     │ ^^^^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │  '
     │  ^

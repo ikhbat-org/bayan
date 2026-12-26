@@ -99,17 +99,17 @@
 5:2 CharLiteral `'\q'`
 6:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD2)
+error BYN1004: source is not valid UTF-8 (byte 0xD2)
 
   2 │ fails� try catch never noalloc nosuspend suspends async await
     │      ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   5 │  '\q'
     │   ^^

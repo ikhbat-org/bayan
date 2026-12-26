@@ -22,7 +22,7 @@
 4:1 StringLiteral `"{ `
 4:4 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ "{ 
     │ ^^^ string ends at the end of the line

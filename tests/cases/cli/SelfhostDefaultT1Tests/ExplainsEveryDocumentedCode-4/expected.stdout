@@ -1,4 +1,4 @@
-# BYN0004: unterminated block comment
+# BYN1006: unterminated block comment
 
 **Why.** A `/*` comment runs until `*/`. Without one it swallows the rest of the file.
 

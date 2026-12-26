@@ -1,4 +1,4 @@
-# BYN2604: `try` in a function that cannot fail
+# BYN4303: `try` in a function that cannot fail
 
 **Why.** `try` passes an error to the caller, which needs a `fails` clause to say so.
 

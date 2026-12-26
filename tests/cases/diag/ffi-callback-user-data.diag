@@ -1,4 +1,4 @@
-error BYN2895: `noUserData` takes a callback that names `ScopedKey<ICompare>`, so it needs exactly
+error BYN8436: `noUserData` takes a callback that names `ScopedKey<ICompare>`, so it needs exactly
 one `ScopedKey<ICompare>` parameter, not 0
 
   8 │     @cName("none") void noUserData((ScopedKey<ICompare>) -> c_int f)
@@ -7,7 +7,7 @@ one `ScopedKey<ICompare>` parameter, not 0
   help: give `noUserData` one `ScopedKey<ICompare>` parameter: the user data C passes back to the
         callback
 
-error BYN2895: `twoKeys` takes a callback that names `ScopedKey<ICompare>`, so it needs exactly one
+error BYN8436: `twoKeys` takes a callback that names `ScopedKey<ICompare>`, so it needs exactly one
 `ScopedKey<ICompare>` parameter, not 2
 
   9 │     @cName("two") void twoKeys(ScopedKey<ICompare> a, ScopedKey<ICompare> b, (ScopedKey<ICompare>) -> c_int f)

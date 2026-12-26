@@ -30,7 +30,7 @@
 2:61 Equals `=`
 2:64 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8D)
+error BYN1004: source is not valid UTF-8 (byte 0x8D)
 
   2 │ total {x}" $"a �f($"b {c}")} d" $"{{literal}}" $"{Point { x =  
     │                ^

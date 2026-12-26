@@ -1,4 +1,4 @@
-error BYN2401: `big` must return `i64` on every path
+error BYN4003: `big` must return `i64` on every path
   --> <repo>/tests/cases/diag/interface-default-missing-return.byn:8:5
 
   8 │     }

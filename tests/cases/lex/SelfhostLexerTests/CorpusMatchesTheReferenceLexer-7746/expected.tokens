@@ -30,7 +30,7 @@
 4:9 InterpolationStart `{`
 5:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -38,17 +38,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xE8)
+error BYN1004: source is not valid UTF-8 (byte 0xE8)
 
   2 │  0 42 1_000_000 0xF 0x_ff 0b101� 0B11�5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │                                ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE3)
+error BYN1004: source is not valid UTF-8 (byte 0xE3)
 
   2 │  0 42 1_000_000 0xF 0x_ff 0b101� 0B11�5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │                                      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  $"x{ $"{
     │       ^^ this string never ends

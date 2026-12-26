@@ -55,19 +55,19 @@
 6:55 InterpolatedStringEnd `"`
 7:1 EndOfFile
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   3 │  '\u{D800}'
     │   ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ "{$"{$"{${$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ "{$"{$"{${$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"
     │                                          ^^ this string never ends

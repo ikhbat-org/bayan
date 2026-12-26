@@ -1,4 +1,4 @@
-error BYN2845: a generator cannot yield `Token` in v1
+error BYN9214: a generator cannot yield `Token` in v1
 
   5 │ Seq<Token> tokens() {
     │ ^^^^^^^^^^ the item may borrow or needs cleanup

@@ -11,24 +11,24 @@
 5:1 StringLiteral `" `
 6:2 EndOfFile
 
-error BYN0011: unit suffix `m` is not allowed on a binary literal
+error BYN1034: unit suffix `m` is not allowed on a binary literal
 
   1 │ 0b1m
     │    ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0002: unexpected character `\u{1F}`
+error BYN1003: unexpected character `\u{1F}`
 
   4 │ let� b = ` 2
     │    ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   4 │ let� b = ` 2
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ " 
     │ ^^ string ends at the end of the line

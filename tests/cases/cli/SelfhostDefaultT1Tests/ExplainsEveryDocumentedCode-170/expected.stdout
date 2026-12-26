@@ -1,4 +1,4 @@
-# BYN2303: argument passed twice
+# BYN2502: argument passed twice
 
 **Why.** Each parameter receives one argument.
 

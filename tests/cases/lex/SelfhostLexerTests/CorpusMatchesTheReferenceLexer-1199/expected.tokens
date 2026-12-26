@@ -127,31 +127,31 @@
 8:9 StringLiteral `"open`
 10:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{PoiGnt { x = 1 }}!" $""
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB1)
+error BYN1004: source is not valid UTF-8 (byte 0xB1)
 
   5 │ fails try catch never noalloc nosuspend �suspends async await
     │                                         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"x{ $"{q escape"
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"x{ $"{q escape"
     │                 ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ let a = "open
     │         ^^^^^ string ends at the end of the line

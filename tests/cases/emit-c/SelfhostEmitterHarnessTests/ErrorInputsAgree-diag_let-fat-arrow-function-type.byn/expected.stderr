@@ -1,4 +1,4 @@
-error BYN1055: `=>` in a type is an input form; write `->`
+error BYN1832: `=>` in a type is an input form; write `->`
   --> input.byn:2:14
 
   2 │     let (i32 => bool) f = x => x > 0
@@ -9,4 +9,4 @@ error BYN1055: `=>` in a type is an input form; write `->`
     │   │              +
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1055
+  explain: bayan explain BYN1832

@@ -1,4 +1,4 @@
-error BYN1093: `is { } value` is not Bayān; bind the optional with `if let value = …`
+error BYN1844: `is { } value` is not Bayān; bind the optional with `if let value = …`
   --> tmp/t26-tests/cli/diag_valid-types.byn/valid-types.byn:27:14
 
   27 │ if (maybe is { } value) {
@@ -7,4 +7,4 @@ error BYN1093: `is { } value` is not Bayān; bind the optional with `if let valu
   help: write `if let value = X` (`while let` in a loop); `bayan fix` rewrites it
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1093
+  explain: bayan explain BYN1844

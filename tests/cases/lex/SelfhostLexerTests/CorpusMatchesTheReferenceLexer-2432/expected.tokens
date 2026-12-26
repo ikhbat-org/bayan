@@ -2,7 +2,7 @@
 1:2 StringLiteral `"`
 1:3 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ t"
     │  ^ string ends at the end of the line

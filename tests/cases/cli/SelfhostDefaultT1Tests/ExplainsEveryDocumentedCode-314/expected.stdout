@@ -1,4 +1,4 @@
-# BYN5101: noun on a `ref this` member
+# BYN5901: noun on a `ref this` member
 
 A lint: it never blocks a build. It checks the public API only, a `public` member of a `public` struct; a name the module keeps to itself is not checked (grammar guide §1, checker scope).
 

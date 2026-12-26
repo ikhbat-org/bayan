@@ -1,4 +1,4 @@
-# BYN2612: not allowed in a panic handler
+# BYN4604: not allowed in a panic handler
 
 **What.** A `defer panicking` body, or the function named by `Panic.handler`, uses `try`, `return`, `break`, `continue`, an assignment or an allocation.
 

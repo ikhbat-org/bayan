@@ -86,28 +86,28 @@
 9:49 NumericSuffix `f`
 11:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │  '\q'
     │   ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ 0'
     │  ^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 1__
     │  ^^
@@ -115,7 +115,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 6 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   7 │ 0xF__
     │    ^^

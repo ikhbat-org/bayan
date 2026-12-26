@@ -37,7 +37,7 @@
 1:74 InterpolatedStringEnd `"`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   1 │ $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point�{ x = 1 }}!" $""
     │                                                          ^

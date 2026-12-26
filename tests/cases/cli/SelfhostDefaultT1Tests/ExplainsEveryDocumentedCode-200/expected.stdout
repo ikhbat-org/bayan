@@ -1,4 +1,4 @@
-# BYN2610: jump out of defer
+# BYN4504: jump out of defer
 
 **Why.** Cleanup must run to completion; jumping out of a `defer`, `defer failing` or `defer canceling` body would skip the rest of the cleanup.
 

@@ -36,7 +36,7 @@
 7:1 CharLiteral `'ab'`
 8:2 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 0xF__
     │    ^^
@@ -44,21 +44,21 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 0xF__
     │   │    --
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ 110000}'
     │        ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   7 │ 'ab'
     │ ^^^^

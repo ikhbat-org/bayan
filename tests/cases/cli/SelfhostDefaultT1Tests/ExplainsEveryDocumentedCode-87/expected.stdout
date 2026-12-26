@@ -1,4 +1,4 @@
-# BYN2002: unknown type
+# BYN2011: unknown type
 
 **Why.** Types are primitives, built-ins (`Span<T>`, `List<T>`, `Arena`, `StrBuf`), and structs, error enums and aliases declared in the module or an imported one.
 

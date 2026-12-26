@@ -10,7 +10,7 @@
 3:2 Identifier `a`
 10:2 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │  a /* never closed
     │    ^^ comment starts here

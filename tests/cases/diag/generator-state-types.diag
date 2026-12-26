@@ -1,4 +1,4 @@
-error BYN2845: a generator cannot yield `Doc.draft` in v1
+error BYN9214: a generator cannot yield `Doc.draft` in v1
 
   42 │ Seq<Doc.draft> docs(Doc.draft d) {
      │ ^^^^^^^^^^^^^^ the item may borrow or needs cleanup
@@ -6,7 +6,7 @@ error BYN2845: a generator cannot yield `Doc.draft` in v1
   help: yield a plain value, such as an index into data the caller holds; `Seq<string>` waits for
         v1.1
 
-error BYN2842: `d` cannot be a parameter of the generator `docs`: `Doc.draft` may borrow, and the
+error BYN4706: `d` cannot be a parameter of the generator `docs`: `Doc.draft` may borrow, and the
 generator outlives the call
 
   42 │ Seq<Doc.draft> docs(Doc.draft d) {
@@ -14,14 +14,14 @@ generator outlives the call
      │
   help: pass a value the generator can copy, such as a length or an index
 
-error BYN2844: the parameter `o` is a `Order.draft`, which a generator cannot hold in v1
+error BYN9213: the parameter `o` is a `Order.draft`, which a generator cannot hold in v1
 
   46 │ Seq<i64> orders(Order.draft o) {
      │                             ^
      │
   help: pass plain values; do the work that needs this one in the loop that steps the generator
 
-error BYN2842: `b` cannot be a parameter of the generator `boxed`: `Box<string>` may borrow, and the
+error BYN4706: `b` cannot be a parameter of the generator `boxed`: `Box<string>` may borrow, and the
 generator outlives the call
 
   50 │ Seq<i64> boxed(Box<string> b) {
@@ -29,7 +29,7 @@ generator outlives the call
      │
   help: pass a value the generator can copy, such as a length or an index
 
-error BYN2842: `e` cannot be a parameter of the generator `either`: `Named | Plain` may borrow, and
+error BYN4706: `e` cannot be a parameter of the generator `either`: `Named | Plain` may borrow, and
 the generator outlives the call
 
   54 │ Seq<i64> either(Either e) {
@@ -37,7 +37,7 @@ the generator outlives the call
      │
   help: pass a value the generator can copy, such as a length or an index
 
-error BYN2844: the parameter `e` is a `Bag | Plain`, which a generator cannot hold in v1
+error BYN9213: the parameter `e` is a `Bag | Plain`, which a generator cannot hold in v1
 
   58 │ Seq<i64> both(Both e) {
      │                    ^

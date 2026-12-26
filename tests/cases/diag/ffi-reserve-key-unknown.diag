@@ -1,4 +1,4 @@
-error BYN2740: cannot infer type argument `K` of `Callbacks.reserve`
+error BYN2705: cannot infer type argument `K` of `Callbacks.reserve`
 
   13 │     let reserved = Callbacks.reserve(Owned(Ticker {}))
      │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

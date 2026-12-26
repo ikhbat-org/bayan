@@ -75,7 +75,7 @@
 8:36 CharLiteral `'\0'`
 9:2 EndOfFile
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   1 │ let café = 1;
     │     ^^^^^ same letters, different encoding
@@ -84,19 +84,19 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 1 │ let café = 1;
     │   │        +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" */ a
     │                                        ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" */ a
     │                                                 ^^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   6 │  let b = ` 2
     │          ^

@@ -1,6 +1,6 @@
-# BYN1007: `unless` with a negated condition
+# BYN1214: `unless` with a negated condition
 
-**Why.** `unless (!x)` is a double negative and means `if (x)`. Bayan rejects it so conditions read directly. From design round 3 the same holds for the word spelling `not`, in both the block and the postfix form; BYN1007 covers both spellings (it absorbed the retired [BYN1049](BYN1049.md)).
+**Why.** `unless (!x)` is a double negative and means `if (x)`. Bayan rejects it so conditions read directly. From design round 3 the same holds for the word spelling `not`, in both the block and the postfix form; BYN1214 covers both spellings (it absorbed the retired [BYN1049](BYN1049.md)).
 
 **Example.**
 

@@ -1,4 +1,4 @@
-error BYN1087: `unless let` is not Bayān; bind with `if let` or `?? return`
+error BYN1218: `unless let` is not Bayān; bind with `if let` or `?? return`
 
   3 │ unless let guest = findGuest("Bilal") {
     │ ^^^^^^^^^^

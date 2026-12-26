@@ -1,4 +1,4 @@
-error BYN2843: the `for` iterable, a `ReadOnlySpan<Trio>`, may borrow, and a `yield` follows in its
+error BYN4715: the `for` iterable, a `ReadOnlySpan<Trio>`, may borrow, and a `yield` follows in its
 scope
 
   15 │     for x in trs[0..1][0] {
@@ -6,7 +6,7 @@ scope
      │
   help: step an index instead (`for i in 0..n`) and read the element inside the loop
 
-error BYN2843: the `for` iterable, a `ReadOnlySpan<Trio>`, may borrow, and a `yield` follows in its
+error BYN4715: the `for` iterable, a `ReadOnlySpan<Trio>`, may borrow, and a `yield` follows in its
 scope
 
   22 │     for x in trs[0..2] {

@@ -1,4 +1,4 @@
-error BYN2008: type name `grams` must be PascalCase
+error BYN5203: type name `grams` must be PascalCase
 
   1 │ unit grams(g): i64
     │      ^^^^^

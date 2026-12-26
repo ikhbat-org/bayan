@@ -29,14 +29,14 @@
 5:12 IntegerLiteral `2`
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ . .. .."
     │        ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   2 │ '\u{110000}'
     │  ^^^^^^^^^^

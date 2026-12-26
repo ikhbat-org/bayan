@@ -1,4 +1,4 @@
-# BYN3201: an unused value
+# BYN3403: an unused value
 
 **Why.** A statement ends at the newline (spec §2.5), so a line split in the wrong place can leave a value on a line of its own: `let x = a` followed by `-b` is two statements, and `-b` does nothing. Making an unused non-`void` value an error turns every such mis-split line into a diagnostic.
 
@@ -23,7 +23,7 @@ void main() {
 }
 ```
 
-A bare operator expression such as `-2`, as in the example, is now reported by the parser as [BYN1012](BYN1012.md); this code is for a dropped result such as a call `f()` alone on its line.
+A bare operator expression such as `-2`, as in the example, is now reported by the parser as [BYN1203](BYN1203.md); this code is for a dropped result such as a call `f()` alone on its line.
 
 There is no automatic fix: whether the value belongs to the line above or is not needed is a choice.
 

@@ -10,7 +10,7 @@
 4:1 CloseBrace `}`
 4:3 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 0xF_
     │    ^

@@ -1,4 +1,4 @@
-# BYN7004: switch over states misses a state
+# BYN7005: switch over states misses a state
 
 **Message.** the switch does not handle state `.{0}`
 

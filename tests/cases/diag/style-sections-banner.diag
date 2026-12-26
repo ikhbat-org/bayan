@@ -1,4 +1,4 @@
-note BYN1077: a banner comment ends at column 17; fill it with `─` to column 80
+note BYN1901: a banner comment ends at column 17; fill it with `─` to column 80
 
   3 │ // ── Short ─────
     │             ^^^^^ ends at column 17
@@ -7,7 +7,7 @@ note BYN1077: a banner comment ends at column 17; fill it with `─` to column 8
     │ 3 │ // ── Short ────────────────────────────────────────────────────────────────────
     │   │                  +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-note BYN1077: a banner comment ends at column 88; fill it with `─` to column 80
+note BYN1901: a banner comment ends at column 88; fill it with `─` to column 80
 
   6 │ // ── Long ─────────────────────────────────────────────────────────────────────────────
     │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ ends

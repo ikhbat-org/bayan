@@ -6,14 +6,14 @@
 3:11 StringLiteral `"bad \q escae`
 4:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ _ let b = "bad \q escae
     │           ^^^^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ _ let b = "bad \q escae
     │                ^^

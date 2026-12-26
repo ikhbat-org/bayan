@@ -1,4 +1,4 @@
-# BYN2027: `==` with `null`
+# BYN2804: `==` with `null`
 
 **What.** `x == null`, `x != null` or `null == x`.
 

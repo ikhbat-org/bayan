@@ -7,7 +7,7 @@
     doc `/// Doc line one.\r\n/// Do`
 8:1 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │  a /* never closed
     │    ^^^^^^^^^^^^^^^ block comment
@@ -24,27 +24,27 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 6 │   a
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   3 │ $"x{ $"{ �
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   4 │ ' ���� ck
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   4 │ ' ���� ck
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ' ���� ck
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ' ���� ck
     │      ^

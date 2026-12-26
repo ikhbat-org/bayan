@@ -1,4 +1,4 @@
-error BYN2760: `Uptime` cannot be a `Map` key
+error BYN2433: `Uptime` cannot be a `Map` key
 
   3 │ void keep(Map<Uptime, i64> readings) {}
     │               ^^^^^^

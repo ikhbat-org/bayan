@@ -1,4 +1,4 @@
-error BYN2202: expected `string`, found `i32`
+error BYN2300: expected `string`, found `i32`
   --> <repo>/tests/cases/diag/for-type-first.byn:3:15
 
   3 │         print(x)

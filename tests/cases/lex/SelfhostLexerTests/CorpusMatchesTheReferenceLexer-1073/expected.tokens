@@ -11,19 +11,19 @@
 7:1 IntegerLiteral `0xF__`
 9:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │  o' var xs: List<List<i64>>
     │   ^^^^^^^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   4 │  let � = 1
     │      ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 1__
     │  ^^
@@ -31,7 +31,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 6 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   7 │ 0xF__
     │    ^^

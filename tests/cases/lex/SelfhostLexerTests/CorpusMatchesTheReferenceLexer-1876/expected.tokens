@@ -49,7 +49,7 @@
 3:92 InterpolatedStringEnd `"`
 7:1 EndOfFile
 
-error BYN0005: identifier `Ålet` is not in Unicode normalization form C
+error BYN1043: identifier `Ålet` is not in Unicode normalization form C
 
   1 │ Ålet x� = 1
     │ ^^^^ same letters, different encoding
@@ -58,7 +58,7 @@ error BYN0005: identifier `Ålet` is not in Unicode normalization form C
     │ 1 │ Ålet x� = 1
     │   │ +
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ Ålet x� = 1
     │       ^ invisible character that reorders how the text displays
@@ -68,17 +68,17 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ Ålet x� = 1
     │   │       -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ n' '\u{1F600}' '\ $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │     ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ n' '\u{1F600}' '\ $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │                 ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ /* block
     │ ^^ comment starts here

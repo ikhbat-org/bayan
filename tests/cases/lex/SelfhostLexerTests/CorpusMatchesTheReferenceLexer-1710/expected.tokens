@@ -26,14 +26,14 @@
 6:10 RawStringLiteral `"""never closed\n_\n`
 8:1 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   4 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   5 │ $"stray } here"
     │         ^
@@ -41,7 +41,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 5 │ $"stray }} here"
     │   │          +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  let c = """never closed
     │          ^^^ raw string starts here

@@ -11,7 +11,7 @@
 4:15 InterpolatedStringEnd `"`
 5:1 EndOfFile
 
-error BYN0005: identifier `ạ̇let` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇let` is not in Unicode normalization form C
 
   2 │ ạ̇let effect = 2
     │ ^^^^^^ same letters, different encoding
@@ -20,7 +20,7 @@ error BYN0005: identifier `ạ̇let` is not in Unicode normalization form C
     │ 2 │ ạ̇let effect = 2
     │   │ ++
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │ $"stray } here"
     │         ^

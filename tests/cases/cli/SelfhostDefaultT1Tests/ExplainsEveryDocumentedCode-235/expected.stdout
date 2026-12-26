@@ -1,4 +1,4 @@
-# BYN2773: `@cases` value count does not match the parameters
+# BYN0303: `@cases` value count does not match the parameters
 
 **What.** One case of a `@cases(...)` attribute gives a different number of values than the test has parameters.
 

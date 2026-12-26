@@ -1,4 +1,4 @@
-error BYN8001: `readUnchecked()` bypasses a safety rule and needs `because "…"`
+error BYN8003: `readUnchecked()` bypasses a safety rule and needs `because "…"`
 
   9 │     print($"{c.readUnchecked()}")
     │              ^^^^^^^^^^^^^^^^^ bypasses a safety rule

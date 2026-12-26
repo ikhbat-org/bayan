@@ -1,18 +1,18 @@
-error BYN2711: `read` and `write` share the value 1
+error BYN2612: `read` and `write` share the value 1
 
   3 │     write = 1
     │             ^ already used
     │
   help: give each case its own value
 
-error BYN2711: `mid` and `high` share the value 2
+error BYN2612: `mid` and `high` share the value 2
 
   9 │     high = 2
     │            ^ already used
     │
   help: give each case its own value
 
-error BYN2711: `two` and `next` share the value 2
+error BYN2612: `two` and `next` share the value 2
 
   15 │     next
      │     ^^^^ follows `one`, so it is 2

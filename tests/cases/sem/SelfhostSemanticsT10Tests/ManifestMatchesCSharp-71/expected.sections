@@ -1,12 +1,12 @@
 == case manifest/unknown-field
 errors 2
-error BYN3101: `verison` is not a field of `Package`
+error BYN0103: `verison` is not a field of `Package`
   4 │     verison: "0.2.0",
     │     ^^^^^^^
     │
   help: use one of the fields `name`, `version`, `edition`, `kind`, `codes`, `capabilities`, `deps`,
         `test`, `dist`, `style`, `grammar`, `workers`, `memoryLimit`, `bundle`
-error BYN3101: `target` is not a field of `Dist`
+error BYN0103: `target` is not a field of `Dist`
   5 │     dist: Dist { target: [.host] },
     │                  ^^^^^^
     │

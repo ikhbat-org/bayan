@@ -1,4 +1,4 @@
-warning BYN2311: `a` is never reassigned; declare it with `let`
+warning BYN3901: `a` is never reassigned; declare it with `let`
   --> <repo>/tests/cases/diag/for-dyn-ref-readonly-still-lint.byn:10:9
 
   10 │     var a = [C { n: 0 }]

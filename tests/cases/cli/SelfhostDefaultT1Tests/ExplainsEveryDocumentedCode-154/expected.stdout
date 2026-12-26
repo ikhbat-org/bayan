@@ -1,4 +1,4 @@
-# BYN2220: not callable
+# BYN2513: not callable
 
 **Why.** Only functions, methods and types with a constructor (or built-ins such as `List<T>()`) can be called. A function value (a parameter or local of a function type, or a `dyn` closure) is callable too.
 

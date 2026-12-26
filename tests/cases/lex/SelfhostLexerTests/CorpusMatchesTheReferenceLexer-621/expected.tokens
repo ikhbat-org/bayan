@@ -86,45 +86,45 @@
 6:50 StringLiteral `"`
 6:51 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"
     │                                     ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ t a = "openlt b = "bad \q escape"
     │                        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ t a = "openlt b = "bad \q escape"
     │                                 ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  $"{$"{5"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"
     │                 ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  $"{$"{5"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"
     │                                                  ^ string ends at the end of the line

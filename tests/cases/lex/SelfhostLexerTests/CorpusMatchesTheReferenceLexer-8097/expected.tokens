@@ -21,7 +21,7 @@
 5:49 Identifier `l`
 6:1 EndOfFile
 
-error BYN0002: unexpected character `\u{3}`
+error BYN1003: unexpected character `\u{3}`
 
   5 │ F 0x_ff 0b1010 0B11 5s 25�ms 4KiB 1u xFFu 0b1ul l
     │                          ^

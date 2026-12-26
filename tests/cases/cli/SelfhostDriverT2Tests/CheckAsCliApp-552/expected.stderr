@@ -1,4 +1,4 @@
-error BYN1006: `unless` cannot have an `else` branch
+error BYN1213: `unless` cannot have an `else` branch
   --> <repo>/tmp/t2/diag/unless-else/unless-else.byn:2:27
 
   2 │     unless ok { retry() } else { done() }
@@ -7,4 +7,4 @@ error BYN1006: `unless` cannot have an `else` branch
   help: use `if` with the opposite condition, so both branches read positively
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1006
+  explain: bayan explain BYN1213

@@ -56,14 +56,14 @@
 14:70 NumericSuffix `l`
 15:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   7 │  struct unique union enum flags open extensible interface delegate extension deri'vation attribute
     │                                                                                  ^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   9 │  // �x
     │     ^ invisible character that reorders how the text displays
@@ -73,7 +73,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 9 │  // �x
     │   │     -
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   11 │ /* block
      │ ^^^^^^^^ block comment

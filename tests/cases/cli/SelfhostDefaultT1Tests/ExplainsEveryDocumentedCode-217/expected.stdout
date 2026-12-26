@@ -1,4 +1,4 @@
-# BYN2711: two union cases share a value
+# BYN2612: two union cases share a value
 
 **Why.** A case's value is its tag; two cases with the same tag could not be told apart. A case without a value takes one more than the case before it, so it can collide with a later explicit value.
 

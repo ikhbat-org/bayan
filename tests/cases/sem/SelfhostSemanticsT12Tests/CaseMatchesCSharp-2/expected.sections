@@ -1,17 +1,17 @@
 == enums
-diag BYN2721 4:5 enum `Color` already has a member `red` | already declared on line 2 | 
-diag BYN2009 5:5 `Blue` must be camelCase |  | rename it `blue`; only types are PascalCase
-diag BYN2722 7:6 enum `Empty` has no members |  | add the members, or remove the enum
-diag BYN2724 8:13 enum parameter `a` must be a number, `bool`, `rune`, `string` or a plain enum | `ref` is not allowed here | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
-diag BYN2724 8:32 enum parameter `b` must be a number, `bool`, `rune`, `string` or a plain enum | a default value is not allowed here | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
-diag BYN2724 8:35 enum parameter `c` must be a number, `bool`, `rune`, `string` or a plain enum | `List<i64>` has no static form | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
-diag BYN2721 8:59 enum `Planet` already has a member `d` | already declared on line 8 | 
-diag BYN2721 8:66 enum `Planet` already has a member `name` | every enum has it | rename the parameter
-diag BYN2721 8:76 enum `Planet` already has a member `ordinal` | every enum has it | rename the parameter
-diag BYN2724 8:96 enum parameter `p2` must be a number, `bool`, `rune`, `string` or a plain enum | `Planet2` has no static form | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
-diag BYN2002 8:142 unknown type `Missing` |  | 
-diag BYN2724 19:12 enum parameter `a` must be a number, `bool`, `rune`, `string` or a plain enum | `move` is not allowed here | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
-diag BYN2724 19:24 enum parameter `b` must be a number, `bool`, `rune`, `string` or a plain enum | `out` is not allowed here | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
+diag BYN2632 4:5 enum `Color` already has a member `red` | already declared on line 2 | 
+diag BYN5204 5:5 `Blue` must be camelCase |  | rename it `blue`; only types are PascalCase
+diag BYN2633 7:6 enum `Empty` has no members |  | add the members, or remove the enum
+diag BYN2635 8:13 enum parameter `a` must be a number, `bool`, `rune`, `string` or a plain enum | `ref` is not allowed here | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
+diag BYN2635 8:32 enum parameter `b` must be a number, `bool`, `rune`, `string` or a plain enum | a default value is not allowed here | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
+diag BYN2635 8:35 enum parameter `c` must be a number, `bool`, `rune`, `string` or a plain enum | `List<i64>` has no static form | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
+diag BYN2632 8:59 enum `Planet` already has a member `d` | already declared on line 8 | 
+diag BYN2632 8:66 enum `Planet` already has a member `name` | every enum has it | rename the parameter
+diag BYN2632 8:76 enum `Planet` already has a member `ordinal` | every enum has it | rename the parameter
+diag BYN2635 8:96 enum parameter `p2` must be a number, `bool`, `rune`, `string` or a plain enum | `Planet2` has no static form | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
+diag BYN2011 8:142 unknown type `Missing` |  | 
+diag BYN2635 19:12 enum parameter `a` must be a number, `bool`, `rune`, `string` or a plain enum | `move` is not allowed here | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
+diag BYN2635 19:24 enum parameter `b` must be a number, `bool`, `rune`, `string` or a plain enum | `out` is not allowed here | use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static tables
 enum Color
   member red ordinal=0 at=2:5 doc=none
   member green ordinal=1 at=3:5 doc=none

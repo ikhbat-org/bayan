@@ -7,7 +7,7 @@
 4:1 CharLiteral `'`
 5:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -15,19 +15,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   2 │ ‏$"{a
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ ‏$"{a
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ '
     │ ^

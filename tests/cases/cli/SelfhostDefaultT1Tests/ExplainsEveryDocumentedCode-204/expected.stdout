@@ -1,4 +1,4 @@
-# BYN2614: `Panic.handler` set outside the start of `main`
+# BYN4603: `Panic.handler` set outside the start of `main`
 
 **What.** `Panic.handler = f;` appears somewhere other than the first statement of the program's entry function, appears a second time, or appears in a library package.
 

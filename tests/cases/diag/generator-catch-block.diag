@@ -1,4 +1,4 @@
-error BYN2847: a generator cannot contain `defer panicking` in v1
+error BYN9215: a generator cannot contain `defer panicking` in v1
 
   12 │         defer panicking {
      │         ^^^^^ a generator left unfinished would never run it
@@ -6,7 +6,7 @@ error BYN2847: a generator cannot contain `defer panicking` in v1
   help: do the cleanup in the loop that steps the generator; in v1 a generator holds no value that
         needs it
 
-error BYN2846: `yield` is not allowed inside an `if never` block
+error BYN4714: `yield` is not allowed inside an `if never` block
 
   23 │             yield 1
      │             ^^^^^^^

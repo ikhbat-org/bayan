@@ -21,7 +21,7 @@
 2:45 GotoKeyword `goto`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xDE)
+error BYN1004: source is not valid UTF-8 (byte 0xDE)
 
   1 │ struUct unique union enum flags open extensible interfa�ce delegate extension derivation attribute
     │                                                        ^

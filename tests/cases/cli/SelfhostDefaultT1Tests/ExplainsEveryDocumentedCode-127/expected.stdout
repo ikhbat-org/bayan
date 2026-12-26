@@ -1,4 +1,4 @@
-# BYN2110: field set twice
+# BYN2202: field set twice
 
 **Why.** Each field gets one value in a struct literal; a second one would silently win.
 

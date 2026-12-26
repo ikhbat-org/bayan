@@ -1,4 +1,4 @@
-# BYN5007: a log level used as the verb
+# BYN5013: a log level used as the verb
 
 **Message.** `Log.{0}` names a level, not the act; write `log(…, as: .{0})`
 

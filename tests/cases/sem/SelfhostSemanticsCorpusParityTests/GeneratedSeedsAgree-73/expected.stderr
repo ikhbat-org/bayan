@@ -1,4 +1,4 @@
-error BYN2602: `parseDigit` can fail; handle the error or pass it on
+error BYN4300: `parseDigit` can fail; handle the error or pass it on
   --> tmp/semantics-corpus/parity/seeds/fault-MissingFails-006/main.byn:48:41
 
   48 │                                 total = parseDigit(total)
@@ -9,4 +9,4 @@ error BYN2602: `parseDigit` can fail; handle the error or pass it on
      │    │                                         ++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2602
+  explain: bayan explain BYN4300

@@ -15,12 +15,12 @@
 6:1 LetKeyword `let`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   1 │ 0b102
     │     ^
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   2 │  let café = 1
     │      ^^^^^ same letters, different encoding
@@ -29,31 +29,31 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 2 │  let café = 1
     │   │         +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ lee"
     │    ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ $op�n {x";
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE9)
+error BYN1004: source is not valid UTF-8 (byte 0xE9)
 
   4 │ $op�n {x";
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $op�n {x";
     │         ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   6 │ let�
     │    ^

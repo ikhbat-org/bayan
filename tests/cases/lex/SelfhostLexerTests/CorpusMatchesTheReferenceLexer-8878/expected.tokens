@@ -89,12 +89,12 @@
 6:4 Identifier `a`
 6:5 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ "open {x"{ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" , . .. ..= : ? ?? ?]?= ?. => -> @ #
     │                                                            ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{a
     │ ^^ this string never ends

@@ -1,4 +1,4 @@
-error BYN2804: `i32` is not an interface
+error BYN2713: `i32` is not an interface
   --> <repo>/tmp/t2/diag/input-csharp-type-name-base/input-csharp-type-name-base.byn:1:12
 
   1 │ struct S : int {
@@ -7,4 +7,4 @@ error BYN2804: `i32` is not an interface
   help: list an `interface` here
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2804
+  explain: bayan explain BYN2713

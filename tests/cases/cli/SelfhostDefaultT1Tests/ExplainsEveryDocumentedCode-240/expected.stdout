@@ -1,4 +1,4 @@
-# BYN2782: cannot move out of this
+# BYN3204: cannot move out of this
 
 **Why.** `move` takes the value from an owner that then holds nothing, and the compiler has to know that owner is not used again. It can track that only for a local variable or a `move` parameter. Moving out of a field, an element, a plain or `ref` parameter would leave a hole that someone else still reads, and a call result or literal is already fresh, so there is nothing to move.
 

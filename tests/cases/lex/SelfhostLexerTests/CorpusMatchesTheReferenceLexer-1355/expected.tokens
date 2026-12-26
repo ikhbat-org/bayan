@@ -26,27 +26,27 @@
 6:1 RawStringLiteral `"""\n�\n`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ �� struct unique union enum flags open ext�ensible in�erface delegate extension derivation attribute
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �� struct unique union enum flags open ext�ensible in�erface delegate extension derivation attribute
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xEF)
+error BYN1004: source is not valid UTF-8 (byte 0xEF)
 
   1 │ �� struct unique union enum flags open ext�ensible in�erface delegate extension derivation attribute
     │                                           ^
 
-error BYN0002: unexpected character `\u{8}`
+error BYN1003: unexpected character `\u{8}`
 
   1 │ �� struct unique union enum flags open ext�ensible in�erface delegate extension derivation attribute
     │                                                      ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -56,31 +56,31 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ // �x
     │   │    -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │ owed in strings" "" "\u{48}i"
     │                      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ owed in strings" "" "\u{48}i"
     │                             ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ �
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ """
     │ ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   7 │ �
     │ ^

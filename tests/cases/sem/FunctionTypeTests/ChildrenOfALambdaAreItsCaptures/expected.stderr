@@ -1,4 +1,4 @@
-error BYN2101: `let limit` needs a value
+error BYN3003: `let limit` needs a value
   --> input.byn:4:13
 
   4 │     let i32 limit
@@ -6,7 +6,7 @@ error BYN2101: `let limit` needs a value
     │
   help: give it a value, or declare it with `var` and assign it on every path before use
 
-error BYN2101: `let name` needs a value
+error BYN3003: `let name` needs a value
   --> input.byn:5:16
 
   5 │     let string name
@@ -14,7 +14,7 @@ error BYN2101: `let name` needs a value
     │
   help: give it a value, or declare it with `var` and assign it on every path before use
 
-error BYN2102: `limit` is used before it is assigned
+error BYN3004: `limit` is used before it is assigned
   --> input.byn:6:34
 
   6 │     let k = keep(3, by: x => x > limit && name.length > 0)
@@ -22,7 +22,7 @@ error BYN2102: `limit` is used before it is assigned
     │
   help: assign it on every path before this, or give the declaration a value
 
-error BYN2102: `name` is used before it is assigned
+error BYN3004: `name` is used before it is assigned
   --> input.byn:6:43
 
   6 │     let k = keep(3, by: x => x > limit && name.length > 0)
@@ -31,4 +31,4 @@ error BYN2102: `name` is used before it is assigned
   help: assign it on every path before this, or give the declaration a value
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2101
+  explain: bayan explain BYN3003

@@ -10,19 +10,19 @@
 2:15 StringLiteral `";`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{}"$"op�n {x";
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0x87)
+error BYN1004: source is not valid UTF-8 (byte 0x87)
 
   2 │ $"{}"$"op�n {x";
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{}"$"op�n {x";
     │               ^^ string ends at the end of the line

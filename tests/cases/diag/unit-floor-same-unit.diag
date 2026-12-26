@@ -1,4 +1,4 @@
-error BYN2244: `Milliseconds` is not a coarser unit in the family of `Milliseconds`
+error BYN2345: `Milliseconds` is not a coarser unit in the family of `Milliseconds`
 
   2 │     let t = 1500ms.floor<Milliseconds>()
     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^

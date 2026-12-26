@@ -7,4 +7,4 @@ block 1097..1120
   block 1122..1125
 local q 0 0
 requires 0 infers true
-BYN2202 83:19 expected `bool`, found `i32` |||
+BYN2300 83:19 expected `bool`, found `i32` |||

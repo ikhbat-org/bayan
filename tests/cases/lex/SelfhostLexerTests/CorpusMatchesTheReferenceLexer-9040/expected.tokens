@@ -6,12 +6,12 @@
 1:13 IntegerLiteral `5`
 1:15 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8E)
+error BYN1004: source is not valid UTF-8 (byte 0x8E)
 
   1 │ c 1..21..=� 5�
     │           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD1)
+error BYN1004: source is not valid UTF-8 (byte 0xD1)
 
   1 │ c 1..21..=� 5�
     │              ^

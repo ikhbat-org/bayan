@@ -17,19 +17,19 @@
 5:5 NumericSuffix `s`
 6:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCD)
+error BYN1004: source is not valid UTF-8 (byte 0xCD)
 
   1 │ �u
     │ ^
 
-error BYN0013: `\u{110030}` is not a Unicode scalar value
+error BYN1015: `\u{110030}` is not a Unicode scalar value
 
   2 │ '\u{110030}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   5 │ 0xFFs
     │     ^

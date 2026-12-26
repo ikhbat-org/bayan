@@ -1,4 +1,4 @@
-error BYN1016: `@positional` is not allowed here
+error BYN1103: `@positional` is not allowed here
   --> <repo>/tests/cases/diag/positional-off-struct.byn:1:1
 
   1 │ @positional

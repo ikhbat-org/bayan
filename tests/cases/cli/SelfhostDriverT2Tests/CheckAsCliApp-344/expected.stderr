@@ -1,4 +1,4 @@
-error BYN2320: a `requires` clause must be `bool`, got `i32`
+error BYN7103: the `expects` clause must be `bool`, got `i32`
   --> <repo>/tmp/t2/diag/requires-not-bool/requires-not-bool.byn:1:25
 
   1 │ i32 half(i32 n) expects n {
@@ -7,4 +7,4 @@ error BYN2320: a `requires` clause must be `bool`, got `i32`
   help: write a condition the arguments must meet, such as `count > 0`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2320
+  explain: bayan explain BYN7103

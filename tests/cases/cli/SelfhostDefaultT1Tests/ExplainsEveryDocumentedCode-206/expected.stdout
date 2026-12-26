@@ -1,4 +1,4 @@
-# BYN2700: unknown union variant
+# BYN2601: unknown union variant
 
 **Why.** The name after the union, or after a target-typed `.`, must be one of the union's variants.
 

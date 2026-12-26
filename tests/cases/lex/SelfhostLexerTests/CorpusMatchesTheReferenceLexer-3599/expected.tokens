@@ -32,14 +32,14 @@
 4:24 RawStringLiteral `"""never closed\n$"total {x" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" �""\n`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ += -= *= /= %= let c = """never closed
     │                        ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xE8)
+error BYN1004: source is not valid UTF-8 (byte 0xE8)
 
   5 │ $"total {x" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" �""
     │                                                                       ^

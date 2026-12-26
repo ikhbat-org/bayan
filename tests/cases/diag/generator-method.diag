@@ -1,4 +1,4 @@
-error BYN2840: `upTo` cannot be a generator: a generator cannot be an instance method in v1, since
+error BYN4704: `upTo` cannot be a generator: a generator cannot be an instance method in v1, since
 its value would hold `this`
 
   4 │     Seq<i32> upTo() {

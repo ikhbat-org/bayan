@@ -1,4 +1,4 @@
-# BYN1021: `=` in a literal
+# BYN1841: `=` in a literal
 
 **What.** `name = value` inside a struct literal or a `with` literal.
 

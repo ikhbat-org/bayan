@@ -1,4 +1,4 @@
-error BYN2221: `Rows` cannot be iterated
+error BYN2423: `Rows` cannot be iterated
 
   14 │     for row in rows {
      │                ^^^^ each step can fail
@@ -7,7 +7,7 @@ error BYN2221: `Rows` cannot be iterated
      │ 14 │     for try row in rows {
      │    │        ++++
 
-error BYN2221: `List<i64>` cannot be iterated
+error BYN2423: `List<i64>` cannot be iterated
 
   17 │     for try x in xs {
      │                  ^^
@@ -15,7 +15,7 @@ error BYN2221: `List<i64>` cannot be iterated
   help: give `for try` a value with a failing `next()` that returns `T?`; write `for x in …` for a
         sequence that cannot fail
 
-error BYN2411: 2 names cannot match `i64`
+error BYN4103: 2 names cannot match `i64`
 
   20 │     for (a, b) in xs {
      │         ^^^^^^

@@ -1,4 +1,4 @@
-error BYN2786: `Untrusted<string>` cannot be passed to `Io.run`: it is `Untrusted`
+error BYN8103: `Untrusted<string>` cannot be passed to `Io.run`: it is `Untrusted`
   --> tmp/t26-tests/cli/diag_run-untrusted.byn/run-untrusted.byn:4:24
 
   4 │     let _ = try Io.run(program, ["status"])
@@ -6,7 +6,7 @@ error BYN2786: `Untrusted<string>` cannot be passed to `Io.run`: it is `Untruste
     │
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
-error BYN2786: `Untrusted<string>` cannot be passed to `Io.run`: it is `Untrusted`
+error BYN8103: `Untrusted<string>` cannot be passed to `Io.run`: it is `Untrusted`
   --> tmp/t26-tests/cli/diag_run-untrusted.byn/run-untrusted.byn:5:39
 
   5 │     let _ = try Io.run("git", ["log", name])
@@ -15,4 +15,4 @@ error BYN2786: `Untrusted<string>` cannot be passed to `Io.run`: it is `Untruste
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2786
+  explain: bayan explain BYN8103

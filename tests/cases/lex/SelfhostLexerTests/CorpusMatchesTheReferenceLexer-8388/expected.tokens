@@ -24,17 +24,17 @@
 9:1 Identifier `x́́`
 10:1 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   2 │ let b = ` 2z
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   3 │ let c = � 3
     │         ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   4 │ ''
     │ ^^

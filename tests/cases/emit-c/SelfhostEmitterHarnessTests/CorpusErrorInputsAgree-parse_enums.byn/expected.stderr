@@ -1,4 +1,4 @@
-error BYN2722: enum `Empty` has no members
+error BYN2633: enum `Empty` has no members
   --> input.byn:21:14
 
   21 │ private enum Empty { }
@@ -7,4 +7,4 @@ error BYN2722: enum `Empty` has no members
   help: add the members, or remove the enum
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2722
+  explain: bayan explain BYN2633

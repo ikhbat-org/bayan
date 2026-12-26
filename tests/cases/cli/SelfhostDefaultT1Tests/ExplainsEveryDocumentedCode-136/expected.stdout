@@ -1,4 +1,4 @@
-# BYN2202: type mismatch
+# BYN2300: type mismatch
 
 **Why.** Bayan converts implicitly only when nothing can be lost: widening integers, `T` to `T?`. Everything else needs an explicit cast.
 

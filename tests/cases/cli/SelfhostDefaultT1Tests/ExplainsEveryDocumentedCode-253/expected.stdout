@@ -1,4 +1,4 @@
-# BYN2803: missing associated type
+# BYN2716: missing associated type
 
 **What.** An interface declares `type Item;`, and a struct listing it does not bind `type Item = …;`.
 

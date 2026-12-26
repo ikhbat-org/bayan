@@ -30,5 +30,5 @@ block 332..533
     block 524..531
 local p 0 3 bool using false keyword - const -
 local a 1 0 i32 using false keyword 373..376 const -
-BYN2202 40:8 expected `bool`, found `i32` |||
+BYN2300 40:8 expected `bool`, found `i32` |||
 handled -

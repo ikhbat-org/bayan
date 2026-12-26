@@ -1,4 +1,4 @@
-# BYN2701: duplicate union variant
+# BYN2602: duplicate union variant
 
 **Why.** Each variant names one tag; two variants with the same name could not be told apart.
 

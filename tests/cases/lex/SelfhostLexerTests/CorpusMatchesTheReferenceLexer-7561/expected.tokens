@@ -61,14 +61,14 @@
 5:4 NumericSuffix `ms`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"// �x
     │                            ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"// �x
     │                                                            ^ invisible character that reorders
@@ -79,7 +79,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"// �x
     │   │                                                            -
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   5 │ 0b1ms
     │    ^^

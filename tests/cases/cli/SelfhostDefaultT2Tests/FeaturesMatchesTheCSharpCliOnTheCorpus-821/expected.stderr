@@ -1,4 +1,4 @@
-error BYN1016: `@positional(strict)` is not allowed here
+error BYN1103: `@positional(strict)` is not allowed here
   --> <repo>/tests/cases/diag/positional-arguments.byn:1:1
 
   1 │ @positional(strict)

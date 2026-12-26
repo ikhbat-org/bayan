@@ -1,4 +1,4 @@
-error BYN3002: arena `arena` does not live as long as `kept`, which borrows it
+error BYN3305: arena `arena` does not live as long as `kept`, which borrows it
   --> input.byn:16:16
 
   16 │         kept = viaLocal(name)
@@ -7,7 +7,7 @@ error BYN3002: arena `arena` does not live as long as `kept`, which borrows it
   help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
         enough
 
-error BYN3002: arena `arena` does not live as long as `nested`, which borrows it
+error BYN3305: arena `arena` does not live as long as `nested`, which borrows it
   --> input.byn:17:18
 
   17 │         nested = viaCall(name)
@@ -17,4 +17,4 @@ error BYN3002: arena `arena` does not live as long as `nested`, which borrows it
         enough
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3002
+  explain: bayan explain BYN3305

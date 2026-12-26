@@ -1,4 +1,4 @@
-# BYN2104: assignment to an immutable value
+# BYN3100: assignment to an immutable value
 
 **Why.** `let` locals, parameters, loop variables and pattern variables never change after they are bound; this makes data flow easy to follow.
 

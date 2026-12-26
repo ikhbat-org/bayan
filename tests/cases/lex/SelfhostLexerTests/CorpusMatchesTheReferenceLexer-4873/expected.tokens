@@ -78,29 +78,29 @@
 6:2 Identifier `Å`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ �
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ �
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ �
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │  // �x
     │     ^ invisible character that reorders how the text displays
@@ -110,7 +110,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 5 │  // �x
     │   │     -
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   6 │  Å/*
     │  ^^ same letters, different encoding
@@ -119,7 +119,7 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 6 │  Å/*
     │   │  +
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   6 │  Å/*
     │    ^^ comment starts here

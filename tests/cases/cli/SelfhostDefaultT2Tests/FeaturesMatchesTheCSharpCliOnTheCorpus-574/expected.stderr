@@ -1,4 +1,4 @@
-error BYN2106: cannot modify this value
+error BYN3104: cannot modify this value
   --> <repo>/tests/cases/diag/for-dyn-ref-with.byn:18:25
 
   18 │     for dyn ref IC x in (a with { k: 2 }).items { x.bump() }

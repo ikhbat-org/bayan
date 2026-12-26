@@ -1,4 +1,4 @@
-error BYN2104: `a` is immutable
+error BYN3100: `a` is immutable
   --> input.byn:11:25
 
   11 │     for dyn ref IC x in a { x.bump() }
@@ -10,4 +10,4 @@ error BYN2104: `a` is immutable
      │    │     +++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

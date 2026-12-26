@@ -66,7 +66,7 @@
 6:5 InterpolatedStringEnd `"`
 6:6 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 0xF__
     │    ^^
@@ -74,24 +74,24 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"�x}"}"}"}"}"}"}"}"}"}"}"lse comptime checked
     │          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"�x}"}"}"}"}"}"}"}"}"}"}"lse comptime checked
     │                            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x93)
+error BYN1004: source is not valid UTF-8 (byte 0x93)
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"�x}"}"}"}"}"}"}"}"}"}"}"lse comptime checked
     │                                         ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"�x}"}"}"}"}"}"}"}"}"}"}"lse comptime checked
     │                                           ^

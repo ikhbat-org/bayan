@@ -28,14 +28,14 @@
 6:23 Greater `>`
 8:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   4 │  actor = 1
     │  ^^^^^ reserved for a future version of Bayan

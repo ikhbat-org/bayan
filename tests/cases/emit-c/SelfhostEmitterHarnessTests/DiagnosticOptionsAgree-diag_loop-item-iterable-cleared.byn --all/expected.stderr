@@ -1,4 +1,4 @@
-error BYN3004: `expenses` is modified while `shares` still borrows it
+error BYN3323: `expenses` is modified while `shares` still borrows it
   --> input.byn:17:5
 
   17 │     expenses.clear()
@@ -7,4 +7,4 @@ error BYN3004: `expenses` is modified while `shares` still borrows it
   help: finish using `shares` first, or copy what it needs before changing `expenses`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

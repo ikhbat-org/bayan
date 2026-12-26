@@ -1,4 +1,4 @@
-error BYN2852: a test takes `@cases` or `@pairwise`, not both
+error BYN0305: a test takes `@cases` or `@pairwise`, not both
 
   1 │ @pairwise
     │ ^^^^^^^^^

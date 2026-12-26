@@ -1,4 +1,4 @@
-error BYN2802: `Box.count` is `i32 count` but `ICount` requires `i64 count { get }`
+error BYN2715: `Box.count` is `i32 count` but `ICount` requires `i64 count { get }`
   --> <repo>/tests/cases/diag/interface-field-type-mismatch.byn:6:9
 
   6 │     i32 count

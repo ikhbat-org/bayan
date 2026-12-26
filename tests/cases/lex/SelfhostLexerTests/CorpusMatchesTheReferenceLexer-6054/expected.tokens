@@ -140,7 +140,7 @@
 4:21 StringLiteral `"`
 5:3 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"let b = "bad \q escape"
     │ ^^^ same letters, different encoding
@@ -149,38 +149,38 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"let b = "bad \q escape"
     │   │ ++
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ ạ̇ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"let b = "bad \q escape"
     │                                                                                              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"d{x}"}"}"}"}"}"}"}"}"}"}"}" y fuzz model foreach new goto
     │          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xC6)
+error BYN1004: source is not valid UTF-8 (byte 0xC6)
 
   4 │  t�ings" "" "\u{48}i"
     │   ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │  t�ings" "" "\u{48}i"
     │              ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  t�ings" "" "\u{48}i"
     │                     ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xD5)
+error BYN1004: source is not valid UTF-8 (byte 0xD5)
 
   5 │ � 
     │ ^

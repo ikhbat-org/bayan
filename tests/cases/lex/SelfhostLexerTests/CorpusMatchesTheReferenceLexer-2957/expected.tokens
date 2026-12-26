@@ -75,12 +75,12 @@
 4:69 InterpolatedStringEnd `"`
 4:72 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x87)
+error BYN1004: source is not valid UTF-8 (byte 0x87)
 
   1 │ 1.�rror set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │   ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 1_
     │  ^
@@ -88,19 +88,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 1_
     │   │  -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ 	 $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" �
     │ 	    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   4 │ 	 $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" �
     │ 	                                                                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   4 │ 	 $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" �
     │ 	                                                                      ^

@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `MoneyError`
+error BYN4100: `switch` does not handle every `MoneyError`
   --> input.byn:7:9
 
   7 │ let n = e switch {
@@ -6,7 +6,7 @@ error BYN2410: `switch` does not handle every `MoneyError`
     │
   help: add the missing arms, or `_ => …` for the rest
 
-error BYN2410: `switch` does not handle every `bool`
+error BYN4100: `switch` does not handle every `bool`
   --> input.byn:11:9
 
   11 │ let m = ok switch {
@@ -15,4 +15,4 @@ error BYN2410: `switch` does not handle every `bool`
   help: add the missing arms, or `_ => …` for the rest
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2410
+  explain: bayan explain BYN4100

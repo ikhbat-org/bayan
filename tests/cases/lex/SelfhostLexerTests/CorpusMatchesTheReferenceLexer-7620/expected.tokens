@@ -51,21 +51,21 @@
 2:1 IntegerLiteral `0x`
 2:3 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}" ''
     │                ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}" ''
     │                                                                  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ 0x
     │ ^^

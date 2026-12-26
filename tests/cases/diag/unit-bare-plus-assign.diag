@@ -1,4 +1,4 @@
-error BYN3203: `1` has no unit; `Seconds` needs a unit literal
+error BYN2346: `1` has no unit; `Seconds` needs a unit literal
 
   3 │     t += 1
     │          ^

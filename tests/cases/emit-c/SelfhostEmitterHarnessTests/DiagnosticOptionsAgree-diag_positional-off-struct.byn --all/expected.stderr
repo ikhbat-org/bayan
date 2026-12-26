@@ -1,4 +1,4 @@
-error BYN1016: `@positional` is not allowed here
+error BYN1103: `@positional` is not allowed here
   --> input.byn:1:1
 
   1 │ @positional
@@ -7,4 +7,4 @@ error BYN1016: `@positional` is not allowed here
   help: put `@positional` on a struct
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1016
+  explain: bayan explain BYN1103

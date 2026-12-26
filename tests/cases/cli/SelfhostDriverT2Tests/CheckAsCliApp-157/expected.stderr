@@ -1,4 +1,4 @@
-error BYN1063: `requires` on a function is an input form; write `expects`
+error BYN7812: `requires` on a function is an input form; write `expects`
   --> <repo>/tmp/t2/diag/requires-on-function/requires-on-function.byn:1:17
 
   1 │ i64 half(i64 n) requires n >= 0 {
@@ -9,4 +9,4 @@ error BYN1063: `requires` on a function is an input form; write `expects`
     │   │                 ++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1063
+  explain: bayan explain BYN7812

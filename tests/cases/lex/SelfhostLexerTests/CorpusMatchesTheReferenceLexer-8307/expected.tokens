@@ -9,37 +9,37 @@
 3:2 IntegerLiteral `0b__`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ ��et � = 2
     │ ^
 
-error BYN0002: unexpected character `\u{15}`
+error BYN1003: unexpected character `\u{15}`
 
   1 │ ��et � = 2
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ ��et � = 2
     │      ^
 
-error BYN0002: unexpected character `\u{3}`
+error BYN1003: unexpected character `\u{3}`
 
   2 │ /�/ ok ��in comment
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   2 │ /�/ ok ��in comment
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ /�/ ok ��in comment
     │         ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │  0b__
     │  ^^^^

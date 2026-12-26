@@ -22,34 +22,34 @@
 2:9 StringLiteral `"bad \q escape"`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ �& && | || ^ � ! = == != < <= > >= << >> >�=
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   1 │ �& && | || ^ � ! = == != < <= > >= << >> >�=
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE5)
+error BYN1004: source is not valid UTF-8 (byte 0xE5)
 
   1 │ �& && | || ^ � ! = == != < <= > >= << >> >�=
     │              ^
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   1 │ �& && | || ^ � ! = == != < <= > >= << >> >�=
     │                                           ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ /* block
     │ ^^ comment starts here

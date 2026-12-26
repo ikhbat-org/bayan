@@ -9,12 +9,12 @@
 2:25 Identifier `a`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCC)
+error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
   2 │ let a = 1��   comment*/ a
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   2 │ let a = 1��   comment*/ a
     │           ^

@@ -1,4 +1,4 @@
-# BYN2608: not an error set
+# BYN4205: not an error set
 
 **Why.** A `fails` clause lists `union error` sets.
 

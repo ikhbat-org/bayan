@@ -1,4 +1,4 @@
-# BYN2723: enum argument is not constant
+# BYN2634: enum argument is not constant
 
 **Why.** The data of an enum member is stored once in a static table, indexed by ordinal, so every argument must be known at compile time: a literal, a `const`, an expression of those, or a member of a plain enum.
 

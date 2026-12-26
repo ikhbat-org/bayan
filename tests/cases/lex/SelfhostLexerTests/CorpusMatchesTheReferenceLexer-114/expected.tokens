@@ -44,24 +44,24 @@
 13:1 Identifier `b`
 15:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ }"}"}"}"}"}"}"}"}"
     │                  ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   7 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   8 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   9 │ 1__
     │  ^^
@@ -69,7 +69,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 9 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   10 │ 0xF__
      │    ^^
@@ -77,7 +77,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 10 │ 0xF__
      │    │    --
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   11 │ let café = 1; ent
      │     ^^^^^ same letters, different encoding
@@ -86,7 +86,7 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
      │ 11 │ let café = 1; ent
      │    │        +
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   14 │ // �x
      │    ^ invisible character that reorders how the text displays

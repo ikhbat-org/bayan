@@ -1,4 +1,4 @@
-error BYN2605: `try` needs a call that can fail
+error BYN4304: `try` needs a call that can fail
   --> <repo>/tests/cases/diag/try-covers-more.byn:17:16
 
   17 │     return try one() + parse(s)
@@ -7,7 +7,7 @@ error BYN2605: `try` needs a call that can fail
      │ 17 │     return try one() + parse(s)
      │    │            ----
 
-error BYN2602: `parse` can fail; handle the error or pass it on
+error BYN4300: `parse` can fail; handle the error or pass it on
   --> <repo>/tests/cases/diag/try-covers-more.byn:17:24
 
   17 │     return try one() + parse(s)

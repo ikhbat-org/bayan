@@ -1,4 +1,4 @@
-# BYN2034: circular field default
+# BYN2035: circular field default
 
 **Why.** A field default is bound once, and a struct literal copies it. A default that builds a struct whose own default builds the first again has no end.
 

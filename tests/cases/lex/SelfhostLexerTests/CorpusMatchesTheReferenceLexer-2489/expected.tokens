@@ -38,7 +38,7 @@
 2:74 InterpolatedStringEnd `"`
 3:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x
     │ ^^

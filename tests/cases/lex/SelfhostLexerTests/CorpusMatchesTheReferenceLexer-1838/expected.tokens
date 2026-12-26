@@ -80,14 +80,14 @@
 7:58 InterpolatedStringEnd `"`
 8:1 EndOfFile
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   1 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 0xF__
     │    ^^
@@ -95,12 +95,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 0xF__
     │   │    --
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │ 0b__
     │ ^^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ _$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                    ^^ this string never ends

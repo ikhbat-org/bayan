@@ -2,7 +2,7 @@
 2:2 RawStringLiteral `"""$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"\n�macro select become\n $"{$"{$"{$"{$"{$"{$"{$"{:$"{$"{$"{$"{$"{$"{$"{$"{�"{x}"i"}"}"}"\n`
 5:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 0xF__
     │    ^^
@@ -10,19 +10,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  """$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │  ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   3 │ �macro select become
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAC)
+error BYN1004: source is not valid UTF-8 (byte 0xAC)
 
   4 │  $"{$"{$"{$"{$"{$"{$"{$"{:$"{$"{$"{$"{$"{$"{$"{$"{�"{x}"i"}"}"}"
     │                                                   ^

@@ -72,24 +72,24 @@
 1:96 InterpolatedStringEnd `"`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"�$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ �$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"�$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ �$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"�$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB3)
+error BYN1004: source is not valid UTF-8 (byte 0xB3)
 
   1 │ �$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"�$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                    ^

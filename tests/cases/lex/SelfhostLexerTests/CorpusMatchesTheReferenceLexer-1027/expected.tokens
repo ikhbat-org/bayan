@@ -46,17 +46,17 @@
 9:1 CharLiteral `''`
 10:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   2 │ let x�$"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!"$""
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   2 │ let x�$"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!"$""
     │       ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   6 │  /* � */er closed
     │  ^^^^^^^ block comment
@@ -67,7 +67,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 7 │  er closed
     │   │ +
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   6 │  /* � */er closed
     │     ^ invisible character that reorders how the text displays
@@ -77,7 +77,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 6 │  /* � */er closed
     │   │     -
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   9 │ ''
     │ ^^

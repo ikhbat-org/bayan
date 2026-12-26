@@ -1,4 +1,4 @@
-error BYN2002: unknown type `Cart`
+error BYN2011: unknown type `Cart`
   --> <repo>/tests/cases/parse/assert.byn:1:19
 
   1 │ void check(i64 a, Cart cart) {

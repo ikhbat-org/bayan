@@ -1,4 +1,4 @@
-error BYN1043: `for x: i32` is an input form; write `for i32 x`
+error BYN1821: `for x: i32` is an input form; write `for i32 x`
 
   2 │     for x: i32 in xs {
     │         ^^^^^^ name before type

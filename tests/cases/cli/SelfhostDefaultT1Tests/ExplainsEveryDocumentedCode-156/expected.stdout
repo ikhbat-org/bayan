@@ -1,4 +1,4 @@
-# BYN2222: array length mismatch
+# BYN2424: array length mismatch
 
 **Why.** A fixed array `T[N]` holds exactly N elements; the literal must provide all of them.
 

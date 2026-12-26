@@ -8,7 +8,7 @@
 2:9 InterpolationStart `{`
 2:10 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"strayJ} here"
     │         ^
@@ -16,7 +16,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"strayJ}} here"
     │   │          +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"x{ $"{
     │       ^^ this string never ends

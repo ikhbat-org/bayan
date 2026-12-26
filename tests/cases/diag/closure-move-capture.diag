@@ -1,4 +1,4 @@
-error BYN2782: cannot move out of captured `items`
+error BYN3204: cannot move out of captured `items`
 
   5 │     var dyn(() -> i64) f = move () => consume(move items)
     │                                                    ^^^^^ the closure still owns `items` for

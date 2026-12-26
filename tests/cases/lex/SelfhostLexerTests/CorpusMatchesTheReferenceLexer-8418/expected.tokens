@@ -7,7 +7,7 @@
 1:35 CharLiteral `'\0'`
 3:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\u{1F600`
+error BYN1014: invalid escape sequence `\u{1F600`
 
   1 │ 'a' '\n' '\u{1F600' '\'' 'é' '\\' '\0'
     │           ^^^^^^^^

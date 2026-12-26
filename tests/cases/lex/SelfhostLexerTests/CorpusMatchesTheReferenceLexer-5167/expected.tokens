@@ -16,33 +16,33 @@
 3:18 CharLiteral `'`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{   r"w "quoted"
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{   r"w "quoted"
     │                  ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  ' '\'' 'é' '\\' '
     │     ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │  ' '\'' 'é' '\\' '
     │      ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │  ' '\'' 'é' '\\' '
     │                  ^

@@ -1,4 +1,4 @@
-# BYN2407: continue targets a switch
+# BYN4014: continue targets a switch
 
 **Why.** `continue` starts the next iteration of a loop; a `switch` has no iterations.
 

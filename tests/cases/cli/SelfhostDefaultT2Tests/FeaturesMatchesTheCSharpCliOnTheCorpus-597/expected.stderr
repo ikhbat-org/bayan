@@ -1,4 +1,4 @@
-error BYN2202: expected `i64 -> i64 uses console fails IoError`, found `i32`
+error BYN2300: expected `i64 -> i64 uses console fails IoError`, found `i32`
   --> <repo>/tests/cases/diag/function-type-uses-fails-display.byn:2:53
 
   2 │     let (i64) -> i64 uses console fails IoError f = 1

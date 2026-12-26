@@ -1,4 +1,4 @@
-# BYN1028: `delegate`
+# BYN1824: `delegate`
 
 **Why.** Bayan writes function types directly: `Order -> bool`. A name for one is a type alias. The C# `delegate` declaration is an input form.
 

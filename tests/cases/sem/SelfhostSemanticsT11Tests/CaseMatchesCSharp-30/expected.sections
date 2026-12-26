@@ -26,10 +26,10 @@ import f f
 file tmp/t11-cases/imports/app/zz.byn source
 import a a
 import e e
-diag BYN1001 f/f.test.byn 1:8 expected a struct name, found `{` |  | 
-diag BYN1001 f/f.test.byn 2:1 expected `}`, found end of file |  | close the struct opened on line 1
-diag BYN2010 b/c/c.byn 1:8 import cycle: a → b.c → a |  | move the shared declarations into a module both can import
-diag BYN2006 tmp/t11-cases/imports/app/main.byn 4:8 `a` is declared twice |  | 
-diag BYN2004 tmp/t11-cases/imports/app/main.byn 5:8 no module `nope.deep` |  | put the module's `.byn` files in `nope/deep/` next to the entry file; a module is a directory
-diag BYN1001 d/d.byn 2:8 expected a struct name, found `{` |  | 
-diag BYN1001 d/d.byn 3:1 expected `}`, found end of file |  | close the struct opened on line 2
+diag BYN1000 f/f.test.byn 1:8 expected a struct name, found `{` |  | 
+diag BYN1000 f/f.test.byn 2:1 expected `}`, found end of file |  | close the struct opened on line 1
+diag BYN2043 b/c/c.byn 1:8 import cycle: a → b.c → a |  | move the shared declarations into a module both can import
+diag BYN2002 tmp/t11-cases/imports/app/main.byn 4:8 `a` is declared twice |  | 
+diag BYN2041 tmp/t11-cases/imports/app/main.byn 5:8 no module `nope.deep` |  | put the module's `.byn` files in `nope/deep/` next to the entry file; a module is a directory
+diag BYN1000 d/d.byn 2:8 expected a struct name, found `{` |  | 
+diag BYN1000 d/d.byn 3:1 expected `}`, found end of file |  | close the struct opened on line 2

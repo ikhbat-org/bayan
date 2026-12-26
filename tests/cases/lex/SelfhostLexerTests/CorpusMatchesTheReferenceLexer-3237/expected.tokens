@@ -61,7 +61,7 @@
 6:32 MinusMinus `--`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x closed
     │ ^^

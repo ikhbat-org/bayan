@@ -1,4 +1,4 @@
-warning BYN2248: `guest` always holds a value here, so `is not null` is always true
+warning BYN2921: `guest` always holds a value here, so `is not null` is always true
 
   3 │     return if guest is null
     │               ------------- holds a value from here

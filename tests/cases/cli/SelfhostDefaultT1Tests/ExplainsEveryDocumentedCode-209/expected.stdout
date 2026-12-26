@@ -1,4 +1,4 @@
-# BYN2703: variant pattern arity
+# BYN2607: variant pattern arity
 
 **Why.** A variant pattern lists one subpattern per payload field, in declaration order.
 

@@ -88,7 +88,7 @@
 9:36 Hash `#`
 10:2 EndOfFile
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   3 │ Å $"open {x";
     │ ^^ same letters, different encoding
@@ -97,26 +97,26 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 3 │ Å $"open {x";
     │   │ +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ Å $"open {x";
     │             ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"
     │                 ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   8 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"
     │                                               ^^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   9 │ ạ̇, . .. ..= : ? ?? ??=?. => -> @ #
     │ ^^^ same letters, different encoding

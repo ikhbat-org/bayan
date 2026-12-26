@@ -1,4 +1,4 @@
-error BYN2724: enum parameter `corner` must be a number, `bool`, `rune`, `string` or a plain enum
+error BYN2635: enum parameter `corner` must be a number, `bool`, `rune`, `string` or a plain enum
   --> tmp/t26-tests/cli/diag_invalid-enum-parameter.byn/invalid-enum-parameter.byn:3:12
 
   3 │ enum Shape(Point corner, ref i64 sides, i64 depth = 1) {
@@ -7,7 +7,7 @@ error BYN2724: enum parameter `corner` must be a number, `bool`, `rune`, `string
   help: use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static
         tables
 
-error BYN2724: enum parameter `sides` must be a number, `bool`, `rune`, `string` or a plain enum
+error BYN2635: enum parameter `sides` must be a number, `bool`, `rune`, `string` or a plain enum
   --> tmp/t26-tests/cli/diag_invalid-enum-parameter.byn/invalid-enum-parameter.byn:3:26
 
   3 │ enum Shape(Point corner, ref i64 sides, i64 depth = 1) {
@@ -16,7 +16,7 @@ error BYN2724: enum parameter `sides` must be a number, `bool`, `rune`, `string`
   help: use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static
         tables
 
-error BYN2724: enum parameter `depth` must be a number, `bool`, `rune`, `string` or a plain enum
+error BYN2635: enum parameter `depth` must be a number, `bool`, `rune`, `string` or a plain enum
   --> tmp/t26-tests/cli/diag_invalid-enum-parameter.byn/invalid-enum-parameter.byn:3:53
 
   3 │ enum Shape(Point corner, ref i64 sides, i64 depth = 1) {
@@ -25,7 +25,7 @@ error BYN2724: enum parameter `depth` must be a number, `bool`, `rune`, `string`
   help: use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static
         tables
 
-error BYN2724: enum parameter `scale` must be a number, `bool`, `rune`, `string` or a plain enum
+error BYN2635: enum parameter `scale` must be a number, `bool`, `rune`, `string` or a plain enum
   --> tmp/t26-tests/cli/diag_invalid-enum-parameter.byn/invalid-enum-parameter.byn:9:13
 
   9 │ enum Length(Unit scale) { cm(.metre) }
@@ -34,7 +34,7 @@ error BYN2724: enum parameter `scale` must be a number, `bool`, `rune`, `string`
   help: use a number type, `bool`, `rune`, `string` or a plain enum; enum data is stored in static
         tables
 
-error BYN2721: enum `Label` already has a member `name`
+error BYN2632: enum `Label` already has a member `name`
   --> tmp/t26-tests/cli/diag_invalid-enum-parameter.byn/invalid-enum-parameter.byn:11:19
 
   11 │ enum Label(string name, i64 ordinal) { a("a", 1) }
@@ -42,7 +42,7 @@ error BYN2721: enum `Label` already has a member `name`
      │
   help: rename the parameter
 
-error BYN2721: enum `Label` already has a member `ordinal`
+error BYN2632: enum `Label` already has a member `ordinal`
   --> tmp/t26-tests/cli/diag_invalid-enum-parameter.byn/invalid-enum-parameter.byn:11:29
 
   11 │ enum Label(string name, i64 ordinal) { a("a", 1) }
@@ -51,4 +51,4 @@ error BYN2721: enum `Label` already has a member `ordinal`
   help: rename the parameter
 
 ✗ build failed: 6 errors, 0 warnings
-  explain: bayan explain BYN2724
+  explain: bayan explain BYN2635

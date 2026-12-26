@@ -6,19 +6,19 @@
 5:1 CharLiteral `' `
 5:3 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   2 │ 'ab'
     │ ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   4 │ ̈́
     │ ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ ' 
     │ ^^

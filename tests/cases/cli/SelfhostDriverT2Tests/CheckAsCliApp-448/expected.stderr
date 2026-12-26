@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every
+error BYN4100: `switch` does not handle every
 `ValidationError<List<a.Point>> | ValidationError<List<b.Point>>`
   --> <repo>/tmp/t2/diag/validation-error-same-name-list/main/main.byn:12:19
 
@@ -7,7 +7,7 @@ error BYN2410: `switch` does not handle every
      │
   help: add the missing arms, or `_ => …` for the rest
 
-error BYN2228: `boom` is not a variant of
+error BYN2621: `boom` is not a variant of
 `ValidationError<List<a.Point>> | ValidationError<List<b.Point>>`
   --> <repo>/tmp/t2/diag/validation-error-same-name-list/main/main.byn:15:20
 
@@ -18,4 +18,4 @@ error BYN2228: `boom` is not a variant of
         sets `both` fails with
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2410
+  explain: bayan explain BYN4100

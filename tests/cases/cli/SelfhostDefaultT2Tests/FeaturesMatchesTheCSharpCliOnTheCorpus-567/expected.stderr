@@ -1,4 +1,4 @@
-error BYN2104: `a` is immutable
+error BYN3100: `a` is immutable
   --> <repo>/tests/cases/diag/for-dyn-ref-let-array.byn:11:25
 
   11 │     for dyn ref IC x in a { x.bump() }

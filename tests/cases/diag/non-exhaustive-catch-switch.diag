@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `EmailError | DbError`
+error BYN4100: `switch` does not handle every `EmailError | DbError`
 
   20 │ let r = signUp(1) catch switch {
      │                         ^^^^^^ not covered: EmailError, DbError.lost

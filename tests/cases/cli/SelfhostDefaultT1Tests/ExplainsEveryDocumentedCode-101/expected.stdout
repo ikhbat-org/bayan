@@ -1,4 +1,4 @@
-# BYN2017: instance member without an instance
+# BYN2023: instance member without an instance
 
 **Why.** Fields, properties and non-static methods belong to a value. Static methods have no `this`.
 

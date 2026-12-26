@@ -1,4 +1,4 @@
-# BYN0003: unterminated string literal
+# BYN1013: unterminated string literal
 
 **Why.** A regular string must close on the line it opens. A raw `"""` string must close before the end of the file. An interpolated string's `{` must be closed before the string ends.
 

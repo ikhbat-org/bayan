@@ -48,19 +48,19 @@
 5:11 IntegerLiteral `1`
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "a�b"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"" ''
     │                                                   ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ "a�b"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"" ''
     │                                                      ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "a�b"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"" ''
     │                                                                  ^^^^ string ends at the end
@@ -68,29 +68,29 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ $"{}" let b = "bad \q�escape"
     │                    ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xC7)
+error BYN1004: source is not valid UTF-8 (byte 0xC7)
 
   2 │ $"{}" let b = "bad \q�escape"
     │                      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC5)
+error BYN1004: source is not valid UTF-8 (byte 0xC5)
 
   5 │ l�et�x� = 1
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ l�et�x� = 1
     │     ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   5 │ l�et�x� = 1
     │       ^ invisible character that reorders how the text displays

@@ -23,12 +23,12 @@
 11:1 IntegerLiteral `0xF__`
 15:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ ��' let a = $ 1
     │ ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ ��' let a = $ 1
     │  ^ invisible character that reorders how the text displays
@@ -38,38 +38,38 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ ��' let a = $ 1
     │   │  -
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ ��' let a = $ 1
     │   ^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   6 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   7 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   8 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   9 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   10 │ 1__
      │  ^^
@@ -77,7 +77,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 10 │ 1__
      │    │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   11 │ 0xF__
      │    ^^

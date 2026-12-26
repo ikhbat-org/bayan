@@ -1,4 +1,4 @@
-error BYN2814: `Counter.next` must match `ICounter.next`, which takes `ref this`
+error BYN2717: `Counter.next` must match `ICounter.next`, which takes `ref this`
   --> <repo>/tmp/t2/diag/ref-this-mismatch/ref-this-mismatch.byn:9:9
 
   9 │     i64 next() => value
@@ -8,7 +8,7 @@ error BYN2814: `Counter.next` must match `ICounter.next`, which takes `ref this`
     │ 9 │     i64 next(ref this) => value
     │   │              ++++++++
 
-error BYN2814: `Counter.peek` must match `ICounter.peek`, which does not take `ref this`
+error BYN2717: `Counter.peek` must match `ICounter.peek`, which does not take `ref this`
   --> <repo>/tmp/t2/diag/ref-this-mismatch/ref-this-mismatch.byn:11:9
 
   11 │     i64 peek(ref this) => value
@@ -19,4 +19,4 @@ error BYN2814: `Counter.peek` must match `ICounter.peek`, which does not take `r
      │    │              --------
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2814
+  explain: bayan explain BYN2717

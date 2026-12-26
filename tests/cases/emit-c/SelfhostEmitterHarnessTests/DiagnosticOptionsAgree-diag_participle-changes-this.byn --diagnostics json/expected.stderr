@@ -1,1 +1,1 @@
-{"code":"BYN7005","severity":"error","file":"input.byn","span":{"start":289,"end":294,"line":12,"column":23,"endLine":12,"endColumn":28},"message":"`Words` has states; a literal must name one: `Words.drafted { … }`","label":null,"help":"name the state the value starts in","fixes":[]}
+{"code":"BYN7006","severity":"error","file":"input.byn","span":{"start":289,"end":294,"line":12,"column":23,"endLine":12,"endColumn":28},"message":"`Words` has states; a literal must name one: `Words.drafted { … }`","label":null,"help":"name the state the value starts in","fixes":[]}

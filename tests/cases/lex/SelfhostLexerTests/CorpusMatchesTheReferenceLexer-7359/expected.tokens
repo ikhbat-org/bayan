@@ -19,12 +19,12 @@
 7:6 Identifier `b`
 9:1 EndOfFile
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   6 │ ‏'
     │ ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ ‏'
     │  ^

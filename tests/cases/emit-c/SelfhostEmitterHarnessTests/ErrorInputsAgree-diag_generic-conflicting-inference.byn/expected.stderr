@@ -1,4 +1,4 @@
-error BYN2741: type argument `T` of `pick` is inferred as both `i32` and `string`
+error BYN2706: type argument `T` of `pick` is inferred as both `i32` and `string`
   --> input.byn:4:21
 
   4 │ let x = pick(1, by: "one", first: true)
@@ -6,7 +6,7 @@ error BYN2741: type argument `T` of `pick` is inferred as both `i32` and `string
     │
   help: make the arguments agree, or write it out: `pick<…>(…)`
 
-error BYN2741: type argument `T` of `head` is inferred as both `string` and `i32`
+error BYN2706: type argument `T` of `head` is inferred as both `string` and `i32`
   --> input.byn:6:25
 
   6 │ let y = head(words, by: 0)
@@ -15,4 +15,4 @@ error BYN2741: type argument `T` of `head` is inferred as both `string` and `i32
   help: make the arguments agree, or write it out: `head<…>(…)`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2741
+  explain: bayan explain BYN2706

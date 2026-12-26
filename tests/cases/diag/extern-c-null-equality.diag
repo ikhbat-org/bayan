@@ -1,4 +1,4 @@
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
 
   12 │         let a = p == null
      │                 ^^^^^^^^^
@@ -7,7 +7,7 @@ error BYN2027: compare with `is null` / `is not null`, not `==`
      │ 12 │         let a = p is null
      │    │                   ++
 
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
 
   13 │         let b = s != null
      │                 ^^^^^^^^^

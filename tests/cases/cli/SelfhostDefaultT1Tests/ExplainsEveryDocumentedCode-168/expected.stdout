@@ -1,4 +1,4 @@
-# BYN2301: missing argument
+# BYN2503: missing argument
 
 **Why.** Every parameter without a default needs an argument.
 

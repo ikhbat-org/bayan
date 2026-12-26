@@ -4,7 +4,7 @@
 1:7 RawStringLiteral `"""never  `
 1:17 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ t c = """never  
     │       ^^^ raw string starts here

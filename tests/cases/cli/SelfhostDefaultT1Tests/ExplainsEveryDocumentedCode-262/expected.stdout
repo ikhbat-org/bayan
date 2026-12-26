@@ -1,4 +1,4 @@
-# BYN2812: `where` names an unknown type parameter
+# BYN2721: `where` names an unknown type parameter
 
 **What.** A `where` clause constrains a name that is not one of the declaration's own type parameters.
 

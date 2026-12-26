@@ -4,7 +4,7 @@
 1:9 RawStringLiteral `"""never closed\r\n0xFFs\r\n    comment */ a\r\n Å "  / % +% -% *% +| -| *| ++ --\r\n& &\r\n+ - * / % +% -% *% +| -| *| ++ --\r\n\r\n`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let c = """never closed
     │         ^^^ raw string starts here

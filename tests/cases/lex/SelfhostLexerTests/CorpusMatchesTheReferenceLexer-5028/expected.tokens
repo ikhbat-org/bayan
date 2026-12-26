@@ -8,14 +8,14 @@
 5:1 IntegerLiteral `0x_`
 6:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0x_
     │ ^^^

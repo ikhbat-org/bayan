@@ -1,4 +1,4 @@
-error BYN2822: a function type is not supported as a property yet
+error BYN9207: a function type is not supported as a property yet
   --> <repo>/tmp/t2/diag/function-type-placement-declarations/function-type-placement-declarations.byn:7:5
 
   7 │     Pred p => isBig
@@ -6,7 +6,7 @@ error BYN2822: a function type is not supported as a property yet
     │
   help: take the function as a parameter instead
 
-error BYN2019: `isBig` is a function, not a value
+error BYN2004: `isBig` is a function, not a value
   --> <repo>/tmp/t2/diag/function-type-placement-declarations/function-type-placement-declarations.byn:7:15
 
   7 │     Pred p => isBig
@@ -14,7 +14,7 @@ error BYN2019: `isBig` is a function, not a value
     │
   help: call it: `isBig(…)`
 
-error BYN2822: a function type is not supported as an error payload yet
+error BYN9207: a function type is not supported as an error payload yet
   --> <repo>/tmp/t2/diag/function-type-placement-declarations/function-type-placement-declarations.byn:11:9
 
   11 │     bad(Pred p)
@@ -22,7 +22,7 @@ error BYN2822: a function type is not supported as an error payload yet
      │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as a union payload yet
+error BYN9207: a function type is not supported as a union payload yet
   --> <repo>/tmp/t2/diag/function-type-placement-declarations/function-type-placement-declarations.byn:15:12
 
   15 │     circle(Pred p)
@@ -30,7 +30,7 @@ error BYN2822: a function type is not supported as a union payload yet
      │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as a constant yet
+error BYN9207: a function type is not supported as a constant yet
   --> <repo>/tmp/t2/diag/function-type-placement-declarations/function-type-placement-declarations.byn:19:7
 
   19 │ const Pred k = isBig
@@ -38,7 +38,7 @@ error BYN2822: a function type is not supported as a constant yet
      │
   help: take the function as a parameter instead
 
-error BYN2019: `isBig` is a function, not a value
+error BYN2004: `isBig` is a function, not a value
   --> <repo>/tmp/t2/diag/function-type-placement-declarations/function-type-placement-declarations.byn:19:16
 
   19 │ const Pred k = isBig
@@ -46,7 +46,7 @@ error BYN2019: `isBig` is a function, not a value
      │
   help: call it: `isBig(…)`
 
-error BYN2822: a function type is not supported as the value of an optional yet
+error BYN9207: a function type is not supported as the value of an optional yet
   --> <repo>/tmp/t2/diag/function-type-placement-declarations/function-type-placement-declarations.byn:26:19
 
   26 │ bool f(Pred p) => h(p)
@@ -55,4 +55,4 @@ error BYN2822: a function type is not supported as the value of an optional yet
   help: take the function as a parameter instead
 
 ✗ build failed: 7 errors, 0 warnings
-  explain: bayan explain BYN2822
+  explain: bayan explain BYN9207

@@ -1,4 +1,4 @@
-error BYN7007: `Order` has no state `.lost`
+error BYN7001: `Order` has no state `.lost`
   --> <repo>/tests/cases/diag/unknown-state.byn:7:28
 
   7 │     void ship(ref this is .lost) becomes .gone {
@@ -6,7 +6,7 @@ error BYN7007: `Order` has no state `.lost`
     │
   help: check the states declared in `Order`
 
-error BYN7007: `Order` has no state `.gone`
+error BYN7001: `Order` has no state `.gone`
   --> <repo>/tests/cases/diag/unknown-state.byn:7:43
 
   7 │     void ship(ref this is .lost) becomes .gone {
@@ -14,7 +14,7 @@ error BYN7007: `Order` has no state `.gone`
     │
   help: check the states declared in `Order`
 
-error BYN7007: `Order` has no state `.gone`
+error BYN7001: `Order` has no state `.gone`
   --> <repo>/tests/cases/diag/unknown-state.byn:8:17
 
   8 │         become .gone
@@ -22,7 +22,7 @@ error BYN7007: `Order` has no state `.gone`
     │
   help: check the states declared in `Order`
 
-error BYN7007: `Order` has no state `.refunded`
+error BYN7001: `Order` has no state `.refunded`
   --> <repo>/tests/cases/diag/unknown-state.byn:12:19
 
   12 │ void refund(Order.refunded order) {
@@ -30,7 +30,7 @@ error BYN7007: `Order` has no state `.refunded`
      │
   help: check the states declared in `Order`
 
-error BYN7007: `Order` has no state `.archived`
+error BYN7001: `Order` has no state `.archived`
   --> <repo>/tests/cases/diag/unknown-state.byn:15:39
 
   15 │ void archive(Order order is .paid or .archived) {
@@ -38,7 +38,7 @@ error BYN7007: `Order` has no state `.archived`
      │
   help: check the states declared in `Order`
 
-error BYN7007: `Order` has no state `.missing`
+error BYN7001: `Order` has no state `.missing`
   --> <repo>/tests/cases/diag/unknown-state.byn:18:19
 
   18 │ let order = Order.missing { id: 1 }

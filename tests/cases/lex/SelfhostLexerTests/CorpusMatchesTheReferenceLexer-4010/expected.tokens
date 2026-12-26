@@ -10,19 +10,19 @@
 4:15 RawStringLiteral `"""never closed\n test assert property fuzz mod�l foreach new goto\n `
 6:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCC)
+error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
   4 │ e�/ { let c = """never closed
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ e�/ { let c = """never closed
     │               ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xE8)
+error BYN1004: source is not valid UTF-8 (byte 0xE8)
 
   5 │  test assert property fuzz mod�l foreach new goto
     │                               ^

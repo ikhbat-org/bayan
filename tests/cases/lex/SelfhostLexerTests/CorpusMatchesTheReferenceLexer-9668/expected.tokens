@@ -6,24 +6,24 @@
 2:23 StringLiteral `"`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ � "{
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ � "{
     │   ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ "=etb = "bad \q escape"
     │              ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ "=etb = "bad \q escape"
     │                       ^ string ends at the end of the line

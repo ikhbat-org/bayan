@@ -1,4 +1,4 @@
-error BYN6020: the `Mutex` guard `g` is held across `t.join`, which suspends
+error BYN6413: the `Mutex` guard `g` is held across `t.join`, which suspends
 
   13 │         g.value += t.join()
      │                    ^^^^^^^^ `g` still holds the lock here

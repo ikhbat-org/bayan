@@ -22,7 +22,7 @@
 7:1 CharLiteral `'\u{202E}'`
 8:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"stray } here"
     │         ^
@@ -30,12 +30,12 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray }} here"
     │   │          +
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   2 │  ﻿
     │  ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   7 │ '�'
     │  ^ invisible character that reorders how the text displays

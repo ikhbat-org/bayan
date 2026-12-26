@@ -11,17 +11,17 @@
 3:2 NumericSuffix `e`
 3:3 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   2 │ test�assert prope�rty fuzz model f ﻿
     │     ^
 
-error BYN0002: unexpected character `\u{16}`
+error BYN1003: unexpected character `\u{16}`
 
   2 │ test�assert prope�rty fuzz model f ﻿
     │                  ^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   2 │ test�assert prope�rty fuzz model f ﻿
     │                                    ^

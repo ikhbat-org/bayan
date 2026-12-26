@@ -192,22 +192,22 @@
 7:98 InterpolatedStringEnd `"`
 7:99 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{8"{$"{$"{$"{x}"}"}"}"}"}"}" �b
     │                                                            ^
 
-error BYN0002: unexpected character `\u{19}`
+error BYN1003: unexpected character `\u{19}`
 
   5 │ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu �0b1ul 7l
     │                                                              ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                     ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │          ^^ this string never ends

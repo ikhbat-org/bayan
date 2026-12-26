@@ -1,4 +1,4 @@
-# BYN2805: interface listed twice
+# BYN2712: interface listed twice
 
 **What.** A struct lists the same interface more than once after `:`.
 

@@ -6,14 +6,14 @@
 2:9 RawStringLiteral `"""never cl\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}" % -% *% +| -| *| ++ --\n& && | || ^ ~ ! = = != < <= > >= << b1010 0B11 5s 250ms 4KiB 1u  `
 4:66 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ = "bad \q escape"
     │        ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let c = """never cl
     │         ^^^ raw string starts here

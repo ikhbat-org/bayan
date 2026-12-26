@@ -18,7 +18,7 @@
 5:31 Greater `>`
 6:1 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇������ let café = 1
     │ ^^^ same letters, different encoding
@@ -27,37 +27,37 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇������ let café = 1
     │   │ ++
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ạ̇������ let café = 1
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD7)
+error BYN1004: source is not valid UTF-8 (byte 0xD7)
 
   1 │ ạ̇������ let café = 1
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   1 │ ạ̇������ let café = 1
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   1 │ ạ̇������ let café = 1
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ạ̇������ let café = 1
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ạ̇������ let café = 1
     │         ^
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   1 │ ạ̇������ let café = 1
     │               ^^^^^ same letters, different encoding
@@ -66,7 +66,7 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 1 │ ạ̇������ let café = 1
     │   │                  +
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ $"stray } here"
     │         ^
@@ -74,7 +74,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ $"stray }} here"
     │   │          +
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   5 │ /* � */ var xs: List<List<i64>>
     │ ^^^^^^^ block comment
@@ -84,7 +84,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 6 │  var xs: List<List<i64>>
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   5 │ /* � */ var xs: List<List<i64>>
     │    ^ invisible character that reorders how the text displays

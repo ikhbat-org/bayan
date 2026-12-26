@@ -1,4 +1,4 @@
-error BYN5005: `p` is passed without its particle `by:`
+error BYN5104: `p` is passed without its particle `by:`
 
   8 │     let a = keep(3, isBig)
     │                     ^^^^^ needs `by:`

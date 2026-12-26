@@ -1,4 +1,4 @@
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
   --> input.byn:2:1
 
   2 │ /* block
@@ -11,7 +11,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │ ++++++++++
     │ 4 │  a
 
-error BYN1012: this expression does nothing as a statement
+error BYN1203: this expression does nothing as a statement
   --> input.byn:3:15
 
   3 │    comment */ a
@@ -20,17 +20,17 @@ error BYN1012: this expression does nothing as a statement
   help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
         stand alone
 
-error BYN1001: expected `{`, found `b`
+error BYN1000: expected `{`, found `b`
   --> input.byn:8:1
 
   8 │ b
     │ ^
 
-error BYN1001: expected `}`, found end of file
+error BYN1000: expected `}`, found end of file
   --> input.byn:9:1
 
   9 │ 
     │ ^
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN1047
+  explain: bayan explain BYN1804

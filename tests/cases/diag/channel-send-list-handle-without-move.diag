@@ -1,4 +1,4 @@
-error BYN2308: sending a value of type `List<Sender<i64>>` that holds a unique handle requires
+error BYN3206: sending a value of type `List<Sender<i64>>` that holds a unique handle requires
 `move`
 
   12 │             try tx.send(xs)

@@ -1,4 +1,4 @@
-# BYN2775: `assert` needs a `bool`
+# BYN0323: `assert` needs a `bool`
 
 **What.** The expression after `assert` is not a `bool`.
 

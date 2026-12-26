@@ -5,12 +5,12 @@
 1:18 Identifier `idde`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE6)
+error BYN1004: source is not valid UTF-8 (byte 0xE6)
 
   1 │ { /�/ comment � �idde�
     │    ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ { /�/ comment � �idde�
     │               ^ invisible character that reorders how the text displays
@@ -20,12 +20,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ { /�/ comment � �idde�
     │   │               -
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   1 │ { /�/ comment � �idde�
     │                 ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAA)
+error BYN1004: source is not valid UTF-8 (byte 0xAA)
 
   1 │ { /�/ comment � �idde�
     │                      ^

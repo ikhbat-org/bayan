@@ -1,4 +1,4 @@
-error BYN2104: `plain` is immutable
+error BYN3100: `plain` is immutable
   --> <repo>/tmp/l006/take-on-a-plain-parameter/main.byn:14:14
 
   14 │     let ys = plain.take()
@@ -7,4 +7,4 @@ error BYN2104: `plain` is immutable
   help: copy it into a local `var`, or take it by `ref` if the caller's value should change
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

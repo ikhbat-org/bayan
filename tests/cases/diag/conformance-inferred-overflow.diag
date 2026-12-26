@@ -1,4 +1,4 @@
-error BYN2802: `S.run` is `void run() fails F` but `IRun` requires `void run() fails E`
+error BYN2715: `S.run` is `void run() fails F` but `IRun` requires `void run() fails E`
 
   14 │     void run() fails {
      │          ^^^ infers `F`, which `IRun.run` does not declare

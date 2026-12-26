@@ -1,4 +1,4 @@
-error BYN2612: allocation is not allowed in a panic handler
+error BYN4604: allocation is not allowed in a panic handler
   --> <repo>/tmp/t2/diag/panic-handler-strbuf-over/panic-handler-strbuf-over.byn:2:13
 
   2 │     var s = StrBuf.over(stackalloc u8[2])
@@ -7,4 +7,4 @@ error BYN2612: allocation is not allowed in a panic handler
   help: remove it; panic handlers can't recover
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2612
+  explain: bayan explain BYN4604

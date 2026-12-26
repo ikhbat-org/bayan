@@ -25,17 +25,17 @@
 7:22 StringLiteral `"quoted"`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE5)
+error BYN1004: source is not valid UTF-8 (byte 0xE5)
 
   2 │  if else unless sw�itch case default for in while do break continue return yield defer errdef�er using context
     │                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC5)
+error BYN1004: source is not valid UTF-8 (byte 0xC5)
 
   2 │  if else unless sw�itch case default for in while do break continue return yield defer errdef�er using context
     │                                                                                              ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │  // �x
     │     ^ invisible character that reorders how the text displays
@@ -45,7 +45,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │  // �x
     │   │     -
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │ // comment � hiddn
     │            ^ invisible character that reorders how the text displays
@@ -55,19 +55,19 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 5 │ // comment � hiddn
     │   │            -
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │  'x
     │  ^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   7 │  �  comment �    raw "quoted"
     │  ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   7 │  �  comment �    raw "quoted"
     │             ^ invisible character that reorders how the text displays

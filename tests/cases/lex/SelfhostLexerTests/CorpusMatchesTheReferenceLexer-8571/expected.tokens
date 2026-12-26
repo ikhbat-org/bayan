@@ -3,7 +3,7 @@
 1:26 RawStringLiteral `"""\r\n\r\n$"x{ $"{ `
 3:10 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "text" "esc \"q\" \\�\n" """
     │                          ^^^ raw string starts here

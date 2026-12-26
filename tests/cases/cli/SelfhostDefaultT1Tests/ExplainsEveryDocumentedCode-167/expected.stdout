@@ -1,4 +1,4 @@
-# BYN2236: map literal with an element that is not `key: value`
+# BYN2427: map literal with an element that is not `key: value`
 
 **What.** A collection literal with a `key: value` element is a map literal, and then every element needs a key. An element without one (a plain value or a `..` spread) has no key to store it under.
 

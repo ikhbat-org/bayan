@@ -1,4 +1,4 @@
-error BYN2816: `IShape` is an interface, not a type
+error BYN2013: `IShape` is an interface, not a type
   --> <repo>/tests/cases/diag/interface-as-type.byn:5:11
 
   5 │ void show(IShape s) {
@@ -6,7 +6,7 @@ error BYN2816: `IShape` is an interface, not a type
     │
   help: write `dyn ref IShape` or add a `where` constraint
 
-error BYN2816: `IShape` is an interface, not a type
+error BYN2013: `IShape` is an interface, not a type
   --> <repo>/tests/cases/diag/interface-as-type.byn:6:9
 
   6 │     let IShape t = s
@@ -14,7 +14,7 @@ error BYN2816: `IShape` is an interface, not a type
     │
   help: write `dyn ref IShape` or add a `where` constraint
 
-error BYN2816: `IShape` is an interface, not a type
+error BYN2013: `IShape` is an interface, not a type
   --> <repo>/tests/cases/diag/interface-as-type.byn:10:14
 
   10 │     let List<IShape> shapes = []

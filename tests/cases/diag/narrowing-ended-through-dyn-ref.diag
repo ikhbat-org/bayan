@@ -1,11 +1,11 @@
-error BYN3008: `box` is used while `d` holds a writable view of it
+error BYN3327: `box` is used while `d` holds a writable view of it
 
   16 │     if box.guests is null {
      │        ^^^^^^^^^^ `d` is used again on line 19
      │
   help: use `d` instead, or move this before `d` is taken or after its last use
 
-error BYN2211: `append` is not a member of `List<string>?`; the value may be null
+error BYN2325: `append` is not a member of `List<string>?`; the value may be null
 
   19 │     d.clear()
      │     --------- `clear` takes `ref this` here, which ends the narrowing

@@ -50,7 +50,7 @@
 6:32 MinusMinus `--`
 7:1 EndOfFile
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   1 │ 0xFFs
     │     ^

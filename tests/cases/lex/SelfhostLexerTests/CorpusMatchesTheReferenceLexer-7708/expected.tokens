@@ -26,38 +26,38 @@
 8:8 InterpolationStart `{`
 8:10 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �b
     │ ^
 
-error BYN0002: unexpected character `\u{17}`
+error BYN1003: unexpected character `\u{17}`
 
   3 │ test assert property fuzz mo�del foreach9 new goto
     │                             ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │  0000}'
     │       ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   7 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ $"x{ $"{ 
     │      ^^ this string never ends

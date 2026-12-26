@@ -1,4 +1,4 @@
-# BYN2025: void used as a value
+# BYN2305: void used as a value
 
 **Why.** `void` means a function returns nothing. It cannot be the type of a local, a field or a parameter.
 

@@ -1,4 +1,4 @@
-error BYN2761: `Node` contains itself by value: Node → Node
+error BYN2036: `Node` contains itself by value: Node → Node
   --> <repo>/tmp/t2/diag/recursive-struct/recursive-struct.byn:1:8
 
   1 │ struct Node {
@@ -7,4 +7,4 @@ error BYN2761: `Node` contains itself by value: Node → Node
   help: store the inner one as `Owned<Node>` (or in a `List<Node>`); a value cannot contain itself
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2761
+  explain: bayan explain BYN2036

@@ -1,4 +1,4 @@
-error BYN2881: `Widget*` cannot cross the C boundary in a parameter of `widgetSize`
+error BYN8404: `Widget*` cannot cross the C boundary in a parameter of `widgetSize`
 
   8 │ public i64 widgetSize(Widget* w) {
     │                       ^^^^^^^

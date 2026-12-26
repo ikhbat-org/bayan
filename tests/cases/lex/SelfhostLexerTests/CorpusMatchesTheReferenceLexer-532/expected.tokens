@@ -20,17 +20,17 @@
 4:15 U16StringLiteral `u16"w `
 4:21 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ � struct unique union enum flags open extensible interface delegate extension derivation attribute
     │ ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ 	"a�b" ext" "esc \"q\" \\ \n" """
     │ 	                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  	""" c"text" u16"w 
     │  	            ^^^^^^ string ends at the end of the line

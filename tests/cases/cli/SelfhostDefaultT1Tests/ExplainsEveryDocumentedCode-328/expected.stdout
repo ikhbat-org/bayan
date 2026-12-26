@@ -1,4 +1,4 @@
-# BYN7001: value not known to be in the state
+# BYN7003: value not known to be in the state
 
 **Message.** `{0}` needs `{1}` to be `.{2}`, but it is `{3}`
 

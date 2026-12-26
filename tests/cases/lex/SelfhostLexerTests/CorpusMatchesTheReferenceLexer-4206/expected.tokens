@@ -19,12 +19,12 @@
 1:72 NumericSuffix `l`
 2:2 EndOfFile
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   1 │   ‏ 0 42 1_000_000 0xFF 0x_ff 0b1010� 0B11 5s 250ms4KiB 1u 0xFu 0b1ul 7l
     │   ^
 
-error BYN0002: unexpected character `\u{2}`
+error BYN1003: unexpected character `\u{2}`
 
   1 │   ‏ 0 42 1_000_000 0xFF 0x_ff 0b1010� 0B11 5s 250ms4KiB 1u 0xFu 0b1ul 7l
     │                                     ^

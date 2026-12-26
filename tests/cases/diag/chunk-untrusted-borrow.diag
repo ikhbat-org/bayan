@@ -1,4 +1,4 @@
-error BYN3001: a struct field cannot hold a borrowed `Untrusted<ReadOnlySpan<u8>>`
+error BYN3303: a struct field cannot hold a borrowed `Untrusted<ReadOnlySpan<u8>>`
 
   6 │     Untrusted<ReadOnlySpan<u8>> chunk
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -6,7 +6,7 @@ error BYN3001: a struct field cannot hold a borrowed `Untrusted<ReadOnlySpan<u8>
   help: store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later
         version
 
-error BYN2708: a union payload cannot hold a borrowed `Untrusted<ReadOnlySpan<u8>>?`
+error BYN3304: a union payload cannot hold a borrowed `Untrusted<ReadOnlySpan<u8>>?`
 
   11 │     received(Untrusted<ReadOnlySpan<u8>>? chunk)
      │                                           ^^^^^

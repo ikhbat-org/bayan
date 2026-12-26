@@ -1,4 +1,4 @@
-# BYN2014: no entry point
+# BYN0203: no entry point
 
 **Why.** A program starts at the top-level statements of the entry file, or at `void main()`.
 

@@ -1,4 +1,4 @@
-error BYN6002: `undeclared` uses `alloc` but does not declare it
+error BYN6003: `undeclared` uses `alloc` but does not declare it
   --> <repo>/tests/cases/diag/symbol-intern-needs-alloc.byn:3:12
 
   3 │     return Symbol.intern(text)

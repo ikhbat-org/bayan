@@ -1,4 +1,4 @@
-# BYN2109: missing fields
+# BYN2203: missing fields
 
 **Why.** A struct literal must set every field that is `required` or has no default, so no value is ever half-built.
 

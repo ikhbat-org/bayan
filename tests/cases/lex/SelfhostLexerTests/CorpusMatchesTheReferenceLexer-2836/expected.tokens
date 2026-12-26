@@ -3,7 +3,7 @@
 3:2 Identifier `_`
 3:4 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │  <<  s// comment �hidden
     │                  ^ invisible character that reorders how the text displays
@@ -13,7 +13,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │  <<  s// comment �hidden
     │   │                  -
 
-error BYN0002: unexpected character `\u{16}`
+error BYN1003: unexpected character `\u{16}`
 
   3 │ �_ 
     │ ^

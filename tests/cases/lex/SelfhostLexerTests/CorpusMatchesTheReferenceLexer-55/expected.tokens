@@ -1,7 +1,7 @@
 1:1 CharLiteral `'\q'`
 2:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ '\q'
     │  ^^

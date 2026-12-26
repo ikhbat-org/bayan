@@ -1,4 +1,4 @@
-# BYN2706: unit variant called
+# BYN2605: unit variant called
 
 **Why.** A variant without payload fields is a value on its own; it takes no arguments, and its pattern has no parentheses. The same holds for a `union error` case.
 

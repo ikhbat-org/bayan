@@ -68,7 +68,7 @@
 3:7 IntegerLiteral `1`
 4:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  x = 1 }}!"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"> b
     │                  ^^ this string never ends

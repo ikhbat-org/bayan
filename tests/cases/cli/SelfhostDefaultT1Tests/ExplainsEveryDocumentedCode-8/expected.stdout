@@ -1,4 +1,4 @@
-# BYN0008: unterminated char literal
+# BYN1024: unterminated char literal
 
 **Why.** A char literal must close with `'` on the same line.
 

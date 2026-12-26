@@ -51,12 +51,12 @@
 4:70 NumericSuffix `l`
 5:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ $"{{"0x
     │      ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   4 │  0 42 1_000_00�0 0xFF 0xff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │               ^

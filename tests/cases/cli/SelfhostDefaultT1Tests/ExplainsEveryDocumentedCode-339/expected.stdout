@@ -1,4 +1,4 @@
-# BYN7012: assignment that changes the state
+# BYN7014: assignment that changes the state
 
 **Message.** `{0}` would change state here; a state changes only through `become`
 

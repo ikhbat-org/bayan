@@ -1,4 +1,4 @@
-# BYN2011: circular type alias
+# BYN2033: circular type alias
 
 **Why.** An alias is another name for an existing type; one defined in terms of itself names no type.
 

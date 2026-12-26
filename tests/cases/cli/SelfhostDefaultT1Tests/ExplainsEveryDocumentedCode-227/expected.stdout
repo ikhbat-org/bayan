@@ -1,4 +1,4 @@
-# BYN2743: operator on a type parameter
+# BYN2709: operator on a type parameter
 
 **Why.** Type parameters have no constraints, so the body of a generic function or type must be valid for every type it could be instantiated with. A value of a type parameter `T` can only be copied, compared with `==` and `!=`, passed, stored, returned and formatted; arithmetic, ordering (`<`, `<=`, `>`, `>=`), logic and bitwise operators are not available on every type.
 

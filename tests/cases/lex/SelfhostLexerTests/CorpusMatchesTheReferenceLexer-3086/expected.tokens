@@ -28,19 +28,19 @@
 7:10 IntegerLiteral `1`
 9:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF6)
+error BYN1004: source is not valid UTF-8 (byte 0xF6)
 
   1 │ struct unique union enum flags open extensible interf�ace delegate extension de'rivation attribute
     │                                                      ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ struct unique union enum flags open extensible interf�ace delegate extension de'rivation attribute
     │                                                                                ^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 1__
     │  ^^
@@ -48,14 +48,14 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 1__
     │   │  --
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   6 │  '\u{D800}'
     │   ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   7 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -65,7 +65,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 7 │ let x� = 1
     │   │      -
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   8 │ /* � */
     │ ^^^^^^^ block comment
@@ -74,7 +74,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 8 │ // �
     │   │  +++
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   8 │ /* � */
     │    ^ invisible character that reorders how the text displays

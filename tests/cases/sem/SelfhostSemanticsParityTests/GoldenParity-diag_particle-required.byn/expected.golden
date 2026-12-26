@@ -1,4 +1,4 @@
-error BYN2014: the program has no entry point
+error BYN0203: the program has no entry point
 
   1 │ // A function has one unlabeled required parameter, the object (BYN5004); each other one needs a particle (BYN5006).
     │ ^

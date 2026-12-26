@@ -1,4 +1,4 @@
-# BYN2218: no target type
+# BYN2364: no target type
 
 **Why.** `.variant`, `{ … }` and `[ … ]` take their type from where they are used: a declared local, a parameter or a return type.
 

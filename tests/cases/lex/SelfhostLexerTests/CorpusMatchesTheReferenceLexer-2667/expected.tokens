@@ -106,12 +106,12 @@
 4:81 InterpolatedStringEnd `"`
 4:83 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA7)
+error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   2 │ � = 1
     │ ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{}Point { x =1 }}!" $""
     │                                                                    ^
@@ -119,7 +119,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{}Point { x =1 }}}!" $""
     │   │                                                                     +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 
     │    ^^ this string never ends

@@ -3,7 +3,7 @@ CompilationUnit
     Block
       Expr (call print (interp (hole n (as: .hex)) " " (hole x (digits: 2))))
 
-error BYN1068: `:hex` is an input form; write `, as: .hex`
+error BYN1843: `:hex` is an input form; write `, as: .hex`
 
   2 │     print($"{n:hex} {x:.2}")
     │               ^^^^ the input form
@@ -12,7 +12,7 @@ error BYN1068: `:hex` is an input form; write `, as: .hex`
     │ 2 │     print($"{n, as: .hex} {x:.2}")
     │   │               +++++++
 
-error BYN1068: `:.2` is an input form; write `, digits: 2`
+error BYN1843: `:.2` is an input form; write `, digits: 2`
 
   2 │     print($"{n:hex} {x:.2}")
     │                       ^^^ the input form

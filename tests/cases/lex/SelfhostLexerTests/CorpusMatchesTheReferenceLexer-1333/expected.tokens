@@ -16,7 +16,7 @@
 6:11 IntegerLiteral `3`
 7:1 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇  = 2
     │ ^^^ same letters, different encoding
@@ -25,12 +25,12 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇  = 2
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   2 │ // ok � in comment
     │       ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   6 │ let c = � 3
     │         ^

@@ -1,4 +1,4 @@
-# BYN2721: duplicate enum member
+# BYN2632: duplicate enum member
 
 **Why.** Each member of an enum names one value, so a name can appear only once.
 

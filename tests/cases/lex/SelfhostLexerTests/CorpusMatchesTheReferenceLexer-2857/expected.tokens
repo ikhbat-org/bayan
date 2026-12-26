@@ -7,7 +7,7 @@
 6:15 InterpolatedStringEnd `"`
 8:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   6 │ $"stray } here"
     │         ^

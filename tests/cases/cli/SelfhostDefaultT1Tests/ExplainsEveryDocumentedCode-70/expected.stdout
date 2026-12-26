@@ -1,4 +1,4 @@
-# BYN1063: `requires` on a function
+# BYN7812: `requires` on a function
 
 **Why.** A function's precondition is written `expects condition`; `requires` belongs to field and type rules. `requires` on a function is an input form.
 

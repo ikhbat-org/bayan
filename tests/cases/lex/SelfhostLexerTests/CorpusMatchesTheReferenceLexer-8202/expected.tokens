@@ -6,12 +6,12 @@
 3:12 IntegerLiteral `2`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   2 │ x�́
     │  ^
 
-error BYN0002: unexpected character `́`
+error BYN1003: unexpected character `́`
 
   2 │ x�́
     │   ^

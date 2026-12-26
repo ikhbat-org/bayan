@@ -1,4 +1,4 @@
-# BYN2404: `never` function can return
+# BYN4006: `never` function can return
 
 **Why.** `never` promises the function does not return (it panics, exits or loops forever).
 

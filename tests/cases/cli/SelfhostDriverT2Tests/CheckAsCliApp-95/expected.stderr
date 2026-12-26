@@ -1,4 +1,4 @@
-error BYN1069: attribute `@inline` is not allowed before a statement
+error BYN1503: attribute `@inline` is not allowed before a statement
   --> <repo>/tmp/t2/diag/statement-attribute/statement-attribute.byn:2:5
 
   2 │     @inline
@@ -6,7 +6,7 @@ error BYN1069: attribute `@inline` is not allowed before a statement
     │
   help: remove the attribute; only `@unobservable` may come before a statement
 
-error BYN1069: attribute `@allow` is not allowed before a statement
+error BYN1503: attribute `@allow` is not allowed before a statement
   --> <repo>/tmp/t2/diag/statement-attribute/statement-attribute.byn:9:5
 
   9 │     @allow(unusedValue) because "kept"
@@ -15,4 +15,4 @@ error BYN1069: attribute `@allow` is not allowed before a statement
   help: remove the attribute; only `@unobservable` may come before a statement
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1069
+  explain: bayan explain BYN1503

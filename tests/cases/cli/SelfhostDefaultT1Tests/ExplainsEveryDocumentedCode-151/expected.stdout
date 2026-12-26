@@ -1,4 +1,4 @@
-# BYN2217: cannot infer type
+# BYN2363: cannot infer type
 
 **Why.** A local's type comes from its value; `null`, `[]`, and a declaration with no value say nothing about the type.
 

@@ -12,7 +12,7 @@
 2:47 GotoKeyword `goto`
 3:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ let b = 0b_
     │         ^^^

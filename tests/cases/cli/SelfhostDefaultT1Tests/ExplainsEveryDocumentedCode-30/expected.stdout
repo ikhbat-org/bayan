@@ -1,4 +1,4 @@
-# BYN1014: stacked case labels
+# BYN1403: stacked case labels
 
 **Why.** C-style `case a: case b:` relies on fall-through, which Bayan switch sections do not have. One label with an `or` pattern states the intent directly.
 

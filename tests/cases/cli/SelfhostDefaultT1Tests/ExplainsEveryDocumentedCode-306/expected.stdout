@@ -1,4 +1,4 @@
-# BYN5005: argument passed without its label
+# BYN5104: argument passed without its label
 
 **Why.** A label is part of the function's name, so the call writes it: `width(2, until: 5)` reads as the declaration does. The label is the parameter's particle or, for a required parameter after the object that has none, its own name: `transfer(i64 amount, i64 fee)` is called `transfer(7, fee: 2)`. The object itself may be written by name too (`amount: 7`). An argument passed without its label is reported; this also catches a swapped pair, which the same-type naming rule (BYN2307, retired) used to.
 

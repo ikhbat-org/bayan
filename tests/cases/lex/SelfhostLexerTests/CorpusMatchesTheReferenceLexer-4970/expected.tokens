@@ -21,29 +21,29 @@
 4:1 RawStringLiteral `"""\n‏\n/// Doc line one.\n\n� \u{FEFF}\n/\u{1E} comment \u{202E} hidden\n `
 10:2 EndOfFile
 
-error BYN0002: unexpected character `\u{1F}`
+error BYN1003: unexpected character `\u{1F}`
 
   2 │  & &�& | || ^ ~ ! = == != < <= > >= << >> >>=
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ """
     │ ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   8 │ � ﻿
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   8 │ � ﻿
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   8 │ � ﻿
     │  ^

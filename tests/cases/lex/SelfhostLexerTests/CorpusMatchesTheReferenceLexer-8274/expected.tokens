@@ -27,22 +27,22 @@
 5:5 NumericSuffix `s`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ 4 1e5 2.5e-3 6E+2 1.50ec �///  closed
     │                          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ 4 1e5 2.5e-3 6E+2 1.50ec �///  closed
     │                           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ 4 1e5 2.5e-3 6E+2 1.50ec �///  closed
     │                           ^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   5 │ 0xFFs
     │     ^

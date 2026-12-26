@@ -1,4 +1,4 @@
-error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
   --> <repo>/tests/cases/diag/ref-out-escape-lambda-loop.byn:2:9
 
   2 │     g = f

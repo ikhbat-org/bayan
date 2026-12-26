@@ -1,4 +1,4 @@
-# BYN3215: reference to an overloaded name
+# BYN2524: reference to an overloaded name
 
 **Not reported yet.** v0.1 overloads differ by particle set only, and a function reference does not pick among them; the code is reserved for overloads that differ by parameter type.
 

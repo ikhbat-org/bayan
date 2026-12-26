@@ -1,4 +1,4 @@
-error BYN2305: argument for `directory` must be named
+error BYN2506: argument for `directory` must be named
   --> <repo>/tests/cases/diag/io-run-named.byn:4:38
 
   4 │     let _ = try Io.run("sh", a.span, "/tmp")
@@ -8,25 +8,25 @@ error BYN2305: argument for `directory` must be named
     │ 4 │     let _ = try Io.run("sh", a.span, directory: "/tmp")
     │   │                                      +++++++++++
 
-error BYN2021: `run` has no parameter `dir`
+error BYN2501: `run` has no parameter `dir`
   --> <repo>/tests/cases/diag/io-run-named.byn:5:38
 
   5 │     let _ = try Io.run("sh", a.span, dir: "/tmp")
     │                                      ^^^
 
-error BYN2202: expected `string?`, found `i32`
+error BYN2300: expected `string?`, found `i32`
   --> <repo>/tests/cases/diag/io-run-named.byn:6:49
 
   6 │     let _ = try Io.run("sh", a.span, directory: 3)
     │                                                 ^
 
-error BYN2202: expected `ReadOnlySpan<u8>?`, found `string`
+error BYN2300: expected `ReadOnlySpan<u8>?`, found `string`
   --> <repo>/tests/cases/diag/io-run-named.byn:7:45
 
   7 │     let _ = try Io.run("sh", a.span, input: "x")
     │                                             ^^^
 
-error BYN2202: expected `string?`, found `i32`
+error BYN2300: expected `string?`, found `i32`
   --> <repo>/tests/cases/diag/io-run-named.byn:8:49
 
   8 │     let _ = try Io.run("sh", a.span, env: ["A": 1])

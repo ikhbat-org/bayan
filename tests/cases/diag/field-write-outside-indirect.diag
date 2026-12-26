@@ -1,4 +1,4 @@
-error BYN3216: `Outer.n` can be written only by `Outer`'s own methods or with `with`: `Outer` has
+error BYN3105: `Outer.n` can be written only by `Outer`'s own methods or with `with`: `Outer` has
 `requires`
 
   34 │     set(ref o.n)
@@ -6,7 +6,7 @@ error BYN3216: `Outer.n` can be written only by `Outer`'s own methods or with `w
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   35 │     set(ref o.inner.x)
@@ -14,7 +14,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   36 │     fill(out o.inner)
@@ -22,7 +22,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   37 │     o.inner.x = -7
@@ -30,7 +30,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   38 │     o.inner.x += 1
@@ -38,7 +38,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   39 │     o.inner.x++
@@ -46,7 +46,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   40 │     o.inner.bump()
@@ -54,7 +54,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.items` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.items` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   41 │     o.items.clear()
@@ -62,7 +62,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.items` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.items` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   42 │     o.items[0] = 3
@@ -70,7 +70,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.m` can be written only by `Outer`'s own methods or with `with`: `Outer` has
+error BYN3105: `Outer.m` can be written only by `Outer`'s own methods or with `with`: `Outer` has
 `requires`
 
   43 │     o.m["a"] = 1
@@ -78,7 +78,7 @@ error BYN3216: `Outer.m` can be written only by `Outer`'s own methods or with `w
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   44 │     poke(o.inner)
@@ -86,7 +86,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inner` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   45 │     let dyn ref IBump r = o.inner
@@ -94,7 +94,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inners` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inners` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   47 │     for dyn ref IBump e in o.inners {
@@ -102,7 +102,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inners` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inners` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   50 │     o.inners[0].x = 4
@@ -110,7 +110,7 @@ has `requires`
      │
   help: add a `ref this` method to `Outer`, or build a new value with `with`
 
-error BYN3216: `Outer.inners` can be written only by `Outer`'s own methods or with `with`: `Outer`
+error BYN3105: `Outer.inners` can be written only by `Outer`'s own methods or with `with`: `Outer`
 has `requires`
 
   51 │     o.inners[0].bump()

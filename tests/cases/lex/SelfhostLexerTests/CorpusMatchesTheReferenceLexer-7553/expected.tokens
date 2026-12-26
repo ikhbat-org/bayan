@@ -19,7 +19,7 @@
 1:42 GreaterEquals `>=`
 3:1 EndOfFile
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   2 │ ﻿
     │ ^

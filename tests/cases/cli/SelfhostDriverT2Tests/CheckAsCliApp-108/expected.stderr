@@ -1,4 +1,4 @@
-error BYN7005: `Order` has states; a literal must name one: `Order.draft { … }`
+error BYN7006: `Order` has states; a literal must name one: `Order.draft { … }`
   --> <repo>/tmp/t2/diag/state-literal-needs-state/state-literal-needs-state.byn:9:13
 
   9 │ let order = Order { id: 1 }
@@ -6,7 +6,7 @@ error BYN7005: `Order` has states; a literal must name one: `Order.draft { … }
     │
   help: name the state the value starts in
 
-error BYN7005: `Order` has states; a literal must name one: `Order.draft { … }`
+error BYN7006: `Order` has states; a literal must name one: `Order.draft { … }`
   --> <repo>/tmp/t2/diag/state-literal-needs-state/state-literal-needs-state.byn:10:13
 
   10 │ let blank = Order()
@@ -15,4 +15,4 @@ error BYN7005: `Order` has states; a literal must name one: `Order.draft { … }
   help: name the state the value starts in
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN7005
+  explain: bayan explain BYN7006

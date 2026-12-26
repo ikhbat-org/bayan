@@ -1,4 +1,4 @@
-# BYN2306: argument modifier mismatch
+# BYN2507: argument modifier mismatch
 
 **Why.** `ref` and `out` show at the call site that the callee may change the caller's variable; they must match the parameter.
 

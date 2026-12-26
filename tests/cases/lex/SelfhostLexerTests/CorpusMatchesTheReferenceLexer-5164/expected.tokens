@@ -3,29 +3,29 @@
 2:9 NumericSuffix `s`
 4:1 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   2 │  ���0xFFs
     │  ^
 
-error BYN0002: unexpected character `\u{1}`
+error BYN1003: unexpected character `\u{1}`
 
   2 │  ���0xFFs
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  ���0xFFs
     │    ^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   2 │  ���0xFFs
     │         ^

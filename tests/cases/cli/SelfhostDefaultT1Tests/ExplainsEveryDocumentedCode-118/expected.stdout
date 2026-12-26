@@ -1,4 +1,4 @@
-# BYN2101: missing initializer
+# BYN3003: missing initializer
 
 **Why.** `let` and `const` never change, so they must be given their value where they are declared.
 

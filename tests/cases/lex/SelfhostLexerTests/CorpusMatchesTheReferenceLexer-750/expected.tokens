@@ -47,7 +47,7 @@
 3:73 StringLiteral `"`
 5:1 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇$"{( ) [ ] { }
     │ ^^^ same letters, different encoding
@@ -56,19 +56,19 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇$"{( ) [ ] { }
     │   │ +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ ạ̇$"{( ) [ ] { }
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ $"total {x}" $"a {f($"b {c}")} d" ${{literal}}" $"{Point { x = 1 }}!" $""
     │                                   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"total {x}" $"a {f($"b {c}")} d" ${{literal}}" $"{Point { x = 1 }}!" $""
     │                                                                         ^ string ends at the
@@ -76,22 +76,22 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   4 │ ����
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   4 │ ����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����
     │    ^

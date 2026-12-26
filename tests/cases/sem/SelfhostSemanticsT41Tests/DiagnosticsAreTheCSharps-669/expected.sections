@@ -1,19 +1,19 @@
 == diags.diag/generic-guard-mutate-rebind
-BYN5005 25:30 `v` is passed without its label `v:`
+BYN5104 25:30 `v` is passed without its label `v:`
   label needs `v:`
   help add `v:` before the argument
   fix 25:30-25:30 v: 
-BYN2791 17:32 `x` is mutated in the guard of `switch move …`; a guard that fails gives the value back
+BYN3215 17:32 `x` is mutated in the guard of `switch move …`; a guard that fails gives the value back
   label `grow` modifies it
   help read it in the guard and change it in the arm's body
-BYN2104 33:13 `k` is immutable
+BYN3100 33:13 `k` is immutable
   label `grow` modifies it; declared with `let` on line 31
   help declare it with `var` if it should change
   fix 31:5-31:8 var
-BYN2791 17:32 `x` is mutated in the guard of `switch move …`; a guard that fails gives the value back
+BYN3215 17:32 `x` is mutated in the guard of `switch move …`; a guard that fails gives the value back
   label `grow` modifies it
   help read it in the guard and change it in the arm's body
-BYN2311 32:9 `v` is never reassigned; declare it with `let`
+BYN3901 32:9 `v` is never reassigned; declare it with `let`
   help declare it with `let` to tell the reader the value never changes
   fix 32:5-32:8 let
 returns grow

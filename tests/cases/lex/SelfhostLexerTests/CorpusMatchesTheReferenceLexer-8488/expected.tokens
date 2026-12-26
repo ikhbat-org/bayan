@@ -9,17 +9,17 @@
     doc `/// Doc line oj �1.`
 8:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x�
     │ ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA1)
+error BYN1004: source is not valid UTF-8 (byte 0xA1)
 
   1 │ 0x�
     │   ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │  // comment � hidden
     │             ^ invisible character that reorders how the text displays
@@ -29,7 +29,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │  // comment � hidden
     │   │             -
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   4 │  Å
     │  ^^ same letters, different encoding
@@ -38,7 +38,7 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 4 │  Å
     │   │  +
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   7 │ /// Doc line oj �1.
     │                 ^

@@ -1,4 +1,4 @@
-error BYN1022: `unless` with `&&`/`||` reads as a double negative
+error BYN1215: `unless` with `&&`/`||` reads as a double negative
 
   4 │     unless n > 1 && n < 5 {
     │     ^^^^^^^^^^^^^^^^^^^^^ a compound condition
@@ -7,7 +7,7 @@ error BYN1022: `unless` with `&&`/`||` reads as a double negative
     │ 4 │     if !(n > 1 && n < 5) {
     │   │     ++++++++++++++++++++
 
-error BYN1023: `unless x is null` is not allowed; write `if x is not null`
+error BYN1216: `unless x is null` is not allowed; write `if x is not null`
 
   7 │     unless name is null {
     │     ^^^^^^^^^^^^^^^^^^^ a negated null test
@@ -16,7 +16,7 @@ error BYN1023: `unless x is null` is not allowed; write `if x is not null`
     │ 7 │     if name is not null {
     │   │     ++++++++++++++
 
-error BYN1033: `unless` takes no likelihood word; write `if unlikely !…` or drop `unlikely`
+error BYN1217: `unless` takes no likelihood word; write `if unlikely !…` or drop `unlikely`
 
   10 │     unless unlikely n > 3 {
      │            ^^^^^^^^ a likelihood word
@@ -25,7 +25,7 @@ error BYN1033: `unless` takes no likelihood word; write `if unlikely !…` or dr
      │ 10 │     unless unlikely n > 3 {
      │    │            ---------
 
-error BYN1022: `unless` with `&&`/`||` reads as a double negative
+error BYN1215: `unless` with `&&`/`||` reads as a double negative
 
   13 │     print("one") unless n > 1 || n < 0
      │                  ^^^^^^^^^^^^^^^^^^^^^ a compound condition

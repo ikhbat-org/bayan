@@ -1,4 +1,4 @@
-warning BYN2311: `xs` is never reassigned; declare it with `let`
+warning BYN3901: `xs` is never reassigned; declare it with `let`
 
   2 │     var i64[2] xs = [1, 2]
     │                ^^
@@ -7,7 +7,7 @@ warning BYN2311: `xs` is never reassigned; declare it with `let`
     │ 2 │     let i64[2] xs = [1, 2]
     │   │     +++
 
-error BYN3003: cannot return a borrow of `xs`, which is freed when `f` returns
+error BYN3306: cannot return a borrow of `xs`, which is freed when `f` returns
 
   7 │         if i == 2 { return b }
     │                            ^

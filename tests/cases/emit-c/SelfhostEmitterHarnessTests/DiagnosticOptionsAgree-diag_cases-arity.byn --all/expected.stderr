@@ -1,4 +1,4 @@
-error BYN2773: `@cases` gives 3 values but the test takes 2 parameters
+error BYN0303: `@cases` gives 3 values but the test takes 2 parameters
   --> input.byn:1:20
 
   1 │ @cases((0, false), (1, true, 2), 3)
@@ -6,7 +6,7 @@ error BYN2773: `@cases` gives 3 values but the test takes 2 parameters
     │
   help: give each case one value per parameter, in order: `(input, valid)`
 
-error BYN2773: `@cases` gives 1 values but the test takes 2 parameters
+error BYN0303: `@cases` gives 1 values but the test takes 2 parameters
   --> input.byn:1:34
 
   1 │ @cases((0, false), (1, true, 2), 3)
@@ -14,7 +14,7 @@ error BYN2773: `@cases` gives 1 values but the test takes 2 parameters
     │
   help: give each case one value per parameter, in order: `(input, valid)`
 
-error BYN2773: `@cases` gives 2 values but the test takes 1 parameters
+error BYN0303: `@cases` gives 2 values but the test takes 1 parameters
   --> input.byn:6:8
 
   6 │ @cases((1, 2))
@@ -23,4 +23,4 @@ error BYN2773: `@cases` gives 2 values but the test takes 1 parameters
   help: give one value per case: `@cases(1, 2, 3)`
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2773
+  explain: bayan explain BYN0303

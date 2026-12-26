@@ -8,40 +8,40 @@
 3:10 StringLiteral `"open`
 8:16 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 00}'
     │    ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xD9)
+error BYN1004: source is not valid UTF-8 (byte 0xD9)
 
   3 │ let a� = "open
     │      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let a� = "open
     │          ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   5 │ /* bl�ck
     │ ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │  � = "bad \q escape"
     │  ^

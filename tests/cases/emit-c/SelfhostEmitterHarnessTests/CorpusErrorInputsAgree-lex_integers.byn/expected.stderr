@@ -1,4 +1,4 @@
-error BYN1012: this expression does nothing as a statement
+error BYN1203: this expression does nothing as a statement
   --> input.byn:1:1
 
   1 │ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
@@ -7,7 +7,7 @@ error BYN1012: this expression does nothing as a statement
   help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
         stand alone
 
-error BYN1005: expected a line break after the statement
+error BYN1206: expected a line break after the statement
   --> input.byn:1:2
 
   1 │ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
@@ -18,4 +18,4 @@ error BYN1005: expected a line break after the statement
     │ 2 │ 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1012
+  explain: bayan explain BYN1203

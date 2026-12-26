@@ -122,7 +122,7 @@
 11:14 Semicolon `;`
 11:16 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   4 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -132,24 +132,24 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 4 │ let x� = 1
     │   │      -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   8 │  $"{$"{$f{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │  $"{$"{$f{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"
     │                             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   8 │  $"{$"{$f{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"
     │                                                     ^^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   10 │ '�'
      │  ^ invisible character that reorders how the text displays
@@ -159,7 +159,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
      │ 10 │ '�'
      │    │  -
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   11 │ let café = 1; 
      │     ^^^^^ same letters, different encoding

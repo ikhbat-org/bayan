@@ -1,4 +1,4 @@
-warning BYN2311: `v3` is never reassigned; declare it with `let`
+warning BYN3901: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:40:17
 
   40 │             var v3 = Ledger { items: fresh(6) }
@@ -8,7 +8,7 @@ warning BYN2311: `v3` is never reassigned; declare it with `let`
      │ 40 │             let v3 = Ledger { items: fresh(6) }
      │    │             +++
 
-warning BYN2311: `v14` is never reassigned; declare it with `let`
+warning BYN3901: `v14` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:82:9
 
   82 │     var v14 = Ledger { items: fresh(6) }
@@ -18,7 +18,7 @@ warning BYN2311: `v14` is never reassigned; declare it with `let`
      │ 82 │     let v14 = Ledger { items: fresh(6) }
      │    │     +++
 
-warning BYN2311: `t` is never reassigned; declare it with `let`
+warning BYN3901: `t` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:94:9
 
   94 │     var t = 1
@@ -28,7 +28,7 @@ warning BYN2311: `t` is never reassigned; declare it with `let`
      │ 94 │     let t = 1
      │    │     +++
 
-warning BYN2311: `v6` is never reassigned; declare it with `let`
+warning BYN3901: `v6` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:112:13
 
   112 │         var v6 = pass(move v5)
@@ -38,7 +38,7 @@ warning BYN2311: `v6` is never reassigned; declare it with `let`
       │ 112 │         let v6 = pass(move v5)
       │     │         +++
 
-warning BYN2311: `v7` is never reassigned; declare it with `let`
+warning BYN3901: `v7` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:113:13
 
   113 │         var v7 = pass(move v2)
@@ -48,7 +48,7 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
       │ 113 │         let v7 = pass(move v2)
       │     │         +++
 
-warning BYN2311: `v11` is never reassigned; declare it with `let`
+warning BYN3901: `v11` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:136:13
 
   136 │         var v11 = Slot.full(fresh(7))
@@ -58,7 +58,7 @@ warning BYN2311: `v11` is never reassigned; declare it with `let`
       │ 136 │         let v11 = Slot.full(fresh(7))
       │     │         +++
 
-warning BYN2311: `v12` is never reassigned; declare it with `let`
+warning BYN3901: `v12` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:140:13
 
   140 │         var v12 = move v5
@@ -68,7 +68,7 @@ warning BYN2311: `v12` is never reassigned; declare it with `let`
       │ 140 │         let v12 = move v5
       │     │         +++
 
-warning BYN2311: `v0` is never reassigned; declare it with `let`
+warning BYN3901: `v0` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:168:13
 
   168 │         var v0 = fresh(5)
@@ -78,7 +78,7 @@ warning BYN2311: `v0` is never reassigned; declare it with `let`
       │ 168 │         let v0 = fresh(5)
       │     │         +++
 
-warning BYN2311: `v1` is never reassigned; declare it with `let`
+warning BYN3901: `v1` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:169:13
 
   169 │         var v1 = move v0
@@ -88,7 +88,7 @@ warning BYN2311: `v1` is never reassigned; declare it with `let`
       │ 169 │         let v1 = move v0
       │     │         +++
 
-warning BYN2311: `v3` is never reassigned; declare it with `let`
+warning BYN3901: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:176:17
 
   176 │             var v3 = fresh(9)
@@ -98,7 +98,7 @@ warning BYN2311: `v3` is never reassigned; declare it with `let`
       │ 176 │             let v3 = fresh(9)
       │     │             +++
 
-warning BYN2311: `v5` is never reassigned; declare it with `let`
+warning BYN3901: `v5` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:180:17
 
   180 │             var v5 = move v4
@@ -108,7 +108,7 @@ warning BYN2311: `v5` is never reassigned; declare it with `let`
       │ 180 │             let v5 = move v4
       │     │             +++
 
-warning BYN2311: `v25` is never reassigned; declare it with `let`
+warning BYN3901: `v25` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:224:28
 
   224 │             var List<i64>? v25 = move v8
@@ -118,7 +118,7 @@ warning BYN2311: `v25` is never reassigned; declare it with `let`
       │ 224 │             let List<i64>? v25 = move v8
       │     │             +++
 
-warning BYN2311: `v26` is never reassigned; declare it with `let`
+warning BYN3901: `v26` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:225:28
 
   225 │             var List<i64>? v26 = fresh(2)
@@ -128,7 +128,7 @@ warning BYN2311: `v26` is never reassigned; declare it with `let`
       │ 225 │             let List<i64>? v26 = fresh(2)
       │     │             +++
 
-warning BYN2311: `v32` is never reassigned; declare it with `let`
+warning BYN3901: `v32` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:257:9
 
   257 │     var v32 = move v31
@@ -138,7 +138,7 @@ warning BYN2311: `v32` is never reassigned; declare it with `let`
       │ 257 │     let v32 = move v31
       │     │     +++
 
-warning BYN2311: `v0` is never reassigned; declare it with `let`
+warning BYN3901: `v0` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:263:9
 
   263 │     var v0 = Slot.full(fresh(9))
@@ -148,7 +148,7 @@ warning BYN2311: `v0` is never reassigned; declare it with `let`
       │ 263 │     let v0 = Slot.full(fresh(9))
       │     │     +++
 
-warning BYN2311: `v5` is never reassigned; declare it with `let`
+warning BYN3901: `v5` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:277:17
 
   277 │             var v5 = move v4
@@ -158,7 +158,7 @@ warning BYN2311: `v5` is never reassigned; declare it with `let`
       │ 277 │             let v5 = move v4
       │     │             +++
 
-warning BYN2311: `v18` is never reassigned; declare it with `let`
+warning BYN3901: `v18` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:306:24
 
   306 │         var List<i64>? v18 = fresh(8)
@@ -168,7 +168,7 @@ warning BYN2311: `v18` is never reassigned; declare it with `let`
       │ 306 │         let List<i64>? v18 = fresh(8)
       │     │         +++
 
-warning BYN2311: `v21` is never reassigned; declare it with `let`
+warning BYN3901: `v21` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:314:13
 
   314 │         var v21 = fresh(8)
@@ -178,7 +178,7 @@ warning BYN2311: `v21` is never reassigned; declare it with `let`
       │ 314 │         let v21 = fresh(8)
       │     │         +++
 
-warning BYN2311: `v24` is never reassigned; declare it with `let`
+warning BYN3901: `v24` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:321:20
 
   321 │     var List<i64>? v24 = fresh(3)
@@ -188,7 +188,7 @@ warning BYN2311: `v24` is never reassigned; declare it with `let`
       │ 321 │     let List<i64>? v24 = fresh(3)
       │     │     +++
 
-warning BYN2311: `v4` is never reassigned; declare it with `let`
+warning BYN3901: `v4` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:340:17
 
   340 │             var v4 = move v2
@@ -198,7 +198,7 @@ warning BYN2311: `v4` is never reassigned; declare it with `let`
       │ 340 │             let v4 = move v2
       │     │             +++
 
-warning BYN2311: `v6` is never reassigned; declare it with `let`
+warning BYN3901: `v6` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:344:17
 
   344 │             var v6 = pass(move v5)
@@ -208,7 +208,7 @@ warning BYN2311: `v6` is never reassigned; declare it with `let`
       │ 344 │             let v6 = pass(move v5)
       │     │             +++
 
-warning BYN2311: `v10` is never reassigned; declare it with `let`
+warning BYN3901: `v10` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:352:17
 
   352 │             var v10 = move v9
@@ -218,7 +218,7 @@ warning BYN2311: `v10` is never reassigned; declare it with `let`
       │ 352 │             let v10 = move v9
       │     │             +++
 
-warning BYN2311: `v11` is never reassigned; declare it with `let`
+warning BYN3901: `v11` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:358:13
 
   358 │         var v11 = Slot.full(fresh(7))
@@ -228,7 +228,7 @@ warning BYN2311: `v11` is never reassigned; declare it with `let`
       │ 358 │         let v11 = Slot.full(fresh(7))
       │     │         +++
 
-warning BYN2311: `v13` is never reassigned; declare it with `let`
+warning BYN3901: `v13` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:367:13
 
   367 │         var v13 = Ledger { items: fresh(8) }
@@ -238,7 +238,7 @@ warning BYN2311: `v13` is never reassigned; declare it with `let`
       │ 367 │         let v13 = Ledger { items: fresh(8) }
       │     │         +++
 
-warning BYN2311: `v14` is never reassigned; declare it with `let`
+warning BYN3901: `v14` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:371:13
 
   371 │         var v14 = Ledger { items: fresh(8) }
@@ -248,7 +248,7 @@ warning BYN2311: `v14` is never reassigned; declare it with `let`
       │ 371 │         let v14 = Ledger { items: fresh(8) }
       │     │         +++
 
-warning BYN2311: `v16` is never reassigned; declare it with `let`
+warning BYN3901: `v16` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:376:17
 
   376 │             var v16 = Ledger { items: fresh(9) }
@@ -258,7 +258,7 @@ warning BYN2311: `v16` is never reassigned; declare it with `let`
       │ 376 │             let v16 = Ledger { items: fresh(9) }
       │     │             +++
 
-warning BYN2311: `v18` is never reassigned; declare it with `let`
+warning BYN3901: `v18` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:381:28
 
   381 │             var List<i64>? v18 = fresh(5)
@@ -268,7 +268,7 @@ warning BYN2311: `v18` is never reassigned; declare it with `let`
       │ 381 │             let List<i64>? v18 = fresh(5)
       │     │             +++
 
-warning BYN2311: `v20` is never reassigned; declare it with `let`
+warning BYN3901: `v20` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:385:17
 
   385 │             var v20 = Ledger { items: fresh(5) }
@@ -278,7 +278,7 @@ warning BYN2311: `v20` is never reassigned; declare it with `let`
       │ 385 │             let v20 = Ledger { items: fresh(5) }
       │     │             +++
 
-warning BYN2311: `v4` is never reassigned; declare it with `let`
+warning BYN3901: `v4` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:453:24
 
   453 │         var List<i64>? v4 = fresh(7)
@@ -288,7 +288,7 @@ warning BYN2311: `v4` is never reassigned; declare it with `let`
       │ 453 │         let List<i64>? v4 = fresh(7)
       │     │         +++
 
-warning BYN2311: `v5` is never reassigned; declare it with `let`
+warning BYN3901: `v5` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:458:28
 
   458 │             var List<i64>? v5 = move v4
@@ -298,7 +298,7 @@ warning BYN2311: `v5` is never reassigned; declare it with `let`
       │ 458 │             let List<i64>? v5 = move v4
       │     │             +++
 
-warning BYN2311: `v1` is never reassigned; declare it with `let`
+warning BYN3901: `v1` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:515:28
 
   515 │             var List<i64>? v1 = fresh(5)
@@ -308,7 +308,7 @@ warning BYN2311: `v1` is never reassigned; declare it with `let`
       │ 515 │             let List<i64>? v1 = fresh(5)
       │     │             +++
 
-warning BYN2311: `v2` is never reassigned; declare it with `let`
+warning BYN3901: `v2` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:518:28
 
   518 │             var List<i64>? v2 = fresh(2)
@@ -318,7 +318,7 @@ warning BYN2311: `v2` is never reassigned; declare it with `let`
       │ 518 │             let List<i64>? v2 = fresh(2)
       │     │             +++
 
-warning BYN2311: `v7` is never reassigned; declare it with `let`
+warning BYN3901: `v7` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:533:17
 
   533 │             var v7 = Slot.full(fresh(1))
@@ -328,7 +328,7 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
       │ 533 │             let v7 = Slot.full(fresh(1))
       │     │             +++
 
-warning BYN2311: `v8` is never reassigned; declare it with `let`
+warning BYN3901: `v8` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:535:17
 
   535 │             var v8 = move v7
@@ -338,7 +338,7 @@ warning BYN2311: `v8` is never reassigned; declare it with `let`
       │ 535 │             let v8 = move v7
       │     │             +++
 
-warning BYN2311: `v14` is never reassigned; declare it with `let`
+warning BYN3901: `v14` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:554:17
 
   554 │             var v14 = move v12
@@ -348,7 +348,7 @@ warning BYN2311: `v14` is never reassigned; declare it with `let`
       │ 554 │             let v14 = move v12
       │     │             +++
 
-warning BYN2311: `v20` is never reassigned; declare it with `let`
+warning BYN3901: `v20` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:566:17
 
   566 │             var v20 = move v12
@@ -358,7 +358,7 @@ warning BYN2311: `v20` is never reassigned; declare it with `let`
       │ 566 │             let v20 = move v12
       │     │             +++
 
-warning BYN2311: `v22` is never reassigned; declare it with `let`
+warning BYN3901: `v22` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:580:17
 
   580 │             var v22 = fresh(3)
@@ -368,7 +368,7 @@ warning BYN2311: `v22` is never reassigned; declare it with `let`
       │ 580 │             let v22 = fresh(3)
       │     │             +++
 
-warning BYN2311: `v23` is never reassigned; declare it with `let`
+warning BYN3901: `v23` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:582:17
 
   582 │             var v23 = move v12
@@ -378,7 +378,7 @@ warning BYN2311: `v23` is never reassigned; declare it with `let`
       │ 582 │             let v23 = move v12
       │     │             +++
 
-warning BYN2311: `v31` is never reassigned; declare it with `let`
+warning BYN3901: `v31` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:604:13
 
   604 │         var v31 = move v12
@@ -388,7 +388,7 @@ warning BYN2311: `v31` is never reassigned; declare it with `let`
       │ 604 │         let v31 = move v12
       │     │         +++
 
-warning BYN2311: `v1` is never reassigned; declare it with `let`
+warning BYN3901: `v1` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:619:13
 
   619 │         var v1 = Ledger { items: fresh(9) }
@@ -398,7 +398,7 @@ warning BYN2311: `v1` is never reassigned; declare it with `let`
       │ 619 │         let v1 = Ledger { items: fresh(9) }
       │     │         +++
 
-warning BYN2311: `v9` is never reassigned; declare it with `let`
+warning BYN3901: `v9` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:644:13
 
   644 │         var v9 = Slot.full(fresh(9))
@@ -408,7 +408,7 @@ warning BYN2311: `v9` is never reassigned; declare it with `let`
       │ 644 │         let v9 = Slot.full(fresh(9))
       │     │         +++
 
-warning BYN2311: `v15` is never reassigned; declare it with `let`
+warning BYN3901: `v15` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:661:9
 
   661 │     var v15 = move v6
@@ -418,7 +418,7 @@ warning BYN2311: `v15` is never reassigned; declare it with `let`
       │ 661 │     let v15 = move v6
       │     │     +++
 
-warning BYN2311: `v16` is never reassigned; declare it with `let`
+warning BYN3901: `v16` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:662:9
 
   662 │     var v16 = move v15
@@ -428,7 +428,7 @@ warning BYN2311: `v16` is never reassigned; declare it with `let`
       │ 662 │     let v16 = move v15
       │     │     +++
 
-warning BYN2311: `v4` is never reassigned; declare it with `let`
+warning BYN3901: `v4` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:673:9
 
   673 │     var v4 = move v3
@@ -438,7 +438,7 @@ warning BYN2311: `v4` is never reassigned; declare it with `let`
       │ 673 │     let v4 = move v3
       │     │     +++
 
-warning BYN2311: `v5` is never reassigned; declare it with `let`
+warning BYN3901: `v5` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:677:20
 
   677 │     var List<i64>? v5 = fresh(1)
@@ -448,7 +448,7 @@ warning BYN2311: `v5` is never reassigned; declare it with `let`
       │ 677 │     let List<i64>? v5 = fresh(1)
       │     │     +++
 
-warning BYN2311: `v11` is never reassigned; declare it with `let`
+warning BYN3901: `v11` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:730:28
 
   730 │             var List<i64>? v11 = fresh(6)
@@ -458,7 +458,7 @@ warning BYN2311: `v11` is never reassigned; declare it with `let`
       │ 730 │             let List<i64>? v11 = fresh(6)
       │     │             +++
 
-warning BYN2311: `v12` is never reassigned; declare it with `let`
+warning BYN3901: `v12` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:734:13
 
   734 │         var v12 = Ledger { items: fresh(3) }
@@ -468,7 +468,7 @@ warning BYN2311: `v12` is never reassigned; declare it with `let`
       │ 734 │         let v12 = Ledger { items: fresh(3) }
       │     │         +++
 
-warning BYN2311: `v20` is never reassigned; declare it with `let`
+warning BYN3901: `v20` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:750:28
 
   750 │             var List<i64>? v20 = move v16
@@ -478,7 +478,7 @@ warning BYN2311: `v20` is never reassigned; declare it with `let`
       │ 750 │             let List<i64>? v20 = move v16
       │     │             +++
 
-warning BYN2311: `v22` is never reassigned; declare it with `let`
+warning BYN3901: `v22` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:757:28
 
   757 │             var List<i64>? v22 = move v16
@@ -488,7 +488,7 @@ warning BYN2311: `v22` is never reassigned; declare it with `let`
       │ 757 │             let List<i64>? v22 = move v16
       │     │             +++
 
-warning BYN2311: `v1` is never reassigned; declare it with `let`
+warning BYN3901: `v1` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:830:13
 
   830 │         var v1 = move v0
@@ -498,7 +498,7 @@ warning BYN2311: `v1` is never reassigned; declare it with `let`
       │ 830 │         let v1 = move v0
       │     │         +++
 
-warning BYN2311: `v3` is never reassigned; declare it with `let`
+warning BYN3901: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:834:28
 
   834 │             var List<i64>? v3 = fresh(1)
@@ -508,7 +508,7 @@ warning BYN2311: `v3` is never reassigned; declare it with `let`
       │ 834 │             let List<i64>? v3 = fresh(1)
       │     │             +++
 
-warning BYN2311: `v8` is never reassigned; declare it with `let`
+warning BYN3901: `v8` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:848:13
 
   848 │         var v8 = move v7
@@ -518,7 +518,7 @@ warning BYN2311: `v8` is never reassigned; declare it with `let`
       │ 848 │         let v8 = move v7
       │     │         +++
 
-warning BYN2311: `v4` is never reassigned; declare it with `let`
+warning BYN3901: `v4` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:889:17
 
   889 │             var v4 = move v2
@@ -528,7 +528,7 @@ warning BYN2311: `v4` is never reassigned; declare it with `let`
       │ 889 │             let v4 = move v2
       │     │             +++
 
-warning BYN2311: `v8` is never reassigned; declare it with `let`
+warning BYN3901: `v8` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:901:13
 
   901 │         var v8 = Slot.full(fresh(5))
@@ -538,7 +538,7 @@ warning BYN2311: `v8` is never reassigned; declare it with `let`
       │ 901 │         let v8 = Slot.full(fresh(5))
       │     │         +++
 
-warning BYN2311: `v11` is never reassigned; declare it with `let`
+warning BYN3901: `v11` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:911:24
 
   911 │         var List<i64>? v11 = fresh(2)
@@ -548,7 +548,7 @@ warning BYN2311: `v11` is never reassigned; declare it with `let`
       │ 911 │         let List<i64>? v11 = fresh(2)
       │     │         +++
 
-warning BYN2311: `v12` is never reassigned; declare it with `let`
+warning BYN3901: `v12` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:913:24
 
   913 │         var List<i64>? v12 = fresh(7)
@@ -558,7 +558,7 @@ warning BYN2311: `v12` is never reassigned; declare it with `let`
       │ 913 │         let List<i64>? v12 = fresh(7)
       │     │         +++
 
-warning BYN2311: `v18` is never reassigned; declare it with `let`
+warning BYN3901: `v18` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:932:9
 
   932 │     var v18 = Slot.full(fresh(8))
@@ -568,7 +568,7 @@ warning BYN2311: `v18` is never reassigned; declare it with `let`
       │ 932 │     let v18 = Slot.full(fresh(8))
       │     │     +++
 
-warning BYN2311: `v19` is never reassigned; declare it with `let`
+warning BYN3901: `v19` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:933:20
 
   933 │     var List<i64>? v19 = fresh(1)
@@ -578,7 +578,7 @@ warning BYN2311: `v19` is never reassigned; declare it with `let`
       │ 933 │     let List<i64>? v19 = fresh(1)
       │     │     +++
 
-warning BYN2311: `v3` is never reassigned; declare it with `let`
+warning BYN3901: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:969:28
 
   969 │             var List<i64>? v3 = move v2
@@ -588,7 +588,7 @@ warning BYN2311: `v3` is never reassigned; declare it with `let`
       │ 969 │             let List<i64>? v3 = move v2
       │     │             +++
 
-warning BYN2311: `v9` is never reassigned; declare it with `let`
+warning BYN3901: `v9` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:984:28
 
   984 │             var List<i64>? v9 = move v2
@@ -598,7 +598,7 @@ warning BYN2311: `v9` is never reassigned; declare it with `let`
       │ 984 │             let List<i64>? v9 = move v2
       │     │             +++
 
-warning BYN2311: `v22` is never reassigned; declare it with `let`
+warning BYN3901: `v22` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1036:17
 
   1036 │             var v22 = move v21
@@ -608,7 +608,7 @@ warning BYN2311: `v22` is never reassigned; declare it with `let`
        │ 1036 │             let v22 = move v21
        │      │             +++
 
-warning BYN2311: `v2` is never reassigned; declare it with `let`
+warning BYN3901: `v2` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1055:28
 
   1055 │             var List<i64>? v2 = fresh(5)
@@ -618,7 +618,7 @@ warning BYN2311: `v2` is never reassigned; declare it with `let`
        │ 1055 │             let List<i64>? v2 = fresh(5)
        │      │             +++
 
-warning BYN2311: `v5` is never reassigned; declare it with `let`
+warning BYN3901: `v5` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1062:24
 
   1062 │         var List<i64>? v5 = fresh(7)
@@ -628,7 +628,7 @@ warning BYN2311: `v5` is never reassigned; declare it with `let`
        │ 1062 │         let List<i64>? v5 = fresh(7)
        │      │         +++
 
-warning BYN2311: `v6` is never reassigned; declare it with `let`
+warning BYN3901: `v6` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1066:13
 
   1066 │         var v6 = Slot.full(fresh(9))
@@ -638,7 +638,7 @@ warning BYN2311: `v6` is never reassigned; declare it with `let`
        │ 1066 │         let v6 = Slot.full(fresh(9))
        │      │         +++
 
-warning BYN2311: `v9` is never reassigned; declare it with `let`
+warning BYN3901: `v9` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1073:28
 
   1073 │             var List<i64>? v9 = fresh(2)
@@ -648,7 +648,7 @@ warning BYN2311: `v9` is never reassigned; declare it with `let`
        │ 1073 │             let List<i64>? v9 = fresh(2)
        │      │             +++
 
-warning BYN2311: `v18` is never reassigned; declare it with `let`
+warning BYN3901: `v18` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1095:17
 
   1095 │             var v18 = move v17
@@ -658,7 +658,7 @@ warning BYN2311: `v18` is never reassigned; declare it with `let`
        │ 1095 │             let v18 = move v17
        │      │             +++
 
-warning BYN2311: `v19` is never reassigned; declare it with `let`
+warning BYN3901: `v19` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1097:13
 
   1097 │         var v19 = Slot.full(fresh(3))
@@ -668,7 +668,7 @@ warning BYN2311: `v19` is never reassigned; declare it with `let`
        │ 1097 │         let v19 = Slot.full(fresh(3))
        │      │         +++
 
-warning BYN2311: `v20` is never reassigned; declare it with `let`
+warning BYN3901: `v20` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1098:13
 
   1098 │         var v20 = Slot.full(fresh(9))
@@ -678,7 +678,7 @@ warning BYN2311: `v20` is never reassigned; declare it with `let`
        │ 1098 │         let v20 = Slot.full(fresh(9))
        │      │         +++
 
-warning BYN2311: `v2` is never reassigned; declare it with `let`
+warning BYN3901: `v2` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1155:28
 
   1155 │             var List<i64>? v2 = fresh(8)
@@ -688,7 +688,7 @@ warning BYN2311: `v2` is never reassigned; declare it with `let`
        │ 1155 │             let List<i64>? v2 = fresh(8)
        │      │             +++
 
-warning BYN2311: `v3` is never reassigned; declare it with `let`
+warning BYN3901: `v3` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1156:17
 
   1156 │             var v3 = Slot.full(fresh(9))
@@ -698,7 +698,7 @@ warning BYN2311: `v3` is never reassigned; declare it with `let`
        │ 1156 │             let v3 = Slot.full(fresh(9))
        │      │             +++
 
-warning BYN2311: `v7` is never reassigned; declare it with `let`
+warning BYN3901: `v7` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1170:28
 
   1170 │             var List<i64>? v7 = fresh(4)
@@ -708,7 +708,7 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
        │ 1170 │             let List<i64>? v7 = fresh(4)
        │      │             +++
 
-warning BYN2311: `v9` is never reassigned; declare it with `let`
+warning BYN3901: `v9` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1176:17
 
   1176 │             var v9 = Ledger { items: fresh(9) }
@@ -718,7 +718,7 @@ warning BYN2311: `v9` is never reassigned; declare it with `let`
        │ 1176 │             let v9 = Ledger { items: fresh(9) }
        │      │             +++
 
-warning BYN2311: `v10` is never reassigned; declare it with `let`
+warning BYN3901: `v10` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1178:17
 
   1178 │             var v10 = fresh(8)
@@ -728,7 +728,7 @@ warning BYN2311: `v10` is never reassigned; declare it with `let`
        │ 1178 │             let v10 = fresh(8)
        │      │             +++
 
-warning BYN2311: `v11` is never reassigned; declare it with `let`
+warning BYN3901: `v11` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1184:13
 
   1184 │         var v11 = Slot.full(fresh(2))
@@ -738,7 +738,7 @@ warning BYN2311: `v11` is never reassigned; declare it with `let`
        │ 1184 │         let v11 = Slot.full(fresh(2))
        │      │         +++
 
-warning BYN2311: `v13` is never reassigned; declare it with `let`
+warning BYN3901: `v13` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1191:17
 
   1191 │             var v13 = Slot.full(fresh(6))
@@ -748,7 +748,7 @@ warning BYN2311: `v13` is never reassigned; declare it with `let`
        │ 1191 │             let v13 = Slot.full(fresh(6))
        │      │             +++
 
-warning BYN2311: `v20` is never reassigned; declare it with `let`
+warning BYN3901: `v20` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1207:13
 
   1207 │         var v20 = Slot.full(fresh(9))
@@ -758,7 +758,7 @@ warning BYN2311: `v20` is never reassigned; declare it with `let`
        │ 1207 │         let v20 = Slot.full(fresh(9))
        │      │         +++
 
-warning BYN2311: `v21` is never reassigned; declare it with `let`
+warning BYN3901: `v21` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1209:9
 
   1209 │     var v21 = Ledger { items: fresh(5) }
@@ -768,7 +768,7 @@ warning BYN2311: `v21` is never reassigned; declare it with `let`
        │ 1209 │     let v21 = Ledger { items: fresh(5) }
        │      │     +++
 
-warning BYN2311: `v24` is never reassigned; declare it with `let`
+warning BYN3901: `v24` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1217:20
 
   1217 │     var List<i64>? v24 = fresh(6)
@@ -778,7 +778,7 @@ warning BYN2311: `v24` is never reassigned; declare it with `let`
        │ 1217 │     let List<i64>? v24 = fresh(6)
        │      │     +++
 
-warning BYN2311: `v25` is never reassigned; declare it with `let`
+warning BYN3901: `v25` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1218:9
 
   1218 │     var v25 = move v21
@@ -788,7 +788,7 @@ warning BYN2311: `v25` is never reassigned; declare it with `let`
        │ 1218 │     let v25 = move v21
        │      │     +++
 
-warning BYN2311: `v26` is never reassigned; declare it with `let`
+warning BYN3901: `v26` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1219:9
 
   1219 │     var v26 = move v25
@@ -798,7 +798,7 @@ warning BYN2311: `v26` is never reassigned; declare it with `let`
        │ 1219 │     let v26 = move v25
        │      │     +++
 
-warning BYN2311: `v28` is never reassigned; declare it with `let`
+warning BYN3901: `v28` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-11-debug/main.byn:1227:9
 
   1227 │     var v28 = Slot.full(fresh(3))

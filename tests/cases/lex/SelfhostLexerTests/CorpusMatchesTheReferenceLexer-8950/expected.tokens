@@ -15,14 +15,14 @@
 1:32 Greater `>`
 2:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"#x{ $"{var x�: List<List<i64>>
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ $"#x{ $"{var x�: List<List<i64>>
     │               ^

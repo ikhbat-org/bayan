@@ -93,12 +93,12 @@
 4:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\nạ̇ let c = \u{7} 3\n`
 6:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │  � 'a' '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │  ^ invisible character that reorders how the text displays
@@ -108,7 +108,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │  � 'a' '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │   │  -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

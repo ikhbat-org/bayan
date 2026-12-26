@@ -1,4 +1,4 @@
-# BYN1046: `pattern` outside a `const`
+# BYN1404: `pattern` outside a `const`
 
 **Why.** A named pattern is a `const` value of pattern type, so `except`, `is` and `switch` can share it (spec §6.5). `pattern` is a contextual keyword, valid only after `=` in a `const` declaration; anywhere else it is an ordinary name.
 
@@ -10,7 +10,7 @@ void main() {
 }
 ```
 
-**Fix.** Named patterns are not supported yet (a `const` one is BYN2022), so write the pattern where it is used:
+**Fix.** Named patterns are not supported yet (a `const` one is BYN9200), so write the pattern where it is used:
 
 ```
 let inactive = line.status is .removed or .backordered

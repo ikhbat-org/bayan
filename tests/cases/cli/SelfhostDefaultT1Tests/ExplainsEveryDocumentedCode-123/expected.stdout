@@ -1,4 +1,4 @@
-# BYN2106: modifying a temporary or read-only value
+# BYN3104: modifying a temporary or read-only value
 
 **Why.** Only variables, fields of variables, and elements of lists, arrays and spans can be written. A call result is a temporary copy, and the bytes of a string are read-only.
 

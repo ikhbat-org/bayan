@@ -1,4 +1,4 @@
-error BYN2843: `f`, a `() -> i32`, may borrow, and a `yield` follows in its scope
+error BYN4715: `f`, a `() -> i32`, may borrow, and a `yield` follows in its scope
 
   3 │     let () -> i32 f = () => k
     │                   ^ a `yield` follows on line 4

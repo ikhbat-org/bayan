@@ -32,7 +32,7 @@
 5:35 InterpolationStart `{`
 7:3 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 1__
     │  ^^
@@ -40,7 +40,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 0xF__
     │    ^^
@@ -48,19 +48,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ "{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$/*foo Bar _x camelCase2 بيان μετρητής x_1 é
     │                                 ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ "{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$/*foo Bar _x camelCase2 بيان μετρητής x_1 é
     │                                    ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   5 │ "{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$/*foo Bar _x camelCase2 بيان μετρητής x_1 é
     │                                     ^^ comment starts here

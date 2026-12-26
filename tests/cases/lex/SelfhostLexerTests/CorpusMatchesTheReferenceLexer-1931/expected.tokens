@@ -54,7 +54,7 @@
 9:9 InterpolatedStringEnd
 9:9 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 0xF__ 0b__
     │    ^^
@@ -62,12 +62,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 0xF__ 0b__
     │   │    --
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ 0xF__ 0b__
     │       ^^^^
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   3 │  �
     │  ^ invisible character that reorders how the text displays
@@ -77,19 +77,19 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 3 │  �
     │   │  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xD7)
+error BYN1004: source is not valid UTF-8 (byte 0xD7)
 
   4 │ "{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}�}"}"}"}"}"}"}"
     │                                            ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ "{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}�}"}"}"}"}"}"}"
     │                                                          ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   6 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -99,12 +99,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 6 │ // �x
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   7 │  // ok � in comment
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ $"a{b}c 
     │ ^^ this string never ends

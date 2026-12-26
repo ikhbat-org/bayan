@@ -1,4 +1,4 @@
-# BYN1025: `catch (e)` binding
+# BYN4804: `catch (e)` binding
 
 **What.** A `(name)` binding after `catch`.
 

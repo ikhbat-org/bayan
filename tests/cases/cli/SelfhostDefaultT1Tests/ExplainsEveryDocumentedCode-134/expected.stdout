@@ -1,4 +1,4 @@
-# BYN2117: `ref this` is not the first parameter
+# BYN3115: `ref this` is not the first parameter
 
 **What.** `ref this` appears in a parameter list after another parameter, or twice.
 

@@ -25,17 +25,17 @@
 7:3 StringLiteral `"{`
 9:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   2 │ foo Bar _x camelCase2 بيان μετρητή� � x_1 é
     │                                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   2 │ foo Bar _x camelCase2 بيان μετρητή� � x_1 é
     │                                     ^
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   7 │  �"{
     │  ^ invisible character that reorders how the text displays
@@ -45,7 +45,7 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 7 │  �"{
     │   │  -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │  �"{
     │   ^^ string ends at the end of the line

@@ -1,4 +1,4 @@
-error BYN6018: `dyn ref ISink` can't be read from another thread: `dyn ref ISink` is `dyn ref ISink`
+error BYN6404: `dyn ref ISink` can't be read from another thread: `dyn ref ISink` is `dyn ref ISink`
 
   17 │         spawn feed(total)
      │                    ^^^^^ a `.compute` worker reads it while this fiber holds it

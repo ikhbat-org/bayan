@@ -23,7 +23,7 @@
     doc `///   raw "quoted"`
 5:1 EndOfFile
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   1 │ é + - * / % +% -% *�% +| -| *| ++�--
     │ ^^ same letters, different encoding
@@ -32,27 +32,27 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 1 │ é + - * / % +% -% *�% +| -| *| ++�--
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xE3)
+error BYN1004: source is not valid UTF-8 (byte 0xE3)
 
   1 │ é + - * / % +% -% *�% +| -| *| ++�--
     │                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE4)
+error BYN1004: source is not valid UTF-8 (byte 0xE4)
 
   1 │ é + - * / % +% -% *�% +| -| *| ++�--
     │                                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF6)
+error BYN1004: source is not valid UTF-8 (byte 0xF6)
 
   2 │  ���
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   2 │  ���
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   2 │  ���
     │    ^

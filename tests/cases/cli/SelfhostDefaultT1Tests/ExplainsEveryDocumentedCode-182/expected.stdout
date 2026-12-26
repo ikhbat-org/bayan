@@ -1,4 +1,4 @@
-# BYN2403: return value in a void function
+# BYN4005: return value in a void function
 
 **Why.** A `void` function produces no value, so a returned value would be lost.
 

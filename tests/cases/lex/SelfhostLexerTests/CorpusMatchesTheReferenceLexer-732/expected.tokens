@@ -3,21 +3,21 @@
 2:1 CharLiteral `'\u{D800}&p`
 2:12 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ q'
     │  ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ '\u{D800}&p
     │ ^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   2 │ '\u{D800}&p
     │  ^^^^^^^^

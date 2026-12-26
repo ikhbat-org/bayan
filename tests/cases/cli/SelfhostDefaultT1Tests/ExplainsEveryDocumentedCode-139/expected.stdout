@@ -1,4 +1,4 @@
-# BYN2205: division by zero
+# BYN2315: division by zero
 
 **Why.** Integer division by zero traps at run time; a constant divisor of zero always does.
 

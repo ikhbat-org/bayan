@@ -19,7 +19,7 @@
 6:2 IntegerLiteral `0x_`
 7:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │  $"stray } here"
     │          ^
@@ -27,7 +27,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │  $"stray }} here"
     │   │           +
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   6 │  0x_
     │  ^^^

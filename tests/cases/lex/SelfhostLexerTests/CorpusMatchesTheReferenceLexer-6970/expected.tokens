@@ -20,14 +20,14 @@
 2:2 CharLiteral `''`
 3:5 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │  ''
     │  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │  /* 
     │  ^^ comment starts here

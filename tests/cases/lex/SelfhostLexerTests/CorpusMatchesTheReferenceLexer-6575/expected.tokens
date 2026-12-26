@@ -3,7 +3,7 @@
 2:2 Identifier `x_`
 3:1 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ 'ab'
     │ ^^^^

@@ -10,7 +10,7 @@
 4:2 Identifier `a`
 8:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   2 │ �
     │ ^ invisible character that reorders how the text displays
@@ -20,19 +20,19 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 2 │ �
     │   │ -
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │  a /* never closed
     │    ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xA5)
+error BYN1004: source is not valid UTF-8 (byte 0xA5)
 
   7 │ $"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{x}"}"}"g"}"}"}"}"}"}"}"}"}"}"}"
     │            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x96)
+error BYN1004: source is not valid UTF-8 (byte 0x96)
 
   7 │ $"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{x}"}"}"g"}"}"}"}"}"}"}"}"}"}"}"
     │                                       ^

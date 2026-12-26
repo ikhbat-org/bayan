@@ -9,7 +9,7 @@
 3:10 IntegerLiteral `1`
 4:4 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   3 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -19,7 +19,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 3 │ let x� = 1
     │   │      -
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   4 │  � 
     │  ^

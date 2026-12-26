@@ -2,7 +2,7 @@
 2:2 Identifier `a`
 8:6 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -10,7 +10,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │  a /* never closed
     │    ^^ comment starts here

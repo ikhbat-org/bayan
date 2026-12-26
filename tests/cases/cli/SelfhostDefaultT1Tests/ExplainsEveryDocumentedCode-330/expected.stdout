@@ -1,4 +1,4 @@
-# BYN7003: `become` the signature does not declare
+# BYN7016: `become` the signature does not declare
 
 **Message.** `become` needs `becomes .{0}` on `{1}` (with another target: `become .{0}` is not declared; `{1}` becomes `.{2}`; for a `becomes` call on `this`: `{0}` calls `{1}`, which changes the state; declare `becomes` on `{0}`)
 
@@ -21,4 +21,4 @@ struct Order {
 }
 ```
 
-**Fix.** Declare the transition: `void pay(ref this is .draft, i64 amount) becomes .paid { … }`. With no `becomes`, the diagnostic carries a machine-applicable fix that adds the clause. With another target, change the `become` or the `becomes` so they agree. For a `becomes` call on `this` (`void erase(ref this) { reset() }`), declare the callee's target on the caller: `void erase(ref this) becomes .draft { reset() }`; the fix adds the clause when the caller has no `becomes`. On a `move this` or plain `this` method, the fix also makes the receiver `ref this`, since BYN7010 rejects `becomes` without it.
+**Fix.** Declare the transition: `void pay(ref this is .draft, i64 amount) becomes .paid { … }`. With no `becomes`, the diagnostic carries a machine-applicable fix that adds the clause. With another target, change the `become` or the `becomes` so they agree. For a `becomes` call on `this` (`void erase(ref this) { reset() }`), declare the callee's target on the caller: `void erase(ref this) becomes .draft { reset() }`; the fix adds the clause when the caller has no `becomes`. On a `move this` or plain `this` method, the fix also makes the receiver `ref this`, since BYN7018 rejects `becomes` without it.

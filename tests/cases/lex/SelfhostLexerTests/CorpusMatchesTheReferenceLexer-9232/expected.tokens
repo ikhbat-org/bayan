@@ -45,24 +45,24 @@
 4:3 Identifier `a`
 4:4 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"t b = ` 2
     │                                  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"t b = ` 2
     │                                                      ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │ let c = � 3
     │         ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ ${a
     │ ^

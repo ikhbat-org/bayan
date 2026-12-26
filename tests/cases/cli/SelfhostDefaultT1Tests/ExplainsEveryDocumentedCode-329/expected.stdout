@@ -1,4 +1,4 @@
-# BYN7002: payload read without knowing the state
+# BYN7004: payload read without knowing the state
 
 **Message.** `{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`
 

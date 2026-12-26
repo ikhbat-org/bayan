@@ -7,12 +7,12 @@
 2:1 CharLiteral `'\u{110000}'`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x94)
+error BYN1004: source is not valid UTF-8 (byte 0x94)
 
   1 │ ( �) [ ] { }
     │   ^
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   2 │ '\u{110000}'
     │  ^^^^^^^^^^

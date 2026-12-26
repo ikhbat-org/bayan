@@ -40,29 +40,29 @@
 6:53 InterpolatedStringEnd `"`
 6:55 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   5 │  ''
     │  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │  $"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{�$"{$"{$"{$"{x}"}"}" 
     │                       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD7)
+error BYN1004: source is not valid UTF-8 (byte 0xD7)
 
   6 │  $"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{�$"{$"{$"{$"{x}"}"}" 
     │                                  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  $"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{�$"{$"{$"{$"{x}"}"}" 
     │                                   ^^ this string never ends

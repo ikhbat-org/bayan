@@ -7,7 +7,7 @@
 3:5 Identifier `café`
 3:10 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ let b = ` 2
     │         ^

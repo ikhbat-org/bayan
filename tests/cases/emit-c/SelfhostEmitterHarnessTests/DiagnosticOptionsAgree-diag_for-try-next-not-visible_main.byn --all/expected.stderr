@@ -1,4 +1,4 @@
-error BYN2005: `next` is not visible here
+error BYN2028: `next` is not visible here
   --> input/main.byn:5:18
 
   5 │     for try x in r { print($"{x}") }
@@ -7,4 +7,4 @@ error BYN2005: `next` is not visible here
   help: mark `next` `public` to use it from another module
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2005
+  explain: bayan explain BYN2028

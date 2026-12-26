@@ -1,5 +1,5 @@
 == diags.diag/std-json-no-lookup
-BYN2003 6:38 `get` is not a member of `Json`
+BYN2021 6:38 `get` is not a member of `Json`
 returns close 0
 returns encode
 returns encodeInto

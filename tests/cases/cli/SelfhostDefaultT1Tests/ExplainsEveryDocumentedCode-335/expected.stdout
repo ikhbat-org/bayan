@@ -1,4 +1,4 @@
-# BYN7008: state with the name of a static member
+# BYN7007: state with the name of a static member
 
 **Message.** state `.{0}` has the same name as static member `{1}.{0}`
 

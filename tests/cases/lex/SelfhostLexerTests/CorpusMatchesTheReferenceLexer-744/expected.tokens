@@ -46,7 +46,7 @@
 14:5 Identifier `_`
 17:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ �tor = 1
     │ ^ invisible character that reorders how the text displays
@@ -56,48 +56,48 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ �tor = 1
     │   │ -
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   5 │  0b102
     │      ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   7 │ ̈́// line comment
     │ ^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   9 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   10 │ 0b1ms
      │    ^^
      │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   11 │ 0x_
      │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   12 │ 0b__
      │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   13 │ 1__
      │  ^^
@@ -105,12 +105,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 13 │ 1__
      │    │  --
 
-error BYN0015: source is not valid UTF-8 (byte 0x99)
+error BYN1004: source is not valid UTF-8 (byte 0x99)
 
   14 │ 0xF�_
      │    ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   16 │ /* � */
      │ ^^^^^^^ block comment
@@ -119,7 +119,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
      │ 16 │ // �
      │    │  +++
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   16 │ /* � */
      │    ^ invisible character that reorders how the text displays

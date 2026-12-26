@@ -1,4 +1,4 @@
-error BYN7010: `pay` declares `becomes .paid` but takes `move this is .draft`; a transition needs
+error BYN7018: `pay` declares `becomes .paid` but takes `move this is .draft`; a transition needs
 `ref this`
   --> <repo>/tests/cases/parse/receiver-states.byn:8:14
 
@@ -9,7 +9,7 @@ error BYN7010: `pay` declares `becomes .paid` but takes `move this is .draft`; a
     │ 8 │     void pay(ref this is .draft, i64 amount) becomes .paid {
     │   │              +++
 
-error BYN7010: `ship` declares `becomes .shipped` but takes `move this`; a transition needs
+error BYN7018: `ship` declares `becomes .shipped` but takes `move this`; a transition needs
 `ref this`
   --> <repo>/tests/cases/parse/receiver-states.byn:11:15
 
@@ -20,13 +20,13 @@ error BYN7010: `ship` declares `becomes .shipped` but takes `move this`; a trans
      │ 11 │     void ship(ref this) becomes .shipped {
      │    │               +++
 
-error BYN2202: expected `string`, found `i64`
+error BYN2300: expected `string`, found `i64`
   --> <repo>/tests/cases/parse/receiver-states.byn:18:11
 
   18 │     print(order.id)
      │           ^^^^^^^^
 
-error BYN2202: expected `string`, found `i64`
+error BYN2300: expected `string`, found `i64`
   --> <repo>/tests/cases/parse/receiver-states.byn:22:11
 
   22 │     print(order.payment)

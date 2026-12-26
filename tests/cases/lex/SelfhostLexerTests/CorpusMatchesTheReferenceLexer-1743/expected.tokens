@@ -1,34 +1,34 @@
 1:1 CharLiteral `' ����\t 0b_`
 2:3 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ ' ����	 0b_
     │ ^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   1 │ ' ����	 0b_
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   1 │ ' ����	 0b_
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ' ����	 0b_
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x97)
+error BYN1004: source is not valid UTF-8 (byte 0x97)
 
   1 │ ' ����	 0b_
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   2 │  �
     │  ^

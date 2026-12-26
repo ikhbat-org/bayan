@@ -1,4 +1,4 @@
-# BYN8006: `expects` reads untrusted data
+# BYN8104: `expects` reads untrusted data
 
 **Message.** "`expects` reads `{0}`, which is `Untrusted`; a violation would trap on outside data"
 

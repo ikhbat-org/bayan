@@ -1,4 +1,4 @@
-# BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
+# BYN8801: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
 
 **Why.** Clearing the `Untrusted` mark bypasses a safety rule, and every bypass in Bayan states its reason in a `because` clause, so a reviewer finds them all with one search. `trust(x, reason: "…")` is the older spelling and an input form.
 

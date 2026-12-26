@@ -15,17 +15,17 @@
 3:91 AttributeKeyword `attribute`
 4:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x
     │ ^^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   3 │ ﻿ �struct unique union enum flags open extensible interface delegate extension derivation attribute
     │ ^
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   3 │ ﻿ �struct unique union enum flags open extensible interface delegate extension derivation attribute
     │   ^

@@ -1,4 +1,4 @@
-warning BYN2311: `buf` is never reassigned; declare it with `let`
+warning BYN3901: `buf` is never reassigned; declare it with `let`
 
   2 │     var buf = stackalloc u8[16]
     │         ^^^
@@ -7,7 +7,7 @@ warning BYN2311: `buf` is never reassigned; declare it with `let`
     │ 2 │     let buf = stackalloc u8[16]
     │   │     +++
 
-error BYN3003: cannot return a borrow of `sb`, which is freed when `f` returns
+error BYN3306: cannot return a borrow of `sb`, which is freed when `f` returns
 
   7 │     return xs.copy()
     │            ^^^^^^^^^

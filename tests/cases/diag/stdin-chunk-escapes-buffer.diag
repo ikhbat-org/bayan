@@ -1,4 +1,4 @@
-error BYN3003: cannot return a borrow of `buffer`, which is freed when `escapes` returns
+error BYN3306: cannot return a borrow of `buffer`, which is freed when `escapes` returns
 
   8 │     return chunk
     │            ^^^^^

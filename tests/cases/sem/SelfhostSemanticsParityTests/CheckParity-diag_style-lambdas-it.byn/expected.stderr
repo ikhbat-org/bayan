@@ -1,4 +1,4 @@
-note BYN1073: `c => c.…` reads one member and can use `it`
+note BYN1931: `c => c.…` reads one member and can use `it`
   --> tmp/t26-tests/cli/diag_style-lambdas-it.byn/style-lambdas-it.byn:16:37
 
   16 │     let before = any(customers, by: c => c.isActive)

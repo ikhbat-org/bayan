@@ -1,4 +1,4 @@
-error BYN6003: `network` is not an effect
+error BYN6001: `network` is not an effect
   --> <repo>/tmp/t2/diag/function-type-unknown-effect/function-type-unknown-effect.byn:3:34
 
   3 │ bool check((i32 -> bool uses io, network) p) => true
@@ -8,4 +8,4 @@ error BYN6003: `network` is not an effect
         `console`, or a declared effect alias
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN6003
+  explain: bayan explain BYN6001

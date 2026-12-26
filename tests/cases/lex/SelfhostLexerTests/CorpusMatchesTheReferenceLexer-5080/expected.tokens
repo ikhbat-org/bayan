@@ -24,7 +24,7 @@
 2:12 Equals `=`
 3:5 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE8)
+error BYN1004: source is not valid UTF-8 (byte 0xE8)
 
   2 │  let ffect = �
     │              ^

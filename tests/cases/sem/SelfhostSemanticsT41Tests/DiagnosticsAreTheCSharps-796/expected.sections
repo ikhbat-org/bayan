@@ -1,41 +1,41 @@
 == diags.builtin-names
-BYN2019 10:17 `Io` is a type, not a value
-BYN2019 11:17 `Hex` is a type, not a value
-BYN2019 12:17 `Utf8` is a type, not a value
-BYN2019 13:17 `Panic` is a type, not a value
-BYN2202 14:17 expected `i64`, found `IoStream`
-BYN2202 15:17 expected `i64`, found `IoInput`
-BYN2602 16:17 `run` can fail; handle the error or pass it on
+BYN2004 10:17 `Io` is a type, not a value
+BYN2004 11:17 `Hex` is a type, not a value
+BYN2004 12:17 `Utf8` is a type, not a value
+BYN2004 13:17 `Panic` is a type, not a value
+BYN2300 14:17 expected `i64`, found `IoStream`
+BYN2300 15:17 expected `i64`, found `IoInput`
+BYN4300 16:17 `run` can fail; handle the error or pass it on
   help propagate the error with `try`, or handle it with `catch`
   fix 16:17-16:17 try 
-BYN2202 16:17 expected `i64`, found `ProcessResult`
-BYN2003 17:16 `rea` is not a member of `Io`
-BYN2003 18:16 `zzzzqq` is not a member of `Io`
-BYN2003 19:17 `encod` is not a member of `Hex`
+BYN2300 16:17 expected `i64`, found `ProcessResult`
+BYN2021 17:16 `rea` is not a member of `Io`
+BYN2021 18:16 `zzzzqq` is not a member of `Io`
+BYN2021 19:17 `encod` is not a member of `Hex`
   help did you mean `encode`?
-BYN2003 20:17 `zzzzqq` is not a member of `Hex`
-BYN2003 21:18 `decod` is not a member of `Utf8`
+BYN2021 20:17 `zzzzqq` is not a member of `Hex`
+BYN2021 21:18 `decod` is not a member of `Utf8`
   help did you mean `decode`?
-BYN2003 22:18 `zzzzqq` is not a member of `Utf8`
-BYN2003 23:18 `relativ` is not a member of `Path`
+BYN2021 22:18 `zzzzqq` is not a member of `Utf8`
+BYN2021 23:18 `relativ` is not a member of `Path`
   help did you mean `relative`?
-BYN2003 24:18 `zzzzqq` is not a member of `Path`
-BYN2019 25:13 `invalidUtf8At` is a method, not a value
+BYN2021 24:18 `zzzzqq` is not a member of `Path`
+BYN2004 25:13 `invalidUtf8At` is a method, not a value
   help call it: `invalidUtf8At(…)`
-BYN2003 26:20 `invalidUtf8A` is not a member of `string`
+BYN2021 26:20 `invalidUtf8A` is not a member of `string`
   help did you mean `invalidUtf8At`?
-BYN2003 27:20 `zzzzqq` is not a member of `string`
-BYN2230 28:20 `string.from` is now `Utf8.decode`
+BYN2021 27:20 `zzzzqq` is not a member of `string`
+BYN2801 28:20 `string.from` is now `Utf8.decode`
   label the old name
   help write `Utf8.decode`
   fix 28:13-28:24 Utf8.decode
-BYN2230 29:20 `string.fromUtf8` is now `Utf8.decode`
+BYN2801 29:20 `string.fromUtf8` is now `Utf8.decode`
   label the old name
   help write `Utf8.decode`
   fix 29:13-29:28 Utf8.decode
-BYN2230 30:20 `string.tryFrom` is now `Utf8.tryDecode`
+BYN2801 30:20 `string.tryFrom` is now `Utf8.tryDecode`
   label the old name
   help write `Utf8.tryDecode`
   fix 30:13-30:27 Utf8.tryDecode
-BYN2202 5:21 expected `i64`, found `FormatSpec`
+BYN2300 5:21 expected `i64`, found `FormatSpec`
 returns formatInto

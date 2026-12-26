@@ -8,41 +8,41 @@
 5:8 CharLiteral `'`
 6:2 EndOfFile
 
-error BYN0013: `\u{DD00}` is not a Unicode scalar value
+error BYN1015: `\u{DD00}` is not a Unicode scalar value
 
   1 │ �'\u{DD00}'
     │   ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   2 │  macro select become
     │  ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │  b // o � in comment
     │         ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │ ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │      ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ \\' '\0'
     │        ^

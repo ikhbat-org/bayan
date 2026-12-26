@@ -1,4 +1,4 @@
-# BYN2012: circular constant
+# BYN2034: circular constant
 
 **Why.** Constants are evaluated at compile time; a cycle has no value.
 

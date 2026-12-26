@@ -1,4 +1,4 @@
-error BYN2106: cannot modify this value
+error BYN3104: cannot modify this value
 
   6 │         p.value = 3
     │         ^^^^^^^ a `readonly T*` is read-only

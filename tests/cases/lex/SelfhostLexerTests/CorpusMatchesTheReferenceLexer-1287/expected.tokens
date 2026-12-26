@@ -44,7 +44,7 @@
 5:57 InterpolatedStringEnd `"`
 5:59 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" 
     │                                  ^^ this string never ends

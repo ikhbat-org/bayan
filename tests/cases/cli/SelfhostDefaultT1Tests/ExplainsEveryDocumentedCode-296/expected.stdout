@@ -1,4 +1,4 @@
-# BYN3216: field written from outside its struct
+# BYN3105: field written from outside its struct
 
 **Message.** "`{0}.{1}` can be written only by `{0}`'s own methods or with `with`: `{0}` {2}"
 

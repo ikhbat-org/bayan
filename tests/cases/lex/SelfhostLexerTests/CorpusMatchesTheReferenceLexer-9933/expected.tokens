@@ -8,12 +8,12 @@
 5:14 BecomeKeyword `become`
 6:1 EndOfFile
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   2 │ ̈́
     │ ^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   5 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan

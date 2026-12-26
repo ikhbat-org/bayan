@@ -1,4 +1,4 @@
-error BYN2783: `items` borrows from what it was bound to and cannot be changed or moved
+error BYN3325: `items` borrows from what it was bound to and cannot be changed or moved
 
   9 │         case .full(let items): print($"{consume(move items)}")
     │                                                      ^^^^^ moving it would take the value out

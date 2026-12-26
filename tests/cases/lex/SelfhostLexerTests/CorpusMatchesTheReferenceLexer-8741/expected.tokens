@@ -20,14 +20,14 @@
 5:14 IntegerLiteral `2`
 6:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   2 │ Å �� = 1
     │ ^ same letters, different encoding
@@ -36,12 +36,12 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 2 │ Å �� = 1
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   2 │ Å �� = 1
     │   ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   2 │ Å �� = 1
     │    ^ invisible character that reorders how the text displays
@@ -51,17 +51,17 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 2 │ Å �� = 1
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   4 │ ��é
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ��é
     │  ^
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   4 │ ��é
     │   ^^ same letters, different encoding
@@ -70,7 +70,7 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 4 │ ��é
     │   │   +
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ le effect =$ 2
     │            ^

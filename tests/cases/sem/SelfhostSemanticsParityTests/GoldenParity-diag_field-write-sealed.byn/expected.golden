@@ -1,4 +1,4 @@
-error BYN3216: `HttpClientOptions.retries` can be written only by `HttpClientOptions`'s own methods
+error BYN3105: `HttpClientOptions.retries` can be written only by `HttpClientOptions`'s own methods
 or with `with`: `HttpClientOptions` is `@sealed`
 
   8 │     options.retries = 5

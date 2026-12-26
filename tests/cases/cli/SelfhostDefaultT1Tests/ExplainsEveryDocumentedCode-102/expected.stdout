@@ -1,4 +1,4 @@
-# BYN2018: `this` outside a method
+# BYN2024: `this` outside a method
 
 **Why.** `this` is the value a method was called on. Functions and static methods are not called on a value.
 

@@ -1,4 +1,4 @@
-# BYN5011: `expects` reads one parameter
+# BYN7901: `expects` reads one parameter
 
 **Message.** "this `expects` reads only `{0}`; a type with `requires` checks it once"
 

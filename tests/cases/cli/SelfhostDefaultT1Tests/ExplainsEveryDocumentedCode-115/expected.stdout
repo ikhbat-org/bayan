@@ -1,4 +1,4 @@
-# BYN2032: unknown std module
+# BYN2051: unknown std module
 
 **Why.** `import std.a.b;` reads the std module `a/b/` shipped with the compiler (`lib/std/`), never a directory of the package; this build ships no module of that name.
 

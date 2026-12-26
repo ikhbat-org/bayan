@@ -4,7 +4,7 @@
 1:16 Identifier `ب`
 1:17 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ _x camelC�ase2 ب
     │          ^

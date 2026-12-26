@@ -1,4 +1,4 @@
-error BYN2615: a panic handler reads `ys`, which is moved after the handler is registered
+error BYN4606: a panic handler reads `ys`, which is moved after the handler is registered
   --> <repo>/tests/cases/diag/panic-handler-reads-moved.byn:9:10
 
   9 │     sink(move ys)
@@ -6,7 +6,7 @@ error BYN2615: a panic handler reads `ys`, which is moved after the handler is r
     │
   help: move `ys` before the `defer panicking`, or read a `let` copied from it there
 
-error BYN2615: a panic handler reads `zs`, which is moved after the handler is registered
+error BYN4606: a panic handler reads `zs`, which is moved after the handler is registered
   --> <repo>/tests/cases/diag/panic-handler-reads-moved.byn:17:14
 
   17 │         sink(move zs)

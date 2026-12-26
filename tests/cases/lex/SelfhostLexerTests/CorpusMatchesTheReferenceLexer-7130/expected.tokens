@@ -101,7 +101,7 @@
 10:3 InterpolationStart `{`
 10:5 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ /* � */_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │ ^^^^^^^ block comment
@@ -111,7 +111,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 2 │ _ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ /* � */_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │    ^ invisible character that reorders how the text displays
@@ -121,34 +121,34 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ /* � */_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │   │    -
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │  let c = � 3
     │          ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   4 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   6 │ 0b102
     │     ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   8 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" �al}}" $"{Point { x = 1 }}!" $""
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE9)
+error BYN1004: source is not valid UTF-8 (byte 0xE9)
 
   8 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" �al}}" $"{Point { x = 1 }}!" $""
     │                                                                                   ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   8 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" �al}}" $"{Point { x = 1 }}!" $""
     │                                                                                       ^
@@ -156,7 +156,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 8 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" �al}}}" $"{Point { x = 1 }}!" $""
     │   │                                                                                        +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │ $"{ 
      │ ^^ this string never ends

@@ -1,2 +1,2 @@
 == diags.diag/wrong-type-argument-count
-BYN2023 1:5 `List` takes 1 type argument(s), not 2
+BYN2703 1:5 `List` takes 1 type argument(s), not 2

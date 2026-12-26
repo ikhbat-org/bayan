@@ -1,4 +1,4 @@
-error BYN2234: `while let` needs a `T?` value, got `i64`
+error BYN2326: `while let` needs a `T?` value, got `i64`
   --> <repo>/tmp/t2/diag/while-let-not-optional/while-let-not-optional.byn:3:15
 
   3 │ while let n = next() {
@@ -7,4 +7,4 @@ error BYN2234: `while let` needs a `T?` value, got `i64`
   help: loop with `while` and a condition, or bind it once: `let n = …`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2234
+  explain: bayan explain BYN2326

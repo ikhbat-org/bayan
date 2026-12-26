@@ -1,4 +1,4 @@
-# BYN1068: compact format spec in an interpolation hole
+# BYN1843: compact format spec in an interpolation hole
 
 **Why.** An interpolation hole takes its format specs as named arguments after the value: `{n, as: .hex}`, `{x, digits: 2}`, `{id, width: 6, fill: '0'}`. The C#-style compact forms `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}` and `{x:debug}` are input forms.
 

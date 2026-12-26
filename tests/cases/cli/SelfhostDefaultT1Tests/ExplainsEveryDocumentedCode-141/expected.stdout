@@ -1,4 +1,4 @@
-# BYN2207: bad unary operand
+# BYN2403: bad unary operand
 
 **Why.** Each operator works on specific types: `-` on signed numbers, `!` on `bool`, `~` on integers, `++`/`--` on integer variables.
 

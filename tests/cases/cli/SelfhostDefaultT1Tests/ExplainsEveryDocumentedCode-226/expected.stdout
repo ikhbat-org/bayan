@@ -1,4 +1,4 @@
-# BYN2742: wrong number of type arguments in a call
+# BYN2704: wrong number of type arguments in a call
 
 **Why.** A generic function takes exactly as many type arguments as it declares type parameters; a function that is not generic takes none.
 

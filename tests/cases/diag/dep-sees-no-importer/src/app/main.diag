@@ -1,4 +1,4 @@
-error BYN2004: no module `shared`
+error BYN2041: no module `shared`
   --> pkgs/lawh/src/kit/ui/ui.byn:1:8
 
   1 │ import shared

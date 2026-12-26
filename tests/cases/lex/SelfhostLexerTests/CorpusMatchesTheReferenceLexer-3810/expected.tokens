@@ -17,19 +17,19 @@
 12:16 Identifier `a`
 13:2 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   5 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   10 │ 0xF__
      │    ^^
@@ -37,7 +37,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 10 │ 0xF__
      │    │    --
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   11 │ let a = $ 1
      │         ^

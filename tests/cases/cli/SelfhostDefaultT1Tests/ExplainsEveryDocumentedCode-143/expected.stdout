@@ -1,4 +1,4 @@
-# BYN2209: string concatenation
+# BYN2805: string concatenation
 
 **What.** `+` (or `+=`) with `string` operands. Strings cannot be joined with `+`, not even constants.
 

@@ -82,7 +82,7 @@
 6:65 StringLiteral `" `
 6:67 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │ /* � */� 0 42 1_000_000 0xFF 0x_ff 0b1010 0Bk1 5s 250ms 4KiB 1u 0xFFu 0b1ul �l
     │ ^^^^^^^ block comment
@@ -92,7 +92,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 3 │ � 0 42 1_000_000 0xFF 0x_ff 0b1010 0Bk1 5s 250ms 4KiB 1u 0xFFu 0b1ul �l
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   2 │ /* � */� 0 42 1_000_000 0xFF 0x_ff 0b1010 0Bk1 5s 250ms 4KiB 1u 0xFFu 0b1ul �l
     │    ^ invisible character that reorders how the text displays
@@ -102,17 +102,17 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 2 │ /* � */� 0 42 1_000_000 0xFF 0x_ff 0b1010 0Bk1 5s 250ms 4KiB 1u 0xFFu 0b1ul �l
     │   │    -
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   2 │ /* � */� 0 42 1_000_000 0xFF 0x_ff 0b1010 0Bk1 5s 250ms 4KiB 1u 0xFFu 0b1ul �l
     │        ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │ /* � */� 0 42 1_000_000 0xFF 0x_ff 0b1010 0Bk1 5s 250ms 4KiB 1u 0xFFu 0b1ul �l
     │                                                                             ^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   4 │ ạ̇
     │ ^^^ same letters, different encoding
@@ -121,24 +121,24 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 4 │ ạ̇
     │   │ +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}" 
     │                      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}" 
     │                         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8E)
+error BYN1004: source is not valid UTF-8 (byte 0x8E)
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}" 
     │                          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}" 
     │                                                                 ^^ string ends at the end of

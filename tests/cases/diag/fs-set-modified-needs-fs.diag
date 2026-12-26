@@ -1,4 +1,4 @@
-error BYN6002: `undeclared` uses `fs` but does not declare it
+error BYN6003: `undeclared` uses `fs` but does not declare it
 
   3 │     try Fs.setModified(p, to: Instant.fromNanos(0))
     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ uses `fs`

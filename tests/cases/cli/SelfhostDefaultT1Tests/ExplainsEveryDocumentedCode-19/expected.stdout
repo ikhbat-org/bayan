@@ -1,4 +1,4 @@
-# BYN1003: expected a type
+# BYN1110: expected a type
 
 **Why.** A declaration, cast or generic argument needs a type here, but the next token cannot start one.
 

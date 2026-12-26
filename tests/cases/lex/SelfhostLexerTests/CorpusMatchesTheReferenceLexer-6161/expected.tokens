@@ -85,14 +85,14 @@
 6:11 IntegerLiteral `3`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │  = "o // �x
     │    ^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   2 │  é // comment � hidden
     │  ^^ same letters, different encoding
@@ -101,7 +101,7 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 2 │  é // comment � hidden
     │   │  +
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │  é // comment � hidden
     │                ^ invisible character that reorders how the text displays
@@ -111,7 +111,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │  é // comment � hidden
     │   │                -
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 1_
     │  ^
@@ -119,24 +119,24 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 1_
     │   │  -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  let s = $"{$"{�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `\u{12}`
+error BYN1003: unexpected character `\u{12}`
 
   4 │  let s = $"{$"{�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │  let s = $"{$"{�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                           ^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │  let s = $"{$"{�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                                   ^

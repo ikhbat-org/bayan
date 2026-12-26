@@ -26,7 +26,7 @@
 4:42 GreaterEquals `>=`
 5:2 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^

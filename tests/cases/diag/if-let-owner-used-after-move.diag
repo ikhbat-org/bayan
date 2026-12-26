@@ -1,11 +1,11 @@
-error BYN2781: `bag` is used after it was moved
+error BYN3203: `bag` is used after it was moved
 
   12 │         return bag.drain() + bag.drain()
      │                              ^^^ moved on line 12
      │
   help: assign `bag` a new value before using it again, or move a `.copy()` of it instead
 
-error BYN2781: `bag` is used after it was moved
+error BYN3203: `bag` is used after it was moved
 
   20 │         return bag.drain() + other.drain()
      │                ^^^ moved on line 19

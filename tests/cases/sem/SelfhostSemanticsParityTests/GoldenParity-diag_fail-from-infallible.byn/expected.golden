@@ -1,4 +1,4 @@
-error BYN2604: `f` cannot fail, so it cannot pass on `ParseError`
+error BYN4303: `f` cannot fail, so it cannot pass on `ParseError`
 
   6 │     fail ParseError.empty if s.isEmpty
     │          ^^^^^^^^^^^^^^^^

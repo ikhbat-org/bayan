@@ -1,4 +1,4 @@
-# BYN2401: missing return
+# BYN4003: missing return
 
 **Why.** A function with a return type must produce a value; falling off the end would return garbage.
 

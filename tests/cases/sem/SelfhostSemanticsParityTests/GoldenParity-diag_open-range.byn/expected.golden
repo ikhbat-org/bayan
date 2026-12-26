@@ -1,4 +1,4 @@
-error BYN2215: a range needs both ends here
+error BYN2417: a range needs both ends here
 
   1 │ for i in 0.. {
     │          ^^^

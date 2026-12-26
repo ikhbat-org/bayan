@@ -1,4 +1,4 @@
-error BYN2846: `yield` is not allowed inside a lambda
+error BYN4714: `yield` is not allowed inside a lambda
 
   4 │         yield x
     │         ^^^^^

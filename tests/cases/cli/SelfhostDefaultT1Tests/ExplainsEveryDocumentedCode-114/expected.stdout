@@ -1,4 +1,4 @@
-# BYN2031: `toString()` call
+# BYN2802: `toString()` call
 
 **What.** A call to `toString()` or `ToString()`. Bayan has no such method.
 

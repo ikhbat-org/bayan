@@ -1,4 +1,4 @@
-error BYN2888: `c_int -> void` cannot be a C callback in an argument of `each`: the argument is not
+error BYN8433: `c_int -> void` cannot be a C callback in an argument of `each`: the argument is not
 a named function or a lambda
 
   13 │         each(f)

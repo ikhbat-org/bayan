@@ -1,4 +1,4 @@
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
   --> input.byn:3:11
 
   3 │     while (x == 0) x = 1
@@ -8,7 +8,7 @@ error BYN1017: parentheses around a condition are an input form
     │ 3 │     while x == 0 { x = 1 }
     │   │           ++++++++++++++++
 
-error BYN1018: the body of `while` must be a block
+error BYN1205: the body of `while` must be a block
   --> input.byn:3:20
 
   3 │     while (x == 0) x = 1
@@ -16,7 +16,7 @@ error BYN1018: the body of `while` must be a block
     │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
   --> input.byn:4:8
 
   4 │     if (x > 2) print("big")
@@ -28,7 +28,7 @@ error BYN1017: parentheses around a condition are an input form
     │ 5 │     else { print("small") }
     │   │ +++++++++++++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
   --> input.byn:4:16
 
   4 │     if (x > 2) print("big")
@@ -36,7 +36,7 @@ error BYN1018: the body of `if` must be a block
     │
   help: wrap the statement in `{ }`
 
-error BYN1018: the body of `else` must be a block
+error BYN1205: the body of `else` must be a block
   --> input.byn:5:10
 
   5 │     else print("small")
@@ -44,7 +44,7 @@ error BYN1018: the body of `else` must be a block
     │
   help: wrap the statement in `{ }`
 
-error BYN1007: `unless` with a negated condition is a double negative
+error BYN1214: `unless` with a negated condition is a double negative
   --> input.byn:6:5
 
   6 │     unless (!(x > 0)) print("none")
@@ -54,7 +54,7 @@ error BYN1007: `unless` with a negated condition is a double negative
     │ 6 │     if (x > 0) { print("none") }
     │   │     ++++++++++++++++++++++++++++
 
-error BYN1018: the body of `unless` must be a block
+error BYN1205: the body of `unless` must be a block
   --> input.byn:6:23
 
   6 │     unless (!(x > 0)) print("none")
@@ -62,7 +62,7 @@ error BYN1018: the body of `unless` must be a block
     │
   help: wrap the statement in `{ }`
 
-error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
+error BYN1812: `for (let x in xs)` is an input form; write `for x in xs`
   --> input.byn:7:9
 
   7 │     for (let a in args) print(a)
@@ -72,7 +72,7 @@ error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
     │ 7 │     for a in args { print(a) }
     │   │         ++++++++++++++++++++++
 
-error BYN1018: the body of `for` must be a block
+error BYN1205: the body of `for` must be a block
   --> input.byn:7:25
 
   7 │     for (let a in args) print(a)
@@ -80,7 +80,7 @@ error BYN1018: the body of `for` must be a block
     │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
   --> input.byn:8:8
 
   8 │     if (!(x > 5)) print("small")
@@ -90,7 +90,7 @@ error BYN1017: parentheses around a condition are an input form
     │ 8 │     if !(x > 5) { print("small") }
     │   │        +++++++++++++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
   --> input.byn:8:19
 
   8 │     if (!(x > 5)) print("small")
@@ -98,7 +98,7 @@ error BYN1018: the body of `if` must be a block
     │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
   --> input.byn:12:8
 
   12 │     if (x) {
@@ -112,7 +112,7 @@ error BYN1017: parentheses around a condition are an input form
      │ 14 │     } else { print("b") }
      │    │ +++++++++++++++++++++++++
 
-error BYN1018: the body of `else` must be a block
+error BYN1205: the body of `else` must be a block
   --> input.byn:14:12
 
   14 │     } else print("b")
@@ -120,7 +120,7 @@ error BYN1018: the body of `else` must be a block
      │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
   --> input.byn:15:8
 
   15 │     if (x) print("c")
@@ -130,7 +130,7 @@ error BYN1017: parentheses around a condition are an input form
      │ 15 │     if x { print("c") }
      │    │        ++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
   --> input.byn:15:12
 
   15 │     if (x) print("c")
@@ -138,7 +138,7 @@ error BYN1018: the body of `if` must be a block
      │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
   --> input.byn:16:13
 
   16 │     else if (x) print("d")
@@ -150,7 +150,7 @@ error BYN1017: parentheses around a condition are an input form
      │ 17 │     else { print("e") }
      │    │ +++++++++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
   --> input.byn:16:17
 
   16 │     else if (x) print("d")
@@ -158,7 +158,7 @@ error BYN1018: the body of `if` must be a block
      │
   help: wrap the statement in `{ }`
 
-error BYN1018: the body of `else` must be a block
+error BYN1205: the body of `else` must be a block
   --> input.byn:17:10
 
   17 │     else print("e")
@@ -166,7 +166,7 @@ error BYN1018: the body of `else` must be a block
      │
   help: wrap the statement in `{ }`
 
-error BYN1007: `unless` with a negated condition is a double negative
+error BYN1214: `unless` with a negated condition is a double negative
   --> input.byn:18:5
 
   18 │     unless (!x) print("f")
@@ -174,7 +174,7 @@ error BYN1007: `unless` with a negated condition is a double negative
      │
   help: use `if` with the condition as written
 
-error BYN1018: the body of `unless` must be a block
+error BYN1205: the body of `unless` must be a block
   --> input.byn:18:17
 
   18 │     unless (!x) print("f")
@@ -186,4 +186,4 @@ error BYN1018: the body of `unless` must be a block
 … and 1 more errors (use --all to show them)
 
 ✗ build failed: 21 errors, 0 warnings
-  explain: bayan explain BYN1017
+  explain: bayan explain BYN1811

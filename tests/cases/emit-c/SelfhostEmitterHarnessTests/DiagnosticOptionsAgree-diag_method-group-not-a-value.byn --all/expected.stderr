@@ -1,4 +1,4 @@
-error BYN2019: `weight` is a method, not a value
+error BYN2004: `weight` is a method, not a value
   --> input.byn:15:6
 
   15 │ show(box.weight)
@@ -6,7 +6,7 @@ error BYN2019: `weight` is a method, not a value
      │
   help: call it: `weight()`
 
-error BYN2019: `copy` is a method, not a value
+error BYN2004: `copy` is a method, not a value
   --> input.byn:17:9
 
   17 │ showAll(items.copy)
@@ -15,4 +15,4 @@ error BYN2019: `copy` is a method, not a value
   help: call it: `copy()`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2019
+  explain: bayan explain BYN2004

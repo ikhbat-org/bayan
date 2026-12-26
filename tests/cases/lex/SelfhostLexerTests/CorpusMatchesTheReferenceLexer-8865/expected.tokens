@@ -74,17 +74,17 @@
 5:10 IntegerLiteral `3`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │  0x_
     │  ^^^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"
     │                                                                    ^
@@ -92,7 +92,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}}}"}"}"}"}"}"}"}"}"}"
     │   │                                                                     +
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 0xF__
     │    ^^
@@ -100,7 +100,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 0xF__
     │   │    --
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   5 │ letc = � 3
     │        ^

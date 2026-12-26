@@ -29,19 +29,19 @@
 5:107 UnsafeKeyword `unsafe`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0xlet effect = 2
     │ ^^
 
-error BYN0011: unit suffix `let` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `let` is not allowed on a hexadecimal literal
 
   1 │ 0xlet effect = 2
     │   ^^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 0xF__
     │    ^^

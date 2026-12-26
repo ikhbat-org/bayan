@@ -1,4 +1,4 @@
-error BYN6016: `Seq<i32> (from loud)` conforms to `IEnumerator` only when its generator is pure
+error BYN6007: `Seq<i32> (from loud)` conforms to `IEnumerator` only when its generator is pure
 
   17 │     let _ = drain(ref g)
      │             ^^^^^^^^^^^^ the generic code needs this of its type arguments

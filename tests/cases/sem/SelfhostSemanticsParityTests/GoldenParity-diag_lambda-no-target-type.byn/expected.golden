@@ -1,4 +1,4 @@
-error BYN2218: `x => x` needs a known type here
+error BYN2364: `x => x` needs a known type here
 
   2 │     let f = x => x
     │             ^^^^^^

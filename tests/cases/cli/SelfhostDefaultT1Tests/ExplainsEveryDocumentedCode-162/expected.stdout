@@ -1,4 +1,4 @@
-# BYN2228: unknown variant
+# BYN2621: unknown variant
 
 **Why.** An error enum lists its variants; others do not exist.
 

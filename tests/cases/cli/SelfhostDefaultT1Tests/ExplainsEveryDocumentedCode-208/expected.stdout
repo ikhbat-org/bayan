@@ -1,4 +1,4 @@
-# BYN2702: empty union
+# BYN2603: empty union
 
 **Why.** A union with no variants has no values, so nothing can ever have its type.
 

@@ -9,12 +9,12 @@
 1:19 IntegerLiteral `1`
 2:1 EndOfFile
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ let c = �$"{c >>= 1
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let c = �$"{c >>= 1
     │          ^^ this string never ends

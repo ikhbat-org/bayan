@@ -1,4 +1,4 @@
-# BYN2020: unknown label
+# BYN4011: unknown label
 
 **Why.** `break label;` and `continue label;` leave the enclosing loop with that label.
 

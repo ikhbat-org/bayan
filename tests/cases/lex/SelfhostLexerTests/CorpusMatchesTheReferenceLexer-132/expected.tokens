@@ -8,26 +8,26 @@
 2:14 InterpolatedStringEnd
 3:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ '\u{D80}C
     │ ^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   2 │ �$"a{b}c '\q'
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ �$"a{b}c '\q'
     │  ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ �$"a{b}c '\q'
     │           ^^

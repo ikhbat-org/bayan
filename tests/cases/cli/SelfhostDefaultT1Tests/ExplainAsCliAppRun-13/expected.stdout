@@ -1,4 +1,4 @@
-# BYN0006: invalid escape sequence
+# BYN1014: invalid escape sequence
 
 **Why.** Only a fixed set of escapes exists, so a typo cannot silently become a different character.
 

@@ -2,7 +2,7 @@
 1:12 Semicolon `;`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x92)
+error BYN1004: source is not valid UTF-8 (byte 0x92)
 
   1 │ "_open� {x";
     │       ^

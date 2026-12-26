@@ -1,4 +1,4 @@
-# BYN5002: state member modifies `this`
+# BYN5003: state member modifies `this`
 
 **What.** A member with no arguments named `isX`, `hasX` or `canX` is declared `ref this`.
 

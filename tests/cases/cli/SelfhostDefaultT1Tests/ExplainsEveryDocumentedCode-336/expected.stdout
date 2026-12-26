@@ -1,4 +1,4 @@
-# BYN7009: return without `become`
+# BYN7017: return without `become`
 
 **Message.** `{0}` declares `becomes .{1}` but returns here without `become`
 

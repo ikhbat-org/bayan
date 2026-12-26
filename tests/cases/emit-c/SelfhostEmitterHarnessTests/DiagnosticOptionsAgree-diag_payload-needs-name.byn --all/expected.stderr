@@ -1,4 +1,4 @@
-error BYN1064: payload `f64` of `.circle` needs a name
+error BYN1106: payload `f64` of `.circle` needs a name
   --> input.byn:2:12
 
   2 │     circle(f64)
@@ -7,4 +7,4 @@ error BYN1064: payload `f64` of `.circle` needs a name
   help: name the payload: `.circle(f64 name)`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1064
+  explain: bayan explain BYN1106
