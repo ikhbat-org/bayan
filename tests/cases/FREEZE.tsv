@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1577
+cases	diag	1576
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -15347,6 +15347,7 @@ file	6f0fd2ebc6249283951290572304533782550b07	tests/cases/diag/ownership-defer-m
 file	da8ec004d16be45f8a01b2549774efa2eb0ea230	tests/cases/diag/ownership-move-this-used-after.diag
 file	7c451b9ccc84e2187ffa4947f5551d18b4fb8ab7	tests/cases/diag/ownership-return-moved-by-defer.diag
 file	85a0accf175e2c1bf66900f9dad0e765f963dce5	tests/cases/diag/ownership-try-never-failing-cleanup.diag
+file	a983c5ba6020dd5bd3625ad5e06e7eb96a9c699b	tests/cases/diag/ownership-wait-unlock-part-of-let.diag
 file	4a2d59bfab930ba223e7d1d7d3e60d11b43562e0	tests/cases/diag/pairwise-parameter.test.diag
 file	723f1fb9a413917efb678d9a187248df3b5009e7	tests/cases/diag/panic-handler-env.diag
 file	e7135ed8bbef385ebe3791bcb2dafb178b67e674	tests/cases/diag/panic-handler-path.diag
@@ -15670,8 +15671,6 @@ file	ef548237724cdff00b6d60f94a1a48236d20735b	tests/cases/diag/spawn-target-not-
 file	cdbaa37d3dbc02c7b5a5c0f339934f7db1afb60e	tests/cases/diag/spawn-task-typed.diag
 file	ed4def6e64ae5518480d382acd9f4a00bf371854	tests/cases/diag/spawn-view-replaced.diag
 file	484b3a683dada67f1adcb011998d2afdcb387a74	tests/cases/diag/spawn-view-stored.diag
-file	92eecb37ea589753677cd5248fa747274e6f6535	tests/cases/diag/spawn-writable-view-read-compute.diag
-file	df006d6a15d19b5290538f6a7eb005fd5b7f681f	tests/cases/diag/spawn-writable-view-read.diag
 file	9a796afb6512e29f412da96edc2417c8660feddb	tests/cases/diag/spread-not-sequence.diag
 file	610f6a1e941e8644354074d330c1d11ae4413a60	tests/cases/diag/spread-run-time-length.diag
 file	607d1c1ab5e5a68847edfbbf9cc6c710789e3e15	tests/cases/diag/stacked-case.diag
