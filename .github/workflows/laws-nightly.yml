@@ -21,7 +21,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The one commit every job of this run tests. A schedule fires on main, the default branch, but the nightly measures dev: its
+  # tip is read once, so a push during the run cannot split the jobs. A dispatch and release.yml's call test their own commit.
+  commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - name: Resolve the commit under test
+        id: sha
+        shell: bash
+        run: |
+          sha="$GITHUB_SHA"
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            sha=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/dev | cut -f1)
+            [ -n "$sha" ] || { echo "cannot read dev's tip" >&2; exit 1; }
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   laws:
+    needs: commit
     runs-on: ubuntu-latest
     timeout-minutes: 180
     # L049 runs tools through bayan-tool.sh on the pinned bayan; a depth-1 checkout has no local `dev` (as ci.yml).
@@ -32,11 +52,11 @@ jobs:
       # several laws runs scripts/ci/bootstrap-check.sh, which builds from HEAD^1. The repo is public, so no token.
       - name: Checkout
         shell: bash
+        env:
+          SHA: ${{ needs.commit.outputs.sha }}
         run: |
           git init -q .
-          # A schedule fires on main, the default branch; the nightly measures dev. A dispatch and release.yml's call test their own commit.
-          ref="$GITHUB_SHA"; if [ "$GITHUB_EVENT_NAME" = schedule ]; then ref=refs/heads/dev; fi
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$ref"
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
           git checkout -q --detach FETCH_HEAD
       # The law checks build from the bootstrap and cross-compile with zig (`bayan doctor` expects it); no runner image has it.
       - name: Install zig
@@ -104,6 +124,7 @@ jobs:
   # so about 3 hours; scripts/ci/nightly-modes.sh --mode bound gives the block 5 hours, the job 330 min. Not in a run release.yml
   # calls (github.workflow is then the caller's name): the release gate's shard is the release sample.
   golden-bound:
+    needs: commit
     if: github.workflow == 'laws-nightly'
     strategy:
       fail-fast: false
@@ -114,11 +135,11 @@ jobs:
     steps:
       - name: Checkout
         shell: bash
+        env:
+          SHA: ${{ needs.commit.outputs.sha }}
         run: |
           git init -q .
-          # A schedule fires on main, the default branch; the nightly measures dev. A dispatch and release.yml's call test their own commit.
-          ref="$GITHUB_SHA"; if [ "$GITHUB_EVENT_NAME" = schedule ]; then ref=refs/heads/dev; fi
-          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$ref"
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
           git checkout -q --detach FETCH_HEAD
       - name: Install zig
         shell: bash

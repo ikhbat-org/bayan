@@ -5,8 +5,9 @@ From `docs/audits/2026-12-27-release-time-and-ci-failures.md`. No gate or bound 
 Fixed:
 - `windows-known-failures` says `not checked` (and still fails) when a Windows job was skipped or cancelled or a report is missing,
   instead of listing every absent listed test as `now passes`.
-- The golden runner's bound test no longer counts `tmp/golden-history.tsv` (kept on purpose since efad607fec) as left-over scratch.
-- A scheduled `laws-nightly` run takes `dev`, not `main`. GitHub reads the schedule's workflow from `main`, so this and the
+- The golden runner's bound test no longer counts the regular file `tmp/golden-history.tsv` (kept on purpose since efad607fec) as left-over
+  scratch; a directory or link at that path still counts.
+- A scheduled `laws-nightly` run takes `dev`, not `main`; its `commit` job reads the tip once for every job. GitHub reads the schedule's workflow from `main`, so this and the
   history fix reach the nightly only after the workflow is on `main`.
 - `result-cache` verify no longer exits 2 on strace's `???()  = ?` line (golden shards 2-4 of run 51863057237): it bars the part,
   as the `<... ??? resumed>` form already does.

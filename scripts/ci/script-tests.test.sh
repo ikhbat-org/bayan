@@ -58,11 +58,15 @@ done
 # Its check step, run with a stub python: a skipped or cancelled job, or a missing report, is "not checked" and fails without
 # comparing the list; with every report and job present the list is compared.
 k="$root/tmp/known-failures-step"; rm -rf "$k"; mkdir -p "$k/bin"
-printf '#!/bin/sh\necho COMPARED\n' > "$k/bin/python"; chmod +x "$k/bin/python"
+printf '#!/bin/sh\necho COMPARED\nexit "${STUB_RC:-0}"\n' > "$k/bin/python"; chmod +x "$k/bin/python"
 awk '/- name: Check known failures \(Windows\)/{s=1} s && /^        run: \|$/{r=1; next} r && !/^          /{exit} r' <<<"$wkf" > "$k/step.sh"
 for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do : > "$k/test-report-$p.txt"; done
 wkf_step() { (cd "$k" && PATH="$k/bin:$PATH" COMPILER_RESULT=$1 OTHER_RESULT=$2 GOLDEN_RESULT=$3 bash -e step.sh 2>&1); }
 out="$(wkf_step success success failure)" && [ "$out" = COMPARED ] || fail "windows-known-failures does not compare the list when every report is there: $out"
+for want in 1 2; do
+  rc=0; out="$(STUB_RC=$want wkf_step success success failure)" || rc=$?
+  [ $rc = $want ] && [ "$out" = COMPARED ] || fail "windows-known-failures does not propagate the comparator's exit $want: exit $rc: $out"
+done
 rc=0; out="$(wkf_step success success cancelled)" || rc=$?
 [ $rc = 1 ] && [ "$out" = "known-failures: not checked; golden-win-x64 cancelled" ] || fail "windows-known-failures with a cancelled job: exit $rc: $out"
 rm "$k/test-report-3.txt"

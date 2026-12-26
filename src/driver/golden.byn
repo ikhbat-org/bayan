@@ -4776,10 +4776,10 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     // `cache` is the program cache `goldenEnv` names (CACHEDIR.TAG, kept between runs as the C# classes keep it), not scratch: a fresh
     // clone has no tmp/cache before the first run. `golden-programs` is the exported cases' program cache (`goldenProgram`, its `<key>`
     // entries kept between runs), not scratch either. `zig-global` is the zig cache a T9 case gets when ZIG_GLOBAL_CACHE_DIR is unset
-    // (goldenexport.byn `goldenCliZigCache`, as scripts/test.sh exports it), kept between runs. `golden-history.tsv` too.
+    // (goldenexport.byn `goldenCliZigCache`, as scripts/test.sh exports it), kept between runs (`goldenKept`).
     var left = List<string>()
     for name in after {
-        continue if name is "cache" or "golden-programs" or "zig-global" or "golden-history.tsv"
+        continue if goldenKept(tmp, for: name)
         var old = false
         for b in before {
             old = old || b == name
@@ -4799,6 +4799,29 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     assert(worker > 0 && worker < 15 * 1024)
     assert(prebuild < goldenPrebuildBound)
     assert(left.length == 0)
+}
+
+/// Whether `name` in `tmp` is kept between runs, so is not left-over scratch: the caches by name, and `golden-history.tsv`
+/// (the history `bayan test` writes) only as a regular file, so a directory or a link at that path still counts.
+bool goldenKept(string tmp, for string name) uses alloc, fs {
+    return true if name is "cache" or "golden-programs" or "zig-global"
+    return false if name != "golden-history.tsv"
+    for e in Fs.entries(tmp) catch List<DirEntry>() {
+        return e.kind is .file if e.name == name
+    }
+    return false
+}
+
+test "the bound test keeps golden-history.tsv only as a regular file: a directory at that path is left-over scratch" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-kept")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "file/golden-history.tsv", as: "")
+    goldenWrite(root, for: "dir/golden-history.tsv/leaked", as: "")
+    assert(goldenKept(Path.combine(root, "file"), for: "golden-history.tsv"))
+    assert(!goldenKept(Path.combine(root, "dir"), for: "golden-history.tsv"))
+    assert(!goldenKept(Path.combine(root, "file"), for: "golden-history.tsv.tmp"))
+    assert(goldenKept(Path.combine(root, "file"), for: "cache"))
+    deleteWorkDir(root)
 }
 
 /// `goldenPeakScript` over the fake driver `fake` (the runner waits for a one-second process whose args are those of worker 7 of `root`/golden-jobs-1):

@@ -33,9 +33,42 @@ if [ -n "$(git -C "$root" tag -l | sed -n 1p)" ]; then
   git -C "$root" rev-parse -q --verify "refs/tags/$ddcref^{commit}" >/dev/null || fail "ddc.yml defaults to ref '$ddcref', which is not a tag here"
 fi
 grep -qx '  workflow_call:' "$ln" || fail "laws-nightly.yml is not callable"
-# Every checkout takes dev on a schedule (which fires on main) and the exact commit otherwise, release.yml's call included.
-[ "$(grep -c 'ref="$GITHUB_SHA"; if \[ "$GITHUB_EVENT_NAME" = schedule \]; then ref=refs/heads/dev; fi$' "$ln")" = "$(grep -c -- '- name: Checkout$' "$ln")" ] || fail "laws-nightly.yml has a checkout that does not take dev on a schedule"
-! grep -q 'GITHUB_REPOSITORY.git" "$GITHUB_SHA"' "$ln" || fail "laws-nightly.yml fetches the schedule's commit (main)"
+# The commit job reads dev's tip once on a schedule (which fires on main) and keeps the run's own commit otherwise, release.yml's
+# call included; every checkout takes that commit. The steps run here as written, against a local repo whose main and dev differ.
+job() { awk -v j="  $1:" '$0 == j {f=1; next} f && /^  [^ #]/ {exit} f' "$ln"; }
+step() { job "$1" | awk -v n="      - name: $2" '$0 == n {s=1; next} s && /^      - / {exit} s && /^        run: \|$/ {r=1; next} r && !/^          / {exit} r'; }
+grep -qx '      sha: ${{ steps.sha.outputs.sha }}' <<<"$(job commit)" || fail "laws-nightly.yml's commit job does not output the resolved sha"
+checkouts=$(grep -c -- '- name: Checkout$' "$ln")
+[ "$(grep -cx '          SHA: ${{ needs.commit.outputs.sha }}' "$ln")" = "$checkouts" ] || fail "laws-nightly.yml has a checkout that does not take the commit job's sha"
+for j in laws golden-bound; do
+  grep -qx '    needs: commit' <<<"$(job "$j")" || fail "laws-nightly.yml's $j job does not need the commit job"
+done
+t="$root/tmp/release-workflow-test"; rm -rf "$t"; mkdir -p "$t/o"
+g() { git -C "$t/src" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
+git init -q "$t/src"; g checkout -q -b main
+g commit -q --allow-empty -m base; g commit -q --allow-empty -m main
+g checkout -q -b dev; g commit -q --allow-empty -m dev
+git clone -q --bare "$t/src" "$t/o/r.git"; git -C "$t/o/r.git" config uploadpack.allowAnySHA1InWant true
+main=$(g rev-parse main); dev=$(g rev-parse dev)
+resolve() { : > "$t/out"; step commit 'Resolve the commit under test' > "$t/resolve.sh"
+  GITHUB_EVENT_NAME=$1 GITHUB_SHA=$main GITHUB_SERVER_URL="file://$t" GITHUB_REPOSITORY=o/r GITHUB_OUTPUT="$t/out" bash -eo pipefail "$t/resolve.sh"
+  sed -n 's/^sha=//p' "$t/out"; }
+[ "$(resolve schedule)" = "$dev" ] || fail "a scheduled laws-nightly run does not resolve dev's tip"
+for e in workflow_dispatch pull_request push; do
+  [ "$(resolve "$e")" = "$main" ] || fail "a laws-nightly run on $e does not keep its own commit"
+done
+g commit -q --allow-empty -m later; g push -q "$t/o/r.git" dev # dev moves between the commit job and the checkouts
+for j in laws golden-bound; do
+  step "$j" Checkout > "$t/checkout.sh"
+  for sha in "$dev" "$main"; do
+    rm -rf "$t/w"; mkdir "$t/w"
+    (cd "$t/w" && SHA=$sha GITHUB_SHA=$main GITHUB_EVENT_NAME=schedule GITHUB_SERVER_URL="file://$t" GITHUB_REPOSITORY=o/r bash -eo pipefail "$t/checkout.sh") \
+      || fail "laws-nightly.yml's $j checkout failed"
+    [ "$(git -C "$t/w" rev-parse HEAD)" = "$sha" ] || fail "laws-nightly.yml's $j checkout does not take the resolved commit"
+    git -C "$t/w" rev-parse -q --verify 'HEAD^1' > /dev/null || fail "laws-nightly.yml's $j checkout has no parent commit"
+  done
+done
+rm -rf "$t"
 grep -q "cron: '0 4 \* \* \*'" "$ln" || fail "laws-nightly.yml lost its schedule"
 grep -q 'timeout-minutes: 180' "$ln" || fail "laws-nightly.yml's job no longer allows 180 min"
 # bootstrap-check.sh builds from HEAD^1, which a depth-1 fetch does not have
