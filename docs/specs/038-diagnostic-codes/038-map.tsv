@@ -494,3 +494,4 @@ old	new	name
 6013	retired	WorkersNotOne
 5004	retired	ParticleRequired
 5006	retired	ParameterNeedsParticle
+6026	6207	SpawnTargetNotPlain

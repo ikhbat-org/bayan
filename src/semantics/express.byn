@@ -1178,7 +1178,9 @@ BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at 
             c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
             if let h = b.handled {
                 if h == call.value.span {
-                    return bindExpr(ref b, through: ref c, for: in operand)
+                    let statement = bindExpr(ref b, through: ref c, for: in operand)
+                    checkSpawnTarget(ref b, with: ref c, for: statement, at: span, as: false)
+                    return statement
                 }
             }
             let saved = b.handled
@@ -1187,6 +1189,7 @@ BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at 
             b.handled = saved
             let t = exprType(in c, for: bound)
             return bound if isError(t) || isNever(t)
+            checkSpawnTarget(ref b, with: ref c, for: bound, at: span, as: true)
             if boundKind(bound) == .call && b.scopeDepth > 0 && !(b.collectAll && b.fn == b.scopeFn) {
                 let fn = c.bCalls[boundIndex(bound)].function
                 if c.functions[fn].hasFails {
@@ -1206,6 +1209,49 @@ BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at 
             )
         default: return bindExpr(ref b, through: ref c, for: in operand)
     }
+}
+
+/// What the emitter cannot spawn (BYN6026): a call of anything but a module-level function (a method, constructor,
+/// built-in, function value), and, when the task is `kept`, an operand that is no call at all (a built-in method, a
+/// conversion, a union case). A bare `spawn` of the latter runs in the parent, so it stays. A call spawned in a lambda
+/// that has no `scope` of its own is BYN6009: the scope around the lambda is another function's.
+void checkSpawnTarget(ref Binder b, with ref Ctx c, for BExpr bound, at TextSpan span, as bool kept) {
+    let isCall = boundKind(bound) == .call
+    return if b.scopeDepth == 0 || isError(exprType(in c, for: bound)) || !isCall && !kept
+    var what = "this expression"
+    if isCall {
+        if b.fn != b.scopeFn {
+            report(ref b, through: ref c, for: .spawnOutsideScope, at: span, by: ("", "", "", "", ""))
+            return
+        }
+        let i = boundIndex(bound)
+        let fn = c.bCalls[i].function
+        let kind = c.functions[fn].kind
+        return if c.bCalls[i].receiver == -1 && kind == .function
+        let name = c.functions[fn].name
+        switch kind {
+            case .method:
+                what = $"the method `{name}`"
+            case .getter:
+                what = $"the property `{name}`"
+            case .constructor:
+                what = $"the constructor of `{name}`"
+            case .invoke:
+                what = "a function value"
+            case .lambda:
+                what = "a lambda"
+            default:
+                what = $"`{name}`"
+        }
+    }
+    report(
+        ref b,
+        through: ref c,
+        for: .spawnTargetNotPlain,
+        at: span,
+        by: (what, "", "", "", ""),
+        help: "declare a function at module level that takes what the call needs and makes it, then `spawn` that function",
+    )
 }
 
 BExpr bindLiteral(

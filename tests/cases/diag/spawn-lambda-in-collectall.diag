@@ -1,3 +1,8 @@
+error BYN6009: `spawn` is allowed only inside a `scope` block
+
+  10 │             spawn fetch(1)
+     │             ^^^^^^^^^^^^^^
+
 error BYN2603: `FetchError` is not in the `fails` clause of `main$lambda1`
 
   10 │             spawn fetch(1)

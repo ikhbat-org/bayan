@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1571
+cases	diag	1572
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -14570,8 +14570,8 @@ file	93126cef000b0957795ec6d02f40aecd1a0cc87a	tests/cases/diag/comptime-if-unkno
 file	4e9ec5059a06b12a8076d9888ca3b3849e8a42d3	tests/cases/diag/comptime-if-variant-mismatch.diag
 file	d6b520d04bc92285dad3935a67958b8ae31f4c03	tests/cases/diag/comptime-if-wasm32-branch.diag
 file	06d13bb7ce091332d4d5ea284d3c6b67f68eb1fe	tests/cases/diag/compute-argument-not-sendable.diag
-file	c08b3635d13643dae6abc9f68dceff5adc40614f	tests/cases/diag/compute-borrow-not-shareable.diag
-file	c7ffd18fb4ade8175f6a6632e6f2d643e71a6bd6	tests/cases/diag/compute-closure-captures-view.diag
+file	4ee05847caee094326b8fa0932e41c16c56832dd	tests/cases/diag/compute-borrow-not-shareable.diag
+file	c97c46cb202be911fc27c3632d694b9e7a6109fc	tests/cases/diag/compute-closure-captures-view.diag
 file	2a0d900e110bfd47e02aa0e897e4b3a4bcded169	tests/cases/diag/compute-dyn-ref-receiver.diag
 file	8de840ea077499f1227f2955ddb0e026bcc71235	tests/cases/diag/compute-generic-view.diag
 file	14f57eb8e7f06c10a66f65296f8e555387f0038e	tests/cases/diag/compute-read-beside-ref-task.diag
@@ -15062,7 +15062,7 @@ file	5ba1e7e36bfb6659db2fba5573a2190772e97892	tests/cases/diag/jump-outside-loop
 file	82edf2d404904e87c52b53d2202aeac78747fe23	tests/cases/diag/l052-bare-literal-positions.diag
 file	a974e6e5e5f23fa263d3a5236a673ca5a26f22ee	tests/cases/diag/l057-uptime-no-clock.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/l063-sibling-borrows-accepted.diag
-file	8a39c09b7bca84534f729499a2fb1f16dfcd3e0c	tests/cases/diag/l063-sibling-borrows-rejected.diag
+file	b2b8971712b4dad10c66e2a157e05a68783dc20b	tests/cases/diag/l063-sibling-borrows-rejected.diag
 file	d02649dcff58ac40c13957bfa0bf00b7da4086e9	tests/cases/diag/l072-catch-value-change.diag
 file	1f5ffafd594d0adb55cfd5067431fa4082943e2b	tests/cases/diag/l072-coalesce-ref.diag
 file	7d82c1353543a0c98cc7aab89cc2cb18a5529f19	tests/cases/diag/l072-map-ref.diag
@@ -15325,7 +15325,7 @@ file	eaac86085c842e6834979e69b609438336b4d72e	tests/cases/diag/on-panic-signatur
 file	f14a6b2a107bbd868d7354af35f78c1165adfe29	tests/cases/diag/on-panic-twice.diag
 file	15dcf3576626d3e0dc1e26f04a868b5219439be4	tests/cases/diag/one-line-cases.diag
 file	13e39d6ab52679ae74a06029b475b537719b9d48	tests/cases/diag/open-range.diag
-file	e1e578cac887863006f00c028c840903d18bcb4f	tests/cases/diag/optional-view-narrowed.diag
+file	876e73263a2d522f95ff806a478aa26e6b9b18a8	tests/cases/diag/optional-view-narrowed.diag
 file	0aa8caa7a67a88403051323f2178688864c4b30a	tests/cases/diag/optionals-bind-fix-forms.diag
 file	c672b615ff941071a130953d1ccf09f95d2b8b35	tests/cases/diag/optionals-bind-fix.diag
 file	2b6fbc6818b04d0cd4a3c615ae19e499f753b303	tests/cases/diag/out-not-assigned.diag
@@ -15653,16 +15653,17 @@ file	29e1b7eea6b3a3ac1283250ce645f2a7d269d333	tests/cases/diag/spawn-in-loop-par
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-in-scope.diag
 file	5d35a114fdbe488f1f4492150d62bb71e6791e6b	tests/cases/diag/spawn-join-fails.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-join-reassigned-task.diag
-file	d8aede0ef5b2fbf3e302f2b55cf980caafef986f	tests/cases/diag/spawn-lambda-in-collectall.diag
+file	fcf6e4f922ddc7650442aefde2c2193e2bb36fb2	tests/cases/diag/spawn-lambda-in-collectall.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-name-in-condition.diag
 file	a506aa2075ad5c1168847f4bbce30f26ef4c6790	tests/cases/diag/spawn-offset-other-file/main.diag
 file	6c35a375efa22db5f4d58abc27ff53ebc8595d6e	tests/cases/diag/spawn-outside-scope.diag
 file	9303beaa0bfe509e384eb2b471bf9833f12bbe60	tests/cases/diag/spawn-readonly-borrow-mutated.diag
-file	5dcbb9ca3c761fb6b77214554ac4688a8aa78fb7	tests/cases/diag/spawn-receiver-used-by-parent.diag
+file	55c4384d13d59cd6b3bb46bed9024dbbef012ba2	tests/cases/diag/spawn-receiver-used-by-parent.diag
 file	746e693dfc6347a03d3ed75c749b2379d8d9d6f9	tests/cases/diag/spawn-ref-modified-by-sibling.diag
 file	1773036f80513eaf7a07d151e16c7242564ae64d	tests/cases/diag/spawn-ref-moved.diag
 file	22b9e9c6a024c2e370f8ac8d6f9620177c4023da	tests/cases/diag/spawn-ref-used-by-parent.diag
 file	8827aa4c6f9df0c119cb88089b5d238be5d8ffcb	tests/cases/diag/spawn-span-in-scope.diag
+file	ef548237724cdff00b6d60f94a1a48236d20735b	tests/cases/diag/spawn-target-not-function.diag
 file	cdbaa37d3dbc02c7b5a5c0f339934f7db1afb60e	tests/cases/diag/spawn-task-typed.diag
 file	ed4def6e64ae5518480d382acd9f4a00bf371854	tests/cases/diag/spawn-view-replaced.diag
 file	484b3a683dada67f1adcb011998d2afdcb387a74	tests/cases/diag/spawn-view-stored.diag

@@ -17,6 +17,10 @@ void bump(ref i64 n) {
     n += 1
 }
 
+i64 readTotal(Counter counter) => counter.read()
+
+void addOne(ref Counter counter) => counter.add(1)
+
 void peek(i64 n) {}
 
 void show(List<i64> items) {}
@@ -36,8 +40,8 @@ void a01SiblingsAndParentRead() {
 void a02SiblingsReadReceiver() {
     let counter = Counter {}
     scope {
-        spawn counter.read()
-        spawn counter.read()
+        spawn readTotal(counter)
+        spawn readTotal(counter)
         print($"{counter.total}")
     }
 }
@@ -66,7 +70,7 @@ void a05AfterScope() {
     var counter = Counter {}
     scope {
         spawn bump(ref n)
-        spawn counter.add(1)
+        spawn addOne(ref counter)
     }
     n += 1
     counter.add(n)
