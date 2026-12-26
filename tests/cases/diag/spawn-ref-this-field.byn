@@ -3,7 +3,7 @@ void add(ref List<i64> xs) uses alloc {
 }
 
 struct Data {
-    List<i64> xs
+    public List<i64> xs
 
     void read(ref this) uses suspend, alloc, console {
         scope {
@@ -12,4 +12,9 @@ struct Data {
             print($"{s[0]}")
         }
     }
+}
+
+void main() uses suspend, alloc, console {
+    var d = Data { xs: [1] }
+    d.read()
 }

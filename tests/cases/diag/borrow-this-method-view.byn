@@ -1,5 +1,5 @@
 struct Data {
-    List<i64> xs
+    public List<i64> xs
 
     ReadOnlySpan<i64> view() => xs.span
     ReadOnlySpan<i64> getView() => this.view()
@@ -15,4 +15,10 @@ struct Data {
         xs = [2]
         print($"{s[0]}")
     }
+}
+
+void main() {
+    var d = Data { xs: [1] }
+    d.change()
+    d.replace()
 }
