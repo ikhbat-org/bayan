@@ -15125,7 +15125,7 @@ file	1dc6a2b7c77a5aac34825a6525a78fc5554ccd85	tests/cases/diag/list-query-misuse
 file	5c1556c2c3bc04fc67661d76d2dbf93b15cb3fb3	tests/cases/diag/literal-needs-try.diag
 file	b2b062a010960c4bd3116a8a3bfd3e3215e87caf	tests/cases/diag/literal-out-of-range.diag
 file	0cfbc699fd186de6c78610da90b36da12cedf5ed	tests/cases/diag/literal-with-constructor.diag
-file	05709cb4ae10b45fb33d3530e2bbdd68f8e6dbf4	tests/cases/diag/lock-content-writable-view.diag
+file	f275628e914052e031599726f20906fe3fd83975	tests/cases/diag/lock-content-writable-view.diag
 file	9264e275a03994c6c7294a18e7078fba45322b21	tests/cases/diag/log-level-as-verb.diag
 file	89c0016cbdce84e99f173bb7b20ca313aa431671	tests/cases/diag/loop-item-field-list-cleared.diag
 file	542efd8342a2a787539fd3fc530c1ea30ba836f2	tests/cases/diag/loop-item-iterable-cleared.diag

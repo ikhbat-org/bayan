@@ -14,7 +14,7 @@ error BYN6403: `Span<i64>` can't move to another thread: `Span<i64>` is `Span<i6
     │
   help: keep owned data in it: no borrow and no handle bound to one worker
 
-error BYN6403: `Span<i64>` can't move to another thread: `AsyncMute` is `Span<i64>`
+error BYN6403: `Span<i64>` can't move to another thread: `Span<i64>` is `Span<i64>`
 
   12 │     let shared = AsyncMutex(xs.mutableSpan())
      │                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `AsyncMutex<Span<i64>>` hands it to whichever
