@@ -196,7 +196,9 @@ int main(int argc, char** argv) {
         byn_str args[2] = {S("-c"), S("echo hi; echo err >&2")};
         byn_process out = {0};
         if (byn_io_run_with(S("/bin/sh"), args, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, &out, NULL, &byn_general) != 0) return 1;
-        return out.out.len == 3 && out.err.len == 4 ? 0 : 3;
+        bool right = out.out.len == 3 && out.err.len == 4;
+        freed(&out);
+        return right ? 0 : 3;
     }
     if (argc == 3 && strcmp(argv[1], "endless") == 0) {
         pthread_t id;

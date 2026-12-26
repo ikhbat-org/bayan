@@ -67,7 +67,6 @@ format-spec-struct	17
 format-specs	17
 format-width-cut-code-point	4095
 fresh-text-locals-kept	64
-fs-copy	4
 fs-entries	335
 fs-entries-hidden-flag	175
 fs-entries-long-name	1650
@@ -75,8 +74,6 @@ fs-extended-attributes	157
 fs-info	208
 fs-links	1076
 fs-real-path	106
-fs-rename	2
-fs-rename-exists	4
 generics-functions	16
 generics-types	48
 hex-decode	8
