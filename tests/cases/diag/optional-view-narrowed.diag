@@ -26,6 +26,14 @@ error BYN3004: `o` is modified while the task `sum` still borrows it
      │
   help: finish with the task first by ending its `scope`, or give the task its own copy
 
+error BYN6026: `spawn` starts only a call to a plain function, and the method `count` is not one
+
+  74 │             let t = spawn o.maybe.count()
+     │                     ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
 error BYN3004: `o` is modified while the task `count` still borrows it
 
   75 │             o = Outer {}
