@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1576
+cases	diag	1583
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -14469,6 +14469,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/borrow-state-payl
 file	c90bca10ea4338c74b7c0047198546de7f10b22d	tests/cases/diag/borrow-state-payload.diag
 file	81cdac9e34f015e00adab3dcc6dabbd43b4db1a7	tests/cases/diag/borrow-stored-through-span.diag
 file	2dbd56a04bfc89962cfb91d0810bdc464669e977	tests/cases/diag/borrow-then-mutated-in-initializer.diag
+file	ee5a4c9f9d232ebaccac169ff4d5de0e15e47925	tests/cases/diag/borrow-this-method-view.diag
 file	0228fb2ad14c33cb05a2aab3e3bd878415a60307	tests/cases/diag/bracket-attribute.diag
 file	59f7d680556f4909877a3e6b710d06c28adeb70e	tests/cases/diag/branch-type-mismatch.diag
 file	9da861f6775ca38065a9d01a66211c46b6d1810c	tests/cases/diag/builtin-type-argument.diag
@@ -15155,6 +15156,7 @@ file	2e4a8ea5ec22537bd3a082a8a6e37f7e3c80ea13	tests/cases/diag/missing-return-va
 file	b10cdb1e34cf284e9b2e57f1038aa08a46a34e4c	tests/cases/diag/missing-return.diag
 file	7559b283c13cfe1d127ea04d3a7c04dd8b30f0e5	tests/cases/diag/move-narrowed-use-after.diag
 file	8a2262fa5a5364e1407ff7bd5eaf5511f378794e	tests/cases/diag/move-this-on-borrowed-part.diag
+file	25bd83464e12177b8b84f7d4b276ad464e747b22	tests/cases/diag/move-this-while-borrowed.diag
 file	ca4c7e6510a2d0a44790d0d62f96603d7d11254a	tests/cases/diag/move-with-parenthesized.diag
 file	bddf6cc62f9dfffe96a9740cc4e2871ce3742f9a	tests/cases/diag/moved-while-borrowed.diag
 file	f53eede6d6b3fbda91d30f3d64c3458fa65b7b61	tests/cases/diag/mutable-span-beside-itself.diag
@@ -15327,6 +15329,7 @@ file	431db5e50e992dbcb8928de9fb3bcc87e9c23a64	tests/cases/diag/on-panic-twice.di
 file	0a1de8ac2519a3e5916141c8c93c37c13b721880	tests/cases/diag/one-line-cases.diag
 file	547ba7204a8fe201fc1b246e6abf48ba0524fb2f	tests/cases/diag/open-range.diag
 file	5b34730ce14398a79ad1debd02f63ed527a868af	tests/cases/diag/optional-view-narrowed.diag
+file	529fc24601b064141ec9585af36565e5420e733d	tests/cases/diag/optional-view-returned.diag
 file	cec169da0a2d26db4d0646ff53d0e76986b6fb27	tests/cases/diag/optionals-bind-fix-forms.diag
 file	5ac2a38cc780af746c76f0ad23922c93f9e87bf0	tests/cases/diag/optionals-bind-fix.diag
 file	007d5567ec56acca317ed4fd4d39f7e95512ac98	tests/cases/diag/out-not-assigned.diag
@@ -15665,10 +15668,13 @@ file	423c4fa460f6293f96ab83fb7669b835110e9e9f	tests/cases/diag/spawn-readonly-bo
 file	fedb2597842eecdf385084b479eed65aaaa7fb06	tests/cases/diag/spawn-receiver-used-by-parent.diag
 file	08ac3d5dcfebcd05ef752e37cd342b649cab20ec	tests/cases/diag/spawn-ref-modified-by-sibling.diag
 file	626565c9ec3425048f4ebd732cd629e5c546e45f	tests/cases/diag/spawn-ref-moved.diag
+file	b130bfb367f04bc61b2bf0c08e7792029725e82f	tests/cases/diag/spawn-ref-this-field.diag
 file	7b7aa05f6ded83a8a174513a4134ac4794c3ece8	tests/cases/diag/spawn-ref-used-by-parent.diag
 file	6cfdf82446bb1e5d6b711071c5323b4bdd4e4740	tests/cases/diag/spawn-span-in-scope.diag
 file	af92a89fff0c9d8c44dfe7e24eb033781340f997	tests/cases/diag/spawn-target-not-function.diag
 file	12cef45b7046eabfef505ab70ec8807f56096b70	tests/cases/diag/spawn-task-typed.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-this-storage-control.diag
+file	45b1d8dfa5bbfcd64be8acde65fabf34bd2f3aaa	tests/cases/diag/spawn-this-storage.diag
 file	7cca4e1c1210fa1bb98c4d288d74c22228c6c36f	tests/cases/diag/spawn-view-replaced.diag
 file	e65fac3fdadb118f0e898a972023c4f230e13870	tests/cases/diag/spawn-view-stored.diag
 file	e8a228c42d2babe40434a2b0b4a645e3cc374e2b	tests/cases/diag/spread-not-sequence.diag
@@ -15817,6 +15823,7 @@ file	5ab4403c3f37d746460ab80ab282ac97bbf0b3cc	tests/cases/diag/task-switch-move-
 file	6811a3ab89ac94d0b8ef2c4ccecccda0d059dfce	tests/cases/diag/ternary-in-collection.diag
 file	2c1d780ad7828b3844e2d111099fb58899b3b1f1	tests/cases/diag/test-attribute-misplaced.test.diag
 file	4d410472c63d53afd5542aec07aecdbebafe6fcd	tests/cases/diag/test-skip-outside.test.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/this-borrow-controls.diag
 file	fd8dfd7adf079fb74375546aae2d9e048318a4a5	tests/cases/diag/this-item-replaced.diag
 file	7310cb5d97dab3dad9a337ad8f2c4bc1771eb578	tests/cases/diag/this-narrowing.diag
 file	fc9ccc4b577b65c3b5e0e453ac5588a8a14426d6	tests/cases/diag/this-outside-method.diag
