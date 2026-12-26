@@ -67,8 +67,15 @@ for want in 1 2; do
   rc=0; out="$(STUB_RC=$want wkf_step success success failure)" || rc=$?
   [ $rc = $want ] && [ "$out" = COMPARED ] || fail "windows-known-failures does not propagate the comparator's exit $want: exit $rc: $out"
 done
-rc=0; out="$(wkf_step success success cancelled)" || rc=$?
-[ $rc = 1 ] && [ "$out" = "known-failures: not checked; golden-win-x64 cancelled" ] || fail "windows-known-failures with a cancelled job: exit $rc: $out"
+i=0
+for job in compiler-win-x64 other-win-x64 golden-win-x64; do
+  for result in skipped cancelled; do
+    args=(success success success); args[i]=$result
+    rc=0; out="$(wkf_step "${args[@]}")" || rc=$?
+    [ $rc = 1 ] && [ "$out" = "known-failures: not checked; $job $result" ] || fail "windows-known-failures with $job $result: exit $rc: $out"
+  done
+  i=$((i + 1))
+done
 rm "$k/test-report-3.txt"
 rc=0; out="$(wkf_step success success failure)" || rc=$?
 [ $rc = 1 ] && [ "$out" = "known-failures: not checked; no report from the win-x64 job(s): 3" ] || fail "windows-known-failures with a missing report: exit $rc: $out"

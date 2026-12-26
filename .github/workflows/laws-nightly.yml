@@ -55,6 +55,8 @@ jobs:
         env:
           SHA: ${{ needs.commit.outputs.sha }}
         run: |
+          # an empty refspec would fetch the default branch (main) and pass
+          [ -n "$SHA" ] || { echo "the commit job gave no sha" >&2; exit 1; }
           git init -q .
           git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
           git checkout -q --detach FETCH_HEAD
@@ -138,6 +140,8 @@ jobs:
         env:
           SHA: ${{ needs.commit.outputs.sha }}
         run: |
+          # an empty refspec would fetch the default branch (main) and pass
+          [ -n "$SHA" ] || { echo "the commit job gave no sha" >&2; exit 1; }
           git init -q .
           git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
           git checkout -q --detach FETCH_HEAD

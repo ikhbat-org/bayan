@@ -60,6 +60,9 @@ done
 g commit -q --allow-empty -m later; g push -q "$t/o/r.git" dev # dev moves between the commit job and the checkouts
 for j in laws golden-bound; do
   step "$j" Checkout > "$t/checkout.sh"
+  rm -rf "$t/w"; mkdir "$t/w"
+  ! (cd "$t/w" && SHA= GITHUB_SHA=$main GITHUB_EVENT_NAME=schedule GITHUB_SERVER_URL="file://$t" GITHUB_REPOSITORY=o/r bash -eo pipefail "$t/checkout.sh" 2> /dev/null) \
+    || fail "laws-nightly.yml's $j checkout accepts an empty sha"
   for sha in "$dev" "$main"; do
     rm -rf "$t/w"; mkdir "$t/w"
     (cd "$t/w" && SHA=$sha GITHUB_SHA=$main GITHUB_EVENT_NAME=schedule GITHUB_SERVER_URL="file://$t" GITHUB_REPOSITORY=o/r bash -eo pipefail "$t/checkout.sh") \
