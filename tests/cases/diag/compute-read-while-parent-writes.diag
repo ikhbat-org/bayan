@@ -1,0 +1,20 @@
+error BYN3004: `xs` is modified while the task `sum` still borrows it
+
+  8 │         xs[0] = 1
+    │         ^^ the task still holds it
+    │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `xs` is modified while the task `sum` still borrows it
+
+  16 │         xs.append(1)
+     │         ^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3004: `xs` is modified while the task `sum` still borrows it
+
+  24 │         let items = xs.mutableSpan()
+     │                     ^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

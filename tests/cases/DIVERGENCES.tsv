@@ -7608,3 +7608,9 @@ sem/SelfhostSemanticsT17Tests/UntypedLiteralMatches	Q1436	driver	the stored prog
 sem/SelfhostSemanticsT38Tests/CaseMatchesCSharp-3	Q1436	driver	the stored program calls t9Create before it binds: a lookup no longer makes the builtin module (input.byn.ref changed); expected.* unchanged
 sem/SelfhostSemanticsT38Tests/CaseMatchesCSharp-4	Q1436	driver	the stored program calls t9Create before it binds: a lookup no longer makes the builtin module (input.byn.ref changed); expected.* unchanged
 cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli-13	Q1436	driver	the stored copy of src changes the member list of a file while it holds a declaration of it (t8TakeDecl, t9Create, resolveImport): 131 more errors (BYN3004, BYN3005) in the hidden count; no other line changes
+diag/optional-view-narrowed	Q1442	semantics	`spawn` of a method or built-in is BYN6026 (Q1442): the case gains that error, since the program panicked at build
+diag/spawn-receiver-used-by-parent	Q1442	semantics	`spawn` of a method or built-in is BYN6026 (Q1442): the case gains that error, since the program panicked at build
+diag/compute-borrow-not-shareable	Q1442	semantics	`spawn` of a method or built-in is BYN6026 (Q1442): the case gains that error, since the program panicked at build
+diag/l063-sibling-borrows-rejected	Q1442	semantics	`spawn` of a method or built-in is BYN6026 (Q1442): the case gains that error, since the program panicked at build
+diag/l063-sibling-borrows-accepted	Q1442	semantics	the accepted rows spawn module functions in place of methods, which are BYN6026 (Q1442)
+diag/spawn-lambda-in-collectall	Q1442	semantics	a `spawn` in a lambda body with no `scope` of its own is BYN6009 (Q1442); the program panicked at build

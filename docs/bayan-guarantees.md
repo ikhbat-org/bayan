@@ -124,9 +124,12 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1438:** built strings of a `List<string>` that is cleared, replaced or lent to tasks leak.
 - **Q1440:** a new list passed straight to a task (`spawn rl([[1]])`) leaks when the `spawn` is in a loop or another block inside
   the `scope`, or the task may keep the list or return a borrow; directly in the `scope` it is freed.
-- **Q1439:** two tasks given overlapping slices of one writable view (`xs.mutableSpan()[0..3]` and `[1..4]`) of plain
-  items are accepted, as in 0.5.8. A parent's read of what a task may write, and the same unsliced view given to two tasks, are BYN3004.
+- **Q1439:** slices are not compared with each other. Two tasks given overlapping slices of one writable view
+  (`xs.mutableSpan()[0..3]` and `[1..4]`) of plain items, and a slice read (`sum(xs[0..2])`) while a task writes those items, are
+  accepted, as in 0.5.8. Every other read of what a task may write, a `.compute` child's too, is BYN3004.
 - **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
+- **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
+  touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.
 - **`run/for-temp-list-kept-items`:** leaks 176 bytes under LeakSanitizer (`scripts/hardening/lsan-ratchet.tsv`).
 

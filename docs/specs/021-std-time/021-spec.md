@@ -221,7 +221,7 @@ let meeting = ZonedDateTime(local, at: kl) catch switch {
 | `Date` | `date` |
 | `Time` | `time` (never `timetz`) |
 | `Duration` | `bigint` ns |
-| `Period` | months and days columns |
+| `Period` | `interval`, rejecting a non-zero time part on read (Q1161, decision 037; was months and days columns) |
 
 - `std.c` maps `time_t` with a width check.
 

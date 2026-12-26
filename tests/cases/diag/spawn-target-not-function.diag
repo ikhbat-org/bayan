@@ -1,0 +1,85 @@
+error BYN6026: `spawn` starts only a call to a plain function, and the method `show` is not one
+
+  31 │         spawn counter.show()
+     │         ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and the method `show` is not one
+
+  32 │         spawn box.show(1)
+     │         ^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and the method `reset` is not one
+
+  33 │         spawn Counter.reset()
+     │         ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and the constructor of `Counter` is
+not one
+
+  34 │         spawn Counter()
+     │         ^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and a function value is not one
+
+  35 │         spawn callback(1)
+     │         ^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and `print` is not one
+
+  36 │         spawn print("x")
+     │         ^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and `sleep` is not one
+
+  37 │         spawn Fiber.sleep(for: 1ms)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and the method `show` is not one
+
+  38 │         let kept = spawn counter.show()
+     │                    ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and this expression is not one
+
+  39 │         let appended = spawn items.append(1)
+     │                        ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6026: `spawn` starts only a call to a plain function, and this expression is not one
+
+  40 │         let shape = spawn Shape.dot(1)
+     │                     ^^^^^^^^^^^^^^^^^^
+     │
+  help: declare a function at module level that takes what the call needs and makes it, then `spawn`
+        that function
+
+error BYN6009: `spawn` is allowed only inside a `scope` block
+
+  47 │             spawn one()
+     │             ^^^^^^^^^^^

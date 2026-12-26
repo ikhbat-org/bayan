@@ -374,6 +374,7 @@ enum SemaCode {
     expectsNotPure
     spawnOutsideScope       // target: 6xxx concurrency
     spawnFailureLost        // target: 6xxx concurrency
+    spawnTargetNotPlain     // target: 6xxx concurrency
     countBelowOne           // target: 6xxx concurrency
     suspendOnWasm           // target: 6xxx concurrency
     workersNotOne           // target: 6xxx concurrency
@@ -780,6 +781,7 @@ string codeText(SemaCode code) => code switch {
     .expectsNotPure              => "BYN6008",
     .spawnOutsideScope           => "BYN6009",
     .spawnFailureLost            => "BYN6010",
+    .spawnTargetNotPlain         => "BYN6026",
     .countBelowOne               => "BYN6011",
     .suspendOnWasm               => "BYN6012",
     .workersNotOne               => "BYN6013",
@@ -1180,6 +1182,7 @@ string messageFormat(SemaCode code) => code switch {
     .expectsNotPure => "`{0}` must be pure, but this uses `{1}`",
     .spawnOutsideScope => "`spawn` is allowed only inside a `scope` block",
     .spawnFailureLost => "`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost",
+    .spawnTargetNotPlain => "`spawn` starts only a call to a plain function, and {0} is not one",
     .countBelowOne => "`{0}` must be at least 1",
     .suspendOnWasm => "`{0}` suspends, and `wasm32` has no fibers",
     .workersNotOne => "phase 1 runs one worker; write `Io.Evented(workers: 1)`",

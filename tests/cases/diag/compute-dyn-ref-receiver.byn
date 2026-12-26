@@ -1,0 +1,19 @@
+// A `dyn ref` borrow is not shared with a `.compute` child (spec §13.9).
+interface ISink {
+    void add(ref this, i64 value)
+}
+struct Total : ISink {
+    i64 sum
+    void add(ref this, i64 value) {
+        this.sum += value
+    }
+}
+void feed(dyn ref ISink sink) {
+    sink.add(1)
+}
+void main() {
+    var total = Total { sum: 0 }
+    scope(workers: .compute) {
+        spawn feed(total)
+    }
+}

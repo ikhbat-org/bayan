@@ -32,5 +32,5 @@ Each item has a before and after example under "Moving from 0.5.8 to 0.5.9" in `
 
 ### Known limits
 - Some values are still not freed: strings held in lists, maps and structs, some temporaries borrowed by a stored result, and a viewed `StrBuf` block.
-- Two tasks given overlapping slices of the same list through writable views are still accepted, as in 0.5.8: what they leave there depends on which runs last. Give each task its own part.
+- Two tasks given overlapping slices of the same list through writable views are still accepted, as in 0.5.8: what they leave there depends on which runs last. So is reading a slice (`sum(xs[0..2])`) while a task writes it. Give each task its own part.
 - The full list is "Known holes" in `docs/bayan-guarantees.md`.

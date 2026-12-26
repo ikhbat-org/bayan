@@ -1,0 +1,7 @@
+error BYN6017: `ReadOnlySpan<i64>` can't move to another thread: `ReadOnlySpan<i64>` is
+`ReadOnlySpan<i64>`
+
+  7 │         let view = spawn head(xs[..])
+    │                          ^^^^^^^^^^^^ its result comes back from a `.compute` worker
+    │
+  help: return owned data instead (a `string`, a `List<T>`, a struct of them)
