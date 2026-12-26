@@ -281,7 +281,7 @@ string indent(i64 depth) uses alloc {
     return s
 }
 
-/// The label of a helper's parameter `j` (0 is the unlabeled object; 1-8 the particles BYN5006 accepts).
+/// The label of a helper's parameter `j` (0 is the unlabeled object; 1-8 particles, §10).
 string particle(i64 j) {
     if j == 1 { return "from" }
     if j == 2 { return "to" }

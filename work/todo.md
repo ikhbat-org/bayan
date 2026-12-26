@@ -8,6 +8,7 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-27 LOW `src/semantics/region2.byn` (`t37SpanOrDynRef`, `checkReturn`): a method returning an optional view of a field (`ReadOnlySpan<i64>? get() => xs.span`) is refused with BYN3306 "a borrow of the temporary on line N"; safe, but no temporary is there. Either lend the receiver through optionals, as for a plain `ReadOnlySpan`, or name the field in the message. Case `diag/optional-view-returned`.
 - 2026-12-13 float F3 `docs/float.md` F4: benchmarks (ns/op of shortest, `digits:`, parse against the old libc path, code size per target) are open; they need the reference machine.
 - 2026-12-13 float F3: lift BYN2313's 0..15 cap on `digits:` (revision 0030 item 5 leaves `n` uncapped in the spec; the engine's exact path already takes any `n`, `tests/float/engine/engine.c` digits-diff).
 - 2026-12-13 float F3 LOW `src/semantics/express.byn:197`: an f64 constant converted to f32 is `f64(f32(kReal.real))`, a rounded f64 narrowed again; a constant written as a decimal literal could round twice (F1-3's cause). The literals oracle shows 0 diffs; no reproducer yet.

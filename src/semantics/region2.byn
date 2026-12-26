@@ -3787,6 +3787,15 @@ struct SpawnBorrow {
     Type      item   = -1
     /// Of a `view`, whether the task may write through it.
     bool      writes = false
+    /// The argument is `this` itself: every field is borrowed, and `local` is -1.
+    bool      whole  = false
+}
+
+/// What the body does with a `this` that is no receiver (`wipe(ref this)`), in rising strength.
+enum ThisUse {
+    read
+    written
+    moved
 }
 
 /// A store while a task may run: `place` in `target`, at `span`. `items` are the item types of the lists and arrays it
@@ -3865,6 +3874,10 @@ void findTaskFields(ref Ctx c, for FuncId fn) {
             }
         }
     }
+    // A callee or a writable `dyn ref` given all of `this` may write any field.
+    for (_, use) in bareThis(c, for: nodes) {
+        t37UnionIds(ref fields, by: c.structs[c.functions[fn].owner].fields) if use == .written && c.functions[fn].owner != -1
+    }
     c.taskFields[fn] = move fields
     c.taskCallees[fn] = move callees
     c.taskFieldsKeys.append(fn)
@@ -3889,6 +3902,117 @@ List<FieldId> methodFields(ref Ctx c, for FuncId fn) {
         k += 1
     }
     return move fields
+}
+
+/// Each `this` among `nodes` that is no receiver of a field or a method, by what is done with it.
+Map<BNode, ThisUse> bareThis(Ctx c, for List<BNode> nodes) {
+    var Map<BNode, ThisUse> given = []
+    var Map<BNode, bool> receivers = []
+    // A node comes before its parts.
+    for node in nodes {
+        let i = boundIndex(node)
+        switch boundKind(node) {
+            case .field: receivers[c.bFields[i].receiver] = true
+            case .unionField: receivers[c.bUnionFields[i].receiver] = true
+            case .call:
+                receivers[c.bCalls[i].receiver] = true
+                let parameters = copyIds(c.functions[c.bCalls[i].function].parameters)
+                for a in 0..c.bCalls[i].arguments.length {
+                    continue if a >= parameters.length || boundKind(c.bCalls[i].arguments[a]) != .thisRef
+                    if t37RefOrOut(c, for: parameters[a]) {
+                        given[c.bCalls[i].arguments[a]] = .written
+                    } else if c.locals[parameters[a]].modifier == .moveKeyword {
+                        given[c.bCalls[i].arguments[a]] = .moved
+                    }
+                }
+            case .moveExpr:
+                given[c.bMoves[i].operand] = .moved if boundKind(c.bMoves[i].operand) == .thisRef
+            case .conversion:
+                let operand = c.bConversions[i].operand
+                if boundKind(operand) == .thisRef && t37WritableDynRef(c, for: c.bConversions[i].type) {
+                    given[operand] = .written
+                }
+            case .thisRef:
+                given[node] = .read if !given.contains(node) && !receivers.contains(node)
+            default: {}
+        }
+    }
+    return move given
+}
+
+/// The fields of `this` that a call of the method `fn` on `this` may write, by a store or by a change of their storage.
+List<FieldId> writtenFields(ref Regions r, through ref Ctx c, for FuncId fn) {
+    return [] if !c.functions[fn].isMutating
+    var fields = methodFields(ref c, for: fn)
+    t37UnionIds(ref fields, by: changedFields(ref r, through: ref c, for: fn))
+    return move fields
+}
+
+/// Whether the use `node` of `this` or of a method on it writes what the task borrows by `borrow`.
+bool writesThis(ref Regions r, through ref Ctx c, for BNode node, by SpawnBorrow borrow, from Map<BNode, ThisUse> given) {
+    return given.tryGet(at: node) == .written if boundKind(node) == .thisRef
+    return false if !isThisCall(c, for: node)
+    for field in writtenFields(ref r, through: ref c, for: c.bCalls[boundIndex(node)].function) {
+        let ours = borrow.whole || (r.thisFields.tryGet(at: field) ?? -1) == borrow.local
+        return true if ours && (borrow.exclusive || sharesField(c, for: field))
+    }
+    return false
+}
+
+/// Whether a task that got the field `field` of `this` to read shares storage with it; any other value it got a copy of.
+bool sharesField(Ctx c, for FieldId field) =>
+    field == statePayload || t25FreesStorage(c, for: c.fields[field].type)
+
+/// The local, or the stand-in for a field of `this`, that a write to the place `e` changes for a task that reads it; -1
+/// when there is none. Of a field only an item is shared (`xs[0] = 4`): a new value of it is in `Regions.mutations`.
+LocalId writeRoot(ref Regions r, through ref Ctx c, for BExpr e) {
+    let root = rootLocal(ref c, for: e)
+    return root if root != -1
+    var at = e
+    while at != -1 {
+        if boundKind(at) == .index && kindOf(exprType(c, for: c.bIndexes[boundIndex(at)].target)) == .list {
+            return thisField(ref r, through: ref c, for: e)
+        }
+        at = placeReceiver(c, for: at)
+    }
+    return -1
+}
+
+/// Whether `node` calls a method on `this`.
+bool isThisCall(Ctx c, for BNode node) =>
+    boundKind(node) == .call
+    && c.bCalls[boundIndex(node)].receiver != -1
+    && boundKind(c.bCalls[boundIndex(node)].receiver) == .thisRef
+
+/// Whether `local` is the stand-in for a field of `this`.
+bool isFieldLocal(Regions r, for LocalId local) {
+    for (_, stand) in r.thisFields {
+        return true if stand == local
+    }
+    return false
+}
+
+/// Adds what a spawned call borrows by naming it in `value`: `this`, the root of a place, and for a `ref` also the holder
+/// of a map entry (`ref m.slot(k)`), which an insert or a new map frees (`t41Roots`). `holdViews` finds a read-only one.
+void holdPlaces(to ref List<SpawnBorrow> borrows, by ref Regions r, with ref Ctx c, for BExpr value, bool exclusive) {
+    let at = nodeSpan(c, for: value)
+    if boundKind(value) == .thisRef || boundKind(value) == .conversion
+            && boundKind(c.bConversions[boundIndex(value)].operand) == .thisRef {
+        let alone = exclusive || t37WritableDynRef(c, for: exprType(c, for: value))
+        return if !alone && kindOf(exprType(c, for: value)) != .dynRef && !t25FreesStorage(c, for: exprType(c, for: value))
+        borrows.append(SpawnBorrow { local: -1, exclusive: alone, at: at, whole: true })
+        return
+    }
+    var roots = List<LocalId>()
+    if exclusive {
+        t41Roots(ref r, through: ref c, for: value, to: ref roots)
+    } else {
+        let root = t41Root(ref r, through: ref c, for: value)
+        roots.append(root) if root != -1
+    }
+    for root in roots {
+        borrows.append(SpawnBorrow { local: root, exclusive: exclusive, at: at })
+    }
 }
 
 /// Records the stores into fields of `this` that the call at `span` of a method on `this` may make, which writes `fields`.
@@ -4280,10 +4404,10 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
             let fn = c.bCalls[i].function
             let receiver = c.bCalls[i].receiver
-            if receiver != -1 && rootLocal(ref c, for: receiver) != -1 {
+            if receiver != -1 && writeRoot(ref r, through: ref c, for: receiver) != -1 {
                 if c.functions[fn].refThis is not null {
-                    writeAt[nodeSpan(in c, for: receiver).start] = rootLocal(ref c, for: receiver)
-                } else if c.functions[fn].moveThis is not null {
+                    writeAt[nodeSpan(in c, for: receiver).start] = writeRoot(ref r, through: ref c, for: receiver)
+                } else if c.functions[fn].moveThis is not null && rootLocal(ref c, for: receiver) != -1 {
                     moveAt[nodeSpan(in c, for: receiver).start] = rootLocal(ref c, for: receiver)
                 }
             }
@@ -4293,21 +4417,20 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                 if t37RefOrOut(c, for: c.functions[fn].parameters[a]) {
                     addStore(ref r, with: ref c, for: arguments[a], at: nodeSpan(c, for: arguments[a]), to: ref stores)
                 }
-                continue if rootLocal(ref c, for: arguments[a]) == -1
+                let written = writeRoot(ref r, through: ref c, for: arguments[a])
+                continue if written == -1
                 let modifier = c.locals[c.functions[fn].parameters[a]].modifier
                 if modifier == .refKeyword || modifier == .outKeyword {
-                    writeAt[nodeSpan(in c, for: arguments[a]).start] = rootLocal(ref c, for: arguments[a])
-                } else if modifier == .moveKeyword {
+                    writeAt[nodeSpan(in c, for: arguments[a]).start] = written
+                } else if modifier == .moveKeyword && rootLocal(ref c, for: arguments[a]) != -1 {
                     moveAt[nodeSpan(in c, for: arguments[a]).start] = rootLocal(ref c, for: arguments[a])
                 }
             }
         } else if k == .assign {
             let target = c.bAssigns[i].target
             addStore(ref r, with: ref c, for: target, at: nodeSpan(c, for: target), to: ref stores)
-            writeAt[nodeSpan(in c, for: target).start] = rootLocal(
-                ref c,
-                for: target,
-            ) if rootLocal(ref c, for: target) != -1
+            let written = writeRoot(ref r, through: ref c, for: target)
+            writeAt[nodeSpan(in c, for: target).start] = written if written != -1
         } else if k == .moveExpr {
             let operand = c.bMoves[i].operand
             moveAt[nodeSpan(in c, for: operand).start] = rootLocal(
@@ -4379,6 +4502,12 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         fieldsOf[fn] = methodFields(ref c, for: fn) if !fieldsOf.contains(fn)
         addMethodStores(ref r, with: ref c, for: fieldsOf[fn], at: nodeSpan(c, for: call), to: ref stores)
     }
+    let thisGiven = bareThis(c, for: nodes)
+    for (node, use) in thisGiven {
+        continue if use != .written || c.functions[r.fn].owner == -1
+        let fields = copyIds(c.structs[c.functions[r.fn].owner].fields)
+        addMethodStores(ref r, with: ref c, for: fields, at: nodeSpan(c, for: node), to: ref stores)
+    }
     let places = outerPlaces(ref c, for: nodes)
     for si in 0..spawns.length {
         let call = spawns[si]
@@ -4407,13 +4536,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         let borrowEnd = spawnJoinEnd(ref c, for: call, from: nodes, until: end)
         var borrows = List<SpawnBorrow>()
         let receiver = c.bCalls[i].receiver
-        let receiverRoot = receiver != -1 ? t41Root(ref r, through: ref c, for: receiver) : -1
-        if receiverRoot != -1 && c.functions[fn].moveThis is null {
-            borrows.append(SpawnBorrow {
-                local: receiverRoot,
-                exclusive: c.functions[fn].refThis is not null,
-                at: nodeSpan(in c, for: receiver),
-            })
+        if receiver != -1 && c.functions[fn].moveThis is null {
+            holdPlaces(to: ref borrows, by: ref r, with: ref c, for: receiver, exclusive: c.functions[fn].refThis is not null)
         }
         holdViews(to: ref borrows, by: r, with: ref c, for: receiver, as: exprType(c, for: receiver)) if receiver != -1
         let arguments = copyIds(in c.bCalls[i].arguments)
@@ -4421,19 +4545,15 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             continue if a >= c.functions[fn].parameters.length
             checkSpawnFile(ref r, through: ref c, for: arguments[a], by: c.functions[fn].parameters[a], as: fn)
             let modifier = c.locals[c.functions[fn].parameters[a]].modifier
-            let root = t41Root(ref r, through: ref c, for: arguments[a])
-            if root != -1 && modifier != .moveKeyword {
-                borrows.append(SpawnBorrow {
-                    local: root,
-                    exclusive: modifier == .refKeyword || modifier == .outKeyword,
-                    at: nodeSpan(in c, for: arguments[a]),
-                })
+            if modifier != .moveKeyword {
+                let exclusive = modifier == .refKeyword || modifier == .outKeyword
+                holdPlaces(to: ref borrows, by: ref r, with: ref c, for: arguments[a], exclusive: exclusive)
             }
             let parameterType = c.locals[c.functions[fn].parameters[a]].type
             holdViews(to: ref borrows, by: r, with: ref c, for: arguments[a], as: parameterType)
         }
         for borrow in borrows {
-            let name = t41RootName(r, through: c, for: borrow.local)
+            let name = borrow.whole ? "this" : t41RootName(r, through: c, for: borrow.local)
             // A local declared in a block that ends before the scope does cannot be borrowed by a task of the scope.
             if declared.contains(borrow.local) {
                 var i64 home = -1
@@ -4521,25 +4641,30 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                 )
             }
             for node in nodes {
-                continue if !namesPlace(ref r, with: ref c, for: node, by: borrow)
+                continue if !namesPlace(ref r, with: ref c, for: node, by: borrow, from: thisGiven)
                 // Another field than the one the task views stays free.
                 continue if borrow.path.length > 0 && places.contains(node)
                     && pathsApart(borrow.path, by: places[node])
                 // Its other changes are above; reading the place, or another part of it, is fine.
-                continue if borrow.view && !borrow.exclusive && !moveAt.contains(nodeSpan(c, for: node).start)
                 let at = nodeSpan(in c, for: node)
+                let movesThis = boundKind(node) == .thisRef && thisGiven[node] == .moved
+                    || isThisCall(c, for: node) && c.functions[c.bCalls[boundIndex(node)].function].moveThis is not null
+                continue if borrow.view && !borrow.exclusive && !movesThis && !moveAt.contains(at.start)
                 let run = runsAt(at.start, by: delayed)
                 let after = run >= span.end && run < (inLoop ? end : borrowEnd)
                 let inOwnCall = span.start <= at.start && at.start < span.end
                 let sameLoop = inLoop && !inOwnCall && loopStart <= at.start && at.start < loopEnd
-                continue if !after && !sameLoop
+                continue if !sameLoop && (!after || inOtherArm(c, for: nodes, from: span, to: at))
                 // Inside another spawned call: a sibling.
                 var sibling = false
                 for sj in 0..spans.length {
                     sibling = sibling || sj != si && spans[sj].start <= at.start && at.start < spans[sj].end
                 }
-                let written = writeAt.contains(at.start) && writeAt[at.start] == borrow.local
-                let moved = moveAt.contains(at.start) && moveAt[at.start] == borrow.local
+                let target = writeAt.tryGet(at: at.start) ?? -1
+                let written = target != -1 && (target == borrow.local || borrow.whole && isFieldLocal(r, for: target))
+                    || writesThis(ref r, through: ref c, for: node, by: borrow, from: thisGiven)
+                let gone = moveAt.tryGet(at: at.start) ?? -1
+                let moved = movesThis || gone != -1 && (gone == borrow.local || borrow.whole && isFieldLocal(r, for: gone))
                 if moved {
                     regionReport(
                         ref r,
@@ -4576,17 +4701,30 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     }
 }
 
-/// Whether `node` names what the task borrows: the local, or for an exclusive view of a field of `this`, that field or a
-/// call on `this` that may use it.
-bool namesPlace(ref Regions r, with ref Ctx c, for BNode node, by SpawnBorrow borrow) {
+/// Whether `node` names what the task borrows: the local, or for a field of `this` (or all of it) that field, `this` given
+/// away or a call on `this` that writes it, and when the task holds it alone, any call that may use it.
+bool namesPlace(
+    ref Regions r,
+    with ref Ctx c,
+    for BNode node,
+    by SpawnBorrow borrow,
+    from Map<BNode, ThisUse> given
+) {
     let i = boundIndex(node)
     return c.bLocals[i].local == borrow.local if boundKind(node) == .local
     if boundKind(node) is .field or .unionField {
         let field = thisFieldSymbol(c, for: node)
-        return (r.thisFields.tryGet(at: field) ?? -1) == borrow.local
+        return borrow.whole ? field != -1 : (r.thisFields.tryGet(at: field) ?? -1) == borrow.local
     }
-    return false if !borrow.exclusive || boundKind(node) != .call || c.bCalls[i].receiver == -1
-    return false if boundKind(c.bCalls[i].receiver) != .thisRef
+    var ofThis = borrow.whole
+    for (field, local) in r.thisFields {
+        ofThis = ofThis || local == borrow.local && (borrow.exclusive || sharesField(c, for: field))
+    }
+    return ofThis && given.contains(node) if boundKind(node) == .thisRef
+    return false if !ofThis || !isThisCall(c, for: node)
+    return true if c.functions[c.bCalls[i].function].moveThis is not null
+    return writesThis(ref r, through: ref c, for: node, by: borrow, from: given) if !borrow.exclusive
+    return (touchedFields(ref r, with: ref c, by: c.bCalls[i].function) ?? [0]).length > 0 if borrow.whole
     var FieldId place = -1
     for (field, local) in r.thisFields {
         place = field if local == borrow.local

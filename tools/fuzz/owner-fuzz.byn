@@ -630,10 +630,12 @@ string? signature(string log, by i64 exit) {
     return null
 }
 
-/// The first line of a failed build that is no diagnostic of a refused program.
+/// The first line of a failed build that is no diagnostic of a refused program (BYN900x and BYN910x are the compiler and the
+/// target).
 string compilerLine(string log) {
     for line in log.lines {
-        if line.startsWith("panic:") || line.startsWith("error BYN4") || line.contains("ERROR: ") {
+        let ofCompiler = line.startsWith("error BYN900") || line.startsWith("error BYN910")
+        if ofCompiler || line.startsWith("panic:") || line.contains("ERROR: ") {
             return plain($"{line}")
         }
     }
