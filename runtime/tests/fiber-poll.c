@@ -200,6 +200,8 @@ static int stdin_flags_kept(void) {
 }
 
 int main(void) {
+    /* unbuffered: under TSan a forked child's _exit flushes the buffer it inherited, which repeats lines */
+    setvbuf(stdout, NULL, _IONBF, 0);
     alarm(20);
 
     if (pipe(pa) != 0) return 2;

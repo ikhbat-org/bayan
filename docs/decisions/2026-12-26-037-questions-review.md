@@ -4,7 +4,8 @@ Status: resolved by agreement of three reviewers (Fable, Neon, the lead session)
 Release: 0.5.9
 Sources: `docs/bayan-questions.md`; the reviews of 2026-12-26 (`tmp/q-review/`, not in git); decision 036
 
-176 entries judged: 168 resolved (81 done, 41 accepted as built, 35 agreed with work or a text change, 4 being fixed in 0.5.9, 7 answered by the owner), 8 left open.
+176 entries judged: 172 resolved (81 done, 42 accepted as built, 38 agreed with work or a text change, 4 being fixed in 0.5.9, 7 answered by the owner), 4 left open.
+Q1375–Q1378 were first left open; Neon judged them later on 2026-12-26, agreeing with Fable and the lead.
 `#1`, `#2` are the first and second entry of a number that has two. "Done" rests on the spec, source or a test, or on the
 entry's own record; porting notes about the removed C# compiler are done as obsolete. Entries stay in the log until the
 owner has read this.
@@ -22,10 +23,6 @@ are queued as pending that choice.
 | Q473 | reviewers disagree: porting note, or fix parent spans |
 | Q1099 | reviewers disagree: internal note, or remove the duplicated `t10Big*` |
 | Q1243 | not confirmed: the BYN2104 help `write a + 1w` is still only planned |
-| Q1375 | not in Neon's tables (Fable: exactly `digits` places, as built) |
-| Q1376 | not in Neon's review tables (Fable: help text only, 0.6); decision 036 row 24 already has the same answer as agreed |
-| Q1377 | not in Neon's review tables (Fable: integer literals adopt `dec`, 0.6); decision 036 row 23 already has the same answer as agreed |
-| Q1378 | not in Neon's tables (Fable: accept the details, add `{d, digits: 2}` first) |
 | Q1407 | reviewers disagree: whether `string` and floats stay ordered types |
 
 ## Resolved
@@ -139,6 +136,10 @@ are queued as pending that choice.
 | Q1372 | agreed, queued | 0.6 | element diff for fixed arrays, with lists |
 | Q1373 | agreed, queued | 0.6 | more property generators; save failures |
 | Q1374 | agreed, queued | 0.6 | byte fuzzing; save and replay findings |
+| Q1375 | accepted | none | `fromF64` keeps exactly `digits` places and traps when they do not fit |
+| Q1376 | agreed, queued | 0.6 | `dec(x)` on a float: help text only, no fix-it |
+| Q1377 | agreed, queued | 0.6 | whole-number literals adopt `dec` |
+| Q1378 | agreed, queued | 0.6 | the details are accepted as built; add `{d, digits: n}` |
 | Q1380#1 | agreed, queued | 0.6 | `StrBuf` leak is an open defect, fixed through spec 033 |
 | Q1380#2 | done | none | narrowing note to the entry above |
 | Q1381 | owner | none | the guards stay for now; lifting two is 0.6, pending the owner's choice in the extensions digest |

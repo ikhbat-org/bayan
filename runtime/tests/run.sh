@@ -473,14 +473,15 @@ ok
 # sched-seed.c (spec 027, the interleaving fuzz): BAYAN_SCHED_SEED unset or empty is FIFO, one seed replays one order,
 # seeds 1..5 give at least two, Io.Simulated still wakes in wake-time order. Built with ASan+UBSan and run with the leak
 # check; a toolchain whose ASan has no leak check (Apple clang) runs it without one and says so as a skip (CC=a
-# Homebrew or LLVM clang has one). Windows (MinGW, zig) has no ASan: there it runs unsanitized.
+# Homebrew or LLVM clang has one). Windows (MinGW, zig) has no ASan: there it runs unsanitized. So does a run whose caller
+# sets BAYAN_RT_NO_ASAN to the reason its CC cannot add ASan (sanitize.sh --tsan).
 seedwant='fifo 012345012345012345
 simulated in wake-time order
 ok'
-if [ $windows = 1 ]; then
+if [ $windows = 1 ] || [ -n "${BAYAN_RT_NO_ASAN:-}" ]; then
     check sched-seed "$seedwant
 "
-    skip "sched-seed.c sanitizers" "no ASan+UBSan on this Windows toolchain"
+    skip "sched-seed.c sanitizers" "${BAYAN_RT_NO_ASAN:-no ASan+UBSan on this Windows toolchain}"
 elif "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address,undefined \
         -fno-sanitize-recover=undefined -I "$rt" "$here/sched-seed.c" "$rt/bayan-rt.c" -o "$work/sched-seed.exe" $lib \
         >"$work/sched-seed.build" 2>&1; then
