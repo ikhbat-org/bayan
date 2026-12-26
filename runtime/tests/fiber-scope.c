@@ -375,6 +375,8 @@ static void cache_main(void* p) {
 }
 
 int main(void) {
+    /* unbuffered: under TSan a forked child's _exit flushes the buffer it inherited, which repeats lines */
+    setvbuf(stdout, NULL, _IONBF, 0);
     byn_sched_set_clock(fake_clock, fake_wait);
 
     byn_sched_spawn(limit_main, NULL);

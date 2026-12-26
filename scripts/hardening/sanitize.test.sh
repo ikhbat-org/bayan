@@ -59,10 +59,12 @@ log=\${TSAN_OPTIONS#*log_path=}; log=\${log%%:*}
 echo "passed run/alpha"
 STUB
 chmod +x "$tmp/tsan-bayan"
-printf 'echo "ok a.c"\n' >"$tmp/tsan-run.sh"
+# the fake run.sh skips the ASan build only when told why, as runtime/tests/run.sh does for sched-seed.c
+printf '%s\n' 'echo "ok a.c"' '[ -z "${BAYAN_RT_NO_ASAN:-}" ] || echo "skip sched-seed.c sanitizers: $BAYAN_RT_NO_ASAN"' >"$tmp/tsan-run.sh"
 out=$(BAYAN_EXE="$tmp/tsan-bayan" HARDEN_RUNSH="$tmp/tsan-run.sh" bash "$san" --tsan 2>&1); rc=$?
 [ $rc = 0 ]; check "--tsan exits 0 without a report" $?
 has "$out" "tsan: golden 1 passed, 0 failed; runtime 1 ok, 0 failed; findings 0"; check "--tsan counts" $?
+has "$out" "  runtime skipped sched-seed.c sanitizers: TSan cannot be combined with ASan"; check "--tsan drops the ASan build and says why" $?
 grep -q -- '--only run/compute-' "$tmp/tsan.args" && ! grep -qE -- '--only run/( |$)' "$tmp/tsan.args"; check "--tsan selects the threaded cases" $?
 : >"$tmp/race"
 out=$(BAYAN_EXE="$tmp/tsan-bayan" HARDEN_RUNSH="$tmp/tsan-run.sh" bash "$san" --tsan 2>&1); rc=$?

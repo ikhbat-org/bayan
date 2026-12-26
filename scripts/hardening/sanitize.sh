@@ -6,7 +6,8 @@
 # `runtime error:` or `ERROR: AddressSanitizer`, and the golden programs are named run_<case>. Prints counts per cell and the
 # failing names; full logs are under tmp/hardening/<cell>/log. Exits 0 when it ran, 1 when the harness could not run, 2 on usage, 3 on a leak over its ratchet or an ASan finding (--lsan) or a race (--tsan).
 # --tsan: the threaded run/ cases and the runtime tests with -fsanitize=thread; exits 3 on a report, 1 when a program failed or
-# was not checked. The fiber switches are not annotated for TSan, so it judges accesses of different threads.
+# was not checked. The runtime tells TSan each fiber switch, which orders the two fibers, so it judges accesses of different
+# threads. sched-seed.c runs without its ASan+UBSan build (TSan cannot be combined with ASan) and is listed as skipped.
 # --lsan (plan 035; not in --all; Linux only, elsewhere `lsan: skipped`): the asan flags with the leak check on and
 # LSAN_OPTIONS=exitcode=0 (and no scan of stacks and registers, so a stale address hides nothing, Q1418), so a leak writes its report and the golden case still passes. Each report holding `ERROR: LeakSanitizer`
 # has a `SUMMARY: ... <N> byte(s) leaked`; N is summed per program (run_<case> is <case>, a runtime test is runtime/<name>) and
@@ -204,6 +205,7 @@ cell() {
         [ -z "$fatal" ] && [ "$gf" = 0 ] && [ "$rf" = 0 ] && [ "$gp" != 0 ] || harness=1
         sed -nE "s/^(failed|timed out) /  golden \1 /p" "$dir/log/golden.txt"
         sed -n 's/^FAIL \([^:]*\).*/  runtime failed \1/p' "$dir/log/runtime.txt" 2>/dev/null
+        sed -n 's/^skip \(sched-seed[^:]*\): /  runtime skipped \1: /p' "$dir/log/runtime.txt" 2>/dev/null
         return
     fi
     local reports
@@ -225,7 +227,8 @@ for m in $modes; do
             cell ubsan-wrapv "-fsanitize=undefined -fno-sanitize-recover=undefined" "" UBSAN_OPTIONS print_stacktrace=1
             cell ubsan-nowrapv "-fsanitize=undefined -fno-sanitize-recover=undefined" "-fwrapv" UBSAN_OPTIONS print_stacktrace=1 ;;
         tsan)
-            cell tsan "-fsanitize=thread -g" "" TSAN_OPTIONS exitcode=0:halt_on_error=0 ;;
+            cell tsan "-fsanitize=thread -g" "" TSAN_OPTIONS exitcode=0:halt_on_error=0 \
+                "BAYAN_RT_NO_ASAN=TSan cannot be combined with ASan" ;;
         asan)
             cell asan "-fsanitize=address" "" ASAN_OPTIONS detect_leaks=0:detect_stack_use_after_return=0:abort_on_error=0 ;;
         lsan)
