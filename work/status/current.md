@@ -4,9 +4,22 @@
 
 ## Handoff
 
-- 2026-12-25, stopped at the Claude usage limit (resets 17:20; a resume prompt is scheduled). No workers running.
-- Done, on local `dev` (not pushed): roadmap and strategy, breaking changes posted on the board, ownership fuzzer.
-- Ready, not merged: `worker/lead-0mdr` (two leaks; reviewed). Needs the bootstrap regenerated to land.
-- In progress: `worker/lead-ib3q` (use-after-free): 235 `sem/` cases panic in `t9Module`; resume `lead-ib3q`, see `~/.pi/workers/jobs/lead-ib3q/result-2.md`.
-- Next: land both with one regeneration and push; then the 0.5.9 regressions (two-spawn false BYN3323, BYN3327 cases, `Hex {}`, FFI mismatch, Q1409), review, renumbering last.
-- Open (owner): `work/digest/2026-12-25-release-059-roadmap.md`.
+2026-12-27. Owner's instruction: work unattended until done; fix CI, use-after-free, leaks and anything else found; coordinate with Neon; document everything; commit only through worker branches or `land-direct`; leave nothing uncommitted. `main`, tags and force pushes stay the owner's.
+
+Landed on `dev`: leak and read-order fixes (`39b9cb88be`), Pi worker-result cap.
+
+### Queue (in order)
+
+1. Renumbering + use-after-free fixes: `lead-335e` (contains `lead-gpt-ze99`). Merges `dev`, handles Neon findings (`~/.pi/neon/state/reports/ask-202612261600-vl5l.md`), regenerates, golden on wp1. Then review, land.
+2. New use-after-free (store through by-value `Span` or narrowed `ref List?`): after item 1, same files. Fixed in 0.5.9 (plan 061: a use-after-free blocks it), with cases.
+3. Small generated shape matrix under ASan (plan 062, item 0.2), then a Neon review of the whole release diff.
+4. Land docs: `lead-n04q` (plan 062), `lead-csre` (CI audit) after re-review, `builder-7vgc` (release docs, after item 1).
+5. Full CI on `dev`, fix every red job; LSan, Fil-C, frozen re-export before the cut.
+6. CI fixes from the audit (scheduled CI on `dev`, false alarms, nightlies, shard balance, macOS subset), on their own branches; do not change release gates before 0.5.9 is cut.
+7. Lawh, Midad, Dalil built on copies; tell Lawh and Midad the new codes on the board; full runs on wp1 and wlt1; leave `dev` ready for the owner to merge and tag.
+8. After 0.5.9: Harf's B4 (Q1403, Q1406), then plan 062 and the rest of the leak work.
+
+### Notes
+
+- A killed local `git push` leaves its pre-push run going on wp1 (`/home/sy/code/warm.lock`).
+- Owner decisions: plan 062 "Owner decides"; `work/digest/2026-12-25-release-059-roadmap.md`.

@@ -961,3 +961,22 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 1442. **`spawn obj.method()` is allowed by the spec and not built yet (2026-12-26).** Spec §13.2: "While a child holds `ref` to a local (an argument, or the receiver of `spawn obj.method()`), neither the parent nor a sibling may use it (BYN3220; BYN3006 for a move)." So method spawns are part of the language, but the emitter only spawns module-level functions and panicked on anything else (a method, constructor, built-in, function value, or a kept built-in call or union case). *Conservative option in force:* BYN6026 on each of them, BYN6009 on a `spawn` in a lambda body with no `scope` of its own. *Workaround:* a module-level function that makes the call (`spawn add(ref counter)` for `spawn counter.add(1)`). A bare `spawn` statement of a built-in method (`spawn xs.append(1)`) or conversion compiles and runs in the parent, not in a child; left as it is. *Fix, if wanted:* lower method and built-in spawns with a thunk, then drop BYN6026 for them. Status: open.
 1441. **A task's view is compared by field, not by range (2026-12-26, release 0.5.9, from a review).** `spawn fill(xs.mutableSpan()[0..2])` and then `xs[3] = 5` in the same `scope` is BYN3004, though the two share no item; 0.5.8 accepted it. A view held by a `var`, or made by a call, counts for the whole local in the same way, since the place it names can change or is not known; a `let` keeps its place. *Conservative option in force:* the rejection. *Workaround:* join the task first, or give each part to a task of its own. *Fix, if wanted:* compare ranges with constant bounds only. *Who decides:* the owner. Status: open. *Resolved 2026-12-26 (decision 037):* agreed, queued (0.6): keep the rejection; compare constant ranges.
 1443. **A text a builtin returns, held by a local, leaks (2026-12-26, release 0.5.9, found by the leak gate).** `let text = try Io.readText(path)` leaks the file's bytes when the block ends, and so does a local holding the result of `Fs.readLink`, `Path.combine`, `Env.get` or a `$"{dir}/x"` given to such a builtin. 0.5.9 releases the text only when the statement that made it is the one that reads it (`run/leak-shape-read-text`). A `let` is released today only when its text comes from an interpolation, a `StrBuf` or a function that always returns new text and cannot fail (Q1400). *Conservative option in force:* the leak; nothing is freed early. *Fix:* spec 033 (`Text`), whose type says who owns the bytes. *Who decides:* the owner. Status: open, queued (0.6).
+1444. **A view stored through a `Span` parameter or a narrowed optional is a use after free (2026-12-27, release 0.5.9, found while writing plan 062).** 0.5.8 and 0.5.9-dev accept this program, and AddressSanitizer reports a heap-use-after-free at the `print` with both:
+
+     ```bayan
+     void keep(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) {
+         into[0] = v
+     }
+
+     void main() {
+         let List<i64> a = [1, 2, 3]
+         var List<ReadOnlySpan<i64>> held = [a.span]
+         {
+             let List<i64> b = [4, 5, 6]
+             keep(held.mutableSpan(), with: b.span)
+         }
+         print($"{held[0][0]}")      // reads b's freed items
+     }
+     ```
+
+     The same happens when `keep` stores through a local copy of `into`, and when it takes `ref List<ReadOnlySpan<i64>>? into` and stores inside `if into is not null { ... }`. With a plain `ref List<...>` parameter, or with the store written in `main`, the program is refused (BYN3002), as it should be. *Cause, from reading the code:* the summary of what a function stores leaves these out: `t41IsTarget` (`src/semantics/region.byn`) counts only `ref`, `out` and writable `dyn ref` parameters as targets, and `storeRoot` (`src/semantics/region2.byn`) finds no root for a narrowed optional. *In force:* the program is accepted, which is unsafe; it is listed under Known holes in `docs/bayan-guarantees.md`. *Workaround:* take the list as a plain `ref List<...>`. *Fix:* plan 062 item 0.1: count writable spans as targets, keep the root through narrowing, and treat a store with an unknown target as a store into every parameter that could hold it. *Who decides:* the owner, whether it holds 0.5.9 (recommended). Status: open.
