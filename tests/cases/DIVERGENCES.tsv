@@ -7624,4 +7624,4 @@ cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-88	Q1443	emitter	the text
 cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-92	Q1443	emitter	the text a builtin read (`Io.readText`) is released in the statement that only reads it, with the path given to it (Q1443); the frozen C# never released it
 run/fs-copy	Q1443	emitter	the text a builtin read (`Io.readText`) is released in the statement that only reads it, with the path given to it (Q1443); the frozen C# never released it
 run/fs-rename-exists	Q1443	emitter	the text a builtin read (`Io.readText`) is released in the statement that only reads it, with the path given to it (Q1443); the frozen C# never released it
-run/fiber-main-stack-deep	Q1443	emitter	the text a builtin read (`Io.readText`) is released in the statement that only reads it, with the path given to it (Q1443); the frozen C# never released it
+run/fiber-main-stack-deep	Q1443	emitter	an item read through a view after a call given the view (`deep(n - 1, from: b) + b[0]`) is taken after the call's result is (L072); the frozen C# left the order to the C compiler
