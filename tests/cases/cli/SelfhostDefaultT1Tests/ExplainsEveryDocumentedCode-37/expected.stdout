@@ -1,5 +1,7 @@
 # BYN1841: `=` in a literal
 
+*BYN184x: old or foreign spelling, syntax, expressions.*
+
 **What.** `name = value` inside a struct literal or a `with` literal.
 
 **Why.** A literal names its fields with `:`, the same as a manifest and a property pattern. `=` is assignment, which a literal does not do.

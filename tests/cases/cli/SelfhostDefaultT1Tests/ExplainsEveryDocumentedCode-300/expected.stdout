@@ -1,5 +1,7 @@
 # BYN9003: internal compiler error, the C compiler rejected the generated C
 
+*BYN900x: internal errors.*
+
 **What.** `bayan build`, `run`, `test` or `dist` produced C that the C compiler (zig cc, `$BAYAN_CC` or `cc`) refused. The C compiler's own messages follow the error.
 
 **Why.** A program that `bayan check` accepts must compile; a C compiler error that reaches you is a bug in the Bayan compiler, not in your code (spec §24). The generated C carries `#line` directives, so the C compiler's messages name the `.byn` file and line of the statement it rejected.

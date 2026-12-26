@@ -1,5 +1,7 @@
 # BYN4303: `try` in a function that cannot fail
 
+*BYN430x: `try`.*
+
 **Why.** `try` passes an error to the caller, which needs a `fails` clause to say so.
 
 **Example.**

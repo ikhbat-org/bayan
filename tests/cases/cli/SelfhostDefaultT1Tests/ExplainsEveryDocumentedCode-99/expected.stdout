@@ -1,5 +1,7 @@
 # BYN0203: no entry point
 
+*BYN020x: entry point.*
+
 **Why.** A program starts at the top-level statements of the entry file, or at `void main()`.
 
 **Example.**

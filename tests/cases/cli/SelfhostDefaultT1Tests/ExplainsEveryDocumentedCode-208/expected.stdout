@@ -1,5 +1,7 @@
 # BYN2603: empty union
 
+*BYN260x: unions and enums, union variants.*
+
 **Why.** A union with no variants has no values, so nothing can ever have its type.
 
 **Example.**
@@ -9,3 +11,5 @@ union Nothing { }
 ```
 
 **Fix.** Add the variants, or remove the union.
+
+Before 0.5.9, BYN2603 was UndeclaredError, now BYN4203.

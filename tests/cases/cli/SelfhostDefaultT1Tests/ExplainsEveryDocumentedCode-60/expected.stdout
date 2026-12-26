@@ -1,5 +1,7 @@
 # BYN1105: cases separated by commas
 
+*BYN110x: declarations, members and clauses.*
+
 **Why.** Declarations are separated by newlines: each case of an `enum`, `union` or `union error` sits on its own line, like a field. Commas separate entries of literals and argument lists only.
 
 **Example.**

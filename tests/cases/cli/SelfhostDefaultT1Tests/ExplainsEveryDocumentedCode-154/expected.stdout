@@ -1,5 +1,7 @@
 # BYN2513: not callable
 
+*BYN251x: calls and function values, function values and lambdas.*
+
 **Why.** Only functions, methods and types with a constructor (or built-ins such as `List<T>()`) can be called. A function value (a parameter or local of a function type, or a `dyn` closure) is callable too.
 
 **Example.**

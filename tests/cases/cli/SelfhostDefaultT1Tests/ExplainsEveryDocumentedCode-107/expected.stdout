@@ -1,5 +1,7 @@
 # BYN2703: wrong number of type arguments
 
+*BYN270x: generics and interfaces, type arguments.*
+
 **Why.** Generic types have a fixed arity: `List<T>` and `Span<T>` take one type argument, and a `struct Pair<A, B>` takes two. `ValidationError` takes one too: a bare `ValidationError` names no type, so there is no `T.Field` for its violations (revision 0011).
 
 **Example.**
@@ -13,3 +15,5 @@ void check(Order o) fails ValidationError { }
 ```
 
 **Fix.** Pass exactly the type arguments the type takes: `fails ValidationError<Order>`.
+
+Before 0.5.9, BYN2703 was VariantPatternArity, now BYN2607.

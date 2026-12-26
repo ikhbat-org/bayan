@@ -1,5 +1,7 @@
 # BYN3226: not disposable
 
+*BYN322x: ownership, moves, `unique`, copies and `unique`.*
+
 **Why.** `using` releases a value's memory at the end of the scope; only `Arena` and `List<T>` own memory in v0.1.
 
 **Example.**
@@ -9,3 +11,5 @@ using let n = 5
 ```
 
 **Fix.** Remove `using`.
+
+Before 0.5.9, BYN3226 was ConstraintNotCopyable, now BYN2725.

@@ -1,5 +1,7 @@
 # BYN1033: invalid numeric literal
 
+*BYN103x: source text and tokens, numbers.*
+
 **Why.** The literal breaks one of the number rules: `_` separators must sit between digits; `0x` and `0b` need at least one digit of the right base; an exponent needs digits.
 
 **Example.**
@@ -11,3 +13,5 @@ let c = 1e
 ```
 
 **Fix.** Write `1_000`, `0x0`, `1e3`.
+
+Before 0.5.9, BYN1033 was UnlessLikelihood, now BYN1217.

@@ -1,5 +1,7 @@
 # BYN4606: panic handler reads a local moved after it
 
+*BYN460x: panic handler.*
+
 **What.** A `defer panicking` body reads a local that is moved, on some path, after the handler is registered.
 
 **Why.** A panic handler runs at a panic anywhere in its scope, not only at the scope's exit. A panic after the move would run the handler on a value that has already been handed away and may be freed (spec §7.6).

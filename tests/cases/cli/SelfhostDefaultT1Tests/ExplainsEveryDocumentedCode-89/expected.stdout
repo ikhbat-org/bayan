@@ -1,5 +1,7 @@
 # BYN2041: unknown module
 
+*BYN204x: lookup, scope, modules, modules.*
+
 **Why.** A module is a directory of `.byn` files under the package root (the entry file's directory); `import a.b;` reads `a/b/`.
 
 **Example.**

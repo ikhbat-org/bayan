@@ -1,5 +1,7 @@
 # BYN1413: `except` is not allowed in a `case` pattern
 
+*BYN141x: patterns, `except`.*
+
 **Why.** `except` removes cases from a value ([grammar guide](../bayan-grammar.md)); it is an expression, not part of a pattern. A `case` label or a `switch` arm takes a pattern, and `not` already says "anything but this".
 
 **Example.**

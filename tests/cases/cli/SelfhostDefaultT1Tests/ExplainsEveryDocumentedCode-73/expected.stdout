@@ -1,5 +1,7 @@
 # BYN1833: prefix pointer type
 
+*BYN183x: old or foreign spelling, syntax, types.*
+
 **Why.** A pointer type is written after its pointee, as in C#: `T*`, and `readonly T*` for a pointee that cannot be written through it. Rust's `*const T` and `*mut T`, and a bare `*T`, are input forms.
 
 **Example.**

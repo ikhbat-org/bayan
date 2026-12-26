@@ -1,5 +1,7 @@
 # BYN1802: `else` on a new line
 
+*BYN180x: old or foreign spelling, syntax, layout.*
+
 **Why.** A newline after the `}` of an `if` ends the statement, so an `else` on the next line has no `if` to belong to. Keeping `else` on the line of `}` makes the two branches read as one statement.
 
 **Example.**

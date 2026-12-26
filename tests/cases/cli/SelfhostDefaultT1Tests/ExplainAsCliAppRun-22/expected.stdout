@@ -1,5 +1,7 @@
 # BYN1013: unterminated string literal
 
+*BYN101x: source text and tokens, strings.*
+
 **Why.** A regular string must close on the line it opens. A raw `"""` string must close before the end of the file. An interpolated string's `{` must be closed before the string ends.
 
 **Example.**
@@ -16,3 +18,5 @@ let a = """
     lines
     """
 ```
+
+Before 0.5.9, BYN1013 was TernaryInCollection, now BYN1303.

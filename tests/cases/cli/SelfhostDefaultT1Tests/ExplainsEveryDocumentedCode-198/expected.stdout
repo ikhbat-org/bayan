@@ -1,5 +1,7 @@
 # BYN4205: not an error set
 
+*BYN420x: `fails` and error sets.*
+
 **Why.** A `fails` clause lists `union error` sets.
 
 **Example.**

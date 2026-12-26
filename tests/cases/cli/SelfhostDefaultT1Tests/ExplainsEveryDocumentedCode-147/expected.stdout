@@ -1,5 +1,7 @@
 # BYN2415: constant index out of range
 
+*BYN241x: operators, indexing, collections, indexing and ranges.*
+
 **Why.** A fixed array's length is known at compile time, so a constant index past the end is always a bug.
 
 **Example.**

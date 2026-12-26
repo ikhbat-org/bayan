@@ -1,5 +1,7 @@
 # BYN2053: std module imports a package module
 
+*BYN205x: lookup, scope, modules, `std` imports.*
+
 **Why.** A std module (`lib/std/`, shipped with the compiler) is the same source in every package, so it can import only other std modules; a plain `import util` in it would read whatever `util/` the importing package happens to have.
 
 **Example.**

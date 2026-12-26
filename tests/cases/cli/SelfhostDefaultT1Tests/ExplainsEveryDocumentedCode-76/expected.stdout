@@ -1,5 +1,7 @@
 # BYN1503: attribute not allowed before a statement
 
+*BYN150x: attributes.*
+
 **Why.** A statement may carry attributes from a short allow-list, written on the line before it and applying to that statement only. The list holds one attribute: `@unobservable because "…"` or `@unobservable(operator) because "…"`, which tells mutation testing that a change there cannot be observed. Every other attribute belongs on a declaration.
 
 **Example.**

@@ -1,5 +1,7 @@
 # BYN2724: type argument does not conform
 
+*BYN272x: generics and interfaces, constraints.*
+
 **What.** A call or a type names a type argument that does not meet its parameter's `where` constraint. The error is reported where the type is chosen: at the call, or at a generic's own call when it passes one of its type parameters along.
 
 **Why.** The generic code was checked against its constraints, so it may call any member they declare. A type that does not conform has no such member to call. Only structs conform to interfaces, and a type parameter conforms only to the interfaces in its own `where` clause.
@@ -29,3 +31,5 @@ struct Square : IShape {
     i64 area() => side * side
 }
 ```
+
+Before 0.5.9, BYN2724 was InvalidEnumParameter, now BYN2635.

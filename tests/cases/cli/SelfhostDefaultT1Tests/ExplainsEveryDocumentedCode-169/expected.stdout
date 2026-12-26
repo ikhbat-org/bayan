@@ -1,5 +1,7 @@
 # BYN2504: too many arguments
 
+*BYN250x: calls and function values, arguments.*
+
 **Why.** A call passes at most one argument per parameter.
 
 **Example.**

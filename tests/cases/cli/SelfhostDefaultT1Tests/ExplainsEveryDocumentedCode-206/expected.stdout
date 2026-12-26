@@ -1,5 +1,7 @@
 # BYN2601: unknown union variant
 
+*BYN260x: unions and enums, union variants.*
+
 **Why.** The name after the union, or after a target-typed `.`, must be one of the union's variants.
 
 **Example.**
@@ -14,3 +16,5 @@ let s = Shape.square(1)
 ```
 
 **Fix.** Use a declared variant, or add the variant to the union.
+
+Before 0.5.9, BYN2601 was TryInDefer, now BYN4503.

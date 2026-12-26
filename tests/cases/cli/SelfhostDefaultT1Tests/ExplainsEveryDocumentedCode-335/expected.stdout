@@ -1,5 +1,7 @@
 # BYN7007: state with the name of a static member
 
+*BYN700x: states and transitions, states.*
+
 **Message.** state `.{0}` has the same name as static member `{1}.{0}`
 
 **Help.** rename the state or the static member
@@ -20,3 +22,5 @@ struct Cart {
 ```
 
 **Fix.** Rename one of them, for example the static member to `makeEmpty`.
+
+Before 0.5.9, BYN7007 was UnknownState, now BYN7001.

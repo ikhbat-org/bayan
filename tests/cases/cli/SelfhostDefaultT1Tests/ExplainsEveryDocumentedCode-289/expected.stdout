@@ -1,5 +1,7 @@
 # BYN7105: rule target is not a field
 
+*BYN710x: `requires`.*
+
 **Message.** "`at .{0}` names no field of `{1}`"
 
 **Help.** "name a field of `{1}`"

@@ -1,5 +1,7 @@
 # BYN2021: unknown member
 
+*BYN202x: lookup, scope, modules, members, `this`, visibility.*
+
 **Why.** Members are fixed by the type's declaration; Bayan has no dynamic members or extension methods in v0.1.
 
 **Example.**
@@ -10,3 +12,5 @@ let n = name.size
 ```
 
 **Fix.** Use a member the type has. For strings, spans and lists the size is always `length`.
+
+Before 0.5.9, BYN2021 was UnknownParameter, now BYN2501.

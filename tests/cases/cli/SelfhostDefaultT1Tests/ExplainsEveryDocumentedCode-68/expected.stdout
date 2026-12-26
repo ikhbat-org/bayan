@@ -1,5 +1,7 @@
 # BYN7803: `this` receiver without a state
 
+*BYN780x: old spelling, states and contracts, typestate forms.*
+
 **Why.** A method reads its receiver by default, so a bare `this` first parameter says nothing. Write `this` only with a state (`this is .placed`), or as `ref this` or `move this`.
 
 **Example.**

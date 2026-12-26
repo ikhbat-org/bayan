@@ -1,5 +1,7 @@
 # BYN1814: `goto` is not supported
 
+*BYN181x: old or foreign spelling, syntax, statements.*
+
 **Why.** Bayan has no `goto`. Structured exits cover its legitimate uses: labeled `break` and `continue` leave nested loops, and `defer` handles cleanup. `goto case` is not supported either; switch sections never fall through.
 
 **Example.**

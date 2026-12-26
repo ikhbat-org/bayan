@@ -1,5 +1,7 @@
 # BYN4204: public function with inferred errors
 
+*BYN420x: `fails` and error sets.*
+
 **Why.** A public function's error sets are part of its API; inferring them would let a change inside the body silently change what callers must handle.
 
 **Example.**

@@ -1,5 +1,7 @@
 # BYN3224: a collection holding a unique value cannot be copied
 
+*BYN322x: ownership, moves, `unique`, copies and `unique`.*
+
 **Why.** `copy(to:)` on a `List` or `Map` copies the elements, keys and values as they are. When those are themselves a `List`, `Map`, `StrBuf` or `Owned` (or a struct, union, tuple, array or optional holding one), the copy would share their storage with the original, and growing one would free memory the other still points to. `where(pred)`, `first(pred)` and `first()` on a `List` copy elements out the same way, so they are refused on the same lists.
 
 **Example.**
@@ -19,3 +21,5 @@ for inner in lists { copy.append(inner.copy(to: arena)) }
 ```
 
 or share the original by `ref`.
+
+Before 0.5.9, BYN3224 was StringRebuiltInLoop, now BYN3903.

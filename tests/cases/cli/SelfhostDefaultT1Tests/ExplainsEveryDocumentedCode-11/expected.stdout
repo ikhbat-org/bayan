@@ -1,5 +1,7 @@
 # BYN1034: unit suffix on a hex or binary literal
 
+*BYN103x: source text and tokens, numbers.*
+
 **Why.** Unit suffixes such as `dec` or `s` attach meaning to a decimal quantity. Hex and binary literals are bit patterns, so only the built-in width suffixes `u`, `l`, `ul` are allowed on them.
 
 **Example.**

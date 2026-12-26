@@ -1,5 +1,7 @@
 # BYN4802: `T!E` return type
 
+*BYN480x: old spelling, control flow, failure forms.*
+
 **What.** A function declared `T!E name(…)` or `T!(A, B) name(…)`.
 
 **Why.** What a function can fail with is written once, after the parameters, with `fails`.

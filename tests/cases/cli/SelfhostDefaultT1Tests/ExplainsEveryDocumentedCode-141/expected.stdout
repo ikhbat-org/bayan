@@ -1,5 +1,7 @@
 # BYN2403: bad unary operand
 
+*BYN240x: operators, indexing, collections, operators.*
+
 **Why.** Each operator works on specific types: `-` on signed numbers, `!` on `bool`, `~` on integers, `++`/`--` on integer variables.
 
 **Example.**
@@ -10,3 +12,5 @@ let x = -n
 ```
 
 **Fix.** Use an operand of a type the operator supports, or cast first.
+
+Before 0.5.9, BYN2403 was ReturnValueInVoid, now BYN4005.

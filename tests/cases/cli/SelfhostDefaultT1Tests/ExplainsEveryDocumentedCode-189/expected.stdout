@@ -1,5 +1,7 @@
 # BYN4100: non-exhaustive switch
 
+*BYN410x: `switch`.*
+
 **Why.** A `switch` expression must produce a value for every input, and a `switch` over an enum, an error enum or `bool` must name every case so adding a variant shows every place that needs updating.
 
 **Example.**

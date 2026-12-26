@@ -1,5 +1,7 @@
 # BYN3100: assignment to an immutable value
 
+*BYN310x: mutability and `ref this`, assignment.*
+
 **Why.** `let` locals, parameters, loop variables and pattern variables never change after they are bound; this makes data flow easy to follow.
 
 **Example.**
@@ -12,3 +14,5 @@ total += 1
 Calling a `ref this` member on a `let` value, or on an element of a `let` collection (`list[0].record()`), is the same error: the call changes the value.
 
 **Fix.** Declare it with `var` if it should change. For parameters, copy into a local `var`, or take the parameter by `ref`.
+
+Before 0.5.9, BYN3100 was ManifestNotData, now BYN0100.

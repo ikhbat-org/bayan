@@ -1,5 +1,7 @@
 # BYN4804: `catch (e)` binding
 
+*BYN480x: old spelling, control flow, failure forms.*
+
 **What.** A `(name)` binding after `catch`.
 
 **Why.** A handler that needs the error matches it: each `catch switch` arm binds the error at the type it matched, so the binding always has a precise type.

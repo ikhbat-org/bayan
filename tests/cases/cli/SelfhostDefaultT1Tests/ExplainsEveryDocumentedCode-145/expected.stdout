@@ -1,5 +1,7 @@
 # BYN2325: member of an optional value
 
+*BYN232x: types and conversions, optionals.*
+
 **Why.** An optional value must be checked before its members are used, so a null is handled where it can occur.
 
 **Example.**

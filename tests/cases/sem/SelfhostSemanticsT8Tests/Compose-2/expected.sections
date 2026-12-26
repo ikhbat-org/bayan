@@ -4,5 +4,5 @@ BYN2011 21:5 unknown type `boolean` help: did you mean `bool`?
 BYN2011 22:5 unknown type `str` help: did you mean `string`?
 BYN2011 23:13 unknown type `Missing`
 BYN2011 24:5 unknown type `a.b.c`
-BYN4205 18:17 `A | B except .x` is not an error enum
 BYN2433 19:9 `List<i32>` cannot be a `Map` key help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct of those as the key
+BYN4205 18:17 `A | B except .x` is not an error enum

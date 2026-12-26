@@ -1,5 +1,7 @@
 # BYN8004: `trust` needs a reason
 
+*BYN800x: `because`, `trust`, `unsafe`.*
+
 **Why.** `trust(x, reason: "…")` clears the `Untrusted` mark on a value, so the reason is the audit trail for why that is safe. It must be written at the call site as a non-empty string literal; a missing, empty, interpolated or variable reason says nothing a reviewer can search for.
 
 **Example.**
@@ -10,3 +12,5 @@ print(trust(name, reason: ""))
 ```
 
 **Fix.** Pass a literal that explains why the value is safe, such as `reason: "checked against the allow list"`.
+
+Before 0.5.9, BYN8004 was -, now BYN8106.

@@ -1,5 +1,7 @@
 # BYN1931: lambda that can use `it`
 
+*BYN193x: style lints, expressions.*
+
 A style lint (`lambdas.it`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail).
 
 **What.** A lambda passed as an argument, with one parameter, whose body only reads a member of that parameter (`c => c.name`).

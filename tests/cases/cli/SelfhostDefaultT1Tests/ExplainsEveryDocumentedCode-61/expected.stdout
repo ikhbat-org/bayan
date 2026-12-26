@@ -1,5 +1,7 @@
 # BYN4305: `try` on an operand that cannot fail
 
+*BYN430x: `try`.*
+
 **Why.** `try` is a prefix operator over the postfix chain after it: calls, member access, indexing, `!`, `?.` and a `with { … }` (spec §8). It is legal when at least one step of that chain can fail. When nothing in the chain fails, `try` marks nothing, and the reader would look for a failure that is not there. This covers `try (a() + b())`, whose operand is a parenthesized expression, and `try !f()`, whose chain starts after the `!`.
 
 **Example.**

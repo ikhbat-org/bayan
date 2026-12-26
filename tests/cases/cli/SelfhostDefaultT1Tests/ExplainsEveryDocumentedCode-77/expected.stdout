@@ -1,5 +1,7 @@
 # BYN1911: early exit in a block
 
+*BYN191x: style lints, blocks.*
+
 A style lint (`guards.postfix`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail).
 
 **What.** An `if` without `else` or `unless`/`unlikely`/`never` whose block holds only one `return`, `fail`, `break` or `continue`.

@@ -1,5 +1,7 @@
 # BYN6802: `context (…) { }` is now `provide … { }`
 
+*BYN680x: old spelling, effects, effect and concurrency forms.*
+
 **Why.** A block that supplies a value to the code inside it is written `provide name: value { }`, without parentheses. `context (…) { }` is an input form.
 
 **Example.**

@@ -1,5 +1,7 @@
 # BYN5102: particle used twice
 
+*BYN510x: particles.*
+
 **Why.** A particle names one role in a signature, and a call is read by its particles: with two `from` parameters, `copy(from: a, from: b)` no longer says which is which. A particle appears at most once per declaration. Calls need no check, since such a declaration cannot exist.
 
 **Message.** `{0}` uses the particle `{1}` twice
@@ -30,3 +32,5 @@ void copy(from Sources sources) {
 The diagnostic has no machine-applicable fix.
 
 See GRAMMAR: Role marks (docs/bayan-grammar.md §15).
+
+Before 0.5.9, BYN5102 was BoolWithoutPrefix, now BYN5902.

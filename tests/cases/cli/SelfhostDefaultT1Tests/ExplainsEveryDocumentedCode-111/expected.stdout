@@ -1,5 +1,7 @@
 # BYN2804: `==` with `null`
 
+*BYN280x: old or foreign spelling, names and types, names and operators.*
+
 **What.** `x == null`, `x != null` or `null == x`.
 
 **Why.** Absence is tested with a pattern: `x is null`, `x is not null`. The pattern also narrows `x` in the branch where it is present.
@@ -23,3 +25,5 @@ if name is not null {
     greet(name)
 }
 ```
+
+Before 0.5.9, BYN2804 was NotAnInterface, now BYN2713.

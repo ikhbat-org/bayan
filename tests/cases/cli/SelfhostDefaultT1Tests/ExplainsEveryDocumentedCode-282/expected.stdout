@@ -1,5 +1,7 @@
 # BYN0103: unknown manifest field
 
+*BYN010x: `package.byn`, manifest fields.*
+
 **Why.** `package.byn` is checked against the `Package` type (and `Dist` for `dist: Dist { … }`). A misspelled field would otherwise be ignored silently.
 
 **Example.**

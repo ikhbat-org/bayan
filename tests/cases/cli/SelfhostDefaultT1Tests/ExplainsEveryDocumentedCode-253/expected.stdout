@@ -1,5 +1,7 @@
 # BYN2716: missing associated type
 
+*BYN271x: generics and interfaces, conformance.*
+
 **What.** An interface declares `type Item;`, and a struct listing it does not bind `type Item = …;`.
 
 **Why.** The interface's members mention `Item`; without a binding the struct's members cannot be checked against them, and generic code cannot know what `T.Item` is.

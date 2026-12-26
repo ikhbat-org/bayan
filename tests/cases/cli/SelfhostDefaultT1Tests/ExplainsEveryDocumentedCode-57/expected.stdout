@@ -1,5 +1,7 @@
 # BYN7811: `value` in `requires` is now `it`
 
+*BYN781x: old spelling, states and contracts, contract forms.*
+
 **Why.** In a `requires` rule the value being checked is `it`, as in a lambda argument (spec §7.9). `requires value…` is an input form.
 
 **Example.**

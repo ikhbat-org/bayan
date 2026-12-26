@@ -1,5 +1,7 @@
 # BYN2911: `let` shadows a local of the same type
 
+*BYN291x: lints, names and types, shadowing.*
+
 **What.** A `let` redeclares a local in the same scope, and the new value has the same type as the old one (warning).
 
 **Why.** Redeclaring a name with `let` is for changing its type as a value moves through steps: `let count = count.length;` turns a `string` into an `i32`. When the type stays the same, the second `let` hides the first value without saying how it differs, and a reader cannot tell which one a later line means (HANDOFF §4).

@@ -1,5 +1,7 @@
 # BYN2424: array length mismatch
 
+*BYN242x: operators, indexing, collections, collections.*
+
 **Why.** A fixed array `T[N]` holds exactly N elements; the literal must provide all of them.
 
 **Example.**

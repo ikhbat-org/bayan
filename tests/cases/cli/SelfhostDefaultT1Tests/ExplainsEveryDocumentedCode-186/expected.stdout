@@ -1,5 +1,7 @@
 # BYN4014: continue targets a switch
 
+*BYN401x: returns and jumps, jumps and labels.*
+
 **Why.** `continue` starts the next iteration of a loop; a `switch` has no iterations.
 
 **Example.**

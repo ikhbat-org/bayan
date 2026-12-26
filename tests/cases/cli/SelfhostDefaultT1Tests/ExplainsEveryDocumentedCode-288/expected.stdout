@@ -1,5 +1,7 @@
 # BYN2353: bare literal for a distinct type
 
+*BYN235x: types and conversions, distinct types.*
+
 **Message.** "`{0}` is not a `{1}`"
 
 **Help.** "wrap it: `{1}({0})`"

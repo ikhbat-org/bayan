@@ -1,5 +1,7 @@
 # BYN3403: an unused value
 
+*BYN340x: unused values.*
+
 **Why.** A statement ends at the newline (spec §2.5), so a line split in the wrong place can leave a value on a line of its own: `let x = a` followed by `-b` is two statements, and `-b` does nothing. Making an unused non-`void` value an error turns every such mis-split line into a diagnostic.
 
 **Example.**

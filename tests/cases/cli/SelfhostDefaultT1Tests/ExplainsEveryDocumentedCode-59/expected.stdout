@@ -1,5 +1,7 @@
 # BYN1414: `except` takes a pattern, not a condition
 
+*BYN141x: patterns, `except`.*
+
 **Why.** The right side of `except` is a pattern (`.timeout`, `"if"`, `0..=9`). A comparison, `and`, `or`, `is` or `in` after a constant makes it a condition, which `except` does not accept.
 
 **Example.**

@@ -1,5 +1,7 @@
 # BYN1003: unexpected character
 
+*BYN100x: source text and tokens, characters and encoding.*
+
 **Why.** The character cannot start any token: it is not an operator, punctuation, digit, quote or identifier letter.
 
 **Example.**
@@ -9,3 +11,5 @@ let a = 1 `
 ```
 
 **Fix.** Remove the character, or put it inside a string or comment.
+
+Before 0.5.9, BYN1003 was ExpectedType, now BYN1110.

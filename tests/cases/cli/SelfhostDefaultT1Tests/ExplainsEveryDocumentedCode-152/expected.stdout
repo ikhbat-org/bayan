@@ -1,5 +1,7 @@
 # BYN2364: no target type
 
+*BYN236x: types and conversions, inference and holes.*
+
 **Why.** `.variant`, `{ … }` and `[ … ]` take their type from where they are used: a declared local, a parameter or a return type.
 
 **Example.**

@@ -1,5 +1,7 @@
 # BYN9206: only structs can conform
 
+*BYN920x: not supported yet.*
+
 **What.** A union or an enum lists interfaces after `:`.
 
 **Why.** Conformance is for structs only for now. Union and enum members are not in the language yet, so a union or enum has nowhere to provide an interface's members (spec 006, handoff Q100).

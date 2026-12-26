@@ -1,5 +1,7 @@
 # BYN2605: unit variant called
 
+*BYN260x: unions and enums, union variants.*
+
 **Why.** A variant without payload fields is a value on its own; it takes no arguments, and its pattern has no parentheses. The same holds for a `union error` case.
 
 **Example.**
@@ -21,3 +23,5 @@ void send() fails CarrierError { fail .closed() }
 ```
 
 **Fix.** Drop the parentheses: `Shape.none`, `fail .closed`, or `.none` in a pattern.
+
+Before 0.5.9, BYN2605 was NothingToHandle, now BYN4304.

@@ -1,5 +1,7 @@
 # BYN6801: `noalloc`, `nosuspend` and `suspends` are removed
 
+*BYN680x: old spelling, effects, effect and concurrency forms.*
+
 **Why.** A function without `uses` is already pure: it cannot allocate or suspend. What a function needs is named in `uses`, so the marker words add nothing. Writing one is an input form.
 
 **Example.**

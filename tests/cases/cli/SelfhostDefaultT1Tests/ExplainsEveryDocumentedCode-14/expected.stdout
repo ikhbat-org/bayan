@@ -1,5 +1,7 @@
 # BYN1016: single `}` in an interpolated string
 
+*BYN101x: source text and tokens, strings.*
+
 **Why.** In `$"…"` strings `{` opens an expression and `}` closes it. A lone `}` in the text is ambiguous, so literal braces are written doubled.
 
 **Example.**
@@ -9,3 +11,5 @@ let s = $"stray } here"
 ```
 
 **Fix.** Write `}}` (and `{{` for a literal `{`). The diagnostic carries this fix.
+
+Before 0.5.9, BYN1016 was ModifierNotAllowed, now BYN1103.

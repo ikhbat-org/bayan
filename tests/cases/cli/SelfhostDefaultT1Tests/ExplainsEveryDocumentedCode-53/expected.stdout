@@ -1,5 +1,7 @@
 # BYN1404: `pattern` outside a `const`
 
+*BYN140x: patterns.*
+
 **Why.** A named pattern is a `const` value of pattern type, so `except`, `is` and `switch` can share it (spec §6.5). `pattern` is a contextual keyword, valid only after `=` in a `const` declaration; anywhere else it is an ordinary name.
 
 **Example.**

@@ -1,5 +1,7 @@
 # BYN2425: tuple name mismatch
 
+*BYN242x: operators, indexing, collections, collections.*
+
 **Why.** Tuple element names are part of the type; a mismatched name usually means swapped values.
 
 **Example.**

@@ -1,5 +1,7 @@
 # BYN2717: `ref this` does not match the interface
 
+*BYN271x: generics and interfaces, conformance.*
+
 **What.** A struct's member and the interface member it provides disagree on `ref this`: one takes it and the other does not.
 
 **Why.** `ref this` decides whether a call may modify the value it is called on. Callers through the interface rely on the interface's choice: a read-only member must not change the value, and a `ref this` member needs a mutable one.

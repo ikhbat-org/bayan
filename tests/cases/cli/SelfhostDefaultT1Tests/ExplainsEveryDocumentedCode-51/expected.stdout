@@ -1,5 +1,7 @@
 # BYN1822: declaration keywords in the wrong order
 
+*BYN182x: old or foreign spelling, syntax, declarations.*
+
 **Why.** A declaration names its kind first and its modifier after it, as Arabic puts the head before what describes it: `struct unique`, `type distinct`, `union error`. The modifier-first spellings `unique struct`, `distinct type`, `error enum` and `error union` are input forms. The round-2 `error set` is BYN4803.
 
 **Example.**

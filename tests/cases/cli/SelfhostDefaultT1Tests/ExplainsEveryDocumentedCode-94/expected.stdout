@@ -1,5 +1,7 @@
 # BYN5204: value casing
 
+*BYN520x: casing.*
+
 **Why.** Casing carries meaning (spec §5.1): locals, parameters, fields, functions and error variants are camelCase.
 
 **Example.**

@@ -1,5 +1,7 @@
 # BYN5921: unknown word in a member name
 
+*BYN592x: naming lints, dictionary.*
+
 A warning: it never blocks a build.
 
 **What.** A word of a member name is not in the checker's built-in word list or in the project dictionary, so the checker cannot tell whether it is a verb, a noun or an adjective. Each word of a name is checked (`upsertRow` → `upsert`, `row`), on all code, public or not.

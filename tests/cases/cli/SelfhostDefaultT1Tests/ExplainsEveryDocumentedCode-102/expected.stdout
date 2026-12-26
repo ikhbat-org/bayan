@@ -1,5 +1,7 @@
 # BYN2024: `this` outside a method
 
+*BYN202x: lookup, scope, modules, members, `this`, visibility.*
+
 **Why.** `this` is the value a method was called on. Functions and static methods are not called on a value.
 
 **Example.**
@@ -9,3 +11,5 @@ i64 f() => this.x
 ```
 
 **Fix.** Take the value as a parameter.
+
+Before 0.5.9, BYN2024 was NestedOptional, now BYN2323.

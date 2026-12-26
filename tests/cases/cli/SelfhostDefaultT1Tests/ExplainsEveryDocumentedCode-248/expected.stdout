@@ -1,5 +1,7 @@
 # BYN3214: pattern binds the same storage more than once in `switch move …`
 
+*BYN321x: ownership, moves, `unique`, `switch move`.*
+
 **Why.** In `switch move x` each pattern binding owns the part it binds. A binding for a whole value and another for a part of it, two bindings on both sides of an `and`, or two bindings of the same field in one property pattern (`{ items: let x, items: let y }`, at any nesting) would own the same storage twice, and a unique value may have only one owner (L006).
 
 **Example.**
@@ -28,3 +30,5 @@ void inspect() {
 ```
 
 **Fix.** Bind the whole value or its parts, not both: `case let x:` or `case Ledger { items: let it }:`, and each field once. Bindings over disjoint parts, such as `{ items: let a, other: let b }` or `.pair(let a, let b)`, are accepted. Without `move`, bindings borrow and any of these patterns is fine.
+
+Before 0.5.9, BYN3214 was RestEscapes, now BYN3307.

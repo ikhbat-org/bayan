@@ -1,5 +1,7 @@
 # BYN1224: chained postfix conditions
 
+*BYN122x: statements, postfix conditions.*
+
 **Why.** `x if a if b` is ambiguous to readers (which condition is checked first?) and adds nothing over `&&`.
 
 **Example.**

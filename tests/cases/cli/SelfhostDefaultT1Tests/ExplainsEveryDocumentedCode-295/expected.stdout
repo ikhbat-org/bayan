@@ -1,5 +1,7 @@
 # BYN2524: reference to an overloaded name
 
+*BYN252x: calls and function values, overloads.*
+
 **Not reported yet.** v0.1 overloads differ by particle set only, and a function reference does not pick among them; the code is reserved for overloads that differ by parameter type.
 
 **Message.** "`{0}` is overloaded; give the reference a function type"

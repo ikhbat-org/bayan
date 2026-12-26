@@ -1,5 +1,7 @@
 # BYN2501: unknown parameter
 
+*BYN250x: calls and function values, arguments.*
+
 **Why.** A named argument must match a parameter name of the function being called.
 
 **Example.**

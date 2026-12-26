@@ -1,5 +1,7 @@
 # BYN4102: duplicate default
 
+*BYN410x: `switch`.*
+
 **Why.** Only one section can handle the values that no other section matches.
 
 **Example.**

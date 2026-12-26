@@ -1,5 +1,7 @@
 # BYN5003: state member modifies `this`
 
+*BYN500x: derived forms and reserved words, derived forms.*
+
 **What.** A member with no arguments named `isX`, `hasX` or `canX` is declared `ref this`.
 
 **Why.** `is`, `has` and `can` name a state (spec §5.2, [grammar guide](../bayan-grammar.md) tree 3): a reader expects `if q.isEmpty` to look, not to change `q`, and a state member is callable on a `let`. A member that changes `this` is an action, named with a verb on `ref this` (tree 1). A member with arguments (`hasRoomFor(n)`) is not checked.
@@ -30,3 +32,5 @@ struct Queue {
 If it must change `this`, name the action with a verb: `bool drain(ref this)`.
 
 **Where this comes from.** The `is` / `has` / `can` state follows the Arabic attribute (ṣifa), which describes a thing without acting on it. See the [grammar guide](../bayan-grammar.md) §12.
+
+Before 0.5.9, BYN5003 was TryWrongReturn, now BYN5005.

@@ -1,5 +1,7 @@
 # BYN2314: constant overflow
 
+*BYN231x: types and conversions, constants.*
+
 **Why.** The compiler evaluates constant expressions; one that overflows would panic every time it runs.
 
 **Example.**

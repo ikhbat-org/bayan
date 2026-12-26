@@ -1,5 +1,7 @@
 # BYN8104: `expects` reads untrusted data
 
+*BYN810x: untrusted data.*
+
 **Message.** "`expects` reads `{0}`, which is `Untrusted`; a violation would trap on outside data"
 
 **Help.** "validate `{0}` with a type that has `requires` before the call"

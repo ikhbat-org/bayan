@@ -1,5 +1,7 @@
 # BYN2632: duplicate enum member
 
+*BYN263x: unions and enums, enums.*
+
 **Why.** Each member of an enum names one value, so a name can appear only once.
 
 **Example.**

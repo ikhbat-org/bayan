@@ -1,5 +1,7 @@
 # BYN3303: borrowed value in a struct field
 
+*BYN330x: borrows and captures, borrows that escape.*
+
 **Why.** A `string`, `Span<T>` or `StrBuf` points into memory owned elsewhere. Storing it in a struct would let the struct outlive that memory; v0.1 has no way to check that, so it is not allowed.
 
 **Example.**

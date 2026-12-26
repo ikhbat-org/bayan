@@ -1,5 +1,7 @@
 # BYN4003: missing return
 
+*BYN400x: returns and jumps, returns.*
+
 **Why.** A function with a return type must produce a value; falling off the end would return garbage.
 
 **Example.**
@@ -9,3 +11,5 @@ i64 sign(i64 n) { if n > 0 { return 1 } }
 ```
 
 **Fix.** Add a `return` (or `panic(…)`) on the paths that reach the end.
+
+Before 0.5.9, BYN4003 was NoSuspendingClock, now BYN9103.

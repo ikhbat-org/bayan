@@ -1,5 +1,7 @@
 # BYN2708: member of a type parameter
 
+*BYN270x: generics and interfaces, type arguments.*
+
 **Why.** A type parameter with no `where` clause has no known members: a field, property or method that one type argument has, another lacks. (With a `where T : I` clause, a missing member is [BYN2723](BYN2723.md).)
 
 **Example.**
@@ -9,3 +11,5 @@ i64 size<T>(T x) => x.length
 ```
 
 **Fix.** Add `where T : I` naming an interface that declares the member, or take the concrete type the member belongs to.
+
+Before 0.5.9, BYN2708 was BorrowPayload, now BYN3304.

@@ -1,5 +1,7 @@
 # BYN1000: expected token
 
+*BYN100x: source text and tokens, characters and encoding.*
+
 **Why.** The parser needed a specific token at this point (a closing brace, a parenthesis, a name) and found something else. When a block is not closed, the help line names the line where it was opened.
 
 **Example.**

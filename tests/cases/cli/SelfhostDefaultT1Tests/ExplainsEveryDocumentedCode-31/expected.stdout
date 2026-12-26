@@ -1,5 +1,7 @@
 # BYN1815: C-style `for` loop
 
+*BYN181x: old or foreign spelling, syntax, statements.*
+
 **Why.** Bayan's `for` iterates over a range or collection; there is no `for (init; cond; step)` form. Ranges cover counting loops and make off-by-one bounds explicit.
 
 **Example.**

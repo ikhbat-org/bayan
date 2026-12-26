@@ -1,5 +1,7 @@
 # BYN1825: `{ get }` on an interface member
 
+*BYN182x: old or foreign spelling, syntax, declarations.*
+
 **Why.** A field-shaped interface member, `Type name`, is already a read-only property requirement. C#'s `Type name { get }` is an input form.
 
 **Example.**

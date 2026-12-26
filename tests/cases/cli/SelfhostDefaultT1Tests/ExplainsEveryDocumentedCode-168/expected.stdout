@@ -1,5 +1,7 @@
 # BYN2503: missing argument
 
+*BYN250x: calls and function values, arguments.*
+
 **Why.** Every parameter without a default needs an argument.
 
 **Example.**

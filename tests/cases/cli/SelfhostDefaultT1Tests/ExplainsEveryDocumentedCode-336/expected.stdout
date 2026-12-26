@@ -1,5 +1,7 @@
 # BYN7017: return without `become`
 
+*BYN701x: states and transitions, transitions.*
+
 **Message.** `{0}` declares `becomes .{1}` but returns here without `become`
 
 **Help.** add `become .{1}(…)` before returning, or fail

@@ -1,5 +1,7 @@
 # BYN2614: union case with data has a value
 
+*BYN261x: unions and enums, union values.*
+
 **Why.** Only payload-free cases can declare an integer value; a case that carries data is not a plain integer on the C side.
 
 **Example.**
@@ -19,3 +21,5 @@ union Shape {
     none = 2
 }
 ```
+
+Before 0.5.9, BYN2614 was OnPanicPlacement, now BYN4603.

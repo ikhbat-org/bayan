@@ -1,5 +1,7 @@
 # BYN4304: nothing to handle
 
+*BYN430x: `try`.*
+
 **Why.** `try` and `catch` apply to a call of a function that `fails`; on anything else they do nothing.
 
 **Example.**

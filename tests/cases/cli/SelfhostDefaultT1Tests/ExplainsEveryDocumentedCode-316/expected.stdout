@@ -1,5 +1,7 @@
 # BYN1902: line join not indented
 
+*BYN190x: style lints, layout.*
+
 A lint: it never blocks a build. `bayan format` applies its fix.
 
 **What.** A line starting with a joining token (waṣl: `.`, `?.`, `??`, `&&`, `||`, `and`, `or`, `catch`, `except`, `fails`, `uses`, `where`, `becomes`, `expects`) is indented no deeper than the line its statement starts on. Not reported: `catch` after a line ending in `}` (`} catch`), a struct-level `requires` at a field's indentation, and a line after one that already continues (ending in an operator, `,`, `=`, `=>` or an opening bracket).

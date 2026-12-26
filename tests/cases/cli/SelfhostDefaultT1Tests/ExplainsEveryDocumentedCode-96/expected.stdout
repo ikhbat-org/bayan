@@ -1,5 +1,7 @@
 # BYN2033: circular type alias
 
+*BYN203x: lookup, scope, modules, cycles.*
+
 **Why.** An alias is another name for an existing type; one defined in terms of itself names no type.
 
 **Example.**
@@ -10,3 +12,5 @@ type B = A
 ```
 
 **Fix.** Point one of the aliases at a concrete type.
+
+Before 0.5.9, BYN2033 was StdImportsPackage, now BYN2053.

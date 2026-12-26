@@ -1,5 +1,7 @@
 # BYN4004: missing return value
 
+*BYN400x: returns and jumps, returns.*
+
 **Why.** A function with a return type must produce a value on every `return`.
 
 **Example.**
@@ -9,3 +11,5 @@ i64 f() { return }
 ```
 
 **Fix.** Return a value.
+
+Before 0.5.9, BYN4004 was NoUsableCCompiler, now BYN9106.

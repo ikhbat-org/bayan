@@ -1,5 +1,7 @@
 # BYN2203: missing fields
 
+*BYN220x: structs and construction, struct literals and construction.*
+
 **Why.** A struct literal must set every field that is `required` or has no default, so no value is ever half-built.
 
 **Example.**
@@ -13,3 +15,5 @@ let p = Point { x: 1 }
 ```
 
 **Fix.** Set the missing fields, or give them defaults in the struct.
+
+Before 0.5.9, BYN2203 was LiteralOutOfRange, now BYN2313.

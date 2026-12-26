@@ -1,5 +1,7 @@
 # BYN2709: operator on a type parameter
 
+*BYN270x: generics and interfaces, type arguments.*
+
 **Why.** Type parameters have no constraints, so the body of a generic function or type must be valid for every type it could be instantiated with. A value of a type parameter `T` can only be copied, compared with `==` and `!=`, passed, stored, returned and formatted; arithmetic, ordering (`<`, `<=`, `>`, `>=`), logic and bitwise operators are not available on every type.
 
 **Example.**
@@ -9,3 +11,5 @@ T add<T>(T a, by T b) => a + b
 ```
 
 **Fix.** Write the function for the concrete type (`i64 add(i64 a, by i64 b)`), or pass the operation in as data the caller computes.
+
+Before 0.5.9, BYN2709 was UnionValueNotInteger, now BYN2613.

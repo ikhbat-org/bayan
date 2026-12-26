@@ -1,5 +1,7 @@
 # BYN2607: variant pattern arity
 
+*BYN260x: unions and enums, union variants.*
+
 **Why.** A variant pattern lists one subpattern per payload field, in declaration order.
 
 **Example.**
@@ -13,3 +15,5 @@ f32 width(Shape s) => s switch { .rect(let w) => w }
 ```
 
 **Fix.** List every field, with `_` for the ones you do not need: `.rect(let w, _)`.
+
+Before 0.5.9, BYN2607 was PublicInferredFails, now BYN4204.

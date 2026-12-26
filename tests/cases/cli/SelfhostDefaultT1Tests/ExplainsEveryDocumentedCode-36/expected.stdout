@@ -1,5 +1,7 @@
 # BYN4805: `errdefer`
 
+*BYN480x: old spelling, control flow, failure forms.*
+
 **What.** The keyword `errdefer`.
 
 **Why.** Cleanup kinds are spelled after `defer`: `defer`, `defer failing`, `defer panicking`. `errdefer` was the old spelling of `defer failing`.

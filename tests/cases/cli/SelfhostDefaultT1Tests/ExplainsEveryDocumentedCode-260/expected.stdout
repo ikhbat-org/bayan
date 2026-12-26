@@ -1,5 +1,7 @@
 # BYN9204: `static` interface member
 
+*BYN920x: not supported yet.*
+
 **What.** An interface member is declared `static`.
 
 **Why.** A `static` interface member (`static T parse(string text)`, called as `T.parse(…)` through a constraint) is not supported yet: no part of the compiler port needs it, so it is left out of the first interface subset (spec 006).

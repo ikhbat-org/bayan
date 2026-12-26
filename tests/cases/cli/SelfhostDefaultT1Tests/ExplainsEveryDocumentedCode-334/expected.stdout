@@ -1,5 +1,7 @@
 # BYN7001: unknown state
 
+*BYN700x: states and transitions, states.*
+
 **Message.** `{0}` has no state `.{1}`
 
 **Help.** check the states declared in `{0}`
@@ -20,3 +22,5 @@ void refund(Order.refunded order) { }
 ```
 
 **Fix.** Use one of the declared states, or add the state to the struct's `states` block.
+
+Before 0.5.9, BYN7001 was WrongState, now BYN7003.
