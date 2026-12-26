@@ -131,10 +131,9 @@ Open questions where a check is missing or weaker than the spec, by number:
   writable view, a `.compute` child in a nested scope, or in a function a sibling task calls, may read `xs` (or `h.xs`) with no
   diagnostic. A store into what a task reads (`h.xs[0] = 4`) is BYN3323.
 - **Q1412:** the ownership verifier is off by default outside golden runs, test blocks included; its allowlist holds known gaps.
-- **Q1444, use after free:** a function that stores a view through a `Span` parameter taken by value
-  (`void keep(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) { into[0] = v }`), or through a `ref List<...>?`
-  parameter narrowed by `is not null`, is not known to its callers as storing it. A caller may then keep a view of a list
-  that is already freed, with no diagnostic, in 0.5.8 too. Workaround: take a plain `ref List<...>`, which is checked.
+- **Q1444 (rest):** a lambda that stores its `string` parameter through a captured `Span<string>` (`(v) => { s[0] = v }`) is
+  accepted without a check that the text lives long enough. No program tried reads freed memory by it; the same store of a
+  `Span` is refused (BYN3305).
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
   touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.

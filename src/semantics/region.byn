@@ -510,7 +510,8 @@ T41Changed t41SummaryRun(
     return T41Changed { pairs: pairsChanged, returns: returnsChanged }
 }
 
-/// Whether `fn` has a summary target: a `ref`, `out` or writable `dyn ref` parameter, or a `ref this` receiver, that can hold a borrow.
+/// Whether `fn` has a summary target: a `ref`, `out` or writable `dyn ref` parameter, a by-value one with a
+/// writable view of storage that can hold a borrow (Q1444), or a `ref this` receiver that can hold one.
 bool t41HasTargets(ref Ctx c, for FuncId fn) {
     let ps = copyIds(c.functions[fn].parameters)
     for p in ps {
@@ -523,7 +524,10 @@ bool t41HasTargets(ref Ctx c, for FuncId fn) {
 }
 
 bool t41IsTarget(ref Ctx c, for LocalId p) =>
-    (t37RefOrOut(c, for: p) || t37WritableDynRef(c, for: c.locals[p].type)) && t41MayHold(ref c, for: c.locals[p].type)
+    (t37RefOrOut(c, for: p)
+        || t37WritableDynRef(c, for: c.locals[p].type)
+        || storesThrough(ref c, for: c.locals[p].type))
+    && t41MayHold(ref c, for: c.locals[p].type)
 
 /// Whether a value of `t` may borrow, counting a type parameter as one that may (a summary covers every instance).
 bool t41MayHold(ref Ctx c, for Type t) {
@@ -994,6 +998,12 @@ Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
         if root != -1 {
             result.owners.append(root)
             result.writable.append(ViewedPlace { owner: root, path: [argPathGiven], freeing: true })
+        }
+    } else if result.owners.length == 0 && !r.summary && storesThrough(ref c, for: type) {
+        // Q1444: joined with a view of a local (`c ? xs.mutableSpan() : into`), it still reaches the caller's storage.
+        let root = rootLocal(ref c, for: e)
+        if root != -1 {
+            result.writable.append(ViewedPlace { owner: root, path: [argPathGiven], freeing: false })
         }
     }
     return move result if mayBorrow(ref c, for: type, by: ref seen) || r.summary && occurs(ref c, by: type)
