@@ -361,8 +361,10 @@ string t9Key(
     sb.append("\0")
     sb.append(runtimeSource)
     sb.append("\0")
-    sb.append(cSource)
-    return t9Hash(sb.finish())
+    // The C source is the key's last part, hashed where it is: the compiler's own is over 25 MB.
+    let head = sb.finish()
+    let digest = sha256Joined(head.bytes, with: cSource.bytes)
+    return Hex.encode(digest.span)
 }
 
 /// Toolchain.cs:258 `Build` and :270 `BuildCached`, without `sanitize` (R3): the program `cSource` builds to in the cache, copied
@@ -933,11 +935,13 @@ string? t9LinkObjectLines(in List<string> files) uses alloc, console, fs {
     return sb.finish()
 }
 
-/// `cSource` with the `t9LinkObjectLines` after its first line, before its `@link` lines, so a library an object needs follows it.
-string t9WithLinkObjects(string cSource, by string lines) uses alloc {
-    return $"{cSource}" if lines == ""
-    let end = (cSource.position("\n") ?? cSource.length - 1) + 1
-    return $"{cSource[0..end]}{lines}{cSource[end..cSource.length]}"
+/// Appends `cSource` to `sb` with the `t9LinkObjectLines` after its first line, before its `@link` lines, so a library an object
+/// needs follows it. The caller's buffer is the only copy made.
+void t9AppendSource(ref StrBuf sb, from string cSource, by string lines) uses alloc {
+    let end = lines == "" ? 0 : (cSource.position("\n") ?? cSource.length - 1) + 1
+    sb.append(cSource[0..end])
+    sb.append(lines)
+    sb.append(cSource[end..cSource.length])
 }
 
 /// The `--link-object` files (`t9LinkObjectLines`) and the `@link` libraries of `cSource` as compiler arguments, in order: the emitter's `/* bayan-link: m */` lines become

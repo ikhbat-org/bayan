@@ -637,3 +637,14 @@ test "driver t29: a --split-c source splits into its units, and the zig trim cov
     assert zigDriverObject(Path.combine(Path.combine(dir, "o"), "1"))
     deleteWorkDir(dir)
 }
+
+test "driver t29: t9AppendSource puts the link lines after the first line and changes nothing without them (spec 034 B5)" {
+    for source in ["/* C */\n/* bayan-link: m */\nint x;\n", "one line", ""] {
+        var sb = StrBuf()
+        t9AppendSource(ref sb, from: source, by: "")
+        assert(sb.finish() == source)
+    }
+    var sb = StrBuf()
+    t9AppendSource(ref sb, from: "/* C */\n/* bayan-link: m */\nint x;\n", by: "/* a */\n")
+    assert(sb.finish() == "/* C */\n/* a */\n/* bayan-link: m */\nint x;\n")
+}
