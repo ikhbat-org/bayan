@@ -7,9 +7,9 @@ Sources: GitHub runs from 2026-12-01 to 2026-12-23, plus nightly results to 12-2
 ## Short answer
 
 1. **`dev` goes too long without full CI.** Before 0.5.8 it took 340 commits (2,468 files) between two full runs. Six runs in a row then failed over 13 hours, several on the same tests each time.
-2. **macOS runners are the bottleneck.** We get 5 at once. The macOS work in one green run needs 54–66 minutes on 5 runners, however fast everything else is. When GitHub is short of Macs, jobs are canceled without starting: 135 macOS jobs since 12-01.
+2. **macOS runners are the bottleneck.** We get 5 at once. The macOS work in one green run fills 5 runners for 46–66 minutes (19 green ci.yml runs since 12-10), however fast everything else is. When GitHub is short of Macs, jobs are canceled without starting: 135 macOS jobs since 12-01.
 3. **The caches cannot help where the time goes.** Bayān's own compiler is 80% of golden case time and C compilation 18%. Every compiler change invalidates every golden result, and CI does not use that cache at all.
-4. **The same problems recur because the check that finds them runs last.** Leak, Fil-C and frozen-file checks do not run when work lands on `dev`, only in a release or a full CI run started by hand. The nightly runs that could warn us test `main`, not `dev`, and are mostly red.
+4. **The same problems recur because checks run late or their results are ignored.** Leak, Fil-C and frozen-file checks do not run when work lands on `dev`, only in a release or a full CI run started by hand. A nightly run does test all of `dev` on Linux, but its file-tracking jobs also turn it red every night, so real test failures in it go unseen.
 
 ## 1. CI history since 2026-12-01
 
@@ -34,7 +34,7 @@ Sources: GitHub runs from 2026-12-01 to 2026-12-23, plus nightly results to 12-2
 
 ### The 298 failed jobs by root cause
 
-A run can appear in several rows. Counts are jobs / runs. Eight one-off failures are left out.
+A run can appear in several rows. Counts are jobs / runs. Left out: eight one-offs and four coverage, mutate and libc failures (12-10 to 12-15).
 
 | Root cause | Count | Dates | Fixed? |
 |---|---|---|---|
@@ -50,17 +50,20 @@ A run can appear in several rows. Counts are jobs / runs. Eight one-off failures
 | Fil-C memory safety | 7 / 7 | 12-18 to 12-21 | Two cases caused five of them; fixed for 0.5.8 |
 | Golden-commit and bootstrap-fresh | 6 / 5 | 12-04 to 12-18 | Recurred; `ship.sh dry-run` checks it first since 0.5.8 |
 | Source and doc scans | 5 / 5 | 12-09 to 12-21 | Recurred; landings now run `api-index-check.sh` |
-| Coverage, mutate and libc modes | 4 / 4 | 12-10 to 12-15 | Failed again in the 0.5.8 preflight |
 
 Script tests that kept failing: `stdin-flags` (5 runs), `llm-eval` (5), `parity/run` (4 in a row), `result-cache-nightly` (4), `install-zig.test` (3). `result-cache-nightly.test.sh` had five fix commits from 12-10 to 12-18 and failed on 12-12, 12-16 and twice on 12-18. The last cause was in the test itself (`grep -q` with `pipefail`).
 
-### Nightly runs nobody can rely on
+### Nightly runs: warnings nobody acts on
 
-All run on `main`, so they say nothing about `dev`.
+| Nightly | Tests | Result since 12-01 | Why it is red |
+|---|---|---|---|
+| `result-cache-nightly` | `dev`, full Linux suite | **25 of 25 failed** | Its file-tracking jobs failed in every run, which hides test failures |
+| `bench-nightly` | `dev` | Failed 19 in a row since 12-08 | The baseline changes only when someone resets it. Memory allocated to build the compiler has grown 2.5 times against it |
+| `laws-nightly` | **`main`** | 14 of 25 failed, 4 in a row since 0.5.8 | Those 4: the golden memory test finds a leftover `golden-history.tsv`; memory is within its limits |
 
-- `result-cache-nightly`: **25 of 25 failed.**
-- `bench-nightly`: failed on every run since 12-08 (19 in a row).
-- `laws-nightly`: 14 of 25 failed, including the four since 0.5.8 shipped. The latest failure is the full-tree golden memory limit, on both systems.
+- `llm-eval-nightly` tests `dev` too and passed 24 of 25.
+- In 8 `result-cache-nightly` runs every normal suite job passed. Others had test failures on `dev`: six script tests on 12-17, one on 12-24, one driver test on 12-25 (logs read from 12-15 on). From 12-18 to 12-20, just before the 0.5.8 freeze, its self-check failed first and **no tests ran**. Its alert issue (#19, open since 12-12) has 14 comments, all from the bot.
+- The `laws-nightly` leftover file came in on 12-19 (efad607fec) and is still in `dev`. That job tests `main`, so it first showed after 0.5.8 shipped. Release runs skip this job, so it does not block 0.5.9.
 
 ### Time in a run
 
@@ -75,7 +78,7 @@ First-attempt green runs from 12-14 to 12-17 took 74–86 minutes. Green runs th
 | Linux golden shard (12) | 22 | 35 | Test 20, build 3 |
 | macOS golden shard (12) | 18 | 39 | Test 16, build 3 |
 
-**Queue, first attempts since 12-12:** macOS median 29 min (longest 85), Windows 16 (37), Linux 0 (35). A macOS golden shard typically waits longer than it runs.
+**Queue, successful ci.yml jobs on first attempts since 12-12:** macOS median 29 min (longest 85), Windows 16 (37), Linux 0 (35). With release.yml jobs included, macOS is 21 and Windows 13. A macOS golden shard typically waits longer than it runs.
 
 **Worst case:** run 51069350054 (0.5.8) took 6 attempts and 12.5 hours. No test failed; macOS shards never got a runner.
 
@@ -86,8 +89,7 @@ Measured on wlt1, 16 cores, 8 jobs, `run/`, `emit-c/` and `diag/` only, just bef
 | Part | Share of case time |
 |---|---|
 | Bayān compiler | **80%** |
-| C compiler | 18% |
-| Linking, and running the programs | 1.3% and 1% |
+| C compiler; linking; running the programs | 18%; 1.3%; 1% |
 
 - **C compilation is not dominant.** The exception is 14 cases that each compile the whole compiler: 156–202 s and about 1.3 GB apiece. They ran bayan-test01 out of memory at 8 jobs.
 - `emit-c` is 95% of the case time: 7,800 cases, each running the compiler front end for about 0.64 s.
@@ -132,16 +134,14 @@ Measured on wlt1, 16 cores, 8 jobs, `run/`, `emit-c/` and `diag/` only, just bef
 
 ## 5. Ranked fixes
 
-Savings are estimates from the numbers above. Effort is working time for whoever takes the fix, not measured.
-
-| # | Fix | Expected saving | Effort | Wait until after 0.5.9? |
+| # | Fix | Expected saving (estimate) | Effort (estimate) | Wait until after 0.5.9? |
 |---|---|---|---|---|
-| 1 | **Run full CI on `dev` every night and at each freeze.** Fix every red job before the next run. Start by hand now, schedule later | Most of the 13 hours of serial failures seen in 0.5.8. Costs about 1,000 runner-min a night | None by hand; hours to schedule | **No.** Run it before the 0.5.9 renumbering and again after |
+| 1 | **Get a full `dev` result that someone acts on.** Now: run full ci.yml at each freeze, fix every red job before the next run, and read the suite jobs of `result-cache-nightly`. Later: report its test failures apart from its file-tracking checks, and run macOS and Windows on `dev` nightly | Most of the 13 hours of serial failures seen in 0.5.8. The Linux nightly already runs; adding macOS and Windows costs about 620 runner-min a night | None by hand; 1–2 days for the changes | **No** for the manual part: before the 0.5.9 renumbering and again after. **Yes** for the workflow changes |
 | 2 | **Run LSan, Fil-C and frozen re-export before the cut**, then add them to `preflight.sh` | One failed candidate, about 1–2 days in 0.5.8 | Commands exist; under a day to add | **No** to running them; **yes** to the script change |
 | 3 | **On macOS, run only golden cases that can differ there** (`run/`, `cli/`, `emit/`). In 14 runs with case-level failures, 4 had macOS-only ones, all in `cli/` or `emit/`. Keep a weekly full run | Part of the 200–240 macOS golden runner-min per run (about 300 in all). Perhaps 10–20 min on a normal day, hours when Macs are short | 1–2 days, after measuring time per kind | Yes, it changes a release gate |
 | 4 | **Make `emit-c` cases share one front-end pass per input** instead of one per case. First measure the verifier's cost | About a third of the time of the measured kinds, if it halves `emit-c` front-end work; other kinds are unmeasured | 3–5 days, uncertain | Yes, it changes the test runner |
 | 5 | **Balance shards by recorded time** (plan 024, item 2) | 5–10 min on the longest golden shards. Little total time until fix 3 lands | 1–2 days | Yes |
-| 6 | **Stop false alarms.** Report "not checked" when Windows jobs were canceled; check the version once before building; repair the nightlies or turn them off | 36 false failures and about 20 repeated ones a month; little run time, much triage | About a day | Yes, except deciding which nightlies to keep |
+| 6 | **Stop false alarms.** Report "not checked" when Windows jobs were canceled; check the version once before building; ignore `golden-history.tsv` in the memory test; accept or fix the benchmark growth, then reset its baseline; run `laws-nightly` on `dev` | 36 false failures and about 20 repeated ones a month, and two nightlies that mean something again. Little run time, much triage | 1–2 days | Yes, except deciding whether the benchmark growth is acceptable |
 
 **Not recommended:** a faster linker (1.3% at most), more CI shards (runner limits set the time, not shard count) or a larger golden cache (compiler changes still empty it).
 
