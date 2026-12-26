@@ -2008,6 +2008,15 @@ void joinPaths(ref Binder b, through ref Ctx c, for BStmt i, by in List<List<Non
     }
 }
 
+/// The handler block of `e` when it is a `catch` on a `never … fails` call: the code after the statement runs when the
+/// block completes (Q1287). -1 for any other expression.
+BStmt stopHandler(Ctx c, for BExpr e) {
+    return -1 if boundKind(e) != .catchExpr
+    let caught = c.bCatches[boundIndex(e)]
+    return -1 if boundKind(caught.handler) != .blockExpr || !isNever(exprType(c, for: caught.operand))
+    return c.bBlockExprs[boundIndex(caught.handler)].block
+}
+
 bool exits(in Ctx c, for BStmt s) {
     switch boundKind(s) {
         case .returnStmt or .breakStmt or .continueStmt or .failStmt:
@@ -2016,7 +2025,9 @@ bool exits(in Ctx c, for BStmt s) {
             let n = c.bBlocks[boundIndex(s)].statements.length
             return n > 0 && exits(in c, for: c.bBlocks[boundIndex(s)].statements[n - 1])
         case .exprStmt:
-            return isNever(exprType(in c, for: c.bExprStmts[boundIndex(s)].expr))
+            let e = c.bExprStmts[boundIndex(s)].expr
+            let handler = stopHandler(c, for: e)
+            return handler != -1 ? exits(in c, for: handler) : isNever(exprType(c, for: e))
         case .ifStmt:
             let node = c.bIfs[boundIndex(s)]
             return node.elseBranch != -1 && exits(in c, for: node.then) && exits(in c, for: node.elseBranch)
@@ -2035,7 +2046,9 @@ bool leavesFunction(Ctx c, for BStmt s) {
             let n = c.bBlocks[boundIndex(s)].statements.length
             return n > 0 && leavesFunction(c, for: c.bBlocks[boundIndex(s)].statements[n - 1])
         case .exprStmt:
-            return isNever(exprType(in c, for: c.bExprStmts[boundIndex(s)].expr))
+            let e = c.bExprStmts[boundIndex(s)].expr
+            let handler = stopHandler(c, for: e)
+            return handler != -1 ? leavesFunction(c, for: handler) : isNever(exprType(c, for: e))
         case .ifStmt:
             let node = c.bIfs[boundIndex(s)]
             return node.elseBranch != -1 && leavesFunction(c, for: node.then) && leavesFunction(

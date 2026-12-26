@@ -1,0 +1,37 @@
+// Q1435: `wait` and `unlock` empty the place they are called on, as `close` does, so it must be writable.
+struct Job {
+    Child child
+}
+
+void waits(move Child a, move Child b, move Child c) fails IoError {
+    let job = Job { child: move a }
+    let first = try job.child.wait()
+    let pair = (child: move b, n: 1)
+    let second = try pair.child.wait()
+    let all = [move c]
+    let third = try all[0].wait()
+    print($"{first} {second} {third}")
+}
+
+void unlocks(Mutex<i64> m, AsyncMutex<i64> am) uses suspend {
+    let pair = (guard: m.lock(), n: 1)
+    pair.guard.unlock()
+    let other = (guard: am.lock(), n: 1)
+    other.guard.unlock()
+}
+
+// Accepted: a `var`, and a local that is used up whole.
+void open(move Child a, move Child b, Mutex<i64> m, AsyncMutex<i64> am) uses suspend, process, console fails IoError {
+    var job = Job { child: move a }
+    let first = try job.child.wait()
+    let second = try b.wait()
+    var pair = (guard: m.lock(), n: 1)
+    pair.guard.unlock()
+    let one = m.lock()
+    one.unlock()
+    var other = (guard: am.lock(), n: 1)
+    other.guard.unlock()
+    print($"{first} {second}")
+}
+
+void main() {}

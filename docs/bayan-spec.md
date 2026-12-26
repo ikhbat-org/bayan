@@ -1931,7 +1931,7 @@ scope {
 ```
 
 - **`Channel<T>.open(capacity: n)`** (`uses alloc`) returns a `unique` `Sender<T>` and a `unique` `Receiver<T>`. A constant `n` below 1 is BYN6011; a value below 1 traps.
-- **`sender.share()`** makes another sender for the same channel, so many fibers send (§5.2); `copy()` keeps its meaning of an independent value and does not apply. `sender.close(move this)` ends that sender, as dropping it does.
+- **`sender.share()`** makes another sender for the same channel, so many fibers send (§5.2); `copy()` keeps its meaning of an independent value and does not apply. `sender.close(move this)` ends that sender, as dropping it does. Called on a field, tuple item or list element (`link.sender.close()`), it empties that place, so the place must be writable: through a `let` it is BYN2104, as any change is (Q1435). The same holds for `close`, `wait` and `unlock` of the other handles.
 - **`send(value)`** parks when the channel is full and fails `ChannelError.closed` when the receiver is gone (`union error ChannelError { closed }`).
 - **`receive()` returns `T?`:** it parks when empty, drains the buffered items after every sender is closed or dropped, then returns `null`. `T` may not be optional (BYN2024). `T` must be sendable (BYN6017, §13.9), so a sender and the receiver may be on different workers; phase 1 reports a borrowed reference in `T` as BYN3217, which phase 2 retires with BYN3221.
 - Both are suspend points that unwind on cancel.

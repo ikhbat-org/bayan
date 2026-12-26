@@ -1,0 +1,44 @@
+error BYN2104: `job` is immutable
+
+  8 │     let first = try job.child.wait()
+    │                     ^^^^^^^^^ `wait` modifies it; declared with `let` on line 7
+    │
+  help: declare it with `var` if it should change
+    │ 7 │     var job = Job { child: move a }
+    │   │     +++
+
+error BYN2104: `pair` is immutable
+
+  10 │     let second = try pair.child.wait()
+     │                      ^^^^^^^^^^ `wait` modifies it; declared with `let` on line 9
+     │
+  help: declare it with `var` if it should change
+     │  9 │     var pair = (child: move b, n: 1)
+     │    │     +++
+
+error BYN2104: `all` is immutable
+
+  12 │     let third = try all[0].wait()
+     │                     ^^^^^^ `wait` modifies it; declared with `let` on line 11
+     │
+  help: declare it with `var` if it should change
+     │ 11 │     var all = [move c]
+     │    │     +++
+
+error BYN2104: `pair` is immutable
+
+  18 │     pair.guard.unlock()
+     │     ^^^^^^^^^^ `unlock` modifies it; declared with `let` on line 17
+     │
+  help: declare it with `var` if it should change
+     │ 17 │     var pair = (guard: m.lock(), n: 1)
+     │    │     +++
+
+error BYN2104: `other` is immutable
+
+  20 │     other.guard.unlock()
+     │     ^^^^^^^^^^^ `unlock` modifies it; declared with `let` on line 19
+     │
+  help: declare it with `var` if it should change
+     │ 19 │     var other = (guard: am.lock(), n: 1)
+     │    │     +++

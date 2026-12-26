@@ -276,6 +276,82 @@ struct Job {
 void done(move Job job) {
     job.finish()
 }</code></pre>
+<h3 id="m-thisread"><code>this</code> is used up by a <code>move this</code> call (BYN2781)</h3>
+<p>Calling a <code>move this</code> method on <code>this</code> moves it, as it does a local. Read what you need first.</p>
+<pre><code>// before
+struct Bag {
+    List&lt;i64&gt; items
+
+    i64 finish(move this) =&gt; this.items.length
+
+    i64 end(move this) {
+        let n = this.finish()
+        return n + this.items.length
+    }
+}</code></pre>
+<pre><code>// after
+struct Bag {
+    List&lt;i64&gt; items
+
+    i64 finish(move this) =&gt; this.items.length
+
+    i64 end(move this) {
+        let size = this.items.length
+        return size + this.finish()
+    }
+}</code></pre>
+<h3 id="m-closelet">Closing part of a <code>let</code> (BYN2104)</h3>
+<p><code>close</code>, <code>wait</code> and <code>unlock</code> on a field, tuple item or list element empty it, so it must be writable, as for any other change. Declare the variable with <code>var</code>. Closing a whole <code>let</code> still works.</p>
+<pre><code>// before
+struct Link {
+    Sender&lt;i64&gt; sender
+}
+
+void send(Sender&lt;i64&gt; tx) {
+    let link = Link { sender: tx.share() }
+    link.sender.close()
+}</code></pre>
+<pre><code>// after
+struct Link {
+    Sender&lt;i64&gt; sender
+}
+
+void send(Sender&lt;i64&gt; tx) {
+    var link = Link { sender: tx.share() }
+    link.sender.close()
+}</code></pre>
+<h3 id="m-never">A <code>catch</code> on a call that never returns (BYN2611, BYN2781, BYN2211)</h3>
+<p>When a <code>never … fails</code> function fails, its handler runs from the state before the call, and so does the code after it. A handler that falls through must not be needed for a value, a value moved into an earlier call is moved there too, and a check that relied on the call never returning proves nothing.</p>
+<pre><code>// before
+union error Stop {
+    halted
+}
+
+never stop() fails Stop {
+    fail Stop.halted
+}
+
+i64 size(string? name) {
+    if name is null {
+        stop() catch { }
+    }
+    return name.length
+}</code></pre>
+<pre><code>// after
+union error Stop {
+    halted
+}
+
+never stop() fails Stop {
+    fail Stop.halted
+}
+
+i64 size(string? name) {
+    if name is null {
+        stop() catch { return 0 }
+    }
+    return name.length
+}</code></pre>
 <h3 id="m-closure">A closure cannot move a capture out (BYN2782)</h3>
 <p>A second call would find it gone. Hold it in a <code>var</code> and <code>take()</code> it.</p>
 <pre><code>// before

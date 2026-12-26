@@ -25,6 +25,10 @@ struct Flow {
     List<LocalId>       reported  = []
     Map<i64, FlowState> breaks    = []
     Map<i64, FlowState> continues = []
+    /// The state just before the last `never … fails` call: where its failing path starts (Q1287).
+    FlowState           stopped   = FlowState { reachable: false }
+    /// The expression of the statement being read: its value is dropped.
+    BExpr               dropped   = -1
 }
 
 void analyzeFlow(ref Ctx c, for FuncId fn) {
@@ -202,6 +206,7 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
             t23Assign(ref state, by: local)
             return move state
         case .exprStmt:
+            f.dropped = c.bExprStmts[i].expr
             return t23Expr(ref f, through: ref c, for: c.bExprStmts[i].expr, by: move state)
         case .yieldStmt:
             return t23Expr(ref f, through: ref c, for: c.bYields[i].value, by: move state)
@@ -492,7 +497,9 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
             if receiver != -1 && boundKind(receiver) == .thisRef && c.functions[function].becomes is not null {
                 state.became = true
             }
-            return isNever(c.bCalls[i].type) ? t23Unreachable() : move state
+            return move state if !isNever(c.bCalls[i].type)
+            f.stopped = move state
+            return t23Unreachable()
         case .tryExpr:
             let operand = c.bTries[i].operand
             t23CheckPropagation(ref f, through: ref c, at: c.bTries[i].span, for: operand, by: -1)
@@ -503,6 +510,7 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
             let variant = c.bCatches[i].variant
             let handlerExpr = c.bCatches[i].handler
             let became = state.became
+            let dropped = f.dropped == e
             let before = t23Clone(state)
             state = t23Expr(ref f, through: ref c, for: operand, by: move state)
             if variant != -1 && boundKind(operand) == .call {
@@ -524,12 +532,16 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
                     t23CheckPropagation(ref f, through: ref c, at: c.bCatches[i].span, for: operand, by: variant)
                 }
             }
-            // A failed call assigned no `out` argument: the handler starts from before and after the operand.
+            // A failed call assigned no `out` argument: the handler starts from before and after the operand. After a
+            // `never` call that is the state just before the call (Q1287).
+            let stops = isNever(exprType(c, for: operand))
             // A failed `becomes` call left the state unchanged, so the handler's path has not run `become` (revision 0010 erratum).
-            var failed = state.reachable ? t23Join(before, by: state) : t23Clone(state)
+            let after = stops ? t23Clone(f.stopped) : t23Clone(state)
+            var failed = after.reachable ? t23Join(before, by: after) : t23Clone(after)
             failed.became = became
             var handler = t23Expr(ref f, through: ref c, for: handlerExpr, by: move failed)
-            if t23IsNeverBlock(in c, for: handlerExpr) && handler.reachable {
+            // As a statement, `stop() catch { … }` needs no value: the code after it runs when the block completes.
+            if t23IsNeverBlock(in c, for: handlerExpr) && handler.reachable && !(stops && dropped) {
                 let end = nodeSpan(in c, for: handlerExpr).end
                 let name = boundKind(operand) == .call ? c.functions[c.bCalls[boundIndex(operand)].function].name : ""
                 report(
@@ -538,7 +550,9 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
                     from: f.file,
                     at: TextSpan { start: end - 1 > 0 ? end - 1 : 0, length: 1 },
                     by: ("", "", "", "", ""),
-                    help: $"leave the block instead of falling through; `{name}` returns a value",
+                    help: stops
+                        ? $"leave the block instead of falling through; a value is needed here and `{name}` never returns one"
+                        : $"leave the block instead of falling through; `{name}` returns a value",
                 )
                 handler = t23Unreachable()
             }

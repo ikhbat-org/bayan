@@ -1,0 +1,41 @@
+error BYN2781: `this` is used after it was moved
+
+  9 │         return n + this.items.length
+    │                    ^^^^ moved on line 8
+    │
+  help: read what you need of `this` before the call that takes it
+
+error BYN2781: `this` is used after it was moved
+
+  14 │         return n + items.length
+     │                    ^^^^^ moved on line 13
+     │
+  help: read what you need of `this` before the call that takes it
+
+error BYN2781: `this` is used after it was moved
+
+  17 │     i64 twice(move this) => this.finish() + this.finish()
+     │                                             ^^^^ moved on line 17
+     │
+  help: read what you need of `this` before the call that takes it
+
+error BYN2781: `this` is used after it was moved
+
+  24 │         return n + this.items.length
+     │                    ^^^^ moved on line 22
+     │
+  help: read what you need of `this` before the call that takes it
+
+error BYN2781: `this` is used after it was moved
+
+  30 │             n += this.finish()
+     │                  ^^^^ moved on line 30
+     │
+  help: read what you need of `this` before the call that takes it
+
+error BYN2781: `this` is used after it was moved
+
+  37 │         return this.finish()
+     │                ^^^^^^^^^^^^^ a `defer` on line 36 uses it at scope exit
+     │
+  help: read what you need of `this` before the call that takes it, not in the cleanup

@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1572
+cases	diag	1576
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	966
+cases	run	968
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14826,8 +14826,9 @@ file	663eef000f53910d70a6b5afb8f43b2947857131	tests/cases/diag/field-write-outsi
 file	65d78379fb9825454c29b1917d859c8f5503d34f	tests/cases/diag/field-write-sealed.diag
 file	65b056fde180164ff73ce28601e3c41da3cb592b	tests/cases/diag/field-write-slice.diag
 file	351fe7a0d151e868350a9d742f3bbc54f8d1e04d	tests/cases/diag/field-write-states.diag
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/flow-catch-never-body.diag
-file	0e6889f1ea847ed78d82423c3a84ac878641c587	tests/cases/diag/flow-catch-never-call.diag
+file	a2fb0f6b69d01d2f5e768948d9d20c18bdd0cf16	tests/cases/diag/flow-catch-never-body.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/flow-catch-never-call.diag
+file	709f55476086485229dfccc0ff4add7d9861d14f	tests/cases/diag/flow-catch-never-value.diag
 file	76b139b39ebddc4e0be1893d4e687455eb30ea3f	tests/cases/diag/flow-out-failed-call-moved.diag
 file	4ac1bcfa37670c69ae74353bda7d081d20c3a7fc	tests/cases/diag/flow-out-failed-call-unassigned.diag
 file	6e8f0733fe8854f21aa00113fbbd98a8efcbdc9d	tests/cases/diag/flow-out-read-in-handler.diag
@@ -15336,14 +15337,17 @@ file	85b8043970ff2132c3e37e52324cc8f9b1fbf6b0	tests/cases/diag/owned-dyn-value-b
 file	6fbb6a383d2d0a15c1405b9a065e44ae16211358	tests/cases/diag/owned-dyn.diag
 file	61c6e76ef1e0b88a3fff705d16fb42a74f65ac6a	tests/cases/diag/owned-escapes-arena.diag
 file	2e8c787f765e0f7fdc2786a72fb4902ab715f0fd	tests/cases/diag/owned-read-only.diag
-file	d7ffffd097ea8bf010039042c9f2148e15295e7d	tests/cases/diag/ownership-catch-never-handler.diag
+file	53769df3d1490fd7ca8fd93f6393acf2a356d816	tests/cases/diag/ownership-catch-never-handler.diag
+file	3a92040aa0c1f9b78baf090b69ee805abf70bcd8	tests/cases/diag/ownership-close-part-of-let.diag
 file	8608af33de5eba1de10ff4c3601c4f511f61ed37	tests/cases/diag/ownership-defer-move-after-block.diag
 file	74a66933b48be31d1dd4ea1075c3c971aa493ac8	tests/cases/diag/ownership-defer-move-break-outer.diag
 file	9c89423aa158d4835724d1395a0d68af7b1aac0c	tests/cases/diag/ownership-defer-move-break.diag
 file	5fdacf2ad17857d84d7810c9b80385a4e611f4db	tests/cases/diag/ownership-defer-move-continue.diag
 file	6f0fd2ebc6249283951290572304533782550b07	tests/cases/diag/ownership-defer-move-in-loop.diag
+file	da8ec004d16be45f8a01b2549774efa2eb0ea230	tests/cases/diag/ownership-move-this-used-after.diag
 file	7c451b9ccc84e2187ffa4947f5551d18b4fb8ab7	tests/cases/diag/ownership-return-moved-by-defer.diag
-file	444481e4e5041c7387259918b19d49aa5d831003	tests/cases/diag/ownership-try-never-failing-cleanup.diag
+file	85a0accf175e2c1bf66900f9dad0e765f963dce5	tests/cases/diag/ownership-try-never-failing-cleanup.diag
+file	a983c5ba6020dd5bd3625ad5e06e7eb96a9c699b	tests/cases/diag/ownership-wait-unlock-part-of-let.diag
 file	4a2d59bfab930ba223e7d1d7d3e60d11b43562e0	tests/cases/diag/pairwise-parameter.test.diag
 file	723f1fb9a413917efb678d9a187248df3b5009e7	tests/cases/diag/panic-handler-env.diag
 file	e7135ed8bbef385ebe3791bcb2dafb178b67e674	tests/cases/diag/panic-handler-path.diag
@@ -28059,7 +28063,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	449878073da20384e7fac3cca492673ed32018bf	tests/cases/emit/run-c.sha256
+file	7aaf40d0123e5e655f6ec1771532dd4888eb0e1c	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49649,6 +49653,7 @@ file	2895b921e102c4cd0978a157522b0d5780330801	tests/cases/run/cancel-source-retu
 file	2ed013956b5049acde9623b4e666f2b462b91032	tests/cases/run/cancel-source-two-scopes.stdout
 file	f2cf038e5fcd63e2ac0c3be2bb9d3f0e6b85da5b	tests/cases/run/cancel-status-propagates.stdout
 file	02b26a08060e7a51ebf43275f551dfef8911f77d	tests/cases/run/catch-fallback-parenthesized.stdout
+file	dd2a3e643e53b63491aad3da08acb53f25fbf2db	tests/cases/run/catch-never-statement.stdout
 file	27ba77ddaf61532f217964734769a42cdabc17dc	tests/cases/run/catch-only-variant.stdout
 file	7f3afe75ff10c339b750c0186dedd245623d0c7f	tests/cases/run/catch-place-or-new.stdout
 file	8253c6c3df1762477a1877780996580e6d5291c2	tests/cases/run/catch-switch-block-arm.stdout
@@ -50618,6 +50623,7 @@ file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
 file	bb4632ae85d5098fd2e60c0a5b34ded68e22dc29	tests/cases/run/spawn-view-let-path.stdout
 file	d0a615c1039b48abdc5166f68e753ee4067e40b8	tests/cases/run/spawn-view-sibling-field.stdout
+file	fd7a5636b2fd95a5fc647782435705a3abb1277c	tests/cases/run/spawn-writable-view-split.stdout
 file	90bc8a7b31e65b219a3f067ae02097ee26afb0e2	tests/cases/run/state-owning-payload.stdout
 file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdout
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout

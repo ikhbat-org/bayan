@@ -6,3 +6,10 @@ warning BYN2311: `x` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
      │ 14 │     let x = List<i64>()
      │    │     +++
+
+error BYN2781: `x` is used after it was moved
+
+  16 │     consume(move x)
+     │             ^^^^^^ a `defer failing` on line 15 uses it at scope exit
+     │
+  help: move `x` before the `defer failing`, or move a `.copy()` of it instead

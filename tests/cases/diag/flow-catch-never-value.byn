@@ -1,0 +1,34 @@
+// Q1287: a handler that falls through after a `never … fails` call gives no value, and narrows nothing.
+union error Stop {
+    halted
+}
+
+never stop() fails Stop {
+    fail Stop.halted
+}
+
+i64 initial() {
+    let i64 x = stop() catch {}
+    return x
+}
+
+i64 fallback(string? s) {
+    let t = s ?? stop() catch {}
+    return t.length
+}
+
+i64 narrowed(string? s) {
+    if s is null {
+        stop() catch {}
+    }
+    return s.length
+}
+
+i64 left(string? s) {
+    let t = s ?? stop() catch { return 0 }
+    return t.length
+}
+
+void main() {
+    print($"{initial()} {fallback("a")} {narrowed("b")} {left("c")}")
+}

@@ -1,0 +1,29 @@
+error BYN2611: this `catch` block can complete normally; end it with `return`, `break`, `continue`
+or a panic
+
+  11 │     let i64 x = stop() catch {}
+     │                               ^
+     │
+  help: leave the block instead of falling through; a value is needed here and `stop` never returns
+        one
+
+warning BYN2405: unreachable code
+
+  12 │     return x
+     │     ^^^^^^^^
+
+error BYN2611: this `catch` block can complete normally; end it with `return`, `break`, `continue`
+or a panic
+
+  16 │     let t = s ?? stop() catch {}
+     │                                ^
+     │
+  help: leave the block instead of falling through; a value is needed here and `stop` never returns
+        one
+
+error BYN2211: `length` is not a member of `string?`; the value may be null
+
+  24 │     return s.length
+     │              ^^^^^^
+     │
+  help: check it first: `if let value = s { … value.length … }`
