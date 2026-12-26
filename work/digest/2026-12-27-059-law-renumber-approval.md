@@ -19,9 +19,10 @@
 
 ### Q1. Approve the renumbering in 13 law statements?
 Decision 022 keeps this approval yours. The rows are in `~/.pi/workers/tmp/lead-335e/contract-approval-rows.tsv`; to see the edits: `git diff dev worker/lead-335e -- docs/laws`.
-- [ ] Yes, add the 13 rows to `docs/decisions/contract-approvals.tsv` for me (recommended)
+- [x] Yes, add the 13 rows to `docs/decisions/contract-approvals.tsv` for me (recommended)
 - [ ] I will commit them myself
 - [ ] No
 
 Meanwhile: the branch is finished and checked, but not merged. 0.5.9 cannot be cut without it.
+Done: not yet. The merge gate refuses these rows from any branch, so the offer to add them for you was wrong. Run `sh tmp/approve-renumber.sh` in the repo; it commits them on `dev` as you.
 Note:
