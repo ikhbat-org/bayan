@@ -1,7 +1,7 @@
 # Plan: systematic memory safety
 
 Status: proposed; waits for the owner's answers in "Owner decides"
-Release: stage 0 in 0.5.9 (0.3 and 0.4 may follow), stages 1 to 3 in 0.6, stages 4 to 6 after a go/no-go
+Release: unscheduled (proposed: stage 0 in 0.5.9, though 0.3 and 0.4 may follow; stages 1 to 3 in 0.6; stages 4 to 6 after a go/no-go)
 Sources: owner request 2026-12-27; Neon's design study of 2026-12-26 (`ask-202612261619-rt0i`, checked against `dev` at 4093e2e04c); `docs/bayan-guarantees.md`; `docs/bayan-spec.md` §9.3, §9.4; plans 058 and 061; spec 033; decision 037; Q66, Q78, Q1381, Q1399, Q1412, Q1439 to Q1441
 
 **In short.** The compiler decides "is this borrow safe?" and "who frees this?" in separate walks over the syntax-shaped tree, and each walk needs a case for every shape. Fix the hole below now, build a generated test matrix first, then move the checks onto one small control-flow IR that refuses what it cannot follow. Replace the old checks only when the matrix shows the new ones are better.
@@ -43,9 +43,11 @@ Causes, from reading the code: `t41IsTarget` (`src/semantics/region.byn:522`) co
 
 ### The study's claims, checked
 
+Checked by reading the code at 4093e2e04c. The store-summary row was also run: small programs, compiled with a 0.5.9-dev compiler and run under ASan. The study's time estimates were not checked.
+
 | Claim | Verdict |
 |---|---|
-| Separate walks with different models of place, borrow and move | **Right.** The emitter uses none of `ownership.byn`'s results |
+| Separate walks with different models of place, borrow and move | **Right.** The emitter reads none of `ownership.byn`'s move states, only one small helper (`t24IsPlace`) |
 | Unhandled kinds fall into a silent `default:`, which is how new features slip past | **Overstated.** Of the 79 kinds in `BoundKind`, `children()` omits 22, almost all leaves; the two statement walkers omit only leaf statements, and the expression defaults visit all children. The holes are kinds that are handled but only for some shapes. Some defaults are cautious (`region.byn:876`, `:1354`) |
 | Summaries are fail-open | **Right for stores, proven above. Wrong for returns:** a function with no body, or a builtin not on the "fresh" list, is taken to borrow every argument (`region2.byn:410-425`). Functions with no body are cautious for stores too |
 | `lowerkeep.byn` shows the fail-open problem | **Half right.** Its comment describes the checker's summaries. The file itself is fail-closed: no proof means a leak, not a use after free |
@@ -53,6 +55,9 @@ Causes, from reading the code: `t41IsTarget` (`src/semantics/region.byn:522`) co
 | Drop lowering ignores move state, so double frees follow | **First half right, second overstated.** A `move` clears the source at run time, so a later release finds it empty. That does the job of a drop flag. The real exposure is releasing something still *borrowed* |
 | Task loans that last until the scope ends close Q1439 "with zero special cases" | **Wrong.** It needs a rule for which tasks run in parallel, a "reaches another thread" fact through calls, and a way to tell `rows[0]` from `rows[1]` |
 | `StrBuf` is outside `ownsHeap` | **Wrong.** It is included (Q1380); the gap is a *viewed* `StrBuf`. `string` and error payloads are outside, as stated |
+| `callBorrow` runs many separate rule loops, so a fix to one does not reach the others | **Right**, and the best argument for one `Place` |
+| Close Q1439 before 0.6 by refusing two writable views of one root across tasks | **Not advised.** It refuses safe code (`rows[0]` and `rows[1]` to two tasks) and goes against the owner's decision of 2026-12-26 to fix it in 0.6 |
+| Make the debug owner table a release gate (Q66) | **Later.** It finds compiler bugs that ASan already catches in the matrix, and risks false panics |
 | Turn the ownership verifier on in `bayan test`; freeze the gap list | **Already done.** It is on in test blocks and golden runs, and `leak-shape-gaps.tsv` has no rows |
 
 ## Two separate problems
