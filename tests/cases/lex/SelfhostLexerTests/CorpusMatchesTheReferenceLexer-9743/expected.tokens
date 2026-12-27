@@ -86,7 +86,7 @@
 4:57 StringLiteral `"}"`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ { " struct unique union enum flags open extensible interface delegate extension derivation attribute
     │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string
@@ -100,19 +100,19 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   3 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"
     │                      ^^ this string never ends

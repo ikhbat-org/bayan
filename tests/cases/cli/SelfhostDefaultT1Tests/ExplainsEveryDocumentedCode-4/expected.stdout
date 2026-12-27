@@ -1,4 +1,6 @@
-# BYN0004: unterminated block comment
+# BYN1006: unterminated block comment
+
+*BYN100x: source text and tokens, characters and encoding.*
 
 **Why.** A `/*` comment runs until `*/`. Without one it swallows the rest of the file.
 
@@ -10,3 +12,5 @@ let a = 1
 ```
 
 **Fix.** Add `*/` where the comment should end, or use `//` line comments.
+
+Before 0.5.9, BYN1006 was UnlessWithElse, now BYN1213.

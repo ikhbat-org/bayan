@@ -34,46 +34,46 @@
 7:26 RawStringLiteral `"""\n `
 8:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   3 │ �� �
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ �� �
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   3 │ �� �
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   3 │ �� �
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   3 │ �� �
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{ "{ i64>>
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{ "{ i64>>
     │     ^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

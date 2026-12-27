@@ -1,2 +1,2 @@
 == diags.diag/error-equality-list-payload
-BYN2208 9:14 `==` cannot be applied to `ListError` and `ListError`
+BYN2404 9:14 `==` cannot be applied to `ListError` and `ListError`

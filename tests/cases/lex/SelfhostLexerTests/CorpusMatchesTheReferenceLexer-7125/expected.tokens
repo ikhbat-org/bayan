@@ -4,7 +4,7 @@
 1:9 RawStringLiteral `"""never closed\r\n\r\n0}' '\'' 'é' '\\' '\0'\r\n\r\n\u{FEFF}\r\nmacro select become\r\n `
 7:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let c = """never closed
     │         ^^^ raw string starts here

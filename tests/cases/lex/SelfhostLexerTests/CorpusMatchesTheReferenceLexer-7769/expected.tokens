@@ -92,29 +92,29 @@
 3:109 UnsafeKeyword `unsafe`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�}"}"}"}"}"
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�}"}"}"}"}"
     │                            ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�}"}"}"}"}"
     │                                                   ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�}"}"}"}"}"
     │                                                                                          ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�}"}"}"}"}"
     │                                                                                           ^
@@ -122,7 +122,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�}}"}"}"}"}"
     │   │                                                                                            +
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   2 │ let � = 2
     │     ^

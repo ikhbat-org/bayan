@@ -1,4 +1,4 @@
-error BYN2206: cannot convert `Seconds` to `i32`
+error BYN2304: cannot convert `Seconds` to `i32`
 
   2 │     let n = i32(Seconds(42))
     │             ^^^^^^^^^^^^^^^^

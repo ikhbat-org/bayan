@@ -1,4 +1,4 @@
-error BYN5013: `copy` uses the particle `from` twice
+error BYN5102: `copy` uses the particle `from` twice
   --> input.byn:2:28
 
   2 │ void copy(from string src, from string backup) {
@@ -7,4 +7,4 @@ error BYN5013: `copy` uses the particle `from` twice
   help: group the values in a struct, or choose another particle
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN5013
+  explain: bayan explain BYN5102

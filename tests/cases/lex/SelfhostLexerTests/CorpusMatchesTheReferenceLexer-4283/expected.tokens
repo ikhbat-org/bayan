@@ -94,47 +94,47 @@
 6:109 InterpolatedStringEnd `"`
 8:1 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   1 │ et actor = 1
     │    ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ let'x
     │    ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ " $"a {f($"
     │          ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ let s = $"{$"{$"{$"{$"{$"{$"{$3{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ let s = $"{$"{$"{$"{$"{$"{$"{$3{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                              ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │ let s = $"{$"{$"{$"{$"{$"{$"{$3{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                            ^^

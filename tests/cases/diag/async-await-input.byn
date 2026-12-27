@@ -1,4 +1,4 @@
-// `async` and `await` report BYN1081; `actor`, another reserved word, keeps BYN0012.
+// `async` and `await` report BYN6803; `actor`, another reserved word, keeps BYN1044.
 i64 fetch() => 1
 
 void main() {

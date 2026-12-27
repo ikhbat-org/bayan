@@ -1,4 +1,6 @@
-# BYN2804: not an interface
+# BYN2713: not an interface
+
+*BYN271x: generics and interfaces, conformance.*
 
 **What.** A struct's base list (after `:`) or a `where` bound names a type that is not an `interface`: a struct, union, enum or other type.
 

@@ -1,4 +1,4 @@
-error BYN2845: a generator cannot yield `string` in v1
+error BYN9214: a generator cannot yield `string` in v1
 
   2 │ Seq<string> labels(i32 n) uses alloc {
     │ ^^^^^^^^^^^ the item may borrow or needs cleanup

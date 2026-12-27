@@ -1,4 +1,4 @@
-error BYN6002: `f` uses `fs` but does not declare it
+error BYN6003: `f` uses `fs` but does not declare it
 
   3 │     print($"{Fs.fileExists("a")}")
     │              ^^^^^^^^^^^^^^^^^^ uses `fs`

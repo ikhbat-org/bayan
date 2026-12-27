@@ -21,17 +21,17 @@
 8:1 Identifier `b`
 9:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ 0x_
     │ ^^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDC)
+error BYN1004: source is not valid UTF-8 (byte 0xDC)
 
   3 │    var xs: List<List<i�4>>
     │                       ^
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   6 │ � é
     │   ^^ same letters, different encoding

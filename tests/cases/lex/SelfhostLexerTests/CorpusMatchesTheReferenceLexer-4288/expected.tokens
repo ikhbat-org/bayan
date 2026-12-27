@@ -5,7 +5,7 @@
 2:1 Identifier `x́́`
 3:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ let b = "bad \q escape"
     │              ^^

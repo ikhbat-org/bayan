@@ -1,4 +1,4 @@
-error BYN2411: `DbError` cannot match `ParseError`
+error BYN4103: `DbError` cannot match `ParseError`
   --> <repo>/tests/cases/diag/catch-switch-foreign-set.byn:18:5
 
   18 │     DbError e => 1,

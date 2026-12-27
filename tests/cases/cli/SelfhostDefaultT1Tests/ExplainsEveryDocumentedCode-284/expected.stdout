@@ -1,4 +1,6 @@
-# BYN3103: missing manifest field
+# BYN0104: missing manifest field
+
+*BYN010x: `package.byn`, manifest fields.*
 
 **Why.** Every package needs a `name` and a `version`: outputs, `dist/` directories and provenance records are named after them.
 

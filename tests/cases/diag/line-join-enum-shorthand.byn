@@ -1,4 +1,4 @@
-// `.green` on its own line reads as an enum shorthand, but it joins the statement above as a member (BYN5103).
+// `.green` on its own line reads as an enum shorthand, but it joins the statement above as a member (BYN1902).
 enum Color {
     red
     green

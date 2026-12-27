@@ -79,7 +79,7 @@
 11:1 IntegerLiteral `0xF__`
 13:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │  xs: 1__
     │       ^^
@@ -87,12 +87,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │  xs: 1__
     │   │       --
 
-error BYN0015: source is not valid UTF-8 (byte 0xF9)
+error BYN1004: source is not valid UTF-8 (byte 0xF9)
 
   3 │ & && | || ^ ~  = == != < <= > >= << >� >>=
     │                                      ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1_
     │  ^
@@ -100,36 +100,36 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 1_
     │   │  -
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   6 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"
     │                            ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   8 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   9 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   10 │ 1__
      │  ^^
@@ -137,7 +137,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 10 │ 1__
      │    │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   11 │ 0xF__
      │    ^^

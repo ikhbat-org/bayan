@@ -1,4 +1,4 @@
-// Q1370: an enum body holds members, `static` functions and constants; anything else is BYN1091.
+// Q1370: an enum body holds members, `static` functions and constants; anything else is BYN1107.
 enum Size {
     small
     large

@@ -25,14 +25,14 @@
 3:67 NumericSuffix `l`
 5:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 0 42 1_000_000 0xFF 0_ff 0b1010 0B11 5 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │                      ^

@@ -96,19 +96,19 @@
 3:14 IntegerLiteral `2`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"l<t b = ` 2
     │                                  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"l<t b = ` 2
     │                                                        ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"D{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                     ^^

@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Bag` is unique because field `items` is a
+error BYN3223: implicit copy of a unique value: `Bag` is unique because field `items` is a
 `List<i64>`
   --> <repo>/tests/cases/diag/unique-state-copy.byn:10:16
 

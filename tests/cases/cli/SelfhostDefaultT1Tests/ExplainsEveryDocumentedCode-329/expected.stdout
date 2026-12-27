@@ -1,4 +1,6 @@
-# BYN7002: payload read without knowing the state
+# BYN7004: payload read without knowing the state
+
+*BYN700x: states and transitions, states.*
 
 **Message.** `{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`
 
@@ -21,3 +23,5 @@ i64 paidAmount(Order order) => order.payment
 ```
 
 **Fix.** Test the state first: `if order is .paid { … order.payment … }`, or take the state type `Order.paid` as the parameter.
+
+Before 0.5.9, BYN7004 was StateSwitchNotExhaustive, now BYN7005.

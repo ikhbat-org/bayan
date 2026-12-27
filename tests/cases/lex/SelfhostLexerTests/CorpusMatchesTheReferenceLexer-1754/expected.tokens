@@ -91,37 +91,37 @@
 6:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n\nlet law = 3\n `
 9:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ �
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ �
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ �
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   2 │ ��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ ��
     │  ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                                                  ^ string
@@ -135,7 +135,7 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

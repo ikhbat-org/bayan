@@ -17,38 +17,38 @@
 9:2 StringLiteral `"{`
 10:1 EndOfFile
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   1 │ 0b102
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFC)
+error BYN1004: source is not valid UTF-8 (byte 0xFC)
 
   2 │ �
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ here"
     │     ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   6 │ �$"stray } here"
     │ ^ invisible character that reorders how the text displays
@@ -58,7 +58,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 6 │ �$"stray } here"
     │   │ -
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   6 │ �$"stray } here"
     │          ^
@@ -66,7 +66,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 6 │ �$"stray }} here"
     │   │           +
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   8 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -76,7 +76,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 8 │ let x� = 1
     │   │      -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │  "{
     │  ^^ string ends at the end of the line

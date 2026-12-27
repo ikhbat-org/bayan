@@ -1,5 +1,5 @@
-// Callbacks task 2 (option B): `dyn I` by value appears only as `Owned<dyn I>` (BYN2809 elsewhere); an
-// `Owned<dyn I>` is unique (BYN2780 on a copy, owner Q4 (a)); only an `Owned<S>` whose `S` conforms converts to it.
+// Callbacks task 2 (option B): `dyn I` by value appears only as `Owned<dyn I>` (BYN9203 elsewhere); an
+// `Owned<dyn I>` is unique (BYN3223 on a copy, owner Q4 (a)); only an `Owned<S>` whose `S` conforms converts to it.
 interface ITick {
     void tick(ref this, i64 n)
 }

@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   15 │         this.data = data
      │                     ^^^^
@@ -6,42 +6,42 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   help: make an independent copy with `data.copy(to: …)`; declare the parameter `move data` to take
         ownership; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   19 │         return this.data
      │                ^^^^^^^^^
      │
   help: make an independent copy with `this.data.copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   26 │     return s.data
      │            ^^^^^^
      │
   help: make an independent copy with `s.data.copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   30 │     return maps[0]
      │            ^^^^^^^
      │
   help: make an independent copy with `maps[0].copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   34 │     return m
      │            ^
      │
   help: make an independent copy with `m.copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   38 │     return r.value
      │            ^^^^^^^
      │
   help: make an independent copy with `r.value.copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   46 │     var b = a
      │             ^
@@ -51,7 +51,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 46 │     var b = move a
      │    │             +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   47 │     let c = p
      │             ^
@@ -59,14 +59,14 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
   help: make an independent copy with `p.copy(to: …)`; declare the parameter `move p` to take
         ownership; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   49 │     let d = s.data
      │             ^^^^^^
      │
   help: make an independent copy with `s.data.copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   50 │     b = a
      │         ^
@@ -76,7 +76,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 50 │     b = move a
      │    │         +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   51 │     s.data = a
      │              ^
@@ -86,7 +86,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 51 │     s.data = move a
      │    │              +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   52 │     let t = Store { name: "t", data: a }
      │                                      ^
@@ -96,7 +96,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 52 │     let t = Store { name: "t", data: move a }
      │    │                                      +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   54 │     let full = Slot.full(a)
      │                          ^
@@ -106,7 +106,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 54 │     let full = Slot.full(move a)
      │    │                          +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   56 │     list.append(a)
      │                 ^
@@ -116,7 +116,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 56 │     list.append(move a)
      │    │                 +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   58 │     nested[1] = a
      │                 ^
@@ -126,7 +126,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 58 │     nested[1] = move a
      │    │                 +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   59 │     let Map<i64, i64>[2] arr = [a, fresh()]
      │                                 ^
@@ -136,14 +136,14 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 59 │     let Map<i64, i64>[2] arr = [move a, fresh()]
      │    │                                 +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   60 │     let e = arr[1]
      │             ^^^^^^
      │
   help: make an independent copy with `arr[1].copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Store` is unique because field `data` is a
+error BYN3223: implicit copy of a unique value: `Store` is unique because field `data` is a
 `Map<i64, i64>`
 
   61 │     let whole = s
@@ -153,7 +153,7 @@ error BYN2780: implicit copy of a unique value: `Store` is unique because field 
      │ 61 │     let whole = move s
      │    │                 +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   62 │     let pair = (a, 1)
      │                 ^
@@ -163,21 +163,21 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 62 │     let pair = (move a, 1)
      │    │                 +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   64 │     let f = o.value
      │             ^^^^^^^
      │
   help: make an independent copy with `o.value.copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   65 │     let g = nested[1]
      │             ^^^^^^^^^
      │
   help: make an independent copy with `nested[1].copy(to: …)`; pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: `Store` is unique because field `data` is a
+error BYN3223: implicit copy of a unique value: `Store` is unique because field `data` is a
 `Map<i64, i64>`
 
   66 │     let u = s with { name: "u" }
@@ -185,7 +185,7 @@ error BYN2780: implicit copy of a unique value: `Store` is unique because field 
      │
   help: write `move s with { … }` to give up `s`
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
 
   67 │     let v = s with { data: a }
      │                            ^
@@ -195,7 +195,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>` is unique: it ow
      │ 67 │     let v = s with { data: move a }
      │    │                            +++++
 
-error BYN2780: implicit copy of a unique value: `Map<i64, i64>?` is unique because it holds a
+error BYN3223: implicit copy of a unique value: `Map<i64, i64>?` is unique because it holds a
 `Map<i64, i64>`
 
   68 │     let Map<i64, i64>? w = a
@@ -206,7 +206,7 @@ error BYN2780: implicit copy of a unique value: `Map<i64, i64>?` is unique becau
      │ 68 │     let Map<i64, i64>? w = move a
      │    │                            +++++
 
-error BYN2780: implicit copy of a unique value: `StrBuf` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `StrBuf` is unique: it owns its storage
 
   74 │     let copy = sb
      │                ^^
@@ -216,7 +216,7 @@ error BYN2780: implicit copy of a unique value: `StrBuf` is unique: it owns its 
      │ 74 │     let copy = move sb
      │    │                +++++
 
-error BYN2783: `m` borrows from what it was bound to and cannot be changed or moved
+error BYN3325: `m` borrows from what it was bound to and cannot be changed or moved
 
   80 │     for m in maps { m[1] = 1 }
      │                     ^^^^
@@ -224,7 +224,7 @@ error BYN2783: `m` borrows from what it was bound to and cannot be changed or mo
   help: change the subject itself, or work on a `.copy()`; a loop or pattern variable of a unique
         type borrows from its subject
 
-error BYN2783: `b` borrows from what it was bound to and cannot be changed or moved
+error BYN3325: `b` borrows from what it was bound to and cannot be changed or moved
 
   82 │     for b in bufs { b.append("y") }
      │                     ^ `append` modifies it
@@ -232,7 +232,7 @@ error BYN2783: `b` borrows from what it was bound to and cannot be changed or mo
   help: change the subject itself, or work on a `.copy()`; a loop or pattern variable of a unique
         type borrows from its subject
 
-error BYN2780: implicit copy of a unique value: `Named` is unique because field `m` is a
+error BYN3223: implicit copy of a unique value: `Named` is unique because field `m` is a
 `Map<i64, i64>`
 
   96 │     let kept = n with { name: "x" }

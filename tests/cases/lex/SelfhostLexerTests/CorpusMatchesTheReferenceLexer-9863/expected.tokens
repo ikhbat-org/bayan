@@ -7,32 +7,32 @@
     doc `///"{ `
 3:8 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   1 │ ��L��� $"{}"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   1 │ ��L��� $"{}"
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ��L��� $"{}"
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ��L��� $"{}"
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ��L��� $"{}"
     │      ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ 'x
     │ ^^

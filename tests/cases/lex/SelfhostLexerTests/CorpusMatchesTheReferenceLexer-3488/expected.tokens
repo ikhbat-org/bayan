@@ -69,39 +69,39 @@
 5:1 OpenParen `(`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x96)
+error BYN1004: source is not valid UTF-8 (byte 0x96)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   2 │ � 0x_
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   2 │ � 0x_
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   2 │ � 0x_
     │  ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ � 0x_
     │   ^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{a 0xF__
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ $"{a 0xF__
     │         ^^

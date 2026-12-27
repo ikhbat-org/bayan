@@ -1,4 +1,4 @@
-error BYN3004: `xs` is modified while `d` still borrows it
+error BYN3323: `xs` is modified while `d` still borrows it
   --> <repo>/tests/cases/diag/for-dyn-ref-variable-borrows.byn:22:9
 
   22 │         xs.append(S { n: i })
@@ -6,7 +6,7 @@ error BYN3004: `xs` is modified while `d` still borrows it
      │
   help: finish using `d` first, or copy what it needs before changing `xs`
 
-error BYN3004: `xs` is modified while `e` still borrows it
+error BYN3323: `xs` is modified while `e` still borrows it
   --> <repo>/tests/cases/diag/for-dyn-ref-variable-borrows.byn:29:5
 
   29 │     xs.clear()

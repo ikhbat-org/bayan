@@ -11,57 +11,57 @@
 2:49 Identifier `compti`
 3:3 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ �
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ �
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ �
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ �  or not with move ref out this null true fale compti � ̈́��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   2 │ �  or not with move ref out this null true fale compti � ̈́��
     │                                                        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   2 │ �  or not with move ref out this null true fale compti � ̈́��
     │                                                         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   2 │ �  or not with move ref out this null true fale compti � ̈́��
     │                                                         ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   2 │ �  or not with move ref out this null true fale compti � ̈́��
     │                                                          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   2 │ �  or not with move ref out this null true fale compti � ̈́��
     │                                                           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ �  or not with move ref out this null true fale compti � ̈́��
     │                                                            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ � 
     │ ^

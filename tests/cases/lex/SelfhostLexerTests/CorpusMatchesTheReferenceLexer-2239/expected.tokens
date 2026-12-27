@@ -13,7 +13,7 @@
 3:9 StringLiteral `"bad \q escape"`
 5:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ let b = "bad \q escape"
     │              ^^

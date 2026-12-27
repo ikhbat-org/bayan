@@ -1,4 +1,6 @@
-# BYN2013: two entry points
+# BYN0202: two entry points
+
+*BYN020x: entry point.*
 
 **Why.** Top-level statements in the entry file are the program's `main`; a separate `void main()` would be a second one.
 

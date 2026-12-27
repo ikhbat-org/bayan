@@ -1,4 +1,4 @@
-error BYN5005: `options` is passed without its particle `with:`
+error BYN5104: `options` is passed without its particle `with:`
 
   20 │ print(render("p", options))
      │                   ^^^^^^^ needs `with:`

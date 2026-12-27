@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `Shape`
+error BYN4100: `switch` does not handle every `Shape`
   --> <repo>/tests/cases/diag/non-exhaustive-union-guard.byn:7:22
 
   7 │ f32 area(Shape s) => s switch {
@@ -6,7 +6,7 @@ error BYN2410: `switch` does not handle every `Shape`
     │
   help: add the missing arms: .circle
 
-error BYN2410: `switch` does not handle every `Shape`
+error BYN4100: `switch` does not handle every `Shape`
   --> <repo>/tests/cases/diag/non-exhaustive-union-guard.byn:14:12
 
   14 │     switch s {

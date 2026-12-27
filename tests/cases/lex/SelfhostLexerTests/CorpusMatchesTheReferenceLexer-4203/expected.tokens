@@ -52,17 +52,17 @@
 5:71 StringLiteral `"}"`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ � 1__
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   1 │ � 1__
     │  ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ � 1__
     │    ^^
@@ -70,14 +70,14 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ � 1__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"I}"}"}"}"}""}"
     │                               ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"I}"}"}"}"}""}"
     │                                                 ^^

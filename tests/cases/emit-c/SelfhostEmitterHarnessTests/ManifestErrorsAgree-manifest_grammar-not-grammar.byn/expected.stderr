@@ -1,8 +1,8 @@
-error BYN3102: `grammar` must be a `Grammar { … }`
+error BYN0105: `grammar` must be a `Grammar { … }`
   --> package.byn:4:14
 
   4 │     grammar: ["upsert"],
     │              ^^^^^^^^^^
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3102
+  explain: bayan explain BYN0105

@@ -6,12 +6,12 @@
 2:27 RawStringLiteral `"""\n  ;raw "quoted"\n\n‏1__\n\n*/\n`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ u16"wide" "� " b
     │            ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ "�text" "esc \"q\" \\ \n" """
     │                           ^^^ raw string starts here

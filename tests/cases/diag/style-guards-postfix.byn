@@ -1,4 +1,4 @@
-// BYN1072: an `if` block holding only an early exit; the fix is the postfix guard. Reported by `bayan check` at its default severity.
+// BYN1911: an `if` block holding only an early exit; the fix is the postfix guard. Reported by `bayan check` at its default severity.
 union error CartError {
     empty
 }

@@ -1,4 +1,4 @@
-// Moving a value hands its storage to a new owner, which may grow or free it: a borrow into it ends there (BYN3006).
+// Moving a value hands its storage to a new owner, which may grow or free it: a borrow into it ends there (BYN3324).
 interface IThing {
     i64 get()
 }

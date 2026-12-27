@@ -97,7 +97,7 @@
 7:78 InterpolatedStringEnd `"`
 8:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -107,7 +107,7 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │  1_
     │   ^
@@ -115,7 +115,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │  1_
     │   │   -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{${2$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                            ^

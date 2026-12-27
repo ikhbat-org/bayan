@@ -96,21 +96,21 @@
 4:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in  let a = "open\n\nb\n x_1 é\n + - * / % +% -% *% +| -| *| + --\n `
 9:2 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ '' 'é' '\\' '\0
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ '' 'é' '\\' '\0
     │             ^^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ c"text" u16"wide" "� allowed in  let a = "open
     │   ^^^ raw string starts here

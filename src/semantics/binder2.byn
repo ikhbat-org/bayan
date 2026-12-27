@@ -34,7 +34,7 @@ JumpTarget t16NewTarget(ref Ctx c, for string? label, bool isLoop, at i64 scope)
 /// The C# `_scope` a fact is keyed by: its identity (Q715).
 i64 t16ScopeId(ref Binder b) => b.scopeIds[t15Scope(ref b)]
 
-/// The value of `@exitCode(n)`: one integer constant from 1 to 255, else BYN2772 and 1.
+/// The value of `@exitCode(n)`: one integer constant from 1 to 255, else BYN0206 and 1.
 i32 bindExitCode(ref Binder b, through ref Ctx c, for in parser.AttributeSyntax a) {
     if a.args.length != 1 || a.args[0].name is not null || a.args[0].modifier != .none {
         report(ref b, through: ref c, for: .invalidExitCode, at: a.span, by: ("", "", "", "", ""))
@@ -714,7 +714,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             c.shieldOptions[body] = options
             return body
         case .unsafeStmt(let un):
-            // Spec §18: an extern call, a pointer read and an extern constant are allowed inside only (BYN8007).
+            // Spec §18: an extern call, a pointer read and an extern constant are allowed inside only (BYN8005).
             b.unsafeDepth += 1
             let body = bindBody(ref b, through: ref c, for: in un.value.body)
             b.unsafeDepth -= 1
@@ -1237,7 +1237,7 @@ void checkBackEdge(ref Binder b, through ref Ctx c, by in List<i64> live, from i
     }
 }
 
-/// `e`'s root local gets no BYN2248 help: a `null` or `T?` value went in, or something could have emptied it.
+/// `e`'s root local gets no BYN2921 help: a `null` or `T?` value went in, or something could have emptied it.
 void markEmptied(ref Ctx c, for BExpr e) {
     if boundKind(e) == .conversion && c.bConversions[boundIndex(e)].kind == .narrow {
         markEmptied(ref c, for: c.bConversions[boundIndex(e)].operand)
@@ -1263,7 +1263,7 @@ i64 nullTest(in parser.Pattern p) {
 }
 
 /// `e` under `is null`, `is not null` or `??` (spec §7.2): a read a narrowing made `T` is tested as its declared `T?`,
-/// with warning BYN2248 saying `outcome` and a note at the check or assignment that narrowed it. Any other `e` is itself.
+/// with warning BYN2921 saying `outcome` and a note at the check or assignment that narrowed it. Any other `e` is itself.
 BExpr testedRead(ref Binder b, through ref Ctx c, for BExpr e, by string outcome) {
     // A narrowed `take` is typed as its payload (see `bindCall`): tested, it is its receiver's `T?` again.
     if boundKind(e) == .builtinCall && c.bBuiltinCalls[boundIndex(e)].member == .optionalTake {
@@ -1327,10 +1327,10 @@ void relateLast(ref Binder b, through ref Ctx c, by Related note) {
     }
 }
 
-/// After binding: BYN2248 on a `let` or `var` local gets its help when nothing in the function could leave the local null.
+/// After binding: BYN2921 on a `let` or `var` local gets its help when nothing in the function could leave the local null.
 void helpAlwaysHolds(ref Ctx c) {
     for i in 0..c.diagnostics.length {
-        continue if c.diagnostics[i].code != "BYN2248" || c.diagnostics[i].help != ""
+        continue if c.diagnostics[i].code != "BYN2921" || c.diagnostics[i].help != ""
         var LocalId local = -1
         for h in c.alwaysHolds {
             if h.item1 == c.diagnostics[i].file
@@ -2256,7 +2256,7 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
         b.pending[local] = d.span.start
     }
     c.locals[local].isUsing = d.usingKeyword
-    // A `T?` start value, or none, can leave it null: no BYN2248 help.
+    // A `T?` start value, or none, can leave it null: no BYN2921 help.
     if kindOf(type) == .optional
             && (init == -1 || boundKind(init) != .conversion || c.bConversions[boundIndex(init)].kind != .toOptional) {
         c.locals[local].emptied = true
@@ -2265,7 +2265,7 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
         let viewed = spanViewed(ref c, for: init)
         if viewed != -1 {
             c.locals[local].spanSource = viewed
-            // A declared `Span` needs a writable place, which a `let` would not give (BYN2311).
+            // A declared `Span` needs a writable place, which a `let` would not give (BYN3901).
             if declared != -1 {
                 c.locals[viewed].written = true
             }
@@ -2293,7 +2293,7 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
     )
 }
 
-/// BYN3209: a `const` holding a `struct unique` value; the fix declares it with `let`.
+/// BYN3225: a `const` holding a `struct unique` value; the fix declares it with `let`.
 bool checkUniqueConst(ref Binder b, through ref Ctx c, for in parser.LocalDecl d, as Type type) {
     let keyword = TextSpan { start: d.span.start, length: 5 }
     let part = uniquePart(ref c, for: type)
@@ -2662,7 +2662,7 @@ bool isTargetMember(ref Binder b, through ref Ctx c, for parser.Expr e, as strin
 }
 
 /// A statement expression. A bare `spawn f(…)` is handled in place, as `try` handles its call: its failure belongs to
-/// the scope. Under `.collectAll` the failure would be lost (BYN6010); otherwise the enclosing function must be able
+/// the scope. Under `.collectAll` the failure would be lost (BYN6204); otherwise the enclosing function must be able
 /// to fail with the child's set, which the scope's error set takes in.
 BExpr bindStatementOrSpawn(ref Binder b, through ref Ctx c, for in parser.Expr e) {
     switch e {
@@ -2701,7 +2701,7 @@ BExpr bindStatementOrSpawn(ref Binder b, through ref Ctx c, for in parser.Expr e
 }
 
 /// Binds the options of a `scope` (`limit:`, `timeout:`, `until:`, `policy:`, `cancel:`, `workers:`) or a `shield` (`timeout:`)
-/// against their types. A constant `limit:` below 1 is BYN6011. `DeadlineError` joins the error set with `timeout:` or
+/// against their types. A constant `limit:` below 1 is BYN6205. `DeadlineError` joins the error set with `timeout:` or
 /// `until:`, and in every explicit `shield`, so the enclosing function must be able to fail with it. Returns the bound
 /// values (`policy:` is left to `scopeCollectsAll`).
 ScopeOptions bindScopeOptions(

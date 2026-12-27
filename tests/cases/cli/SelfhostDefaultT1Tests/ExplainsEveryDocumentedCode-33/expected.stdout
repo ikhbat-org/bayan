@@ -1,4 +1,6 @@
-# BYN1017: parenthesized condition
+# BYN1811: parenthesized condition
+
+*BYN181x: old or foreign spelling, syntax, statements.*
 
 **What.** Parentheses around the whole condition of `if`, `unless`, `while`, `switch` or `do … while`.
 

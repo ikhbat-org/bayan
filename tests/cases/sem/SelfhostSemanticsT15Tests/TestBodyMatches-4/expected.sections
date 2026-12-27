@@ -8,5 +8,5 @@ block 1056..1059
 local n 0 0
 local f 1 0
 requires 0 infers true
-BYN2202 74:9 expected `i32`, found `bool` |||
-BYN2202 74:15 expected `bool`, found `i32` |||
+BYN2300 74:9 expected `i32`, found `bool` |||
+BYN2300 74:15 expected `bool`, found `i32` |||

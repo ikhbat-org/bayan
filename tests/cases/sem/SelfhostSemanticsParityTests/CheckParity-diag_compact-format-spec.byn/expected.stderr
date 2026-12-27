@@ -1,4 +1,4 @@
-error BYN1068: `:hex` is an input form; write `, as: .hex`
+error BYN1843: `:hex` is an input form; write `, as: .hex`
   --> tmp/t26-tests/cli/diag_compact-format-spec.byn/compact-format-spec.byn:2:15
 
   2 │     print($"{n:hex} {x:.2}")
@@ -8,7 +8,7 @@ error BYN1068: `:hex` is an input form; write `, as: .hex`
     │ 2 │     print($"{n, as: .hex} {x:.2}")
     │   │               +++++++
 
-error BYN1068: `:.2` is an input form; write `, digits: 2`
+error BYN1843: `:.2` is an input form; write `, digits: 2`
   --> tmp/t26-tests/cli/diag_compact-format-spec.byn/compact-format-spec.byn:2:23
 
   2 │     print($"{n:hex} {x:.2}")
@@ -19,4 +19,4 @@ error BYN1068: `:.2` is an input form; write `, digits: 2`
     │   │                       ++++++++++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1068
+  explain: bayan explain BYN1843

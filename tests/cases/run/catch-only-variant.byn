@@ -1,4 +1,4 @@
-// `catch (Set.variant)` of the only case, in a function that cannot fail: nothing is passed on (it was BYN4001 in a `void` one).
+// `catch (Set.variant)` of the only case, in a function that cannot fail: nothing is passed on (it was BYN9003 in a `void` one).
 union error ReadyError {
     gone
 }

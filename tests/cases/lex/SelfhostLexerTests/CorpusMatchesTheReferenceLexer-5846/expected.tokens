@@ -22,34 +22,34 @@
 4:16 IntegerLiteral `0xFa`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   2 │  ���
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   2 │  ���
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  ���
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"x{ $"{
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `̣`
+error BYN1003: unexpected character `̣`
 
   4 │ 0 42 1_000_000 0xFạ̇
     │                    ^
 
-error BYN0002: unexpected character `̇`
+error BYN1003: unexpected character `̇`
 
   4 │ 0 42 1_000_000 0xFạ̇
     │                     ^

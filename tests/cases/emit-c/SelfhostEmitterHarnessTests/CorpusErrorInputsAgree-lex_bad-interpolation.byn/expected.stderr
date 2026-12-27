@@ -1,4 +1,4 @@
-error BYN1012: this expression does nothing as a statement
+error BYN1203: this expression does nothing as a statement
   --> input.byn:1:1
 
   1 │ $"stray } here"
@@ -7,7 +7,7 @@ error BYN1012: this expression does nothing as a statement
   help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
         stand alone
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
   --> input.byn:1:9
 
   1 │ $"stray } here"
@@ -16,7 +16,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray }} here"
     │   │          +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
   --> input.byn:2:1
 
   2 │ $"open {x";
@@ -24,7 +24,7 @@ error BYN0003: unterminated string literal
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
   --> input.byn:2:10
 
   2 │ $"open {x";
@@ -33,4 +33,4 @@ error BYN0003: unterminated string literal
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN1012
+  explain: bayan explain BYN1203

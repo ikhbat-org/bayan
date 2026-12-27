@@ -32,7 +32,7 @@ Ctx t26TestCtx(string path, by string text) uses alloc, clock, fs {
 test "diag json: type mismatch" {
     let c = t26EmptyCtx()
     let d = Diag {
-        code: "BYN2202",
+        code: "BYN2300",
         span: TextSpan { start: 0, length: 0 },
         message: "expected `Guest`, found `Guest?`",
         fixSpan: TextSpan { start: 0, length: 0 },
@@ -42,7 +42,7 @@ test "diag json: type mismatch" {
         mismatchActual: "Guest?",
     }
     let expected = """
-        {"code":"BYN2202","severity":"error","file":null,"span":null,"message":"expected `Guest`, found `Guest?`","label":null,"help":null,"fixes":[],"mismatch":{"kind":"type","expected":"Guest","actual":"Guest?"}}
+        {"code":"BYN2300","severity":"error","file":null,"span":null,"message":"expected `Guest`, found `Guest?`","label":null,"help":null,"fixes":[],"mismatch":{"kind":"type","expected":"Guest","actual":"Guest?"}}
         """
     assert t26DiagnosticJson(in c, for: in d) == expected
 }
@@ -54,7 +54,7 @@ test "diag json: effects mismatch with extra and missing" {
     var missing = List<string>()
     missing.append("alloc")
     let d = Diag {
-        code: "BYN6002",
+        code: "BYN6003",
         span: TextSpan { start: 0, length: 0 },
         message: "missing effect",
         fixSpan: TextSpan { start: 0, length: 0 },
@@ -64,7 +64,7 @@ test "diag json: effects mismatch with extra and missing" {
         mismatchMissing: move missing,
     }
     let expected = """
-        {"code":"BYN6002","severity":"error","file":null,"span":null,"message":"missing effect","label":null,"help":null,"fixes":[],"mismatch":{"kind":"effects","extra":["fs"],"missing":["alloc"]}}
+        {"code":"BYN6003","severity":"error","file":null,"span":null,"message":"missing effect","label":null,"help":null,"fixes":[],"mismatch":{"kind":"effects","extra":["fs"],"missing":["alloc"]}}
         """
     assert t26DiagnosticJson(in c, for: in d) == expected
 }
@@ -78,7 +78,7 @@ test "diag json: related with role, step and file" {
     var rel = List<Related>()
     rel.append(Related { span: TextSpan { start: 4, length: 1 }, label: "ends here", role: "ends", step: 1, file: f, jsonOnly: true })
     let d = Diag {
-        code: "BYN2202",
+        code: "BYN2300",
         file: f,
         span: TextSpan { start: 0, length: 3 },
         message: "m",
@@ -86,7 +86,7 @@ test "diag json: related with role, step and file" {
         related: move rel,
     }
     let expected = """
-        {"code":"BYN2202","severity":"error","file":"a.byn","span":{"start":0,"end":3,"line":1,"column":1,"endLine":1,"endColumn":4},"message":"m","label":null,"help":null,"fixes":[],"related":[{"role":"ends","file":"a.byn","span":{"start":4,"end":5,"line":1,"column":5,"endLine":1,"endColumn":6},"message":"ends here","step":1}]}
+        {"code":"BYN2300","severity":"error","file":"a.byn","span":{"start":0,"end":3,"line":1,"column":1,"endLine":1,"endColumn":4},"message":"m","label":null,"help":null,"fixes":[],"related":[{"role":"ends","file":"a.byn","span":{"start":4,"end":5,"line":1,"column":5,"endLine":1,"endColumn":6},"message":"ends here","step":1}]}
         """
     assert t26DiagnosticJson(in c, for: in d) == expected
 }
@@ -98,7 +98,7 @@ test "diag json: related is capped at 16" {
         rel.append(Related { span: TextSpan { start: 0, length: 0 }, label: $"n{i}", role: "use", step: i + 1 })
     }
     let d = Diag {
-        code: "BYN3004",
+        code: "BYN3323",
         span: TextSpan { start: 0, length: 0 },
         message: "m",
         fixSpan: TextSpan { start: 0, length: 0 },
@@ -113,7 +113,7 @@ test "diag json: jsonOnly related entry is omitted in text render" {
     var rel = List<Related>()
     rel.append(Related { span: TextSpan { start: 4, length: 1 }, label: "hidden in text", role: "origin", jsonOnly: true })
     let d = Diag {
-        code: "BYN3004",
+        code: "BYN3323",
         span: TextSpan { start: 0, length: 3 },
         message: "m",
         fixSpan: TextSpan { start: 0, length: 0 },
@@ -123,7 +123,7 @@ test "diag json: jsonOnly related entry is omitted in text render" {
     assert !rendered.contains("hidden in text")
 }
 
-test "diag json: typed hole payload on BYN2249" {
+test "diag json: typed hole payload on BYN2365" {
     let c = t26EmptyCtx()
     var holeUses = List<string>()
     holeUses.append("net")
@@ -134,7 +134,7 @@ test "diag json: typed hole payload on BYN2249" {
     holeScope.append(HoleLocal { name: "order", type: "Order", state: "paid", binding: "param" })
     holeScope.append(HoleLocal { name: "count", type: "i64", binding: "let" })
     let d = Diag {
-        code: "BYN2249",
+        code: "BYN2365",
         span: TextSpan { start: 0, length: 0 },
         message: "typed hole expects `ParcelId`",
         fixSpan: TextSpan { start: 0, length: 0 },
@@ -149,7 +149,7 @@ test "diag json: typed hole payload on BYN2249" {
         holeScope: move holeScope,
     }
     let expected = """
-        {"code":"BYN2249","severity":"error","file":null,"span":null,"message":"typed hole expects `ParcelId`","label":null,"help":null,"fixes":[],"hole":{"expected":{"type":"ParcelId","state":null,"role":"return"},"uses":{"allowed":["net","alloc"],"declared":true},"fails":{"allowed":["CarrierError"],"declared":true},"scope":[{"name":"order","type":"Order","state":"paid","binding":"param"},{"name":"count","type":"i64","state":null,"binding":"let"}],"fits":[]}}
+        {"code":"BYN2365","severity":"error","file":null,"span":null,"message":"typed hole expects `ParcelId`","label":null,"help":null,"fixes":[],"hole":{"expected":{"type":"ParcelId","state":null,"role":"return"},"uses":{"allowed":["net","alloc"],"declared":true},"fails":{"allowed":["CarrierError"],"declared":true},"scope":[{"name":"order","type":"Order","state":"paid","binding":"param"},{"name":"count","type":"i64","state":null,"binding":"let"}],"fits":[]}}
         """
     assert t26DiagnosticJson(in c, for: in d) == expected
 }

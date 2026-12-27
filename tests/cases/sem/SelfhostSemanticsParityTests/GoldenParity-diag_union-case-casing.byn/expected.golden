@@ -1,4 +1,4 @@
-error BYN2009: `Circle` must be camelCase
+error BYN5204: `Circle` must be camelCase
 
   2 │     Circle(f32 r)
     │     ^^^^^^

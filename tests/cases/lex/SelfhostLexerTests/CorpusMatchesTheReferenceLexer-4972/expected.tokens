@@ -32,7 +32,7 @@
 7:24 Greater `>`
 8:3 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │  ''
     │  ^^

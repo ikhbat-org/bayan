@@ -33,37 +33,37 @@
 7:63 CheckedKeyword `checked`
 8:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   1 │ // ok � in comments
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBF)
+error BYN1004: source is not valid UTF-8 (byte 0xBF)
 
   4 │ ar xs: Li�����
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   4 │ ar xs: Li�����
     │           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ar xs: Li�����
     │            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ar xs: Li�����
     │             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ar xs: Li�����
     │              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   5 │ let � = 2
     │     ^

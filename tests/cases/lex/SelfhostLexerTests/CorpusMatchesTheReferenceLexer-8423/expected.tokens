@@ -2,7 +2,7 @@
 1:2 Dot `.`
 5:1 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   1 │ 1. /* "{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}}"}"}"}"}"}"}"a /* never closed
     │    ^^ comment starts here

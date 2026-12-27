@@ -1,4 +1,4 @@
-// StdFsTests.IoRemoveNeedsFsEffect: `Io.remove` needs `fs` (BYN6002).
+// StdFsTests.IoRemoveNeedsFsEffect: `Io.remove` needs `fs` (BYN6003).
 void f(string p) uses console fails IoError {
     try Io.remove(p)
 }

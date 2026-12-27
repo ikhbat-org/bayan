@@ -1,4 +1,6 @@
-# BYN7010: `becomes` without `ref this`
+# BYN7018: `becomes` without `ref this`
+
+*BYN701x: states and transitions, transitions.*
 
 **Message.** `{0}` declares `becomes .{1}` but takes `{2}`; a transition needs `ref this`
 

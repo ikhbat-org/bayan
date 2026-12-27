@@ -1,4 +1,6 @@
-# BYN7011: `becomes` call on a `ref` parameter
+# BYN7013: `becomes` call on a `ref` parameter
+
+*BYN701x: states and transitions, transitions.*
 
 **Message.** `{0}` changes the state of `{1}`, a `ref` parameter; a state changes in place only through `ref this`
 
@@ -40,3 +42,5 @@ Write the helper so its signature says the state changes, by consuming the place
 ```
 Order.paid payAndLog(move Order.placed o) { … }
 ```
+
+Before 0.5.9, BYN7013 was FinalStateNotReached, now BYN7015.

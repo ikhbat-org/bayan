@@ -6,26 +6,26 @@
 2:31 RawStringLiteral `"""\n\n� {$"{x"}"}"}"�"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"\n  raw "quoted"\nmacro select become\n `
 7:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ scape"
     │      ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let  "text" "esc \"q\" \\ \n" """
     │                               ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   4 │ � {$"{x"}"}"}"�"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBA)
+error BYN1004: source is not valid UTF-8 (byte 0xBA)
 
   4 │ � {$"{x"}"}"}"�"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │               ^

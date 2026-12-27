@@ -1,4 +1,4 @@
-error BYN2104: `steps` is immutable
+error BYN3100: `steps` is immutable
   --> <repo>/tests/cases/diag/for-let-enumerator.byn:18:14
 
   18 │     for n in steps {

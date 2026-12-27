@@ -1,19 +1,19 @@
 == unions
-diag BYN2711 6:9 `b` and `e` share the value 10 | already used | give each case its own value
-diag BYN2710 7:16 `f` carries data and cannot have a value | only a case without data can have a value | remove the value
-diag BYN2709 8:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
-diag BYN2006 9:21 `p` is declared twice | already declared on line 9 | 
-diag BYN2002 9:24 unknown type `Missing` |  | 
-diag BYN2701 10:5 union `U` already has a variant `a` | already declared on line 2 | 
-diag BYN2709 11:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
-diag BYN2709 12:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
-diag BYN2709 15:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
-diag BYN2709 16:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
-diag BYN2709 17:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
-diag BYN2711 20:5 `p2` and `r` share the value 40 | follows `q`, so it is 40 | give each case its own value
-diag BYN2009 21:5 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase
-diag BYN2702 23:7 union `Empty` has no variants |  | add the variants, or remove the union
-diag BYN2711 31:9 `b` and `c` share the value -2147483648 | already used | give each case its own value
+diag BYN2612 6:9 `b` and `e` share the value 10 | already used | give each case its own value
+diag BYN2614 7:16 `f` carries data and cannot have a value | only a case without data can have a value | remove the value
+diag BYN2613 8:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
+diag BYN2002 9:21 `p` is declared twice | already declared on line 9 | 
+diag BYN2011 9:24 unknown type `Missing` |  | 
+diag BYN2602 10:5 union `U` already has a variant `a` | already declared on line 2 | 
+diag BYN2613 11:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
+diag BYN2613 12:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
+diag BYN2613 15:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
+diag BYN2613 16:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
+diag BYN2613 17:9 a case value must be an integer constant | not an `i32` integer literal | write the value as an integer literal, or remove it
+diag BYN2612 20:5 `p2` and `r` share the value 40 | follows `q`, so it is 40 | give each case its own value
+diag BYN5204 21:5 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase
+diag BYN2603 23:7 union `Empty` has no variants |  | add the variants, or remove the union
+diag BYN2612 31:9 `b` and `c` share the value -2147483648 | already used | give each case its own value
 union U
   variant a tag=0 at=2:5 ()
   variant b tag=10 at=3:5 ()

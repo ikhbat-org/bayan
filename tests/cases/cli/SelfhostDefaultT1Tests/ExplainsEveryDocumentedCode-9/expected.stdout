@@ -1,4 +1,6 @@
-# BYN0009: char literal holds more than one scalar
+# BYN1025: char literal holds more than one scalar
+
+*BYN102x: source text and tokens, runes.*
 
 **Why.** A `rune` is exactly one Unicode scalar value. Text with several characters, including letters built from combining marks or emoji sequences, is a string.
 
@@ -9,3 +11,5 @@ let c = 'ab'
 ```
 
 **Fix.** Use a string literal: `"ab"`.
+
+Before 0.5.9, BYN1025 was CatchBinding, now BYN4804.

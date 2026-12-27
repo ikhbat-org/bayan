@@ -58,58 +58,58 @@
 3:72 StringLiteral `"`
 3:73 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ u{48}i"
     │       ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   2 │  macro select become
     │  ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"��{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"‏ �"
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xD8)
+error BYN1004: source is not valid UTF-8 (byte 0xD8)
 
   3 │ $"{$"{$"{$"{$"{$"��{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"‏ �"
     │                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD4)
+error BYN1004: source is not valid UTF-8 (byte 0xD4)
 
   3 │ $"{$"{$"{$"{$"{$"��{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"‏ �"
     │                   ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ $"{$"{$"{$"{$"{$"��{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"‏ �"
     │                           ^
 
-error BYN0002: unexpected character `\u{19}`
+error BYN1003: unexpected character `\u{19}`
 
   3 │ $"{$"{$"{$"{$"{$"��{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"‏ �"
     │                            ^
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   3 │ $"{$"{$"{$"{$"{$"��{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"‏ �"
     │                                                                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ $"{$"{$"{$"{$"{$"��{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"‏ �"
     │                                                                       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"��{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"‏ �"
     │                                                                        ^ string ends at the

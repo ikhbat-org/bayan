@@ -6,29 +6,29 @@
 4:15 InterpolatedStringEnd `"`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   1 │ ���ڀ'yq'
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   1 │ ���ڀ'yq'
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ���ڀ'yq'
     │   ^
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ ���ڀ'yq'
     │     ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   3 │ Å � ���
     │ ^ same letters, different encoding
@@ -37,27 +37,27 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 3 │ Å � ���
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   3 │ Å � ���
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   3 │ Å � ���
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   3 │ Å � ���
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ Å � ���
     │       ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │ $"ntray } here"
     │         ^

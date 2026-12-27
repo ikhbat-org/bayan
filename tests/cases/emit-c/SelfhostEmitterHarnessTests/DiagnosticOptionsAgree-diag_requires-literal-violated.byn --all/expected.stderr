@@ -1,4 +1,4 @@
-error BYN2321: `-1` violates `requires it >= 0` of `Range`
+error BYN7104: `-1` violates `requires it >= 0` of `Range`
   --> input.byn:8:26
 
   8 │     let r = Range { low: -1, high: -5 }
@@ -6,7 +6,7 @@ error BYN2321: `-1` violates `requires it >= 0` of `Range`
     │
   help: pass a value that meets `requires it >= 0`
 
-error BYN2321: `Range { low: 3, high: 1 }` violates `requires low <= high` of `Range`
+error BYN7104: `Range { low: 3, high: 1 }` violates `requires low <= high` of `Range`
   --> input.byn:9:13
 
   9 │     let s = Range { low: 3, high: 1 }
@@ -15,4 +15,4 @@ error BYN2321: `Range { low: 3, high: 1 }` violates `requires low <= high` of `R
   help: pass a value that meets `requires low <= high`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2321
+  explain: bayan explain BYN7104

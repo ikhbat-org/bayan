@@ -1,5 +1,5 @@
-// `spawn` of anything but a module-level function is BYN6026 (the emitter cannot lower it); a `spawn` in a lambda body
-// with no `scope` of its own is BYN6009.
+// `spawn` of anything but a module-level function is BYN6207 (the emitter cannot lower it); a `spawn` in a lambda body
+// with no `scope` of its own is BYN6203.
 struct Counter {
     i64 total = 0
 

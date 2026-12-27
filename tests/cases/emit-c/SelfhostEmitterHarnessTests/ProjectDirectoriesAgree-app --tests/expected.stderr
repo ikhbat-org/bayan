@@ -1,10 +1,10 @@
-error BYN2015: top-level statements are allowed only in the entry module
+error BYN0204: top-level statements are allowed only in the entry module
   --> src/app/a.test.byn:1:1
 
   1 │ let bool y = 1
     │ ^^^^^^^^^^^^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> src/app/main.byn:1:13
 
   1 │ let i32 x = "s"

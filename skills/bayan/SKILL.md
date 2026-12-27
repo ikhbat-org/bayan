@@ -10,7 +10,7 @@ Bayān compiles to native programs. It reads like C# at first sight, and most mi
 ## Work loop
 
 1. `bayan check <path>` after each change. It reports every error with a fix. A file is checked together with the other `.byn` files of its directory, so give an experiment its own directory.
-2. `bayan explain BYN5005` for any code you do not know. Read it before guessing a second time.
+2. `bayan explain BYN5104` for any code you do not know. Read it before guessing a second time.
 3. `bayan test`, then `bayan format`. `bayan fix` applies the fixes of the style lints.
 4. For a name in the standard library, search the project or the spec for a use of it. Do not invent members.
 
@@ -150,7 +150,7 @@ print($"{copy.length} {taken.length} {ledger.rows.length} {doubled(taken)[0]}")
 - `move x` hands a local over. Using `x` afterwards is an error.
 - `x.f` cannot be moved out of its owner. `x.f.take()` moves the value out and leaves an empty one; `.copy()` duplicates it.
 - A `string` or `Span` is a view. It may not outlive what it points into, and its owner may not change while the view is in use. The usual fix is `.copy()`.
-- While a writable view (`mutableSpan()`, a writable slice, `dyn ref`) is in use, do not read or view its source another way (BYN3008). `move this` needs a value you own, not a field or element.
+- While a writable view (`mutableSpan()`, a writable slice, `dyn ref`) is in use, do not read or view its source another way (BYN3327). `move this` needs a value you own, not a field or element.
 - `defer` runs a statement when the scope ends. Files and tasks close themselves.
 
 ## Functions as values

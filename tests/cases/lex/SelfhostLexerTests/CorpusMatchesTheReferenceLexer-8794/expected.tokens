@@ -29,24 +29,24 @@
 8:1 CharLiteral `'\u{D800}'`
 10:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x94)
+error BYN1004: source is not valid UTF-8 (byte 0x94)
 
   1 │ fails try c�tch never noalloc nosuspend suspends async await
     │            ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"a{b}c
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │ // ok � in comment
     │       ^
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   8 │ '\u{D800}'
     │  ^^^^^^^^

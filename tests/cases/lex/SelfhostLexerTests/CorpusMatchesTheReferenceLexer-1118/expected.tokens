@@ -19,21 +19,21 @@
 11:1 IntegerLiteral `0b__`
 12:1 EndOfFile
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   2 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   3 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 0x_0b__
     │      ^^
@@ -41,7 +41,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 0x_0b__
     │   │      --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 1__
     │  ^^
@@ -49,19 +49,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   6 │ 0x t b = "bad \q escape"
     │ ^^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   6 │ 0x t b = "bad \q escape"
     │               ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   11 │ 0b__
      │ ^^^^

@@ -30,12 +30,12 @@
 5:28 Identifier `def`
 11:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ 0b__
     │ ^^^^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   6 │ /* // line comment
     │ ^^ comment starts here

@@ -11,7 +11,7 @@
 7:9 StringLiteral `"open`
 8:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"tay } here"
     │       ^
@@ -19,12 +19,12 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"tay }} here"
     │   │        +
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   5 │ 0b102
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │  le a = "open
     │         ^^^^^ string ends at the end of the line

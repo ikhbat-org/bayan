@@ -24,7 +24,7 @@
 3:69 NumericSuffix `l`
 5:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ '
     │ ^

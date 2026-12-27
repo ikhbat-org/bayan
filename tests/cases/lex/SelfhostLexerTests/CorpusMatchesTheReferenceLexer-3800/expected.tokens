@@ -51,33 +51,33 @@
 5:26 RawStringLiteral `"""\n0x\nlet s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"\n$"{a `
 8:6 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   1 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   3 │ � $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"'\u{D800}'
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ � $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"'\u{D800}'
     │                           ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   3 │ � $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"'\u{D800}'
     │                                                              ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

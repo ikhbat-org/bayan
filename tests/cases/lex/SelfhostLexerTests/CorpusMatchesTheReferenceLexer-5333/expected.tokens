@@ -113,12 +113,12 @@
 7:1 Slash `/`
 7:2 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │   | || ^ ~ ! = == !=  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                               ^^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │  'x
     │  ^^

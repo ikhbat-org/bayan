@@ -1,4 +1,4 @@
-error BYN2790: pattern `let x and let y` binds the same storage more than once in `switch move …`
+error BYN3214: pattern `let x and let y` binds the same storage more than once in `switch move …`
   --> <repo>/tmp/l006/switch-move-and-pattern-binds-both-sides/main.byn:17:14
 
   17 │         case let x and let y:
@@ -7,4 +7,4 @@ error BYN2790: pattern `let x and let y` binds the same storage more than once i
   help: bind the whole value or its parts, not both
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2790
+  explain: bayan explain BYN3214

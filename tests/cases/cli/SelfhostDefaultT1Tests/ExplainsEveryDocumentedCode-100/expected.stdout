@@ -1,4 +1,6 @@
-# BYN2015: statement outside the entry module
+# BYN0204: statement outside the entry module
+
+*BYN020x: entry point.*
 
 **Why.** Top-level statements form the program's `main`, so only the entry module may have them. Other modules contain declarations only.
 

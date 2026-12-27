@@ -16,29 +16,29 @@
 3:26 RawStringLiteral `"""\n\n$"{{""a\u{2067}b� "}"}"}"}"}"}"}"}"}"}"}"}\net � = 2\n//// not a doc comment\n\n= 1\nlet � = 2\n// ok � in comment\n\n`
 13:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xEF)
+error BYN1004: source is not valid UTF-8 (byte 0xEF)
 
   5 │ $"{{""a�b� "}"}"}"}"}"}"}"}"}"}"}"}
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   6 │ et � = 2
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   10 │ let � = 2
      │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   11 │ // ok � in comment
      │       ^

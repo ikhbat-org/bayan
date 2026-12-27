@@ -1,4 +1,4 @@
-error BYN6010: `fetch` can fail and its task is not kept, so under `.collectAll` its failure would
+error BYN6204: `fetch` can fail and its task is not kept, so under `.collectAll` its failure would
 be lost
 
   9 │         spawn fetch(1)

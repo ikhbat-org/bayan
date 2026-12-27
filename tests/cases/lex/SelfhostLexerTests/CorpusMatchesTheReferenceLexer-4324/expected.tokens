@@ -36,12 +36,12 @@
 3:51 Identifier `x`
 3:53 EndOfFile
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   1 │ 0b102
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{$"{$"{$"{x 
     │                                                ^^ this string never ends

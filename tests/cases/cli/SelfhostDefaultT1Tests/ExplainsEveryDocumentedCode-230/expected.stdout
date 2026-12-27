@@ -1,4 +1,6 @@
-# BYN2761: type contains itself by value
+# BYN2036: type contains itself by value
+
+*BYN203x: lookup, scope, modules, cycles.*
 
 **Why.** Structs and unions are stored inline: a field or payload of type `T` holds a whole `T`. A type that contains itself by value, directly or through other structs, unions, optionals, arrays or tuples, would be infinitely large. The message lists the cycle, starting and ending at the reported type. `Owned<T>` is a pointer into an allocator and `List<T>` holds its elements elsewhere, so either breaks the cycle.
 

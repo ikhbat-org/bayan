@@ -37,26 +37,26 @@
 11:10 IntegerLiteral `1`
 13:1 EndOfFile
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   2 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   5 │ 0b102
     │     ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   7 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0005: identifier `cafér` is not in Unicode normalization form C
+error BYN1043: identifier `cafér` is not in Unicode normalization form C
 
   8 │  let cafér= 1;
     │      ^^^^^^ same letters, different encoding
@@ -65,12 +65,12 @@ error BYN0005: identifier `cafér` is not in Unicode normalization form C
     │ 8 │  let cafér= 1;
     │   │         +
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   9 │ let c = � 3
     │         ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   11 │ let x� = 1
      │      ^ invisible character that reorders how the text displays

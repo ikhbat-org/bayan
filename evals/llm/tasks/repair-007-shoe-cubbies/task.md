@@ -1,6 +1,6 @@
 # repair-007-shoe-cubbies
 
-Title: Repair BYN2202
+Title: Repair BYN2300
 Category: repair
 Tier: 1
 Split: dev
@@ -15,7 +15,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`starter/solution.byn` fails `bayan check` with BYN2202: an `i64` assigned to a `u8?`, which Bayān never narrows implicitly. The diagnostic offers no fix. The checked conversion `u8.tryFrom(number)` gives `null` out of range; with `u8(number)` the `is null` test no longer compiles (BYN2411), and without the test `u8(number)` traps on the first number out of range. The input covers: cubbies 0, 15, 16 and 255, a number in the middle, 256, a negative number, a number far above 255, a word that is not a number, a line with three fields, a blank line, spaces around a line, a name that repeats. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
+`starter/solution.byn` fails `bayan check` with BYN2300: an `i64` assigned to a `u8?`, which Bayān never narrows implicitly. The diagnostic offers no fix. The checked conversion `u8.tryFrom(number)` gives `null` out of range; with `u8(number)` the `is null` test no longer compiles (BYN4103), and without the test `u8(number)` traps on the first number out of range. The input covers: cubbies 0, 15, 16 and 255, a number in the middle, 256, a negative number, a number far above 255, a word that is not a number, a line with three fields, a blank line, spaces around a line, a name that repeats. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
 
 ## Check command
 ```sh

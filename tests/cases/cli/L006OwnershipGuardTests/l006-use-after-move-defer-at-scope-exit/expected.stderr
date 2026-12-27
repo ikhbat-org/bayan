@@ -1,4 +1,4 @@
-error BYN2781: `xs` is used after it was moved
+error BYN3203: `xs` is used after it was moved
   --> <repo>/tmp/l006/use-after-move-defer-at-scope-exit/main.byn:16:13
 
   16 │     consume(move xs)
@@ -7,4 +7,4 @@ error BYN2781: `xs` is used after it was moved
   help: move `xs` before the `defer`, or move a `.copy()` of it instead
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2781
+  explain: bayan explain BYN3203

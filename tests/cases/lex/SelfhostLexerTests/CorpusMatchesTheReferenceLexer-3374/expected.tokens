@@ -7,7 +7,7 @@
 3:13 Slash `/`
 5:1 EndOfFile
 
-error BYN0002: unexpected character `\u{16}`
+error BYN1003: unexpected character `\u{16}`
 
   1 │ *� never closed
     │  ^

@@ -1,4 +1,4 @@
-// Plan 027: BYN1085 (`imports.qualified`) is opt-in, so `typedFixes` qualifies a bare imported type only where the
+// Plan 027: BYN1941 (`imports.qualified`) is opt-in, so `typedFixes` qualifies a bare imported type only where the
 // package's `lints` turns the lint on.
 
 import semantics
@@ -20,7 +20,7 @@ test "plan 027: typedFixes qualifies a bare imported type only when the package 
     deleteWorkDir(root)
 }
 
-test "plan 027: check on a single file reports BYN1085 as `fix` on it would apply it" {
+test "plan 027: check on a single file reports BYN1941 as `fix` on it would apply it" {
     let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "p027-check"), "pkg")
     deleteWorkDir(root)
     goldenWrite(
@@ -48,7 +48,7 @@ test "plan 027: check on a single file reports BYN1085 as `fix` on it would appl
         )
         var found = false
         for r in reported {
-            if r.code == "BYN1085" {
+            if r.code == "BYN1941" {
                 found = r.isWarning
             }
         }

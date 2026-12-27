@@ -124,24 +124,24 @@
 11:52 InterpolatedStringEnd `"`
 11:53 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │  let a = $ 1
     │          ^
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   6 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   8 │ 1_
     │  ^
@@ -149,7 +149,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 8 │ 1_
     │   │  -
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   10 │ 1_
      │  ^
@@ -157,7 +157,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 10 │ 1_
      │    │  -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   11 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"
      │                                  ^^ this string never ends

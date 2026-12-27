@@ -7,7 +7,7 @@
 1:21 InterpolatedStringEnd
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{b}c let ffet = 2
     │ ^^ this string never ends

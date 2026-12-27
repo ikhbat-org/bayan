@@ -1,4 +1,4 @@
-// A branch that ends in `fail` leaves the rest of the block narrowed, as `return` does (0.4.0 audit: BYN2208 on valid code).
+// A branch that ends in `fail` leaves the rest of the block narrowed, as `return` does (0.4.0 audit: BYN2404 on valid code).
 union error E {
     missing
 }

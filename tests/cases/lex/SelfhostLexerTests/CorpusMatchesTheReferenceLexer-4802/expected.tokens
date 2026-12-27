@@ -8,12 +8,12 @@
 3:3 Star `*`
 6:1 EndOfFile
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ let c = � 3
     │         ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │  /* bloc�k
     │  ^^ comment starts here

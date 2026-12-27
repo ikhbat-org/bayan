@@ -15,14 +15,14 @@
 4:1 RawStringLiteral `""" c"text" u16"wide" "\u{202E} all' � `
 4:33 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ """ c"text" u16"wide" "� all' � 
     │ ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   4 │ """ c"text" u16"wide" "� all' � 
     │                               ^

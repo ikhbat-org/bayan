@@ -82,36 +82,36 @@
 9:1 RawStringLiteral `""" let a = $ 1\n\n`
 11:1 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ ` 2
     │ ^
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   3 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$e{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}" error set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │                         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$e{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}" error set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │                                     ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$e{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}" error set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │                                                    ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ """ let a = $ 1
     │ ^^^ raw string starts here

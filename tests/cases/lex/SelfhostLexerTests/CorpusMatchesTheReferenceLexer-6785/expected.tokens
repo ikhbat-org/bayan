@@ -64,68 +64,68 @@
 5:90 InterpolatedStringEnd `"`
 5:91 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   1 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  '
     │  ^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   3 │ � 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   3 │ � 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   4 │ ���// ok � in com�me�nt
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   4 │ ���// ok � in com�me�nt
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ���// ok � in com�me�nt
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   4 │ ���// ok � in com�me�nt
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xEC)
+error BYN1004: source is not valid UTF-8 (byte 0xEC)
 
   4 │ ���// ok � in com�me�nt
     │                     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$g{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$g{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$g{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                     ^^

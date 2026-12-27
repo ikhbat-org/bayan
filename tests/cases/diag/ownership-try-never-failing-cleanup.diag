@@ -1,4 +1,4 @@
-warning BYN2311: `x` is never reassigned; declare it with `let`
+warning BYN3901: `x` is never reassigned; declare it with `let`
 
   14 │     var x = List<i64>()
      │         ^
@@ -7,7 +7,7 @@ warning BYN2311: `x` is never reassigned; declare it with `let`
      │ 14 │     let x = List<i64>()
      │    │     +++
 
-error BYN2781: `x` is used after it was moved
+error BYN3203: `x` is used after it was moved
 
   16 │     consume(move x)
      │             ^^^^^^ a `defer failing` on line 15 uses it at scope exit

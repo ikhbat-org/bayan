@@ -1,4 +1,4 @@
-error BYN2789: `switch move …` needs a local or a `move` parameter, not parameter `plain`
+error BYN3213: `switch move …` needs a local or a `move` parameter, not parameter `plain`
   --> <repo>/tmp/l006/switch-move-of-a-plain-parameter/main.byn:14:17
 
   14 │     switch move plain {
@@ -8,4 +8,4 @@ error BYN2789: `switch move …` needs a local or a `move` parameter, not parame
         field into a local first
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2789
+  explain: bayan explain BYN3213

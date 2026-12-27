@@ -33,7 +33,7 @@
 9:94 AttributeKeyword `attribute`
 11:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   2 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -43,17 +43,17 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 2 │ let x� = 1
     │   │      -
 
-error BYN0015: source is not valid UTF-8 (byte 0xBC)
+error BYN1004: source is not valid UTF-8 (byte 0xBC)
 
   6 │  fails try�catch never noalloc nos�spend suspends async await
     │           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA6)
+error BYN1004: source is not valid UTF-8 (byte 0xA6)
 
   6 │  fails try�catch never noalloc nos�spend suspends async await
     │                                   ^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   9 │ macro struct unique union enum flags open extensible interface delegate extension derivation attribute
     │ ^^^^^ reserved for a future version of Bayan

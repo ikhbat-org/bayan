@@ -41,22 +41,22 @@
 3:57 InterpolatedStringEnd `"`
 3:59 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   2 │ �
     │ ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ $"{${$"{$"{$"{$"{�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" 
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA3)
+error BYN1004: source is not valid UTF-8 (byte 0xA3)
 
   3 │ $"{${$"{$"{$"{$"{�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" 
     │                  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{${$"{$"{$"{$"{�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" 
     │                                  ^^ this string never ends

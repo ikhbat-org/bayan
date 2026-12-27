@@ -1,8 +1,8 @@
-// #123 step 3: `bayan format` formats a file whose BYN1093 form still parses, reports the form and marks it unfixable.
+// #123 step 3: `bayan format` formats a file whose BYN1844 form still parses, reports the form and marks it unfixable.
 
 import semantics
 
-test "BYN1093: format formats the file and reports the form as unfixable" {
+test "BYN1844: format formats the file and reports the form as unfixable" {
     let input = "int? g() { return 1 }\nvoid main() {\n    if (g() is { } k && k > 1) { print(k) }\n}\n"
     var bytes = List<u8>()
     for b in input.bytes {

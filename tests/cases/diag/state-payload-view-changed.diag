@@ -1,4 +1,4 @@
-error BYN3004: `c` is modified while `s` still borrows it
+error BYN3323: `c` is modified while `s` still borrows it
 
   78 │     c.reset()
      │     ^^^^^^^^^ `s` is used again on line 79

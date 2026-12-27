@@ -1,4 +1,4 @@
-// Revision 0011: a bare `.invalid` arm over several `ValidationError` instantiations is ambiguous (BYN2227).
+// Revision 0011: a bare `.invalid` arm over several `ValidationError` instantiations is ambiguous (BYN2622).
 struct Signup {
     string name
         requires it.runeCount >= 3

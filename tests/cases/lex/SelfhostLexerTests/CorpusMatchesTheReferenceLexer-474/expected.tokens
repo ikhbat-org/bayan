@@ -52,51 +52,51 @@
 4:22 Greater `>`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ f($"b {c}")} d" $"{{literal}}" $"{Point { x~ = 1 }}!" $""
     │                                                         ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ 1. " "\u{48}i"
     │       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ 1. " "\u{48}i"
     │              ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   4 │ var xs: L�st<Lis<i64>>
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   6 │ �����
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   6 │ �����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ �����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ �����
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ �����
     │     ^

@@ -1,4 +1,4 @@
-error BYN2802: `S.area` is `IA.area` but `IB` requires `i64 area()`
+error BYN2715: `S.area` is `IA.area` but `IB` requires `i64 area()`
   --> <repo>/tmp/t2/diag/interface-abstract-default-conflict/interface-abstract-default-conflict.byn:10:12
 
   10 │ struct S : IB, IA {
@@ -7,4 +7,4 @@ error BYN2802: `S.area` is `IA.area` but `IB` requires `i64 area()`
   help: add `i64 area()` to `S` to choose one
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2802
+  explain: bayan explain BYN2715

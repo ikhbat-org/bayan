@@ -8,12 +8,12 @@
 2:35 RawStringLiteral `"""\r\n\r\n/// $"{{"b macro select become\r\n// \u{202E}x\r\n`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │  0x "a�b""text" "esc \"q\" \\ \n" """
     │  ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  0x "a�b""text" "esc \"q\" \\ \n" """
     │                                   ^^^ raw string starts here

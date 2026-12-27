@@ -1,4 +1,6 @@
-# BYN1075: blocks nested too deep
+# BYN1912: blocks nested too deep
+
+*BYN191x: style lints, blocks.*
 
 A style lint (`nesting.depth`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail). It has no machine fix.
 

@@ -27,7 +27,7 @@ void main() {
 
 | Shape of `keep` | Today |
 |---|---|
-| `ref List<...> into`, `into[0] = v` | refused (BYN3002), correct |
+| `ref List<...> into`, `into[0] = v` | refused (BYN3305), correct |
 | `Span<...> into`, `into[0] = v`, or the same through a local `let s = into` | **accepted, use after free** |
 | `ref List<...>? into`, `if into is not null { into[0] = v }` | **accepted, use after free** |
 | either store written in `main`, without the call | refused, correct |

@@ -1,9 +1,9 @@
 == x-return
-BYN1056 12:12 `return .empty` returns an error; write `fail .empty` |this leaves with an error|leave with the error: `fail .empty`|fix 143..149 fail
-BYN1056 13:12 `return .tooLong` returns an error; write `fail .tooLong` |this leaves with an error|leave with the error: `fail .tooLong`|fix 170..176 fail
-BYN2402 23:5 this function returns `i64`; `return` needs a value |||
-BYN2403 28:12 `v` returns nothing, but `return` has a value ||declare a return type instead of `void`, or remove the value|
-BYN2403 32:12 `main` returns nothing, but `return` has a value ||declare a return type instead of `void`, or remove the value|
+BYN4801 12:12 `return .empty` returns an error; write `fail .empty` |this leaves with an error|leave with the error: `fail .empty`|fix 143..149 fail
+BYN4801 13:12 `return .tooLong` returns an error; write `fail .tooLong` |this leaves with an error|leave with the error: `fail .tooLong`|fix 170..176 fail
+BYN4004 23:5 this function returns `i64`; `return` needs a value |||
+BYN4005 28:12 `v` returns nothing, but `return` has a value ||declare a return type instead of `void`, or remove the value|
+BYN4005 32:12 `main` returns nothing, but `return` has a value ||declare a return type instead of `void`, or remove the value|
 fn classify
 block 256..304
   ifStmt 262..284

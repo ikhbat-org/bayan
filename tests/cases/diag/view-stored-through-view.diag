@@ -1,0 +1,182 @@
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   4 │     into[0] = v
+     │               - `bySpan` stores `v` into `into` here
+     │
+  73 │         bySpan(held.mutableSpan(), with: b.span)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   9 │     s[0] = v
+     │            - `byCopy` stores `v` into `into` here
+     │
+  82 │         byCopy(held.mutableSpan(), with: b.span)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+  13 │     into[0..1][0] = v
+     │                     - `bySlice` stores `v` into `into` here
+     │
+  91 │         bySlice(held.mutableSpan(), with: b.span)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   19 │     same(into)[0] = v
+      │                     - `byResult` stores `v` into `into` here
+      │
+  100 │         byResult(held.mutableSpan(), with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   24 │     s[0] = v
+      │            - `byLocal` stores `v` into `into` here
+      │
+  109 │         byLocal(ref held, with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   29 │         into[0] = v
+      │                   - `byNarrowed` stores `v` into `into` here
+      │
+  118 │         byNarrowed(ref held, with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   35 │         s[0] = v
+      │                - `byOptional` stores `v` into `into` here
+      │
+  129 │         byOptional(held.mutableSpan(), with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   40 │     into.slot[0] = v
+      │                    - `byTuple` stores `v` into `into` here
+      │
+  138 │         byTuple((slot: held.mutableSpan(), n: 1), with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of
+      │                                                                 its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   45 │         s[0] = v
+      │                - `byList` stores `v` into `into` here
+      │
+  147 │         byList([held.mutableSpan()], with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   50 │     into[0].append(v)
+      │                    - `byNested` stores `v` into `into` here
+      │
+  156 │         byNested(held.mutableSpan(), with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   54 │     into[0].view = v
+      │                    - `byField` stores `v` into `into` here
+      │
+  165 │         byField(held.mutableSpan(), with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   58 │     f(into, v)
+      │     ---------- `byCall` stores `v` into `into` here
+      │
+  174 │         byCall(held.mutableSpan(), with: bySpan, from: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of
+      │                                                                its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `held`, which borrows it
+
+   65 │         into[n] = v
+      │                   - `keep` stores `v` into `into` here
+      │
+  183 │         Keeper { n: 0 }.keep(held.mutableSpan(), with: b.span)
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `b` is freed at the end of
+      │                                                                its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3323: `b` is modified while `held` still borrows it
+
+  192 │     b.append(7)
+      │     ^^^^^^^^^^^ `held` is used again on line 193
+      │
+  help: finish using `held` first, or copy what it needs before changing `b`
+
+error BYN3323: `b` is modified while `held` still borrows it
+
+  200 │     b.append(7)
+      │     ^^^^^^^^^^^ `held` is used again on line 202
+      │
+  help: finish using `held` first, or copy what it needs before changing `b`
+
+error BYN3323: `b` is modified while `held` still borrows it
+
+  210 │     b.append(7)
+      │     ^^^^^^^^^^^ `held` is used again on line 211
+      │
+  help: finish using `held` first, or copy what it needs before changing `b`
+
+error BYN3305: the lambda's parameter does not live as long as `s`, which borrows it
+
+  217 │     let (ReadOnlySpan<i64>) -> void put = (v) => { s[0] = v }
+      │                                                           ^ what it borrows may be freed
+      │                                                             after this call
+      │
+  help: store a copy, or write a loop in place of the lambda
+
+error BYN3305: `b` does not live as long as `s`, which borrows it
+
+  227 │     s[0] = b.span
+      │            ^^^^^^ `b` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

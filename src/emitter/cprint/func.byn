@@ -923,7 +923,7 @@ string diffFields(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
 }
 
 /// Spec 029 R11: whether `type`, the type of both sides of an `==`, gets a diff when the `assert` fails: a string, or a
-/// struct each of whose fields the debug view prints (so `diffFields` emits). Lists and maps have no `==` (BYN2208).
+/// struct each of whose fields the debug view prints (so `diffFields` emits). Lists and maps have no `==` (BYN2404).
 public bool diffable(ref Ctx c, for Type type) uses alloc {
     return true if semantics.isString(type)
     return false if semantics.kindOf(type) != .structType

@@ -1,4 +1,4 @@
-error BYN2235: `..n` spreads a `i32`, which is not a sequence
+error BYN2426: `..n` spreads a `i32`, which is not a sequence
   --> <repo>/tests/cases/diag/spread-not-sequence.byn:2:21
 
   2 │ let List<i32> xs = [..n, 1]
@@ -6,7 +6,7 @@ error BYN2235: `..n` spreads a `i32`, which is not a sequence
     │
   help: drop the `..` to add `n` as one element
 
-error BYN2235: `..stock` spreads a `Map<string, i32>`, which is not a sequence
+error BYN2426: `..stock` spreads a `Map<string, i32>`, which is not a sequence
   --> <repo>/tests/cases/diag/spread-not-sequence.byn:4:24
 
   4 │ let List<i32> ys = [1, ..stock]

@@ -33,17 +33,17 @@
 6:1 IntegerLiteral `0b__`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA4)
+error BYN1004: source is not valid UTF-8 (byte 0xA4)
 
   3 │ c �>= 1
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBA)
+error BYN1004: source is not valid UTF-8 (byte 0xBA)
 
   5 │ if else unless switch case default for in while do break continue return yield deer errdefer using contex�t
     │                                                                                                          ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   6 │ 0b__
     │ ^^^^

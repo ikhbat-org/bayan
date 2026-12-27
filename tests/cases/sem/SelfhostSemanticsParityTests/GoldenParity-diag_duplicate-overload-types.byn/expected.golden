@@ -1,4 +1,4 @@
-error BYN2006: `f` is declared twice
+error BYN2002: `f` is declared twice
 
   2 │ i64 f(string s) => s.length
     │     ^ already declared on line 1

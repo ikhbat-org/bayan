@@ -1,4 +1,4 @@
-error BYN1016: `@cases` is not allowed here
+error BYN1103: `@cases` is not allowed here
   --> <repo>/tmp/t2/diag/cases-misplaced/cases-misplaced.byn:1:1
 
   1 │ @cases(1, 2)
@@ -6,7 +6,7 @@ error BYN1016: `@cases` is not allowed here
     │
   help: put `@cases(...)` on a test that takes parameters
 
-error BYN1016: `@cases` is not allowed here
+error BYN1103: `@cases` is not allowed here
   --> <repo>/tmp/t2/diag/cases-misplaced/cases-misplaced.byn:5:5
 
   5 │     @cases(1)
@@ -14,7 +14,7 @@ error BYN1016: `@cases` is not allowed here
     │
   help: put `@cases(...)` on a test that takes parameters
 
-error BYN1016: `i32 n, bool ok` is not allowed here
+error BYN1103: `i32 n, bool ok` is not allowed here
   --> <repo>/tmp/t2/diag/cases-misplaced/cases-misplaced.byn:9:22
 
   9 │ test "takes values" (i32 n, bool ok) {
@@ -22,7 +22,7 @@ error BYN1016: `i32 n, bool ok` is not allowed here
     │
   help: add `@cases(...)` with one value per parameter for each case, or remove the parameters
 
-error BYN1016: `@cases` is not allowed here
+error BYN1103: `@cases` is not allowed here
   --> <repo>/tmp/t2/diag/cases-misplaced/cases-misplaced.byn:14:1
 
   14 │ @cases(2)
@@ -31,4 +31,4 @@ error BYN1016: `@cases` is not allowed here
   help: combine the cases into one `@cases(...)`
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN1016
+  explain: bayan explain BYN1103

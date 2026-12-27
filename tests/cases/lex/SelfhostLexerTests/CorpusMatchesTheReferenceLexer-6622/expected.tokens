@@ -59,24 +59,24 @@
 6:9 Identifier `ert`
 6:14 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ ﻿'x
     │  ^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ $@{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" $"x{ $"{let c = � 3
     │ ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │ $@{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" $"x{ $"{let c = � 3
     │                                                    ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $@{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" $"x{ $"{let c = � 3
     │                                                                              ^^ this string
@@ -84,17 +84,17 @@ error BYN0003: unterminated string literal
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   4 │ $@{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" $"x{ $"{let c = � 3
     │                                                                                         ^
 
-error BYN0002: unexpected character `\u{14}`
+error BYN1003: unexpected character `\u{14}`
 
   6 │ test as�ert‏ 
     │        ^
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   6 │ test as�ert‏ 
     │            ^

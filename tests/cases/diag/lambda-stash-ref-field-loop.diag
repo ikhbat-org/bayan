@@ -1,4 +1,4 @@
-error BYN3227: `g` is a plain function value, borrowed for the call, and cannot be kept
+error BYN3318: `g` is a plain function value, borrowed for the call, and cannot be kept
 
   8 │     r.f = g
     │           ^

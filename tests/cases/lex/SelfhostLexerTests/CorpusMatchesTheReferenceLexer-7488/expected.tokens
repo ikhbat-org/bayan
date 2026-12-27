@@ -28,22 +28,22 @@
 7:12 IntegerLiteral `2`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   5 │ ��� /* � */
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   5 │ ��� /* � */
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ ��� /* � */
     │   ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   5 │ ��� /* � */
     │     ^^^^^^^ block comment
@@ -52,7 +52,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 5 │ ��� // �
     │   │      +++
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   5 │ ��� /* � */
     │        ^ invisible character that reorders how the text displays
@@ -62,7 +62,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 5 │ ��� /* � */
     │   │        -
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   6 │ é = 1
     │ ^^ same letters, different encoding

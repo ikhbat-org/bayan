@@ -1,4 +1,4 @@
-error BYN1001: expected `}`, found `void`
+error BYN1000: expected `}`, found `void`
   --> input.byn:5:1
 
   5 │ void g() {}
@@ -7,4 +7,4 @@ error BYN1001: expected `}`, found `void`
   help: close the block opened on line 2
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1001
+  explain: bayan explain BYN1000

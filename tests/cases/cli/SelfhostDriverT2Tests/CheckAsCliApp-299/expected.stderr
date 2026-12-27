@@ -1,4 +1,4 @@
-error BYN2221: `i32` cannot be iterated
+error BYN2423: `i32` cannot be iterated
   --> <repo>/tmp/t2/diag/not-iterable/not-iterable.byn:1:10
 
   1 │ for x in 5 {
@@ -8,4 +8,4 @@ error BYN2221: `i32` cannot be iterated
         `IIndexable` or `IEnumerator`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2221
+  explain: bayan explain BYN2423

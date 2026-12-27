@@ -17,14 +17,14 @@
 3:9 RawStringLiteral `"""never closed\n\n/// 1__\n\n$"stray } here"\n\nlet effec� = 2\n `
 10:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """never closed
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xE5)
+error BYN1004: source is not valid UTF-8 (byte 0xE5)
 
   9 │ let effec� = 2
     │          ^

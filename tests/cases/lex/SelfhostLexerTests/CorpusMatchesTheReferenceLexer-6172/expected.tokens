@@ -8,7 +8,7 @@
 5:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in string" "" "\u{48}i"\n\n`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │   """ c"text" u16"wide" "� allowed in string" "" "\u{48}i"
     │   ^^^ raw string starts here

@@ -3,22 +3,22 @@ nav: Reference
 order: 45
 template: docs
 ---
-<p>Covers bindings, conditionals, postfix forms, loops, <code>switch</code>, <code>defer</code>, <code>requires</code> and <code>expects</code>. Attributes before a statement are rejected except <code>@unobservable</code> in tests (BYN1069).</p>
+<p>Covers bindings, conditionals, postfix forms, loops, <code>switch</code>, <code>defer</code>, <code>requires</code> and <code>expects</code>. Attributes before a statement are rejected except <code>@unobservable</code> in tests (BYN1503).</p>
 
 <h2 id="bindings">Bindings</h2>
 <ul>
-  <li><code>let</code> immutable, <code>var</code> mutable, <code>const</code> compile-time; assigning to a <code>let</code> is BYN2104 (help shows <code>var</code>).</li>
+  <li><code>let</code> immutable, <code>var</code> mutable, <code>const</code> compile-time; assigning to a <code>let</code> is BYN3100 (help shows <code>var</code>).</li>
   <li>Parameters are immutable; copy into a <code>var</code> to change one.</li>
-  <li>A never-reassigned <code>var</code> warns, suggesting <code>let</code> (BYN2311).</li>
-  <li>Locals and declarations put the type first (<code>let Grams w = 0g</code>); <code>let w: Grams = 0g</code> in a body is BYN1043 with a fix.</li>
-  <li><strong>Shadowing</strong> with <code>let</code> in a scope is allowed when the type changes; same-type shadowing warns (BYN2028).</li>
+  <li>A never-reassigned <code>var</code> warns, suggesting <code>let</code> (BYN3901).</li>
+  <li>Locals and declarations put the type first (<code>let Grams w = 0g</code>); <code>let w: Grams = 0g</code> in a body is BYN1821 with a fix.</li>
+  <li><strong>Shadowing</strong> with <code>let</code> in a scope is allowed when the type changes; same-type shadowing warns (BYN2911).</li>
   <li>A loop variable is a fresh <code>let</code> each step.</li>
 </ul>
 <example name="ref-statements-bindings"/>
 <pre><code class="byn">let a = 5
 a = 6</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `a` is immutable
+<pre><span class="err">error BYN3100:</span> `a` is immutable
   --&gt; st-lett.byn:2:1
 
 <span class="gut">  2 │</span> a = 6
@@ -32,7 +32,7 @@ a = 6</code></pre>
 <pre><code class="byn">void f(i32 p) { p = 3 }
 f(1)</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `p` is immutable
+<pre><span class="err">error BYN3100:</span> `p` is immutable
   --&gt; st-param.byn:1:17
 
 <span class="gut">  1 │</span> void f(i32 p) { p = 3 }
@@ -46,7 +46,7 @@ let x = 3
 print("x")</code></pre>
 <figure class="diag">
 <pre>◆ checked st-shadow in 0.00s
-<span class="err">warning BYN2028:</span> `x` shadows an earlier `x` of the same type `i32`
+<span class="err">warning BYN2911:</span> `x` shadows an earlier `x` of the same type `i32`
   --&gt; st-shadow.byn:2:5
 
 <span class="gut">  2 │</span> let x = 3
@@ -60,7 +60,7 @@ print("x")</code></pre>
 <ul>
   <li>A condition has no parentheses; a body always braces. Parentheses only group.</li>
   <li><code>if … else if … else</code> works as expected.</li>
-  <li><code>unless cond { … }</code> runs when false, with no <code>else</code>; <code>unless not x</code> / <code>unless !x</code> are BYN1007 double negatives, so write <code>if x</code>.</li>
+  <li><code>unless cond { … }</code> runs when false, with no <code>else</code>; <code>unless not x</code> / <code>unless !x</code> are BYN1214 double negatives, so write <code>if x</code>.</li>
   <li><code>if never cond { … }</code> panics if the condition is true, in every build mode, stating a fact the program relies on.</li>
   <li><code>if unlikely cond { … }</code> hints a cold block; nothing else changes.</li>
   <li>Null checks are <code>is null</code> / <code>is not null</code>; after <code>is not null</code> the value is non-null.</li>
@@ -70,7 +70,7 @@ print("x")</code></pre>
 <pre><code class="byn">let a = true
 print("x") unless not a</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1007:</span> `unless` with a negated condition is a double negative
+<pre><span class="err">error BYN1214:</span> `unless` with a negated condition is a double negative
   --&gt; st-unless.byn:2:12
 
 <span class="gut">  2 │</span> print("x") unless not a
@@ -82,8 +82,8 @@ print("x") unless not a</code></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <ul>
-  <li><code>if let name = expr { … }</code>, with optional <code>else if</code> and <code>else</code>, runs the first block when <code>expr</code> (of type <code>T?</code>) is not null, with <code>name</code> bound to the <code>T</code> in that block only. One binding; it does not combine with <code>&amp;&amp;</code> or <code>||</code> (BYN1086), and <code>unless let</code> is BYN1087. On a value that is not <code>T?</code> it is BYN2246.</li>
-  <li>A null test (<code>is null</code>, <code>??</code>, <code>if let</code>, <code>while let</code>) on a <code>T?</code> path already narrowed to <code>T</code> compiles with warning BYN2248, since its result is known.</li>
+  <li><code>if let name = expr { … }</code>, with optional <code>else if</code> and <code>else</code>, runs the first block when <code>expr</code> (of type <code>T?</code>) is not null, with <code>name</code> bound to the <code>T</code> in that block only. One binding; it does not combine with <code>&amp;&amp;</code> or <code>||</code> (BYN1233), and <code>unless let</code> is BYN1218. On a value that is not <code>T?</code> it is BYN2327.</li>
+  <li>A null test (<code>is null</code>, <code>??</code>, <code>if let</code>, <code>while let</code>) on a <code>T?</code> path already narrowed to <code>T</code> compiles with warning BYN2921, since its result is known.</li>
   <li>A narrowing carries out of a bare <code>{ … }</code> block, and a narrowed <code>T?</code> path passes as <code>T</code> wherever a <code>T</code> is expected.</li>
 </ul>
 <note>Planned: the <code>if unlikely</code> hint is specified but unchecked.</note>
@@ -92,9 +92,9 @@ print("x") unless not a</code></pre>
 <p>A single simple statement may end with <code>if</code>/<code>unless</code>: <code>return</code>, <code>fail</code>, <code>break</code>, <code>continue</code>, <code>panic</code>, one call, one assignment, <code>++</code>/<code>--</code>.</p>
 <ul>
   <li>The condition is evaluated first; the statement runs only if it holds.</li>
-  <li>The modifier stays on the statement's line (BYN1042).</li>
+  <li>The modifier stays on the statement's line (BYN1803).</li>
   <li>No modifier on a block; modifiers do not chain.</li>
-  <li><code>stmt unless not cond</code> is BYN1007; write <code>stmt if cond</code>.</li>
+  <li><code>stmt unless not cond</code> is BYN1214; write <code>stmt if cond</code>.</li>
 </ul>
 <pre><code class="byn">return if n &lt; 0
 fail .outOfStock if line.qty &gt; stock
@@ -106,17 +106,17 @@ print("slow") unless fast</code></pre>
   <li><code>for i in 0..n</code> counts 0 to <code>n</code> exclusive; <code>0..=n</code> includes <code>n</code>.</li>
   <li><code>for x in xs</code> walks a list, span, array, a string's <code>runes</code>/<code>bytes</code>, or a map.</li>
   <li><code>for (key, value) in map</code> destructures a tuple in the head, the only such place.</li>
-  <li><code>for T x in xs</code> types the loop variable; <code>for x: T in xs</code> is BYN1043.</li>
+  <li><code>for T x in xs</code> types the loop variable; <code>for x: T in xs</code> is BYN1821.</li>
   <li><code>while cond</code> and <code>do { … } while cond</code> work as usual.</li>
   <li><code>while let x = e</code> loops while <code>e</code> (<code>T?</code>) is not null, binding <code>x</code>.</li>
-  <li>A function returning <code>Seq&lt;T&gt;</code> whose body holds <code>yield e</code> is a generator: <code>for x in gen(…)</code> runs its body to each <code>yield</code>, and <code>moveNext()</code> / <code>current</code> step it by hand. It allocates nothing. Limits: free or <code>static</code>, non-generic, by-value parameters, no failure, no <code>defer</code> or <code>using</code>, items that neither borrow nor need cleanup (BYN2838–BYN2850). A bare <code>yield</code> is BYN1090.</li>
-  <li>A label precedes the loop (<code>outer: for …</code>); <code>break outer</code> / <code>continue outer</code> use it, the only exit from nested loops since <code>goto</code> does not exist (BYN1010).</li>
-  <li><code>for try x in seq</code> / <code>while try cond</code> may fail; failures pass to the caller. A fallible sequence without <code>try</code> is BYN2221 with a fix.</li>
+  <li>A function returning <code>Seq&lt;T&gt;</code> whose body holds <code>yield e</code> is a generator: <code>for x in gen(…)</code> runs its body to each <code>yield</code>, and <code>moveNext()</code> / <code>current</code> step it by hand. It allocates nothing. Limits: free or <code>static</code>, non-generic, by-value parameters, no failure, no <code>defer</code> or <code>using</code>, items that neither borrow nor need cleanup (BYN4703–BYN4716, BYN9213–BYN9215). A bare <code>yield</code> is BYN1208.</li>
+  <li>A label precedes the loop (<code>outer: for …</code>); <code>break outer</code> / <code>continue outer</code> use it, the only exit from nested loops since <code>goto</code> does not exist (BYN1814).</li>
+  <li><code>for try x in seq</code> / <code>while try cond</code> may fail; failures pass to the caller. A fallible sequence without <code>try</code> is BYN2423 with a fix.</li>
 </ul>
 <example name="ref-statements-loops"/>
 <pre><code class="byn">goto done</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1010:</span> `goto` does not exist in Bayan
+<pre><span class="err">error BYN1814:</span> `goto` does not exist in Bayan
   --&gt; st-goto.byn:1:1
 
 <span class="gut">  1 │</span> goto done
@@ -127,12 +127,12 @@ print("slow") unless fast</code></pre>
 <span class="gut">    │</span>   │ +++++</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: <code>for x in xs except pattern</code> (BYN2022), <code>xs.indexed()</code>, <code>let (a, b)</code> destructuring. Lazy queries and readers for <code>for try</code> are not in the specification's first version.</note>
+<note>Planned: <code>for x in xs except pattern</code> (BYN9200), <code>xs.indexed()</code>, <code>let (a, b)</code> destructuring. Lazy queries and readers for <code>for try</code> are not in the specification's first version.</note>
 
 <h2 id="defer">Cleanup: defer</h2>
 <ul>
   <li><code>defer stmt</code> runs when the scope ends, however it ends.</li>
-  <li><code>defer failing stmt</code> runs only on a failing exit, only in a function with a <code>fails</code> clause (BYN2606).</li>
+  <li><code>defer failing stmt</code> runs only on a failing exit, only in a function with a <code>fails</code> clause (BYN4505).</li>
   <li><code>defer canceling stmt</code> runs only when the task is canceled.</li>
   <li><code>defer panicking stmt</code> runs only during a panic.</li>
   <li>Deferred statements run in reverse registration order; they cannot fail, so no <code>try</code>.</li>
@@ -146,7 +146,7 @@ print("slow") unless fast</code></pre>
 }
 f()</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2606:</span> `defer failing` in a function that cannot fail
+<pre><span class="err">error BYN4505:</span> `defer failing` in a function that cannot fail
   --&gt; st-deferfail.byn:2:5
 
 <span class="gut">  2 │</span>     defer failing print("x")
@@ -164,21 +164,21 @@ f()</code></pre>
   <li>In a field's <code>requires</code>, <code>it</code> is the value checked; each line is its own rule.</li>
   <li>A distinct type takes one too: <code>type distinct Count = i32 requires it &gt; 0</code>.</li>
   <li>Construction (literal or call) can fail: write <code>try</code> and declare <code>fails ValidationError&lt;T&gt;</code> on the enclosing function; handle with <code>catch</code> or <code>catch switch { .invalid e =&gt; … }</code>.</li>
-  <li>The error names its type, <code>ValidationError&lt;User&gt;</code>; bare <code>ValidationError</code> is BYN2023.</li>
-  <li>Fields cannot be set one at a time (BYN3208); use <code>with</code>, which checks again.</li>
+  <li>The error names its type, <code>ValidationError&lt;User&gt;</code>; bare <code>ValidationError</code> is BYN2703.</li>
+  <li>Fields cannot be set one at a time (BYN7108); use <code>with</code>, which checks again.</li>
   <li>A type with <code>requires</code> has no default value.</li>
 </ul>
 <example name="ref-statements-requires"/>
 <pre><code class="byn">type distinct Count = i32 requires it &gt; 0
 let c = try Count(3) catch Count(1)</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2605:</span> `catch` needs a call that can fail
+<pre><span class="err">error BYN4304:</span> `catch` needs a call that can fail
   --&gt; st-tryscript.byn:2:9
 
 <span class="gut">  2 │</span> let c = try Count(3) catch Count(1)
 <span class="gut">    │</span>         <span class="hl">^^^^^^^^^^^^</span>
 
-<span class="err">error BYN2605:</span> `try` needs a call that can fail
+<span class="err">error BYN4304:</span> `try` needs a call that can fail
   --&gt; st-tryscript.byn:2:13
 
 <span class="gut">  2 │</span> let c = try Count(3) catch Count(1)
@@ -188,12 +188,12 @@ let c = try Count(3) catch Count(1)</code></pre>
 <span class="gut">    │</span>   │         ----</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>In a script, top-level <code>try Count(3)</code> is BYN2605 (no <code>fails</code> clause). Put construction in a function. The example ends at top-level <code>return</code>, so its last line never prints.</note>
+<note>In a script, top-level <code>try Count(3)</code> is BYN4304 (no <code>fails</code> clause). Put construction in a function. The example ends at top-level <code>return</code>, so its last line never prints.</note>
 <p>A rule over several fields may name the one it reports, <code>requires n &lt; m at .m</code>. The error's <code>violations</code> lists each rule that failed, with its field.</p>
 <note>Planned: <code>requires it.matches(re)</code>, <code>T.rules</code> as data, <code>T.Patch</code> / <code>complete()</code>, and decoders collecting every violation.</note>
 
 <h2 id="expects">Preconditions: expects</h2>
-<p><code>expects</code> states a parameter relation. A violation is a bug and panics in every build mode with <code>contract violated: …</code>; a constant argument that violates it is a compile error (BYN2321). <code>requires</code> on a function is rejected for <code>expects</code> (BYN1063). An <code>expects</code> reading one parameter warns, suggesting a type with <code>requires</code> (BYN5011).</p>
+<p><code>expects</code> states a parameter relation. A violation is a bug and panics in every build mode with <code>contract violated: …</code>; a constant argument that violates it is a compile error (BYN7104). <code>requires</code> on a function is rejected for <code>expects</code> (BYN7812). An <code>expects</code> reading one parameter warns, suggesting a type with <code>requires</code> (BYN7901).</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col"></th><th scope="col">Type with <code>requires</code></th><th scope="col"><code>expects</code></th></tr></thead>
   <tbody>
@@ -206,7 +206,7 @@ let c = try Count(3) catch Count(1)</code></pre>
 <pre><code class="byn">i32 gap(i32 a, to i32 b) expects a &lt;= b =&gt; b - a
 print($"{gap(9, to: 5)}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2321:</span> `9` violates `expects a &lt;= b` of `gap`
+<pre><span class="err">error BYN7104:</span> `9` violates `expects a &lt;= b` of `gap`
   --&gt; st-contract.byn:2:14
 
 <span class="gut">  2 │</span> print($"{gap(9, to: 5)}")
@@ -229,7 +229,7 @@ panic: contract violated: a &lt;= b
 </figure>
 
 <h2 id="provide">provide and context</h2>
-<p><code>provide allocator: arena { … }</code> sets implicit context values for the block; <code>context.allocator</code> reads one back. The old <code>context (…) { }</code> is rejected with a fix to <code>provide</code> (BYN6006). Handler rules are on <a href="ref-effects.html#provide">Effects</a>.</p>
+<p><code>provide allocator: arena { … }</code> sets implicit context values for the block; <code>context.allocator</code> reads one back. The old <code>context (…) { }</code> is rejected with a fix to <code>provide</code> (BYN6802). Handler rules are on <a href="ref-effects.html#provide">Effects</a>.</p>
 
 <h2 id="goto">goto</h2>
-<p><code>goto</code> does not exist; the compiler suggests a labeled <code>break</code> (BYN1010). Typestate changes use <code>become</code> (see <a href="ref-types.html#states">Typestate</a>).</p>
+<p><code>goto</code> does not exist; the compiler suggests a labeled <code>break</code> (BYN1814). Typestate changes use <code>become</code> (see <a href="ref-types.html#states">Typestate</a>).</p>

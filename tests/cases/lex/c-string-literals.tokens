@@ -50,14 +50,14 @@
 10:9 CStringLiteral `c"open`
 11:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   9 │ let j = c"bad \q escape"
     │               ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │ let k = c"open
      │         ^^^^^^ string ends at the end of the line

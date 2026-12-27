@@ -1,4 +1,4 @@
-error BYN2032: no std module `std.nope`
+error BYN2051: no std module `std.nope`
 
   1 │ import std.nope
     │        ^^^^^^^^

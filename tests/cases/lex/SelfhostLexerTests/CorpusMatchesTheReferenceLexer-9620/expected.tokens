@@ -20,7 +20,7 @@
 3:1 IntegerLiteral `0b__`
 4:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │ 0b__
     │ ^^^^

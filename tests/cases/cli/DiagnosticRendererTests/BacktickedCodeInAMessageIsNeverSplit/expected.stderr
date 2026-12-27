@@ -1,4 +1,4 @@
-error BYN2202: expected `(i64, string) -> bool uses fs, net fails IoError, Utf8Error`, found
+error BYN2300: expected `(i64, string) -> bool uses fs, net fails IoError, Utf8Error`, found
 `bool g(i32, string) fails IoError, Utf8Error`
   --> <repo>/tmp/t27-diag/BacktickedCodeInAMessageIsNeverSplit/input.byn:6:16
 
@@ -8,4 +8,4 @@ error BYN2202: expected `(i64, string) -> bool uses fs, net fails IoError, Utf8E
   help: pass a function of type `(i64, string) -> bool uses fs, net fails IoError, Utf8Error`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

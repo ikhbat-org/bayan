@@ -32,14 +32,14 @@ test "parser t29: pattern edges" {
             const pos 1 noLambda false
             (property 1:_) pos 6 noLambda false
             (property 1:_) pos 5 noLambda false
-            (property 1:_) pos 5 noLambda false [BYN1001 7+0 expected `}`, found end of file]
+            (property 1:_) pos 5 noLambda false [BYN1000 7+0 expected `}`, found end of file]
             (property 1:_) pos 6 noLambda false
             (property 1:_) pos 5 noLambda false
-            (list 0+3 _) pos 3 noLambda false [BYN1001 3+0 expected `]`, found end of file]
-            (list 0+3 (.. const)) pos 2 noLambda false [BYN1002 3+0 expected an expression, found end of file]
-            (list 0+4 (.. none)) pos 3 noLambda false [BYN1001 4+0 expected `]`, found end of file]
-            (list 0+2 _) pos 2 noLambda false [BYN1001 3+1 expected `]`, found `_`]
-            (list 0+1 const) pos 1 noLambda false [BYN1002 1+1 expected an expression, found `)`]
+            (list 0+3 _) pos 3 noLambda false [BYN1000 3+0 expected `]`, found end of file]
+            (list 0+3 (.. const)) pos 2 noLambda false [BYN1300 3+0 expected an expression, found end of file]
+            (list 0+4 (.. none)) pos 3 noLambda false [BYN1000 4+0 expected `]`, found end of file]
+            (list 0+2 _) pos 2 noLambda false [BYN1000 3+1 expected `]`, found `_`]
+            (list 0+1 const) pos 1 noLambda false [BYN1300 1+1 expected an expression, found `)`]
             (positional _ _) pos 6 noLambda false
             (positional) pos 3 noLambda false
             (variant 0+4 bind b) pos 3 noLambda false

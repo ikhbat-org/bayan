@@ -1,4 +1,4 @@
-// BYN1079: an empty collection or struct whose type the target already gives; the fix writes `[]` or `{}`.
+// BYN1932: an empty collection or struct whose type the target already gives; the fix writes `[]` or `{}`.
 struct Point {
     i32 x = 0
     i32 y = 0

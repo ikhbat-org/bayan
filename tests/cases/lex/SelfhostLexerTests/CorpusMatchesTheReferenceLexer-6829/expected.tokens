@@ -43,12 +43,12 @@
 7:49 StringLiteral `$"{x}"`
 7:56 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ let � = 2
     │     ^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   3 │ x́́ $"{}"ạ̇
     │          ^^^ same letters, different encoding
@@ -57,7 +57,7 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 3 │ x́́ $"{}"ạ̇
     │   │          +
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   4 │ �
     │ ^ invisible character that reorders how the text displays
@@ -67,21 +67,21 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 4 │ �
     │   │ -
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   5 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" 
     │                                              ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" 
     │                                                 ^^

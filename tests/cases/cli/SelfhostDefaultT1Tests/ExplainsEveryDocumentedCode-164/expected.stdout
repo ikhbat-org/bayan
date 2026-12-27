@@ -1,4 +1,6 @@
-# BYN2230: renamed member
+# BYN2801: renamed member
+
+*BYN280x: old or foreign spelling, names and types, names and operators.*
 
 **What.** A built-in member is used under its old name: `add` or `map` on a `List` (now `append` and `select`), `asString()` on a `StrBuf`, `onPanic` on `Panic`, or a round-3 rename that changes the call's shape.
 
@@ -39,3 +41,5 @@ var xs = List<i64>()
 xs.append(1)
 print(buf.finish())
 ```
+
+Before 0.5.9, BYN2801 was MissingInterfaceMember, now BYN2714.

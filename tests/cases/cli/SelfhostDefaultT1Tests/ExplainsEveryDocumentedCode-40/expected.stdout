@@ -1,4 +1,6 @@
-# BYN1025: `catch (e)` binding
+# BYN4804: `catch (e)` binding
+
+*BYN480x: old spelling, control flow, failure forms.*
 
 **What.** A `(name)` binding after `catch`.
 

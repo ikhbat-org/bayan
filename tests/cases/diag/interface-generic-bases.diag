@@ -1,4 +1,4 @@
-error BYN2801: `S` does not provide `rank` required by `IOrder<i64>`
+error BYN2714: `S` does not provide `rank` required by `IOrder<i64>`
 
   5 │ struct S : IOrder<i64>, IOrder<string> {
     │            ^^^^^^^^^^^ needs `rank`
@@ -8,7 +8,7 @@ error BYN2801: `S` does not provide `rank` required by `IOrder<i64>`
     │   │ +++++++++++++++++++++++++++++++++++
     │ 8 │ }
 
-error BYN2801: `S` does not provide `rank` required by `IOrder<string>`
+error BYN2714: `S` does not provide `rank` required by `IOrder<string>`
 
   5 │ struct S : IOrder<i64>, IOrder<string> {
     │                         ^^^^^^^^^^^^^^ needs `rank`

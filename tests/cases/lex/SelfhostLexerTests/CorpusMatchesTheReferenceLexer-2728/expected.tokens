@@ -9,7 +9,7 @@
 4:4 StringLiteral `"`
 5:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ "{{literal}}" $"{Poi // comment � �iden
     │                                 ^ invisible character that reorders how the text displays
@@ -19,12 +19,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ "{{literal}}" $"{Poi // comment � �iden
     │   │                                 -
 
-error BYN0015: source is not valid UTF-8 (byte 0x89)
+error BYN1004: source is not valid UTF-8 (byte 0x89)
 
   1 │ "{{literal}}" $"{Poi // comment � �iden
     │                                   ^
 
-error BYN0005: identifier `각` is not in Unicode normalization form C
+error BYN1043: identifier `각` is not in Unicode normalization form C
 
   3 │ 각 u�
     │ ^^^ same letters, different encoding
@@ -33,24 +33,24 @@ error BYN0005: identifier `각` is not in Unicode normalization form C
     │ 3 │ 각 u�
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   3 │ 각 u�
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   3 │ 각 u�
     │       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{"
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{"
     │    ^ string ends at the end of the line

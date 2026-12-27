@@ -1,0 +1,112 @@
+// The valid forms next to `spawn-this-storage`: no diagnostic.
+struct Data {
+    public List<i64> xs
+    public List<i64> ys
+    public Map<i64, i64> nums
+    public i64 n
+
+    void grow(ref this) uses alloc {
+        xs.append(2)
+    }
+
+    i64 first() => xs[0]
+
+    void finish(move this) {}
+
+    void slots(ref this) uses suspend, alloc, console {
+        scope {
+            nums[1] = 1
+            spawn bump(ref nums.slot(1))
+            xs.append(3)
+        }
+        nums[2] = 3
+    }
+
+    void reads(ref this) uses suspend, alloc, console {
+        scope {
+            spawn show(xs)
+            print($"{total(this)} {first()} {xs[0]}")
+            ys.append(3)
+            n = 2
+        }
+    }
+
+    void all(ref this) uses suspend, alloc, console {
+        scope {
+            grow()
+            spawn look(this)
+            spawn look(this)
+            print($"{first()}")
+        }
+        wipe(ref this)
+        grow()
+    }
+
+    void copies(ref this) uses suspend, alloc, console {
+        scope {
+            spawn showNumber(n)
+            wipe(ref this)
+        }
+        grow()
+    }
+
+    void choose(ref this) uses suspend, alloc, console {
+        scope {
+            if n == 0 {
+                spawn show(xs)
+            } else {
+                wipe(ref this)
+            }
+        }
+        grow()
+    }
+
+    void joined(ref this) uses suspend, alloc, console {
+        scope {
+            let t = spawn look(this)
+            t.join()
+            wipe(ref this)
+        }
+        grow()
+    }
+}
+
+void add(ref List<i64> xs) uses alloc {
+    xs.append(2)
+}
+
+void bump(ref i64 x) {
+    x += 1
+}
+
+void show(List<i64> xs) uses suspend, console {
+    Fiber.sleep(for: 1ms)
+    print($"{xs[0]}")
+}
+
+void showNumber(i64 x) uses suspend, console {
+    Fiber.sleep(for: 1ms)
+    print($"{x}")
+}
+
+void look(Data d) uses suspend, console {
+    Fiber.sleep(for: 1ms)
+    print($"{d.xs[0]}")
+}
+
+i64 total(Data d) => d.xs.length + d.n
+
+void wipe(ref Data d) {
+    d.xs = []
+    d.n = 0
+}
+
+void main() uses suspend, alloc, console {
+    var d = Data { xs: [1], ys: [2], nums: [], n: 1 }
+    d.slots()
+    d.reads()
+    d.all()
+    d.copies()
+    d.choose()
+    d.joined()
+}

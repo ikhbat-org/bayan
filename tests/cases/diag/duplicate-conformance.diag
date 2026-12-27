@@ -1,4 +1,4 @@
-error BYN2805: `Square` lists `IShape` twice
+error BYN2712: `Square` lists `IShape` twice
 
   5 │ struct Square : IShape, IShape {
     │                         ^^^^^^ already listed

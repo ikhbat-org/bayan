@@ -1,4 +1,4 @@
-error BYN2808: `IMap` cannot be used with `dyn`: `get` is generic
+error BYN2733: `IMap` cannot be used with `dyn`: `get` is generic
   --> <repo>/tests/cases/diag/dyn-not-dyn-safe.byn:10:13
 
   10 │ void lookup(dyn ref IMap m) { }
@@ -6,7 +6,7 @@ error BYN2808: `IMap` cannot be used with `dyn`: `get` is generic
      │
   help: use a `where` constraint instead
 
-error BYN2808: `ICursor` cannot be used with `dyn`: `Item` is an associated type
+error BYN2733: `ICursor` cannot be used with `dyn`: `Item` is an associated type
   --> <repo>/tests/cases/diag/dyn-not-dyn-safe.byn:12:11
 
   12 │ void walk(dyn ref readonly ICursor c) { }

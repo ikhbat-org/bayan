@@ -1,4 +1,6 @@
-# BYN1004: expected a struct member
+# BYN1100: expected a struct member
+
+*BYN110x: declarations, members and clauses.*
 
 **Why.** Inside a struct body, only fields, properties, constructors and methods may appear. The token shown cannot start any of them.
 

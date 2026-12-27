@@ -1,4 +1,4 @@
-error BYN1031: `T!E` is an input form; write `T f() fails E`
+error BYN4802: `T!E` is an input form; write `T f() fails E`
   --> <repo>/tmp/t2/diag/input-fails-shorthand-uses/input-fails-shorthand-uses.byn:4:4
 
   4 │ i32!E g() uses console {
@@ -9,4 +9,4 @@ error BYN1031: `T!E` is an input form; write `T f() fails E`
     │   │    +++++++++++++++++++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1031
+  explain: bayan explain BYN4802

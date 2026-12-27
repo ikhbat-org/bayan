@@ -4,7 +4,7 @@
 2:26 RawStringLiteral `"""\n\n$"open {x";\n\n`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -12,7 +12,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

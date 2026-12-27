@@ -1,4 +1,4 @@
-// `Fs.fileExists` reads the file system, so a public function calling it declares `fs` (BYN6002).
+// `Fs.fileExists` reads the file system, so a public function calling it declares `fs` (BYN6003).
 public bool undeclaredExists(string p) {
     return Fs.fileExists(p)
 }

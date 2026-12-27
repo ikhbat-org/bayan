@@ -129,7 +129,7 @@ BExpr t023Recover(ref Binder b, through ref Ctx c, for in parser.CallExpr call) 
 }
 
 /// Rule 7: `Callbacks.reserve(move handler)`. `K` comes from the expected `Reserved<K>` (Q1389: the spec names
-/// no other way); without one it is BYN2740.
+/// no other way); without one it is BYN2705.
 BExpr t023BindReserve(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type expected, at parser.Expr syntax) {
     return t023Recover(ref b, through: ref c, for: in call) if expected != -1 && isError(expected)
     if expected == -1 || kindOf(expected) != .handle || c.handleTypes[typeIndex(expected)].kind != .reserved {
@@ -243,7 +243,7 @@ bool t023CallsRefThis(in Ctx c, from BNode body, by LocalId handler) {
 }
 
 /// Rule 8: `reserved.arm(value, unregister: f)` on a `Reserved<UnregisterKey<I>>`, and `reserved.permanent()` on a
-/// `Reserved<PermanentKey<I>>`; any other form is BYN2896. `U` is the value's type; it is a plain value (not `unique`), and
+/// `Reserved<PermanentKey<I>>`; any other form is BYN8437. `U` is the value's type; it is a plain value (not `unique`), and
 /// the unregister function is a named function or a lambda that captures nothing, since the registration stores it.
 BExpr t023BindReservedMember(
     ref Binder b,
@@ -382,7 +382,7 @@ bool t023HoldsKey(ref Ctx c, for Type t, at i64 depth = 0) {
     }
 }
 
-/// BYN2894 at `span` when `t` holds a key type, written as `what`. An instance of a generic is not checked: its template
+/// BYN8435 at `span` when `t` holds a key type, written as `what`. An instance of a generic is not checked: its template
 /// was, and a key reaches its type arguments only by inference (`let k = f()`), never written.
 void t023CheckKeyPlace(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string what) {
     return if c.instantiating > 0 || !t023HoldsKey(ref c, for: t)
@@ -426,7 +426,7 @@ void t023CheckSignatureKeys(ref Ctx c, for FuncId fn, from in parser.FunctionDec
 }
 
 /// Rule 3 for extern function `fn`: a callback parameter whose function type mentions a key type `K` comes with exactly
-/// one by-value parameter of type `K`, the user data C passes back. BYN2895 otherwise.
+/// one by-value parameter of type `K`, the user data C passes back. BYN8436 otherwise.
 void t023CheckUserData(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file) {
     let ps = copyIds(in c.functions[fn].parameters)
     for k in 0..ps.length {

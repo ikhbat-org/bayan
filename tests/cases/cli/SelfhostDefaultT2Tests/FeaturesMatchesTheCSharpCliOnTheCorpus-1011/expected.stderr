@@ -1,4 +1,4 @@
-error BYN1006: `unless` cannot have an `else` branch
+error BYN1213: `unless` cannot have an `else` branch
   --> <repo>/tests/cases/diag/unless-else.byn:2:27
 
   2 │     unless ok { retry() } else { done() }

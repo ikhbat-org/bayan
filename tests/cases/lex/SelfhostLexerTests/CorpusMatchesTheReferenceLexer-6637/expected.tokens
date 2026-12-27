@@ -6,14 +6,14 @@
 4:9 Identifier `F__`
 6:1 EndOfFile
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   1 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   4 │ /* � */ F__
     │ ^^^^^^^ block comment
@@ -23,7 +23,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 5 │  F__
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   4 │ /* � */ F__
     │    ^ invisible character that reorders how the text displays

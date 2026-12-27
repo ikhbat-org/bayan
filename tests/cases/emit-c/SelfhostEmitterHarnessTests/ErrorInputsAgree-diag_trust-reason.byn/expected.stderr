@@ -1,4 +1,4 @@
-error BYN2787: `trust` needs a reason: a non-empty string literal
+error BYN8004: `trust` needs a reason: a non-empty string literal
   --> input.byn:2:7
 
   2 │ print(trust(u))
@@ -6,7 +6,7 @@ error BYN2787: `trust` needs a reason: a non-empty string literal
     │
   help: write `x.trustUnchecked() because "why this value is safe"`
 
-error BYN2787: `trust` needs a reason: a non-empty string literal
+error BYN8004: `trust` needs a reason: a non-empty string literal
   --> input.byn:3:7
 
   3 │ print(trust(u, "checked"))
@@ -15,4 +15,4 @@ error BYN2787: `trust` needs a reason: a non-empty string literal
   help: write `x.trustUnchecked() because "why this value is safe"`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2787
+  explain: bayan explain BYN8004

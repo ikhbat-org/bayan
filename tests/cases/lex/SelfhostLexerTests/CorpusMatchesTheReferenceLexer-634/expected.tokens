@@ -81,24 +81,24 @@
 2:1 RawStringLiteral `""" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}" }"}"}"}"}"}"}"}"}"\n var xs: List<List<i64>>\n\npen {x";\n `
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" d in strings" "" "\u{48}
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" d in strings" "" "\u{48}
     │                                                 ^^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" d in strings" "" "\u{48}
     │                                                                                                                            ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ """ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}" }"}"}"}"}"}"}"}"}"
     │ ^^^ raw string starts here

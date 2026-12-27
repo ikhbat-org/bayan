@@ -1,4 +1,6 @@
-# BYN2609: empty error set
+# BYN4206: empty error set
+
+*BYN420x: `fails` and error sets.*
 
 **Why.** An error enum with no variants can never be produced, so failing with it means nothing.
 

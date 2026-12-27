@@ -1,4 +1,4 @@
-// `return xs` moves `xs` out before the `defer`s run: a `defer` that moves it again is a use after move (BYN2781).
+// `return xs` moves `xs` out before the `defer`s run: a `defer` that moves it again is a use after move (BYN3203).
 void consume(move List<i64> xs) {
     print($"{xs.length}")
 }

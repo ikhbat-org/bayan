@@ -1,4 +1,6 @@
-# BYN1079: empty literal spelled with its type
+# BYN1932: empty literal spelled with its type
+
+*BYN193x: style lints, expressions.*
 
 A style lint (`literals.empty`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail). `bayan fix` applies its fix whatever the severity.
 

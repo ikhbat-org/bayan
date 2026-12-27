@@ -25,7 +25,7 @@
 10:10 IntegerLiteral `1`
 11:2 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇ /// Doc line two.
     │ ^^^ same letters, different encoding
@@ -34,37 +34,37 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇ /// Doc line two.
     │   │ ++
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   4 │ �����$"s�ray } here"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   4 │ �����$"s�ray } here"
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ �����$"s�ray } here"
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ �����$"s�ray } here"
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ �����$"s�ray } here"
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAA)
+error BYN1004: source is not valid UTF-8 (byte 0xAA)
 
   4 │ �����$"s�ray } here"
     │         ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │ �����$"s�ray } here"
     │              ^
@@ -72,14 +72,14 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 4 │ �����$"s�ray }} here"
     │   │               +
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   6 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   9 │  comment � hidden
     │          ^ invisible character that reorders how the text displays
@@ -89,7 +89,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 9 │  comment � hidden
     │   │          -
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   10 │ let x� = 1
      │      ^ invisible character that reorders how the text displays

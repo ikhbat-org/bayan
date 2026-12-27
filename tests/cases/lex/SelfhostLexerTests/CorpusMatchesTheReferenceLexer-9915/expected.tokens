@@ -8,12 +8,12 @@
 5:7 StringLiteral `"quoted"`
 6:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ �1_
     │ ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ �1_
     │   ^
@@ -21,17 +21,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ �1_
     │   │   -
 
-error BYN0015: source is not valid UTF-8 (byte 0xE8)
+error BYN1004: source is not valid UTF-8 (byte 0xE8)
 
   4 │  �3
     │  ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   6 │ ̈́� 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ ̈́� 
     │  ^

@@ -1,4 +1,4 @@
-error BYN2010: import cycle: std.a → std.b → std.a
+error BYN2043: import cycle: std.a → std.b → std.a
   --> <std>/b/b.byn:1:8
 
   1 │ import std.a

@@ -1,4 +1,6 @@
-# BYN4002: internal compiler error, a bound error expression reached lowering
+# BYN9004: internal compiler error, a bound error expression reached lowering
+
+*BYN900x: internal errors.*
 
 **What.** `bayan build`, `run`, `test` or `dist` found an error expression in the bound program, a body or a field default, although the checker reported no error. The compiler stops before generating any C and exits 1.
 

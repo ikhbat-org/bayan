@@ -1,4 +1,4 @@
-error BYN2761: `Expr` contains itself by value: Expr → Expr
+error BYN2036: `Expr` contains itself by value: Expr → Expr
 
   1 │ union Expr {
     │       ^^^^

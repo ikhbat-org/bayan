@@ -1,4 +1,4 @@
-// 027 T46: `try` in a `defer canceling` body is BYN2601, in a function that fails and in one that does not.
+// 027 T46: `try` in a `defer canceling` body is BYN4503, in a function that fails and in one that does not.
 union error IoError {
     full
 }

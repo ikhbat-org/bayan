@@ -1,4 +1,4 @@
-error BYN3202: `ValidationError<Signup>` and `SignupError` both have a case `invalid`
+error BYN4202: `ValidationError<Signup>` and `SignupError` both have a case `invalid`
   --> <repo>/tests/cases/diag/validation-error-clash.byn:14:1
 
   14 │ union error Clash = ValidationError<Signup>, SignupError

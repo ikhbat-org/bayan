@@ -1,4 +1,4 @@
-// Spec 030: a `yield` whose value clears a narrowed local by `ref` ends the narrowing at the loop top: no BYN2248 on the
+// Spec 030: a `yield` whose value clears a narrowed local by `ref` ends the narrowing at the loop top: no BYN2921 on the
 // `while` condition.
 i64 clear(ref i64? x) {
     x = null

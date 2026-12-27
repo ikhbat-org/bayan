@@ -6,7 +6,7 @@
 3:5 Star `*`
 4:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ '\q'*
     │  ^^

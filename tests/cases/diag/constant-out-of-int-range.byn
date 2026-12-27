@@ -1,4 +1,4 @@
-// Q1332: a constant that does not fit the integer type is BYN2203, not a run-time trap.
+// Q1332: a constant that does not fit the integer type is BYN2313, not a run-time trap.
 const f64 heavy = 300.0
 const i64 wide = 300
 

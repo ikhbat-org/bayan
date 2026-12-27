@@ -1,10 +1,10 @@
-error BYN2742: `pick` takes 1 type argument(s), not 2
+error BYN2704: `pick` takes 1 type argument(s), not 2
   --> input.byn:9:9
 
   9 │ let x = pick<i64, string>(1, by: 2, first: true)
     │         ^^^^^^^^^^^^^^^^^
 
-error BYN2742: `plain` takes 0 type argument(s), not 1
+error BYN2704: `plain` takes 0 type argument(s), not 1
   --> input.byn:10:9
 
   10 │ let y = plain<i64>(1)
@@ -12,11 +12,11 @@ error BYN2742: `plain` takes 0 type argument(s), not 1
      │
   help: remove the type arguments; `plain` is not generic
 
-error BYN2023: `Pair` takes 2 type argument(s), not 1
+error BYN2703: `Pair` takes 2 type argument(s), not 1
   --> input.byn:11:5
 
   11 │ var Pair<i64> p
      │     ^^^^^^^^^
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2742
+  explain: bayan explain BYN2704

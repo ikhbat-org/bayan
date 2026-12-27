@@ -96,7 +96,7 @@ public struct CFunc {
     public semantics.FuncId               fn          = -1
     /// `_names`: a local's C name.
     public Map<semantics.LocalId, string> names       = []
-    /// `_sb` is not a field: a struct cannot hold a `StrBuf` (BYN3001), so the emitting functions take a `ref StrBuf`.
+    /// `_sb` is not a field: a struct cannot hold a `StrBuf` (BYN3303), so the emitting functions take a `ref StrBuf`.
     /// `_file`.
     public string                         file        = ""
     /// `_linePath`: the path `#line` maps to, a C string literal; null when the function has no file.

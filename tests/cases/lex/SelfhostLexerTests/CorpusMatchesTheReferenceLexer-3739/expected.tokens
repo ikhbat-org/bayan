@@ -30,22 +30,22 @@
 8:1 IntegerLiteral `0x`
 8:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   2 │ foo Bar _x camelCase2 بيان μετρ�τής x_� é
     │                                ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF2)
+error BYN1004: source is not valid UTF-8 (byte 0xF2)
 
   2 │ foo Bar _x camelCase2 بيان μετρ�τής x_� é
     │                                       ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ + let a = $ 1
     │           ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 1__
     │  ^^
@@ -53,21 +53,21 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 6 │ 1__
     │   │  --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ 0xF$"open {x";
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ 0xF$"open {x";
     │             ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   8 │ 0x 
     │ ^^

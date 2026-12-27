@@ -16,7 +16,7 @@
 5:1 IntegerLiteral `0b102`
 7:1 EndOfFile
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   1 │ $"{}"let café = 1
     │          ^^^^^ same letters, different encoding
@@ -25,14 +25,14 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 1 │ $"{}"let café = 1
     │   │             +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   5 │ 0b102
     │     ^

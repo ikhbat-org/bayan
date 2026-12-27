@@ -16,42 +16,42 @@
 6:9 RawStringLiteral `"""never closed\n fails try catch never noallocDnosuspend suspends async await\n // comment \u{202E} hidden\n\n`
 10:1 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   2 │  let actor = 1
     │      ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ q'
     │  ^
     │
   help: close it with `'`
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   4 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ '\u{11
     │ ^^^^^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\u{11`
+error BYN1014: invalid escape sequence `\u{11`
 
   5 │ '\u{11
     │  ^^^^^
     │
   help: write `\u{` followed by 1–6 hex digits and `}`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ let c = """never closed
     │         ^^^ raw string starts here

@@ -86,7 +86,7 @@
 4:20 CharLiteral `'\q'`
 5:2 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ "{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}}"
     │                                                    ^
@@ -94,24 +94,24 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ "{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}}}"
     │   │                                                     +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ r xs: L$"{$"{$"{$"{$"{$"{$"{$"{$"^$"{$"{$"{$"{${$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                                      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ r xs: L$"{$"{$"{$"{$"{$"{$"{$"{$"^$"{$"{$"{$"{${$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                                         ^^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ r xs: L$"{$"{$"{$"{$"{$"{$"{$"{$"^$"{$"{$"{$"{${$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                                               ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -121,7 +121,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ // comment � hidden
     │   │            -
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   4 │  {literal}}" $"{Po '\q'
     │                     ^^

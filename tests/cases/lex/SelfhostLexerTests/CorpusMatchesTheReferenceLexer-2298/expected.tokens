@@ -48,7 +48,7 @@
 6:9 Identifier `noa0xFFs`
 7:2 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │  macro select become
     │  ^^^^^ reserved for a future version of Bayan

@@ -14,12 +14,12 @@
 7:11 IntegerLiteral `3`
 8:2 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   6 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   7 │ let c = � 3
     │         ^

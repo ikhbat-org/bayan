@@ -6,14 +6,14 @@
 3:1 RawStringLiteral `""" //// not a dc comment\n" u16"wide" "\u{202E} allowedu in strings" "" "\u{48}\n`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  "{'x
     │  ^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ """ //// not a dc comment
     │ ^^^ raw string starts here

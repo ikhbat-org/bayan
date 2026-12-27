@@ -4,12 +4,12 @@
 3:26 RawStringLiteral `"""\na /* never closed\n\n`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

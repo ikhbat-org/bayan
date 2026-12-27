@@ -1,0 +1,13 @@
+error BYN3323: `xs` is modified while `s` still borrows it
+
+  9 │         xs.append(2)
+    │         ^^^^^^^^^^^^ `s` is used again on line 10
+    │
+  help: finish using `s` first, or copy what it needs before changing `xs`
+
+error BYN3323: `xs` is modified while `s` still borrows it
+
+  15 │         xs = [2]
+     │         ^^^^^^^^ `s` is used again on line 16
+     │
+  help: finish using `s` first, or copy what it needs before changing `xs`

@@ -1,4 +1,6 @@
-# BYN1021: `=` in a literal
+# BYN1841: `=` in a literal
+
+*BYN184x: old or foreign spelling, syntax, expressions.*
 
 **What.** `name = value` inside a struct literal or a `with` literal.
 

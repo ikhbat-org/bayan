@@ -1,6 +1,6 @@
-// Q1229: an error variant's payload stores its values as a union's does: an existing `List` needs `move` (BYN2780),
+// Q1229: an error variant's payload stores its values as a union's does: an existing `List` needs `move` (BYN3223),
 // except a local in the payload of `fail`, which moves with the failure; a `defer failing` that reads it then reads a
-// moved value (BYN2781).
+// moved value (BYN3203).
 union error ParseError {
     bad(List<i64> seen)
 }

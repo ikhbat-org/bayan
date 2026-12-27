@@ -49,21 +49,21 @@
 10:1 Identifier `b`
 11:2 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │  let b = "bad \q escape"
     │               ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │  $"{a
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   11 │ �
      │ ^ invisible character that reorders how the text displays

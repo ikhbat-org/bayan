@@ -95,21 +95,21 @@ test "calls3 t29: try, catch and patterns that do not fit" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2605 `try` needs a call that can fail
-        BYN2411 `F` cannot match `E`
-        BYN2410 `switch` does not handle every `E`
-        BYN2022 variables inside `or` patterns is not supported in v0.1
-        BYN2022 list patterns is not supported in v0.1
-        BYN2202 expected `i64`, found `string`
-        BYN2700 `nope` is not a variant of union `Shape`
-        BYN2700 `nope` is not a variant of union `Shape`
-        BYN2202 expected `Shape`, found `E`
-        BYN2003 `dot` is not a member of `P`
-        BYN2411 a range cannot match `string`
-        BYN2003 `item3` is not a member of `(i64, i64)`
-        BYN2003 `nope` is not a member of `P`
-        BYN2003 `nope` is not a member of `Order`
-        BYN7002 `payment` is a payload of `.paid`; `o` is not known to be `.paid`
+        BYN4304 `try` needs a call that can fail
+        BYN4103 `F` cannot match `E`
+        BYN4100 `switch` does not handle every `E`
+        BYN9200 variables inside `or` patterns is not supported in v0.1
+        BYN9200 list patterns is not supported in v0.1
+        BYN2300 expected `i64`, found `string`
+        BYN2601 `nope` is not a variant of union `Shape`
+        BYN2601 `nope` is not a variant of union `Shape`
+        BYN2300 expected `Shape`, found `E`
+        BYN2021 `dot` is not a member of `P`
+        BYN4103 a range cannot match `string`
+        BYN2021 `item3` is not a member of `(i64, i64)`
+        BYN2021 `nope` is not a member of `P`
+        BYN2021 `nope` is not a member of `Order`
+        BYN7004 `payment` is a payload of `.paid`; `o` is not known to be `.paid`
 
         """
     assert t29s1Diags(in c) == expected
@@ -138,8 +138,8 @@ test "calls3 t29: catch bindings" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN1025 `catch (e)` is an input form; bind the error in a `catch switch` arm
-        BYN1025 `catch (e)` is an input form; bind the error in a `catch switch` arm
+        BYN4804 `catch (e)` is an input form; bind the error in a `catch switch` arm
+        BYN4804 `catch (e)` is an input form; bind the error in a `catch switch` arm
 
         """
     assert t29s1Diags(in c) == expected
@@ -269,26 +269,26 @@ test "calls3 t29: owning switches and member patterns" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2609 error enum `G` has no variants
-        BYN2411 `null` cannot match `List<i64>`
-        BYN2411 `null` cannot match `List<i64>`
-        BYN2712 `_` hides future cases of `Box`, declared in this package
-        BYN2022 variables inside `or` patterns is not supported in v0.1
-        BYN2411 `null` cannot match `List<i64>`
-        BYN2022 deconstruction patterns is not supported in v0.1
-        BYN7007 `Order` has no state `.nope`
-        BYN2003 `nope` is not a member of `Order`
-        BYN2411 `Other.box` cannot match `Box`
-        BYN2700 `ful` is not a variant of union `Box`
-        BYN2411 `.foo(…)` cannot match `i64`
-        BYN2219 a pattern must be a compile-time constant
-        BYN2215 a range needs both ends here
-        BYN2215 a range needs both ends here
-        BYN2411 a range cannot match `f64`
-        BYN2003 `count` is not a member of `List<i64>`
-        BYN2003 `nope` is not a member of `Ledger`
-        BYN2411 `Ledger` cannot match `Q`
-        BYN2003 `size` is not a member of `Q`
+        BYN4206 error enum `G` has no variants
+        BYN4103 `null` cannot match `List<i64>`
+        BYN4103 `null` cannot match `List<i64>`
+        BYN4902 `_` hides future cases of `Box`, declared in this package
+        BYN9200 variables inside `or` patterns is not supported in v0.1
+        BYN4103 `null` cannot match `List<i64>`
+        BYN9200 deconstruction patterns is not supported in v0.1
+        BYN7001 `Order` has no state `.nope`
+        BYN2021 `nope` is not a member of `Order`
+        BYN4103 `Other.box` cannot match `Box`
+        BYN2601 `ful` is not a variant of union `Box`
+        BYN4103 `.foo(…)` cannot match `i64`
+        BYN2316 a pattern must be a compile-time constant
+        BYN2417 a range needs both ends here
+        BYN2417 a range needs both ends here
+        BYN4103 a range cannot match `f64`
+        BYN2021 `count` is not a member of `List<i64>`
+        BYN2021 `nope` is not a member of `Ledger`
+        BYN4103 `Ledger` cannot match `Q`
+        BYN2021 `size` is not a member of `Q`
 
         """
     assert t29s1Diags(in c) == expected
@@ -327,11 +327,11 @@ test "calls3 t29: bindings inside or patterns" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2022 variables inside `or` patterns is not supported in v0.1
-        BYN2022 variables inside `or` patterns is not supported in v0.1
-        BYN2022 variables inside `or` patterns is not supported in v0.1
-        BYN2022 variables inside `or` patterns is not supported in v0.1
-        BYN2022 variables inside `or` patterns is not supported in v0.1
+        BYN9200 variables inside `or` patterns is not supported in v0.1
+        BYN9200 variables inside `or` patterns is not supported in v0.1
+        BYN9200 variables inside `or` patterns is not supported in v0.1
+        BYN9200 variables inside `or` patterns is not supported in v0.1
+        BYN9200 variables inside `or` patterns is not supported in v0.1
         BYN2001 `nope` is not defined
 
         """

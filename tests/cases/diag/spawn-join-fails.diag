@@ -1,11 +1,11 @@
-error BYN2604: `collect` cannot fail, so it cannot pass on `FetchError`
+error BYN4303: `collect` cannot fail, so it cannot pass on `FetchError`
 
   11 │         let n = try t.join()
      │                 ^^^^^^^^^^^^
      │
   help: handle the error with `catch`, or declare `fails FetchError`
 
-error BYN2603: `FetchError` is not in the `fails` clause of `kept`
+error BYN4203: `FetchError` is not in the `fails` clause of `kept`
 
   18 │         let t = spawn fetch(2)
      │                       ^^^^^^^^

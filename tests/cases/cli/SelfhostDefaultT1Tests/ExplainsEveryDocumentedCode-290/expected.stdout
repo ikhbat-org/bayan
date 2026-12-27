@@ -1,4 +1,6 @@
-# BYN3207: literal of a checked struct needs `try`
+# BYN7107: literal of a checked struct needs `try`
+
+*BYN710x: `requires`.*
 
 **Message.** "a literal of `{0}` can fail its `requires`; write `try {0} { … }`"
 

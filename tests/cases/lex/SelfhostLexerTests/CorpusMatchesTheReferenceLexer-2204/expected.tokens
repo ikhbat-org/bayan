@@ -97,7 +97,7 @@
 10:4 Identifier `a`
 10:6 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │  '�''\q'
     │   ^ invisible character that reorders how the text displays
@@ -107,24 +107,24 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │  '�''\q'
     │   │   -
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   4 │  '�''\q'
     │      ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   9 │ 0x
     │ ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │ $"{a 
      │ ^^ this string never ends

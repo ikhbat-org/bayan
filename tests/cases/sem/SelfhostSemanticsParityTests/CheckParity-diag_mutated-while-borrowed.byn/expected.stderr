@@ -1,4 +1,4 @@
-error BYN3004: `xs` is modified while `view` still borrows it
+error BYN3323: `xs` is modified while `view` still borrows it
   --> tmp/t26-tests/cli/diag_mutated-while-borrowed.byn/mutated-while-borrowed.byn:5:5
 
   5 │     xs.append(2)
@@ -6,7 +6,7 @@ error BYN3004: `xs` is modified while `view` still borrows it
     │
   help: finish using `view` first, or copy what it needs before changing `xs`
 
-error BYN3004: `xs` is modified while `again` still borrows it
+error BYN3323: `xs` is modified while `again` still borrows it
   --> tmp/t26-tests/cli/diag_mutated-while-borrowed.byn/mutated-while-borrowed.byn:8:5
 
   8 │     xs.remove(from: 0, until: 1)
@@ -14,7 +14,7 @@ error BYN3004: `xs` is modified while `again` still borrows it
     │
   help: finish using `again` first, or copy what it needs before changing `xs`
 
-error BYN3004: `xs` is modified while the `for` loop still borrows it
+error BYN3323: `xs` is modified while the `for` loop still borrows it
   --> tmp/t26-tests/cli/diag_mutated-while-borrowed.byn/mutated-while-borrowed.byn:11:9
 
   11 │         xs.append(x)
@@ -22,7 +22,7 @@ error BYN3004: `xs` is modified while the `for` loop still borrows it
      │
   help: collect the changes in another list and apply them to `xs` after the loop
 
-error BYN3004: `arena` is modified while `name` still borrows it
+error BYN3323: `arena` is modified while `name` still borrows it
   --> tmp/t26-tests/cli/diag_mutated-while-borrowed.byn/mutated-while-borrowed.byn:15:5
 
   15 │     arena.reset()
@@ -31,4 +31,4 @@ error BYN3004: `arena` is modified while `name` still borrows it
   help: finish using `name` first, or copy what it needs before changing `arena`
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

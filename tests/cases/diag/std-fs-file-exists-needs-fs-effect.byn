@@ -1,4 +1,4 @@
-// StdFsTests.FileExistsNeedsFsEffect: `Fs.fileExists` needs `fs` (BYN6002).
+// StdFsTests.FileExistsNeedsFsEffect: `Fs.fileExists` needs `fs` (BYN6003).
 void f() uses console {
     print($"{Fs.fileExists("a")}")
 }

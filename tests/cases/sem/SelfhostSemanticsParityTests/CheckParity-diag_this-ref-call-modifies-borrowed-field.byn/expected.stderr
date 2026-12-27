@@ -1,4 +1,4 @@
-error BYN3004: `items` is modified while `d` still borrows it
+error BYN3323: `items` is modified while `d` still borrows it
   --> tmp/t26-tests/cli/diag_this-ref-call-modifies-borrowed-field.byn/this-ref-call-modifies-borrowed-field.byn:31:9
 
   31 │         clearAll()
@@ -6,7 +6,7 @@ error BYN3004: `items` is modified while `d` still borrows it
      │
   help: finish using `d` first, or copy what it needs before changing `items`
 
-error BYN3004: `items` is modified while `d` still borrows it
+error BYN3323: `items` is modified while `d` still borrows it
   --> tmp/t26-tests/cli/diag_this-ref-call-modifies-borrowed-field.byn/this-ref-call-modifies-borrowed-field.byn:32:9
 
   32 │         reset()
@@ -15,4 +15,4 @@ error BYN3004: `items` is modified while `d` still borrows it
   help: finish using `d` first, or copy what it needs before changing `items`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

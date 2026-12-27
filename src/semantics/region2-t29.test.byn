@@ -62,14 +62,14 @@ test "region2 t29: a struct or union already being walked holds nothing more, an
 
 test "region2 t29: a `ref this` method's changes through locals, repeated fields and by-value `ref` arguments" {
     let text = "struct In {\n    i64 n\n    void bump(ref this) {\n        n += 1\n    }\n}\n\nvoid inc(ref i64 n) {\n    n += 1\n}\n\nvoid add(to ref List<i64> xs) {\n    xs.append(1)\n}\n\nstruct Out {\n    In inner\n    List<i64> xs\n    i64 k\n    void go(ref this) {\n        var other = In { n: 0 }\n        other.bump()\n        inner.bump()\n        inner.bump()\n        inc(ref k)\n        add(to: ref xs)\n        add(to: ref xs)\n    }\n    void run(ref this) {\n        for x in xs {\n            go()\n            print($\"{x}\")\n        }\n    }\n}\n\nvoid main() {\n    var o = Out { inner: In { n: 0 }, xs: [], k: 0 }\n    o.run()\n}\n"
-    assert t29s0Same(t29s0Diags(text), as: "BYN3004 464+4 `xs` is modified while the `for` loop still borrows it;")
+    assert t29s0Same(t29s0Diags(text), as: "BYN3323 464+4 `xs` is modified while the `for` loop still borrows it;")
 }
 
 test "region2 t29: one list passed by `ref` and again by `ref` or by value" {
     let text = "void two(ref List<i64> a, from ref List<i64> b) {\n    a.append(b.length)\n}\n\nvoid val(ref List<i64> a, from ReadOnlySpan<i64> b) {\n    a.append(b.length)\n}\n\nvoid main() {\n    var xs = List<i64>()\n    two(ref xs, from: ref xs)\n    val(ref xs, from: xs.span)\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN3005 221+2 `xs` is passed by `ref` and again in the same call;BYN3005 207+2 `xs` is passed by `ref` and again in the same call;BYN3005 247+7 `xs` is passed by `ref` and again in the same call;",
+        as: "BYN3326 221+2 `xs` is passed by `ref` and again in the same call;BYN3326 207+2 `xs` is passed by `ref` and again in the same call;BYN3326 247+7 `xs` is passed by `ref` and again in the same call;",
     )
 }
 

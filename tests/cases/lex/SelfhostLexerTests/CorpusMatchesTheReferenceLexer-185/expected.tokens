@@ -14,7 +14,7 @@
 9:1 Identifier `ạ̇`
 9:4 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇ let a , "open
     │ ^^^ same letters, different encoding
@@ -23,56 +23,56 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇ let a , "open
     │   │ +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ ạ̇ let a , "open
     │             ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   2 │  ̈́
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │ ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │      ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ \\' '\0'
     │        ^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   7 │ � $"stra�y } here"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   7 │ � $"stra�y } here"
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCA)
+error BYN1004: source is not valid UTF-8 (byte 0xCA)
 
   7 │ � $"stra�y } here"
     │         ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   7 │ � $"stra�y } here"
     │            ^
@@ -80,7 +80,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 7 │ � $"stra�y }} here"
     │   │             +
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   9 │ ạ̇
     │ ^^^ same letters, different encoding

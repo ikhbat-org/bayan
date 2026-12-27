@@ -1,4 +1,4 @@
-// A `with` shares the unique fields it does not replace: a writable `for dyn ref` over one of a `let` is rejected (BYN2106).
+// A `with` shares the unique fields it does not replace: a writable `for dyn ref` over one of a `let` is rejected (BYN3104).
 interface IC {
     void bump(ref this)
     i64 n

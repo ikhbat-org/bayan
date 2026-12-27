@@ -1,4 +1,4 @@
-error BYN2009: `sqlite3_finalize` must be camelCase
+error BYN5204: `sqlite3_finalize` must be camelCase
 
   10 │ c_int sqlite3_finalize(c_int x) => x
      │       ^^^^^^^^^^^^^^^^

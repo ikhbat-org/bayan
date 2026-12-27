@@ -82,17 +82,17 @@
 6:10 RawStringLiteral `"""never closed\nb\n `
 8:2 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   3 │ � 3
     │ ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -102,7 +102,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │ // �x
     │   │    -
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   5 │ /* � */ 1_
     │ ^^^^^^^ block comment
@@ -112,7 +112,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 6 │  1_
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   5 │ /* � */ 1_
     │    ^ invisible character that reorders how the text displays
@@ -122,7 +122,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 5 │ /* � */ 1_
     │   │    -
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ /* � */ 1_
     │          ^
@@ -130,7 +130,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ /* � */ 1_
     │   │          -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  let c = """never closed
     │          ^^^ raw string starts here

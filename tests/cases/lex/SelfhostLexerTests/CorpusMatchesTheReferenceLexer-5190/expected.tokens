@@ -4,7 +4,7 @@
 2:27 RawStringLiteral `"""\n 'ab'\ner closed\n// comment \u{202E} hidden\ntest assert property fuzz model foreach new goto\n\n+ - * / % + -% *% +| -| *| ++ --\n\n`
 10:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 0xF__
     │    ^^
@@ -12,7 +12,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  "text" "esc \"q\" \\ \n" """
     │                           ^^^ raw string starts here

@@ -2,7 +2,7 @@
 // 1,000, and they overlap: each child reads the clock when it starts and again after a 1 ms sleep while it counts, and
 // after joining them all the parent finds at most 4 alive at any child's start and exactly 4 at some (a broken cap
 // lets all 1,000 overlap; a cap that runs them one by one gives 1). Siblings share no counter in phase 1 (a shared
-// `ref` is BYN3220), so the intervals come back through `join()`. Then a `spawn` parked at the cap sees the cancel a
+// `ref` is BYN6214), so the intervals come back through `join()`. Then a `spawn` parked at the cap sees the cancel a
 // failing sibling starts, and the scope fails without spawning it.
 import std.time
 

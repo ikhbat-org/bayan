@@ -12,24 +12,24 @@
 3:26 CharLiteral `'\\'`
 3:31 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  n' '\u{1F600}' '\'' 'é' '\\' 
     │      ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  n' '\u{1F600}' '\'' 'é' '\\' 
     │                  ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │  n' '\u{1F600}' '\'' 'é' '\\' 
     │                   ^^

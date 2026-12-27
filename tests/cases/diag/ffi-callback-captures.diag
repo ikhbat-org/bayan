@@ -1,4 +1,4 @@
-error BYN2889: a lambda that captures `count` cannot be a C callback
+error BYN8434: a lambda that captures `count` cannot be a C callback
 
   13 │         each((x) => keep(count))
      │              ^^^^^^^^^^^^^^^^^^

@@ -1,4 +1,4 @@
-error BYN1093: `is { } value` is not Bayān; bind the optional with `if let value = …`
+error BYN1844: `is { } value` is not Bayān; bind the optional with `if let value = …`
   --> <repo>/tests/cases/run/env-get.byn:3:26
 
   3 │     if (Env.get(name) is { } value) { return $"{name} is set: {value.length > 0}" }

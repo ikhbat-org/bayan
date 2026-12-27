@@ -87,7 +87,7 @@ string ldTextListReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses 
 // counts the levels; at `BYN_REL_DEPTH` a `List`, `Map` or box is set aside in it (`byn_rel_defer`) instead of released,
 // and the wrapper releases what was set aside when the shallow part is done (`byn_rel_drain`). `w` is a local of the
 // wrapper, not a thread-local: a `drop` that runs inside a release can suspend its fiber. A cycle that passes through a
-// `Result`, an error payload or a `dyn` box still recurses; a lock or an `Arc` holds no recursive type (BYN6017).
+// `Result`, an error payload or a `dyn` box still recurses; a lock or an `Arc` holds no recursive type (BYN6403).
 
 /// The types one step inside `type` that its release helper releases by calling another one.
 List<Type> ldInside(ref Ctx c, for Type type) uses alloc {
@@ -129,30 +129,36 @@ List<Type> ldInside(ref Ctx c, for Type type) uses alloc {
     return found
 }
 
-/// Every type inside `type`, at any depth; `type` itself only when it is recursive.
-Map<Type, bool> ldReach(ref Ctx c, for Type type) uses alloc {
+/// The types that `type` holds and that hold `type`, itself included; empty when `type` is not recursive. One walk of the
+/// types inside `type` records each step, and the steps are then followed back from `type`: a walk per type inside took
+/// 0.9 GB for the compiler's own types.
+Map<Type, bool> ldRing(ref Ctx c, for Type type) uses alloc {
     var seen = Map<Type, bool>()
-    var open = ldInside(ref c, for: type)
+    var holders = List<Type>()
+    var held = List<Type>()
+    var open = List<Type>()
+    open.append(type)
     while open.length > 0 {
         let next = open[open.length - 1]
         open.remove(at: open.length - 1)
         continue if seen.contains(next)
         seen[next] = true
         for inner in ldInside(ref c, for: next) {
-            open.append(inner)
+            holders.append(next)
+            held.append(inner)
+            open.append(inner) if !seen.contains(inner)
         }
     }
-    return seen
-}
-
-/// The types that `type` holds and that hold `type`, itself included; empty when `type` is not recursive.
-Map<Type, bool> ldRing(ref Ctx c, for Type type) uses alloc {
     var ring = Map<Type, bool>()
-    let reach = ldReach(ref c, for: type)
-    return ring if !reach.contains(type)
-    for (inner, _) in reach {
-        let back = ldReach(ref c, for: inner)
-        ring[inner] = true if back.contains(type)
+    var grew = true
+    while grew {
+        grew = false
+        for i in 0..holders.length {
+            continue if held[i] != type && !ring.contains(held[i])
+            continue if ring.contains(holders[i])
+            ring[holders[i]] = true
+            grew = true
+        }
     }
     return ring
 }

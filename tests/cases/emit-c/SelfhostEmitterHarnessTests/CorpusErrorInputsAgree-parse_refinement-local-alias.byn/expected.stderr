@@ -1,10 +1,10 @@
-error BYN2202: expected `Order is .paid or .shipped`, found `Order`
+error BYN2300: expected `Order is .paid or .shipped`, found `Order`
   --> input.byn:14:40
 
   14 │     let Order x is .paid or .shipped = o
      │                                        ^
 
-warning BYN2311: `y` is never reassigned; declare it with `let`
+warning BYN3901: `y` is never reassigned; declare it with `let`
   --> input.byn:15:15
 
   15 │     var Order y is .placed or .paid or .shipped = o
@@ -14,11 +14,11 @@ warning BYN2311: `y` is never reassigned; declare it with `let`
      │ 15 │     let Order y is .placed or .paid or .shipped = o
      │    │     +++
 
-error BYN2202: expected `string`, found `i64`
+error BYN2300: expected `string`, found `i64`
   --> input.byn:16:11
 
   16 │     print(x.id)
      │           ^^^^
 
 ✗ build failed: 2 errors, 1 warning
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

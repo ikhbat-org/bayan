@@ -1,4 +1,6 @@
-# BYN2235: spread of something that is not a sequence
+# BYN2426: spread of something that is not a sequence
+
+*BYN242x: operators, indexing, collections, collections.*
 
 **What.** `..x` inside a collection literal adds every element of `x`, so `x` must be a `List<T>`, a `Span<T>` or a fixed array `T[N]`. A number, a string or a map has no elements to add this way.
 

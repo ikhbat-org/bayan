@@ -1,8 +1,8 @@
 == params
-diag BYN2006 2:6 `p` is declared twice | already declared on line 1 | 
-diag BYN2006 6:6 `q` is declared twice | already declared on line 4 | 
-diag BYN2006 8:6 `r` is declared twice | already declared on line 7 | 
-diag BYN2006 12:6 `t` is declared twice | already declared on line 11 | 
+diag BYN2002 2:6 `p` is declared twice | already declared on line 1 | 
+diag BYN2002 6:6 `q` is declared twice | already declared on line 4 | 
+diag BYN2002 8:6 `r` is declared twice | already declared on line 7 | 
+diag BYN2002 12:6 `t` is declared twice | already declared on line 11 | 
 fn p 2
 fn q 2
 fn r 1

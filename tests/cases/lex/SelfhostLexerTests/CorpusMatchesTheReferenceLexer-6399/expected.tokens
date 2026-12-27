@@ -12,7 +12,7 @@
 3:7 Identifier `_`
 3:9 EndOfFile
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   1 │ let café = 1er clos " /// not a �oc comment
     │     ^^^^^ same letters, different encoding
@@ -21,14 +21,14 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 1 │ let café = 1er clos " /// not a �oc comment
     │   │        +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let café = 1er clos " /// not a �oc comment
     │                      ^^^^^^^^^^^^^^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0x9D)
+error BYN1004: source is not valid UTF-8 (byte 0x9D)
 
   1 │ let café = 1er clos " /// not a �oc comment
     │                                  ^

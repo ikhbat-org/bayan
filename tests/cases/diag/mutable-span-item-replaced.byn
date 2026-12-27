@@ -1,5 +1,5 @@
 // Q1436: an item changed through a writable view, a copy of it, a call or a lambda that holds it, while a borrow of the
-// item's storage is live (BYN3004).
+// item's storage is live (BYN3323).
 interface IRow {
     ReadOnlySpan<i64> all()
 }

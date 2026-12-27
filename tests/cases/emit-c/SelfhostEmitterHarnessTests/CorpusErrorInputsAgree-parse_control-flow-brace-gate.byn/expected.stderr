@@ -1,4 +1,4 @@
-error BYN2009: `Ready` must be camelCase
+error BYN5204: `Ready` must be camelCase
   --> input.byn:1:13
 
   1 │ void g(bool Ready, Shape s, List<i64> Items) {
@@ -8,13 +8,13 @@ error BYN2009: `Ready` must be camelCase
     │ 1 │ void g(bool ready, Shape s, List<i64> Items) {
     │   │             +
 
-error BYN2002: unknown type `Shape`
+error BYN2011: unknown type `Shape`
   --> input.byn:1:20
 
   1 │ void g(bool Ready, Shape s, List<i64> Items) {
     │                    ^^^^^
 
-error BYN2009: `Items` must be camelCase
+error BYN5204: `Items` must be camelCase
   --> input.byn:1:39
 
   1 │ void g(bool Ready, Shape s, List<i64> Items) {
@@ -42,7 +42,7 @@ error BYN2001: `Circle` is not defined
   5 │     if s is Circle {}
     │             ^^^^^^
 
-error BYN2002: unknown type `Circle`
+error BYN2011: unknown type `Circle`
   --> input.byn:6:14
 
   6 │     if (s is Circle { radius: 1 }) { draw(s) }
@@ -61,4 +61,4 @@ error BYN2001: `other` is not defined
     │                         ^^^^^
 
 ✗ build failed: 9 errors, 0 warnings
-  explain: bayan explain BYN2009
+  explain: bayan explain BYN5204

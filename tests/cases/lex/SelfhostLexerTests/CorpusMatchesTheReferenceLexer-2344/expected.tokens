@@ -3,7 +3,7 @@
 2:2 Dot `.`
 3:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^

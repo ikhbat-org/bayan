@@ -14,12 +14,12 @@
 5:2 CharLiteral `'\u{110000}'`
 9:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBD)
+error BYN1004: source is not valid UTF-8 (byte 0xBD)
 
   2 │  test assert Croperty fuzz mode� foreach new goto
     │                                ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1_
     │  ^
@@ -27,7 +27,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 1_
     │   │  -
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   5 │  '\u{110000}'
     │   ^^^^^^^^^^

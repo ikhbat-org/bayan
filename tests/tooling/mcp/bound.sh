@@ -31,7 +31,7 @@ session() {
     case $((i % 3)) in
       (0) m="\"server/discover\",\"params\":{$meta}" ;;
       (1) m="\"tools/list\",\"params\":{$meta}" ;;
-      (*) m="\"tools/call\",\"params\":{$meta,\"name\":\"explain\",\"arguments\":{\"code\":\"BYN0001\"}}" ;;
+      (*) m="\"tools/call\",\"params\":{$meta,\"name\":\"explain\",\"arguments\":{\"code\":\"BYN1005\"}}" ;;
     esac
     printf '{"jsonrpc":"2.0","id":%d,"method":%s}\n' $i "$m"
     i=$((i + 1))

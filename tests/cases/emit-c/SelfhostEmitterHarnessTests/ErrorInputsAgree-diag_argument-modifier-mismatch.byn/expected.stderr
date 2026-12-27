@@ -1,4 +1,4 @@
-error BYN2306: argument for `total` must be passed as `ref`
+error BYN2507: argument for `total` must be passed as `ref`
   --> input.byn:6:6
 
   6 │ bump(t)
@@ -8,4 +8,4 @@ error BYN2306: argument for `total` must be passed as `ref`
     │   │      ++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2306
+  explain: bayan explain BYN2507

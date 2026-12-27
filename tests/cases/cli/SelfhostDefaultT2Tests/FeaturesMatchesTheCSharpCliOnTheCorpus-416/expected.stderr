@@ -1,4 +1,4 @@
-warning BYN5011: this `expects` reads only `percent`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `percent`; a type with `requires` checks it once
   --> <repo>/tests/cases/parse/requires.byn:2:5
 
   2 │     expects percent in 0..=100
@@ -6,7 +6,7 @@ warning BYN5011: this `expects` reads only `percent`; a type with `requires` che
     │
   help: declare a type with `requires` for `percent`
 
-warning BYN5011: this `expects` reads only `total`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `total`; a type with `requires` checks it once
   --> <repo>/tests/cases/parse/requires.byn:3:5
 
   3 │     expects total >= 0
@@ -14,7 +14,7 @@ warning BYN5011: this `expects` reads only `total`; a type with `requires` check
     │
   help: declare a type with `requires` for `total`
 
-warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `n`; a type with `requires` checks it once
   --> <repo>/tests/cases/parse/requires.byn:6:19
 
   6 │ void check(i32 n) expects n in 1..10 && n != 5 fails {

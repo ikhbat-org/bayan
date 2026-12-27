@@ -12,7 +12,7 @@
     doc `///� n`
 6:10 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -20,26 +20,26 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ let � = $"open {x";
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let � = $"open {x";
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let � = $"open {x";
     │                  ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -49,17 +49,17 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 5 │ // �x
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   6 │  � ///� n
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   6 │  � ///� n
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │  � ///� n
     │       ^

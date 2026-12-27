@@ -28,14 +28,14 @@
 2:41 RawStringLiteral `"""foo Bar _x camelCase2 بيان μετρητής x_1 é\n`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ {$"{$"{s"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"""foo Bar _x camelCase2 بيان μετρητής x_1 é
     │                                      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ {$"{$"{s"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"""foo Bar _x camelCase2 بيان μετρητής x_1 é
     │                                         ^^^ raw string starts here

@@ -1,4 +1,4 @@
-warning BYN2712: `_` hides future cases of `Shape`, declared in this package
+warning BYN4902: `_` hides future cases of `Shape`, declared in this package
   --> <repo>/tests/cases/diag/wildcard-on-local-union.byn:9:5
 
   9 │     _ => 0,
@@ -6,7 +6,7 @@ warning BYN2712: `_` hides future cases of `Shape`, declared in this package
     │
   help: list the cases instead: .rect, .none
 
-warning BYN2712: `_` hides future cases of `Shape`, declared in this package
+warning BYN4902: `_` hides future cases of `Shape`, declared in this package
   --> <repo>/tests/cases/diag/wildcard-on-local-union.byn:16:5
 
   16 │     _ => 0,

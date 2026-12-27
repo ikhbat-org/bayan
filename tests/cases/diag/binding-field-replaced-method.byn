@@ -1,5 +1,5 @@
 // Q1436: a pattern binding, a loop variable or a closure that views a field of `this` may not be live over a call on
-// `this` that replaces the field, or frees an item of it (BYN3004): the call may free the storage the binding reads.
+// `this` that replaces the field, or frees an item of it (BYN3323): the call may free the storage the binding reads.
 union Shape {
     empty
     line(List<i64> points)

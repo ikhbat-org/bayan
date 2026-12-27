@@ -1,4 +1,4 @@
-error BYN2104: `x` is immutable
+error BYN3100: `x` is immutable
   --> <repo>/tmp/t7-style/types-fail-plain/tally/main.byn:3:5
 
   3 │     x = 2

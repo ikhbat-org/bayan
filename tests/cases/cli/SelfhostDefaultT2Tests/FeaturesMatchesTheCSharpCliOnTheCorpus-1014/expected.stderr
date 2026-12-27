@@ -1,4 +1,4 @@
-error BYN1022: `unless` with `&&`/`||` reads as a double negative
+error BYN1215: `unless` with `&&`/`||` reads as a double negative
   --> <repo>/tests/cases/diag/unless-parenthesized.byn:4:5
 
   4 │     unless ((a && a)) {
@@ -8,7 +8,7 @@ error BYN1022: `unless` with `&&`/`||` reads as a double negative
     │ 4 │     if !(a && a) {
     │   │     +++++++++++
 
-error BYN1007: `unless` with a negated condition is a double negative
+error BYN1214: `unless` with a negated condition is a double negative
   --> <repo>/tests/cases/diag/unless-parenthesized.byn:7:5
 
   7 │     unless ((!a)) {
@@ -18,7 +18,7 @@ error BYN1007: `unless` with a negated condition is a double negative
     │ 7 │     if a {
     │   │     ++++
 
-error BYN1007: `unless` with a negated condition is a double negative
+error BYN1214: `unless` with a negated condition is a double negative
   --> <repo>/tests/cases/diag/unless-parenthesized.byn:10:12
 
   10 │     return unless (!a)
@@ -28,7 +28,7 @@ error BYN1007: `unless` with a negated condition is a double negative
      │ 10 │     return if a
      │    │            ++++
 
-error BYN1022: `unless` with `&&`/`||` reads as a double negative
+error BYN1215: `unless` with `&&`/`||` reads as a double negative
   --> <repo>/tests/cases/diag/unless-parenthesized.byn:11:12
 
   11 │     return unless ((a || a))
@@ -38,7 +38,7 @@ error BYN1022: `unless` with `&&`/`||` reads as a double negative
      │ 11 │     return if !(a || a)
      │    │            +++++++++++
 
-error BYN1023: `unless x is null` is not allowed; write `if x is not null`
+error BYN1216: `unless x is null` is not allowed; write `if x is not null`
   --> <repo>/tests/cases/diag/unless-parenthesized.byn:12:12
 
   12 │     return unless (p is null)

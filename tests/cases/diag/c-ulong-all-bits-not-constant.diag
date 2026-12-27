@@ -1,9 +1,9 @@
-error BYN2219: a parameter default must be a compile-time constant
+error BYN2316: a parameter default must be a compile-time constant
 
   4 │ void mask(c_ulong m = ~c_ulong(0)) {
     │                       ^^^^^^^^^^^
 
-error BYN2203: 4294967296 does not fit in `c_ulong`
+error BYN2313: 4294967296 does not fit in `c_ulong`
 
   7 │ void wide(c_ulong m = 4294967296) {
     │                       ^^^^^^^^^^

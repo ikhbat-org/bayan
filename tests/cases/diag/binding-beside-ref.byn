@@ -1,5 +1,5 @@
 // Q1436: one call may not take a value that views a field and also the struct by `ref` when the callee frees that field
-// (BYN3005): it may read the view after the change. The receiver of a method counts as such a value.
+// (BYN3326): it may read the view after the change. The receiver of a method counts as such a value.
 struct Cells {
     List<i64> items
 

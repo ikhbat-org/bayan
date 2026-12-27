@@ -11,7 +11,7 @@
 2:42 Identifier `é`
 3:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ r 0xF__
     │      ^^
@@ -19,17 +19,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ r 0xF__
     │   │      --
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   2 │ foo Bar _x camelCase2 بيان μετρ��τής x_1 é
     │                                ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xEE)
+error BYN1004: source is not valid UTF-8 (byte 0xEE)
 
   2 │ foo Bar _x camelCase2 بيان μετρ��τής x_1 é
     │                                 ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB7)
+error BYN1004: source is not valid UTF-8 (byte 0xB7)
 
   2 │ foo Bar _x camelCase2 بيان μετρ��τής x_1 é
     │                                  ^

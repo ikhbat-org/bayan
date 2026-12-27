@@ -1,4 +1,4 @@
-error BYN2611: this `catch` block can complete normally; end it with `return`, `break`, `continue`
+error BYN4403: this `catch` block can complete normally; end it with `return`, `break`, `continue`
 or a panic
   --> tmp/t26-tests/cli/diag_catch-block-completes.byn/catch-block-completes.byn:19:36
 
@@ -8,4 +8,4 @@ or a panic
   help: leave the block instead of falling through; `parse` returns a value
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2611
+  explain: bayan explain BYN4403

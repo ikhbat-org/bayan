@@ -5,7 +5,7 @@ Where the build differs from FORMAT.md, or fills a gap in it, and why.
 ## Differences forced by the compiler
 
 - **`out/` is created by `build.sh`, not the generator.** `Io` has `readText`, `writeFile` and `listDir` but no way to make a directory, so `build.sh` empties and creates `site/out` before the generator runs, and copies `assets/` with `cp -R`.
-- **Examples run one at a time from their own directory.** The compiler treats a directory as one module, so two `.byn` files with top-level statements side by side fail to build (BYN2015). `check-examples.sh` copies each example into a temporary directory of its own before `bayan run`.
+- **Examples run one at a time from their own directory.** The compiler treats a directory as one module, so two `.byn` files with top-level statements side by side fail to build (BYN0204). `check-examples.sh` copies each example into a temporary directory of its own before `bayan run`.
 - **Compiler errors are not examples.** A program that does not compile cannot be an `<example>` (it has no output to check). The tutorial and the parameters page show the broken program as an inline `<pre><code class="byn">` fragment and the diagnostic as a hand-placed `<figure class="diag">` with the compiler's real output pasted in. The build does not re-check that text; the parameters page's copy matches `tests/cases/diag/arguments-swapped.diag`, which the compiler's own tests do check.
 
 ## Choices where FORMAT.md is silent

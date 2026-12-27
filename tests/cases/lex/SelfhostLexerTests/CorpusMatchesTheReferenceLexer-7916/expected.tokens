@@ -18,26 +18,26 @@
 6:9 RawStringLiteral `"""never closed\n\n  raw "quoted"\n� in comment\n $"open {x";\n\n`
 12:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   5 │ et b = "bad \q escape"
     │             ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xDE)
+error BYN1004: source is not valid UTF-8 (byte 0xDE)
 
   6 │ let c =�"""never closed
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ let c =�"""never closed
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   9 │ � in comment
     │ ^

@@ -75,7 +75,7 @@
     doc `/// Doc line one.\n/// Doc line tw`
 12:16 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -85,7 +85,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ let x� = 1
     │   │      -
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │  // �x
     │     ^ invisible character that reorders how the text displays
@@ -95,26 +95,26 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │  // �x
     │   │     -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   7 │ "a�b" 0b1ms
     │          ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   8 │ �t
     │ ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
    9 │ /* block
      │ ^^^^^^^^ block comment

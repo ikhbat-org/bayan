@@ -23,7 +23,7 @@
 4:9 RawStringLiteral `"""never \n''\n\n`
 7:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"stray }here"
     │         ^
@@ -31,26 +31,26 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray }}here"
     │   │          +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ et b = "bad \q scape�
     │        ^^^^^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ et b = "bad \q scape�
     │             ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xE9)
+error BYN1004: source is not valid UTF-8 (byte 0xE9)
 
   3 │ et b = "bad \q scape�
     │                     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ let c = """never 
     │         ^^^ raw string starts here

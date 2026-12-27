@@ -1,4 +1,4 @@
-error BYN3004: `buf` is modified while `f` still borrows it
+error BYN3323: `buf` is modified while `f` still borrows it
 
   8 │     buf.clear()
     │     ^^^^^^^^^^^ `f` is used again on line 9

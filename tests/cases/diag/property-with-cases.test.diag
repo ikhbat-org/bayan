@@ -1,11 +1,11 @@
-error BYN2874: a `property` generates its cases; `@cases` does not apply to it
+error BYN0306: a `property` generates its cases; `@cases` does not apply to it
 
   1 │ @cases(1, 2)
     │ ^^^^^^^^^^^^
     │
   help: remove `@cases`, or write a `test` to choose its cases with `@cases`
 
-error BYN2874: a `property` generates its cases; `@pairwise` does not apply to it
+error BYN0306: a `property` generates its cases; `@pairwise` does not apply to it
 
   6 │ @pairwise
     │ ^^^^^^^^^

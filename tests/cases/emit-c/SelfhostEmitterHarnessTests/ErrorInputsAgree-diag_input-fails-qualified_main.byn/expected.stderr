@@ -1,4 +1,4 @@
-error BYN1031: `T!E` is an input form; write `T f() fails E`
+error BYN4802: `T!E` is an input form; write `T f() fails E`
   --> input/main.byn:3:4
 
   3 │ i32!store.Error f() { return 1 }
@@ -9,4 +9,4 @@ error BYN1031: `T!E` is an input form; write `T f() fails E`
     │   │    ++++++++++++++++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1031
+  explain: bayan explain BYN4802

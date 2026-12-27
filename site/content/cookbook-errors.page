@@ -17,7 +17,7 @@ if err != nil { return 0, err }</code></pre>
 <example name="cookbook-errors"/>
 
 <h2 id="effects">Effects in signatures</h2>
-<p>A signature also says what the function touches. A public function that reads a file declares <code>uses fs, alloc fails IoError</code>; leaving <code>uses</code> out stops the compiler with BYN6002, which suggests the missing effects, so callers see it reads files.</p>
+<p>A signature also says what the function touches. A public function that reads a file declares <code>uses fs, alloc fails IoError</code>; leaving <code>uses</code> out stops the compiler with BYN6003, which suggests the missing effects, so callers see it reads files.</p>
 <example name="cookbook-effects"/>
 
 <h2 id="defer">Clean up when a scope ends</h2>

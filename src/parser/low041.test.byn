@@ -2,7 +2,7 @@
 
 test "parser low041: a pointer type closes before a paren" {
     let got = t29Brief("var y = (u8*)x\n")
-    assert got == "Var y = (cast u8* x)\n[BYN1067 9+3]\n[BYN1057 8+5]\n"
+    assert got == "Var y = (cast u8* x)\n[BYN1113 9+3]\n[BYN1842 8+5]\n"
 }
 
 test "parser low041: a global statement span starts at its attributes" {

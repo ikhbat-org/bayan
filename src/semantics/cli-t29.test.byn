@@ -120,7 +120,7 @@ test "cli t29: compiles outside and inside projects" {
         through: ref ok,
         styleLints: true,
     )
-    assert !ok && bad.diagnostics[0].code == "BYN2202"
+    assert !ok && bad.diagnostics[0].code == "BYN2300"
     let broken = t26Compile(
         in T26Options { path: "tmp/t29s1-cli/broken", json: true },
         by: in symbols,
@@ -142,7 +142,7 @@ test "cli t29: compiles outside and inside projects" {
     for r in reported {
         codes.append($"{r.code} ")
     }
-    assert codes.finish() == "BYN2202 BYN3102 BYN3103 BYN2202 "
+    assert codes.finish() == "BYN2300 BYN0105 BYN0104 BYN2300 "
 }
 
 @serial because "tmp/t29s1-cli, which every cli t29 block rewrites"
@@ -183,14 +183,14 @@ test "cli t29: types, check and the failure footer" {
     assert check(["tmp/t29s1-cli/bad/a.byn"], by: symbols) == exitFailure
     assert check(["tmp/t29s1-cli/note"], by: symbols) == exitOk
     var reported = List<T26Reported>()
-    reported.append(T26Reported { path: "b.byn", start: 4, code: "BYN0002", isWarning: false })
-    reported.append(T26Reported { path: "a.byn", start: 9, code: "BYN0003", isWarning: false })
-    reported.append(T26Reported { path: "a.byn", start: 1, code: "BYN0004", isWarning: false })
-    reported.append(T26Reported { path: "a.byn", start: 0, code: "BYN0005", isWarning: true })
-    reported.append(T26Reported { path: "a.byn", start: 0, code: "BYN0006", isWarning: false, isNote: true })
+    reported.append(T26Reported { path: "b.byn", start: 4, code: "BYN1003", isWarning: false })
+    reported.append(T26Reported { path: "a.byn", start: 9, code: "BYN1013", isWarning: false })
+    reported.append(T26Reported { path: "a.byn", start: 1, code: "BYN1006", isWarning: false })
+    reported.append(T26Reported { path: "a.byn", start: 0, code: "BYN1043", isWarning: true })
+    reported.append(T26Reported { path: "a.byn", start: 0, code: "BYN1014", isWarning: false, isNote: true })
     assert t26Failed(in T26Options { path: "a.byn" }, from: in reported, by: in symbols) == exitFailure
     var quiet = List<T26Reported>()
-    quiet.append(T26Reported { path: "a.byn", start: 0, code: "BYN0006", isWarning: false, isNote: true })
+    quiet.append(T26Reported { path: "a.byn", start: 0, code: "BYN1014", isWarning: false, isNote: true })
     assert t26Failed(in T26Options { path: "a.byn" }, from: in quiet, by: in symbols) == exitFailure
     assert t26Seconds(1234000000) == "1.23s"
 }
@@ -210,7 +210,7 @@ test "cli t29: the span check skips fileless diagnostics" {
     var related = List<Related>()
     related.append(Related { span: TextSpan { start: 0, length: 1 }, label: "here" })
     c.diagnostics.append(Diag {
-        code: "BYN0001",
+        code: "BYN1005",
         file: 0,
         span: TextSpan { start: 1000, length: 1 },
         message: "out",
@@ -229,7 +229,7 @@ test "cli t29: the span check skips fileless diagnostics" {
     )
     c.diagnostics.append(
         Diag {
-            code: "BYN0007",
+            code: "BYN1023",
             file: 0,
             span: TextSpan { start: 0, length: -1 },
             message: "m",

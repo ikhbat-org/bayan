@@ -27,37 +27,37 @@
 9:101 ContextKeyword `context`
 12:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   2 │  �����*/ a
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   2 │  �����*/ a
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  �����*/ a
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  �����*/ a
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  �����*/ a
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAC)
+error BYN1004: source is not valid UTF-8 (byte 0xAC)
 
   3 │ ///�Doc line one.
     │    ^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   8 │ ạ̇
     │ ^^^ same letters, different encoding
@@ -66,12 +66,12 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 8 │ ạ̇
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xBE)
+error BYN1004: source is not valid UTF-8 (byte 0xBE)
 
   9 │ if e1se unless switch ca�e default for in while do break continue return yield defer errdefer using context
     │                         ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   11 │ // �x
      │    ^ invisible character that reorders how the text displays

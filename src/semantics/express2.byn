@@ -67,7 +67,7 @@ BExpr t21ConstantRef(ref Binder b, through ref Ctx c, at TextSpan span, for Cons
 }
 
 /// Spec §18: an extern call, a pointer read, a `bitcast` and an extern constant are allowed inside `unsafe because`
-/// only (BYN8007).
+/// only (BYN8005).
 void unsafeOperation(ref Binder b, through ref Ctx c, at TextSpan span, by string what) {
     return if b.unsafeDepth > 0
     report(
@@ -1840,7 +1840,7 @@ Type returnTypeThrough(ref Binder b, through ref Ctx c, for Type receiver, by Fu
     return c.functions[m].returnType
 }
 
-/// BYN2230 and BYN2031: a member under its round-1 or C# name; the fix writes the new one.
+/// BYN2801 and BYN2802: a member under its round-1 or C# name; the fix writes the new one.
 bool reportRenamed(ref Binder b, through ref Ctx c, for Type type, at TextSpan member) {
     let name = t18Text(in c, from: b.file, at: member)
     if name is "toString" or "ToString" {
@@ -2492,7 +2492,7 @@ string interpolationSource(ref Binder b, through ref Ctx c, for in parser.Expr e
     return $"{{{text}}}"
 }
 
-/// BYN2201: strings have no indexer (spec §3.2); offer the four alternatives.
+/// BYN2414: strings have no indexer (spec §3.2); offer the four alternatives.
 void t18ReportStringIndexer(ref Binder b, through ref Ctx c, for parser.IndexExpr i) {
     let targetSpan = parser.exprSpan(in i.target)
     let indexSpan = parser.exprSpan(in i.index)

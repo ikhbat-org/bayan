@@ -7,7 +7,7 @@
 2:38 InterpolatedStringEnd
 4:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"a{b}cd defer errdefer sing context
     │  ^^ this string never ends

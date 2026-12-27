@@ -1,4 +1,4 @@
-error BYN2843: the `for` iterable, a `ReadOnlySpan<i32>`, may borrow, and a `yield` follows in its
+error BYN4715: the `for` iterable, a `ReadOnlySpan<i32>`, may borrow, and a `yield` follows in its
 scope
 
   4 │     for x in a[0..3] {

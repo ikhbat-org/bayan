@@ -15,7 +15,7 @@ Check: tests
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-A public function that builds a list must declare `uses alloc`: without it, or with only another effect, the candidate does not compile (BYN6002). One hidden test calls the function under `provide allocator:` with an arena. The last test stores the function in a local of type `(i64, i64) -> List<i64> uses alloc`, so a clause with an extra effect fails the tests build with BYN6005; `bayan check` alone accepts it.
+A public function that builds a list must declare `uses alloc`: without it, or with only another effect, the candidate does not compile (BYN6003). One hidden test calls the function under `provide allocator:` with an arena. The last test stores the function in a local of type `(i64, i64) -> List<i64> uses alloc`, so a clause with an extra effect fails the tests build with BYN6005; `bayan check` alone accepts it.
 
 ## Check command
 ```sh

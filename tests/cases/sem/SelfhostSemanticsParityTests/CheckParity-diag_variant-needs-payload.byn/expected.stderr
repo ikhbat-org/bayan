@@ -1,4 +1,4 @@
-error BYN2705: variant `circle` carries a payload
+error BYN2604: variant `circle` carries a payload
   --> tmp/t26-tests/cli/diag_variant-needs-payload.byn/variant-needs-payload.byn:7:13
 
   7 │     let s = Shape.circle
@@ -6,7 +6,7 @@ error BYN2705: variant `circle` carries a payload
     │
   help: pass it: `Shape.circle(r)`
 
-error BYN2705: variant `circle` carries a payload
+error BYN2604: variant `circle` carries a payload
   --> tmp/t26-tests/cli/diag_variant-needs-payload.byn/variant-needs-payload.byn:8:19
 
   8 │     let Shape t = .circle
@@ -15,4 +15,4 @@ error BYN2705: variant `circle` carries a payload
   help: pass it: `Shape.circle(r)`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2705
+  explain: bayan explain BYN2604

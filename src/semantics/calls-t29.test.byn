@@ -6,7 +6,7 @@ test "calls t29: an `it` argument found in each kind of expression" {
     let text = "struct P {\n    i64 a\n}\n\nunion error E { bad }\n\ni64 apply(by (i64) -> i64 f) => f(1)\ni64 h(i64 a, by i64 b) => a + b\ni64 fail1(i64 a) fails E => a\n\nvoid main() {\n    let xs = [1]\n    let p = P { a: 1 }\n    let s = [\n        apply(by: it(1)),\n        apply(by: h(1, by: it)),\n        apply(by: h(1, by: 2)),\n        apply(by: (it)),\n        apply(by: xs[it]),\n        apply(by: -it),\n        apply(by: 1 + it),\n        apply(by: 1..it),\n        apply(by: true ? 1 : it),\n        apply(by: it is 1),\n        apply(by: 1 in 0..it),\n        apply(by: 0 switch { 1 => 2, _ => it }),\n        apply(by: 0 switch { 1 => 2, _ => 3 }),\n        apply(by: try fail1(it)),\n        apply(by: move it),\n        apply(by: fail1(1) catch (E.bad) it),\n        apply(by: P { a: it }),\n        apply(by: P { a: 1 }),\n        apply(by: p with { a: it }),\n        apply(by: p with { a: 1 }),\n        apply(by: [1, ..it]),\n        apply(by: [1: it]),\n        apply(by: [1, it]),\n        apply(by: [1]),\n        apply(by: (1, it)),\n        apply(by: (1, 2)),\n        apply(by: $\"{1}{it}\"),\n        apply(by: $\"a{1}\"),\n    ]\n    print($\"{s.length}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2220 233+2 `i64` cannot be called;BYN2202 292+11 expected `i64 -> i64`, found `i64`;BYN2202 427+5 expected `i64`, found `Range<i64>`;BYN2202 487+7 expected `i64`, found `bool`;BYN2202 515+10 expected `i64`, found `bool`;BYN2202 595+27 expected `i64 -> i64`, found `i32`;BYN2782 682+2 cannot move out of a fresh value;BYN2202 751+11 expected `i64`, found `P`;BYN2202 783+10 expected `i64 -> i64`, found `P`;BYN2202 814+16 expected `i64`, found `P`;BYN2202 851+15 expected `i64 -> i64`, found `P`;BYN2202 887+9 expected `i64`, found `a collection literal`;BYN2022 891+4 spreads (`..xs`) outside a collection literal is not supported in v0.1;BYN2202 917+7 expected `i64`, found `a map literal`;BYN2202 945+7 expected `i64`, found `a collection literal`;BYN2202 973+3 expected `i64 -> i64`, found `a collection literal`;BYN2202 997+7 expected `i64`, found `(i32, i64)`;BYN2202 1025+6 expected `i64 -> i64`, found `(i32, i32)`;BYN2202 1052+10 expected `i64`, found `string`;BYN2202 1083+7 expected `i64 -> i64`, found `string`;BYN2604 643+13 `main$lambda12` cannot fail, so it cannot pass on `E`;",
+        as: "BYN2513 233+2 `i64` cannot be called;BYN2300 292+11 expected `i64 -> i64`, found `i64`;BYN2300 427+5 expected `i64`, found `Range<i64>`;BYN2300 487+7 expected `i64`, found `bool`;BYN2300 515+10 expected `i64`, found `bool`;BYN2300 595+27 expected `i64 -> i64`, found `i32`;BYN3204 682+2 cannot move out of a fresh value;BYN2300 751+11 expected `i64`, found `P`;BYN2300 783+10 expected `i64 -> i64`, found `P`;BYN2300 814+16 expected `i64`, found `P`;BYN2300 851+15 expected `i64 -> i64`, found `P`;BYN2300 887+9 expected `i64`, found `a collection literal`;BYN9200 891+4 spreads (`..xs`) outside a collection literal is not supported in v0.1;BYN2300 917+7 expected `i64`, found `a map literal`;BYN2300 945+7 expected `i64`, found `a collection literal`;BYN2300 973+3 expected `i64 -> i64`, found `a collection literal`;BYN2300 997+7 expected `i64`, found `(i32, i64)`;BYN2300 1025+6 expected `i64 -> i64`, found `(i32, i32)`;BYN2300 1052+10 expected `i64`, found `string`;BYN2300 1083+7 expected `i64 -> i64`, found `string`;BYN4303 643+13 `main$lambda12` cannot fail, so it cannot pass on `E`;",
     )
 }
 
@@ -14,7 +14,7 @@ test "calls t29: inference through optional, span, tuple, function, map, result 
     let text = "struct Box<T> {\n    T v\n}\n\nunion error E { bad }\n\nT opt<T>(T? x) => todo(\"opt\")\nT sp<T>(ReadOnlySpan<T> s) => todo(\"sp\")\nT tup<T>((T, i64) p) => todo(\"tup\")\nT fun<T>((T) -> i64 f) => todo(\"fun\")\nT bx<T>(Box<T> b) => todo(\"bx\")\nT res<T>(Result<T, E> r) => todo(\"res\")\nT mp<T>(Map<string, T> m) => todo(\"mp\")\nT ls<T>(List<T> m) => todo(\"ls\")\n\ni64 len(string s) => 1\n\nvoid main() {\n    let i64? o = 1\n    let a = opt(o)\n    let b = opt(2)\n    let c = sp([1, 2])\n    let d = sp(3)\n    let e = tup((1, 2))\n    let f = tup((1, 2, 3))\n    let g = tup(4)\n    let h = fun(len)\n    let i = fun(5)\n    let j = bx(Box { v: 1 })\n    let k = bx(6)\n    let Map<string, i64> m = [\"a\": 1]\n    let n = mp(m)\n    let q = mp(7)\n    let r = ls([1])\n    let t = ls(8)\n    print($\"{a}{b}{c}{d}{e}{f}{g}{h}{i}{j}{k}{n}{q}{r}{t}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2740 471+2 cannot infer type argument `T` of `sp`;BYN2202 493+6 expected `(i32, i64)`, found `(i32, i32)`;BYN2740 513+3 cannot infer type argument `T` of `tup`;BYN2740 540+3 cannot infer type argument `T` of `tup`;BYN2740 580+3 cannot infer type argument `T` of `fun`;BYN2023 602+3 `Box` takes 1 type argument(s), not 0;BYN2740 599+2 cannot infer type argument `T` of `bx`;BYN2740 628+2 cannot infer type argument `T` of `bx`;BYN2740 702+2 cannot infer type argument `T` of `mp`;BYN2740 720+2 cannot infer type argument `T` of `ls`;BYN2740 740+2 cannot infer type argument `T` of `ls`;",
+        as: "BYN2705 471+2 cannot infer type argument `T` of `sp`;BYN2300 493+6 expected `(i32, i64)`, found `(i32, i32)`;BYN2705 513+3 cannot infer type argument `T` of `tup`;BYN2705 540+3 cannot infer type argument `T` of `tup`;BYN2705 580+3 cannot infer type argument `T` of `fun`;BYN2703 602+3 `Box` takes 1 type argument(s), not 0;BYN2705 599+2 cannot infer type argument `T` of `bx`;BYN2705 628+2 cannot infer type argument `T` of `bx`;BYN2705 702+2 cannot infer type argument `T` of `mp`;BYN2705 720+2 cannot infer type argument `T` of `ls`;BYN2705 740+2 cannot infer type argument `T` of `ls`;",
     )
 }
 
@@ -22,7 +22,7 @@ test "calls t29: `tryFrom` with two arguments or a text and implied names" {
     let text = "struct Opts {\n    bool verbose\n}\n\nvoid run(bool verbose) {}\nT id<T>(T x) => x\ni64 one() => 1\n\nvoid main() {\n    let a = u8.tryFrom(1, 2)\n    let b = u8.tryFrom(\"x\")\n    let Opts? o = Opts { verbose: true }\n    run(o?.verbose)\n    run(id<bool>)\n    print($\"{a}{b}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2302 120+10 `u8.tryFrom` takes 1 argument(s);BYN2206 160+3 cannot convert `string` to `u8`;BYN2305 214+3 argument for `verbose` must be named;BYN2022 214+3 `?.` is not supported in v0.1;BYN2305 234+8 argument for `verbose` must be named;BYN2019 234+8 `id` is a function, not a value;BYN2780 76+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;",
+        as: "BYN2504 120+10 `u8.tryFrom` takes 1 argument(s);BYN2304 160+3 cannot convert `string` to `u8`;BYN2506 214+3 argument for `verbose` must be named;BYN9200 214+3 `?.` is not supported in v0.1;BYN2506 234+8 argument for `verbose` must be named;BYN2004 234+8 `id` is a function, not a value;BYN3223 76+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;",
     )
 }
 
@@ -30,7 +30,7 @@ test "calls t29: a spread of a non-collection, an `out` argument of a known stat
     let text = "struct S {\n    i64 n\n}\n\ni64 sum(rest ReadOnlySpan<i64> xs) => xs.length\nvoid setOut(out i64 v) {\n    v = 1\n}\nvoid bump(ref i64 v) {\n    v += 1\n}\n\nvoid main() {\n    let n = 3\n    let a = sum(..n)\n    let xs = [1, 2]\n    let b = sum(..xs)\n    let c = sum(1, 2, 3)\n    var i64 k = 0\n    setOut(out k)\n    var i32 w = 0\n    bump(ref w)\n    print($\"{a}{b}{c}{k}{w}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2215 190+3 a range needs both ends here;BYN2202 233+2 expected `ReadOnlySpan<i64>`, found `i32[2]`;BYN2202 329+1 expected `i64`, found `i32`;BYN2311 310+1 `w` is never reassigned; declare it with `let`;",
+        as: "BYN2417 190+3 a range needs both ends here;BYN2300 233+2 expected `ReadOnlySpan<i64>`, found `i32[2]`;BYN2300 329+1 expected `i64`, found `i32`;BYN3901 310+1 `w` is never reassigned; declare it with `let`;",
     )
 }
 
@@ -38,7 +38,7 @@ test "calls t29: `it` found in an `in`, except, move and `with` argument" {
     let text = "struct P {\n    i64 x\n}\n\nbool keep((i64) -> bool f) => true\nP mk((i64) -> P f) => P { x: 1 }\ni64? opt((i64) -> i64? f) => 1\n\nvoid main() {\n    let p = P { x: 1 }\n    let a = keep(it in 0..3)\n    let d = opt(move it)\n    let e = mk(p with { x: it })\n    let g = opt(it except null)\n    print($\"{a}{d}{e.x}{g}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2782 211+2 cannot move out of a fresh value;BYN2022 264+9 this expression is not supported in v0.1;",
+        as: "BYN3204 211+2 cannot move out of a fresh value;BYN9200 264+9 this expression is not supported in v0.1;",
     )
 }
 
@@ -46,7 +46,7 @@ test "calls t29: inference from typed map, result, generic struct, span and func
     let text = "struct Box<T> {\n    T v\n}\n\nunion error E {\n    bad\n}\n\nT mp<T>(Map<string, T> a, Map<string, T> b) => todo(\"mp\")\nT res<T>(Result<T, E> r) => todo(\"res\")\nT bx<T>(Box<T> a, Box<T> b) => todo(\"bx\")\nT sp<T>(ReadOnlySpan<T> s) => todo(\"sp\")\nT fun<T>((T) -> i64 f) => todo(\"fun\")\nT tup<T>((T, i64) p) => todo(\"tup\")\n\nvoid use(\n    Map<string, i64> m1,\n    Map<string, string> m2,\n    Result<i64, E> r,\n    Box<i64> b1,\n    Box<string> b2,\n    ReadOnlySpan<i64> s,\n    (i64, i64) -> i64 f2,\n    (string, i64) t\n) {\n    let a = mp(m1, m2)\n    let b = mp(m1, m1)\n    let c = res(r)\n    let d = bx(b1, b2)\n    let e = bx(b1, b1)\n    let g = sp(s)\n    let h = fun(f2)\n    let k = tup(t)\n    let n = i64.parse(\"12\")\n    print($\"{a}{b}{c}{d}{e}{g}{h}{k}{n}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2741 526+2 type argument `T` of `mp` is inferred as both `i64` and `string`;BYN5005 549+2 `b` is passed without its label `b:`;BYN2741 591+2 type argument `T` of `bx` is inferred as both `i64` and `string`;BYN5005 614+2 `b` is passed without its label `b:`;BYN2740 648+3 cannot infer type argument `T` of `fun`;BYN2602 687+15 `i64.parse` can fail; handle the error or pass it on;",
+        as: "BYN2706 526+2 type argument `T` of `mp` is inferred as both `i64` and `string`;BYN5104 549+2 `b` is passed without its label `b:`;BYN2706 591+2 type argument `T` of `bx` is inferred as both `i64` and `string`;BYN5104 614+2 `b` is passed without its label `b:`;BYN2705 648+3 cannot infer type argument `T` of `fun`;BYN4300 687+15 `i64.parse` can fail; handle the error or pass it on;",
     )
 }
 
@@ -54,7 +54,7 @@ test "calls t29: member calls that are not trust, conversion, parse or log built
     let text = "struct P {\n    i64 x\n\n    i64 m() => 1\n}\n\ni64 g(i64 a, at i64 k = 0, by i64 b) => 1\ni64 g(i64 a) => 2\ni64 h(i64 a, i64 b) => 1\ni64 h(by i64 z, rest ReadOnlySpan<i64> xs) => 2\n\nvoid main() {\n    let p = P { x: 1 }\n    let P? o = p\n    let z = o?.m()\n    let a = p.trustUnchecked(1)\n    let b = P.tryFrom(1)\n    let d = P.tryParse(\"1\")\n    let e = bool.tryParse(\"1\")\n    let f = bool.parse(\"1\")\n    let k = Log.loud(\"x\")\n    let m = Log<i64>.debug(\"x\")\n    let n = StrBuf<i64>.over(1)\n    let q = g(1)\n    let r = h(1)\n    let s = h(1, 2, 3)\n    let t = h(1, 2, 3, by: 1)\n    print($\"{z}{a}{b}{d}{e}{f}{k}{m}{n}{q}{r}{s}{t}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2022 242+3 `?.` is not supported in v0.1;BYN8001 261+19 `trustUnchecked()` bypasses a safety rule and needs `because \"…\"`;BYN2003 263+14 `trustUnchecked` is not a member of `P`;BYN2003 295+7 `tryFrom` is not a member of `P`;BYN2003 320+8 `tryParse` is not a member of `P`;BYN2003 351+8 `tryParse` is not a member of `bool`;BYN2003 382+5 `parse` is not a member of `bool`;BYN2001 405+3 `Log` is not defined;BYN2002 431+3 unknown type `Log`;BYN2023 463+11 `StrBuf` takes 0 type argument(s), not 1;BYN2003 475+4 `over` is not a member of `StrBuf`;BYN2301 512+4 missing argument `b` for `h`;BYN5005 534+1 `b` is passed without its label `b:`;BYN2302 537+1 `h` takes 2 argument(s);BYN5005 554+1 `z` is passed without its particle `by:`;BYN2303 563+5 `by` is passed twice;",
+        as: "BYN9200 242+3 `?.` is not supported in v0.1;BYN8003 261+19 `trustUnchecked()` bypasses a safety rule and needs `because \"…\"`;BYN2021 263+14 `trustUnchecked` is not a member of `P`;BYN2021 295+7 `tryFrom` is not a member of `P`;BYN2021 320+8 `tryParse` is not a member of `P`;BYN2021 351+8 `tryParse` is not a member of `bool`;BYN2021 382+5 `parse` is not a member of `bool`;BYN2001 405+3 `Log` is not defined;BYN2011 431+3 unknown type `Log`;BYN2703 463+11 `StrBuf` takes 0 type argument(s), not 1;BYN2021 475+4 `over` is not a member of `StrBuf`;BYN2503 512+4 missing argument `b` for `h`;BYN5104 534+1 `b` is passed without its label `b:`;BYN2504 537+1 `h` takes 2 argument(s);BYN5104 554+1 `z` is passed without its particle `by:`;BYN2502 563+5 `by` is passed twice;",
     )
 }
 
@@ -62,7 +62,7 @@ test "calls t29: `Log` and `StrBuf` calls on locals of those names" {
     let text = "void main() {\n    let Log = 1\n    let StrBuf = 2\n    let a = Log.debug(\"x\")\n    let b = StrBuf.over(1)\n    print($\"{a}{b}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2009 22+3 `Log` must be camelCase;BYN2009 38+6 `StrBuf` must be camelCase;BYN2003 65+5 `debug` is not a member of `i32`;BYN2003 95+4 `over` is not a member of `i32`;",
+        as: "BYN5204 22+3 `Log` must be camelCase;BYN5204 38+6 `StrBuf` must be camelCase;BYN2021 65+5 `debug` is not a member of `i32`;BYN2021 95+4 `over` is not a member of `i32`;",
     )
 }
 
@@ -70,16 +70,16 @@ test "calls t29: `Log` and `StrBuf` calls on module types of those names" {
     let text = "struct Log {\n    i64 n\n}\n\nstruct StrBuf {\n    i64 n\n}\n\nvoid main() {\n    Log.debug(\"x\")\n    StrBuf.over(1)\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2003 77+5 `debug` is not a member of `Log`;BYN2003 99+4 `over` is not a member of `StrBuf`;",
+        as: "BYN2021 77+5 `debug` is not a member of `Log`;BYN2021 99+4 `over` is not a member of `StrBuf`;",
     )
 }
 
 test "calls t29: a `Log` call on a module function named `Log`" {
     let text = "void Log() {}\n\nvoid main() {\n    Log.debug(\"x\")\n}\n"
-    // Q1323: member access on a function reports BYN2003 (was a silent error node that reached lowering, BYN4002)
+    // Q1323: member access on a function reports BYN2021 (was a silent error node that reached lowering, BYN9004)
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2009 5+3 `Log` must be camelCase;BYN2003 37+5 `debug` is not a member of `Log`;",
+        as: "BYN5204 5+3 `Log` must be camelCase;BYN2021 37+5 `debug` is not a member of `Log`;",
     )
 }
 
@@ -87,20 +87,20 @@ test "calls t29: a `Log` call on a module constant named `Log`" {
     let text = "const i64 Log = 1\n\nvoid main() {\n    Log.debug(\"x\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2009 10+3 `Log` must be camelCase;BYN2003 41+5 `debug` is not a member of `i64`;",
+        as: "BYN5204 10+3 `Log` must be camelCase;BYN2021 41+5 `debug` is not a member of `i64`;",
     )
 }
 
 test "calls t29: a `Log` call on an imported name `Log`" {
     let text = "import Log\n\nvoid main() {\n    Log.debug(\"x\")\n}\n"
-    assert t29s0Same(t29s0Diags(text), as: "BYN2004 7+3 no module `Log`;")
+    assert t29s0Same(t29s0Diags(text), as: "BYN2041 7+3 no module `Log`;")
 }
 
 test "calls t29: inference through arrays, lists, maps, tuples, results, functions, structs and unions that disagree" {
     let text = "struct Box<T> {\n    T v\n}\n\nstruct Other<T> {\n    T v\n}\n\nunion Opt<T> {\n    some(T v)\n    none\n}\n\nunion Two<T> {\n    one(T v)\n    zero\n}\n\nunion Plain {\n    a\n    b\n}\n\nstruct P {\n    i64 x\n}\n\nunion error E {\n    bad\n}\n\nT nv<T>(T x) => x\nT ar<T>(T x, T[2] a) => x\nT ls<T>(T x, List<T> a) => x\nT mk<T>(T x, Map<T, i64> m) => x\nT mv<T>(T x, Map<string, T> m) => x\nT tp<T>((T, T) p) => todo(\"tp\")\nT rs<T>(T x, Result<T, E> r) => x\nT fn<T>(T x, (T) -> i64 f) => x\nT ps<T>((P, T) p) => todo(\"ps\")\nT bx<T>(Box<T> b) => todo(\"bx\")\nT op<T>(Opt<T> o) => todo(\"op\")\nT op2<T>(T x, Opt<T> o) => x\nT pl<T>((Plain, T) p) => todo(\"pl\")\n\nvoid use(\n    List<i64> xs,\n    Map<i64, i64> m1,\n    Map<string, i64> m2,\n    Result<i64, E> r,\n    (i64) -> i64 f1,\n    Other<i64> o1,\n    Two<i64> t1,\n    Opt<i64> p1\n) {\n    let a = nv(todo(\"x\"))\n    let b = ar(1, [1, 2])\n    let b2 = ar(\"s\", [1, 2])\n    let b3 = ar(1, 5)\n    let c = ls(\"s\", xs)\n    let d = mk(\"s\", m1)\n    let e = mv(\"s\", m2)\n    let g = tp((1, \"x\"))\n    let h = rs(1, 5)\n    let h2 = rs(\"s\", r)\n    let k = fn(\"s\", f1)\n    let n = ps((P { x: 1 }, 1))\n    let q = bx(o1)\n    let s = op(5)\n    let t = op(t1)\n    let u = op2(\"s\", p1)\n    let v = pl((Plain.a, 1))\n    print($\"{a}{b}{b2}{b3}{c}{d}{e}{g}{h}{h2}{k}{n}{q}{s}{t}{u}{v}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2740 805+2 cannot infer type argument `T` of `nv`;BYN5005 837+6 `a` is passed without its label `a:`;BYN2741 866+6 type argument `T` of `ar` is inferred as both `string` and `i32`;BYN5005 893+1 `a` is passed without its label `a:`;BYN2202 893+1 expected `i32[2]`, found `i32`;BYN2741 916+2 type argument `T` of `ls` is inferred as both `string` and `i64`;BYN2741 940+2 type argument `T` of `mk` is inferred as both `string` and `i64`;BYN2741 964+2 type argument `T` of `mv` is inferred as both `string` and `i64`;BYN2741 983+8 type argument `T` of `tp` is inferred as both `i32` and `string`;BYN5005 1011+1 `r` is passed without its label `r:`;BYN2741 1035+1 type argument `T` of `rs` is inferred as both `string` and `i64`;BYN2741 1058+2 type argument `T` of `fn` is inferred as both `string` and `i64`;BYN2740 1106+2 cannot infer type argument `T` of `bx`;BYN2740 1125+2 cannot infer type argument `T` of `op`;BYN2740 1143+2 cannot infer type argument `T` of `op`;BYN2741 1171+2 type argument `T` of `op2` is inferred as both `string` and `i64`;BYN2780 233+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN2780 259+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN2780 288+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN2780 321+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN2780 357+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN2780 423+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN2780 455+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN2780 580+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;",
+        as: "BYN2705 805+2 cannot infer type argument `T` of `nv`;BYN5104 837+6 `a` is passed without its label `a:`;BYN2706 866+6 type argument `T` of `ar` is inferred as both `string` and `i32`;BYN5104 893+1 `a` is passed without its label `a:`;BYN2300 893+1 expected `i32[2]`, found `i32`;BYN2706 916+2 type argument `T` of `ls` is inferred as both `string` and `i64`;BYN2706 940+2 type argument `T` of `mk` is inferred as both `string` and `i64`;BYN2706 964+2 type argument `T` of `mv` is inferred as both `string` and `i64`;BYN2706 983+8 type argument `T` of `tp` is inferred as both `i32` and `string`;BYN5104 1011+1 `r` is passed without its label `r:`;BYN2706 1035+1 type argument `T` of `rs` is inferred as both `string` and `i64`;BYN2706 1058+2 type argument `T` of `fn` is inferred as both `string` and `i64`;BYN2705 1106+2 cannot infer type argument `T` of `bx`;BYN2705 1125+2 cannot infer type argument `T` of `op`;BYN2705 1143+2 cannot infer type argument `T` of `op`;BYN2706 1171+2 type argument `T` of `op2` is inferred as both `string` and `i64`;BYN3223 233+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN3223 259+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN3223 288+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN3223 321+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN3223 357+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN3223 423+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN3223 455+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;BYN3223 580+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;",
     )
 }
 
@@ -108,6 +108,6 @@ test "calls t29: rest tails, argument modifiers and builtins called without thei
     let text = "struct S {\n    i64 n\n\n    void m() {\n        reset(out this)\n    }\n}\n\nvoid reset(out S s) {\n    s = S { n: 0 }\n}\ni64 sm(i64 a, rest ReadOnlySpan<i64> xs) => a\ni64 sum(rest ReadOnlySpan<i64> xs) => xs.length\nvoid ok(i64 a) {}\nvoid setOut(out i64 v) {\n    v = 1\n}\nvoid bump(ref i64 v) {\n    v += 1\n}\ni64 apply((i64) -> i64 f) => f(1)\nS mk2((S) -> S f) => S { n: 1 }\nT id<T>(T x) => x\n\nvoid main() {\n    var i64 k = 0\n    let xs = [1, 2]\n    let a = sm(1, 2, 3)\n    let b = sum(xs: xs)\n    let d = sum(1..3)\n    let e = sum(..=xs)\n    let f = sum(..nope)\n    let g = sum(move xs)\n    ok(ref k)\n    setOut(k)\n    bump(move k)\n    bump(ref nope2)\n    print()\n    log()\n    let r = Io.run()\n    let h = apply(id<i64>)\n    let s = mk2(it with { n: 1 })\n    print($\"{a}{b}{d}{e}{f}{g}{h}{s.n}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2202 479+2 expected `ReadOnlySpan<i64>`, found `i32[2]`;BYN2202 499+4 expected `i64`, found `Range<i32>`;BYN2215 521+5 a range needs both ends here;BYN2001 546+4 `nope` is not defined;BYN2202 573+2 expected `i64`, found `i32[2]`;BYN2306 584+5 argument for `a` must be passed as a plain value;BYN2306 602+1 argument for `v` must be passed as `out`;BYN2306 614+6 argument for `v` must be passed as `ref`;BYN2001 635+5 `nope2` is not defined;BYN2301 646+7 missing argument `text` for `print`;BYN2301 658+5 missing argument `text` for `log`;BYN2301 676+8 missing argument `program`, `args` for `run`;BYN2602 676+8 `run` can fail; handle the error or pass it on;BYN2824 703+7 `id<i64>` cannot be used as a value: it is generic;BYN2115 55+4 `m` modifies `this` but is not declared `ref this`;BYN2780 380+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;",
+        as: "BYN2300 479+2 expected `ReadOnlySpan<i64>`, found `i32[2]`;BYN2300 499+4 expected `i64`, found `Range<i32>`;BYN2417 521+5 a range needs both ends here;BYN2001 546+4 `nope` is not defined;BYN2300 573+2 expected `i64`, found `i32[2]`;BYN2507 584+5 argument for `a` must be passed as a plain value;BYN2507 602+1 argument for `v` must be passed as `out`;BYN2507 614+6 argument for `v` must be passed as `ref`;BYN2001 635+5 `nope2` is not defined;BYN2503 646+7 missing argument `text` for `print`;BYN2503 658+5 missing argument `text` for `log`;BYN2503 676+8 missing argument `program`, `args` for `run`;BYN4300 676+8 `run` can fail; handle the error or pass it on;BYN2516 703+7 `id<i64>` cannot be used as a value: it is generic;BYN3113 55+4 `m` modifies `this` but is not declared `ref this`;BYN3223 380+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;",
     )
 }

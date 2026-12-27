@@ -1,0 +1,76 @@
+error BYN6214: `this.nums` is used while the task `bump` holds `ref` to it
+
+  19 │             nums[2] = 3
+     │             ^^^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN6214: `this.nums` is used while the task `bump` holds `ref` to it
+
+  26 │             print($"{nums.length}")
+     │                      ^^^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3323: `this.xs` is modified while the task `show` still borrows it
+
+  33 │             wipe(ref this)
+     │                      ^^^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3323: `this.xs` is modified while the task `show` still borrows it
+
+  40 │             grow()
+     │             ^^^^^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3323: `this.xs` is modified while the task `show` still borrows it
+
+  47 │             xs[0] = 4
+     │             ^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN6214: `this.xs` is used while the task `add` holds `ref` to it
+
+  54 │             print($"{total(this)}")
+     │                            ^^^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN6214: `this.n` is used while the task `bump` holds `ref` to it
+
+  61 │             wipe(ref this)
+     │                      ^^^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN6214: `this` is used while the task `wipe` holds `ref` to it
+
+  68 │             print($"{xs[0]}")
+     │                      ^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3323: `this` is modified while the task `look` still borrows it
+
+  75 │             grow()
+     │             ^^^^^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3323: `this.xs` is modified while the task `show` still borrows it
+
+  82 │                 wipe(ref this)
+     │                          ^^^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3324: `this.xs` is moved while the task `show` still borrows it
+
+  91 │             finish()
+     │             ^^^^^^^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

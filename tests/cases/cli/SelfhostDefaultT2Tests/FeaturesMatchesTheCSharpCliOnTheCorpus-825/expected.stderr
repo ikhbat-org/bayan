@@ -1,4 +1,4 @@
-error BYN1009: postfix conditions cannot be chained
+error BYN1224: postfix conditions cannot be chained
   --> <repo>/tests/cases/diag/postfix-chained.byn:2:17
 
   2 │     work() if a if b

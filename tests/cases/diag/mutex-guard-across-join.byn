@@ -1,4 +1,4 @@
-// Spec 027 P15 (T243, T244): `join()` waits for the child, so a guard alive there is BYN6020. Joining after
+// Spec 027 P15 (T243, T244): `join()` waits for the child, so a guard alive there is BYN6413. Joining after
 // `g.unlock()` is accepted.
 i64 count() uses suspend {
     Fiber.yieldNow()

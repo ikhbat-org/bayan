@@ -22,7 +22,7 @@
 3:100 ContextKeyword `context`
 4:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x
     │ ^^

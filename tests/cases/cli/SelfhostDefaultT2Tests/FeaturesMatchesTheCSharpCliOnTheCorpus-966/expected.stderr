@@ -1,4 +1,4 @@
-error BYN2202: expected `string`, found `i64`
+error BYN2300: expected `string`, found `i64`
   --> <repo>/tests/cases/diag/type-name-order-locals.byn:10:11
 
   10 │     print(total)

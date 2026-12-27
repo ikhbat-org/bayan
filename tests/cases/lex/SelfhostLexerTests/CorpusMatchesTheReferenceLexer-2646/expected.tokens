@@ -92,27 +92,27 @@
 9:1 CharLiteral `'ab'`
 11:1 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ let b = ` 2
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   3 │ */�foo Bar _x camelCase2 بيان μετρητής x_1 é
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   3 │ */�foo Bar _x camelCase2 بيان μετρητής x_1 é
     │    ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │ let s J= $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                          ^^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   7 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -122,7 +122,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 7 │ // �x
     │   │    -
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   9 │ 'ab'
     │ ^^^^

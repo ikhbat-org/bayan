@@ -1,4 +1,4 @@
-error BYN2306: argument for `total` must be passed as `ref`
+error BYN2507: argument for `total` must be passed as `ref`
   --> <repo>/tests/cases/diag/argument-modifier-mismatch.byn:6:6
 
   6 │ bump(t)

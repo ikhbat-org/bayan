@@ -5,12 +5,12 @@
 4:1 IntegerLiteral `1_`
 7:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ 0b_
     │ ^^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   2 │ $"stray } here"
     │         ^
@@ -18,7 +18,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 2 │ $"stray }} here"
     │   │          +
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1_
     │  ^

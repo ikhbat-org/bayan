@@ -1,4 +1,4 @@
-error BYN2202: expected `i32`, found `i64`
+error BYN2300: expected `i32`, found `i64`
   --> <repo>/tmp/t2/diag/type-mismatch/type-mismatch.byn:2:17
 
   2 │ let i32 small = big
@@ -8,11 +8,11 @@ error BYN2202: expected `i32`, found `i64`
     │ 2 │ let i32 small = i32(big)
     │   │                 ++++++++
 
-error BYN2202: expected `bool`, found `i32`
+error BYN2300: expected `bool`, found `i32`
   --> <repo>/tmp/t2/diag/type-mismatch/type-mismatch.byn:3:17
 
   3 │ let bool flag = 1
     │                 ^
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

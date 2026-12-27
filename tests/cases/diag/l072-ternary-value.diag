@@ -1,4 +1,4 @@
-error BYN3004: `xs` is modified while `true ? xs : o` still borrows it
+error BYN3323: `xs` is modified while `true ? xs : o` still borrows it
 
   11 │     f(true ? xs : o, by: grow(ref xs))
      │                                   ^^ `true ? xs : o` is still passed to `f`

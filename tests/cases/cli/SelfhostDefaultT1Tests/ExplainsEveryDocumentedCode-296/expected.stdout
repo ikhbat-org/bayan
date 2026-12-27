@@ -1,4 +1,6 @@
-# BYN3216: field written from outside its struct
+# BYN3105: field written from outside its struct
+
+*BYN310x: mutability and `ref this`, assignment.*
 
 **Message.** "`{0}.{1}` can be written only by `{0}`'s own methods or with `with`: `{0}` {2}"
 
@@ -31,3 +33,5 @@ void tune(ref HttpClientOptions options) {
     options = options with { retries: 5 }
 }
 ```
+
+Before 0.5.9, BYN3105 was ManifestMemoryLimitInvalid, now BYN0106.

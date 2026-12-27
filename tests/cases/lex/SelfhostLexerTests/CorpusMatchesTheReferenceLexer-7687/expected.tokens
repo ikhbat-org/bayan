@@ -92,7 +92,7 @@
 5:109 InterpolatedStringEnd
 8:1 EndOfFile
 
-error BYN0005: identifier `afé` is not in Unicode normalization form C
+error BYN1043: identifier `afé` is not in Unicode normalization form C
 
   1 │ afé = 1
     │ ^^^^ same letters, different encoding
@@ -101,24 +101,24 @@ error BYN0005: identifier `afé` is not in Unicode normalization form C
     │ 1 │ afé = 1
     │   │   +
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ �
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}
     │         ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}
     │                                                         ^^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   7 │ // comment � hiWden
     │            ^ invisible character that reorders how the text displays

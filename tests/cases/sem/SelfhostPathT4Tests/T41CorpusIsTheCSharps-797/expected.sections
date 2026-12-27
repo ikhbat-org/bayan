@@ -1,7 +1,7 @@
 == diags.diag/borrow-own-field
-returns firstMarks
-returns rest -1
-returns tokens -1
+returns firstMarks -21
+returns rest -20 -1
+returns tokens -20 -1
 store firstMarks -1 -2 306..314
 store rest -1 -2 206..223
 store tokens -1 -2 121..130

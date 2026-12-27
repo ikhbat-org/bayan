@@ -10,12 +10,12 @@
 1:16 Identifier `c`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xDC)
+error BYN1004: source is not valid UTF-8 (byte 0xDC)
 
   1 │ $"x{ $"{� $"{b=c
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"x{ $"{� $"{b=c
     │           ^^ this string never ends

@@ -1,4 +1,4 @@
-error BYN6006: `context (…) { }` is now `provide … { }`
+error BYN6802: `context (…) { }` is now `provide … { }`
   --> <repo>/tests/cases/diag/context-block-input.byn:2:5
 
   2 │     context (allocator: arena) {

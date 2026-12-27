@@ -12,14 +12,14 @@
 4:27 NumericSuffix `sA250ms`
 4:34 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ et a = "open
     │        ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │  1__
     │   ^^
@@ -27,12 +27,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │  1__
     │   │   --
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │  0xFF 0x_�ff 0b1010 0B11 5sA250ms
     │       ^^^
 
-error BYN0002: unexpected character `\u{18}`
+error BYN1003: unexpected character `\u{18}`
 
   4 │  0xFF 0x_�ff 0b1010 0B11 5sA250ms
     │          ^

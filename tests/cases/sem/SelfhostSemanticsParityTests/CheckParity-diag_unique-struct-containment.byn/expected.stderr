@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Ledger` is unique because field `xs` is a
+error BYN3223: implicit copy of a unique value: `Ledger` is unique because field `xs` is a
 `List<i64>`
   --> tmp/t26-tests/cli/diag_unique-struct-containment.byn/unique-struct-containment.byn:13:16
 
@@ -10,4 +10,4 @@ error BYN2780: implicit copy of a unique value: `Ledger` is unique because field
      │    │                +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2780
+  explain: bayan explain BYN3223

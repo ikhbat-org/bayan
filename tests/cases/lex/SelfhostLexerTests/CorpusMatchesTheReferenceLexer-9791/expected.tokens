@@ -17,14 +17,14 @@
 6:14 CloseBrace `}`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"a{b}cr closed
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │  � ( ) [ ] { }
     │  ^

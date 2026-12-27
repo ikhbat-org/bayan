@@ -15,17 +15,17 @@ program that compiles has these.
 Checked at compile time:
 
 - **Ownership.** A `unique` value moves with `move` and is disposed of exactly once; using a moved value is an error
-  (spec §9.3; BYN2780, BYN2781).
+  (spec §9.3; BYN3223, BYN3203).
 - **Borrows and regions.** A borrow cannot be stored anywhere that outlives its region, and a value cannot be changed
-  structurally while a borrow into it is alive (spec §9.4 rules 3 and 5; BYN3002, BYN3003, BYN3004). Loans are tracked
+  structurally while a borrow into it is alive (spec §9.4 rules 3 and 5; BYN3305, BYN3306, BYN3323). Loans are tracked
   per root local, not per field, which rejects some correct programs (Q78). Since 0.5.9 a writable view is exclusive
-  (BYN3008, Q1320), and changing a place that a name or a task still views is an error (BYN3004/3005/3006; Q1436).
+  (BYN3327, Q1320), and changing a place that a name or a task still views is an error (BYN3323/3326/3324; Q1436).
 - **Effects.** A function's effects are checked against its `uses` clause (spec §14; `docs/STATUS.md` row "effects").
   Only `alloc` can be provided by a handler today; the other effects are partial (`docs/STATUS.md`, "Effects").
 - **Typestate.** States declared in a `states` block are checked (spec §3.17; built, `docs/STATUS.md` row "typestate").
-- **Bypasses are written down.** Every bypass of a safety rule needs `because "…"` (spec §4.4; BYN8001):
+- **Bypasses are written down.** Every bypass of a safety rule needs `because "…"` (spec §4.4; BYN8003):
   `@allow(X)`, `xUnchecked()`, `trustUnchecked()`, `unsafe because "…" { … }`. `bayan audit` lists them (spec §19.3).
-- **Untrusted input.** `Untrusted<T>` cannot reach `Io.run` or `Io.runBatch` without `trust(…)` (Q60, BYN2786).
+- **Untrusted input.** `Untrusted<T>` cannot reach `Io.run` or `Io.runBatch` without `trust(…)` (Q60, BYN8103).
 
 Checked at run time, in every build mode:
 
@@ -106,7 +106,7 @@ A bug in any of these can break every guarantee above.
   a `Result` or an error payload (Q1413).
 - **Concurrency.** Phase 1 runs all fibers on one worker thread (spec §13). In phase 2, only channels, `.compute`
   scopes and `Arc<T>` cross threads, and what crosses is checked by the derived `ISendable`/`IShareable` properties
-  (spec §13.9; BYN6017, BYN6018). `@sendable because "…"` overrides the derivation. Module storage shared between
+  (spec §13.9; BYN6403, BYN6404). `@sendable because "…"` overrides the derivation. Module storage shared between
   workers, `@threadLocal`, the watchdog and the deadlock detector are not built (`docs/STATUS.md` row "scope / spawn").
 
 ## Known holes
@@ -115,9 +115,9 @@ Open questions where a check is missing or weaker than the spec, by number:
 
 - **Q66:** the debug owner table does not track storage inside optionals, unions, arrays or collection elements.
 - **Q1381 (2):** a store through a `ref` parameter, `ref this` or a mutable span is not relocated out of a fiber's
-  arena; BYN6025 rejects the heap-holding cases ASan caught, and the general fix is open.
+  arena; BYN6416 rejects the heap-holding cases ASan caught, and the general fix is open.
 - **Q1381 (3):** an `Atomic<T>` reached through a copied loop or pattern binding lost updates; the writes are rejected
-  (BYN2780) until locals holding one are bound by address.
+  (BYN3223) until locals holding one are bound by address.
 - **Q1399:** a temporary borrowed by a result that is stored or returned directly, or passed to `extern`, leaks.
 - **Q1400:** non-fresh string results and strings in containers leak (spec 033).
 - **Q1380 / spec 036 R1:** a viewed `StrBuf` block is never freed.
@@ -129,12 +129,16 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1439, data race:** `xs[0]` read while a task writes `xs` through a writable view, and two tasks with writable views of the
   same plain items, are accepted, as in 0.5.8. **Across two threads too:** beside a plain task that writes `xs` through a
   writable view, a `.compute` child in a nested scope, or in a function a sibling task calls, may read `xs` (or `h.xs`) with no
-  diagnostic. A store into what a task reads (`h.xs[0] = 4`) is BYN3004.
+  diagnostic. A store into what a task reads (`h.xs[0] = 4`) is BYN3323.
 - **Q1412:** the ownership verifier is off by default outside golden runs, test blocks included; its allowlist holds known gaps.
-- **Q1444, use after free:** a function that stores a view through a `Span` parameter taken by value
-  (`void keep(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) { into[0] = v }`), or through a `ref List<...>?`
-  parameter narrowed by `is not null`, is not known to its callers as storing it. A caller may then keep a view of a list
-  that is already freed, with no diagnostic, in 0.5.8 too. Workaround: take a plain `ref List<...>`, which is checked.
+- **Q1444 (rest):** a lambda that stores its `string` parameter through a captured `Span<string>` (`(v) => { s[0] = v }`) is
+  accepted without a check that the text lives long enough. No program tried reads freed memory by it; the same store of a
+  `Span` is refused (BYN3305).
+- **Q1444 (refused although correct):** `go(k, into: held.mutableSpan(), with: b.span)` with `dyn ref IKeep k`, where `go`
+  calls `k.keep(into, with: v)`, is an error (BYN3327). The method that runs is not known, so the compiler assumes it may
+  store the view in `k`. Take the concrete type, or call the method directly.
+- **A map a call returns, looped over directly:** `for (_, v) in counts() { … }` leaks the map (memory grows, no unsafe read).
+  Bind it first: `let m = counts()`.
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
   touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.

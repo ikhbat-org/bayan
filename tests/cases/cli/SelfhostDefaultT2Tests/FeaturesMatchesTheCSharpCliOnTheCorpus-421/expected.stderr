@@ -1,4 +1,4 @@
-error BYN2109: `Money` needs a value for `note`, `history`
+error BYN2203: `Money` needs a value for `note`, `history`
   --> <repo>/tests/cases/parse/structs.byn:12:39
 
   12 │     public Money plus(Money other) => Money { cents: cents + other.cents }
@@ -6,7 +6,7 @@ error BYN2109: `Money` needs a value for `note`, `history`
      │
   help: set them: `Money { note: …, history: … }`
 
-error BYN2115: `reset` modifies `this` but is not declared `ref this`
+error BYN3113: `reset` modifies `this` but is not declared `ref this`
   --> <repo>/tests/cases/parse/structs.byn:15:9
 
   15 │         cents = 0

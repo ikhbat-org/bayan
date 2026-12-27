@@ -1,4 +1,4 @@
-warning BYN2311: `total` is never reassigned; declare it with `let`
+warning BYN3901: `total` is never reassigned; declare it with `let`
   --> tmp/semantics-corpus/parity/seeds/valid-strings/main.byn:4:13
 
   4 │     var i64 total = 0

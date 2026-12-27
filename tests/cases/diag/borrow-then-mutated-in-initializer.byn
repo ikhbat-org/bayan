@@ -1,4 +1,4 @@
-// A borrow taken early in an initializer is live while the rest of it runs: a later argument that grows the owner conflicts (BYN3004).
+// A borrow taken early in an initializer is live while the rest of it runs: a later argument that grows the owner conflicts (BYN3323).
 interface IThing {
     i64 get()
 }

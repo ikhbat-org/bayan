@@ -70,41 +70,41 @@
 4:2 Identifier `b`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │  ${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" let c�fé = 1;
     │  ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │  ${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" let c�fé = 1;
     │                                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD2)
+error BYN1004: source is not valid UTF-8 (byte 0xD2)
 
   2 │  ${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" let c�fé = 1;
     │                                      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   2 │  ${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" let c�fé = 1;
     │                                                                                   ^
 
-error BYN0005: identifier `fé` is not in Unicode normalization form C
+error BYN1043: identifier `fé` is not in Unicode normalization form C
 
   2 │  ${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" let c�fé = 1;
     │                                                                                    ^^^ same

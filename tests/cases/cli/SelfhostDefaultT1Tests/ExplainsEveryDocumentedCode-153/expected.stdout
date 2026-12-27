@@ -1,4 +1,6 @@
-# BYN2219: not a constant
+# BYN2316: not a constant
+
+*BYN231x: types and conversions, constants.*
 
 **Why.** Constants, array lengths, parameter defaults and patterns are evaluated by the compiler. A spread `..xs` into a fixed array or `Span` literal must also have a compile-time length, because the literal's storage is sized on the stack.
 

@@ -1,4 +1,4 @@
-error BYN2241: `Pints` and `Points` both use the symbol `pt`
+error BYN2332: `Pints` and `Points` both use the symbol `pt`
   --> main.byn:2:1
 
   2 │ import liquid

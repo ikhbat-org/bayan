@@ -1,4 +1,4 @@
-// 027 T45: a jump out of a `defer canceling` body is BYN2610, whose message names `defer canceling`.
+// 027 T45: a jump out of a `defer canceling` body is BYN4504, whose message names `defer canceling`.
 void f() {
     defer canceling {
         return

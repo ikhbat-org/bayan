@@ -156,7 +156,7 @@ public struct Related {
     public bool     jsonOnly = false
 }
 
-/// A local or parameter visible at a typed hole (`???`, BYN2249), for `--diagnostics json`.
+/// A local or parameter visible at a typed hole (`???`, BYN2365), for `--diagnostics json`.
 public struct HoleLocal {
     public string name
     public string type
@@ -451,11 +451,11 @@ public struct Ctx {
     public List<SourceFile>    files
     public List<Mod>           modules
     public List<Diag>          diagnostics
-    /// The C# `Compilation.StyleLints`: every file's style lints (BYN1072–BYN1076), kept out of `diagnostics`; only `bayan check` reports them.
+    /// The C# `Compilation.StyleLints`: every file's style lints (BYN1911–BYN1921, BYN1931), kept out of `diagnostics`; only `bayan check` reports them.
     public List<Diag>          styleLints   = []
     /// The C# `_typedLints` and `_lintOperands`: the style lints that wait on how their operand binds, each with the operand's bindings.
     public List<TypedLintSite> typedLints   = []
-    /// Each BYN2248 reported: its file and span, and the `let` or `var` local it tests (-1 for any other path); the help
+    /// Each BYN2921 reported: its file and span, and the `let` or `var` local it tests (-1 for any other path); the help
     /// line waits on the whole function (`helpAlwaysHolds`).
     public List<(FileId, TextSpan, LocalId)> alwaysHolds = []
     /// Nested sinks; empty for the outermost.
@@ -464,7 +464,7 @@ public struct Ctx {
     public i64                 sink         = -1
     /// Whether diagnostics are dropped rather than kept (the C# `_quiet`).
     public bool                quiet        = false
-    /// Whether BYN1085 is withheld because a value named like the import's alias is in scope at the use.
+    /// Whether BYN1941 is withheld because a value named like the import's alias is in scope at the use.
     public bool                bareLintOff  = false
     /// A library has no `main`, so none is required.
     public bool                library      = false
@@ -1009,7 +1009,7 @@ public struct Binder {
     /// The enclosing loops and labeled statements.
     public List<JumpTarget>               targets
     public i64                            deferDepth     = 0
-    /// Start of the expression statement being bound: the one place `Test.skip(…)` may stand (BYN2876); -1 for none.
+    /// Start of the expression statement being bound: the one place `Test.skip(…)` may stand (BYN0325); -1 for none.
     public i64                            statementAt    = -1
     /// The `unsafe because` blocks the statement being bound sits inside (spec §18).
     public i64                            unsafeDepth    = 0

@@ -1,4 +1,4 @@
-// StdFsTests.FileExistsNeedsFsEffect: with `fs` declared there is no BYN6002.
+// StdFsTests.FileExistsNeedsFsEffect: with `fs` declared there is no BYN6003.
 void f() uses console, fs {
     print($"{Fs.fileExists("a")}")
 }

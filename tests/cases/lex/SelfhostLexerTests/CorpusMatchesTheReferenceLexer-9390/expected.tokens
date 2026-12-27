@@ -3,7 +3,7 @@
 5:1 IntegerLiteral `1__`
 7:2 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 1__
     │  ^^
@@ -11,14 +11,14 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 1__
     │   │  --
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   6 │ /* block�$"total{x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point {  = 1 }}!" $""
     │ ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC9)
+error BYN1004: source is not valid UTF-8 (byte 0xC9)
 
   6 │ /* block�$"total{x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point {  = 1 }}!" $""
     │         ^

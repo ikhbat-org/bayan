@@ -86,26 +86,26 @@
 9:84 InterpolatedStringEnd `"`
 9:85 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │  �
     │  ^
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   4 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   8 │ /* � */
     │ ^^^^^^^ block comment
@@ -114,7 +114,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 8 │ // �
     │   │  +++
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   8 │ /* � */
     │    ^ invisible character that reorders how the text displays
@@ -124,14 +124,14 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 8 │ /* � */
     │   │    -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"
     │                      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   9 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                      ^^

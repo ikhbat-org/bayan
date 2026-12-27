@@ -8,7 +8,7 @@
 5:26 RawStringLiteral `"""\n `
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

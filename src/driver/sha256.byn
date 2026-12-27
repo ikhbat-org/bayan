@@ -66,29 +66,49 @@ void t9Block(ref List<u64> h, from ReadOnlySpan<u8> data, at i64 start, by in Li
 }
 
 /// `SHA256.HashData(data)`: the 32-byte digest.
-List<u8> sha256(ReadOnlySpan<u8> data) uses alloc {
+List<u8> sha256(ReadOnlySpan<u8> data) uses alloc => sha256Joined(data, with: data[0..0])
+
+/// The digest of `head` followed by `rest`, read where they are: a build's C source is tens of MB, and joining the two first
+/// would copy it whole.
+List<u8> sha256Joined(ReadOnlySpan<u8> head, with ReadOnlySpan<u8> rest) uses alloc {
     let k = t9RoundConstants()
     var List<u64> h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
     var w = List<u64>()
     for _ in 0..64 {
         w.append(0)
     }
-    let whole = data.length / 64 * 64
     var i64 start = 0
-    while start < whole {
-        t9Block(ref h, from: data, at: start, by: in k, through: ref w)
+    while head.length - start >= 64 {
+        t9Block(ref h, from: head, at: start, by: in k, through: ref w)
+        start += 64
+    }
+    // The bytes of `head` past its last whole block, filled up to a block with the first of `rest`.
+    var tail = List<u8>()
+    for i in start..head.length {
+        tail.append(head[i])
+    }
+    start = 0
+    while tail.length % 64 != 0 && start < rest.length {
+        tail.append(rest[start])
+        start += 1
+    }
+    if tail.length == 64 {
+        t9Block(ref h, from: tail.span, at: 0, by: in k, through: ref w)
+        tail.clear()
+    }
+    while rest.length - start >= 64 {
+        t9Block(ref h, from: rest, at: start, by: in k, through: ref w)
         start += 64
     }
     // The tail, the `0x80` byte, zeros to 56 mod 64, then the bit length big-endian (§5.1.1).
-    var tail = List<u8>()
-    for i in whole..data.length {
-        tail.append(data[i])
+    for i in start..rest.length {
+        tail.append(rest[i])
     }
     tail.append(0x80)
     while tail.length % 64 != 56 {
         tail.append(0)
     }
-    let bits = u64(data.length) * 8
+    let bits = u64(head.length + rest.length) * 8
     for i in 0..8 {
         tail.append(u8((bits >> u64(56 - i * 8)) & 0xff))
     }
@@ -105,4 +125,26 @@ List<u8> sha256(ReadOnlySpan<u8> data) uses alloc {
         digest.append(u8(v & 0xff))
     }
     return digest
+}
+
+test "driver t9: sha256 of the FIPS 180-4 examples" {
+    assert Hex.encode(sha256("".bytes).span) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    assert Hex.encode(sha256("abc".bytes).span) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    let two = Hex.encode(sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".bytes).span)
+    assert two == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+}
+
+test "driver t9: sha256Joined is the digest of the two parts as one, wherever they are cut" {
+    var sb = StrBuf()
+    for i in 0..200 {
+        sb.append($"{i % 10}")
+    }
+    let text = sb.finish()
+    for length in [0, 1, 55, 56, 63, 64, 65, 127, 128, 129, 200] {
+        let whole = Hex.encode(sha256(text[0..length].bytes).span)
+        for cut in 0..length + 1 {
+            let joined = Hex.encode(sha256Joined(text[0..cut].bytes, with: text[cut..length].bytes).span)
+            assert(joined == whole)
+        }
+    }
 }

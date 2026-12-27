@@ -1,5 +1,5 @@
 // Closures task 6 (design 2026-12-10): calling a closure modifies its root (`invoke` takes `ref this`), so a call while
-// a borrow of the root is alive is BYN3004, as for any handler object.
+// a borrow of the root is alive is BYN3323, as for any handler object.
 struct Row {
     dyn (i64 -> void uses console) clicked
 }

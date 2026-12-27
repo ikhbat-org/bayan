@@ -16,7 +16,7 @@
 4:7 StringLiteral `"quoted"`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE3)
+error BYN1004: source is not valid UTF-8 (byte 0xE3)
 
   3 │ //// not a �oc comment
     │            ^

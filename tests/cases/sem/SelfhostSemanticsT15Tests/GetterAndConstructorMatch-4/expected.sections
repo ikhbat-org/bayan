@@ -10,4 +10,4 @@ block 102..109
   block 102..109
 local k 0 3
 requires 1 infers false
-BYN5011 5:28 this `expects` reads only `k`; a type with `requires` checks it once ||declare a type with `requires` for `k`|
+BYN7901 5:28 this `expects` reads only `k`; a type with `requires` checks it once ||declare a type with `requires` for `k`|

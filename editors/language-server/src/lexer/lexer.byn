@@ -100,7 +100,7 @@ public struct Lexer {
                 let close = indexOfCommentEnd(s, from: i + 2)
                 i = close < 0 ? n : close + 2
                 add(.blockComment, at: start, by: i - start)
-                report(start, by: 2, as: close < 0 ? "unclosed `/*` comment" : "`/* */` is an input form; write `//`", for: "BYN1047")
+                report(start, by: 2, as: close < 0 ? "unclosed `/*` comment" : "`/* */` is an input form; write `//`", for: "BYN1804")
                 continue
             }
             if c == 0x22 && i + 2 < n && s[i + 1] == 0x22 && s[i + 2] == 0x22 {
@@ -186,7 +186,7 @@ public struct Lexer {
                 continue
             }
             if c == 0x3B {
-                report(i, by: 1, as: "`;` is not needed; a newline ends the statement", for: "BYN1040")
+                report(i, by: 1, as: "`;` is not needed; a newline ends the statement", for: "BYN1801")
             }
             if c == 0x28 || c == 0x5B || c == 0x7B {
                 open += 1

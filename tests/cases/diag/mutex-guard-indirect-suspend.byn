@@ -1,5 +1,5 @@
 // Spec 027 P15 (T243, T244): a call through a function value whose type uses `suspend` may suspend, so a guard alive
-// there is BYN6020; so is a call that passes a suspending function on. A function value with no `suspend` is accepted.
+// there is BYN6413; so is a call that passes a suspending function on. A function value with no `suspend` is accepted.
 void run(() -> void uses suspend step) uses suspend {
     step()
 }

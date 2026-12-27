@@ -39,7 +39,7 @@
 4:10 InterpolationStart `{`
 6:3 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -49,36 +49,36 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ \'' 'é' '\\' '\0'l
     │ ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │ \'' 'é' '\\' '\0'l
     │  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{${$"{x
     │                                       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │ � $"x{ $"{
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ � $"x{ $"{
     │        ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   5 │ �
     │ ^

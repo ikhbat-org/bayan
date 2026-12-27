@@ -1,5 +1,5 @@
 == diags.diag/participle-changes-this
-BYN7005 12:23 `Words` has states; a literal must name one: `Words.drafted { … }`
+BYN7006 12:23 `Words` has states; a literal must name one: `Words.drafted { … }`
   help name the state the value starts in
 returns joined -1
 returns need

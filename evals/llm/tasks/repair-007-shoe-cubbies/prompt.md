@@ -34,14 +34,14 @@ void main() {
 The compiler reports:
 
 ```
-error BYN2202: expected `u8?`, found `i64`
+error BYN2300: expected `u8?`, found `i64`
   --> solution.byn:19:25
 
   19 │         let u8? cubby = number
      │                         ^^^^^^
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300
 ```
 
 Example input:

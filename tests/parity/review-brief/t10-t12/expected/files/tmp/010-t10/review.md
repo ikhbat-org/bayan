@@ -3,7 +3,7 @@ You are the independent reviewer for task T10 of spec 010 (the Bayan type checke
 Read: `AGENTS.md`, `scripts/selfhost/bayan-cheatsheet.md`, the task below, the C# it names (whole methods), the port `src/semantics/manifest.byn`, the tests `src/tests/SelfhostSemanticsT10Tests.cs`, and Questions Q565–Q569 in `docs/bayan-questions.md`.
 
 ## Task (verbatim)
-- [x] T10 Manifest reader — files: `manifest.byn` (`csharp/Bayan.Syntax/Packages/Manifest.cs`: data grammar, BYN3100–BYN3103, capabilities, grammar, `camelOf`/`kebabOf`), `SelfhostSemanticsT10Tests.cs` — covers: R1, R4 — after: T4; parallel with: T6–T9, T11–T27, T34–T39 — done when:
+- [x] T10 Manifest reader — files: `manifest.byn` (`csharp/Bayan.Syntax/Packages/Manifest.cs`: data grammar, BYN0100–BYN0104, capabilities, grammar, `camelOf`/`kebabOf`), `SelfhostSemanticsT10Tests.cs` — covers: R1, R4 — after: T4; parallel with: T6–T9, T11–T27, T34–T39 — done when:
   - both `package.byn` diag cases parse and report identically; entry-module names match `CliApp.EntryModule`; Q565–Q569 as needed.
   - Size: about 690 lines.
 

@@ -1,5 +1,5 @@
 // Closures task 4 (design 2026-12-10): a `move` lambda to a `dyn F` takes a `var` as a mutable field, while a `let`
-// capture stays read-only (BYN2909). The valid closure is not supported until closures are lowered (tasks 5 and 6).
+// capture stays read-only (BYN3317). The valid closure is not supported until closures are lowered (tasks 5 and 6).
 struct Row {
     dyn (i64 -> void) clicked
 }

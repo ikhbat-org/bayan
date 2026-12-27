@@ -13,12 +13,12 @@
 4:7 Identifier `sel`
 4:10 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �$"stray } hre"F
     │ ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ �$"stray } hre"F
     │          ^
@@ -26,7 +26,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ �$"stray }} hre"F
     │   │           +
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   4 │ macro sel
     │ ^^^^^ reserved for a future version of Bayan

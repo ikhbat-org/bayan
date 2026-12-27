@@ -1,14 +1,14 @@
-error BYN2208: `+` cannot be applied to `Uptime` and `Uptime`
+error BYN2404: `+` cannot be applied to `Uptime` and `Uptime`
 
   5 │     t += start
     │     ^^^^^^^^^^
 
-error BYN2208: `-` cannot be applied to `Uptime` and `Uptime`
+error BYN2404: `-` cannot be applied to `Uptime` and `Uptime`
 
   6 │     t -= start
     │     ^^^^^^^^^^
 
-error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+error BYN2346: `1` has no unit; `Nanoseconds` needs a unit literal
 
   7 │     t += 1
     │          ^
@@ -17,7 +17,7 @@ error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
     │ 7 │     t += 1ns
     │   │           ++
 
-error BYN2208: `*` cannot be applied to `Uptime` and `i32`
+error BYN2404: `*` cannot be applied to `Uptime` and `i32`
 
   8 │     t *= 2
     │     ^^^^^^

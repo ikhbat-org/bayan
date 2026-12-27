@@ -1,5 +1,5 @@
 // Spec §18.1 rule 7: `Callbacks.reserve(move handler)` takes its key type from the `Reserved<K>` it is assigned to; with
-// none written it is BYN2740 (Q1389).
+// none written it is BYN2705 (Q1389).
 interface ITick {
     void tick(ref this)
 }

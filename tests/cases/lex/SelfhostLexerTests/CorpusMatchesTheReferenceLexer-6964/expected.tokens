@@ -13,28 +13,28 @@
 11:1 CharLiteral `'\u{202E}'`
 11:5 EndOfFile
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   2 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   3 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   6 │ Å ﻿
     │ ^^ same letters, different encoding
@@ -43,44 +43,44 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 6 │ Å ﻿
     │   │ +
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   6 │ Å ﻿
     │    ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   7 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   10 │ ��
      │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   10 │ ��
      │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   10 │ ��
      │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   10 │ ��
      │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   10 │ ��
      │   ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   11 │ '�' 
      │  ^ invisible character that reorders how the text displays

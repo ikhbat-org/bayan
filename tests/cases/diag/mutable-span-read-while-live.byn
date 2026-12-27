@@ -1,4 +1,4 @@
-// Q1320: while a writable view of a list is live, only the view may use the list (BYN3008).
+// Q1320: while a writable view of a list is live, only the view may use the list (BYN3327).
 struct Table {
     List<List<i64>> rows = []
 

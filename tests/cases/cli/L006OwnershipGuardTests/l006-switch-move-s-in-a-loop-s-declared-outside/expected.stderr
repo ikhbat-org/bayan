@@ -1,4 +1,4 @@
-error BYN2781: `s` is used after it was moved
+error BYN3203: `s` is used after it was moved
   --> <repo>/tmp/l006/switch-move-s-in-a-loop-s-declared-outside/main.byn:16:21
 
   16 │         switch move s {
@@ -7,4 +7,4 @@ error BYN2781: `s` is used after it was moved
   help: assign `s` a new value before using it again, or move a `.copy()` of it instead
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2781
+  explain: bayan explain BYN3203

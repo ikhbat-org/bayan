@@ -33,14 +33,14 @@
 8:9 RawStringLiteral `"""nver closed\n Wet effect = 2\n`
 10:1 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   1 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ let c = """nver closed
     │         ^^^ raw string starts here

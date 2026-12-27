@@ -1,4 +1,4 @@
-error BYN6002: `mian` uses `suspend` but does not declare it
+error BYN6003: `mian` uses `suspend` but does not declare it
   --> other/other.byn:9:11
 
   9 │     scope {

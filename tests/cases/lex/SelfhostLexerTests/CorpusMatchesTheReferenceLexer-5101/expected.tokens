@@ -3,14 +3,14 @@
 2:2 CharLiteral `'\u{110000}B'`
 4:1 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   2 │  '\u{110000}B'
     │  ^^^^^^^^^^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   2 │  '\u{110000}B'
     │   ^^^^^^^^^^

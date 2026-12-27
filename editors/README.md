@@ -14,7 +14,7 @@ compiler; phases 2–4 connect it. Spec: round 3, revisions 0002–0007.
 | `editors/language-server` | `bayan-lsp` in Bayān: hand-rolled JSON-RPC, no LSP library | Builds; 53 sessions replay in the editor gate |
 | `editors/visualstudio` | TextMate drop-in; VisualStudio.Extensibility LSP skeleton | Not built (needs Windows) |
 
-Server features: incremental sync; lexical diagnostics (BYN1040 `;`, BYN1047 `/* */`, unclosed literals); completion (scoped locals, members after `.`, target-typed `.case`/`.state`, `@` attributes, keywords, primitives, builtins); hover (header + `///` docs, keyword docs); definition (locals, params, fields, methods, cases, states, types, across files); outline; workspace symbols via a lazily rebuilt index (name, container, types); signature help (receiver skipped, multi-line calls); lazy `completionItem/resolve` docs; context-narrowed `.x` (`fail .` → error cases, `is .`/`becomes .` → states). Type flow is shallow: declared types, `let x = Type {…}`, member chains `a.b().c`.
+Server features: incremental sync; lexical diagnostics (BYN1801 `;`, BYN1804 `/* */`, unclosed literals); completion (scoped locals, members after `.`, target-typed `.case`/`.state`, `@` attributes, keywords, primitives, builtins); hover (header + `///` docs, keyword docs); definition (locals, params, fields, methods, cases, states, types, across files); outline; workspace symbols via a lazily rebuilt index (name, container, types); signature help (receiver skipped, multi-line calls); lazy `completionItem/resolve` docs; context-narrowed `.x` (`fail .` → error cases, `is .`/`becomes .` → states). Type flow is shallow: declared types, `let x = Type {…}`, member chains `a.b().c`.
 
 ## 2. Gate rules
 
@@ -27,7 +27,7 @@ Server features: incremental sync; lexical diagnostics (BYN1040 `;`, BYN1047 `/*
 1. Move `editors/language-server` into the compiler tree; import its lexer, parser, semantics.
 2. One `Compilation` per `package.byn` replaces per-document analysis; re-bind changed files where the binder allows, else debounce 150 ms after the last edit.
 3. Diagnostics: map code, message, label span and help to LSP; `help` in `relatedInformation` or the message's second line, `codeDescription.href` to the code's docs page.
-4. Every `fix: yes` diagnostic (BYN1043, 1044, 1053, 1061, 1065, 3209, …) is a `quickfix`; the compiler supplies the edits, the server transports them.
+4. Every `fix: yes` diagnostic (BYN1821, 1822, 1105, 7803, 1104, 3225, …) is a `quickfix`; the compiler supplies the edits, the server transports them.
 5. Completion, hover, definition, signature help from bound symbols: exact types, overloads by type and particle, effects (`uses …` in hover), states, `fails` sets. Keep response shapes; no client changes.
 6. Read the compiler's keyword table, not the server's; test that every keyword appears in the grammar's keyword regexes.
 7. Add `references`, `rename` (the grammar checker's naming rules), `formatting` (`bayan format` in-process, per `package.byn` `style`) and `semanticTokens` (fields, locals, states, effects; the grammar stays as fallback).

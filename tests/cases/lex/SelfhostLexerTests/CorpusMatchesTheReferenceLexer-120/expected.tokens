@@ -6,7 +6,7 @@
 4:3 RawStringLiteral `""" c"text\r\n`
 5:1 EndOfFile
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   1 │ é "{�
     │ ^^ same letters, different encoding
@@ -15,24 +15,24 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 1 │ é "{�
     │   │ +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ é "{�
     │    ^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   2 │ �Å ������
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   2 │ �Å ������
     │  ^
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   2 │ �Å ������
     │  ^^ same letters, different encoding
@@ -41,44 +41,44 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 2 │ �Å ������
     │   │  +
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   2 │ �Å ������
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   2 │ �Å ������
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ �Å ������
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ �Å ������
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x85)
+error BYN1004: source is not valid UTF-8 (byte 0x85)
 
   2 │ �Å ������
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ �Å ������
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ d"
     │  ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ c"text
     │   ^^^ raw string starts here

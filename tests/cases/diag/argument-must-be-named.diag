@@ -1,4 +1,4 @@
-error BYN2305: argument for `verbose` must be named
+error BYN2506: argument for `verbose` must be named
 
   6 │ show(true)
     │      ^^^^

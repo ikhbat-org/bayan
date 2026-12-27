@@ -1,4 +1,4 @@
-error BYN2800: `Shape` must start with `I` and an uppercase letter
+error BYN5205: `Shape` must start with `I` and an uppercase letter
   --> <repo>/tests/cases/diag/interface-name.byn:1:11
 
   1 │ interface Shape {

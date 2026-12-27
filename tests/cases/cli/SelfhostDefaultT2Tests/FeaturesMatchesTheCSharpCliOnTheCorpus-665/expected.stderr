@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/interface-unique-field-witness-generic.byn:3:15
 
   3 │     List<i64> items

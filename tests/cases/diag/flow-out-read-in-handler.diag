@@ -1,4 +1,4 @@
-error BYN2102: `x` is used before it is assigned
+error BYN3004: `x` is used before it is assigned
 
   13 │         print($"{x.length}")
      │                  ^ declared without a value on line 11

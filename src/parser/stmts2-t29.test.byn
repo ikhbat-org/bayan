@@ -47,85 +47,85 @@ test "parser t29: rare statement forms" {
                 Switch x
                   Default
                     Expr (call f)
-            [BYN1014 39+4]
+            [BYN1403 39+4]
             == 1
             Function f() -> void
               Block
                 Switch x
                   Case 1
                     Expr (call f)
-            [BYN1014 38+7]
+            [BYN1403 38+7]
             == 2
             Function f() -> void
               Block
                 Switch x
                   Case 1
                     Expr (call f)
-            [BYN1001 48+0]
+            [BYN1000 48+0]
             == 3
             Function f() -> void
               Block
                 Switch x
-            [BYN1001 26+3]
+            [BYN1000 26+3]
             == 4
             Function f() -> void
               Block
                 Defer
                   Expr 1
-            [BYN1012 17+1]
+            [BYN1203 17+1]
             == 5
             Function f() -> void
               Block
                 Provide 
                   Block
-            [BYN6006 11+7]
+            [BYN6802 11+7]
             == 6
             Function f() -> void
               Block
                 Provide allocator: a
                   Block
-            [BYN6006 11+7]
+            [BYN6802 11+7]
             == 7
             Function f() -> void
               Block
                 <error>
-            [BYN1010 11+4]
+            [BYN1814 11+4]
             == 8
             Function f() -> void
               Block
                 Break
                 Expr foo
-            [BYN1010 11+4]
-            [BYN1012 16+3]
+            [BYN1814 11+4]
+            [BYN1203 16+3]
             == 9
             Function f() -> void
               Block
                 Return 1
-            [BYN1042 22+1]
+            [BYN1803 22+1]
             == 10
             Function f() -> void
               Block
                 Return
                 Expr 1
-            [BYN1012 19+1]
+            [BYN1203 19+1]
             == 11
             Function f() -> void
               Block
                 Return
                 Expr <error>
-            [BYN1002 18+1]
+            [BYN1300 18+1]
             == 12
             Function f() -> void
               Block
                 Return
                 While <error>
                   Block
-            [BYN1002 24+1]
+            [BYN1300 24+1]
             == 13
             Function f() -> void
               Block
                 Fail .a
-            [BYN1042 20+1]
+            [BYN1803 20+1]
             == 14
             Function f() -> void
               Block
@@ -136,20 +136,20 @@ test "parser t29: rare statement forms" {
                 Fail <error>
                 While <error>
                   Block
-            [BYN1002 16+5]
-            [BYN1002 22+1]
+            [BYN1300 16+5]
+            [BYN1300 22+1]
             == 16
             Function f() -> void
               Block
                 Expr x
-            [BYN1012 11+1]
+            [BYN1203 11+1]
             == 17
             Function f() -> void
               Block
                 While true
                   Block
                     Break outer
-            [BYN1042 34+5]
+            [BYN1803 34+5]
             == 18
             Function f() -> void
               Block
@@ -157,7 +157,7 @@ test "parser t29: rare statement forms" {
                   Block
                     Break
                     Expr outer
-            [BYN1012 35+5]
+            [BYN1203 35+5]
             == 19
             Function f() -> void
               Block
@@ -165,17 +165,17 @@ test "parser t29: rare statement forms" {
                   Block
                     Continue
                     Var x: outer
-            [BYN1043 37+7]
+            [BYN1821 37+7]
             == 20
             Function f() -> void
               Block
                 Expr (?? x 1)
-            [BYN1012 11+6]
+            [BYN1203 11+6]
             == 21
             Function f() -> void
               Block
                 Expr (>= (> x <error>) 1)
-            [BYN1002 15+2]
+            [BYN1300 15+2]
             == 22
             Function f() -> void
               Block
@@ -184,12 +184,12 @@ test "parser t29: rare statement forms" {
             Function f() -> void
               Block
                 Assign (?. a b) = 1
-            [BYN1011 11+3]
+            [BYN1204 11+3]
             == 24
             Function f() -> void
               Block
                 Assign (call (. a b) k) = 1
-            [BYN1011 11+6]
+            [BYN1204 11+6]
             == 25
             Function f() -> void
               Block
@@ -198,7 +198,7 @@ test "parser t29: rare statement forms" {
             Function f() -> void
               Block
                 Assign (call f k) = 1
-            [BYN1011 11+4]
+            [BYN1204 11+4]
             == 27
             Function f() -> void
               Block
@@ -207,12 +207,12 @@ test "parser t29: rare statement forms" {
             Function f() -> void
               Block
                 Assign (paren (call f)) = 1
-            [BYN1011 12+3]
+            [BYN1204 12+3]
             == 29
             Function f() -> void
               Block
                 Block
-            [BYN1008 15+2]
+            [BYN1223 15+2]
             == 30
             Function f() -> void
               Block
@@ -224,7 +224,7 @@ test "parser t29: rare statement forms" {
               Block
                 Guarded if x
                   Expr (call f)
-            [BYN1042 15+2]
+            [BYN1803 15+2]
 
             """
     assert text.finish() == expected

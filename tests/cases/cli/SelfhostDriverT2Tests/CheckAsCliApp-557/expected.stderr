@@ -1,4 +1,4 @@
-error BYN2003: `removeDirector` is not a member of `Io`
+error BYN2021: `removeDirector` is not a member of `Io`
   --> <repo>/tmp/t2/diag/io-unknown-member-suggests-directory/io-unknown-member-suggests-directory.byn:3:12
 
   3 │     try Io.removeDirector(p)
@@ -7,4 +7,4 @@ error BYN2003: `removeDirector` is not a member of `Io`
   help: did you mean `removeDirectory`?
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2003
+  explain: bayan explain BYN2021

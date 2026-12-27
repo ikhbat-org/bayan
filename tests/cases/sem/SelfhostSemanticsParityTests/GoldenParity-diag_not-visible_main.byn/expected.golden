@@ -1,4 +1,4 @@
-error BYN2005: `round` is not visible here
+error BYN2028: `round` is not visible here
   --> main.byn:2:15
 
   2 │ let c = money.round(1)

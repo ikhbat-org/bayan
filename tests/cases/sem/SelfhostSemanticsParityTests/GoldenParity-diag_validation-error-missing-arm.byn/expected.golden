@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `ValidationError<Signup> | ValidationError<Address>`
+error BYN4100: `switch` does not handle every `ValidationError<Signup> | ValidationError<Address>`
 
   18 │ register("amira") catch switch {
      │                         ^^^^^^ not covered: ValidationError<Address>

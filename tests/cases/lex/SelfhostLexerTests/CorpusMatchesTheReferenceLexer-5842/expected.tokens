@@ -19,14 +19,14 @@
 6:15 Identifier `a`
 7:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ is and or not with move ref out this 'null true false cmptime checked
     │                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  "{0x_
     │  ^^^^^ string ends at the end of the line

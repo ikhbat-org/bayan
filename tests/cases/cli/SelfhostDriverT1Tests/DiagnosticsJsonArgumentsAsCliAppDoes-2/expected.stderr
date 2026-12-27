@@ -1,10 +1,10 @@
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t7-diag-json/bad.byn:1:13
 
   1 │ let i32 x = "no"
     │             ^^^^
 
-warning BYN2311: `y` is never reassigned; declare it with `let`
+warning BYN3901: `y` is never reassigned; declare it with `let`
   --> <repo>/tmp/t7-diag-json/bad.byn:2:5
 
   2 │ var y = 1
@@ -15,4 +15,4 @@ warning BYN2311: `y` is never reassigned; declare it with `let`
     │   │ +++
 
 ✗ build failed: 1 error, 1 warning
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

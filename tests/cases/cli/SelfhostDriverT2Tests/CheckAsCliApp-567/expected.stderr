@@ -1,4 +1,4 @@
-error BYN7003: `become` needs `becomes .paid` on `charge`
+error BYN7016: `become` needs `becomes .paid` on `charge`
   --> <repo>/tmp/t2/diag/clause-order-inserts/clause-order-inserts.byn:12:9
 
   12 │         become .paid(amount)
@@ -9,4 +9,4 @@ error BYN7003: `become` needs `becomes .paid` on `charge`
      │    │                 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN7003
+  explain: bayan explain BYN7016

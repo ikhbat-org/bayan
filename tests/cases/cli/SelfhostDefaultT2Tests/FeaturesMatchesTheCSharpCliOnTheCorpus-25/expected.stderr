@@ -1,4 +1,4 @@
-error BYN1093: `is { } first` is not Bayān; bind the optional with `if let first = …`
+error BYN1844: `is { } first` is not Bayān; bind the optional with `if let first = …`
   --> <repo>/tests/cases/run/data-enums.byn:39:30
 
   39 │ if (Planet.fromOrdinal(0) is { } first) {

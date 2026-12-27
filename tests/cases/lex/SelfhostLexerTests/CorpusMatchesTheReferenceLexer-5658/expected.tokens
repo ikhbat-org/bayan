@@ -25,31 +25,31 @@
 8:40 IntegerLiteral `0b1`
 9:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   2 │  let cafe� = 1
     │          ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   4 │ let b = ` 2
     │         ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ }'
     │  ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   7 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0011: unit suffix `B11` is not allowed on a binary literal
+error BYN1034: unit suffix `B11` is not allowed on a binary literal
 
   8 │  _ff 0b10100B11 5s 250ms 4KiB 1u 0xFFu 0b1
     │             ^^^

@@ -1,4 +1,4 @@
-error BYN6003: `network` is not an effect
+error BYN6001: `network` is not an effect
   --> <repo>/tests/cases/diag/function-type-unknown-effect.byn:3:34
 
   3 │ bool check((i32 -> bool uses io, network) p) => true

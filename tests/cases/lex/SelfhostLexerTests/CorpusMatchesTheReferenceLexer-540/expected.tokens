@@ -33,12 +33,12 @@
 6:12 IntegerLiteral `1`
 7:1 EndOfFile
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ let c = � 3
     │         ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │  let a = $ 1
     │          ^

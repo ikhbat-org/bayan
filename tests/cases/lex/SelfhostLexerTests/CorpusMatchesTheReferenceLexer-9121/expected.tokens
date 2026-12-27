@@ -23,24 +23,24 @@
 4:22 DotDot `..`
 4:24 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD8)
+error BYN1004: source is not valid UTF-8 (byte 0xD8)
 
   1 │ foo BarD _x camelCase2 �A�يان μετρητής x_1 é
     │                        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA8)
+error BYN1004: source is not valid UTF-8 (byte 0xA8)
 
   1 │ foo BarD _x camelCase2 �A�يان μετρητής x_1 é
     │                          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"open {x";
     │          ^^ string ends at the end of the line

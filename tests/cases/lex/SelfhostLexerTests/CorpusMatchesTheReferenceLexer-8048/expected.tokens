@@ -12,34 +12,34 @@
 6:1 IntegerLiteral `0xF__`
 8:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ let b = "bad \q escap�e"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xE3)
+error BYN1004: source is not valid UTF-8 (byte 0xE3)
 
   1 │ let b = "bad \q escap�e"
     │                      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9A)
+error BYN1004: source is not valid UTF-8 (byte 0x9A)
 
   3 │ 0b1�ms
     │    ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ $"{}"0x_�
     │      ^^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC1)
+error BYN1004: source is not valid UTF-8 (byte 0xC1)
 
   5 │ $"{}"0x_�
     │         ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 0xF__
     │    ^^

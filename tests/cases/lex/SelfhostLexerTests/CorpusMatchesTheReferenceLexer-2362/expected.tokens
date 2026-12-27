@@ -26,7 +26,7 @@
 7:1 IntegerLiteral `0x`
 8:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ � error set unit distinct type import as public private static read{only required const let var embed extern� unsafe
     │ ^ invisible character that reorders how the text displays
@@ -36,26 +36,26 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ � error set unit distinct type import as public private static read{only required const let var embed extern� unsafe
     │   │ -
 
-error BYN0015: source is not valid UTF-8 (byte 0xA1)
+error BYN1004: source is not valid UTF-8 (byte 0xA1)
 
   1 │ � error set unit distinct type import as public private static read{only required const let var embed extern� unsafe
     │                                                                                                             ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │ 1.''
     │   ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   5 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   7 │ 0x
     │ ^^

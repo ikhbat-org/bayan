@@ -62,49 +62,49 @@
 6:1 Identifier `b`
 8:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   3 │ ����
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   3 │ ����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ ����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ ����
     │    ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"�$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}[}"}"
     │                            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"�$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}[}"}"
     │                             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE6)
+error BYN1004: source is not valid UTF-8 (byte 0xE6)
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"�$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}[}"}"
     │                                     ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"�$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}[}"}"
     │                                                                            ^

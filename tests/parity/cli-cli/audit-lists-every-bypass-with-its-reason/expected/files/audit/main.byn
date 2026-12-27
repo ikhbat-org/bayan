@@ -1,4 +1,4 @@
-@allow(BYN2230) because "kept for the C ABI"
+@allow(BYN2801) because "kept for the C ABI"
 void toHex() {
 }
 

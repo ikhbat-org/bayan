@@ -76,19 +76,19 @@
 3:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n $"{{literal}}" $"{Point { x = 1 }}!" $""\n`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                                     ^
@@ -96,7 +96,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}}}"}"}"}"}"}"}"}"}"}"}"}"
     │   │                                                                                      +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

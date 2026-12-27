@@ -1,0 +1,252 @@
+// Q1444: a function that stores a view through a writable view, or into a narrowed optional, is known to its callers as
+// storing it: the caller's list may not outlive what it stores, and that may not change while the list is used.
+void bySpan(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) {
+    into[0] = v
+}
+
+void byCopy(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) {
+    let s = into
+    s[0] = v
+}
+
+void bySlice(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) {
+    into[0..1][0] = v
+}
+
+Span<ReadOnlySpan<i64>> same(Span<ReadOnlySpan<i64>> s) => s
+
+void byResult(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) {
+    same(into)[0] = v
+}
+
+void byLocal(ref List<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) {
+    let s = into.mutableSpan()
+    s[0] = v
+}
+
+void byNarrowed(ref List<ReadOnlySpan<i64>>? into, with ReadOnlySpan<i64> v) {
+    if into is not null {
+        into[0] = v
+    }
+}
+
+void byOptional(Span<ReadOnlySpan<i64>>? into, with ReadOnlySpan<i64> v) {
+    if let s = into {
+        s[0] = v
+    }
+}
+
+void byTuple((Span<ReadOnlySpan<i64>> slot, i64 n) into, with ReadOnlySpan<i64> v) {
+    into.slot[0] = v
+}
+
+void byList(List<Span<ReadOnlySpan<i64>>> into, with ReadOnlySpan<i64> v) {
+    for s in into {
+        s[0] = v
+    }
+}
+
+void byNested(Span<List<ReadOnlySpan<i64>>> into, with ReadOnlySpan<i64> v) {
+    into[0].append(v)
+}
+
+void byField(Span<(ReadOnlySpan<i64> view, i64 n)> into, with ReadOnlySpan<i64> v) {
+    into[0].view = v
+}
+
+void byCall<T>(T into, with (T, ReadOnlySpan<i64>) -> void f, from ReadOnlySpan<i64> v) {
+    f(into, v)
+}
+
+struct Keeper {
+    i64 n
+
+    void keep(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) {
+        into[n] = v
+    }
+}
+
+void span(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        bySpan(held.mutableSpan(), with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void copied(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        byCopy(held.mutableSpan(), with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void sliced(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        bySlice(held.mutableSpan(), with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void result(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        byResult(held.mutableSpan(), with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void local(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        byLocal(ref held, with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void narrowed(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>>? held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        byNarrowed(ref held, with: b.span)
+    }
+    if held is not null {
+        print($"{held[0][0]}")
+    }
+}
+
+void optional(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        byOptional(held.mutableSpan(), with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void inTuple(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        byTuple((slot: held.mutableSpan(), n: 1), with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void inList(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        byList([held.mutableSpan()], with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void nested(List<i64> a) uses alloc, console {
+    var List<List<ReadOnlySpan<i64>>> held = [[a.span]]
+    {
+        let List<i64> b = [4, 5, 6]
+        byNested(held.mutableSpan(), with: b.span)
+    }
+    print($"{held[0][1][0]}")
+}
+
+void field(List<i64> a) uses alloc, console {
+    var List<(ReadOnlySpan<i64> view, i64 n)> held = [(view: a.span, n: 1)]
+    {
+        let List<i64> b = [4, 5, 6]
+        byField(held.mutableSpan(), with: b.span)
+    }
+    print($"{held[0].view[0]}")
+}
+
+void called(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        byCall(held.mutableSpan(), with: bySpan, from: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void method(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    {
+        let List<i64> b = [4, 5, 6]
+        Keeper { n: 0 }.keep(held.mutableSpan(), with: b.span)
+    }
+    print($"{held[0][0]}")
+}
+
+void spanGrown(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    var List<i64> b = [4, 5, 6]
+    bySpan(held.mutableSpan(), with: b.span)
+    b.append(7)
+    print($"{held[0][0]}")
+}
+
+void narrowedGrown(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>>? held = [a.span]
+    var List<i64> b = [4, 5, 6]
+    byNarrowed(ref held, with: b.span)
+    b.append(7)
+    if held is not null {
+        print($"{held[0][0]}")
+    }
+}
+
+void calledGrown(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    var List<i64> b = [4, 5, 6]
+    byCall(held.mutableSpan(), with: bySpan, from: b.span)
+    b.append(7)
+    print($"{held[0][0]}")
+}
+
+void lambda(List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    let s = held.mutableSpan()
+    let (ReadOnlySpan<i64>) -> void put = (v) => { s[0] = v }
+    put(a.span)
+    print($"{held[0][0]}")
+}
+
+/// The view may be the caller's, so the store may reach the caller's list.
+void mixed(Span<ReadOnlySpan<i64>> into, with List<i64> a) uses alloc, console {
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    let s = a.length > 1 ? held.mutableSpan() : into
+    let List<i64> b = [4, 5, 6]
+    s[0] = b.span
+    print($"{held[0][0]}")
+}
+
+void main() {
+    let List<i64> a = [1, 2, 3]
+    span(a)
+    copied(a)
+    sliced(a)
+    result(a)
+    local(a)
+    narrowed(a)
+    optional(a)
+    inTuple(a)
+    inList(a)
+    nested(a)
+    field(a)
+    called(a)
+    method(a)
+    spanGrown(a)
+    narrowedGrown(a)
+    calledGrown(a)
+    lambda(a)
+    var List<ReadOnlySpan<i64>> held = [a.span]
+    mixed(held.mutableSpan(), with: a)
+}

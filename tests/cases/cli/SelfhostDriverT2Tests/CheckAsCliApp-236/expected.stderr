@@ -1,8 +1,8 @@
-error BYN2014: the program has no entry point
+error BYN0203: the program has no entry point
   --> <repo>/tmp/t2/diag/particle-required/particle-required.byn:1:1
 
   1 │ // A function has one unlabeled required parameter, the object (BYN5004); each other one needs a particle (BYN5006).
     │ ^
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2014
+  explain: bayan explain BYN0203

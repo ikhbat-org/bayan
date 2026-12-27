@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
   --> <repo>/tests/cases/diag/lambda-capture-unique-nested.byn:4:39
 
   4 │     let a = apply(x => apply(y => y + xs.length))

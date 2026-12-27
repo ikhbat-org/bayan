@@ -1,4 +1,4 @@
-error BYN2702: union `Nothing` has no variants
+error BYN2603: union `Nothing` has no variants
 
   1 │ union Nothing { }
     │       ^^^^^^^

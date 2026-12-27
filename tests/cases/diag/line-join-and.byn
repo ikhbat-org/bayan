@@ -1,4 +1,4 @@
-// `&&` cannot start a statement, but the lint goes by indentation alone (BYN5103).
+// `&&` cannot start a statement, but the lint goes by indentation alone (BYN1902).
 let a = true
 let b = false
 let both = a

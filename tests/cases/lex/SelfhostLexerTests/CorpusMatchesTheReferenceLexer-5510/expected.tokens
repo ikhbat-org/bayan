@@ -38,14 +38,14 @@
 2:1 CharLiteral `'\u{11000`
 2:10 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ '\u{11000
     │ ^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\u{11000`
+error BYN1014: invalid escape sequence `\u{11000`
 
   2 │ '\u{11000
     │  ^^^^^^^^

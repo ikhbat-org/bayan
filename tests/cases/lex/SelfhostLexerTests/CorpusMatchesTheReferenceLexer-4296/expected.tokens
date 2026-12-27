@@ -3,7 +3,7 @@
 1:14 Identifier `Pecome`
 2:2 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   1 │ macro select Pecome
     │ ^^^^^ reserved for a future version of Bayan

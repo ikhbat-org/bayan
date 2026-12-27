@@ -9,7 +9,7 @@
 // `context.allocator` is an arena has its texts copied there. An item nobody receives is released (`t86ItemDrop`), and so
 // is one whose `send` fails or is canceled (docs/design/2026-12-24-moving-between-tasks.md). A channel
 // therefore holds at most `capacity` items' memory, and the receiver's drop releases what is still buffered. An item
-// that cannot be relocated (`semantics.t68Shape` -1) is not sendable, `NotSendable` (BYN6017) at `Channel<T>.open`,
+// that cannot be relocated (`semantics.t68Shape` -1) is not sendable, `NotSendable` (BYN6403) at `Channel<T>.open`,
 // so none reaches the emitter.
 
 import semantics
@@ -223,7 +223,7 @@ string t86Call(
             let taken = t86Takes(ref c, through: in t, for: item, at: e)
             return $"{t86Send(ref cc, from: ref c, for: item, by: t86ClosedCode(ref c, for: fn), taken: taken)}({receiver}, {value})"
         case .senderTrySend:
-            // The helper drops a value it gives back when `out` is NULL. An unused `trySend` result is BYN3201 and
+            // The helper drops a value it gives back when `out` is NULL. An unused `trySend` result is BYN3403 and
             // `let _ =` passes a temporary, so every call has a result place.
             // coverage-exempt: unreachable, see above
             panic(

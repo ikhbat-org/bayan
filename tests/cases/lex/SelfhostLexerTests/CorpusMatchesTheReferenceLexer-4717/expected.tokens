@@ -72,7 +72,7 @@
 5:93 CharLiteral `' �`
 5:96 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ */1_
     │    ^
@@ -80,41 +80,41 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ */1_
     │   │    -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"P{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"' �
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"P{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"' �
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDF)
+error BYN1004: source is not valid UTF-8 (byte 0xDF)
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"P{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"' �
     │                                                    ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"P{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"' �
     │                                                                                             ^^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"P{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"' �
     │                                                                                               ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"P{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"' �
     │                                                                                                ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"P{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"' �
     │                                                                                                ^

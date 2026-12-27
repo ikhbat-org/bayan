@@ -25,17 +25,17 @@
 5:2 Identifier `a`
 9:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   1 │ error set �unit distinct type import as public private static readonly required const let var embed extern unsafe
     │           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF6)
+error BYN1004: source is not valid UTF-8 (byte 0xF6)
 
   5 │ �a /* never closed
     │ ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   5 │ �a /* never closed
     │    ^^ comment starts here

@@ -1,4 +1,4 @@
-error BYN1093: `is { } text` is not Bayān; bind the optional with `if let text = …`
+error BYN1844: `is { } text` is not Bayān; bind the optional with `if let text = …`
   --> <repo>/src/driver/audit.byn:72:29
 
   72 │             if (b.reason is { } text) {
@@ -6,7 +6,7 @@ error BYN1093: `is { } text` is not Bayān; bind the optional with `if let text 
      │
   help: write `if let text = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
+error BYN1844: `is { } p` is not Bayān; bind the optional with `if let p = …`
   --> <repo>/src/driver/build.byn:107:21
 
   107 │     if (path is not { } p) {
@@ -14,7 +14,7 @@ error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
       │
   help: write `if let p = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } package` is not Bayān; bind the optional with `if let package = …`
+error BYN1844: `is { } package` is not Bayān; bind the optional with `if let package = …`
   --> <repo>/src/driver/build.byn:185:22
 
   185 │     if (o.package is { } package) {
@@ -22,7 +22,7 @@ error BYN1093: `is { } package` is not Bayān; bind the optional with `if let pa
       │
   help: write `if let package = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } given` is not Bayān; bind the optional with `if let given = …`
+error BYN1844: `is { } given` is not Bayān; bind the optional with `if let given = …`
   --> <repo>/src/driver/build.byn:318:29
 
   318 │             if (o.output is { } given) {
@@ -30,7 +30,7 @@ error BYN1093: `is { } given` is not Bayān; bind the optional with `if let give
       │
   help: write `if let given = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+error BYN1844: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
   --> <repo>/src/driver/build.byn:320:92
 
   320 │             } else if (t5PrepareOut(in compiled, by: o.mode, for: target, from: source) is { } dir) {
@@ -42,7 +42,7 @@ error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = 
       │
   help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } remembered` is not Bayān; bind the optional with `if let remembered = …`
+error BYN1844: `is { } remembered` is not Bayān; bind the optional with `if let remembered = …`
   --> <repo>/src/driver/build.byn:424:103
 
   424 │         if (lookupScript(scripted, by: targetExecutableName("program", for: host), through: ref d) is { } remembered) {
@@ -54,7 +54,7 @@ error BYN1093: `is { } remembered` is not Bayān; bind the optional with `if let
       │
   help: write `if let remembered = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+error BYN1844: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
   --> <repo>/src/driver/build.byn:452:83
 
   452 │             if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
@@ -66,7 +66,7 @@ error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = 
       │
   help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/driver/build.byn:476:16
 
   476 │     if (key is { } k) {
@@ -82,7 +82,7 @@ error BYN2001: `Time` is not defined
       │
   help: use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day
 
-error BYN1093: `is { } f` is not Bayān; bind the optional with `if let f = …`
+error BYN1844: `is { } f` is not Bayān; bind the optional with `if let f = …`
   --> <repo>/src/driver/cache.byn:292:17
 
   292 │     if (file is { } f) {
@@ -90,7 +90,7 @@ error BYN1093: `is { } f` is not Bayān; bind the optional with `if let f = …`
       │
   help: write `if let f = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path = …`
+error BYN1844: `is { } path` is not Bayān; bind the optional with `if let path = …`
   --> <repo>/src/driver/cache.byn:537:18
 
   537 │     if (found is { } path) {
@@ -122,7 +122,7 @@ error BYN2001: `Time` is not defined
       │
   help: use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day
 
-error BYN1093: `is { } zig` is not Bayān; bind the optional with `if let zig = …`
+error BYN1844: `is { } zig` is not Bayān; bind the optional with `if let zig = …`
   --> <repo>/src/driver/cc.byn:70:53
 
   70 │     if (ccFindOnPath("zig", for: $"{Target.os}") is { } zig) {
@@ -130,7 +130,7 @@ error BYN1093: `is { } zig` is not Bayān; bind the optional with `if let zig = 
      │
   help: write `if let zig = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path = …`
+error BYN1844: `is { } path` is not Bayān; bind the optional with `if let path = …`
   --> <repo>/src/driver/cc.byn:76:56
 
   76 │         if (ccFindOnPath(name, for: $"{Target.os}") is { } path) {
@@ -138,13 +138,13 @@ error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path 
      │
   help: write `if let path = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN2202: expected `List<u8>`, found `Untrusted<List<u8>>`
+error BYN2300: expected `List<u8>`, found `Untrusted<List<u8>>`
   --> <repo>/src/driver/commands.byn:41:17
 
   41 │         bytes = Io.stdin.readAllBytes() catch return exitFailure
      │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
+error BYN1844: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
   --> <repo>/src/driver/dist.byn:99:30
 
   99 │     if (compiled.manifest is { } manifest) {
@@ -152,7 +152,7 @@ error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let m
      │
   help: write `if let manifest = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } commit` is not Bayān; bind the optional with `if let commit = …`
+error BYN1844: `is { } commit` is not Bayān; bind the optional with `if let commit = …`
   --> <repo>/src/driver/dist.byn:410:30
 
   410 │         if (source.commit is { } commit) {
@@ -160,7 +160,7 @@ error BYN1093: `is { } commit` is not Bayān; bind the optional with `if let com
       │
   help: write `if let commit = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } host` is not Bayān; bind the optional with `if let host = …`
+error BYN1844: `is { } host` is not Bayān; bind the optional with `if let host = …`
   --> <repo>/src/driver/doctor.byn:60:25
 
   60 │     if (targetHost() is { } host) {
@@ -168,7 +168,7 @@ error BYN1093: `is { } host` is not Bayān; bind the optional with `if let host 
      │
   help: write `if let host = X` (`while let` in a loop); `bayan fix` rewrites it
 
-warning BYN2311: `lexed` is never reassigned; declare it with `let`
+warning BYN3901: `lexed` is never reassigned; declare it with `let`
   --> <repo>/src/driver/format.byn:476:9
 
   476 │     var lexed = lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build())
@@ -178,7 +178,7 @@ warning BYN2311: `lexed` is never reassigned; declare it with `let`
       │ 476 │     let lexed = lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build())
       │     │     +++
 
-warning BYN2311: `lexed` is never reassigned; declare it with `let`
+warning BYN3901: `lexed` is never reassigned; declare it with `let`
   --> <repo>/src/driver/format.byn:556:9
 
   556 │     var lexed = lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build())
@@ -188,7 +188,7 @@ warning BYN2311: `lexed` is never reassigned; declare it with `let`
       │ 556 │     let lexed = lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build())
       │     │     +++
 
-warning BYN5014: `original` is not a known verb, noun or adjective
+warning BYN5921: `original` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:778:9
 
   778 │     i64 originalIndent(i64 i) {
@@ -197,7 +197,7 @@ warning BYN5014: `original` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `nouns: ["original"]`, `verbs: ["original"]` or
         `adjectives: ["original"]`
 
-warning BYN5014: `wasl` is not a known verb, noun or adjective
+warning BYN5921: `wasl` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:876:12
 
   876 │     bool isWasl(i64 i) {
@@ -206,7 +206,7 @@ warning BYN5014: `wasl` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["wasl"]`, `verbs: ["wasl"]` or
         `nouns: ["wasl"]`
 
-warning BYN5014: `clause` is not a known verb, noun or adjective
+warning BYN5921: `clause` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:893:12
 
   893 │     bool isClause(i64 i) {
@@ -215,7 +215,7 @@ warning BYN5014: `clause` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["clause"]`, `verbs: ["clause"]` or
         `nouns: ["clause"]`
 
-warning BYN5014: `multiline` is not a known verb, noun or adjective
+warning BYN5921: `multiline` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:941:10
 
   941 │     bool multiline(i64 i) {
@@ -224,7 +224,7 @@ warning BYN5014: `multiline` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["multiline"]`, `verbs: ["multiline"]` or
         `nouns: ["multiline"]`
 
-warning BYN5014: `editable` is not a known verb, noun or adjective
+warning BYN5921: `editable` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:983:10
 
   983 │     bool editable(i64 start, through i64 end) {
@@ -233,7 +233,7 @@ warning BYN5014: `editable` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["editable"]`, `verbs: ["editable"]` or
         `nouns: ["editable"]`
 
-warning BYN5014: `trailing` is not a known verb, noun or adjective
+warning BYN5921: `trailing` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1006:10
 
   1006 │     bool trailingComma(i64 c) => kind(c - 1) == .comma && !dropComma[c - 1]
@@ -242,7 +242,7 @@ warning BYN5014: `trailing` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["trailing"]`, `verbs: ["trailing"]` or
         `nouns: ["trailing"]`
 
-warning BYN5014: `comma` is not a known verb, noun or adjective
+warning BYN5921: `comma` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1006:18
 
   1006 │     bool trailingComma(i64 c) => kind(c - 1) == .comma && !dropComma[c - 1]
@@ -251,7 +251,7 @@ warning BYN5014: `comma` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["comma"]`, `verbs: ["comma"]` or
         `nouns: ["comma"]`
 
-warning BYN5014: `comma` is not a known verb, noun or adjective
+warning BYN5921: `comma` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1017:10
 
   1017 │     bool commaSafe(i64 o, until i64 c) uses alloc {
@@ -260,7 +260,7 @@ warning BYN5014: `comma` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["comma"]`, `verbs: ["comma"]` or
         `nouns: ["comma"]`
 
-warning BYN5014: `arrow` is not a known verb, noun or adjective
+warning BYN5921: `arrow` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1173:15
 
   1173 │     i64 headerArrowAfter(i64 c) {
@@ -269,7 +269,7 @@ warning BYN5014: `arrow` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `nouns: ["arrow"]`, `verbs: ["arrow"]` or
         `adjectives: ["arrow"]`
 
-warning BYN5014: `unbroken` is not a known verb, noun or adjective
+warning BYN5921: `unbroken` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1187:12
 
   1187 │     bool inUnbrokenTernary(i64 i) {
@@ -278,7 +278,7 @@ warning BYN5014: `unbroken` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["unbroken"]`, `verbs: ["unbroken"]` or
         `nouns: ["unbroken"]`
 
-warning BYN5014: `ternary` is not a known verb, noun or adjective
+warning BYN5921: `ternary` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1187:20
 
   1187 │     bool inUnbrokenTernary(i64 i) {
@@ -287,7 +287,7 @@ warning BYN5014: `ternary` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["ternary"]`, `verbs: ["ternary"]` or
         `nouns: ["ternary"]`
 
-warning BYN5014: `joinable` is not a known verb, noun or adjective
+warning BYN5921: `joinable` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1205:10
 
   1205 │     bool joinable(i64 o, until i64 c) {
@@ -296,7 +296,7 @@ warning BYN5014: `joinable` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["joinable"]`, `verbs: ["joinable"]` or
         `nouns: ["joinable"]`
 
-warning BYN5014: `arm` is not a known verb, noun or adjective
+warning BYN5921: `arm` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1249:10
 
   1249 │     bool armLine(i64 j) {
@@ -305,7 +305,7 @@ warning BYN5014: `arm` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["arm"]`, `verbs: ["arm"]` or
         `nouns: ["arm"]`
 
-warning BYN5014: `lambda` is not a known verb, noun or adjective
+warning BYN5921: `lambda` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1333:13
 
   1333 │     bool hasLambda(i64 o, until i64 c) {
@@ -314,7 +314,7 @@ warning BYN5014: `lambda` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["lambda"]`, `verbs: ["lambda"]` or
         `nouns: ["lambda"]`
 
-warning BYN5014: `scalars` is not a known verb, noun or adjective
+warning BYN5921: `scalars` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1420:10
 
   1420 │     bool scalars(i64 o, until i64 c, at List<i64> starts, to ref List<i64> widths) uses alloc {
@@ -323,7 +323,7 @@ warning BYN5014: `scalars` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["scalars"]`, `verbs: ["scalars"]` or
         `nouns: ["scalars"]`
 
-warning BYN5014: `fits` is not a known verb, noun or adjective
+warning BYN5921: `fits` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1461:13
 
   1461 │     bool rowFits(i64 n, by List<i64> widths, at i64 indent) {
@@ -332,7 +332,7 @@ warning BYN5014: `fits` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["fits"]`, `verbs: ["fits"]` or
         `nouns: ["fits"]`
 
-warning BYN5014: `operators` is not a known verb, noun or adjective
+warning BYN5921: `operators` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1653:21
 
   1653 │     List<i64> lowestOperators(i64 s, from i64 start, until i64 e) uses alloc {
@@ -341,7 +341,7 @@ warning BYN5014: `operators` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `nouns: ["operators"]`, `verbs: ["operators"]` or
         `adjectives: ["operators"]`
 
-warning BYN5014: `one` is not a known verb, noun or adjective
+warning BYN5921: `one` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1736:10
 
   1736 │     bool oneLine(i64 start, until i64 end) {
@@ -350,7 +350,7 @@ warning BYN5014: `one` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["one"]`, `verbs: ["one"]` or
         `nouns: ["one"]`
 
-warning BYN5014: `leading` is not a known verb, noun or adjective
+warning BYN5921: `leading` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1744:12
 
   1744 │     string leadingKeywords(i64 i) uses alloc {
@@ -359,7 +359,7 @@ warning BYN5014: `leading` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `nouns: ["leading"]`, `verbs: ["leading"]` or
         `adjectives: ["leading"]`
 
-warning BYN5014: `guide` is not a known verb, noun or adjective
+warning BYN5921: `guide` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1762:10
 
   1762 │     void guide(ref this, List<parser.Decl> members) uses alloc {
@@ -368,7 +368,7 @@ warning BYN5014: `guide` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["guide"]`, `nouns: ["guide"]` or
         `adjectives: ["guide"]`
 
-warning BYN5014: `guide` is not a known verb, noun or adjective
+warning BYN5921: `guide` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1774:10
 
   1774 │     void guideDecls(ref this, List<parser.Decl> decls) uses alloc {
@@ -377,7 +377,7 @@ warning BYN5014: `guide` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["guide"]`, `nouns: ["guide"]` or
         `adjectives: ["guide"]`
 
-warning BYN5014: `decls` is not a known verb, noun or adjective
+warning BYN5921: `decls` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1774:15
 
   1774 │     void guideDecls(ref this, List<parser.Decl> decls) uses alloc {
@@ -386,7 +386,7 @@ warning BYN5014: `decls` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["decls"]`, `nouns: ["decls"]` or
         `adjectives: ["decls"]`
 
-warning BYN5014: `guide` is not a known verb, noun or adjective
+warning BYN5921: `guide` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1809:10
 
   1809 │     void guideStmt(ref this, parser.Stmt stmt) uses alloc {
@@ -395,7 +395,7 @@ warning BYN5014: `guide` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["guide"]`, `nouns: ["guide"]` or
         `adjectives: ["guide"]`
 
-warning BYN5014: `stmt` is not a known verb, noun or adjective
+warning BYN5921: `stmt` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1809:15
 
   1809 │     void guideStmt(ref this, parser.Stmt stmt) uses alloc {
@@ -404,7 +404,7 @@ warning BYN5014: `stmt` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["stmt"]`, `nouns: ["stmt"]` or
         `adjectives: ["stmt"]`
 
-warning BYN5014: `generic` is not a known verb, noun or adjective
+warning BYN5921: `generic` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:1858:9
 
   1858 │     i64 genericClose(i64 o) {
@@ -413,7 +413,7 @@ warning BYN5014: `generic` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `nouns: ["generic"]`, `verbs: ["generic"]` or
         `adjectives: ["generic"]`
 
-warning BYN5014: `arms` is not a known verb, noun or adjective
+warning BYN5921: `arms` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2066:10
 
   2066 │     void arms(ref Map<i64, LayoutShape> shapeMap) uses alloc {
@@ -422,7 +422,7 @@ warning BYN5014: `arms` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `nouns: ["arms"]`, `verbs: ["arms"]` or
         `adjectives: ["arms"]`
 
-warning BYN5014: `plain` is not a known verb, noun or adjective
+warning BYN5921: `plain` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2105:10
 
   2105 │     bool plain(i64 s) uses alloc {
@@ -431,7 +431,7 @@ warning BYN5014: `plain` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["plain"]`, `verbs: ["plain"]` or
         `nouns: ["plain"]`
 
-warning BYN5014: `separated` is not a known verb, noun or adjective
+warning BYN5921: `separated` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2122:10
 
   2122 │     bool separated(i64 s) {
@@ -440,7 +440,7 @@ warning BYN5014: `separated` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["separated"]`, `verbs: ["separated"]` or
         `nouns: ["separated"]`
 
-warning BYN5014: `hygiene` is not a known verb, noun or adjective
+warning BYN5921: `hygiene` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2366:10
 
   2366 │     void hygiene(ref this, i64 start, until i64 end) uses alloc {
@@ -449,7 +449,7 @@ warning BYN5014: `hygiene` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["hygiene"]`, `nouns: ["hygiene"]` or
         `adjectives: ["hygiene"]`
 
-warning BYN5014: `tight` is not a known verb, noun or adjective
+warning BYN5921: `tight` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2428:10
 
   2428 │     bool tightProduct(i64 i) {
@@ -458,7 +458,7 @@ warning BYN5014: `tight` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["tight"]`, `verbs: ["tight"]` or
         `nouns: ["tight"]`
 
-warning BYN5014: `unary` is not a known verb, noun or adjective
+warning BYN5921: `unary` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2448:12
 
   2448 │     bool isUnary(i64 i) => lineStart[i] || !layoutOperandEnd(kind(i - 1))
@@ -467,7 +467,7 @@ warning BYN5014: `unary` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["unary"]`, `verbs: ["unary"]` or
         `nouns: ["unary"]`
 
-warning BYN5014: `star` is not a known verb, noun or adjective
+warning BYN5921: `star` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2451:16
 
   2451 │     LayoutSide star(i64 i, as LayoutSide prefix) {
@@ -476,7 +476,7 @@ warning BYN5014: `star` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `nouns: ["star"]`, `verbs: ["star"]` or
         `adjectives: ["star"]`
 
-warning BYN5014: `particle` is not a known verb, noun or adjective
+warning BYN5921: `particle` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2520:10
 
   2520 │     bool particleTuple(i64 i) {
@@ -485,7 +485,7 @@ warning BYN5014: `particle` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["particle"]`, `verbs: ["particle"]` or
         `nouns: ["particle"]`
 
-warning BYN5014: `tuple` is not a known verb, noun or adjective
+warning BYN5921: `tuple` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2520:18
 
   2520 │     bool particleTuple(i64 i) {
@@ -494,7 +494,7 @@ warning BYN5014: `tuple` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["tuple"]`, `verbs: ["tuple"]` or
         `nouns: ["tuple"]`
 
-warning BYN5014: `like` is not a known verb, noun or adjective
+warning BYN5921: `like` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2534:14
 
   2534 │     bool callLike(i64 i) {
@@ -503,7 +503,7 @@ warning BYN5014: `like` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["like"]`, `verbs: ["like"]` or
         `nouns: ["like"]`
 
-warning BYN5014: `colon` is not a known verb, noun or adjective
+warning BYN5921: `colon` is not a known verb, noun or adjective
   --> <repo>/src/driver/layout.byn:2541:16
 
   2541 │     bool spacedColon(i64 i) {
@@ -512,7 +512,7 @@ warning BYN5014: `colon` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["colon"]`, `verbs: ["colon"]` or
         `nouns: ["colon"]`
 
-warning BYN3224: `digits` is rebuilt from its own text in a loop; each pass copies all of it
+warning BYN3903: `digits` is rebuilt from its own text in a loop; each pass copies all of it
   --> <repo>/src/driver/quality.byn:756:13
 
   756 │             digits = $"{digits}{c}"
@@ -520,7 +520,7 @@ warning BYN3224: `digits` is rebuilt from its own text in a loop; each pass copi
       │
   help: append to a `StrBuf` and call `finish()` once after the loop
 
-warning BYN3224: `zeros` is rebuilt from its own text in a loop; each pass copies all of it
+warning BYN3903: `zeros` is rebuilt from its own text in a loop; each pass copies all of it
   --> <repo>/src/driver/quality.byn:776:13
 
   776 │             zeros = $"{zeros}0"
@@ -528,7 +528,7 @@ warning BYN3224: `zeros` is rebuilt from its own text in a loop; each pass copie
       │
   help: append to a `StrBuf` and call `finish()` once after the loop
 
-warning BYN3224: `whole` is rebuilt from its own text in a loop; each pass copies all of it
+warning BYN3903: `whole` is rebuilt from its own text in a loop; each pass copies all of it
   --> <repo>/src/driver/quality.byn:783:13
 
   783 │             whole = $"{whole}0"
@@ -536,7 +536,7 @@ warning BYN3224: `whole` is rebuilt from its own text in a loop; each pass copie
       │
   help: append to a `StrBuf` and call `finish()` once after the loop
 
-warning BYN2248: `o.target` always holds a value here, so the `??` fallback is never used
+warning BYN2921: `o.target` always holds a value here, so the `??` fallback is never used
   --> <repo>/src/driver/scaffold.byn:154:18
 
   150 │     if o.target is null {
@@ -545,7 +545,7 @@ warning BYN2248: `o.target` always holds a value here, so the `??` fallback is n
   154 │     let target = o.target ?? ""
       │                  ^^^^^^^^
 
-warning BYN3224: `digits` is rebuilt from its own text in a loop; each pass copies all of it
+warning BYN3903: `digits` is rebuilt from its own text in a loop; each pass copies all of it
   --> <repo>/src/driver/testreport.byn:116:9
 
   116 │         digits = $"0{digits}"
@@ -553,7 +553,7 @@ warning BYN3224: `digits` is rebuilt from its own text in a loop; each pass copi
       │
   help: append to a `StrBuf` and call `finish()` once after the loop
 
-warning BYN2311: `missing` is never reassigned; declare it with `let`
+warning BYN3901: `missing` is never reassigned; declare it with `let`
   --> emitter/lowerexpr.byn:939:9
 
   939 │     var missing = captureEnd(ref l)
@@ -563,7 +563,7 @@ warning BYN2311: `missing` is never reassigned; declare it with `let`
       │ 939 │     let missing = captureEnd(ref l)
       │     │     +++
 
-warning BYN2311: `body` is never reassigned; declare it with `let`
+warning BYN3901: `body` is never reassigned; declare it with `let`
   --> emitter/lowerexpr.byn:1261:9
 
   1261 │     var body = captureEnd(ref l)
@@ -573,7 +573,7 @@ warning BYN2311: `body` is never reassigned; declare it with `let`
        │ 1261 │     let body = captureEnd(ref l)
        │      │     +++
 
-warning BYN5106: `LPushPanicHandler` is named for the act `handle` but has no `handle` member
+warning BYN5903: `LPushPanicHandler` is named for the act `handle` but has no `handle` member
   --> emitter/ltree/ltree.byn:151:15
 
   151 │ public struct LPushPanicHandler {
@@ -581,7 +581,7 @@ warning BYN5106: `LPushPanicHandler` is named for the act `handle` but has no `h
       │
   help: add a member named `handle`, or rename the type for what it is
 
-warning BYN5106: `LPopPanicHandler` is named for the act `handle` but has no `handle` member
+warning BYN5903: `LPopPanicHandler` is named for the act `handle` but has no `handle` member
   --> emitter/ltree/ltree.byn:159:15
 
   159 │ public struct LPopPanicHandler {
@@ -589,7 +589,7 @@ warning BYN5106: `LPopPanicHandler` is named for the act `handle` but has no `ha
       │
   help: add a member named `handle`, or rename the type for what it is
 
-warning BYN2311: `rules` is never reassigned; declare it with `let`
+warning BYN3901: `rules` is never reassigned; declare it with `let`
   --> parser/decls2.byn:233:9
 
   233 │     var rules = parseRequiresLines(ref p)
@@ -599,7 +599,7 @@ warning BYN2311: `rules` is never reassigned; declare it with `let`
       │ 233 │     let rules = parseRequiresLines(ref p)
       │     │     +++
 
-warning BYN2311: `field` is never reassigned; declare it with `let`
+warning BYN3901: `field` is never reassigned; declare it with `let`
   --> parser/decls2.byn:236:9
 
   236 │     var field = FieldDecl {
@@ -609,7 +609,7 @@ warning BYN2311: `field` is never reassigned; declare it with `let`
       │ 236 │     let field = FieldDecl {
       │     │     +++
 
-warning BYN2248: `binding` always holds a value here, so the `??` fallback is never used
+warning BYN2921: `binding` always holds a value here, so the `??` fallback is never used
   --> parser/exprs.byn:267:24
 
   266 │         if binding is not null {
@@ -618,7 +618,7 @@ warning BYN2248: `binding` always holds a value here, so the `??` fallback is ne
   267 │             let name = binding ?? TextSpan { start: 0, length: 0 }
       │                        ^^^^^^^
 
-warning BYN2311: `unit` is never reassigned; declare it with `let`
+warning BYN3901: `unit` is never reassigned; declare it with `let`
   --> parser/main.byn:48:9
 
   48 │     var unit = parseCompilationUnit(ref p)
@@ -628,7 +628,7 @@ warning BYN2311: `unit` is never reassigned; declare it with `let`
      │ 48 │     let unit = parseCompilationUnit(ref p)
      │    │     +++
 
-warning BYN2311: `unit` is never reassigned; declare it with `let`
+warning BYN3901: `unit` is never reassigned; declare it with `let`
   --> parser/main.byn:69:17
 
   69 │             var unit = parseCompilationUnit(ref p)
@@ -638,7 +638,7 @@ warning BYN2311: `unit` is never reassigned; declare it with `let`
      │ 69 │             let unit = parseCompilationUnit(ref p)
      │    │             +++
 
-warning BYN2311: `unit` is never reassigned; declare it with `let`
+warning BYN3901: `unit` is never reassigned; declare it with `let`
   --> parser/main.byn:87:9
 
   87 │     var unit = parseCompilationUnit(ref p)
@@ -648,7 +648,7 @@ warning BYN2311: `unit` is never reassigned; declare it with `let`
      │ 87 │     let unit = parseCompilationUnit(ref p)
      │    │     +++
 
-warning BYN5106: `Parser` is named for the act `parse` but has no `parse` member
+warning BYN5903: `Parser` is named for the act `parse` but has no `parse` member
   --> parser/parser.byn:22:15
 
   22 │ public struct Parser {
@@ -656,7 +656,7 @@ warning BYN5106: `Parser` is named for the act `parse` but has no `parse` member
      │
   help: add a member named `parse`, or rename the type for what it is
 
-warning BYN5014: `lambda` is not a known verb, noun or adjective
+warning BYN5921: `lambda` is not a known verb, noun or adjective
   --> parser/parser.byn:146:15
 
   146 │     bool setNoLambda(ref this, bool value) {
@@ -665,7 +665,7 @@ warning BYN5014: `lambda` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["lambda"]`, `nouns: ["lambda"]` or
         `adjectives: ["lambda"]`
 
-warning BYN5014: `extern` is not a known verb, noun or adjective
+warning BYN5921: `extern` is not a known verb, noun or adjective
   --> parser/parser.byn:158:15
 
   158 │     bool setInExtern(ref this, bool value) {
@@ -674,7 +674,7 @@ warning BYN5014: `extern` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["extern"]`, `nouns: ["extern"]` or
         `adjectives: ["extern"]`
 
-warning BYN5014: `condition` is not a known verb, noun or adjective
+warning BYN5921: `condition` is not a known verb, noun or adjective
   --> parser/parser.byn:164:12
 
   164 │     i64 setConditionStart(ref this, i64 value) {
@@ -683,19 +683,19 @@ warning BYN5014: `condition` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `verbs: ["condition"]`, `nouns: ["condition"]` or
         `adjectives: ["condition"]`
 
-warning BYN2248: `b.covered.take()` always holds a value here, so the `??` fallback is never used
+warning BYN2921: `b.covered.take()` always holds a value here, so the `??` fallback is never used
   --> semantics/calls.byn:666:23
 
   666 │         var covered = b.covered.take() ?? List<CoveredCall>()
       │                       ^^^^^^^^^^^^^^^^
 
-warning BYN2248: `b.covered.take()` always holds a value here, so the `??` fallback is never used
+warning BYN2921: `b.covered.take()` always holds a value here, so the `??` fallback is never used
   --> semantics/calls2.byn:1182:27
 
   1182 │             var covered = b.covered.take() ?? List<CoveredCall>()
        │                           ^^^^^^^^^^^^^^^^
 
-warning BYN2311: `read` is never reassigned; declare it with `let`
+warning BYN3901: `read` is never reassigned; declare it with `let`
   --> semantics/cli.byn:241:13
 
   241 │         var read = manifestRead(
@@ -705,7 +705,7 @@ warning BYN2311: `read` is never reassigned; declare it with `let`
       │ 241 │         let read = manifestRead(
       │     │         +++
 
-warning BYN3224: `line` is rebuilt from its own text in a loop; each pass copies all of it
+warning BYN3903: `line` is rebuilt from its own text in a loop; each pass copies all of it
   --> semantics/diag.byn:481:17
 
   481 │                 line = $"{line} "
@@ -713,7 +713,7 @@ warning BYN3224: `line` is rebuilt from its own text in a loop; each pass copies
       │
   help: append to a `StrBuf` and call `finish()` once after the loop
 
-warning BYN3224: `line` is rebuilt from its own text in a loop; each pass copies all of it
+warning BYN3903: `line` is rebuilt from its own text in a loop; each pass copies all of it
   --> semantics/diag.byn:484:13
 
   484 │             line = $"{line}{w}"
@@ -721,7 +721,7 @@ warning BYN3224: `line` is rebuilt from its own text in a loop; each pass copies
       │
   help: append to a `StrBuf` and call `finish()` once after the loop
 
-warning BYN2311: `constraints` is never reassigned; declare it with `let`
+warning BYN3901: `constraints` is never reassigned; declare it with `let`
   --> semantics/express2.byn:1170:17
 
   1170 │             var constraints = copyIds(in c.typeParams[tp].constraints)
@@ -731,7 +731,7 @@ warning BYN2311: `constraints` is never reassigned; declare it with `let`
        │ 1170 │             let constraints = copyIds(in c.typeParams[tp].constraints)
        │      │             +++
 
-warning BYN2248: `renamed` always holds a value here, so the `??` fallback is never used
+warning BYN2921: `renamed` always holds a value here, so the `??` fallback is never used
   --> semantics/express2.byn:1451:15
 
   1449 │     return false if renamed is null
@@ -740,7 +740,7 @@ warning BYN2248: `renamed` always holds a value here, so the `??` fallback is ne
   1451 │     let ren = renamed ?? ""
        │               ^^^^^^^
 
-warning BYN2311: `lexed` is never reassigned; declare it with `let`
+warning BYN3901: `lexed` is never reassigned; declare it with `let`
   --> semantics/manifest.byn:141:9
 
   141 │     var lexed = lexer.lex(move source, by: lexer.Keywords.build())
@@ -750,7 +750,7 @@ warning BYN2311: `lexed` is never reassigned; declare it with `let`
       │ 141 │     let lexed = lexer.lex(move source, by: lexer.Keywords.build())
       │     │     +++
 
-warning BYN2311: `typeArgs` is never reassigned; declare it with `let`
+warning BYN3901: `typeArgs` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:526:9
 
   526 │     var typeArgs = copyIds(in c.structs[s].typeArgs)
@@ -760,7 +760,7 @@ warning BYN2311: `typeArgs` is never reassigned; declare it with `let`
       │ 526 │     let typeArgs = copyIds(in c.structs[s].typeArgs)
       │     │     +++
 
-warning BYN2311: `typeParams` is never reassigned; declare it with `let`
+warning BYN3901: `typeParams` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:539:9
 
   539 │     var typeParams = copyIds(in c.structs[s].typeParams)
@@ -770,7 +770,7 @@ warning BYN2311: `typeParams` is never reassigned; declare it with `let`
       │ 539 │     let typeParams = copyIds(in c.structs[s].typeParams)
       │     │     +++
 
-warning BYN2311: `typeArgs` is never reassigned; declare it with `let`
+warning BYN3901: `typeArgs` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:560:9
 
   560 │     var typeArgs = copyIds(in c.interfaces[i].typeArgs)
@@ -780,7 +780,7 @@ warning BYN2311: `typeArgs` is never reassigned; declare it with `let`
       │ 560 │     let typeArgs = copyIds(in c.interfaces[i].typeArgs)
       │     │     +++
 
-warning BYN2311: `typeParams` is never reassigned; declare it with `let`
+warning BYN3901: `typeParams` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:573:9
 
   573 │     var typeParams = copyIds(in c.interfaces[i].typeParams)
@@ -790,7 +790,7 @@ warning BYN2311: `typeParams` is never reassigned; declare it with `let`
       │ 573 │     let typeParams = copyIds(in c.interfaces[i].typeParams)
       │     │     +++
 
-warning BYN2311: `typeArgs` is never reassigned; declare it with `let`
+warning BYN3901: `typeArgs` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:607:9
 
   607 │     var typeArgs = copyIds(in c.unions[u].typeArgs)
@@ -800,7 +800,7 @@ warning BYN2311: `typeArgs` is never reassigned; declare it with `let`
       │ 607 │     let typeArgs = copyIds(in c.unions[u].typeArgs)
       │     │     +++
 
-warning BYN2311: `typeParams` is never reassigned; declare it with `let`
+warning BYN3901: `typeParams` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:620:9
 
   620 │     var typeParams = copyIds(in c.unions[u].typeParams)
@@ -810,7 +810,7 @@ warning BYN2311: `typeParams` is never reassigned; declare it with `let`
       │ 620 │     let typeParams = copyIds(in c.unions[u].typeParams)
       │     │     +++
 
-warning BYN2311: `params` is never reassigned; declare it with `let`
+warning BYN3901: `params` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:667:9
 
   667 │     var params = copyIds(in c.functions[f].parameters)
@@ -820,7 +820,7 @@ warning BYN2311: `params` is never reassigned; declare it with `let`
       │ 667 │     let params = copyIds(in c.functions[f].parameters)
       │     │     +++
 
-warning BYN2311: `args` is never reassigned; declare it with `let`
+warning BYN3901: `args` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:782:9
 
   782 │     var args = copyIds(in c.structs[s].typeArgs)
@@ -830,7 +830,7 @@ warning BYN2311: `args` is never reassigned; declare it with `let`
       │ 782 │     let args = copyIds(in c.structs[s].typeArgs)
       │     │     +++
 
-warning BYN2311: `args` is never reassigned; declare it with `let`
+warning BYN3901: `args` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:792:9
 
   792 │     var args = copyIds(in c.interfaces[i].typeArgs)
@@ -840,7 +840,7 @@ warning BYN2311: `args` is never reassigned; declare it with `let`
       │ 792 │     let args = copyIds(in c.interfaces[i].typeArgs)
       │     │     +++
 
-warning BYN2311: `args` is never reassigned; declare it with `let`
+warning BYN3901: `args` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:802:9
 
   802 │     var args = copyIds(in c.unions[u].typeArgs)
@@ -850,7 +850,7 @@ warning BYN2311: `args` is never reassigned; declare it with `let`
       │ 802 │     let args = copyIds(in c.unions[u].typeArgs)
       │     │     +++
 
-warning BYN2311: `args` is never reassigned; declare it with `let`
+warning BYN3901: `args` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:815:9
 
   815 │     var args = copyIds(in c.functions[f].typeArgs)
@@ -860,7 +860,7 @@ warning BYN2311: `args` is never reassigned; declare it with `let`
       │ 815 │     let args = copyIds(in c.functions[f].typeArgs)
       │     │     +++
 
-warning BYN2311: `fields` is never reassigned; declare it with `let`
+warning BYN3901: `fields` is never reassigned; declare it with `let`
   --> semantics/symbols.byn:848:9
 
   848 │     var fields = copyIds(in c.structs[s].fields)
@@ -870,7 +870,7 @@ warning BYN2311: `fields` is never reassigned; declare it with `let`
       │ 848 │     let fields = copyIds(in c.structs[s].fields)
       │     │     +++
 
-warning BYN2311: `params` is never reassigned; declare it with `let`
+warning BYN3901: `params` is never reassigned; declare it with `let`
   --> semantics/types.byn:561:9
 
   561 │     var params = copyIds(in parameters)
@@ -880,7 +880,7 @@ warning BYN2311: `params` is never reassigned; declare it with `let`
       │ 561 │     let params = copyIds(in parameters)
       │     │     +++
 
-warning BYN2311: `sets` is never reassigned; declare it with `let`
+warning BYN3901: `sets` is never reassigned; declare it with `let`
   --> semantics/types.byn:728:9
 
   728 │     var sets = copyIds(in c.errorUnionTypes[idx].sets)

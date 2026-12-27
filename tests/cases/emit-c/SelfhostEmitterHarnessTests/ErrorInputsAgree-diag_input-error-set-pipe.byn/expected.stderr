@@ -1,4 +1,4 @@
-error BYN1029: an error set is declared `union error SignupError = A, B`
+error BYN4803: an error set is declared `union error SignupError = A, B`
   --> input.byn:11:1
 
   11 │ error set SignupError = EmailError | DbError
@@ -9,4 +9,4 @@ error BYN1029: an error set is declared `union error SignupError = A, B`
      │    │ +++++++++++++++++++++++++++++++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1029
+  explain: bayan explain BYN4803

@@ -1,4 +1,4 @@
-// BYN1072 and BYN1073 with a block comment in the span the fix would replace: the lint stays, with no fix, and `bayan fix` leaves the file.
+// BYN1911 and BYN1931 with a block comment in the span the fix would replace: the lint stays, with no fix, and `bayan fix` leaves the file.
 struct Customer {
     bool isActive
 }

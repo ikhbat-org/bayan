@@ -9,7 +9,7 @@
 4:15 StringLiteral `"`
 5:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ }// �x
     │     ^ invisible character that reorders how the text displays
@@ -19,17 +19,17 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ }// �x
     │   │     -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ $stray� } here"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x92)
+error BYN1004: source is not valid UTF-8 (byte 0x92)
 
   4 │ $stray� } here"
     │       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $stray� } here"
     │               ^ string ends at the end of the line

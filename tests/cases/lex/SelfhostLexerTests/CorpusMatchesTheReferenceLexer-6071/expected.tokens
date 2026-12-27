@@ -40,24 +40,24 @@
 2:3 RawStringLiteral `""" c"text" u16"zwide" "\u{202E} allowed in strings" "" "\u{48}i"\r\n let café = 1\r\n // line comment\r\nerror set unit distinct type import as public private static readonly required const let var embed extern unsafe\r\n\r\n"a\u{2067}b"\r\n\u{2066}\r\n   comment */ a\r\n`
 10:1 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{U$"{$"{$"{$"{x}"}"}"
     │       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{U$"{$"{$"{$"{x}"}"}"
     │                                                 ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{U$"{$"{$"{$"{x}"}"}"
     │                                                    ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │   """ c"text" u16"zwide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

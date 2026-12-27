@@ -1,5 +1,5 @@
 // Spec 027 R3, §9.4 rule 8: a `become` payload is stored into `this`, which outlives a `scope` inside the method, so a
-// task spawned in that scope cannot be its payload (BYN3002).
+// task spawned in that scope cannot be its payload (BYN3305).
 i32 work(i32 n) => n
 
 struct Holder {

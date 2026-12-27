@@ -50,43 +50,43 @@
 4:19 InterpolatedStringEnd
 5:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{" ‏ test assert property fuzz model foreach new goto
     │    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │  $"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{$"{$"{
     │                    ^
 
-error BYN0002: unexpected character `\u{1C}`
+error BYN1003: unexpected character `\u{1C}`
 
   2 │  $"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{$"{$"{
     │                     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ }"}"}""
     │       ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ s = $"{$"{$"{$Y{$"
     │           ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ s = $"{$"{$"{$Y{$"
     │              ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ s = $"{$"{$"{$Y{$"
     │                 ^^ this string never ends

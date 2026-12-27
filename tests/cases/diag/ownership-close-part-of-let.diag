@@ -1,4 +1,4 @@
-error BYN2104: `link` is immutable
+error BYN3100: `link` is immutable
 
   21 │     link.sender.close()
      │     ^^^^^^^^^^^ `close` modifies it; declared with `let` on line 20
@@ -7,7 +7,7 @@ error BYN2104: `link` is immutable
      │ 20 │     var link = Link { sender: tx.share(), spare: tx.share() }
      │    │     +++
 
-error BYN2104: `link` is immutable
+error BYN3100: `link` is immutable
 
   23 │         link.spare.close()
      │         ^^^^^^^^^^ `close` modifies it; declared with `let` on line 20
@@ -16,7 +16,7 @@ error BYN2104: `link` is immutable
      │ 20 │     var link = Link { sender: tx.share(), spare: tx.share() }
      │    │     +++
 
-error BYN2104: `pair` is immutable
+error BYN3100: `pair` is immutable
 
   26 │     pair.tx.close()
      │     ^^^^^^^ `close` modifies it; declared with `let` on line 25
@@ -25,7 +25,7 @@ error BYN2104: `pair` is immutable
      │ 25 │     var pair = (tx: tx.share(), n: 1)
      │    │     +++
 
-error BYN2104: `all` is immutable
+error BYN3100: `all` is immutable
 
   28 │     all[0].close()
      │     ^^^^^^ `close` modifies it; declared with `let` on line 27
@@ -34,7 +34,7 @@ error BYN2104: `all` is immutable
      │ 27 │     var all = [tx.share()]
      │    │     +++
 
-error BYN2104: `link` is immutable
+error BYN3100: `link` is immutable
 
   32 │     link.sender.close()
      │     ^^^^^^^^^^^ `close` modifies it; parameters are immutable

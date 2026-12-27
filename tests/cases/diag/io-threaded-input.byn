@@ -1,5 +1,5 @@
 #:io threaded
-// `#:io threaded` reports BYN1082 and reads as `#:io evented`.
+// `#:io threaded` reports BYN6804 and reads as `#:io evented`.
 void main() {
     print("hi")
 }

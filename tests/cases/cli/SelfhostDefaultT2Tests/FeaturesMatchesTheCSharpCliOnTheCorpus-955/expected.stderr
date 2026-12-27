@@ -1,4 +1,4 @@
-error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
+error BYN8801: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
   --> <repo>/tests/cases/diag/trust-input.byn:4:7
 
   4 │ print(trust(u, reason: "checked against the allow list"))
@@ -8,7 +8,7 @@ error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
     │ 4 │ print(u.trustUnchecked() because "checked against the allow list")
     │   │       +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
+error BYN8801: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
   --> <repo>/tests/cases/diag/trust-input.byn:5:10
 
   5 │ print($"{trust(v, reason: "small") + 1}")
@@ -18,7 +18,7 @@ error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
     │ 5 │ print($"{(v.trustUnchecked() because "small") + 1}")
     │   │          +++++++++++++++++++++++++++
 
-error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
+error BYN8801: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
   --> <repo>/tests/cases/diag/trust-input.byn:6:10
 
   6 │ print($"{trust(u, reason: "short").length}")
@@ -28,7 +28,7 @@ error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
     │ 6 │ print($"{(u.trustUnchecked() because "short").length}")
     │   │          +++++++++++++++++++++++++++
 
-error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
+error BYN8801: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
   --> <repo>/tests/cases/diag/trust-input.byn:7:10
 
   7 │ print($"{trust(u, reason: "in a hole")}")
@@ -38,7 +38,7 @@ error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
     │ 7 │ print($"{u.trustUnchecked() because "in a hole"}")
     │   │          ++++++++++++++++++++++++++++++++++++++
 
-error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
+error BYN8801: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
   --> <repo>/tests/cases/diag/trust-input.byn:8:7
 
   8 │ print(trust(u, reason: reason))
@@ -46,7 +46,7 @@ error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
     │
   help: call `trustUnchecked()` on the value and give the reason in `because`
 
-error BYN1062: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
+error BYN8801: `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
   --> <repo>/tests/cases/diag/trust-input.byn:10:7
 
   10 │ print(trust(v + v, reason: "sum"))

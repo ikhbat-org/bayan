@@ -1,4 +1,4 @@
-// Q1312: a call that leaves out an own-name label, or writes another, is refused (BYN5005 with a fix; unknown label).
+// Q1312: a call that leaves out an own-name label, or writes another, is refused (BYN5104 with a fix; unknown label).
 void transfer(i64 amount, i64 payer, i64 payee) {
     print($"{amount} {payer} {payee}")
 }

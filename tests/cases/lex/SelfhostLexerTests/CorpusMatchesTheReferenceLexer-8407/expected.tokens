@@ -24,14 +24,14 @@
 2:9 RawStringLiteral `"""never closed� 0xFFs\n \u{202E}\n`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let c = """never closed� 0xFFs
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   2 │ let c = """never closed� 0xFFs
     │                        ^

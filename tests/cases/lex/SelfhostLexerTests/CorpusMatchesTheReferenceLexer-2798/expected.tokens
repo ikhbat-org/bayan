@@ -110,36 +110,36 @@
 7:9 RawStringLiteral `"""neve `
 7:17 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"open {x";
     │           ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$H{$"{x}"}"}"}"}"
     │                                            ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$H{$"{x}"}"}"}"}"
     │                                               ^^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$H{$"{x}"}"}"}"}"
     │                                                     ^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   7 │  ﻿  c = """neve 
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │  ﻿  c = """neve 
     │         ^^^ raw string starts here

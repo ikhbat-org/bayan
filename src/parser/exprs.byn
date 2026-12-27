@@ -172,7 +172,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
     }
 }
 
-/// The pattern after `except`. A constant followed by a comparison or logical operator is a condition (BYN1052);
+/// The pattern after `except`. A constant followed by a comparison or logical operator is a condition (BYN1414);
 /// the whole condition is parsed so the statement still ends where it should.
 Pattern parseExceptPattern(ref Parser p) {
     let outer = p.innerPattern
@@ -200,7 +200,7 @@ Pattern parseExceptPattern(ref Parser p) {
 }
 
 /// The value of the constant pattern that `parsePattern` just read from `start`, which ends at the cursor. The
-/// value cannot be moved out of its `Owned` node (BYN2782, Q471), so it is parsed again as the C# `ParsePrimaryPattern`
+/// value cannot be moved out of its `Owned` node (BYN3204, Q471), so it is parsed again as the C# `ParsePrimaryPattern`
 /// parses a constant, with the diagnostics of the second parse dropped.
 Expr reparseConstant(ref Parser p, from i64 start) {
     let after = p.pos
@@ -369,7 +369,7 @@ Expr parseUnary(ref Parser p) {
 bool atSpawn(ref Parser p) =>
     atContextual(ref p, as: "spawn") && isName(p.peek(1)) && !breaksLine(ref p, at: p.pos + 1)
 
-/// `spawn { … }` (spec 027 R3, L18): `spawn` takes a call, so a block on its line is BYN1089. A block holding one call
+/// `spawn { … }` (spec 027 R3, L18): `spawn` takes a call, so a block on its line is BYN1207. A block holding one call
 /// statement gets a fix-it to `spawn` that call. The block is parsed and dropped; the operand is an error expression.
 Expr parseSpawnBlock(ref Parser p) {
     let start = p.current().start
@@ -641,7 +641,7 @@ bool isTypeArgsBeforeCall(ref Parser p) {
     return after > 0 && p.kindAt(after) == .openParen
 }
 
-/// BYN1062 at `trust(x, reason: …)`; the fix writes `x.trustUnchecked() because "…"` when the reason is a
+/// BYN8801 at `trust(x, reason: …)`; the fix writes `x.trustUnchecked() because "…"` when the reason is a
 /// string literal, with `x` in parentheses unless it is a primary expression, and the whole in parentheses
 /// unless the call ends its expression.
 void reportTrustInput(ref Parser p, for in CallExpr call) {

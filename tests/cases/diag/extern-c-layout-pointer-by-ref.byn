@@ -1,5 +1,5 @@
 // Spec §18 (Q1341): a pointer field of a `@cLayout` struct holds C's bare pointer, so it is not passed as `ref` or
-// `out`, at any depth (BYN2887); the struct itself, and a local, are. The same holds for a `T*`/`T*?` field (Q1365).
+// `out`, at any depth (BYN8424); the struct itself, and a local, are. The same holds for a `T*`/`T*?` field (Q1365).
 @cLayout
 struct Inner {
     cstr? name

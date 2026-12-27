@@ -1,4 +1,6 @@
-# BYN2031: `toString()` call
+# BYN2802: `toString()` call
+
+*BYN280x: old or foreign spelling, names and types, names and operators.*
 
 **What.** A call to `toString()` or `ToString()`. Bayan has no such method.
 
@@ -18,3 +20,5 @@ let total = 1
 let text = $"{total}"
 print(text)
 ```
+
+Before 0.5.9, BYN2802 was InterfaceMemberMismatch, now BYN2715.

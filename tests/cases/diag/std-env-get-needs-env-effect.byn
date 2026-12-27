@@ -1,4 +1,4 @@
-// StdEnvTests.GetNeedsEnvEffect: `Env.get` needs `env` and `alloc` (BYN6002).
+// StdEnvTests.GetNeedsEnvEffect: `Env.get` needs `env` and `alloc` (BYN6003).
 void f() uses console {
     print(Env.get("PATH") ?? "")
 }

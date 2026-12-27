@@ -4,7 +4,7 @@
 1:9 RawStringLiteral `"""never closed\n\nlit café = 1\n\né  0b1010 0B11 5s 250ms 4KiB 1u 0xFᄹᅡᆨ`
 5:40 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let c = """never closed
     │         ^^^ raw string starts here

@@ -1,4 +1,4 @@
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
   --> input.byn:3:5
 
   3 │     HashMap<string, i32> counts
@@ -8,7 +8,7 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
     │ 3 │     HashMap<string, i32> counts
     │   │     ----
 
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
   --> input.byn:6:11
 
   6 │ i64 total(HashMap<string, i32> counts) => counts.length
@@ -18,7 +18,7 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
     │ 6 │ i64 total(HashMap<string, i32> counts) => counts.length
     │   │           ----
 
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
   --> input.byn:9:9
 
   9 │     var HashMap<string, i32> local = []
@@ -28,7 +28,7 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
     │ 9 │     var HashMap<string, i32> local = []
     │   │         ----
 
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
   --> input.byn:11:14
 
   11 │     let List<HashMap<string, i32>> nested = []
@@ -39,4 +39,4 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
      │    │              ----
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2830
+  explain: bayan explain BYN9208

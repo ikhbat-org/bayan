@@ -2,7 +2,7 @@ CompilationUnit
   Function f() -> void where T : I uses io
     Block
 
-error BYN1065: `where` must come before `uses`; the order is `where`, `expects`, `uses`, `becomes`,
+error BYN1104: `where` must come before `uses`; the order is `where`, `expects`, `uses`, `becomes`,
 `fails`
 
   1 │ void f() uses io where T : I {

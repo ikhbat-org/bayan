@@ -1,0 +1,36 @@
+void add(ref List<i64> xs) uses alloc {
+    xs.append(2)
+}
+
+struct Data {
+    public List<i64> xs
+    public List<i64> ys
+
+    ReadOnlySpan<i64> view() => xs.span
+
+    void viewThenMutate(ref this) {
+        let s = view()
+        ys.append(2)
+        print($"{s[0]}")
+        xs.append(3)
+    }
+
+    void spawnThenRead(ref this) uses suspend, alloc, console {
+        scope {
+            spawn add(ref this.xs)
+            print($"{ys[0]}")
+        }
+        print($"{xs[0]}")
+    }
+
+    void finish(move this) {
+        print($"{xs.length}")
+    }
+}
+
+void main() {
+    let d = Data { xs: [1], ys: [2] }
+    let s = d.xs.span
+    print($"{s[0]}")
+    d.finish()
+}

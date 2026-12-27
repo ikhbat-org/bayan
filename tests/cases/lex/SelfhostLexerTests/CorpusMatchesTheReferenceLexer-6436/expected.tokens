@@ -3,7 +3,7 @@
 1:16 InterpolatedStringEnd `"`
 4:4 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"strapy } here"
     │          ^
@@ -11,24 +11,24 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"strapy }} here"
     │   │           +
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │  /* block
     │  ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   4 │  � 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   4 │  � 
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   4 │  � 
     │   ^

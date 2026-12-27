@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `Planet`
+error BYN4100: `switch` does not handle every `Planet`
 
   7 │ string climate(Planet p) => p switch {
     │                             ^ not covered: .venus, .earth

@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: type parameter `T` may stand for a unique type
+error BYN3223: implicit copy of a unique value: type parameter `T` may stand for a unique type
   --> input.byn:1:36
 
   1 │ T pick<T>(bool first, T a, T b) => first ? a : b
@@ -6,7 +6,7 @@ error BYN2780: implicit copy of a unique value: type parameter `T` may stand for
     │
   help: pass it by `ref` to share it instead
 
-warning BYN2311: `m` is never reassigned; declare it with `let`
+warning BYN3901: `m` is never reassigned; declare it with `let`
   --> input.byn:4:9
 
   4 │     var m = Map<K, V>()
@@ -16,13 +16,13 @@ warning BYN2311: `m` is never reassigned; declare it with `let`
     │ 4 │     let m = Map<K, V>()
     │   │     +++
 
-error BYN2003: `set` is not a member of `Map<K, V>`
+error BYN2021: `set` is not a member of `Map<K, V>`
   --> input.byn:5:7
 
   5 │     m.set(key, value)
     │       ^^^
 
-error BYN2780: implicit copy of a unique value: type parameter `B` may stand for a unique type
+error BYN3223: implicit copy of a unique value: type parameter `B` may stand for a unique type
   --> input.byn:13:42
 
   13 │     Pair<B, A> swap() => Pair<B, A> { a: b, b: a }
@@ -30,7 +30,7 @@ error BYN2780: implicit copy of a unique value: type parameter `B` may stand for
      │
   help: pass it by `ref` to share it instead
 
-error BYN2780: implicit copy of a unique value: type parameter `A` may stand for a unique type
+error BYN3223: implicit copy of a unique value: type parameter `A` may stand for a unique type
   --> input.byn:13:48
 
   13 │     Pair<B, A> swap() => Pair<B, A> { a: b, b: a }
@@ -39,4 +39,4 @@ error BYN2780: implicit copy of a unique value: type parameter `A` may stand for
   help: pass it by `ref` to share it instead
 
 ✗ build failed: 4 errors, 1 warning
-  explain: bayan explain BYN2780
+  explain: bayan explain BYN3223

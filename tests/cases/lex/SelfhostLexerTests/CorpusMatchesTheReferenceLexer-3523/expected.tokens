@@ -39,36 +39,36 @@
 8:26 LessLessEquals `<<=`
 10:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │ ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\' '\0'
     │      ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ \\' '\0'
     │        ^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   7 │ let b = "bad \q escape"
     │              ^^

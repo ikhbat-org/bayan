@@ -21,19 +21,19 @@
 5:10 StringLiteral `"open`
 7:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  'foo Bar _x camelCase2 بيان μετρητής xD_1 é
     │  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   4 │  let b = ` 2
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  let a = "open
     │          ^^^^^ string ends at the end of the line

@@ -71,19 +71,19 @@
 6:3 RawStringLiteral `""" c"text" u16"wide "\u{202E} allowed in strings" "" "\u{48}i"\n\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"$"{{"`
 8:102 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$0{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"    comment */ a
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$0{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"    comment */ a
     │                               ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │   """ c"text" u16"wide "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

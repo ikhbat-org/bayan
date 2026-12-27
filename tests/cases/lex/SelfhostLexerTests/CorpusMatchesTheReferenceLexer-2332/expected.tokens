@@ -56,29 +56,29 @@
 7:1 CharLiteral `'\u{1100`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "{ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{x}"}"}"}"}"}" _ struct S
     │                                        ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ "{ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{x}"}"}"}"}"}" _ struct S
     │                                           ^
 
-error BYN0002: unexpected character `\u{8}`
+error BYN1003: unexpected character `\u{8}`
 
   1 │ "{ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{x}"}"}"}"}"}" _ struct S
     │                                            ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ "{ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{x}"}"}"}"}"}" _ struct S
     │                                                          ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "{ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{$"{$"{$"{x}"}"}"}"}"}" _ struct S
     │                                                                         ^^^^^^^^^^^^ string
@@ -89,35 +89,35 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   5 │ macro select beco
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ '
     │ ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   7 │ '\u{1100
     │ ^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\u{1100`
+error BYN1014: invalid escape sequence `\u{1100`
 
   7 │ '\u{1100
     │  ^^^^^^^

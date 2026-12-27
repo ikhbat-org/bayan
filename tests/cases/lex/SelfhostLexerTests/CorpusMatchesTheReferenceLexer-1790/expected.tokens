@@ -4,7 +4,7 @@
 2:27 RawStringLiteral `"""\n\n/* block\n\n( ) [ ] { }\n $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"e"}"}"}"}"}"}"}"}"}"}"}"}"}" `
 7:100 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  "text" "esc \"q\" \\ \n" """
     │                           ^^^ raw string starts here

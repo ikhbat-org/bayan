@@ -1,11 +1,11 @@
-error BYN3004: `guest` is modified while `guest` still borrows it
+error BYN3323: `guest` is modified while `guest` still borrows it
 
   21 │     greet(guest, by: rename(ref guest))
      │                                 ^^^^^ `guest` is still passed to `greet`
      │
   help: store the argument that changes `guest` in a local before the call
 
-error BYN3004: `party` is modified while `party` still borrows it
+error BYN3323: `party` is modified while `party` still borrows it
 
   23 │     print(party.show(by: party.rename()))
      │                          ^^^^^^^^^^^^^^ `party` is still passed to `show`

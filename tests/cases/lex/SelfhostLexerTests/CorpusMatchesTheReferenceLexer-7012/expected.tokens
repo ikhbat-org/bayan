@@ -96,41 +96,41 @@
 3:25 CharLiteral `'ab'`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x86)
+error BYN1004: source is not valid UTF-8 (byte 0x86)
 
   1 │ let s = �$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"}"}"}"
     │         ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = �$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"}"}"}"
     │                                                               ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   1 │ let s = �$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"}"}"}"
     │                                                                                                 ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  'a /* never closed
     │  ^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ {$"{$"{$"{$"{$"{$"{$"{$ 'ab'
     │                    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ {$"{$"{$"{$"{$"{$"{$"{$ 'ab'
     │                       ^
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   3 │ {$"{$"{$"{$"{$"{$"{$"{$ 'ab'
     │                         ^^^^

@@ -89,6 +89,7 @@ Zig style: every rule once, a small checked example per feature, a full table of
 | 65 | `ref-effects.page` | Effects and capabilities | ref-lang |
 | 70 | `ref-std.page` | Standard library (`Io`, `Fs`, `Env`, `Path`, `Target`, text, math, collections) | ref-tools |
 | 80 | `ref-cli.page` | The `bayan` command (every subcommand and flag, exit codes, project layout, outputs) | ref-tools |
+| 86 | `ref-old-codes.page` | Old and new diagnostic codes (the 0.5.9 renumbering) | ref-tools |
 | 85 | `ref-diagnostics.page` | Diagnostics index (every `BYN` code: what it means, a minimal trigger, the fix) | ref-tools |
 | 90 | `ref-design.page` | Design decisions (the settled choices and why, from Appendix A and the principles) | ref-tools |
 | 95 | `faq.page` | FAQ (Go-FAQ style "why does Bayan…") | ref-tools |

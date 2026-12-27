@@ -1,4 +1,4 @@
-// Spec 031 R12 and D8: the build target of a compilation, and BYN2906 when a program with a `comptime if` has none. A
+// Spec 031 R12 and D8: the build target of a compilation, and BYN9105 when a program with a `comptime if` has none. A
 // compiler only builds on a C compiler with a Bayān target (R22), so D8 is reached here through its check alone.
 
 import lexer
@@ -40,12 +40,12 @@ test "031: the build target is --target, else the compiler's own machine" {
     assert host.hasComptime && t031Codes(in host) == ""
 }
 
-test "031: a comptime if with no build target is BYN2906 at its first comptime" {
+test "031: a comptime if with no build target is BYN9105 at its first comptime" {
     var c = t031Compile(t031Program(), for: "linux-x64")
     t031CheckBuildTarget(ref c, from: 0, at: TextSpan { start: 31, length: 8 }, as: null)
     assert t031Codes(
         in c,
-    ) == "BYN2906 this program has a `comptime if`, and the compiler's own machine is not a Bayān target\n"
+    ) == "BYN9105 this program has a `comptime if`, and the compiler's own machine is not a Bayān target\n"
     assert c.diagnostics[0].span.start == 31 && !c.diagnostics[0].isWarning
     t031CheckBuildTarget(ref c, from: 0, at: TextSpan { start: 31, length: 8 }, as: "linux-x64")
     assert c.diagnostics.length == 1

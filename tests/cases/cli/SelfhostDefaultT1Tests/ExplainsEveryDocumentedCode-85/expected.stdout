@@ -1,6 +1,8 @@
-# BYN1080: optional bound with `is { } k`
+# BYN1923: optional bound with `is { } k`
 
-Since 0.5.6 the form is an error, BYN1093 (revision 0036), and BYN1080 is not reported where BYN1093 is. BYN1080 remains the fix provider: `bayan fix` finds it on a file with BYN1093 and applies the fixes below. The `optionals.bind` setting in `lints` is accepted and has no effect; it is removed in 0.5.7.
+*BYN192x: style lints, conditions.*
+
+Since 0.5.6 the form is an error, BYN1844 (revision 0036), and BYN1923 is not reported where BYN1844 is. BYN1923 remains the fix provider: `bayan fix` finds it on a file with BYN1844 and applies the fixes below. The `optionals.bind` setting in `lints` is accepted and has no effect; it is removed in 0.5.7.
 
 **What.** An `if` or `while` condition `X is { } k` that binds an optional. It is reported for `if` and `while`, parenthesized as the form requires. It is not reported when `k` is used in the condition (`X is { } k && k > 1`), when another test follows it (`X is { } k && ok`), when `X` spans lines, under `if unlikely` unless `X` is a `let` local or a parameter, or for an `&&` condition with an `else`.
 

@@ -1,1 +1,1 @@
-{"code":"BYN2002","severity":"error","file":"input.byn","span":{"start":4,"end":8,"line":1,"column":5,"endLine":1,"endColumn":9},"message":"unknown type `Mony`","label":null,"help":null,"fixes":[]}
+{"code":"BYN2011","severity":"error","file":"input.byn","span":{"start":4,"end":8,"line":1,"column":5,"endLine":1,"endColumn":9},"message":"unknown type `Mony`","label":null,"help":null,"fixes":[]}

@@ -10,7 +10,7 @@
     doc `/// DocWline one.`
 3:1 EndOfFile
 
-error BYN0002: unexpected character `\u{1E}`
+error BYN1003: unexpected character `\u{1E}`
 
   1 │ fails try� catch never noalloc nosuspend suspends async await
     │          ^

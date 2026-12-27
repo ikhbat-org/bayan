@@ -7,19 +7,19 @@
 ## Checked by the compiler (trust these over anything below)
 | Form | Result |
 |---|---|
-| `let (a, b) = t` | BYN1001 — no let-destructuring |
-| `t.0` | BYN1001 — no positional tuple fields |
+| `let (a, b) = t` | BYN1000 — no let-destructuring |
+| `t.0` | BYN1000 — no positional tuple fields |
 | named tuple `(i64 line, i64 col) f() => (line: 1, col: 2)` then `t.line` | compiles — use this instead of `.0` |
 | `switch t { case (let a, let b): … }` | compiles |
 | `for (k, v) in map` | compiles |
-| `a?.x` | BYN2022 — not supported |
+| `a?.x` | BYN9200 — not supported |
 | `a ?? 0` | compiles |
-| `a == null` | BYN2027 — write `a is null` / `a is not null` |
-| `print("a", "b")` | BYN2202 — print takes one string; use `print($"{a} {b}")` |
+| `a == null` | BYN2804 — write `a is null` / `a is not null` |
+| `print("a", "b")` | BYN2300 — print takes one string; use `print($"{a} {b}")` |
 | `xs.remove(at: 0)` | compiles |
-| function-typed struct field `i64 -> i64 f` | BYN2822 — not supported |
+| function-typed struct field `i64 -> i64 f` | BYN9207 — not supported |
 | `i32(a)`, `u8.tryFrom(a) ?? 0` | compile |
-| `Map<string,i64> m = …` style local | BYN1043 — write `let m: Map<string, i64> = …` or `var m: … = …` |
+| `Map<string,i64> m = …` style local | BYN1821 — write `let m: Map<string, i64> = …` or `var m: … = …` |
 
 ## Has (idioms that compile; copy these)
 
@@ -159,19 +159,19 @@ let unit = parseCompilationUnit(ref p)
 ```
 `docs/decisions/2026-11-14-004-answered-questions.md:1271` (Q436), `src/parser/main.byn:50-51`
 
-**`move` transfers ownership; `List`/`Map`/`StrBuf`/`Owned` and any struct holding them are `unique`. Broken implicit copy is BYN2780.**
+**`move` transfers ownership; `List`/`Map`/`StrBuf`/`Owned` and any struct holding them are `unique`. Broken implicit copy is BYN3223.**
 ```byn
 return Parser { lexed: move lexed, inGroup: move inGroup, … }
-let b = move a                     // var b = a is BYN2780
+let b = move a                     // var b = a is BYN3223
 ```
-`src/parser/parser.byn:62-69`, `docs/diagnostics/BYN2780.md`
+`src/parser/parser.byn:62-69`, `docs/diagnostics/BYN3223.md`
 
-**`Owned` and `in` — mutating through `Owned` or a temporary is BYN2106.**
+**`Owned` and `in` — mutating through `Owned` or a temporary is BYN3104.**
 ```byn
-// BYN2106: modifying a temporary or read-only value
+// BYN3104: modifying a temporary or read-only value
 // "an `Owned` value is read-only" — set every field before Owned(…)
 ```
-`docs/diagnostics/BYN2106.md`, `docs/decisions/2026-11-14-004-answered-questions.md:1271` (Q436b)
+`docs/diagnostics/BYN3104.md`, `docs/decisions/2026-11-14-004-answered-questions.md:1271` (Q436b)
 
 **Argument particles: at most one unlabeled object; every other required parameter takes `from:`/`to:`/`until:`/`through:`/`at:`/`by:`/`for:`/`as:`, written at both declaration and call.**
 ```byn
@@ -181,7 +181,7 @@ bool inside(TextSpan span, until i64 size) => span.end <= size
 ```
 `docs/bayan-spec.md:1356-1364`, `src/lexer/main.byn:55`
 
-**`bool` arguments must be passed by name (BYN2305).**
+**`bool` arguments must be passed by name (BYN2506).**
 ```byn
 p.setNoLambda(value: true)
 ```
@@ -257,37 +257,37 @@ enum ParamModifier { none, refKeyword, moveKeyword }   // written one per line
 
 | C# habit | Evidence / code | Bayan replacement |
 |---|---|---|
-| `let (a, b) = pair`, `pair.0` | BYN1001 (compiler-checked) | named tuple fields `t.line`, or `switch t { case (let a, let b): }`, or a small struct |
+| `let (a, b) = pair`, `pair.0` | BYN1000 (compiler-checked) | named tuple fields `t.line`, or `switch t { case (let a, let b): }`, or a small struct |
 | classes, inheritance, `object` | §1:41 "Structs only … No classes, no inheritance, no `object`, no GC"; §3.10:382 | structs + `interface`; `embed T` promotes fields |
 | generics beyond constrained monomorphized forms: generic interface methods, variance, higher-kinded types | §11:1454-1463; selfhost gaps §3.15:535-541 | concrete types; `dyn ref IVisitor`; `switch` |
-| storing a lambda in a field or returning one | BYN2822, `docs/bayan-spec.md:560`, `docs/decisions/2026-11-14-004-answered-questions.md:253` (Q346) | function-typed *parameter*, `type Predicate<T> = T -> bool`; switch on an enum key (`Map<Symbol,i32>`) |
-| lambda capturing a `var` / `this` / `Map` | BYN2821 (§3.16:600), BYN2780 (`docs/bayan-spec.md:252`) | capture only `let`/`const`/params by copy; pass the map as a parameter |
-| stored lambda keyed in a `Map<Symbol, () -> void>` | BYN2822, **spec §3.3:251** | `Map<Symbol, i32>` + switch |
+| storing a lambda in a field or returning one | BYN9207, `docs/bayan-spec.md:560`, `docs/decisions/2026-11-14-004-answered-questions.md:253` (Q346) | function-typed *parameter*, `type Predicate<T> = T -> bool`; switch on an enum key (`Map<Symbol,i32>`) |
+| lambda capturing a `var` / `this` / `Map` | BYN3313 (§3.16:600), BYN3223 (`docs/bayan-spec.md:252`) | capture only `let`/`const`/params by copy; pass the map as a parameter |
+| stored lambda keyed in a `Map<Symbol, () -> void>` | BYN9207, **spec §3.3:251** | `Map<Symbol, i32>` + switch |
 | LINQ (`Where`/`Select`/`Sum` chains) | §16:1774 "Not in v0.1: everything that takes a lambda"; only plain loops/builtins | `for`, `if`, explicit `List` building |
-| `a?.x` | BYN2022 "`?.` is not supported in v0.1" (compiler-checked) | `if let v = a { … v.x … }`; `??` does work |
-| exceptions / `throw` / `try … finally` / `using` for disposal | §1:44 errors are `fails`/`Result`; §7.6:1072 "no `using` for disposal"; `using` is only arena scoping and is BYN2226 on a `Map` (`work/todo.md:50`) | `fails`, `try`, `catch`, `defer` |
+| `a?.x` | BYN9200 "`?.` is not supported in v0.1" (compiler-checked) | `if let v = a { … v.x … }`; `??` does work |
+| exceptions / `throw` / `try … finally` / `using` for disposal | §1:44 errors are `fails`/`Result`; §7.6:1072 "no `using` for disposal"; `using` is only arena scoping and is BYN3226 on a `Map` (`work/todo.md:50`) | `fails`, `try`, `catch`, `defer` |
 | `Int128`, `BigInteger`, `decimal` (C# `decimal`/`m` suffix) | §3.1:169 "`decimal` … not accepted"; types are `i8…u64/isize/usize/f32/f64/dec`; no Int128/BigInteger anywhere in §3.1 or §17 | `i64`/`u64`, `dec` for decimal; overflow traps |
-| `var` as a parameter or field type (implicitly typed declarations) | §7.1:964 `var` is only a local binding; fields/params are type-first (§3.10:368); `var` parameters would be BYN1043 if written name-first | write the type; `var` only for mutable locals |
-| `foreach` / `for (…;…;…)` / `while (x)` | BYN1019, BYN1017 (`docs/bayan-spec.md:2275-2276`) | `for x in xs`, `while x` |
+| `var` as a parameter or field type (implicitly typed declarations) | §7.1:964 `var` is only a local binding; fields/params are type-first (§3.10:368); `var` parameters would be BYN1821 if written name-first | write the type; `var` only for mutable locals |
+| `foreach` / `for (…;…;…)` / `while (x)` | BYN1812, BYN1811 (`docs/bayan-spec.md:2275-2276`) | `for x in xs`, `while x` |
 | string `+`, `s[i]` indexer, `Substring`, `ToString()`, `Length` capital, `string.Format` | `docs/bayan-spec.md:190` (no indexer), `:195` (no `+`), `:1749` (slice for Substring), `:915` (no `toString`), `:188` (`length`) | `$"{a}{b}"`, `StrBuf`, `s[a..b]`, `string(x)`, `.length` |
 | `s.Contains` case-insensitive ambient culture | §16.4:1970-1971 no ambient culture, ordinal only | `equals(t, as: .caseless)`; culture via `kit.intl` |
 | current working directory / `Environment.CurrentDirectory` builtin | **Unverified — I found no cwd builtin** in §16 or the selfhost; the CLI takes explicit paths (`src/parser/main.byn:5-9`) | pass paths explicitly; `Io.listDir`/`Io.readFile` take a path |
 | ASCII-only casing in the ported compiler (`A`–`Z` for `char.IsUpper`) | Q442 is superseded by Q1142: `char.IsUpper`/`IsLower` are Unicode Lu/Ll in C#, and law L017 caught the parser diverging on `Åp { x: 1 }` | `lexer.firstIsUpper`/`firstIsLower` (the generated `upperRanges`/`lowerRanges`, BMP); never `A`–`Z` for a C# `char.IsUpper` |
-| tuple-typed struct field `(i8, i64) f1` | `work/todo.md:24` BYN1001 (parsed as function type) | use a named struct |
+| tuple-typed struct field `(i8, i64) f1` | `work/todo.md:24` BYN1000 (parsed as function type) | use a named struct |
 | `List<T>` element removal by index in the port's first cut | Q440 "`List` has no `removeAt`" (a tombstone workaround); spec has `remove(at:)` §16:1743 | set `code = ""` and skip, or `remove(at:)` where built |
 | `HashSet<T>` | Q449(c): replaced by `List` searched in order; `Set` is not in v0.1 (§16:1774) | `List` + linear search, or `Map<K,bool>` |
-| `params object[]`, `T... xs` | BYN1058 (`docs/bayan-spec.md:2314`); no boxing | `rest ReadOnlySpan<T> items`; spread `..xs` |
-| struct literal named through a module `lexer.TextSpan { … }` | BYN1001, Q431 (`work/todo.md:305`) | `type TextSpan = lexer.TextSpan`, then `TextSpan { … }` |
+| `params object[]`, `T... xs` | BYN1826 (`docs/bayan-spec.md:2314`); no boxing | `rest ReadOnlySpan<T> items`; spread `..xs` |
+| struct literal named through a module `lexer.TextSpan { … }` | BYN1000, Q431 (`work/todo.md:305`) | `type TextSpan = lexer.TextSpan`, then `TextSpan { … }` |
 | method overload resolution / `out` in new code | `out` accepted for C# compat, `in` redundant (§10:1336-1337); overloads checked at declaration (§10:1380) | return `T?` or a tuple; `ref`/`move` |
-| modifying a temporary or an `Owned` child | BYN2106 | build fully, then `Owned(…)`; take `in` |
+| modifying a temporary or an `Owned` child | BYN3104 | build fully, then `Owned(…)`; take `in` |
 
 ## Gotchas seen in the selfhost port
 
 - Q430: no package root for `src/parser`, so `import lexer` works only via the test loader / API, not `bayan build src/parser`.
 - Q431: only public lexer members are reachable; the parser made `TokenKind`, `Keywords.build`, `TextSpan`, `SourceText` and token fields public.
-- Q433: 70 parser codes (69 before BYN1069, spec 013 T2), and an empty file dumps `CompilationUnit\n` without the extra blank line.
+- Q433: 70 parser codes (69 before BYN1503, spec 013 T2), and an empty file dumps `CompilationUnit\n` without the extra blank line.
 - Q435: union children are `Owned<…>` variants plus `none`; `List<Stmt>`/`List<Decl>` of the unions; defaults `List<T>()`, `.none`, `null`, `false` are all writable in a struct.
-- Q436: a union with a `List` payload is `unique`, so a child cannot be passed by value (BYN2780); build into locals and `move`; `Owned.value` is read-only (BYN2106), so set fields before wrapping; readers take `in`.
+- Q436: a union with a `List` payload is `unique`, so a child cannot be passed by value (BYN3223); build into locals and `move`; `Owned.value` is read-only (BYN3104), so set fields before wrapping; readers take `in`.
 - Q437: union variants need `Keyword` suffixes (`importDecl`) and keyword-named fields become `defaultKeyword` etc.; `import`/`struct`/`if` cannot be variant names.
 - Q440: no `removeAt` in the first cut — `unreport` tombstoned the diagnostic (`code = ""`) and `errorCount` skips it.
 - Q441: sibling-owned helpers were stand-ins in `struct T3 { static … }` because a module cannot define a function twice; deleted at T15.
@@ -297,21 +297,21 @@ enum ParamModifier { none, refKeyword, moveKeyword }   // written one per line
 - Q447/Q448/Q452/Q456: C# `Name` strings with no source span became `TextSpan`; a missing name is a zero-length span and the dump rebuilds `<missing>`, C# type renames and `char`→`rune`.
 - Q449: `HashSet<string>` became a `List` searched in order; `out`-style extra results became `to ref`/`through ref` parameters (`parseParamsWith(to ref refThis, through ref moveThis, for ref receiverStates, …)`).
 - Q451: `decl with { Doc = …, Attributes = … }` after construction is impossible on an `Owned`, so per-kind parse functions return their struct and the caller wraps once.
-- Q455: `StrBuf.finish()` is a borrow (BYN3003 on return), so decoders return `$"{sb.finish()}"`; a `List` returned from a span-taking helper counts as borrowing it.
+- Q455: `StrBuf.finish()` is a borrow (BYN3306 on return), so decoders return `$"{sb.finish()}"`; a `List` returned from a span-taking helper counts as borrowing it.
 - Q457: `ReportPointerOutsideExtern` appends a `Diagnostic` directly to `p.lexed.diagnostics` to avoid moving `lastErrorAt`.
 - Q461: parser-only fields (`_bracesReport`/`_bracesFix`) became a passed `BracesReport`; a `Diagnostic?` is an index into `p.lexed.diagnostics` (-1 for null) and fixes are set in place.
 - Q463: `ExpectName("¬<missing>")` text is lost; a tuple loop variable is the group span, not `"_"`.
 - Q466: unions have no `.Span`, so `exprSpan(in Expr)`/`patternSpan(in Pattern)` were written with one arm per variant.
-- Q471: a child cannot be moved out of an `Owned` (BYN2782), so `reparseConstant` rewinds and re-parses instead.
-- Q472: bool literals must be named (`value: true`), `== null` is BYN2027, `unless` rejects `&&`/`||` (BYN1022).
+- Q471: a child cannot be moved out of an `Owned` (BYN3204), so `reparseConstant` rewinds and re-parses instead.
+- Q472: bool literals must be named (`value: true`), `== null` is BYN2804, `unless` rejects `&&`/`||` (BYN1215).
 - Q473: C# evaluates `SpanFrom(start)` before its child, so a `move`/`fail`/`except`/`?.` span ends early; the port matches C# and the child falls outside the parent span (L018).
-- Q475/Q477: a `TextSpan` cannot hold a renamed name (compact specs, `stackalloc int` → `i32`), and storing `decodeInterpolatedText(p.text(token))` is BYN3004 (p modified while borrowed) — copy with `$"{…}"`.
-- Q480: field paths do not narrow, so bind the field: `if let fails = d.value.failsKeyword`; `for` over `List<Param>` binds a borrow because `let param = parameters[i]` is BYN2780; a parameter named like its function shadows it (BYN2220), so rename to `node`.
+- Q475/Q477: a `TextSpan` cannot hold a renamed name (compact specs, `stackalloc int` → `i32`), and storing `decodeInterpolatedText(p.text(token))` is BYN3323 (p modified while borrowed) — copy with `$"{…}"`.
+- Q480: field paths do not narrow, so bind the field: `if let fails = d.value.failsKeyword`; `for` over `List<Param>` binds a borrow because `let param = parameters[i]` is BYN3223; a parameter named like its function shadows it (BYN2513), so rename to `node`.
 - Q485/Q487: `BlockExpr` needs a statement dump entry point; `Sexp` with `params Expr?[]` was inlined because there is no `params` and move-only unions cannot go in a list.
 - Q486: `is { }` must be parenthesized in an `if` head; a payload variant needs a pattern (`x is .mapEntryExpr(_)`), and `none` needs none.
 - Q488/Q493/Q504: break-tests were run by editing one arm/string, running a named test, then restoring from `tmp/*.bak`.
 - Q490/Q500/Q502: `--many` exits 0/2 like `bayan-lex`; the span-check lines are Bayan-only and compared up to the first `span out of range:`.
-- `work/todo.md`: `if a == b` emits `((x == y))` and fails clang `-Werror`; `map[k].clear()/add` are BYN2106; `List<T>` reassignment while borrowed is unchecked; unique generic instances are not region-checked; `string` and `Symbol` have duplicate-switch-arm holes.
+- `work/todo.md`: `if a == b` emits `((x == y))` and fails clang `-Werror`; `map[k].clear()/add` are BYN3104; `List<T>` reassignment while borrowed is unchecked; unique generic instances are not region-checked; `string` and `Symbol` have duplicate-switch-arm holes.
 
 Not reached: I did not read the actual `tests/cases/run/*.test.byn` bodies (only their names/sizes), the `src/lexer/lexer.byn` internals, or the C# front end; tuple `let`-destructuring and `pair.0` absence are marked unverified rather than proven.
 exit=0

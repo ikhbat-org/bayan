@@ -31,7 +31,7 @@
 5:14 Semicolon `;`
 5:15 EndOfFile
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   2 │ let café = 1;
     │     ^^^^^ same letters, different encoding
@@ -40,7 +40,7 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 2 │ let café = 1;
     │   │        +
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   3 │ let café = 1
     │     ^^^^^ same letters, different encoding
@@ -49,36 +49,36 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 3 │ let café = 1
     │   │        +
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │  $"{$"{${$"{$"{$"� � // li`e comment
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  $"{$"{${$"{$"{$"� � // li`e comment
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  $"{$"{${$"{$"{$"� � // li`e comment
     │                ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0015: source is not valid UTF-8 (byte 0x9D)
+error BYN1004: source is not valid UTF-8 (byte 0x9D)
 
   4 │  $"{$"{${$"{$"{$"� � // li`e comment
     │                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   4 │  $"{$"{${$"{$"{$"� � // li`e comment
     │                    ^
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   5 │ let café = 1;
     │     ^^^^^ same letters, different encoding

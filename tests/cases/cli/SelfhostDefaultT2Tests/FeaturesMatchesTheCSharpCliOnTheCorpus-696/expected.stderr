@@ -1,4 +1,4 @@
-error BYN6002: `quiet` uses `console` but does not declare it
+error BYN6003: `quiet` uses `console` but does not declare it
   --> <repo>/tests/cases/diag/lambda-effects.byn:15:5
 
   15 │     each(xs, by: x => print($"{x}"))

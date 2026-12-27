@@ -1,5 +1,5 @@
 // A `File`, or a value holding one, that nothing keeps closes by the end of its statement when `let _ = …` discards it
-// (a bare `try Io.open(path)` statement is BYN3201) or when an `is` whose pattern binds nothing only tests it
+// (a bare `try Io.open(path)` statement is BYN3403) or when an `is` whose pattern binds nothing only tests it
 // (`(try openOptionalFile(path)) is not null`). Each way runs 2000 times, past the 1024 open files most Linux
 // processes get, so a file left open makes a later open fail there; the LSan cell (scripts/hardening/sanitize.sh
 // --lsan) reports any `File` left open as a leaked `byn_file`.

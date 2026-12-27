@@ -4,7 +4,7 @@
 3:1 OpenBrace `{`
 3:3 EndOfFile
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   1 │ Å 'ab'
     │ ^ same letters, different encoding
@@ -13,21 +13,21 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 1 │ Å 'ab'
     │   │ +
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ Å 'ab'
     │   ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ '\q
     │ ^^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ '\q
     │  ^^

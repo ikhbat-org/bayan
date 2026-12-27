@@ -31,21 +31,21 @@
 7:57 AwaitKeyword `await`
 9:1 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   4 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"a{b}c
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   8 │ ��
     │ ^ invisible character that reorders how the text displays
@@ -55,7 +55,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 8 │ ��
     │   │ -
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   8 │ ��
     │  ^

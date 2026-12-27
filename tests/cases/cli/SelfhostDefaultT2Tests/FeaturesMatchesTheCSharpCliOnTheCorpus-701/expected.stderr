@@ -1,4 +1,4 @@
-error BYN2029: `it` inside a lambda that already uses `it`; name one lambda
+error BYN2025: `it` inside a lambda that already uses `it`; name one lambda
   --> <repo>/tests/cases/diag/lambda-nested-it.byn:13:42
 
   13 │     List<i64> items requires any(it, by: it > 0)
@@ -6,7 +6,7 @@ error BYN2029: `it` inside a lambda that already uses `it`; name one lambda
      │
   help: name the lambda's parameter: `x => …`
 
-error BYN2029: `it` inside a lambda that already uses `it`; name one lambda
+error BYN2025: `it` inside a lambda that already uses `it`; name one lambda
   --> <repo>/tests/cases/diag/lambda-nested-it.byn:18:35
 
   18 │     if first(xss, by: any(it, by: it > 1)) {

@@ -1,4 +1,4 @@
-error BYN2783: `items` borrows from what it was bound to and cannot be changed or moved
+error BYN3325: `items` borrows from what it was bound to and cannot be changed or moved
   --> <repo>/tmp/l006/switch-without-move-then-move-the-binding/main.byn:17:26
 
   17 │             consume(move items)
@@ -7,4 +7,4 @@ error BYN2783: `items` borrows from what it was bound to and cannot be changed o
   help: move or copy the value it was bound to instead
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2783
+  explain: bayan explain BYN3325

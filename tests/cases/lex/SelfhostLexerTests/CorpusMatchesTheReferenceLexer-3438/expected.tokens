@@ -8,12 +8,12 @@
     doc `/// Doc line �ne.\n/// Doc line two `
 5:18 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xAF)
+error BYN1004: source is not valid UTF-8 (byte 0xAF)
 
   1 │ u"stray } h�re"
     │            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x85)
+error BYN1004: source is not valid UTF-8 (byte 0x85)
 
   4 │ /// Doc line �ne.
     │              ^

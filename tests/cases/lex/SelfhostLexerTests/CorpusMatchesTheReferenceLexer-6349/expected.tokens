@@ -34,7 +34,7 @@
 8:33 MinusMinus `--`
 9:2 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ /* � */ ms
     │ ^^^^^^^ block comment
@@ -44,7 +44,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 2 │  ms
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ /* � */ ms
     │    ^ invisible character that reorders how the text displays
@@ -54,17 +54,17 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ /* � */ ms
     │   │    -
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1__
     │  ^^
@@ -72,7 +72,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 0xF__
     │    ^^

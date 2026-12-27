@@ -71,67 +71,67 @@
 5:1 CharLiteral `'x`
 8:1 EndOfFile
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   1 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │  1.$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"H{$"{$"{x}"}"}"}"}"}"}"}"struct unique union enum flags open extensible interface delegate extension derivat�on attribute
     │                   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  1.$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"H{$"{$"{x}"}"}"}"}"}"}"}"struct unique union enum flags open extensible interface delegate extension derivat�on attribute
     │                                    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │  1.$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"H{$"{$"{x}"}"}"}"}"}"}"}"struct unique union enum flags open extensible interface delegate extension derivat�on attribute
     │                                                      ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8C)
+error BYN1004: source is not valid UTF-8 (byte 0x8C)
 
   2 │  1.$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"H{$"{$"{x}"}"}"}"}"}"}"}"struct unique union enum flags open extensible interface delegate extension derivat�on attribute
     │                                                                                                                                                                    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   3 │  �{D800}'
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   3 │  �{D800}'
     │   ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │  �{D800}'
     │         ^
     │
   help: close it with `'`
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   4 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   6 │  /* block
     │  ^^ comment starts here

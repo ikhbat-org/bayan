@@ -1,4 +1,4 @@
-error BYN2802: `Square.area` is `string area()` but `IShape` requires `i64 area()`
+error BYN2715: `Square.area` is `string area()` but `IShape` requires `i64 area()`
   --> tmp/t26-tests/cli/diag_interface-member-mismatch.byn/interface-member-mismatch.byn:13:12
 
   13 │     string area() => "big"
@@ -6,7 +6,7 @@ error BYN2802: `Square.area` is `string area()` but `IShape` requires `i64 area(
      │
   help: change the signature to `i64 area()`
 
-error BYN2802: `Square.parse` is `i64 parse(string text)` but `IShape` requires
+error BYN2715: `Square.parse` is `i64 parse(string text)` but `IShape` requires
 `i64 parse(string text) fails ParseError`
   --> tmp/t26-tests/cli/diag_interface-member-mismatch.byn/interface-member-mismatch.byn:15:9
 
@@ -16,4 +16,4 @@ error BYN2802: `Square.parse` is `i64 parse(string text)` but `IShape` requires
   help: change the signature to `i64 parse(string text) fails ParseError`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2802
+  explain: bayan explain BYN2715

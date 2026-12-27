@@ -1,4 +1,4 @@
-warning BYN1085: `Glob` is a type of `std.path`; write `path.Glob`
+warning BYN1941: `Glob` is a type of `std.path`; write `path.Glob`
   --> main.byn:12:16
 
   12 │ bool free() => Glob.matches("src/*.byn", for: "src/a.byn")

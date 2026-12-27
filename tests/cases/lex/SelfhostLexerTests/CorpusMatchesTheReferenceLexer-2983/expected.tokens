@@ -4,7 +4,7 @@
 1:9 RawStringLiteral `"""never closed\n //// not a doc comment\n\n   comment */ a\n\nlet c = \u{7} 3\n( ) [ ] { }\n\nvar xs: List<List<i64>>\n let c = \u{7} 3\n`
 11:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let c = """never closed
     │         ^^^ raw string starts here

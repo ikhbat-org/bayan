@@ -1,4 +1,4 @@
-error BYN2781: `a` is used after it was moved
+error BYN3203: `a` is used after it was moved
   --> tmp/t26-tests/cli/diag_unique-use-after-move.byn/unique-use-after-move.byn:6:14
 
   6 │     print($"{a.length}")
@@ -6,7 +6,7 @@ error BYN2781: `a` is used after it was moved
     │
   help: assign `a` a new value before using it again, or move a `.copy()` of it instead
 
-error BYN2781: `a` is used after it was moved
+error BYN3203: `a` is used after it was moved
   --> tmp/t26-tests/cli/diag_unique-use-after-move.byn/unique-use-after-move.byn:7:5
 
   7 │     a.append(2)
@@ -15,4 +15,4 @@ error BYN2781: `a` is used after it was moved
   help: assign `a` a new value before using it again, or move a `.copy()` of it instead
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2781
+  explain: bayan explain BYN3203

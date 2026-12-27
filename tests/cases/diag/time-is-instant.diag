@@ -1,4 +1,4 @@
-error BYN2002: unknown type `Time`
+error BYN2011: unknown type `Time`
 
   2 │ i64 seconds(Time at) => at.nanos / 1000000000
     │             ^^^^

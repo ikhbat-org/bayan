@@ -77,22 +77,22 @@
 1:116 IntegerLiteral `1`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF1)
+error BYN1004: source is not valid UTF-8 (byte 0xF1)
 
   1 │ $"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}" let actor = 1�
     │          ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}" let actor = 1�
     │                                                       ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFA)
+error BYN1004: source is not valid UTF-8 (byte 0xFA)
 
   1 │ $"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}" let actor = 1�
     │                                                                                               ^
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   1 │ $"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}" let actor = 1�
     │                                                                                                            ^^^^^ reserved
@@ -105,7 +105,7 @@ error BYN0012: `actor` is reserved and cannot be used as an identifier
     │
   help: choose another name
 
-error BYN0015: source is not valid UTF-8 (byte 0xEE)
+error BYN1004: source is not valid UTF-8 (byte 0xEE)
 
   1 │ $"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}" let actor = 1�
     │                                                                                                                     ^

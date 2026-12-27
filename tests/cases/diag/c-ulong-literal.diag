@@ -1,4 +1,4 @@
-error BYN2203: 18446744073709551615 does not fit in `c_ulong`
+error BYN2313: 18446744073709551615 does not fit in `c_ulong`
 
   4 │     let all = c_ulong(0xffffffffffffffff)
     │               ^^^^^^^^^^^^^^^^^^^^^^^^^^^

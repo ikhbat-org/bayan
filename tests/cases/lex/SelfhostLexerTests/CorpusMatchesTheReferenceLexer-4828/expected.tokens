@@ -169,7 +169,7 @@
 11:82 InterpolatedStringEnd `"`
 13:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ x� = 1
     │  ^ invisible character that reorders how the text displays
@@ -179,17 +179,17 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ x� = 1
     │   │  -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ let s = $"{${{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}"}"
     │            ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │ let s = $"{${{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}"}"
     │                                                            ^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ let s = $"{${{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}"}"
     │                                                                                                         ^
@@ -197,7 +197,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ let s = $"{${{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}}"}"
     │   │                                                                                                          +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let s = $"{${{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}"}"
     │                                                                                                            ^ string
@@ -211,24 +211,24 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   10 │ a >>0x ﻿
      │     ^^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   10 │ a >>0x ﻿
      │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   11 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
      │    ^^ this string never ends
      │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   12 │ �
      │ ^

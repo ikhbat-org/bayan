@@ -1,4 +1,4 @@
-error BYN2760: `dec` cannot be a `Map` key
+error BYN2433: `dec` cannot be a `Map` key
 
   6 │ let a = Map<dec, i64>()
     │             ^^^
@@ -6,7 +6,7 @@ error BYN2760: `dec` cannot be a `Map` key
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key
 
-error BYN2831: `Price` cannot be a `Map` key: field `amount` is a `dec`
+error BYN2434: `Price` cannot be a `Map` key: field `amount` is a `dec`
 
   7 │ let b = Map<Price, i64>()
     │             ^^^^^

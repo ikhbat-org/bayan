@@ -53,26 +53,26 @@
 3:2 RawStringLiteral `""""total {x}" $"a {f(x$"b {c}")} d"\r\n`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{|$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" let b = "bad \q escape"
     │                                        ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{|$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" let b = "bad \q escape"
     │                                                       ^^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{|$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" let b = "bad \q escape"
     │                                                                                   ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  """"total {x}" $"a {f(x$"b {c}")} d"
     │  ^^^ raw string starts here

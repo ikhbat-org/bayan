@@ -1,4 +1,4 @@
-error BYN3001: a struct field cannot hold a borrowed `Span<u8>`
+error BYN3303: a struct field cannot hold a borrowed `Span<u8>`
 
   2 │     Span<u8> bytes
     │     ^^^^^^^^

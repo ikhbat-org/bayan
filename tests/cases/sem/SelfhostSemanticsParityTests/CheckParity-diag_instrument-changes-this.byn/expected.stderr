@@ -1,4 +1,4 @@
-warning BYN5107: `OrderHasher` is a tool; `hash` must not change `this`
+warning BYN5904: `OrderHasher` is a tool; `hash` must not change `this`
   --> tmp/t26-tests/cli/diag_instrument-changes-this.byn/instrument-changes-this.byn:8:16
 
   8 │     public u64 hash(ref this, Order order) {
@@ -7,7 +7,7 @@ warning BYN5107: `OrderHasher` is a tool; `hash` must not change `this`
   help: remove `ref this` and keep fixed settings in fields, or rename the type as a doer if it is
         fed data step by step
 
-warning BYN5107: `OrderComparer` is a tool; `compare` must not change `this`
+warning BYN5904: `OrderComparer` is a tool; `compare` must not change `this`
   --> tmp/t26-tests/cli/diag_instrument-changes-this.byn/instrument-changes-this.byn:15:16
 
   15 │     public i64 compare(ref this, Order order) => order.total
@@ -16,7 +16,7 @@ warning BYN5107: `OrderComparer` is a tool; `compare` must not change `this`
   help: remove `ref this` and keep fixed settings in fields, or rename the type as a doer if it is
         fed data step by step
 
-warning BYN5107: `IOrderCodec` is a tool; `encode` must not change `this`
+warning BYN5904: `IOrderCodec` is a tool; `encode` must not change `this`
   --> tmp/t26-tests/cli/diag_instrument-changes-this.byn/instrument-changes-this.byn:19:12
 
   19 │     string encode(ref this, Order order)

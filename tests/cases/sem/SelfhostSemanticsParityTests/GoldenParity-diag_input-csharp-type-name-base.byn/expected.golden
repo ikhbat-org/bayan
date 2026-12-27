@@ -1,4 +1,4 @@
-error BYN2804: `i32` is not an interface
+error BYN2713: `i32` is not an interface
 
   1 │ struct S : int {
     │            ^^^ a type

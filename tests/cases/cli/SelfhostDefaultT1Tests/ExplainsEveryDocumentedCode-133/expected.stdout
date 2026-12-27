@@ -1,4 +1,6 @@
-# BYN2116: operator with `ref this`
+# BYN3116: operator with `ref this`
+
+*BYN311x: mutability and `ref this`, `ref this`.*
 
 **Not reported yet.** Operator declarations are spec-only (spec §2); the code is reserved for when they arrive.
 

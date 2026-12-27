@@ -1,0 +1,4 @@
+error BYN4004: this function returns `i64`; `return` needs a value
+
+  2 │     return
+    │     ^^^^^^

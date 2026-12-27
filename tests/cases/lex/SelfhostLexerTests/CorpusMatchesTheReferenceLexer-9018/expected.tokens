@@ -9,7 +9,7 @@
 1:47 Identifier `o`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFC)
+error BYN1004: source is not valid UTF-8 (byte 0xFC)
 
   1 │ test assert property fuzz modl foreach new go�o
     │                                              ^

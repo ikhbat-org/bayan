@@ -1,4 +1,4 @@
-error BYN8001: `@unobservable` bypasses a safety rule and needs `because "…"`
+error BYN8003: `@unobservable` bypasses a safety rule and needs `because "…"`
   --> <repo>/tests/cases/diag/statement-attribute-because.byn:2:5
 
   2 │     @unobservable
@@ -6,7 +6,7 @@ error BYN8001: `@unobservable` bypasses a safety rule and needs `because "…"`
     │
   help: explain the bypass in a `because` clause
 
-error BYN8001: `@unobservable` bypasses a safety rule and needs `because "…"`
+error BYN8003: `@unobservable` bypasses a safety rule and needs `because "…"`
   --> <repo>/tests/cases/diag/statement-attribute-because.byn:7:5
 
   7 │     @unobservable(boundary) because ""

@@ -1,4 +1,4 @@
-error BYN3002: the `scope` block does not live as long as `this`, which borrows it
+error BYN3305: the `scope` block does not live as long as `this`, which borrows it
 
   13 │             become .running(t: spawn work(1))
      │                                ^^^^^^^^^^^^^ the task borrows its `scope`

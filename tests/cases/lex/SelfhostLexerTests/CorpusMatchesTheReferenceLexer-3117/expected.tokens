@@ -27,7 +27,7 @@
 1:54 StringLiteral `" /* block`
 2:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"b {c}")} d" $"{{literal}}" $"{P2int { x = 1 }}!" $"" /* block
     │                                                      ^^^^^^^^^^ string ends at the end of the

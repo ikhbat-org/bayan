@@ -1,4 +1,4 @@
-error BYN3006: `items` is moved while the task `bump` still borrows it
+error BYN3324: `items` is moved while the task `bump` still borrows it
 
   11 │         keep(move items)
      │                   ^^^^^ the task still holds it

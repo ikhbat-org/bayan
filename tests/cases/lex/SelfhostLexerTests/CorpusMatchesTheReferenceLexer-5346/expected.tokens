@@ -23,24 +23,24 @@
 3:1 Identifier `Å`
 3:3 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF2)
+error BYN1004: source is not valid UTF-8 (byte 0xF2)
 
   1 │ �0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250�ms 4KiB 1u 0xFFu 0b1ul7l
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDC)
+error BYN1004: source is not valid UTF-8 (byte 0xDC)
 
   1 │ �0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250�ms 4KiB 1u 0xFFu 0b1ul7l
     │                                              ^
 
-error BYN0011: unit suffix `ul7l` is not allowed on a binary literal
+error BYN1034: unit suffix `ul7l` is not allowed on a binary literal
 
   1 │ �0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250�ms 4KiB 1u 0xFFu 0b1ul7l
     │                                                                   ^^^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   3 │ Å
     │ ^^ same letters, different encoding

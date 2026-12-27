@@ -10,8 +10,8 @@ type CcRelated = semantics.Related
 type CcSpan    = lexer.TextSpan
 type CcCtx     = semantics.Ctx
 
-/// `NativeBuild` of Toolchain.cs:15 without the cache fields: `rejected` is the C compiler having refused the generated C (BYN4001),
-/// `unusable` no C compiler having been able to build for `target` (BYN4004, spec 034 R6), with the reason and the fix in `errors`.
+/// `NativeBuild` of Toolchain.cs:15 without the cache fields: `rejected` is the C compiler having refused the generated C (BYN9003),
+/// `unusable` no C compiler having been able to build for `target` (BYN9106, spec 034 R6), with the reason and the fix in `errors`.
 public struct NativeBuild {
     public bool   succeeded = false
     public string errors    = ""
@@ -129,7 +129,7 @@ string ccJoin(in List<string> compiler) {
     return joined.finish()
 }
 
-/// BYN4004 for `target` (null, or its name: the host): `reason` says what is missing or wrong, `fix` how to get a compiler that can build.
+/// BYN9106 for `target` (null, or its name: the host): `reason` says what is missing or wrong, `fix` how to get a compiler that can build.
 NativeBuild ccUnusable(string reason, for string? target, as string fix) uses alloc {
     return NativeBuild {
         errors: $"{reason}\nhelp: {fix}\n",
@@ -424,8 +424,8 @@ void ccReportToolchainBy(in NativeBuild result, by in semantics.T26Symbols symbo
     Io.stderr.write(ccFailedText(result, by: in symbols))
 }
 
-/// The code of a build that is `unusable` or `rejected` (DiagnosticCodes.cs:330 BYN4001).
-string ccFailedCode(in NativeBuild result) => result.unusable ? "BYN4004" : "BYN4001"
+/// The code of a build that is `unusable` or `rejected` (DiagnosticCodes.cs:330 BYN9003).
+string ccFailedCode(in NativeBuild result) => result.unusable ? "BYN9106" : "BYN9003"
 
 /// The message of `ccFailedCode`, codes.byn's `.noUsableCCompiler` and `.cCompilerRejected`. The host is `this machine`, so the text
 /// of a build without `--target` is the same on every host.
@@ -490,11 +490,11 @@ test "build-ice: a rejected build renders as tests/cases/style/build-ice in each
 }
 
 test "lower-ice: an error node that reached lowering renders as tests/cases/style/lower-ice in each style" {
-    // StyleTests.cs:197 `LowerIce`: `Lowerer.CannotLower` is BYN4002 with codes.byn's `.errorNodeReachedLowering` message and no help;
-    // the self-hosted lowerer raises none (`CliApp.ReportInternalError` has no port), so it renders as the BYN4001 head does.
+    // StyleTests.cs:197 `LowerIce`: `Lowerer.CannotLower` is BYN9004 with codes.byn's `.errorNodeReachedLowering` message and no help;
+    // the self-hosted lowerer raises none (`CliApp.ReportInternalError` has no port), so it renders as the BYN9003 head does.
     let message = "internal compiler error: a bound error expression reached lowering with no error reported; this is a bug in the Bayan compiler"
     for ending in goldenStyleEndings() {
-        let text = ccIceText("BYN4002", for: message, as: "", by: in t19Symbols(in goldenStyleOf(ending)))
+        let text = ccIceText("BYN9004", for: message, as: "", by: in t19Symbols(in goldenStyleOf(ending)))
         let failure = goldenStyleCompare(
             "lower-ice",
             for: ending,

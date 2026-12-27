@@ -4,7 +4,7 @@
 1:10 IntegerLiteral `3`
 2:1 EndOfFile
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ let c = �3
     │         ^

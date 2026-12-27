@@ -1,4 +1,6 @@
-# BYN7005: literal of a struct with states names no state
+# BYN7006: literal of a struct with states names no state
+
+*BYN700x: states and transitions, states.*
 
 **Message.** `{0}` has states; a literal must name one: `{0}.{1} { … }`
 
@@ -20,3 +22,5 @@ let order = Order { id: 1 }
 ```
 
 **Fix.** Name the state: `let order = Order.draft { id: 1 }`.
+
+Before 0.5.9, BYN7006 was SingleStateInline, now BYN7801.

@@ -14,7 +14,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-The task tests building text without `+` on strings (BYN2209): the name list is built with `StrBuf`, interpolation or `joined`. A list held in a `Map` cannot be appended to in place (BYN2106), and `List` has no `contains`, so the grouping goes through parallel lists.
+The task tests building text without `+` on strings (BYN2805): the name list is built with `StrBuf`, interpolation or `joined`. A list held in a `Map` cannot be appended to in place (BYN3104), and `List` has no `contains`, so the grouping goes through parallel lists.
 
 The input covers: dishes with one, two, three and four names, a name with two pledges, two dishes that differ only in case, a missing field, three fields, two spaces between fields, surrounding spaces, a blank line.
 

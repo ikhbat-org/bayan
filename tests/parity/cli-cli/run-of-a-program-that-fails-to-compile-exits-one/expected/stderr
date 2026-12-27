@@ -1,5 +1,5 @@
 == 1
-error BYN1043: `i32 x` is an input form; write `let i32 x`
+error BYN1821: `i32 x` is an input form; write `let i32 x`
   --> $WORK/p/main.byn:1:1
 
   1 │ i32 x = "no"
@@ -10,4 +10,4 @@ error BYN1043: `i32 x` is an input form; write `let i32 x`
     │   │ ++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1043
+  explain: bayan explain BYN1821

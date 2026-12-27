@@ -15,7 +15,7 @@
 3:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n\n$"{{"struct unique union enum flags open extensible interface delegate extension derivation attribute\n & && | || ^ ~ ! = == != < <= > >= << >> >>=\n `
 7:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

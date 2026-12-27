@@ -1,10 +1,10 @@
-error BYN1003: expected a type, found `{`
+error BYN1110: expected a type, found `{`
   --> tmp/t26-tests/broken/broken.byn:1:12
 
   1 │ void main( {
     │            ^
 
-error BYN1001: expected `}`, found end of file
+error BYN1000: expected `}`, found end of file
   --> tmp/t26-tests/broken/broken.byn:2:1
 
   2 │ 
@@ -13,4 +13,4 @@ error BYN1001: expected `}`, found end of file
   help: close the block opened on line 1
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1003
+  explain: bayan explain BYN1110

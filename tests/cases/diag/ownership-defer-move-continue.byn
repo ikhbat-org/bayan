@@ -1,4 +1,4 @@
-// A `continue` runs the `defer`s it leaves: a local one moves is moved in the next iteration (BYN2781).
+// A `continue` runs the `defer`s it leaves: a local one moves is moved in the next iteration (BYN3203).
 void consume(move List<i64> xs) {
     print($"{xs.length}")
 }

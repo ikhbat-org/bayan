@@ -1,5 +1,5 @@
 == diags.diag/function-typed-parameter-particle
-BYN5005 8:21 `p` is passed without its particle `by:`
+BYN5104 8:21 `p` is passed without its particle `by:`
   label needs `by:`
   help add `by:` before the argument
   fix 8:21-8:21 by: 

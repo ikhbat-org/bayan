@@ -1,4 +1,4 @@
-error BYN1020: `errdefer` is now `defer failing`
+error BYN4805: `errdefer` is now `defer failing`
   --> tmp/t26-tests/cli/diag_input-errdefer.byn/input-errdefer.byn:7:5
 
   7 │     errdefer print("failed")
@@ -8,7 +8,7 @@ error BYN1020: `errdefer` is now `defer failing`
     │ 7 │     defer failing print("failed")
     │   │     +++++++++++++
 
-error BYN1020: `errdefer` is now `defer failing`
+error BYN4805: `errdefer` is now `defer failing`
   --> tmp/t26-tests/cli/diag_input-errdefer.byn/input-errdefer.byn:8:5
 
   8 │     errdefer (e) print($"failed: {e}")
@@ -19,4 +19,4 @@ error BYN1020: `errdefer` is now `defer failing`
     │   │     +++++++++++++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1020
+  explain: bayan explain BYN4805

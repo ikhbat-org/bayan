@@ -1,7 +1,7 @@
 1:2 RawStringLiteral `"""never closed\r\n foo Bar _x camelCase2 بيان μετρητής x_1 é\r\n $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}" `
 3:68 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │  """never closed
     │  ^^^ raw string starts here

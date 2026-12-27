@@ -4,7 +4,7 @@ CompilationUnit
       Expr (+ a b)
       Expr (== a b)
 
-error BYN1012: this expression does nothing as a statement
+error BYN1203: this expression does nothing as a statement
 
   2 │     a + b
     │     ^^^^^ the value is computed and discarded
@@ -12,7 +12,7 @@ error BYN1012: this expression does nothing as a statement
   help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
         stand alone
 
-error BYN1012: this expression does nothing as a statement
+error BYN1203: this expression does nothing as a statement
 
   3 │     a == b
     │     ^^^^^^ the value is computed and discarded

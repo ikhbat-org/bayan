@@ -13,17 +13,17 @@
 7:1 IntegerLiteral `0b102`
 8:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ let � = 2�
     │     ^
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   1 │ let � = 2�
     │          ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ // comment � hid�den
     │            ^ invisible character that reorders how the text displays
@@ -33,12 +33,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │ // comment � hid�den
     │   │            -
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   4 │ // comment � hid�den
     │                 ^
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   6 │ let café = 1; 
     │     ^^^^^ same letters, different encoding
@@ -47,22 +47,22 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 6 │ let café = 1; 
     │   │        +
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   7 │ 0b102
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   8 │  � 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   8 │  � 
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   8 │  � 
     │   ^

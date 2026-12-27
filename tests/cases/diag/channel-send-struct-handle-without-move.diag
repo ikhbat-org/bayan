@@ -1,4 +1,4 @@
-error BYN2308: sending a value of type `Reply` that holds a unique handle requires `move`
+error BYN3206: sending a value of type `Reply` that holds a unique handle requires `move`
 
   15 │                     try tx.send(reply)
      │                                 ^^^^^

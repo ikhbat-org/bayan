@@ -21,7 +21,7 @@
 5:90 AttributeKeyword `attribute`
 7:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   4 │ '\q'
     │  ^^

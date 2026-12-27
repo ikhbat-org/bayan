@@ -90,36 +90,36 @@ test "compile t29: where bounds, case patterns and the main signature" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2804 `U` is not an interface
-        BYN2804 `K` is not an interface
-        BYN2804 `R` is not an interface
-        BYN2804 `V` is not an interface
-        BYN2812 `where` names `T`, which is not a type parameter
-        BYN2812 `where` names `W`, which is not a type parameter
-        BYN2771 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
-        BYN2219 a pattern must be a compile-time constant
-        BYN2310 `args` is never written through; use `ReadOnlySpan<string>`
+        BYN2713 `U` is not an interface
+        BYN2713 `K` is not an interface
+        BYN2713 `R` is not an interface
+        BYN2713 `V` is not an interface
+        BYN2721 `where` names `T`, which is not a type parameter
+        BYN2721 `where` names `W`, which is not a type parameter
+        BYN0205 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
+        BYN2316 a pattern must be a compile-time constant
+        BYN3902 `args` is never written through; use `ReadOnlySpan<string>`
 
         """
     assert t29s1Diags(in c) == expected
     let r = t29s1Compile("void main(ref ReadOnlySpan<string> args) {}\n")
-    let signature = "BYN2771 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`\n"
+    let signature = "BYN0205 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`\n"
     assert t29s1Diags(in r) == signature
     let e = t29s1Compile("void main(Nope args) {}\n")
-    assert t29s1Diags(in e) == "BYN2002 unknown type `Nope`\n"
+    assert t29s1Diags(in e) == "BYN2011 unknown type `Nope`\n"
 }
 
 test "compile t29: std imports with no std and imported twice" {
     let none = t29s1CompileStd("import std.json\n\nvoid main() {}\n", from: [])
-    assert t29s1Diags(in none) == "BYN2032 no std module `std.json`\n"
+    assert t29s1Diags(in none) == "BYN2051 no std module `std.json`\n"
     var files = List<StdSource>()
     files.append(StdSource { path: "m/a.byn", text: "public i64 one() => 1\n" })
     let twice = t29s1CompileStd("import std.m\nimport std.m\n\nvoid main() {}\n", from: move files)
-    assert t29s1Diags(in twice) == "BYN2006 `m` is declared twice\n"
+    assert t29s1Diags(in twice) == "BYN2002 `m` is declared twice\n"
 }
 
-test "compile t29: a local unit symbol an imported public unit uses is BYN2241 (spec 028 R5)" {
-    let expected = "BYN2241 `Grams` and `Gallons` both use the symbol `g`\n"
+test "compile t29: a local unit symbol an imported public unit uses is BYN2332 (spec 028 R5)" {
+    let expected = "BYN2332 `Grams` and `Gallons` both use the symbol `g`\n"
     var before = List<StdSource>()
     before.append(StdSource { path: "w/a.byn", text: "public unit Grams(g): i64\n" })
     let first = t29s1CompileStd("import std.w\nunit Gallons(g): i64\n\nvoid main() {}\n", from: move before)
@@ -174,11 +174,11 @@ test "compile t29: importing the entry module is the entry module, not a second 
         "import app\ntest \"t\" {\n    assert app.one() == 1\n}\n".bytes,
     ) catch {}
     let own = fromProject(root, for: "app", by: CompilationOptions { includeTests: true })
-    assert t29s1Diags(in own) == "BYN2010 import cycle: main → main\n"
+    assert t29s1Diags(in own) == "BYN2043 import cycle: main → main\n"
     Io.writeFile($"{root}/tests/app.test.byn", "test \"t\" {\n    assert one() == 1\n}\n".bytes) catch {}
     Io.writeFile($"{root}/src/helper/helper.byn", "import app\npublic i64 two() => app.one() * 2\n".bytes) catch {}
     let back = fromProject(root, for: "app", by: CompilationOptions { includeTests: true })
-    assert t29s1Diags(in back) == "BYN2010 import cycle: main → helper → main\n"
+    assert t29s1Diags(in back) == "BYN2043 import cycle: main → helper → main\n"
 }
 
 test "compile t29: more main signatures, aliases twice and top-level values in a test file" {
@@ -216,17 +216,17 @@ test "compile t29: more main signatures, aliases twice and top-level values in a
     let c = create(from: move sources, at: ".", by: CompilationOptions {})
     sb.append(t29s1Diags(in c))
     let expected = """
-        BYN2002 unknown type `Nope`
+        BYN2011 unknown type `Nope`
         |
-        BYN2771 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
+        BYN0205 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
         |
-        BYN2771 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
+        BYN0205 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
         |
-        BYN2771 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
+        BYN0205 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
         |
-        BYN2006 `Al` is declared twice
-        BYN2770 unknown attribute `unobservable`
-        BYN2015 top-level statements are allowed only in the entry module
+        BYN2002 `Al` is declared twice
+        BYN1501 unknown attribute `unobservable`
+        BYN0204 top-level statements are allowed only in the entry module
 
         """
     assert sb.finish() == expected
@@ -242,13 +242,13 @@ Ctx t33Compile(string text, for string target) uses alloc, clock, fs {
 test "compile t33: `Uptime.now()` needs a target with a suspend-counting clock (spec 028 R16)" {
     let uptime = "import std.time\n\nvoid main() uses clock {\n    let t = Uptime.now()\n}\n"
     let wasm = t33Compile(uptime, for: "wasm32")
-    assert t29s1Diags(in wasm) == "BYN4003 target `wasm32` has no monotonic clock that counts suspend time\n"
+    assert t29s1Diags(in wasm) == "BYN9103 target `wasm32` has no monotonic clock that counts suspend time\n"
     assert t29s1Diags(in t33Compile(uptime, for: "linux-x64")) == ""
     assert t29s1Diags(in t33Compile("void main() {\n    print(\"a\")\n}\n", for: "wasm32")) == ""
 }
 
 // Law=L058: No silent clock fallback
-test "L058: `Uptime.now()` fails with BYN4003 on every target outside linux, macos and windows" {
+test "L058: `Uptime.now()` fails with BYN9103 on every target outside linux, macos and windows" {
     let uptime = "import std.time\n\nvoid main() uses clock {\n    let t = Uptime.now()\n}\n"
     let refused = [
         "wasm32",
@@ -269,7 +269,7 @@ test "L058: `Uptime.now()` fails with BYN4003 on every target outside linux, mac
     ]
     for target in refused {
         let c = t33Compile(uptime, for: target)
-        assert t29s1Diags(in c) == $"BYN4003 target `{target}` has no monotonic clock that counts suspend time\n"
+        assert t29s1Diags(in c) == $"BYN9103 target `{target}` has no monotonic clock that counts suspend time\n"
     }
     for target in ["linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64", "windows-arm64"] {
         assert t29s1Diags(in t33Compile(uptime, for: target)) == ""

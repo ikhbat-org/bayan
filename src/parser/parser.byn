@@ -32,9 +32,9 @@ public struct Parser {
     public i64                conditionStart
     /// Per token: whether its innermost bracket is `(`, `[` or an interpolation hole, where a line break never ends a statement.
     public List<bool>         inGroup
-    /// Whether the declaration being parsed carries `extern`, where pointer types are allowed (BYN1067).
+    /// Whether the declaration being parsed carries `extern`, where pointer types are allowed (BYN1113).
     public bool               inExtern
-    /// Whether an `unsafe because` block is being parsed, where pointer types are allowed (BYN1067).
+    /// Whether an `unsafe because` block is being parsed, where pointer types are allowed (BYN1113).
     public bool               inUnsafe
     /// Whether a name or `( … )` before `=>` is not a lambda: in a pattern, an arm's guard or an `expects` condition.
     public bool               noLambda
@@ -50,7 +50,7 @@ public struct Parser {
     public bool               collectField             = false
     public List<FieldDecl>    collectedFields          = []
     /// Set by `parseDeclaration` around a `@cLayout` struct (spec §18, Q1365): its fields may be `T*` and `T*?`
-    /// (BYN1067). While `deferPointers` is set, `reportPointerOutsideExtern` keeps the spans in `deferredPointers`, and
+    /// (BYN1113). While `deferPointers` is set, `reportPointerOutsideExtern` keeps the spans in `deferredPointers`, and
     /// `parseFieldOrProperty` drops them for a field and reports them for a property.
     public bool               cLayoutStruct            = false
     public bool               deferPointers            = false
@@ -72,13 +72,13 @@ public struct Parser {
     /// The style lints the compilation confirms from how their operands bind (the C# `_typedLints`, lints.byn); every `&&` and `||`
     /// as built (`_logical`); the `if (X is { } k)` sites whose miss leaves, until their block decides them (`_bindExits`).
     public List<TypedLint>    typedLints               = []
-    /// Set by `bayan fix`: BYN1080 is still found where BYN1093 was reported, for its fixes; otherwise the error alone shows.
+    /// Set by `bayan fix`: BYN1923 is still found where BYN1844 was reported, for its fixes; otherwise the error alone shows.
     public bool               keepBindLints            = false
     /// True while a `case` or switch-arm pattern is parsed: `not null let k` may bind there (Q1387).
     public bool               armPattern               = false
     /// Whether that pattern is a `case` label's, not an arm's of a `switch` expression.
     public bool               caseLabel                = false
-    /// True while a pattern inside another, or the pattern after `except`, is parsed: BYN1093 there is `emptyPatternInner` (#123).
+    /// True while a pattern inside another, or the pattern after `except`, is parsed: BYN1844 there is `emptyPatternInner` (#123).
     public bool               innerPattern             = false
     /// True while the pattern after `except` is parsed: nothing may bind there.
     public bool               exceptPattern            = false
@@ -253,7 +253,7 @@ public struct Parser {
         unless isInputForm(code) {
             syntaxErrors += 1
         }
-        // SPEC 027 D6: `async` and `await` stay reserved with a teaching error, so any report at one is BYN1081.
+        // SPEC 027 D6: `async` and `await` stay reserved with a teaching error, so any report at one is BYN6803.
         let token = current()
         if (token.kind is .asyncKeyword or .awaitKeyword) && token.start == span.start {
             lexed.diagnostics.append(Diagnostic {

@@ -1,5 +1,5 @@
-// Spec §18: a bare `@exportC` or `@cName` names no C symbol, so it is BYN2301 (missing argument), not BYN1016
-// (misplaced); `@exportC(1)` with the wrong argument stays BYN1016.
+// Spec §18: a bare `@exportC` or `@cName` names no C symbol, so it is BYN2503 (missing argument), not BYN1103
+// (misplaced); `@exportC(1)` with the wrong argument stays BYN1103.
 @exportC
 c_int h(c_int x) => x
 

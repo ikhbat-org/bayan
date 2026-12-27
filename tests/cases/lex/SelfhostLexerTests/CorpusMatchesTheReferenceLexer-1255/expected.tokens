@@ -26,14 +26,14 @@
 3:88 AttributeKeyword `attribute`
 4:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   2 │ �+ - * / % +% -% *% +| -| *| ++ --
     │ ^

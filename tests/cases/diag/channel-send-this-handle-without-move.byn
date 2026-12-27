@@ -1,4 +1,4 @@
-// BYN2308: a method cannot move `this`, so sending it would leave the caller and the channel both owning its `Sender`;
+// BYN3206: a method cannot move `this`, so sending it would leave the caller and the channel both owning its `Sender`;
 // there is no fix-it.
 struct Reply {
     i64         id

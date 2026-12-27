@@ -3,7 +3,7 @@
 // and stable. Each is a builtin function made once per list type on first use, so a program without one keeps every
 // function id; the call binds as any call with a receiver, so lambdas, `it`, captures and their borrows follow §3.16.
 //
-// `where` and `first` copy elements out, so a list whose element holds a `List`, `Map`, `StrBuf` or `Owned` is BYN2784,
+// `where` and `first` copy elements out, so a list whose element holds a `List`, `Map`, `StrBuf` or `Owned` is BYN3224,
 // as for `copy()` (Q1393).
 
 import parser

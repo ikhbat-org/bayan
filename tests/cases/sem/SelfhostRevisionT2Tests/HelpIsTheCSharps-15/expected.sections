@@ -1,9 +1,9 @@
 == diags.nested
-BYN7001 18:20 `ship` needs `order` to be `.paid`, but it is `Order`
+BYN7003 18:20 `ship` needs `order` to be `.paid`, but it is `Order`
   help `isPaid` doesn't narrow; write `if order is .paid`
-BYN7001 18:35 `ship` needs `other` to be `.paid`, but it is `Order`
+BYN7003 18:35 `ship` needs `other` to be `.paid`, but it is `Order`
   help `isPaid` doesn't narrow; write `if other is .paid`
-BYN7001 20:16 `ship` needs `order` to be `.paid`, but it is `Order`
+BYN7003 20:16 `ship` needs `order` to be `.paid`, but it is `Order`
   help `isPaid` doesn't narrow; write `if order is .paid`
-BYN2703 10:33 variant `paid` has 1 payload field(s), but the pattern lists 0
+BYN2607 10:33 variant `paid` has 1 payload field(s), but the pattern lists 0
   help list every field: `.paid(let payment)`, or `_` to skip one

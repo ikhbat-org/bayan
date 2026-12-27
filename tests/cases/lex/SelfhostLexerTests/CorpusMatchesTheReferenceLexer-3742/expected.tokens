@@ -17,26 +17,26 @@
 4:1 CharLiteral `'\u{110000}'`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x92)
+error BYN1004: source is not valid UTF-8 (byte 0x92)
 
   1 │ �oo Bar _x camelCase2 بيان μετρητήzς x_1 é
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ ";
     │ ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  $"a{b}c Case2 بيان μετρητής x_1
     │  ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   4 │ '\u{110000}'
     │  ^^^^^^^^^^

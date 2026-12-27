@@ -33,19 +33,19 @@
 1:51 NumericSuffix `s`
 2:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBD)
+error BYN1004: source is not valid UTF-8 (byte 0xBD)
 
   1 │ $"{$"�{$"{$"{$"{$"{$"{$"{$"{j$"{$"{$"{$"{$"{x 0xFFs
     │      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"�{$"{$"{$"{$"{$"{$"{$"{j$"{$"{$"{$"{$"{x 0xFFs
     │                                          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   1 │ $"{$"�{$"{$"{$"{$"{$"{$"{$"{j$"{$"{$"{$"{$"{x 0xFFs
     │                                                   ^

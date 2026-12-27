@@ -1,4 +1,6 @@
-# BYN2808: interface cannot be used with `dyn`
+# BYN2733: interface cannot be used with `dyn`
+
+*BYN273x: generics and interfaces, `dyn`.*
 
 **What.** `dyn ref I` names an interface that has a generic method or an associated type (`type Item;`). The diagnostic names the first such member.
 

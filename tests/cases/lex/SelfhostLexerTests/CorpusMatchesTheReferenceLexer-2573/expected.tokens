@@ -73,7 +73,7 @@
 2:1 Identifier `b`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xDA)
+error BYN1004: source is not valid UTF-8 (byte 0xDA)
 
   1 │ $"$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" losed
     │      ^

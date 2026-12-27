@@ -96,14 +96,14 @@
 8:1 RawStringLiteral `""" let a = "open\n\n`
 10:1 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   2 │  'ab'
     │  ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -113,12 +113,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │ // �x
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   7 │ �
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ """ let a = "open
     │ ^^^ raw string starts here

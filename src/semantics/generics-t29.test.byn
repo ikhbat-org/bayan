@@ -114,7 +114,7 @@ test "generics t29: constraint checks on unions, interfaces, members and every a
             """
     assert t29gnIs(
         text,
-        as: "BYN2804 1018+5 `Plain` is not an interface | BYN2022 296+1 generic methods is not supported in v0.1 | BYN2807 499+6 `U` does not conform to `IShape`: missing `area` | BYN2807 555+10 `Plain` does not conform to `IShape`: missing `area` | BYN2807 584+8 `i64` does not conform to `IShape`: missing `area` | BYN2807 612+10 `Color` does not conform to `IShape`: missing `area` | BYN2807 642+12 `Plain` does not conform to `IShape`: missing `area` | BYN2816 642+12 `IHold<Plain>` is an interface, not a type | BYN2202 711+5 expected `T`, found `Sq` | BYN2202 738+14 expected `T`, found `Plain` | BYN2807 766+6 `i32` does not conform to `IShape`: missing `area` | BYN2807 785+14 `Color` does not conform to `IShape`: missing `area` | BYN2807 1101+12 `Half` does not conform to `IShape`: missing `sides` | BYN2807 1126+12 `i32` does not conform to `IEmpty`: missing `: IEmpty` | BYN2807 1151+10 `i32` does not conform to `IDef`: missing `d` | BYN2311 656+1 `h` is never reassigned; declare it with `let`",
+        as: "BYN2713 1018+5 `Plain` is not an interface | BYN9200 296+1 generic methods is not supported in v0.1 | BYN2724 499+6 `U` does not conform to `IShape`: missing `area` | BYN2724 555+10 `Plain` does not conform to `IShape`: missing `area` | BYN2724 584+8 `i64` does not conform to `IShape`: missing `area` | BYN2724 612+10 `Color` does not conform to `IShape`: missing `area` | BYN2724 642+12 `Plain` does not conform to `IShape`: missing `area` | BYN2013 642+12 `IHold<Plain>` is an interface, not a type | BYN2300 711+5 expected `T`, found `Sq` | BYN2300 738+14 expected `T`, found `Plain` | BYN2724 766+6 `i32` does not conform to `IShape`: missing `area` | BYN2724 785+14 `Color` does not conform to `IShape`: missing `area` | BYN2724 1101+12 `Half` does not conform to `IShape`: missing `sides` | BYN2724 1126+12 `i32` does not conform to `IEmpty`: missing `: IEmpty` | BYN2724 1151+10 `i32` does not conform to `IDef`: missing `d` | BYN3901 656+1 `h` is never reassigned; declare it with `let`",
     )
 }
 
@@ -190,7 +190,7 @@ test "generics t29: conformance order, inferred sets of instances and defaults o
             """
     assert t29gnIs(
         text,
-        as: "BYN2807 594+7 `U` does not conform to `IShape`: missing `sides` | BYN2002 732+7 unknown type `Missing` | BYN2740 727+4 cannot infer type argument `T` of `need` | BYN2807 676+12 `Tri` does not conform to `IShape`: missing `sides` | BYN2807 701+13 `Near` does not conform to `IShape`: missing `area` | BYN2780 476+1 implicit copy of a unique value: type parameter `T` may stand for a unique type | BYN2780 510+1 implicit copy of a unique value: type parameter `T` may stand for a unique type | BYN2780 334+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
+        as: "BYN2724 594+7 `U` does not conform to `IShape`: missing `sides` | BYN2011 732+7 unknown type `Missing` | BYN2705 727+4 cannot infer type argument `T` of `need` | BYN2724 676+12 `Tri` does not conform to `IShape`: missing `sides` | BYN2724 701+13 `Near` does not conform to `IShape`: missing `area` | BYN3223 476+1 implicit copy of a unique value: type parameter `T` may stand for a unique type | BYN3223 510+1 implicit copy of a unique value: type parameter `T` may stand for a unique type | BYN3223 334+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
     )
 }
 
@@ -241,7 +241,7 @@ test "generics t29: requires with defaults, inherited error sets, expansion and 
             """
     assert t29gnIs(
         text,
-        as: "BYN2745 70+2 `Gx<List<T>>` needs `Gx<List<List<T>>>`, itself with a larger type argument, without end | BYN5011 250+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN5011 295+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2002 401+7 unknown type `Missing` | BYN2321 425+3 `h()` violates `expects a > 0` of `h` | BYN2321 481+1 `0` violates `expects a > 0` of `two` | BYN2780 188+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
+        as: "BYN2037 70+2 `Gx<List<T>>` needs `Gx<List<List<T>>>`, itself with a larger type argument, without end | BYN7901 250+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN7901 295+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2011 401+7 unknown type `Missing` | BYN7104 425+3 `h()` violates `expects a > 0` of `h` | BYN7104 481+1 `0` violates `expects a > 0` of `two` | BYN3223 188+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
     )
 }
 
@@ -268,7 +268,7 @@ test "generics t29: a main with a declared error set, a test in the program and 
                 assert true
             }
             """
-    assert t29gnIs(text, as: "BYN2002 143+7 unknown type `Missing`")
+    assert t29gnIs(text, as: "BYN2011 143+7 unknown type `Missing`")
 }
 
 /// The diagnostics of `text` compiled as `a.byn` with `options`, or of no file at all when `text` is empty.
@@ -324,7 +324,7 @@ test "generics t29: no source file, ownership skipped and tests included" {
     assert t29gnTextIs(t29gnWith(text, by: CompilationOptions { skipOwnershipCheck: true }), as: "")
     assert t29gnTextIs(
         t29gnWith(text, by: CompilationOptions { includeTests: true }),
-        as: "BYN2602 139+6 `boom` can fail; handle the error or pass it on | BYN2780 45+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
+        as: "BYN4300 139+6 `boom` can fail; handle the error or pass it on | BYN3223 45+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
     )
 }
 
@@ -338,7 +338,7 @@ test "generics t29: a requires clause false on a constant argument while another
                 let n = three(seven(), to: 0)
             }
             """
-    assert t29gnIs(text, as: "BYN2321 123+1 `0` violates `expects a > 0 && b > 0` of `three`")
+    assert t29gnIs(text, as: "BYN7104 123+1 `0` violates `expects a > 0 && b > 0` of `three`")
 }
 
 test "generics t29: a first pass bound again for a wide var, with an instance, a requires check and a bound pending" {
@@ -388,7 +388,7 @@ test "generics t29: a first pass bound again for a wide var, with an instance, a
             """
     assert t29gnIs(
         text,
-        as: "BYN5011 177+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2780 237+1 implicit copy of a unique value: type parameter `T` may stand for a unique type | BYN2311 340+1 `n` is never reassigned; declare it with `let`",
+        as: "BYN7901 177+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN3223 237+1 implicit copy of a unique value: type parameter `T` may stand for a unique type | BYN3901 340+1 `n` is never reassigned; declare it with `let`",
     )
 }
 
@@ -437,7 +437,7 @@ test "generics t29: where clauses per parameter, an unresolved bound, a mutating
             """
     assert t29gnIs(
         text,
-        as: "BYN2002 315+7 unknown type `Missing` | BYN5011 419+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2807 465+14 `OnlyB` does not conform to `IA`: missing `a` | BYN2807 492+28 `OnlyB` does not conform to `IA`: missing `a` | BYN2780 436+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
+        as: "BYN2011 315+7 unknown type `Missing` | BYN7901 419+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2724 465+14 `OnlyB` does not conform to `IA`: missing `a` | BYN2724 492+28 `OnlyB` does not conform to `IA`: missing `a` | BYN3223 436+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
     )
 }
 
@@ -483,7 +483,7 @@ test "generics t29: types that expand without end, alone, through another templa
             """
     assert t29gnIs(
         text,
-        as: "BYN2745 152+2 `Gu<List<T>>` needs `Gu<List<List<T>>>`, itself with a larger type argument, without end | BYN2745 36+2 `Gx<List<T>>` needs `Gx<List<List<T>>>`, itself with a larger type argument, without end | BYN2745 73+2 `Gy<List<T>>` needs `Gy<List<List<T>>>`, itself with a larger type argument, without end | BYN2745 110+2 `Gz<List<T>>` needs `Gz<List<List<T>>>`, itself with a larger type argument, without end | BYN2745 241+2 `Mb<List<T>>` needs `Mb<List<List<T>>>`, itself with a larger type argument, without end | BYN2745 204+2 `Ma<T>` needs `Ma<List<T>>`, itself with a larger type argument, without end",
+        as: "BYN2037 152+2 `Gu<List<T>>` needs `Gu<List<List<T>>>`, itself with a larger type argument, without end | BYN2037 36+2 `Gx<List<T>>` needs `Gx<List<List<T>>>`, itself with a larger type argument, without end | BYN2037 73+2 `Gy<List<T>>` needs `Gy<List<List<T>>>`, itself with a larger type argument, without end | BYN2037 110+2 `Gz<List<T>>` needs `Gz<List<List<T>>>`, itself with a larger type argument, without end | BYN2037 241+2 `Mb<List<T>>` needs `Mb<List<List<T>>>`, itself with a larger type argument, without end | BYN2037 204+2 `Ma<T>` needs `Ma<List<T>>`, itself with a larger type argument, without end",
     )
 }
 
@@ -522,6 +522,6 @@ test "generics t29: a requires clause false on a default written in another file
             """
     assert t29gnTextIs(
         t29gnTwo(a, to: b),
-        as: "BYN5011 1 25+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN2321 0 26+5 `h2(1)` violates `expects a > 0` of `h2`",
+        as: "BYN7901 1 25+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN7104 0 26+5 `h2(1)` violates `expects a > 0` of `h2`",
     )
 }

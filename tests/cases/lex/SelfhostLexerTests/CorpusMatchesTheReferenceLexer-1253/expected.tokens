@@ -6,7 +6,7 @@
 2:9 RawStringLiteral `"""neve closed\ntest assert p`operty fuzz model foreach new g5oto\n`
 4:1 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ /* � */ pe"
     │ ^^^^^^^ block comment
@@ -16,7 +16,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 2 │  pe"
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ /* � */ pe"
     │    ^ invisible character that reorders how the text displays
@@ -26,14 +26,14 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ /* � */ pe"
     │   │    -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ /* � */ pe"
     │           ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let c = """neve closed
     │         ^^^ raw string starts here

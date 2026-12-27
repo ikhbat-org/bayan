@@ -1,4 +1,4 @@
-error BYN2802: `S.run` is `void run() fails E` but `IRun` requires `void run() fails E except .two`
+error BYN2715: `S.run` is `void run() fails E` but `IRun` requires `void run() fails E except .two`
 
   13 │     void run() fails {
      │          ^^^ infers all of `E`, but `IRun.run` excludes `.two`

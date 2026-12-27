@@ -1,5 +1,5 @@
 // Closures (Neon review): a callee whose result is a closure or an `Owned<…>` that could hold a function value, or
-// that takes a writable `dyn ref I`, could keep a closure lent as a plain `F`, so the lending is refused (BYN2022).
+// that takes a writable `dyn ref I`, could keep a closure lent as a plain `F`, so the lending is refused (BYN9200).
 interface ISink {
     void put(ref this, i64 n)
 }

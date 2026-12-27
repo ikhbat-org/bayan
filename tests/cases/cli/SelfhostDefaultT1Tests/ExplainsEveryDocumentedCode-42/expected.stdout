@@ -1,4 +1,6 @@
-# BYN1029: `error set` in place of `union error`
+# BYN4803: `error set` in place of `union error`
+
+*BYN480x: old spelling, control flow, failure forms.*
 
 **What.** The round-2 `error set S = A | B`, or `|` between the members of a `union error` composition.
 

@@ -1,4 +1,4 @@
-error BYN6018: `Inbox` can't be read from another thread: `Inbox.messages` is `Receiver<string>`
+error BYN6404: `Inbox` can't be read from another thread: `Inbox.messages` is `Receiver<string>`
 
   27 │                 let first = spawn peek(inbox)
      │                                        ^^^^^ a `.compute` worker reads it while this fiber
@@ -6,7 +6,7 @@ error BYN6018: `Inbox` can't be read from another thread: `Inbox.messages` is `R
      │
   help: pass data any thread may read, or move an owned copy into the child
 
-error BYN6026: `spawn` starts only a call to a plain function, and the method `size` is not one
+error BYN6207: `spawn` starts only a call to a plain function, and the method `size` is not one
 
   29 │                 let third = spawn inbox.size()
      │                             ^^^^^^^^^^^^^^^^^^
@@ -14,7 +14,7 @@ error BYN6026: `spawn` starts only a call to a plain function, and the method `s
   help: declare a function at module level that takes what the call needs and makes it, then `spawn`
         that function
 
-error BYN6018: `Inbox` can't be read from another thread: `Inbox.messages` is `Receiver<string>`
+error BYN6404: `Inbox` can't be read from another thread: `Inbox.messages` is `Receiver<string>`
 
   29 │                 let third = spawn inbox.size()
      │                                   ^^^^^ a `.compute` worker reads it while this fiber holds

@@ -20,7 +20,7 @@
 7:3 CharLiteral `'\u{110000}'`
 9:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ $"stray } here"
     │         ^
@@ -28,19 +28,19 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ $"stray }} here"
     │   │          +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   6 │ is and or not with move ref ou � "
     │                                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ is and or not with move ref ou � "
     │                                  ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   7 │   '\u{110000}'
     │    ^^^^^^^^^^

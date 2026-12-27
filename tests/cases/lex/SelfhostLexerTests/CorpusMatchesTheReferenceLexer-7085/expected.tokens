@@ -80,14 +80,14 @@
 8:72 InterpolatedStringEnd `"`
 8:74 EndOfFile
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   4 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   5 │ let café = 1
     │     ^^^^^ same letters, different encoding
@@ -96,7 +96,7 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 5 │ let café = 1
     │   │        +
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   7 │ /* � */Kgs"9 "" "\u{48}i"
     │ ^^^^^^^ block comment
@@ -106,7 +106,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 8 │ Kgs"9 "" "\u{48}i"
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   7 │ /* � */Kgs"9 "" "\u{48}i"
     │    ^ invisible character that reorders how the text displays
@@ -116,12 +116,12 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 7 │ /* � */Kgs"9 "" "\u{48}i"
     │   │    -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   7 │ /* � */Kgs"9 "" "\u{48}i"
     │                  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ /* � */Kgs"9 "" "\u{48}i"
     │                         ^ string ends at the end of the line

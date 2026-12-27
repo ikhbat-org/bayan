@@ -1,4 +1,4 @@
-error BYN2771: `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
+error BYN0205: `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`
 
   1 │ string main(i64 count) {
     │        ^^^^

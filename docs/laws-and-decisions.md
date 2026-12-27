@@ -34,7 +34,7 @@ The law uses `count`, but the spec makes **`length`** the only size name (§16).
 
 Requiring nested subpatterns to be only bindings or `_` is conservative: it rejects some genuinely exhaustive nested matches. That's acceptable for now, but the law should say so, so that loosening it later is a deliberate revision.
 
-> **Statement:** For every `union` and every `switch` statement or expression whose subject has that union type, BYN2410 is reported if and only if some variant is not covered, where a variant is covered by an arm with no `when` guard whose pattern (or one alternative of an `or` pattern) is that variant with only bindings or `_` as subpatterns, or by a default arm (`default:` or `_ =>`). When reported, BYN2410 names every uncovered variant. (Nested refutable subpatterns never count as covering; this is deliberately conservative.)
+> **Statement:** For every `union` and every `switch` statement or expression whose subject has that union type, BYN4100 is reported if and only if some variant is not covered, where a variant is covered by an arm with no `when` guard whose pattern (or one alternative of an `or` pattern) is that variant with only bindings or `_` as subpatterns, or by a default arm (`default:` or `_ =>`). When reported, BYN4100 names every uncovered variant. (Nested refutable subpatterns never count as covering; this is deliberately conservative.)
 
 ## Q55: copying a `Map`
 

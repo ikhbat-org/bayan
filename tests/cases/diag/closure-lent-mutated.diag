@@ -1,4 +1,4 @@
-error BYN3005: `rows` is passed by `ref` and again in the same call
+error BYN3326: `rows` is passed by `ref` and again in the same call
 
   15 │     callAndMutate(rows[0].f, through: ref rows)
      │                   ^^^^^^^^^ `rows` is also passed by `ref`

@@ -1,4 +1,4 @@
-error BYN5007: `Log.debug` names a level, not the act; write `log(…, as: .debug)`
+error BYN5013: `Log.debug` names a level, not the act; write `log(…, as: .debug)`
 
   2 │     Log.debug("cache miss")
     │     ^^^^^^^^^
@@ -7,7 +7,7 @@ error BYN5007: `Log.debug` names a level, not the act; write `log(…, as: .debu
     │ 2 │     log("cache miss", as: .debug)
     │   │     ++++++++++++++++++++++++++++
 
-error BYN5007: `Log.error` names a level, not the act; write `log(…, as: .error)`
+error BYN5013: `Log.error` names a level, not the act; write `log(…, as: .error)`
 
   3 │     Log.error($"lost {3} rows", 2)
     │     ^^^^^^^^^

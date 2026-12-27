@@ -1,5 +1,5 @@
 // Spec §18: `@link` takes one string literal (positional or `framework:`), then optionally `os: .linux|.macos|.windows|.wasi`;
-// an unknown OS name, `os:` first, a repeated `os:`, a non-dot value and a third argument are BYN1016.
+// an unknown OS name, `os:` first, a repeated `os:`, a non-dot value and a third argument are BYN1103.
 @link("m", os: .plan9)
 extern c {
     c_double sin(c_double x)

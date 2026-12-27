@@ -1,7 +1,7 @@
 CompilationUnit
   Function f(i64 a) -> i64 => a
 
-error BYN1043: `f(…) -> i64` is an input form; write `i64 f(…)`
+error BYN1821: `f(…) -> i64` is an input form; write `i64 f(…)`
 
   1 │ f(i64 a) -> i64 => a
     │          ^^ return type after the parameters

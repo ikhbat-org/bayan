@@ -1,4 +1,4 @@
-// Storing an existing `List`, `Map` or `StrBuf` copies it implicitly (BYN2780).
+// Storing an existing `List`, `Map` or `StrBuf` copies it implicitly (BYN3223).
 void main() {
     using let arena = Arena()
     var a = List<i64>()

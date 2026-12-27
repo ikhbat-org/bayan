@@ -1,4 +1,4 @@
-error BYN2781: `xs` is used after it was moved
+error BYN3203: `xs` is used after it was moved
 
   10 │         defer consume(move xs)
      │                            ^^ moved on line 10

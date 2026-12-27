@@ -40,31 +40,31 @@
 11:7 IntegerLiteral `1`
 12:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ �let a = "open
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ �let a = "open
     │          ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0x95)
+error BYN1004: source is not valid UTF-8 (byte 0x95)
 
   5 │ � ''
     │ ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   5 │ � ''
     │   ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   7 │ let b = "bad \q escape"
     │              ^^

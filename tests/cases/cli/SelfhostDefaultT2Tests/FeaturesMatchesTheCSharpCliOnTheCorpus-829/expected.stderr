@@ -1,4 +1,4 @@
-error BYN2604: `total` cannot fail, so it cannot pass on `ParseError`
+error BYN4303: `total` cannot fail, so it cannot pass on `ParseError`
   --> <repo>/tests/cases/diag/propagate-from-infallible.byn:11:12
 
   11 │     return try parse(s)

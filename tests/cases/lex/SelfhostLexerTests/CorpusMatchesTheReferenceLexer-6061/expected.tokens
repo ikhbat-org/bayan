@@ -74,14 +74,14 @@
 5:16 IntegerLiteral `2`
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" }"}"}"}"}"}"}"}   raw "quoted"
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" }"}"}"}"}"}"}"}   raw "quoted"
     │                                                                                          ^ string
@@ -95,41 +95,41 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ ' 'é' '\\' '\0'
     │        ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ ' 'é' '\\' '\0'
     │         ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ ' 'é' '\\' '\0'
     │             ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ ' 'é' '\\' '\0'
     │               ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │  'x
     │  ^^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0xlet effect = 2
     │ ^^
 
-error BYN0011: unit suffix `let` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `let` is not allowed on a hexadecimal literal
 
   5 │ 0xlet effect = 2
     │   ^^^

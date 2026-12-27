@@ -42,14 +42,14 @@
 2:75 InterpolatedStringEnd
 4:1 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   1 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"total {x}" $"a {[($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $"C
     │                                                                        ^^ this string never

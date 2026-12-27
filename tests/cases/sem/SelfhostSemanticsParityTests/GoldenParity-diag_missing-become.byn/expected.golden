@@ -1,11 +1,11 @@
-error BYN7009: `pay` declares `becomes .paid` but returns here without `become`
+error BYN7017: `pay` declares `becomes .paid` but returns here without `become`
 
   9 │             return
     │             ^^^^^^
     │
   help: add `become .paid(…)` before returning, or fail
 
-error BYN7009: `settle` declares `becomes .paid` but returns here without `become`
+error BYN7017: `settle` declares `becomes .paid` but returns here without `become`
 
   17 │     }
      │     ^

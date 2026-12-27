@@ -1,4 +1,6 @@
-# BYN1074: condition that wraps
+# BYN1921: condition that wraps
+
+*BYN192x: style lints, conditions.*
 
 A style lint (`conditions.named`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail). It has no machine fix.
 

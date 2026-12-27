@@ -31,7 +31,7 @@ void main() uses console {
     greet("Umar")
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN6002:</span> `greet` uses `console` but does not declare it
+<pre><span class="err">error BYN6003:</span> `greet` uses `console` but does not declare it
 <span class="gut">  --&gt;</span> missing-uses.byn:2:5
 
 <span class="gut">  2 │</span>     <span class="hl">print($"Salam {name}")</span>
@@ -42,7 +42,7 @@ void main() uses console {
 <span class="gut">    │   │</span>                               <span class="add">+++++++++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN6002</span></pre>
+<span class="gut">  explain: bayan explain BYN6003</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>missing-uses.byn</code>.</figcaption>
     </figure>
 <p>The error points at the call that needs the effect; the fix-it shows the clause to add. Calling such a function makes the caller use the effect too, up to <code>main</code>.</p>
@@ -55,7 +55,7 @@ void main() uses console {
     greet("Umar")
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN6003:</span> `printing` is not an effect
+<pre><span class="err">error BYN6001:</span> `printing` is not an effect
 <span class="gut">  --&gt;</span> unknown-effect.byn:1:37
 
 <span class="gut">  1 │</span> public void greet(string name) uses <span class="hl">printing</span> {
@@ -64,7 +64,7 @@ void main() uses console {
 <span class="gut">  help:</span> choose one of `alloc`, `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process`,
         `console`, or a declared effect alias
 
-<span class="err">error BYN6002:</span> `greet` uses `console` but does not declare it
+<span class="err">error BYN6003:</span> `greet` uses `console` but does not declare it
 <span class="gut">  --&gt;</span> unknown-effect.byn:2:5
 
 <span class="gut">  2 │</span>     <span class="hl">print($"Salam {name}")</span>
@@ -75,7 +75,7 @@ void main() uses console {
 <span class="gut">    │   │</span>                                             <span class="add">+++++++++</span>
 
 <span class="gut">✗ build failed: 2 errors, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN6003</span></pre>
+<span class="gut">  explain: bayan explain BYN6001</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>unknown-effect.byn</code>.</figcaption>
     </figure>
 
@@ -115,7 +115,7 @@ void main() uses console {
 provide allocator: arena {
     // every `uses alloc` call in here allocates from the arena
 }</code></pre>
-<p>Two kinds of handler work: the allocator (<code>provide alloc</code> and <code>provide allocator: …</code>) and the program's <code>Io</code>, <code>provide io: Io.Evented(workers:, compute:, blocking:)</code>, which starts its own worker threads when the block starts and stops them when it ends (<a href="book-17-concurrency.html#workers">chapter 17</a>). A handler for <code>console</code>, <code>fs</code>, <code>clock</code> or <code>net</code> is rejected with BYN2022, "handler is not supported in v0.1"; an unknown name is BYN6007.</p>
+<p>Two kinds of handler work: the allocator (<code>provide alloc</code> and <code>provide allocator: …</code>) and the program's <code>Io</code>, <code>provide io: Io.Evented(workers:, compute:, blocking:)</code>, which starts its own worker threads when the block starts and stops them when it ends (<a href="book-17-concurrency.html#workers">chapter 17</a>). A handler for <code>console</code>, <code>fs</code>, <code>clock</code> or <code>net</code> is rejected with BYN9200, "handler is not supported in v0.1"; an unknown name is BYN6101.</p>
 <note>Planned: not in the compiler yet. Handlers for the other effects, so a test could <code>provide clock: fixedClock { … }</code> against a fake clock or file system; <code>context</code> values, carrying a setting such as a logger down the call chain without a parameter. The <code>suspend</code> effect itself works: fibers park at suspend points (<a href="book-17-concurrency.html">chapter 17</a>).</note>
 <pre><code class="byn">// planned
 provide clock: Clock.fixed(1_000) {
@@ -126,14 +126,14 @@ provide clock: Clock.fixed(1_000) {
 <details class="quiz"><summary>1. In <code>book-14-effects</code>, why does <code>traced</code> declare no <code>uses</code> even though it calls <code>log</code>?</summary>
 <p>Logging is allowed in any function and is not a declared effect: <code>info: tracing 1</code> goes to standard error, and the output shows only <code>traced 2</code>. <code>traced</code> is <code>public</code>, so a <code>console</code> use would need a declaration (<a href="#pure">details</a>).</p></details>
 <details class="quiz"><summary>2. A public function calls <code>print</code> and has no <code>uses</code>. What does the compiler say?
-<ol type="a"><li>Nothing, <code>print</code> is built in.</li><li>BYN6002, with a fix-it that adds <code>uses console</code>.</li><li>BYN6003, because <code>print</code> is not an effect.</li></ol></summary>
-<p>b. <code>print</code> uses <code>console</code>, so (a) is wrong; BYN6003 is for a <code>uses</code> name that is not an effect, like <code>uses printing</code> (<a href="#checked">details</a>).</p></details>
+<ol type="a"><li>Nothing, <code>print</code> is built in.</li><li>BYN6003, with a fix-it that adds <code>uses console</code>.</li><li>BYN6001, because <code>print</code> is not an effect.</li></ol></summary>
+<p>b. <code>print</code> uses <code>console</code>, so (a) is wrong; BYN6001 is for a <code>uses</code> name that is not an effect, like <code>uses printing</code> (<a href="#checked">details</a>).</p></details>
 <details class="quiz"><summary>3. What does <code>effect store = console, alloc</code> do?</summary>
 <p>It names a set of effects, so <code>uses store</code> means <code>uses console, alloc</code>. It creates no capability and installs no handler.</p></details>
 <details class="quiz"><summary>4. The code says <code>uses fs</code> and the project builds with BYN6004. What do you change?</summary>
 <p>Add <code>.fs</code> to <code>capabilities</code> in <code>package.byn</code>, or remove the file access. More <code>uses fs</code> declarations do not help: the function already declares it, and the package has not agreed (<a href="#capabilities">details</a>).</p></details>
 <details class="quiz"><summary>5. Can you write <code>provide console: myConsole { … }</code> today?</summary>
-<p>No: only <code>alloc</code>, <code>allocator:</code> and <code>io:</code> handlers work; others give BYN2022 (<a href="#provide">details</a>).</p></details>
+<p>No: only <code>alloc</code>, <code>allocator:</code> and <code>io:</code> handlers work; others give BYN9200 (<a href="#provide">details</a>).</p></details>
 
 <div class="next-box">
   <p>Next: <a href="book-15-cleanup.html">15. Cleanup and resources (<code>defer</code>, move-only types, handles)</a>: how <code>defer</code> and unique types free resources when a scope ends or an owner goes away.</p>

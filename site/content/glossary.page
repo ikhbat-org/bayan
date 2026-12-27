@@ -20,7 +20,7 @@ template: docs
 <dd>Code overriding a safety rule such as <code>trustUnchecked()</code>; it always carries a <code>because</code>.</dd>
 
 <dt id="byn-code">BYN code</dt>
-<dd>A diagnostic identifier such as BYN2015; all codes are in the <a href="ref-diagnostics.html">diagnostics index</a>.</dd>
+<dd>A diagnostic identifier such as BYN0204; the first digit is the kind of mistake (<a href="ref-diagnostics.html#codes">Reading a code</a>); all codes are in the <a href="ref-diagnostics.html">diagnostics index</a>.</dd>
 
 <dt id="canonical">canonical form</dt>
 <dd>The one spelling the compiler accepts; others are input forms.</dd>

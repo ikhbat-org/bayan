@@ -1,4 +1,6 @@
-# BYN3104: `=` in `package.byn`
+# BYN0801: `=` in `package.byn`
+
+*BYN080x: old spelling, project, manifest forms.*
 
 **What.** `field = value` in `package.byn`.
 

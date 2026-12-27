@@ -1,4 +1,4 @@
-// `HashMap` is one diagnostic with a fix to `Map`, wherever a type is written (BYN2830).
+// `HashMap` is one diagnostic with a fix to `Map`, wherever a type is written (BYN9208).
 struct Counter {
     HashMap<string, i32> counts
 }

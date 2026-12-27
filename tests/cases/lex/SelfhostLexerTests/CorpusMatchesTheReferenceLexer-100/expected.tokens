@@ -21,14 +21,14 @@
 4:14 MinusPercent `-%`
 6:1 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ + - * / % +% -%/* {110000'
     │                ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   5 │ '// line comment �
     │                  ^

@@ -1,7 +1,7 @@
 == diags.diag/to-string-call
-BYN2031 6:13 Bayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`
+BYN2802 6:13 Bayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`
   label not a Bayan method
   help interpolate the value: `$"{x}"`
-BYN2031 7:13 Bayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`
+BYN2802 7:13 Bayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`
   label not a Bayan method
   help interpolate the value: `$"{x}"`

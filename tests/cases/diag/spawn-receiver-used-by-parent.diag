@@ -1,4 +1,4 @@
-error BYN6026: `spawn` starts only a call to a plain function, and the method `add` is not one
+error BYN6207: `spawn` starts only a call to a plain function, and the method `add` is not one
 
   12 │         spawn counter.add(1)
      │         ^^^^^^^^^^^^^^^^^^^^
@@ -6,7 +6,7 @@ error BYN6026: `spawn` starts only a call to a plain function, and the method `a
   help: declare a function at module level that takes what the call needs and makes it, then `spawn`
         that function
 
-error BYN3220: `counter` is used while the task `add` holds `ref` to it
+error BYN6214: `counter` is used while the task `add` holds `ref` to it
 
   13 │         print($"{counter.total}")
      │                  ^^^^^^^ the task holds `ref` to it

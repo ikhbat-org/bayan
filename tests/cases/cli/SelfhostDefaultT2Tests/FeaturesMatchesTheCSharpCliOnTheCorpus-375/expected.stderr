@@ -1,10 +1,10 @@
-error BYN2002: unknown type `Point`
+error BYN2011: unknown type `Point`
   --> <repo>/tests/cases/parse/control-flow-bare.byn:1:15
 
   1 │ void f(i64 n, Point p, List<i64> xs, Map<string, i64> prices) fails ReadError {
     │               ^^^^^
 
-error BYN2002: unknown type `ReadError`
+error BYN2011: unknown type `ReadError`
   --> <repo>/tests/cases/parse/control-flow-bare.byn:1:69
 
   1 │ void f(i64 n, Point p, List<i64> xs, Map<string, i64> prices) fails ReadError {
@@ -40,7 +40,7 @@ error BYN2001: `c` is not defined
     │ 2 │     if n > 0 { a() } else if n < 0 { b() } else { n() }
     │   │                                                   +
 
-error BYN2002: unknown type `Point`
+error BYN2011: unknown type `Point`
   --> <repo>/tests/cases/parse/control-flow-bare.byn:3:14
 
   3 │     if (p == Point { x: 0, y: 0 }) { origin() }
@@ -94,7 +94,7 @@ error BYN2001: `read` is not defined
   9 │     while try socket.hasMore() { read() }
     │                                  ^^^^
 
-error BYN2104: `n` is immutable
+error BYN3100: `n` is immutable
   --> <repo>/tests/cases/parse/control-flow-bare.byn:10:10
 
   10 │     do { n++ } while n < 10
@@ -102,7 +102,7 @@ error BYN2104: `n` is immutable
      │
   help: copy it into a local `var`, or take it by `ref` if the caller's value should change
 
-error BYN2104: `n` is immutable
+error BYN3100: `n` is immutable
   --> <repo>/tests/cases/parse/control-flow-bare.byn:11:10
 
   11 │     do { n++ } while n < 20

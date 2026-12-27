@@ -3,19 +3,19 @@
 1:9 Identifier `a`
 4:153 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ "a�b"0x a /* never closed
     │      ^^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   1 │ "a�b"0x a /* never closed
     │           ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ // �x
     │    ^ invisible character that reorders how the text displays
