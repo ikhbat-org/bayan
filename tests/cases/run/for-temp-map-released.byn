@@ -1,14 +1,24 @@
 // A `for` over a map a call returns releases the map after the loop, at a `break`, a `return` and a `continue`; what the
-// body keeps of its keys and values stays valid.
+// body keeps of its keys and values stays valid. Text built for a key is not freed (docs/bayan-guarantees.md), so the
+// keys here are numbers and literals.
 struct Item {
     string name
     i64    size
 }
 
+string nameOf(i64 i) => i switch {
+    0 => "zero",
+    1 => "one",
+    2 => "two",
+    3 => "three",
+    4 => "four",
+    _ => "many",
+}
+
 Map<string, i64> counts(i64 n) uses alloc {
     var m = Map<string, i64>()
     for i in 0..n {
-        m[$"key {i}"] = i
+        m[nameOf(i)] = i
     }
     return move m
 }
@@ -16,7 +26,7 @@ Map<string, i64> counts(i64 n) uses alloc {
 Map<i64, Item> items(i64 n) uses alloc {
     var m = Map<i64, Item>()
     for i in 0..n {
-        m[i] = Item { name: $"item {i}", size: i + 1 }
+        m[i] = Item { name: nameOf(i), size: i + 1 }
     }
     return move m
 }

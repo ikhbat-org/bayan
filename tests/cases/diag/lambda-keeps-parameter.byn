@@ -1,46 +1,77 @@
-// A lambda that stores its parameter where something it captured points, or a view of a `ref` parameter's own storage in
-// another parameter: what a parameter borrows is known to live for the call only.
-interface ISink {
-    void put(ref this, string v)
-}
-
-struct Box : ISink {
-    string item
-
-    void put(ref this, string v) {
-        item = v
-    }
-}
-
+// A function value that stores what it is passed, or text it builds, where something it captured points: each call of a
+// function value of its type may store there, so passing text that is freed sooner is refused where it is passed.
 struct Pair {
     string text
 }
 
-void callWith((string) -> void f, with string v) {
-    f(v)
+struct Holder {
+    dyn (string -> void) keep
+}
+
+void inArena((string) -> void f) uses alloc {
+    using let a = Arena()
+    f("text of the arena".copy(to: a))
+}
+
+void inBuffer((string) -> void f) uses alloc {
+    var b = StrBuf()
+    for i in 0..3 {
+        b.append($"text number {i}")
+        f(b.view)
+        b.clear()
+    }
+}
+
+void inField(ref Holder h) uses alloc {
+    using let a = Arena()
+    h.keep("text of the arena".copy(to: a))
+}
+
+void passOn<T>(T x, (T) -> void f) {
+    f(x)
 }
 
 void keepView(ref string into, ref StrBuf b) {
     into = b.view
 }
 
-void main() uses alloc {
+void lambdas() uses alloc {
     var List<string> held = ["init"]
-    var box = Box { item: "init" }
+    let s = held.mutableSpan()
+    let (string) -> void put = (v) => { s[0] = v }
+    inArena(put)
+    inArena((v) => { put(v) })
+    inBuffer(put)
+    var h = Holder { keep: move v => { s[0] = v } }
+    inField(ref h)
+    let (Pair) -> void field = (p) => { s[0] = p.text }
     {
-        let s = held.mutableSpan()
-        let (string) -> void put = (v) => { s[0] = v }
-        callWith(put, with: "a")
-        let ((string t, i64 n)) -> void tuple = (p) => { s[0] = p.t }
-        tuple((t: "b", n: 1))
-        let (Pair) -> void field = (p) => { s[0] = p.text }
-        field(Pair { text: "c" })
+        using let a = Arena()
+        field(Pair { text: "text of the arena".copy(to: a) })
+        passOn("text of the arena".copy(to: a), f: put)
+        let List<string> xs = ["text of the arena".copy(to: a)]
+        let found = xs.any((v) => {
+            s[0] = v
+            return true
+        })
     }
+}
+
+void builds(i64 n) uses alloc, console {
+    var List<string> held = ["init"]
+    let s = held.mutableSpan()
+    let () -> void uses alloc build = () => { s[0] = $"built {n}" }
     {
-        let dyn ref ISink d = box
-        let (string) -> void sink = (v) => { d.put(v) }
-        sink("d")
+        using let a = Arena()
+        provide allocator: a {
+            build()
+        }
     }
+    print(held[0])
+}
+
+/// A view of a `ref` parameter's own storage in another parameter, which no function type says.
+void views() uses alloc {
     var r = "init"
     var b = StrBuf()
     b.append("text")
@@ -48,4 +79,10 @@ void main() uses alloc {
     own(ref r, ref b)
     let (ref string, ref StrBuf) -> void named = keepView
     named(ref r, ref b)
+}
+
+void main() uses alloc {
+    lambdas()
+    builds(1)
+    views()
 }

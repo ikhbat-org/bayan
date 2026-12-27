@@ -131,20 +131,18 @@ Open questions where a check is missing or weaker than the spec, by number:
   writable view, a `.compute` child in a nested scope, or in a function a sibling task calls, may read `xs` (or `h.xs`) with no
   diagnostic. A store into what a task reads (`h.xs[0] = 4`) is BYN3323.
 - **Q1412:** the ownership verifier is off by default outside golden runs, test blocks included; its allowlist holds known gaps.
-- **Q1444 (rest), text a lambda makes in its caller's arena:** a lambda that stores text it builds through a captured
-  view (`() => { s[0] = $"{n}" }`), called by a function under `provide allocator: arena`, is accepted and the text is
-  freed with that arena: a read after it is a use after free. A function type does not say that a lambda keeps what it
-  allocates, and refusing every such lambda would refuse correct ones; build the text outside the lambda, or return it.
-  The same store by a function, a method or a `dyn ref` method called under the `provide` is refused (BYN3305).
-- **Q1444 (refused although correct), lambdas:** a lambda that stores its parameter in something it captured
-  (`(v) => { s[0] = v }`), or a view of one `ref` parameter in another, is an error (BYN3305) even when every caller
-  passes something that lives long enough: its type does not tell the callers. Store `v.copy()`, or write a loop.
+- **Q1444 (refused although correct), lambdas:** when the program has a lambda that stores what it is passed, or text it
+  builds, through what it captured (`(v) => { s[0] = v }`), a call of any function value with the same parameter types may
+  run it. So a function that passes such a value text of its own arena or buffer is an error (BYN3305), even when its
+  callers never pass it that lambda. Store `v.copy()` in the lambda. A lambda that stores a view it is passed in a list of
+  views (`Span<ReadOnlySpan<i64>>`), or a view of one `ref` parameter in another, is an error itself.
 - **Q1444 (refused although correct):** `go(k, into: held.mutableSpan(), with: b.span)` with `dyn ref IKeep k`, where `go`
   calls `k.keep(into, with: v)`, is an error (BYN3327). The method that runs is not known, so the compiler assumes it may
   store the view in `k`. Take the concrete type, or call the method directly.
 - **Text built for a map's key:** text built where it becomes a key (`m[$"key {i}"] = i`) is not freed with a map that a
-  call returned, whether the map is bound with `let` or looped over directly (memory grows, no unsafe read). The map's
-  own storage is freed. `run/for-temp-map-released` leaks 758 blocks by this and by text in its items.
+  call returned, whether the map is bound with `let` or looped over directly (memory grows, no unsafe read): the map does
+  not record which keys it owns, and a literal key must not be freed. The map's own storage is freed
+  (`run/for-temp-map-released`).
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
   touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.

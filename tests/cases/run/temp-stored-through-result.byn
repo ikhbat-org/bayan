@@ -1,13 +1,13 @@
 // Fresh text a statement builds must outlive it when the statement stores a view of it in a way no parameter shows:
 // through a list copied by `appendAll` or `replace`, a span a function value returns, or a function an object holds.
 interface IPut {
-    void put(string s) uses alloc
+    void put(string s)
 }
 
 struct Holder : IPut {
-    (string -> void uses alloc) sink
+    (string -> void) sink
 
-    public void put(string s) uses alloc {
+    public void put(string s) {
         this.sink(s)
     }
 }
@@ -34,7 +34,7 @@ void putInto(Source source, by string s) {
     spot[1] = s
 }
 
-void send(dyn ref readonly IPut p, by string s) uses alloc {
+void send(dyn ref readonly IPut p, by string s) {
     p.put(s)
 }
 
@@ -57,7 +57,7 @@ void main() {
     let slots = a.mutableSpan()
     putFrom(() => slots, by: text(4))
     putInto(Source { get: () => slots }, by: text(5))
-    send(Holder { sink: (s) => { slots[2] = s.copy() } }, by: text(6))
+    send(Holder { sink: (s) => { slots[2] = s } }, by: text(6))
     print($"{noise()}")
     for x in xs {
         print(x)

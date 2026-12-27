@@ -59,7 +59,38 @@ void inArena(ref Lines lines) uses alloc {
     }
 }
 
+/// Lends text that ends with the call to a function value no function value of its type keeps.
+void lend((i64, string) -> void f) uses alloc {
+    using let a = Arena()
+    f(1, "text of the arena".copy(to: a))
+}
+
+/// Keeps what it is passed; every caller passes text that lives long enough.
+void keepLiterals() uses alloc, console {
+    var List<string> kept = ["", ""]
+    var List<i64> sizes = [0]
+    let k = kept.mutableSpan()
+    let n = sizes.mutableSpan()
+    let (string) -> void put = (v) => { k[0] = v }
+    put("kept literal")
+    let List<string> xs = ["item"]
+    let found = xs.any((v) => {
+        k[1] = v
+        return true
+    })
+    lend((i, v) => { n[0] = v.length + i })
+    print($"{kept[0]} {kept[1]} {sizes[0]} {found}")
+}
+
 void main() uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        stores()
+        keepLiterals()
+    }
+}
+
+void stores() uses alloc, console {
     let t = "long lived"
     var box = Box { item: "init" }
     byTuple((sink: box, tag: 0), with: t)

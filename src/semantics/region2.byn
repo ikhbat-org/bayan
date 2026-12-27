@@ -76,6 +76,15 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     }
     starts.append(r.mutations.length)
     changeStarts.append(r.changes.length)
+    // Q1444: `xs.any(f)` passes the items to a function that may store them where its captures point.
+    for k in 0..arguments.length {
+        continue if recv == -1
+            || c.functions[fn].builtin == .none
+            || kindOf(exprType(c, for: arguments[k])) != .function
+        continue if argumentKeeper(ref c, by: arguments[k]) is null
+        let item = itemBorrow(ref c, for: receiver, as: spreadItem(c, for: exprType(c, for: recv)))
+        storeThrough(ref r, with: ref c, for: arguments[k], by: item, from: t37CopyBorrow(args[k]), at: span)
+    }
     if r.reporting && c.scopeBodies.length > 0 {
         r.held[recv] = heldOwners(ref r, with: ref c, for: recv, by: receiver) if recv != -1
         for k in 0..args.length {
@@ -342,7 +351,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         // function value captured.
         var BExpr view = -1
         if pair.target == regionThis {
-            view = recv if calledValue && receiver.writable.length > 0
+            view = recv if calledValue && storesThrough(ref c, for: exprType(c, for: recv))
                 || mutating && t37WritableDynRef(c, for: exprType(c, for: recv))
         } else if pair.target < arguments.length {
             let argument = target != -1 ? target : arguments[pair.target]
@@ -416,6 +425,13 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 note = Related {
                     span: at,
                     label: $"`{callee}` stores {storedName(c, for: template, at: pair.source)} into `{t41ParameterName(c, for: template, at: pair.target)}` here",
+                }
+            }
+        }
+        if calledValue && pair.target == regionThis && recv != -1 {
+            if let k = argumentKeeper(ref c, by: recv) {
+                if let at = k.site {
+                    note = Related { span: at, label: "this lambda stores what it is passed" } if k.file == r.source
                 }
             }
         }
@@ -887,7 +903,11 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
             i += 1
         }
         // coverage-exempt: Q746
-        if c.bCalls[ci].receiver != -1 && (c.functions[fn].isMutating || c.functions[fn].kind == .invoke) {
+        let receiver = c.bCalls[ci].receiver
+        if receiver != -1
+                && (c.functions[fn].kind == .invoke
+                ? argumentKeeper(ref c, by: receiver) is not null
+                : c.functions[fn].isMutating) {
             targets.append(regionThis)
         }
         var sources = List<i64>()
@@ -1258,6 +1278,12 @@ void addLends(ref Ctx c, for FuncId fn, from BExpr recv, to ref List<StorePair> 
                 pairs.append(StorePair { source: k, target: regionResult, lends: true })
             }
         }
+        for k in 0..c.keepingLambdas.length {
+            if c.keepingLambdas[k].ambient && runsLambda(ref c, for: calledType(c, by: recv), by: c.keepingLambdas[k]) {
+                pairs.append(StorePair { source: regionAmbient, target: regionThis })
+                break
+            }
+        }
         return
     }
     let method = templateOf(ref c, for: fn) ?? fn
@@ -1394,7 +1420,11 @@ void checkLambdaStores(ref Regions r, with ref Ctx c) {
     let first = parameters.length
     for pair in lambdaStores(ref r, with: ref c, for: r.fn) {
         continue if pair.source < 0 || pair.source >= first || pair.target < 0
-        continue if pair.target < first && !pair.lends
+        // Only a view of a local or of a parameter's own storage is refused here: a call of the lambda's type stores the
+        // rest where its captures point (`Ctx.keepingLambdas`).
+        continue if !pair.lends
+            && (pair.target < first
+                || !viewsLocals(c, for: c.locals[captures[pair.target - first]].type, inside: false))
         // Keeping a function value is BYN3318.
         continue if !pair.called && t41LentParameter(c, for: parameters[pair.source])
         let holder = c.locals[pair.target < first ? parameters[pair.target] : captures[pair.target - first]].name
@@ -2249,6 +2279,46 @@ bool partTypes(ref Ctx c, for Type t, to ref List<Type> parts, with ref List<Typ
 /// What a store through a value of type `t` stores: an item of a span, else something in `t`.
 Type storedItem(Ctx c, for Type t) => kindOf(t) == .span ? c.spanTypes[typeIndex(t)].element : t
 
+/// Whether items of the view `t` (`t` itself with `inside`) can hold a `Span` or a text view; a struct cannot (BYN3303).
+bool viewsLocals(Ctx c, for Type t, bool inside) {
+    let i = typeIndex(t)
+    return kindOf(t) switch {
+        .span     => inside || viewsLocals(c, for: c.spanTypes[i].element, inside: true),
+        .textView or .dynRef or .function or .typeParam => inside,
+        .optional => viewsLocals(c, for: c.optionalTypes[i], inside: inside),
+        .list     => viewsLocals(c, for: c.listTypes[i], inside: inside),
+        .map      => viewsLocals(c, for: c.mapTypes[i].value, inside: inside),
+        .array    => viewsLocals(c, for: c.arrayTypes[i].element, inside: inside),
+        .tuple    => tupleViewsLocals(c, for: t, inside: inside),
+        _         => false,
+    }
+}
+
+bool tupleViewsLocals(Ctx c, for Type t, bool inside) {
+    for f in c.tupleTypes[typeIndex(t)] {
+        return true if viewsLocals(c, for: f.type, inside: inside)
+    }
+    return false
+}
+
+/// The function type of `callee`, a function value or a closure.
+Type calledType(Ctx c, by BExpr callee) {
+    var t = exprType(c, for: callee)
+    t = c.ownedTypes[typeIndex(t)] if kindOf(t) == .owned
+    t = c.dynRefTypes[typeIndex(t)].function if kindOf(t) == .dynRef
+    return t
+}
+
+/// The first lambda a call of the function value `callee` may run that stores what it is passed; null for none.
+KeepingLambda? argumentKeeper(ref Ctx c, by BExpr callee) {
+    let type = calledType(c, by: callee)
+    for k in 0..c.keepingLambdas.length {
+        return c.keepingLambdas[k] if c.keepingLambdas[k].arguments
+            && runsLambda(ref c, for: type, by: c.keepingLambdas[k])
+    }
+    return null
+}
+
 /// Whether a value of `t` has a writable view of storage that can hold a borrow (a `Span<string>`, a writable `dyn ref`,
 /// a function that returns one), at any depth: storing through it reaches that storage.
 bool storesThrough(ref Ctx c, for Type t) uses alloc {
@@ -2503,9 +2573,15 @@ bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = fal
     switch kindOf(t) {
         case .typeParam: return !freeing
         case .interfaceType: return !freeing && !storing
-        case .dynRef: return !freeing && (!storing || !c.dynRefTypes[i].readOnly)
+        case .dynRef:
+            return !freeing if !storing
+            return !c.dynRefTypes[i].readOnly if c.dynRefTypes[i].function < 0
+            types.append(c.dynRefTypes[i].function)
         case .function:
             return !freeing if !storing
+            for k in 0..c.keepingLambdas.length {
+                return true if runsLambda(ref c, for: t, by: c.keepingLambdas[k])
+            }
             types.append(c.functionTypes[i].ret)
         case .span:
             if storing {

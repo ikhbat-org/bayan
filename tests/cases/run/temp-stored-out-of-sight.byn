@@ -36,7 +36,7 @@ void pass(string s) fails Bad {
 Bad mark(string s) => Bad.held(s)
 
 string heldBy(Bad b) => b switch {
-    .held(let s)     => s,
+    .held(let s) => s,
     .spot(let slots) => slots[0],
 }
 
@@ -56,7 +56,6 @@ void put(ref List<string> xs, by string s) {
 
 interface IKeep {
     void take(ref this, string s)
-
     void twice(ref this, string s) {
         this.take(s)
     }
@@ -92,7 +91,6 @@ void putInner(ref Outer o, by string s) {
 // Into the state payload of `this`.
 struct Conn {
     i64 id
-
     states {
         idle
         open(string name)
@@ -121,7 +119,7 @@ void measure(ref Keeper k, by string s) uses alloc {
 void main() {
     var got = ""
     pass(text(1)) catch switch {
-        .held(let s)     => { got = s },
+        .held(let s) => { got = s },
         .spot(let slots) => { got = slots[0] },
     }
     let marked = mark(text(2))
@@ -152,13 +150,13 @@ void main() {
     let inner = outer.inner ?? Keeper {}
     print($"{inner.name} {conn.name} {n}")
 
-    // A closure may keep copies of the items of the list it is passed, and a query's lambda of the item.
+    // A closure may keep the items of the list it is passed, and a query's lambda the item.
     var b = ["", ""]
     let slots = b.mutableSpan()
-    var dyn(List<string> -> void uses alloc) keep = move parts => { slots[0] = parts[0].copy() }
+    var dyn (List<string> -> void) keep = move parts => { slots[0] = parts[0] }
     keep(split(text(10)))
     let any = split(text(11)).any((s) => {
-        slots[1] = s.copy()
+        slots[1] = s
         return true
     })
     n = noise()

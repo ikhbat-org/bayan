@@ -452,7 +452,60 @@ T41Changed t42SummaryInArena(
 }
 
 /// Q745: each template's store and return summaries, one least fixpoint from none, recomputed in declaration order until no summary grows.
+/// Q1444: a lambda found to store through what it captured makes each function value of its type one a call stores into,
+/// so the summaries are taken again with it, until no such lambda is new.
 void summarizeRegions(ref Ctx c) {
+    summarizeFunctions(ref c)
+    while findKeepingLambdas(ref c) {
+        summarizeFunctions(ref c)
+    }
+}
+
+/// Adds to `c.keepingLambdas` the lambdas that store through what they captured and are not in it; whether it added any.
+bool findKeepingLambdas(ref Ctx c) {
+    var found = false
+    for i in 0..c.bLambdas.length {
+        let lambda = c.bLambdas[i].lambda
+        var stores = false
+        for captured in copyIds(c.functions[lambda].captures) {
+            stores = stores || storesThrough(ref c, for: c.locals[captured].type)
+        }
+        continue if !stores
+        let type = c.bLambdas[i].functionType
+        var kept = KeepingLambda { type: type, site: null, file: c.functions[lambda].file }
+        let first = c.functions[lambda].parameters.length
+        var none = Regions { fn: lambda, source: c.functions[lambda].file, summary: true }
+        for pair in lambdaStores(ref none, with: ref c, for: lambda) {
+            continue if pair.target < first
+            kept.arguments = kept.arguments || pair.source >= 0 && pair.source < first
+            kept.ambient = kept.ambient || pair.source == regionAmbient
+            kept.site = kept.site ?? pair.site
+        }
+        continue if !kept.arguments && !kept.ambient
+        var known = false
+        for k in c.keepingLambdas {
+            known = known || k.type == type && k.arguments == kept.arguments && k.ambient == kept.ambient
+        }
+        continue if known
+        c.keepingLambdas.append(kept)
+        found = true
+    }
+    return found
+}
+
+/// Whether a call of a function value of type `t` may run the lambda `k`: one with the same parameters. A type parameter
+/// may be any type.
+bool runsLambda(ref Ctx c, for Type t, by KeepingLambda k) {
+    let called = copyIds(c.functionTypes[typeIndex(t)].parameters)
+    let own = copyIds(c.functionTypes[typeIndex(k.type)].parameters)
+    return false if called.length != own.length
+    for i in 0..called.length {
+        return false if called[i] != own[i] && !occurs(ref c, by: called[i]) && !occurs(ref c, by: own[i])
+    }
+    return true
+}
+
+void summarizeFunctions(ref Ctx c) {
     var functions = List<FuncId>()
     for m in 0..c.modules.length {
         let fns = copyIds(c.modules[m].allFunctions)
@@ -1060,7 +1113,6 @@ Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
         }
     } else if result.owners.length == 0
             && !r.summary
-            && kindOf(type) != .function
             && storesThrough(ref c, for: type) {
         // Q1444: joined with a view of a local (`c ? xs.mutableSpan() : into`), it still reaches the caller's storage.
         let root = rootLocal(ref c, for: e)
