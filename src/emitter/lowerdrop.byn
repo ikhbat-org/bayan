@@ -33,12 +33,14 @@
 import semantics
 import emitter.ltree
 
-type LdLFiber        = ltree.LFiber
-type LdBMove         = semantics.BMove
-type LdBField        = semantics.BField
-type LdBIndex        = semantics.BIndex
-type LdBThis         = semantics.BThis
-type LdBTupleElement = semantics.BTupleElement
+type LdLFiber         = ltree.LFiber
+type LdLOptionalValue = ltree.LOptionalValue
+type LdLUnionField    = ltree.LUnionField
+type LdBMove          = semantics.BMove
+type LdBField         = semantics.BField
+type LdBIndex         = semantics.BIndex
+type LdBThis          = semantics.BThis
+type LdBTupleElement  = semantics.BTupleElement
 
 /// Whether a value of `type` owns `List` or `Map` storage the lowering releases (`ltree.ownsHeap`).
 public bool ldOwnsHeap(Ctx c, for Type type) => ltree.ownsHeap(c, for: type)
@@ -342,9 +344,10 @@ BExpr ldHandOver(ref Ctx c, through ref LCtx l, for BExpr source, as BExpr value
 }
 
 /// The lowered place `e` in a form that can be named twice with the same meaning, or -1: locals, `this`, fields and
-/// tuple items of such places, and list or span elements, whose index is held in a temporary unless it is trivial.
+/// tuple items of such places, the value of a narrowed optional and the payload of a union in one, and list or span
+/// elements, whose index is held in a temporary unless it is trivial (as is a span no place holds, `all(ref s)[0]`).
 BExpr ldStablePlace(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
-    return -1 if ltree.isLowered(e)
+    return ldStableLowered(ref c, through: ref l, for: e) if ltree.isLowered(e)
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .local:
@@ -383,7 +386,10 @@ BExpr ldStablePlace(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         case .index:
             let target = c.bIndexes[i].target
             return -1 if !(semantics.kindOf(t2Type(in c, through: in l, for: target)) is .list or .span or .array)
-            let stable = ldStablePlace(ref c, through: ref l, for: target)
+            var stable = ldStablePlace(ref c, through: ref l, for: target)
+            if stable == -1 && semantics.kindOf(t2Type(in c, through: in l, for: target)) == .span {
+                stable = spill(ref c, through: ref l, for: target)
+            }
             return -1 if stable == -1
             let index = c.bIndexes[i].index
             let held = isTrivial(in c, through: in l, for: index) ? index : spill(ref c, through: ref l, for: index)
@@ -414,6 +420,31 @@ BExpr ldStablePlace(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             return hoistLvalue(ref c, through: ref l, for: e, reads: false, slots: false)
         default: return -1
     }
+}
+
+/// `ldStablePlace` for a node the lowering made: the value of a narrowed optional (`held[0] = v` after
+/// `held is not null`) and a union's payload field are named again through a stable form of what holds them.
+BExpr ldStableLowered(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+    let i = ltree.lIndexOf(e)
+    if ltree.lKindOf(e) == .optionalValue {
+        let value = l.tree.optionalValues[i]
+        let stable = ldStablePlace(ref c, through: ref l, for: value.optional)
+        return stable if stable == -1
+        return e if stable == value.optional
+        return ltree.addLOptionalValue(
+            ref l.tree,
+            from: LdLOptionalValue { span: value.span, optional: stable, type: value.type },
+        )
+    }
+    return -1 if ltree.lKindOf(e) != .unionField
+    let field = l.tree.unionFields[i]
+    let stable = ldStablePlace(ref c, through: ref l, for: field.unionValue)
+    return stable if stable == -1
+    return e if stable == field.unionValue
+    return ltree.addLUnionField(
+        ref l.tree,
+        from: LdLUnionField { span: field.span, unionValue: stable, variant: field.variant, index: field.index },
+    )
 }
 
 /// Before `target = value` (both lowered; `source` is the bound value): a place that owns `List` or `Map` storage
@@ -981,17 +1012,42 @@ struct LdBorrowScan {
     public List<LocalId>      seen   = []
     public Map<LocalId, bool> bad    = []
     public bool               lambda = false
+    /// Release 0.5.9: the parts of a place (`xs[i]`, `r.view`) that their own parent only reads (`ldPartOf`).
+    public Map<BNode, bool>   parts  = []
+}
+
+/// Release 0.5.9: whether `parent` names a part of the place `n`: a field, tuple item or element of it, what it
+/// owns (`ldUseReads` counts the same parts), or the same value converted. Such a part may hold the borrow, so what is
+/// done with it counts as done with `n`.
+bool ldPartOf(Ctx c, for BNode n, by BNode parent) {
+    return false if parent == -1
+    let i = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .index: return c.bIndexes[i].target == n
+        case .field: return c.bFields[i].receiver == n
+        case .tupleElement: return c.bTupleElements[i].receiver == n
+        case .conversion: return c.bConversions[i].operand == n
+        case .builtinCall: return c.bBuiltinCalls[i].receiver == n && c.bBuiltinCalls[i].member == .ownedValue
+        default: return false
+    }
 }
 
 /// Q1399: whether `parent` uses its child local `n` only as a plain read that cannot let a borrowed value escape
 /// (indexing a plain element, `.length`/read-only builtin members, comparisons, interpolation, printing, or passing as
-/// a plain/`in` argument to a call whose `ldCallKeeps` is false), or overwrites `n` directly.
+/// a plain/`in` argument to a call whose `ldCallKeeps` is false), or overwrites `n` directly. A `ref` argument counts as
+/// a read too when the call has no other place to put a view of it (`ldCallKeeps`, by types alone); a function value may
+/// keep it in what it captured, so not there. The place cannot be a writable view inside `n`: the call that made `n` was
+/// given none (`ldMarkBoundCall`), and no use allowed here adds one.
 bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
     return false if parent == -1
     let i = i64(parent & 0xFFFFFFFF)
     switch semantics.boundKind(parent) {
         case .assign:
-            return c.bAssigns[i].target == n && c.bAssigns[i].op is null
+            // A part must not become a writable view of storage elsewhere: a later `ref` call could store the borrow there.
+            return c.bAssigns[i].target == n
+                && c.bAssigns[i].op is null
+                && (semantics.boundKind(n) == .local
+                    || !semantics.typeLendsWritable(ref c, for: semantics.exprType(in c, for: n)))
         case .index:
             return c.bIndexes[i].target == n && ldDetached(ref c, for: c.bIndexes[i].type)
         case .field:
@@ -1069,7 +1125,8 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
                 continue if c.bCalls[i].arguments[k] != n
                 return false if k >= parameters
                 let modifier = c.locals[c.functions[fn].parameters[k]].modifier
-                return false if !(modifier is .none or .inKeyword)
+                return false if !(modifier is .none or .inKeyword or .refKeyword)
+                return false if modifier is .refKeyword && c.functions[fn].kind == .invoke
                 return false if ldCallKeeps(ref c, for: parent, at: k)
             }
             return true
@@ -1079,17 +1136,18 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
 
 void ldScanBorrow(ref Ctx c, through ref LdBorrowScan s, at BNode n, by BNode parent) uses alloc {
     let i = i64(n & 0xFFFFFFFF)
+    let reads = (ldPartOf(c, for: n, by: parent) && s.parts.contains(parent))
+        || ldBorrowReadOnly(ref c, by: parent, for: n)
     switch semantics.boundKind(n) {
+        case .index or .field or .tupleElement or .conversion or .builtinCall:
+            s.parts[n] = true if reads
         case .lambda: s.lambda = true
         case .localDecl:
             if c.bLocalDecls[i].initializer != -1 {
                 s.seen.append(c.bLocalDecls[i].local)
             }
         case .local:
-            let local = c.bLocals[i].local
-            if !ldBorrowReadOnly(ref c, by: parent, for: n) {
-                s.bad[local] = true
-            }
+            s.bad[c.bLocals[i].local] = true if !reads
         default: break
     }
     for child in semantics.children(in c, for: n) {
