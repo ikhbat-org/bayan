@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1587
+cases	diag	1588
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	972
+cases	run	973
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15993,6 +15993,7 @@ file	553a0be8633809800145bffb5ee24afc2e343509	tests/cases/diag/var-never-reassig
 file	bea8ea374eb9c6e927ecbfc22558567a93b02bb8	tests/cases/diag/var-not-narrowed.diag
 file	b7d8cc09a35922c5df44443c3d0b9aab3629c601	tests/cases/diag/variant-has-no-payload.diag
 file	0f8d8ad6729874836bcd8074368b8f58d5f919c0	tests/cases/diag/variant-needs-payload.diag
+file	13ee0f66e1185f5a4c4ca532364307e28f662da2	tests/cases/diag/view-copied-out-of-list.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/view-stored-through-view-control.diag
 file	7e6c558d99348ac7682d6eb9bbf75548409f7d7a	tests/cases/diag/view-stored-through-view.diag
 file	aa2004739e616abda442be296054aabf2ce1f60d	tests/cases/diag/void-value.diag
@@ -50803,6 +50804,7 @@ file	74fc4c364863acccd7c9b06ee55e521eec7f85c1	tests/cases/run/verifier-for-temp-
 file	f7bd8e9888008399add1cee295e899618bddd7f4	tests/cases/run/verifier-joined-local.stdout
 file	5cc4a9b41c4ec0e4fd236c29c20e61b1dcd533f5	tests/cases/run/verifier-return-wrapped.stdout
 file	caa72edbae1babbf4b40f9aaec5ada7ced712477	tests/cases/run/verifier-scope-defer-temps.stdout
+file	441817892d58ceb5ed4543d6aeb1f07da38203c9	tests/cases/run/view-copied-between-lists.stdout
 file	f91f90e4ef1ce50efc10a6defe3f176eef81d48f	tests/cases/run/where-struct-copyable.stdout
 file	1c3bf527acc329745505a1000aca0f79548934ef	tests/cases/run/while-let.stdout
 file	484dd545321f8ddcc235745a2b4c4e4a18421bda	tests/cases/run/whole-value-binding.stdout
