@@ -347,7 +347,7 @@ BExpr ldHandOver(ref Ctx c, through ref LCtx l, for BExpr source, as BExpr value
 /// tuple items of such places, the value of a narrowed optional and the payload of a union in one, and list or span
 /// elements, whose index is held in a temporary unless it is trivial (as is a span no place holds, `all(ref s)[0]`).
 BExpr ldStablePlace(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
-    return ldStableLowered(ref c, through: ref l, for: e) if ltree.isLowered(e)
+    return ldStableLowered(ref c, to: ref l, for: e) if ltree.isLowered(e)
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .local:
@@ -424,7 +424,7 @@ BExpr ldStablePlace(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
 
 /// `ldStablePlace` for a node the lowering made: the value of a narrowed optional (`held[0] = v` after
 /// `held is not null`) and a union's payload field are named again through a stable form of what holds them.
-BExpr ldStableLowered(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+BExpr ldStableLowered(ref Ctx c, to ref LCtx l, for BExpr e) uses alloc {
     let i = ltree.lIndexOf(e)
     if ltree.lKindOf(e) == .optionalValue {
         let value = l.tree.optionalValues[i]
