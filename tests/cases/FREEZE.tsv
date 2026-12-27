@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1595
+cases	diag	1596
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	979
+cases	run	980
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14734,6 +14734,7 @@ file	6085501157cf03b71d18bfe46e02cb53e892eaad	tests/cases/diag/error-copy-payloa
 file	4fb664a728e47bbde983e386cae30889f19fa1bd	tests/cases/diag/error-equality-list-payload.diag
 file	e00ae8b0901af07022924be9112c116dd3a572cb	tests/cases/diag/error-payload-implicit-copy.diag
 file	27652ec8da6fefda1ae4fe9da09b023d967e8ff6	tests/cases/diag/error-payload-mismatch.diag
+file	fe79ea741387077f083548723dc4cbc00dea312c	tests/cases/diag/error-payload-outlives-arena.diag
 file	99f6fa9ec9b01b69afe10c9aed4fb08079d04a47	tests/cases/diag/error-payload-pattern.diag
 file	51b0c9ff578a9e4cd1da11fe21d6145696385c82	tests/cases/diag/error-set-same-name/main.diag
 file	6bb1a9c484b6a4bca726e6401c6b6a02165c2f74	tests/cases/diag/escape-hidden-scalar/main.diag
@@ -28082,7 +28083,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	b33680a120f62d7cb2f782839e2d572c477cbdd5	tests/cases/emit/run-c.sha256
+file	df5f90be810486e155e73e2ee0841b5adcffc702	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49836,6 +49837,7 @@ file	807930e76f0cadaec1b34c950860a5e4f122af00	tests/cases/run/env-get.stdout
 file	3dfc1a669f4005cac4c889056af4a78379959fa6	tests/cases/run/error-equality-other-set.stdout
 file	63ffa4c38572c617184a248d15746246160209d4	tests/cases/run/error-equality-payload.stdout
 file	4d57cfe5734463fd3127edad6f93b78bb29a54c5	tests/cases/run/error-new-qualified/main.stdout
+file	c80e66b52eb4cf84f359e94ab1c341bc040c76b5	tests/cases/run/error-payload-arena-valid.stdout
 file	95cc3f523ab6a7a6d7c9ba985ffec98018b8a576	tests/cases/run/error-payload-drop.stdout
 file	0e542d38def4c75babcc7957f9b94aebc3607112	tests/cases/run/error-payload-shared.stdout
 file	ff8a7ecc423c69e80ba8938c7221f832c20d379e	tests/cases/run/errors-case-name.stdout
