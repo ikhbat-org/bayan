@@ -29,6 +29,9 @@ const i64 regionResult = -2
 /// The index standing for memory the callee takes from its caller's `context.allocator` as a store summary's source.
 const i64 regionAmbient = -3
 
+/// The index standing for the error a function fails with, as a store summary's target.
+const i64 regionError = -4
+
 /// A return summary encodes a loan on a field of `this` as `regionFieldBase - field` (including `statePayload`).
 const i64 regionFieldBase = -5
 
@@ -139,6 +142,14 @@ struct RestTail {
     string tail
 }
 
+// A `scope` whose body is being walked: whether it is `policy: .collectAll` or `workers: .compute`, and the index in
+// `contexts` of its allocator, -1 when none is known.
+struct OpenScope {
+    bool collects = false
+    bool compute  = false
+    i64  memory   = -1
+}
+
 // The C# `RegionAnalysis` instance state for one function.
 struct Regions {
     FuncId                       fn
@@ -162,6 +173,15 @@ struct Regions {
     List<Region>                 lentFunctions     = []
     /// The innermost `provide` stands in an `unsafe because` block.
     bool                         unsafeContext     = false
+    /// What the error of the last call evaluated borrows.
+    Borrow                       failed            = Borrow { regions: [], owners: [] }
+    /// What the errors this function fails with borrow, for `defer failing (e)`, and whether one read it.
+    Borrow                       raised            = Borrow { regions: [], owners: [] }
+    bool                         raisedRead        = false
+    /// The `scope`s around the statement, innermost last.
+    List<OpenScope>              scopes            = []
+    /// What the error of each spawned call borrows, for its task's `join()`.
+    Map<BExpr, Borrow>           spawnErrors       = []
     i64                          depth             = 0
     i64                          iteration         = 0
     List<Region>                 environments      = []
@@ -625,7 +645,9 @@ void summarizeFunctions(ref Ctx c, by ref SummaryRuns runs) {
         let fns = copyIds(c.modules[m].allFunctions)
         for fn in fns {
             if c.functions[fn].file != -1 && c.functions[fn].body != -1 && !functionIsInstance(ref c, by: fn)
-                    && (t41HasTargets(ref c, for: fn) || t41MayHold(ref c, for: c.functions[fn].returnType)) {
+                    && (t41HasTargets(ref c, for: fn)
+                    || failureType(ref c, for: fn) is not null
+                    || t41MayHold(ref c, for: c.functions[fn].returnType)) {
                 functions.append(fn)
             }
         }
@@ -818,6 +840,12 @@ void runRegions(ref Regions r, through ref Ctx c) {
     r.read.clear()
     r.dirty = false
     stmtRegions(ref r, through: ref c, for: body)
+    // A `defer failing` stands before the errors it sees.
+    var i64 seen = 0
+    while r.raisedRead && r.raised.regions.length > seen {
+        seen = r.raised.regions.length
+        stmtRegions(ref r, through: ref c, for: body)
+    }
     r.reporting = true
     stmtRegions(ref r, through: ref c, for: body)
     if !r.summary {
@@ -880,9 +908,19 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
     switch boundKind(s) {
         case .block:
             r.depth += 1
+            if c.scopeOptions.contains(s) {
+                r.scopes.append(OpenScope {
+                    collects: c.scopeOptions[s].collectAll,
+                    compute: c.scopeOptions[s].compute,
+                    memory: r.contexts.length - 1,
+                })
+            }
             let sts = copyIds(in c.bBlocks[i].statements)
             for st in sts {
                 stmtRegions(ref r, through: ref c, for: st)
+            }
+            if c.scopeOptions.contains(s) {
+                let _ = r.scopes.removeLast()
             }
             r.depth -= 1
         case .localDecl:
@@ -928,7 +966,9 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 checkReturn(ref r, through: ref c, for: in value, at: nodeSpan(in c, for: valueExpr))
             }
         case .failStmt:
-            let _ = exprRegions(ref r, through: ref c, for: c.bFails[i].error)
+            let error = c.bFails[i].error
+            let value = exprRegions(ref r, through: ref c, for: error)
+            checkFail(ref r, with: ref c, for: value, at: nodeSpan(c, for: error))
         case .ifStmt:
             let then = c.bIfs[i].then
             let elseBranch = c.bIfs[i].elseBranch
@@ -980,7 +1020,11 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
         case .errdeferStmt:
             let body = c.bErrdefers[i].body
             if c.bErrdefers[i].error != -1 {
-                declareBorrow(ref r, through: ref c, for: c.bErrdefers[i].error, at: c.bErrdefers[i].span.start)
+                let error = c.bErrdefers[i].error
+                declareBorrow(ref r, through: ref c, for: error, at: c.bErrdefers[i].span.start)
+                let raised = t37CopyBorrow(r.raised)
+                storeBorrow(ref r, through: ref c, for: error, by: raised, at: c.bErrdefers[i].span)
+                r.raisedRead = true
             }
             stmtRegions(ref r, through: ref c, for: body)
         case .panicDefer:
@@ -1189,6 +1233,15 @@ bool t25FreesStorage(Ctx c, for Type type) {
                 return true if t25FreesStorage(c, for: f.type)
             }
             return false
+        case .result:
+            return t25FreesStorage(c, for: c.resultTypes[i].value) || t25FreesStorage(c, for: c.resultTypes[i].error)
+        case .errorSet or .errorUnion:
+            var types = List<Type>()
+            addErrorPayloads(c, for: type, to: ref types)
+            for t in types {
+                return true if t25FreesStorage(c, for: t)
+            }
+            return false
         case .unionType:
             for v in c.unions[i].variants {
                 for f in c.unionVariants[v].fields {
@@ -1257,7 +1310,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
         case .thisRef:
             return t41Source(regionThis) if r.summary
             return t25None()
-        case .literal or .defaultValue or .errorVariant or .enumMember or .enumValues or .staticArray:
+        case .literal or .defaultValue or .enumMember or .enumValues or .staticArray:
             return t25None()
         case .conversion:
             let operandExpr = c.bConversions[i].operand
@@ -1445,13 +1498,25 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 result = unionBorrow(in result, by: in b)
             }
             return move result
+        case .tryExpr:
+            let call = c.bTries[i].operand
+            let value = exprRegions(ref r, through: ref c, for: call)
+            let error = failedBorrow(r, with: c, for: call)
+            checkFail(ref r, with: ref c, for: error, at: c.bTries[i].span)
+            return move value
         case .catchExpr:
             let binding = c.bCatches[i].binding
             let handler = c.bCatches[i].handler
             let span = c.bCatches[i].span
             let operand = exprRegions(ref r, through: ref c, for: c.bCatches[i].operand)
+            let error = failedBorrow(r, with: c, for: c.bCatches[i].operand)
+            if c.bCatches[i].variant != -1 {
+                let rest = uncaughtBorrow(ref c, for: error, from: c.bCatches[i].operand, by: c.bCatches[i].variant)
+                checkFail(ref r, with: ref c, for: rest, at: span)
+            }
             if binding != -1 {
                 declareBorrow(ref r, through: ref c, for: binding, at: span.start)
+                storeBorrow(ref r, through: ref c, for: binding, by: error, at: nodeSpan(c, for: c.bCatches[i].operand))
             }
             let mark = r.changes.length
             let handled = exprRegions(ref r, through: ref c, for: handler)

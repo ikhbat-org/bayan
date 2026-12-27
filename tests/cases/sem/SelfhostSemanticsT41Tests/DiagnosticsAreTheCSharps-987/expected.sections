@@ -5,3 +5,5 @@ BYN7104 9:31 `-1` violates `requires it > 0` of `Order`
 BYN7104 10:29 `0` violates `requires it > 0` of `Order`
   label fails the contract
   help pass a value that meets `requires it > 0`
+returns requires
+store requires -3 -4 0..102

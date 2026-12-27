@@ -1,1 +1,3 @@
 == diags.run/io-run-omitted
+returns main
+store main -3 -4 523..566

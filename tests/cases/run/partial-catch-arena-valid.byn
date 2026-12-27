@@ -1,0 +1,66 @@
+// A `catch (Set.variant)` in an arena may pass the other errors on when none of them holds memory of the arena.
+union error Bad {
+    text(string s)
+    plain
+}
+
+union error Count {
+    number(i64 n)
+}
+
+i64 read(i64 n) uses alloc fails Bad, Count {
+    fail Count.number(n) if n > 5
+    fail Bad.text($"number {n}") if n > 0
+    fail Bad.plain
+}
+
+// Only `text` holds memory of the arena, and it is handled here.
+i64 outOfArena(i64 n) uses alloc fails Bad, Count {
+    using let a = Arena()
+    provide allocator: a {
+        return read(n) catch (Bad.text) 11
+    }
+}
+
+i64 outOfTask(i64 n) uses alloc, suspend fails Bad, Count {
+    using let a = Arena()
+    provide allocator: a {
+        scope(policy: .collectAll) {
+            let t = spawn read(n)
+            return t.join() catch (Bad.text) 12
+        }
+    }
+}
+
+// The error stays in the caller's allocator.
+i64 withoutArena(i64 n) uses alloc fails Bad, Count {
+    return read(n) catch (Bad.plain) 13
+}
+
+void show(i64 n) uses alloc, console, suspend {
+    let first = outOfArena(n) catch switch {
+        .number(let k) => k,
+        .text(_)       => 100,
+        .plain         => 200,
+    }
+    let second = outOfTask(n) catch switch {
+        .number(let k) => k,
+        .text(_)       => 100,
+        .plain         => 200,
+    }
+    print($"{first} {second}")
+}
+
+void main() uses alloc, console, suspend {
+    show(7)
+    show(3)
+    show(0)
+    using let a = Arena()
+    provide allocator: a {
+        let n = withoutArena(3) catch switch {
+            .text(let s) => s.length,
+            _ => 0,
+        }
+        print($"{n} {withoutArena(0) catch 0}")
+    }
+}

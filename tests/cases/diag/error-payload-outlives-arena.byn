@@ -1,0 +1,188 @@
+// The payload of an error lives where it was made: an error made in an arena, or by a call that allocates there, cannot
+// outlive it, whether it is stored, failed with, passed on by `try`, caught or put in a `Result`.
+union error Bad {
+    text(string s)
+    plain
+}
+
+union error Worse {
+    deep(string s)
+}
+
+struct Cfg {
+    i64 port
+}
+
+interface IDoer {
+    void go(ref this, i64 n) uses alloc fails Bad
+}
+
+struct Doer : IDoer {
+    i64 calls = 0
+
+    void go(ref this, i64 n) uses alloc fails Bad {
+        calls += 1
+        fail Bad.text($"built text number {n}") if n > 0
+    }
+}
+
+void make(i64 n) uses alloc fails Bad {
+    fail Bad.text($"built text number {n}") if n > 0
+}
+
+void pass(string s) fails Bad {
+    fail Bad.text(s)
+}
+
+Cfg load(i64 n) uses alloc fails Bad {
+    fail Bad.text($"built text number {n}") if n > 0
+    return Cfg { port: n }
+}
+
+void either(i64 n) uses alloc fails Bad, Worse {
+    fail Worse.deep($"built text number {n}") if n > 0
+    fail Bad.plain
+}
+
+void add(into ref List<Bad> sink) uses alloc {
+    sink.append(Bad.text($"built text number {7}"))
+}
+
+void via(into ref List<Bad> sink, with (ref List<Bad>) -> void uses alloc f) uses alloc {
+    f(ref sink)
+}
+
+void stored(into ref List<Bad> sink) uses alloc {
+    using let a = Arena()
+    provide allocator: a {
+        sink.append(Bad.text($"built text number {7}"))
+    }
+}
+
+string assigned() uses alloc {
+    var e = Bad.plain
+    {
+        using let b = Arena()
+        provide allocator: b {
+            e = Bad.text($"built text number {7}")
+        }
+    }
+    return e.name
+}
+
+void byCall(into ref List<Bad> sink) uses alloc {
+    using let c = Arena()
+    provide allocator: c {
+        add(into: ref sink)
+    }
+}
+
+void byValue(into ref List<Bad> sink) uses alloc {
+    using let d = Arena()
+    provide allocator: d {
+        via(into: ref sink, with: add)
+    }
+}
+
+void failed(i64 n) uses alloc fails Bad {
+    using let e = Arena()
+    provide allocator: e {
+        fail Bad.text($"built text number {n}") if n > 0
+    }
+}
+
+void tried(i64 n) uses alloc fails Bad {
+    using let f = Arena()
+    provide allocator: f {
+        try make(n)
+    }
+}
+
+i64 triedInChain(i64 n) uses alloc fails Bad {
+    using let g = Arena()
+    provide allocator: g {
+        let port = try load(n).port
+        return port + 1
+    }
+}
+
+void triedArgument(i64 n) uses alloc fails Bad {
+    using let h = Arena()
+    provide allocator: h {
+        let List<string> work = [$"built text number {n}"]
+        try pass(work[0])
+    }
+}
+
+void triedValue(i64 n, with (i64) -> void uses alloc fails Bad f) uses alloc fails Bad {
+    using let i = Arena()
+    provide allocator: i {
+        try f(n)
+    }
+}
+
+void triedMethod(dyn ref IDoer doer, by i64 n) uses alloc fails Bad {
+    using let j = Arena()
+    provide allocator: j {
+        try doer.go(n)
+    }
+}
+
+void caught(into ref List<Bad> sink) uses alloc {
+    using let k = Arena()
+    provide allocator: k {
+        make(7) catch switch {
+            Bad e => sink.append(e),
+        }
+    }
+}
+
+void caughtOneOf(into ref List<Worse> sink) uses alloc, console {
+    using let l = Arena()
+    provide allocator: l {
+        either(7) catch switch {
+            Worse e => sink.append(e),
+            Bad e   => print(e.name),
+        }
+    }
+}
+
+void failedAgain(i64 n) uses alloc fails Bad {
+    using let m = Arena()
+    provide allocator: m {
+        make(n) catch switch {
+            Bad e => fail e,
+        }
+    }
+}
+
+void seenByDefer(i64 n, into ref List<Bad> sink) uses alloc fails Bad {
+    using let o = Arena()
+    defer failing(e) {
+        sink.append(e)
+    }
+    provide allocator: o {
+        fail Bad.text($"built text number {n}") if n > 0
+    }
+}
+
+Result<i64, Bad> result(i64 n) uses alloc {
+    using let p = Arena()
+    provide allocator: p {
+        return Bad.text($"built text number {n}") if n > 0
+    }
+    return n
+}
+
+void main() uses alloc, console {
+    var List<Bad> sink = []
+    {
+        using let q = Arena()
+        provide allocator: q {
+            sink.append(Bad.text($"built text number {7}"))
+        }
+    }
+    if sink[0] is .text(let s) {
+        print(s)
+    }
+}

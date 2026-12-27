@@ -6,3 +6,5 @@ BYN2501 5:38 `run` has no parameter `dir`
 BYN2300 6:49 expected `string?`, found `i32`
 BYN2300 7:45 expected `ReadOnlySpan<u8>?`, found `string`
 BYN2300 8:49 expected `string?`, found `i32`
+returns main
+store main -3 -4 190..222

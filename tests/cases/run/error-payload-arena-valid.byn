@@ -1,0 +1,133 @@
+// Errors that borrow nothing from the arena they are made in, or do not outlive it (the refused ones are in
+// `diag/error-payload-outlives-arena`).
+union error Bad {
+    text(string s)
+    plain
+}
+
+union error Other {
+    of(string why)
+    count(i64 n)
+}
+
+interface ISource {
+    i64 read(to Span<u8> buffer) fails IoError
+}
+
+struct Ones : ISource {
+    i64 left
+
+    i64 read(to Span<u8> buffer) fails IoError {
+        fail IoError.notFound if left == 0
+        buffer[0] = 1
+        return left
+    }
+}
+
+/// The payload lives where the caller allocates.
+void make(i64 n) uses alloc fails Bad {
+    fail Bad.text($"built text number {n}") if n > 0
+}
+
+void pass(string s) fails Bad {
+    fail Bad.text(s)
+}
+
+/// A literal, a number, a case without a payload and a copy made elsewhere may leave the block.
+void leave(i64 n, into ref Arena outer) uses alloc, console fails Bad, Other {
+    using let a = Arena()
+    provide allocator: a {
+        let List<string> work = [$"work {n}"]
+        fail Bad.text("a literal") if n == 1
+        fail Other.count(work[0].length) if n == 2
+        fail Bad.text(work[0].copy(to: outer)) if n == 3
+        fail Bad.plain if n == 4
+        make(n) catch switch {
+            Bad e => print($"caught {e.name}"),
+        }
+    }
+    try pass("passed on")
+}
+
+Result<i64, Bad> number(i64 n) uses alloc {
+    using let a = Arena()
+    provide allocator: a {
+        let text = $"{n}"
+        return Bad.text("too long") if text.length > 1
+    }
+    return n
+}
+
+void collect(i64 n, into ref List<Bad> sink) uses alloc {
+    make(n) catch switch {
+        Bad e => sink.append(e),
+    }
+}
+
+/// The error of `read` cannot be the bytes it reads into.
+i64 readAll(dyn ref ISource source) uses alloc fails IoError {
+    var List<u8> buffer = [0, 0]
+    return try source.read(to: buffer.mutableSpan())
+}
+
+void seen(string s, into ref List<Bad> sink) uses alloc fails Bad {
+    using let a = Arena()
+    defer failing(e) {
+        sink.append(e)
+    }
+    provide allocator: a {
+        let copy = s.copy()
+        fail Bad.text(s) if copy.length > 0
+    }
+}
+
+void main() uses alloc, console {
+    using var kept = Arena()
+    for i in 1..6 {
+        leave(i, into: ref kept) catch switch {
+            .text(let s)  => print(s),
+            .count(let n) => print($"count {n}"),
+            Bad e         => print(e.name),
+            Other e       => print(e.name),
+        }
+    }
+    var List<Bad> sink = []
+    var List<string> names = []
+    {
+        using let a = Arena()
+        provide allocator: a {
+            var List<Bad> inside = []
+            collect(8, into: ref inside)
+            inside.append(Bad.text($"inside {inside.length}"))
+            for e in inside {
+                if e is .text(let s) {
+                    print(s)
+                }
+                // The name of a case is static text.
+                names.append(e.name)
+            }
+            sink.append(Bad.plain)
+            sink.append(Bad.text("kept literal"))
+        }
+    }
+    seen("seen by defer", into: ref sink) catch {
+        print("failed")
+    }
+    for e in sink {
+        if e is .text(let s) {
+            print(s)
+        } else {
+            print(e.name)
+        }
+    }
+    print($"{names[0]} {names.length}")
+    if number(12).err is .text(let s) {
+        print(s)
+    }
+    print($"{number(3).value}")
+    for left in 0..2 {
+        var source = Ones { left: left }
+        let n = readAll(source) catch -1
+        print($"read {n}")
+    }
+}

@@ -1,3 +1,5 @@
 == diags.diag/validation-error-bare
 BYN2703 9:26 `ValidationError` takes 1 type argument(s), not 0
 BYN2703 6:27 `ValidationError` takes 1 type argument(s), not 0
+returns requires
+store requires -3 -4 106..155

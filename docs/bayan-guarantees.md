@@ -18,8 +18,10 @@ Checked at compile time:
   (spec §9.3; BYN3223, BYN3203).
 - **Borrows and regions.** A borrow cannot be stored anywhere that outlives its region, and a value cannot be changed
   structurally while a borrow into it is alive (spec §9.4 rules 3 and 5; BYN3305, BYN3306, BYN3323). Loans are tracked
-  per root local, not per field, which rejects some correct programs (Q78). Since 0.5.9 a writable view is exclusive
-  (BYN3327, Q1320), and changing a place that a name or a task still views is an error (BYN3323/3326/3324; Q1436).
+  per root local, not per field, which rejects some correct programs (Q78). Since 0.5.9 the payload of an error counts
+  like that of a `union`, also when a spawned call fails its `scope` with it: 0.5.8 accepted an error with text of an
+  arena that outlived the arena. Also since 0.5.9 a writable view is exclusive (BYN3327, Q1320), and changing a place
+  that a name or a task still views is an error (BYN3323/3326/3324; Q1436).
 - **Effects.** A function's effects are checked against its `uses` clause (spec §14; `docs/STATUS.md` row "effects").
   Only `alloc` can be provided by a handler today; the other effects are partial (`docs/STATUS.md`, "Effects").
 - **Typestate.** States declared in a `states` block are checked (spec §3.17; built, `docs/STATUS.md` row "typestate").
@@ -143,6 +145,10 @@ Open questions where a check is missing or weaker than the spec, by number:
   function value counts as doing what any function used as a value, or any lambda, with the same parameter types does. So
   `f(ref xs)` is an error (BYN3305) when one of those stores text it builds in its parameter, even if `f` is never that
   one. Make the call outside the `provide`, call the function by its name, or give the parameters a type of their own.
+- **Errors of a function value (refused although correct):** the error of a failing function value or `extern` function
+  counts as borrowing every argument that can hold what the error does, and, when the callee may allocate, the allocator
+  in force. So `try f(text)` with `text` of a local arena is an error (BYN3306) even if `f` fails only with literals.
+  Call the function by its name, or catch the error and fail with a new one.
 - **Text built for a map's key:** text built where it becomes a key (`m[$"key {i}"] = i`) is not freed with a map that a
   call returned, whether the map is bound with `let` or looped over directly (memory grows, no unsafe read): the map does
   not record which keys it owns, and a literal key must not be freed. The map's own storage is freed

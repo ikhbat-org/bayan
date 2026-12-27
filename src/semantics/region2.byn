@@ -342,8 +342,13 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     let stores = t41Stores(ref c, for: fn, by: call)
     // A call through a plain function value (Q367 (e)).
     let calledValue = recv != -1 && c.functions[fn].kind == .invoke
+    var failed = Borrow { regions: [], owners: [] }
+    let failingSet = failureType(ref c, for: fn)
     for pair in stores {
         continue if pair.target == regionResult
+        // What the error of a failing call borrows: `try` and `catch` read it (`failedBorrow`).
+        let toError = pair.target == regionError
+        continue if toError && failingSet is null
         // A pair that keeps the source covers the one that only calls it.
         continue if pair.called && t41KeptPair(stores, for: pair)
         var BExpr target = -1
@@ -353,7 +358,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 target = recv
             }
             // coverage-exempt: Q746
-        } else if pair.target < arguments.length && pair.target < parameters.length {
+        } else if !toError && pair.target < arguments.length && pair.target < parameters.length {
             target = writtenArgument(c, for: parameters[pair.target], by: arguments[pair.target])
         }
         // Q1444: a by-value argument with a writable view in it is written where the view points; so is what a called
@@ -362,15 +367,16 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         if pair.target == regionThis {
             view = recv if calledValue && storesThrough(ref c, for: exprType(c, for: recv))
                 || mutating && t37WritableDynRef(c, for: exprType(c, for: recv))
-        } else if pair.target < arguments.length {
+        } else if !toError && pair.target < arguments.length {
             let argument = target != -1 ? target : arguments[pair.target]
             view = argument if storesThrough(ref c, for: exprType(c, for: argument))
         }
         target = view if target == -1
-        continue if target == -1
+        continue if target == -1 && !toError
+        let holder = toError ? (failingSet ?? errorType()) : exprType(c, for: target)
         // A type parameter stands for types that can hold a borrow too.
-        continue if !t41MayHold(ref c, for: exprType(c, for: target))
-        let into = view != -1 ? storedItem(c, for: exprType(c, for: view)) : exprType(c, for: target)
+        continue if !toError && !t41MayHold(ref c, for: holder)
+        let into = view != -1 ? storedItem(c, for: exprType(c, for: view)) : holder
         var source = Borrow { regions: [], owners: [] }
         if pair.source == regionThis {
             source = t37CopyBorrow(receiver)
@@ -402,7 +408,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 source.regions = t41WithoutEnvironments(r, for: source.regions)
                 t41MarkCalled(ref r, through: ref c, for: arguments[pair.source], by: ref source.regions)
             } else if pair.source < parameters.length && kindOf(c.locals[parameters[pair.source]].type) == .function {
-                if !typeHoldsFunction(ref c, for: exprType(c, for: target)) {
+                if !typeHoldsFunction(ref c, for: holder) {
                     source.regions = t41WithoutEnvironments(r, for: source.regions)
                     t41MarkCalled(ref r, through: ref c, for: arguments[pair.source], by: ref source.regions)
                 } else if pair.called {
@@ -424,6 +430,10 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                     ),
                 )
             }
+        }
+        if toError {
+            failed = unionBorrow(failed, by: source)
+            continue
         }
         var Related? note = null
         // coverage-exempt: Q746 through `if c.functions[template].file != -1`
@@ -450,6 +460,14 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             let held = pair.target == regionThis ? t37CopyBorrow(receiver) : t37CopyBorrow(args[pair.target])
             storeThrough(ref r, with: ref c, for: view, by: source, from: held, at: span, note: note)
         }
+    }
+    if c.functions[fn].builtin == .taskJoin {
+        let spawned = t9SpawnedCall(c, for: recv)
+        failed = unionBorrow(failed, by: r.spawnErrors[spawned]) if spawned != -1 && r.spawnErrors.contains(spawned)
+    }
+    r.failed = move failed
+    if r.scopes.length > 0 && c.spawnCalls.contains(declKey(r.source, at: span.start)) {
+        spawnFails(ref r, with: ref c, for: call, at: span)
     }
     // A callee with a body borrows what its return summary names; a builtin what its table entry names; any other, every argument (rule 4).
     // A function value's environment is not one unless the result's type can hold a function value (a field, element or
@@ -929,6 +947,7 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
                 }
             }
         }
+        addFailures(ref c, for: fn, from: receiver, by: arguments, to: ref result)
         addLends(ref c, for: fn, from: c.bCalls[ci].receiver, to: ref result)
         return result
     }
@@ -1156,6 +1175,11 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
             path.append(argPathPayload)
             path.append(argPathTuple - c.bUnionFields[i].index)
             return true
+        case .errorField:
+            return false if !argPath(ref c, for: c.bErrorFields[i].receiver, to: ref path)
+            path.append(argPathPayload)
+            path.append(argPathTuple - c.bErrorFields[i].index)
+            return true
         case .index:
             // A span's elements live wherever it points: under its handle, which rebinding it moves.
             let k = kindOf(exprType(c, for: c.bIndexes[i].target))
@@ -1339,6 +1363,83 @@ List<i64> writtenByCall(ref Ctx c, by BExpr callee) {
     return targets
 }
 
+/// An error set `fn` may fail with that can hold a borrow, one with a writable view before others; null when none can.
+Type? failureType(ref Ctx c, for FuncId fn) {
+    var Type? found = null
+    return found if !c.functions[fn].hasFails
+    for set in copyIds(c.functions[fn].errorSets) {
+        let type = errorSetTypeOf(set)
+        return type if holdsWritableView(ref c, for: type)
+        found = type if t41MayHold(ref c, for: type)
+    }
+    return found
+}
+
+/// Whether each payload of the errors `fn` may fail with is a `string` or borrows nothing, so none views a `Span`.
+bool failsWithText(ref Ctx c, for FuncId fn) {
+    for set in copyIds(c.functions[fn].errorSets) {
+        var types = List<Type>()
+        addErrorPayloads(c, for: errorSetTypeOf(set), to: ref types)
+        for type in types {
+            return false if !isString(type) && t41MayHold(ref c, for: type)
+        }
+    }
+    return true
+}
+
+/// Adds what the error of a call whose body is not known may borrow. That of a function value or an `extern` function
+/// may borrow every argument, the receiver, and `context.allocator` when the callee may allocate; that of an interface
+/// method what one of the program's implementations gives it (`addLends`). A builtin's error borrows no argument: only
+/// the output `Io.run` puts in `IoError`, and the copy of a spawned call's error that `join` makes, are allocated.
+void addFailures(
+    ref Ctx c,
+    for FuncId fn,
+    from BExpr receiver,
+    by List<BExpr> arguments,
+    to ref List<StorePair> pairs
+) {
+    return if failureType(ref c, for: fn) is null || c.functions[fn].isAbstract
+    let builtin = c.functions[fn].builtin
+    var allocates = builtin is .ioRun or .ioRunBatch or .taskJoin
+    if builtin == .none {
+        let textOnly = failsWithText(ref c, for: fn)
+        for k in 0..arguments.length {
+            // Text cannot view read-only bytes (decoding copies), as it can a writable buffer (`StrBuf.over`).
+            let type = exprType(c, for: arguments[k])
+            continue if textOnly
+                && kindOf(type) == .span
+                && c.spanTypes[typeIndex(type)].readOnly
+                && t41PlainValue(ref c, for: c.spanTypes[typeIndex(type)].element, at: 0)
+            pairs.append(StorePair { source: k, target: regionError })
+        }
+        pairs.append(StorePair { source: regionThis, target: regionError }) if receiver != -1
+        allocates = t41BroadAllocates(ref c, for: fn, by: receiver, from: arguments)
+    }
+    pairs.append(StorePair { source: regionAmbient, target: regionError }) if allocates
+}
+
+/// What the error of the failing call `operand` borrows, right after its `callBorrow`.
+Borrow failedBorrow(in Regions r, with Ctx c, for BExpr operand) =>
+    boundKind(operand) == .call ? t37CopyBorrow(r.failed) : Borrow { regions: [], owners: [] }
+
+/// What the errors of the call `operand` that `catch (Set.variant)` passes on keep of `error`: nothing when only the
+/// case it handles, `caught`, has a payload that could.
+Borrow uncaughtBorrow(ref Ctx c, for Borrow error, from BExpr operand, by VariantId caught) {
+    var rest = Borrow { regions: [], owners: [] }
+    return move rest if boundKind(operand) != .call
+    let fn = c.bCalls[boundIndex(operand)].function
+    for set in copyIds(c.functions[fn].errorSets) {
+        for v in copyIds(c.errorSets[set].variants) {
+            continue if v == caught || listContains(in c.functions[fn].excludedErrors, by: v)
+            for f in copyIds(c.errorVariants[v].fields) {
+                let type = c.locals[f].type
+                rest = unionBorrow(rest, by: landing(ref c, for: error, as: type)) if t41MayHold(ref c, for: type)
+            }
+        }
+    }
+    return move rest
+}
+
 /// Adds the lending pairs of a call whose body is not known, which every argument going into every written one leaves
 /// out: a `ref` argument's own storage, viewed by the result or by another argument. An interface method lends what one
 /// of the program's implementations does. A function value may lend its result any `ref` argument; it stores none
@@ -1380,12 +1481,12 @@ List<FuncId> keysOf(Map<FuncId, FuncId> witnesses) {
     return move keys
 }
 
-/// Adds the lending pairs of `fn`'s own summary that `pairs` lacks. The caller's diagnostic names `declared`, not `fn`, so no site.
+/// Adds the lending pairs of `fn`'s own summary, and those of its error, that `pairs` lacks. The caller's diagnostic names `declared`, not `fn`, so no site.
 void addLendsOf(ref Ctx c, for FuncId fn, to ref List<StorePair> pairs) {
     readSummary(ref c, for: fn)
     return if !c.storeSummaries.contains(fn)
     for p in c.storeSummaries[fn] {
-        continue if !p.lends && p.source != regionAmbient
+        continue if !p.lends && p.source != regionAmbient && p.target != regionError
         var known = false
         for q in pairs {
             known = known || q.lends == p.lends && q.source == p.source && q.target == p.target
@@ -2099,6 +2200,8 @@ BExpr storedView(Ctx c, for BExpr e) {
             return storedView(c, for: c.bTupleElements[i].receiver)
         case .unionField:
             return storedView(c, for: c.bUnionFields[i].receiver)
+        case .errorField:
+            return storedView(c, for: c.bErrorFields[i].receiver)
         case .index:
             let target = c.bIndexes[i].target
             return kindOf(exprType(c, for: target)) == .span ? target : storedView(c, for: target)
@@ -2476,6 +2579,46 @@ void checkReturn(ref Regions r, through ref Ctx c, for in Borrow value, at TextS
             t37UnionIds(ref r.returns, by: fields)
         }
     }
+    checkLeaves(ref r, with: ref c, for: value, at: span)
+}
+
+/// An error that borrows `value` leaves the function: like a returned value, it may borrow only what outlives the call.
+/// Each `defer failing (e)` may see it first.
+void checkFail(ref Regions r, with ref Ctx c, for Borrow value, at TextSpan span) {
+    t41Record(ref r, through: ref c, for: regionError, by: value, at: span) if r.summary
+    for region in value.regions {
+        // The others are reported here.
+        t25AddRegion(to: ref r.raised.regions, by: region) if region.depth <= 0
+    }
+    checkLeaves(ref r, with: ref c, for: value, at: span)
+}
+
+/// The error of the spawned `call`, right after its `callBorrow`. A child's payload is copied into the allocator it was
+/// spawned with, that of a `.compute` child into the `scope`'s; a child without an arena of its own (one with a `ref`
+/// argument, say) hands it on as it is, so it borrows what the callee's error borrows too. Unless the `scope` is
+/// `.collectAll`, the function fails with it, whether the task is joined or not.
+void spawnFails(ref Regions r, with ref Ctx c, for BExpr call, at TextSpan span) {
+    let fn = c.bCalls[boundIndex(call)].function
+    return if failureType(ref c, for: fn) is null
+    let around = r.scopes[r.scopes.length - 1]
+    var error = t37CopyBorrow(r.failed)
+    if !r.unsafeContext && r.contexts.length > 0 {
+        error = unionBorrow(error, by: r.contexts[r.contexts.length - 1])
+    }
+    var known = t37CopyBorrow(error)
+    if r.spawnErrors.contains(call) {
+        known = unionBorrow(known, by: r.spawnErrors[call])
+    }
+    r.spawnErrors[call] = move known
+    return if around.collects
+    if around.compute && around.memory != -1 {
+        error = unionBorrow(error, by: r.contexts[around.memory])
+    }
+    checkFail(ref r, with: ref c, for: error, at: span)
+}
+
+/// Reports BYN3306 when `value`, returned or failed with, borrows what the function frees.
+void checkLeaves(ref Regions r, with ref Ctx c, for Borrow value, at TextSpan span) {
     return if !r.reporting
     let ordered = t37Ordered(in value.regions)
     for region in ordered {
@@ -2695,7 +2838,9 @@ bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = fal
         case .map: types.append(c.mapTypes[i].value)
         case .owned: types.append(c.ownedTypes[i])
         case .array: types.append(c.arrayTypes[i].element)
-        case .result: types.append(c.resultTypes[i].value)
+        case .result:
+            types.append(c.resultTypes[i].value)
+            types.append(c.resultTypes[i].error)
         case .state: types.append(structTypeOf(c.stateTypes[i].s))
         case .tuple:
             for f in c.tupleTypes[i] {
@@ -2719,6 +2864,10 @@ bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = fal
                     types.append(c.locals[f].type)
                 }
             }
+        case .errorSet or .errorUnion:
+            return false if t37HasId(seen, for: t)
+            seen.append(t)
+            addErrorPayloads(c, for: t, to: ref types)
         default: return false
     }
     for ft in types {
@@ -2832,6 +2981,7 @@ BExpr placeReceiver(Ctx c, for BExpr e) {
         .field        => c.bFields[i].receiver,
         .tupleElement => c.bTupleElements[i].receiver,
         .unionField   => c.bUnionFields[i].receiver,
+        .errorField   => c.bErrorFields[i].receiver,
         .index        => c.bIndexes[i].target,
         .builtinCall  => c.bBuiltinCalls[i].receiver,
         .conversion   => c.bConversions[i].operand,
@@ -3790,6 +3940,8 @@ LocalId rootLocal(ref Ctx c, for BExpr e) {
             return rootLocal(ref c, for: c.bTupleElements[i].receiver)
         case .unionField:
             return rootLocal(ref c, for: c.bUnionFields[i].receiver)
+        case .errorField:
+            return rootLocal(ref c, for: c.bErrorFields[i].receiver)
         case .index:
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             return rootLocal(ref c, for: c.bIndexes[i].target) if k is .array or .list
@@ -3818,6 +3970,8 @@ bool isThisRooted(in Ctx c, for BExpr e) {
             return isThisRooted(in c, for: c.bTupleElements[i].receiver)
         case .unionField:
             return isThisRooted(in c, for: c.bUnionFields[i].receiver)
+        case .errorField:
+            return isThisRooted(in c, for: c.bErrorFields[i].receiver)
         case .index:
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             return isThisRooted(in c, for: c.bIndexes[i].target) if k is .array or .list
@@ -3867,6 +4021,8 @@ void t41Roots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<LocalId
             t41Roots(ref r, through: ref c, for: c.bTupleElements[i].receiver, to: ref roots)
         case .unionField:
             t41Roots(ref r, through: ref c, for: c.bUnionFields[i].receiver, to: ref roots)
+        case .errorField:
+            t41Roots(ref r, through: ref c, for: c.bErrorFields[i].receiver, to: ref roots)
         case .index:
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             if k is .array or .list {
@@ -3940,6 +4096,8 @@ FieldId t41LocalField(Ctx c, for BExpr e) {
         case .unionField:
             return statePayload if boundKind(c.bUnionFields[i].receiver) == .local
             return t41LocalField(c, for: c.bUnionFields[i].receiver)
+        case .errorField:
+            return t41LocalField(c, for: c.bErrorFields[i].receiver)
         case .tupleElement:
             return t41LocalField(c, for: c.bTupleElements[i].receiver)
         case .index:
@@ -3965,6 +4123,8 @@ FieldId thisFieldSymbol(in Ctx c, for BExpr e) {
         case .unionField:
             return statePayload if boundKind(c.bUnionFields[i].receiver) == .thisRef
             return thisFieldSymbol(in c, for: c.bUnionFields[i].receiver)
+        case .errorField:
+            return thisFieldSymbol(c, for: c.bErrorFields[i].receiver)
         case .tupleElement:
             return thisFieldSymbol(in c, for: c.bTupleElements[i].receiver)
         case .index:
@@ -4170,6 +4330,8 @@ LocalId storeRoot(in Ctx c, for BExpr e) {
             return storeRoot(in c, for: c.bTupleElements[i].receiver)
         case .unionField:
             return storeRoot(in c, for: c.bUnionFields[i].receiver)
+        case .errorField:
+            return storeRoot(in c, for: c.bErrorFields[i].receiver)
         // A narrowed `T?` is the storage of the optional itself.
         case .conversion:
             return c.bConversions[i].kind == .narrow ? storeRoot(in c, for: c.bConversions[i].operand) : -1
@@ -4277,6 +4439,18 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
     }
 }
 
+/// Appends the payload types of the error set, or of each set of the error union, `t` to `types`.
+void addErrorPayloads(Ctx c, for Type t, to ref List<Type> types) {
+    let List<ErrorSetId> sets = kindOf(t) == .errorSet ? [typeIndex(t)] : copyIds(c.errorUnionTypes[typeIndex(t)].sets)
+    for set in sets {
+        for v in c.errorSets[set].variants {
+            for f in c.errorVariants[v].fields {
+                types.append(c.locals[f].type)
+            }
+        }
+    }
+}
+
 /// Whether a `ref` to a `t` reaches storage a span or `dyn ref` can point into.
 bool mayLend(ref Ctx c, for Type t, by ref List<Type> seen) {
     let i = typeIndex(t)
@@ -4324,6 +4498,18 @@ bool mayLend(ref Ctx c, for Type t, by ref List<Type> seen) {
                 return true if mayLend(ref c, for: ft, by: ref seen)
             }
             return false
+        case .result:
+            return mayLend(ref c, for: c.resultTypes[i].value, by: ref seen)
+                || mayLend(ref c, for: c.resultTypes[i].error, by: ref seen)
+        case .errorSet or .errorUnion:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            var types = List<Type>()
+            addErrorPayloads(c, for: t, to: ref types)
+            for ft in types {
+                return true if mayLend(ref c, for: ft, by: ref seen)
+            }
+            return false
         default:
             return mayBorrow(ref c, for: t, by: ref seen)
     }
@@ -4340,6 +4526,7 @@ bool containsList(ref Ctx c, for Type t, by ref List<Type> seen) {
             return containsList(ref c, for: c.optionalTypes[i], by: ref seen)
         case .result:
             return containsList(ref c, for: c.resultTypes[i].value, by: ref seen)
+                || containsList(ref c, for: c.resultTypes[i].error, by: ref seen)
         case .array:
             return containsList(ref c, for: c.arrayTypes[i].element, by: ref seen)
         case .tuple:
@@ -4376,6 +4563,15 @@ bool containsList(ref Ctx c, for Type t, by ref List<Type> seen) {
                     types.append(c.locals[f].type)
                 }
             }
+            for ft in types {
+                return true if containsList(ref c, for: ft, by: ref seen)
+            }
+            return false
+        case .errorSet or .errorUnion:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            var types = List<Type>()
+            addErrorPayloads(c, for: t, to: ref types)
             for ft in types {
                 return true if containsList(ref c, for: ft, by: ref seen)
             }
@@ -4591,6 +4787,7 @@ Map<BNode, ThisUse> bareThis(Ctx c, for List<BNode> nodes) {
         switch boundKind(node) {
             case .field: receivers[c.bFields[i].receiver] = true
             case .unionField: receivers[c.bUnionFields[i].receiver] = true
+            case .errorField: receivers[c.bErrorFields[i].receiver] = true
             case .call:
                 receivers[c.bCalls[i].receiver] = true
                 let parameters = copyIds(c.functions[c.bCalls[i].function].parameters)
@@ -4750,6 +4947,7 @@ bool isPlaceKind(Ctx c, for BNode node) => boundKind(node) is .local
     or .field
     or .tupleElement
     or .unionField
+    or .errorField
     or .index
     or .builtinCall
     or .conversion
@@ -4922,6 +5120,13 @@ bool holdsFile(in Ctx c, for Type type, at i64 depth) {
                 for f in c.unionVariants[v].fields {
                     return true if holdsFile(in c, for: c.locals[f].type, at: depth + 1)
                 }
+            }
+            return false
+        case .errorSet or .errorUnion:
+            var parts = List<Type>()
+            addErrorPayloads(c, for: type, to: ref parts)
+            for part in parts {
+                return true if holdsFile(in c, for: part, at: depth + 1)
             }
             return false
         default: return false
@@ -5392,7 +5597,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
 bool namesPlace(ref Regions r, with ref Ctx c, for BNode node, by SpawnBorrow borrow, from Map<BNode, ThisUse> given) {
     let i = boundIndex(node)
     return c.bLocals[i].local == borrow.local if boundKind(node) == .local
-    if boundKind(node) is .field or .unionField {
+    if boundKind(node) is .field or .unionField or .errorField {
         let field = thisFieldSymbol(c, for: node)
         return borrow.whole ? field != -1 : (r.thisFields.tryGet(at: field) ?? -1) == borrow.local
     }
@@ -5703,6 +5908,10 @@ bool typeHoldsTask(ref Ctx c, for Type t, by ref List<Type> seen) {
                     parts.append(c.locals[f].type)
                 }
             }
+        case .errorSet or .errorUnion:
+            return false if t37HasId(in seen, for: t)
+            seen.append(t)
+            addErrorPayloads(c, for: t, to: ref parts)
         default: return false
     }
     for p in parts {

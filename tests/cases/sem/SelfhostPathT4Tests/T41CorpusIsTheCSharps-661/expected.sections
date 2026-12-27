@@ -3,3 +3,5 @@ BYN8103 4:24 `Untrusted<string>` cannot be passed to `Io.run`: it is `Untrusted`
   help check the value, then clear the mark with `x.trustUnchecked() because "…"`
 BYN8103 5:39 `Untrusted<string>` cannot be passed to `Io.run`: it is `Untrusted`
   help check the value, then clear the mark with `x.trustUnchecked() because "…"`
+returns main
+store main -3 -4 141..172
