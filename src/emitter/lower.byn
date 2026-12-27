@@ -39,6 +39,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         }
     }
     ldComputeFreshText(ref c, to: ref l)
+    ldComputeFreshErrors(ref c, to: ref l)
     var functions = List<LoweredFunction>()
     var tests = List<TestId>()
     var testFunctions = List<LoweredFunction>()
@@ -95,7 +96,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
-    ldScanResults(c, through: ref l, for: body)
+    ldScanResults(ref c, through: ref l, for: body)
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
     ldNoteParameterDrops(c, through: ref l, at: bodySpan)
     ldScanOwnedText(c, through: ref l, for: body)

@@ -570,6 +570,9 @@ public struct Ctx {
     public Map<i64, i64>            inferredJoins       = []
     /// Q1420: the `join` functions called on a task its place still names afterwards (`t9KeepsTask`).
     public Map<i64, i64>            keptJoins           = []
+    /// The `Result` types whose value owns storage and whose error may be held by another place too, so their release leaves
+    /// the error alone (emitter/lowererror.byn).
+    public Map<Type, bool>          sharedErrors        = []
     /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
     public Map<i64, i64>            scopeBodies         = []
     /// The `scope` bodies with `workers: .compute`, keyed like `scopeBodies`.
