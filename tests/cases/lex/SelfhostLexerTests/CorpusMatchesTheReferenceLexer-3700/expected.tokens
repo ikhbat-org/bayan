@@ -10,42 +10,42 @@
 1:45 Identifier `é`
 5:17 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD8)
+error BYN1004: source is not valid UTF-8 (byte 0xD8)
 
   1 │ foo Bar _x camelCase2 بي��ن μετρητ����c x_1 é
     │                         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   1 │ foo Bar _x camelCase2 بي��ن μετρητ����c x_1 é
     │                          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   1 │ foo Bar _x camelCase2 بي��ن μετρητ����c x_1 é
     │                                   ^
 
-error BYN0002: unexpected character `\u{7F}`
+error BYN1003: unexpected character `\u{7F}`
 
   1 │ foo Bar _x camelCase2 بي��ن μετρητ����c x_1 é
     │                                    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAE)
+error BYN1004: source is not valid UTF-8 (byte 0xAE)
 
   1 │ foo Bar _x camelCase2 بي��ن μετρητ����c x_1 é
     │                                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   1 │ foo Bar _x camelCase2 بي��ن μετρητ����c x_1 é
     │                                      ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   3 │ ̈́/*
     │ ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │ ̈́/*
     │  ^^ comment starts here

@@ -62,7 +62,7 @@
     doc `///`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}" /// let b = "bad \q escape"
     │              ^^ this string never ends

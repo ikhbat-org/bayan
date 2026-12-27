@@ -20,7 +20,7 @@
 1:108 ContextKeyword `context`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBD)
+error BYN1004: source is not valid UTF-8 (byte 0xBD)
 
   1 │  } he if else unless switch case default for �in while do break continue return yield defer errdefer using context
     │                                              ^

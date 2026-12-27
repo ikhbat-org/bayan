@@ -64,9 +64,9 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
     }
 }
 
-/// The mode of the first `#:io` directive: `evented`, `blocking`, or `evented` for the input form `threaded` (§13.1, BYN1082);
-/// null without one, or for another word or none, which reports BYN1083. `spans` gets every `#:io` directive's span; a
-/// second one, or one outside the entry file, is BYN1084, reported by the loader (`ioDirectiveMisplaced`).
+/// The mode of the first `#:io` directive: `evented`, `blocking`, or `evented` for the input form `threaded` (§13.1, BYN6804);
+/// null without one, or for another word or none, which reports BYN6301. `spans` gets every `#:io` directive's span; a
+/// second one, or one outside the entry file, is BYN6303, reported by the loader (`ioDirectiveMisplaced`).
 IoMode? ioModeOf(ref Parser p, to ref List<TextSpan> spans) uses alloc {
     var word = ""
     for d in p.lexed.directives {
@@ -104,7 +104,7 @@ IoMode? ioModeOf(ref Parser p, to ref List<TextSpan> spans) uses alloc {
     return null
 }
 
-/// BYN1084 at the `#:io` directive `span`: a second one in the entry file (`inEntry`), or one in another file. The loader
+/// BYN6303 at the `#:io` directive `span`: a second one in the entry file (`inEntry`), or one in another file. The loader
 /// reports it, since only it knows which file is the entry file.
 public Diagnostic ioDirectiveMisplaced(TextSpan span, bool inEntry) uses alloc => Diagnostic {
     code: codeText(.ioDirectiveMisplaced),
@@ -366,7 +366,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
             by: modifierPublic | modifierPrivate | modifierStatic | modifierUnsafe,
             at: startIndex,
         )
-        // Only a function outside a struct is exported (BYN2892 on a method), so only its signature takes pointers.
+        // Only a function outside a struct is exported (BYN8444 on a method), so only its signature takes pointers.
         let exported = structName is null && hasExportCAttribute(in attributes, from: ref p)
         var d = parseFunction(ref p, at: start, by: modifiers, exported: exported)
         d.doc = doc
@@ -382,7 +382,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
             arg1: p.describe(p.current()),
         )
     } else {
-        // A statement takes its own `@` attributes (BYN1069, BYN8001), so parse them again as the statement's,
+        // A statement takes its own `@` attributes (BYN1503, BYN8003), so parse them again as the statement's,
         // with the first pass's diagnostics dropped so the second reports each once.
         if p.kindAt(attributesAt) == .at {
             while p.lexed.diagnostics.length > diagnosticsAt {
@@ -502,7 +502,7 @@ bool isAttributeStart(ref Parser p) =>
     || p.kind() == .openBracket && p.peek(1) == .identifier && (p.peek(2) == .openParen || p.peek(2) == .closeBracket)
 
 /// `@name` or `@name(args)`, each with an optional `because "…"`, repeated; the names are checked by
-/// the compiler. `[Name(args)]` is the BYN1045 input form, kept under its source name (Q446).
+/// the compiler. `[Name(args)]` is the BYN1823 input form, kept under its source name (Q446).
 List<AttributeSyntax> parseAttributes(ref Parser p) {
     var attributes = List<AttributeSyntax>()
     unless isAttributeStart(ref p) {
@@ -562,7 +562,7 @@ List<AttributeSyntax> parseAttributes(ref Parser p) {
     return attributes
 }
 
-/// An optional `because "reason"` on the line of an attribute or a call (J6); an empty reason is BYN8001.
+/// An optional `because "reason"` on the line of an attribute or a call (J6); an empty reason is BYN8003.
 BecauseClause? parseBecause(ref Parser p, for string construct, at TextSpan constructSpan) {
     return null if p.kind() != .becauseKeyword || breaksLine(ref p, at: p.pos)
     let start = p.advance().start
@@ -584,7 +584,7 @@ BecauseClause? parseBecause(ref Parser p, for string construct, at TextSpan cons
 }
 
 /// `@name` or `@name(args)` before a statement (R7), each with its `because "…"`; only `@unobservable`
-/// may come there (BYN1069), and it needs a reason (BYN8001). Every attribute is kept.
+/// may come there (BYN1503), and it needs a reason (BYN8003). Every attribute is kept.
 List<AttributeSyntax> parseStatementAttributes(ref Parser p) {
     var attributes = List<AttributeSyntax>()
     while p.kind() == .at && isName(p.peek(1)) {
@@ -687,7 +687,7 @@ bool isFunctionStart(ref Parser p) {
 }
 
 /// The input form `f(…) -> T`, or `f(…)` with no return type before `{` or `fails` on its line
-/// (BYN1043); with `allowNoBody` (an interface member) only the `->` form.
+/// (BYN1821); with `allowNoBody` (an interface member) only the `->` form.
 bool isNameFirstFunctionStart(ref Parser p, bool allowNoBody) {
     unless isName(p.kind()) {
         return false
@@ -705,10 +705,10 @@ bool isNameFirstFunctionStart(ref Parser p, bool allowNoBody) {
         && (p.kindAt(next) == .openBrace || p.kindAt(next) == .failsKeyword)
 }
 
-/// Whether `name:` starts at `index`: the input form `name: Type` of a declaration (BYN1043).
+/// Whether `name:` starts at `index`: the input form `name: Type` of a declaration (BYN1821).
 bool isNameThenType(ref Parser p, at i64 index) => isName(p.kindAt(index)) && p.kindAt(index + 1) == .colon
 
-/// The input form `name: Type` of a parameter, field or payload (BYN1043); the fix writes `Type name`.
+/// The input form `name: Type` of a parameter, field or payload (BYN1821); the fix writes `Type name`.
 /// Returns the name, the type in `type` (the C# tuple).
 TextSpan parseNameThenType(ref Parser p, to ref TypeSyntax type) {
     let name = spanOf(p.advance())
@@ -880,7 +880,7 @@ StructDecl parseStruct(ref Parser p, at i64 start, by Modifiers modifiers) {
     if stateLines.length > 0 {
         reportStateLines(ref p, from: in stateKeywords, for: in stateLines, by: hasStates)
     }
-    // O3: a field's rule that names another field, or has `at .f`, belongs to the struct; one that also reads `it` is BYN3218.
+    // O3: a field's rule that names another field, or has `at .f`, belongs to the struct; one that also reads `it` is BYN7106.
     var fields = List<string>()
     for f in fieldDecls {
         fields.append(p.lexed.source.getText(f.name))
@@ -982,7 +982,7 @@ List<UnionVariant> parseStatesBlock(ref Parser p, for string structName) {
     return states
 }
 
-/// BYN1059 at each `state x` line (`keywords[i]` with `lines[i]`). Every line shares one fix: the lines
+/// BYN7802 at each `state x` line (`keywords[i]` with `lines[i]`). Every line shares one fix: the lines
 /// leave their places and one `states` block takes the place of the last, after the members between
 /// them. No fix when the struct already has a block, or a line shares its line with other code.
 void reportStateLines(ref Parser p, from in List<Token> keywords, for in List<UnionVariant> lines, by bool hasBlock) {
@@ -1098,7 +1098,7 @@ i64 tokenAt(ref Parser p, at i64 offset) {
 }
 
 /// `requires condition`, or `requires condition at .field`; `it` is the value checked, and a bare
-/// `value` is the BYN1050 input form.
+/// `value` is the BYN7811 input form.
 RequiresRule parseRequiresRule(ref Parser p) {
     let start = p.advance().start
     let first = p.pos
@@ -1187,7 +1187,7 @@ FunctionDecl parseFunction(
     bool allowNoBody = false,
     bool exported = false
 ) {
-    // The signature of an `@exportC` function is read like an `extern` one (BYN1067); the body is not.
+    // The signature of an `@exportC` function is read like an `extern` one (BYN1113); the body is not.
     // `setInExtern` returns the value it replaced, which the signature's end restores.
     let outerExtern = exported ? p.setInExtern(value: true) : p.inExtern
     let nameFirst = !isFunctionStart(ref p)
@@ -1385,7 +1385,7 @@ FunctionDecl parseFunction(
             }
         }
         if plain && kept {
-            // `fails` is the last clause (BYN1065): the header keeps the other clauses before it, each with the text before it.
+            // `fails` is the last clause (BYN1104): the header keeps the other clauses before it, each with the text before it.
             let end = clauses.length > 0 ? clauses[clauses.length - 1].end : paramsEnd
             var header = StrBuf()
             header.append(p.lexed.source.getText(TextSpan.fromBounds(name.start, until: paramsEnd)))
@@ -1474,7 +1474,7 @@ FunctionDecl parseFunction(
     }
 }
 
-/// BYN1065 at the first signature clause that follows one of a later rank (`where`, `expects`,
+/// BYN1104 at the first signature clause that follows one of a later rank (`where`, `expects`,
 /// `uses`, `becomes`, `fails`); the fix sorts the clauses and keeps the gaps between them.
 void reportClauseOrder(ref Parser p, for in List<SignatureClause> clauses) {
     for i in 1..clauses.length {
@@ -1521,7 +1521,7 @@ void reportClauseOrder(ref Parser p, for in List<SignatureClause> clauses) {
 }
 
 /// The particle that leads a parameter (`to ref Span<u8> dst`): `for`, `as`, `with`, or a word followed by a
-/// passing mode or by a type and a name. A word that is not a particle is BYN5008.
+/// passing mode or by a type and a name. A word that is not a particle is BYN5101.
 /// The C# `Particles` set.
 List<string> particles() {
     var words = List<string>()
@@ -1563,7 +1563,7 @@ TextSpan? parseParticle(ref Parser p) {
     return null
 }
 
-/// The removed effect words `noalloc`, `nosuspend` and `suspends` after a signature (BYN6001); the fix deletes each.
+/// The removed effect words `noalloc`, `nosuspend` and `suspends` after a signature (BYN6801); the fix deletes each.
 void reportRemovedEffects(ref Parser p) {
     while p.kind() == .noallocKeyword || p.kind() == .nosuspendKeyword || p.kind() == .suspendsKeyword {
         let word = p.advance()
@@ -1580,7 +1580,7 @@ void reportRemovedEffects(ref Parser p) {
     }
 }
 
-/// The return type of the input form `f(…) -> T`, or `void` when none is written (BYN1043); the fix
+/// The return type of the input form `f(…) -> T`, or `void` when none is written (BYN1821); the fix
 /// moves it before the name. The `void` is a path of one empty name at the name's start (Q446).
 TypeSyntax parseNameFirstReturn(ref Parser p, for TextSpan name, at i64 paramsEnd) {
     let header = p.lexed.source.getText(TextSpan.fromBounds(name.start, until: paramsEnd))
@@ -1624,9 +1624,9 @@ List<Param> parseParams(ref Parser p) {
     return parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates, allowRefThis: false)
 }
 
-/// A member's parameters; `ref this` is accepted only first (BYN2117) and returned in `refThis`, a
+/// A member's parameters; `ref this` is accepted only first (BYN3115) and returned in `refThis`, a
 /// first `move this` in `moveThis`. A first receiver `this is .s`, `ref this is .s` or `move this is .s`
-/// returns its states in `receiverStates`; a bare `this` is BYN1061.
+/// returns its states in `receiverStates`; a bare `this` is BYN7803.
 List<Param> parseParamsWith(
     ref Parser p,
     to ref TextSpan? refThis,
@@ -1806,7 +1806,7 @@ List<TextSpan> parseStateList(ref Parser p) {
 }
 
 /// `is .a or .b` after a parameter or field `name`, or after the type of a local annotation or alias,
-/// where `name` is null (J57), wrapping `type`; one state is BYN7006, fixed to `T.s name` or `T.s`.
+/// where `name` is null (J57), wrapping `type`; one state is BYN7801, fixed to `T.s name` or `T.s`.
 TypeSyntax parseRefinement(ref Parser p, from move TypeSyntax type, TextSpan? name = null) {
     return type if p.kind() != .isKeyword || p.peek(1) != .dot
     let keyword = p.advance()
@@ -1853,14 +1853,14 @@ bool isVariadicArray(ref Parser p, at i64 index) {
 }
 
 /// Whether `ReadOnlySpan<T> name` starts at `index`: the `params` keyword on the span itself.
-/// Only `ReadOnlySpan<…>` ending at its `>` counts: `ReadOnlySpan xs` and `ReadOnlySpan<T>? xs` keep the BYN5008 path.
+/// Only `ReadOnlySpan<…>` ending at its `>` counts: `ReadOnlySpan xs` and `ReadOnlySpan<T>? xs` keep the BYN5101 path.
 bool isParamsSpan(ref Parser p, at i64 index) {
     let after = scanType(ref p, at: index)
     return p.textOf(p.lexed.tokens[index]) == "ReadOnlySpan" && p.kindAt(index + 1) == .less && after > 0
         && p.kindAt(after - 1) == .greater && isName(p.kindAt(after))
 }
 
-/// `params T[] xs`, the BYN1058 input form for `rest ReadOnlySpan<T> xs`; also `params ReadOnlySpan<T> xs`.
+/// `params T[] xs`, the BYN1826 input form for `rest ReadOnlySpan<T> xs`; also `params ReadOnlySpan<T> xs`.
 Param parseParamsInput(ref Parser p, at i64 start) {
     let keyword = p.advance()
     if isParamsSpan(ref p, at: p.pos) {
@@ -1903,7 +1903,7 @@ Param parseParamsInput(ref Parser p, at i64 start) {
     return reportRestInput(ref p, at: start, through: spanOf(keyword), from: move element, until: typeEnd, for: name)
 }
 
-/// `T... xs`, the BYN1058 input form for `rest ReadOnlySpan<T> xs`; the parser is at the `...`.
+/// `T... xs`, the BYN1826 input form for `rest ReadOnlySpan<T> xs`; the parser is at the `...`.
 Param parseEllipsisInput(ref Parser p, at i64 start, from move TypeSyntax element) {
     let dots = TextSpan.fromBounds(p.current().start, until: p.peekToken(1).end)
     let _ = p.advance()

@@ -1,4 +1,4 @@
-warning BYN5106: `CsvParser` is named for the act `parse` but has no `parse` member
+warning BYN5903: `CsvParser` is named for the act `parse` but has no `parse` member
   --> input.byn:6:15
 
   6 │ public struct CsvParser {
@@ -6,7 +6,7 @@ warning BYN5106: `CsvParser` is named for the act `parse` but has no `parse` mem
     │
   help: add a member named `parse`, or rename the type for what it is
 
-warning BYN5106: `RowBuilder` is named for the act `build` but has no `build` member
+warning BYN5903: `RowBuilder` is named for the act `build` but has no `build` member
   --> input.byn:11:15
 
   11 │ public struct RowBuilder {
@@ -14,7 +14,7 @@ warning BYN5106: `RowBuilder` is named for the act `build` but has no `build` me
      │
   help: add a member named `build`, or rename the type for what it is
 
-warning BYN5106: `ITableWriter` is named for the act `write` but has no `write` member
+warning BYN5903: `ITableWriter` is named for the act `write` but has no `write` member
   --> input.byn:15:18
 
   15 │ public interface ITableWriter {
@@ -22,7 +22,7 @@ warning BYN5106: `ITableWriter` is named for the act `write` but has no `write` 
      │
   help: add a member named `write`, or rename the type for what it is
 
-warning BYN5106: `TableCodec` is named for the act `encode` but has no `encode` member
+warning BYN5903: `TableCodec` is named for the act `encode` but has no `encode` member
   --> input.byn:20:15
 
   20 │ public struct TableCodec {

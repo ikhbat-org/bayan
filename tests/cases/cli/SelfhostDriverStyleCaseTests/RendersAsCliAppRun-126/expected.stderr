@@ -1,4 +1,4 @@
-error BYN1040: `;` is an input form; a statement ends at the newline
+error BYN1801: `;` is an input form; a statement ends at the newline
   --> <repo>/tmp/t7-style/test-control-chars-no-color/tally/main.test.byn:2:17
 
   2 │     assert(true);
@@ -8,7 +8,7 @@ error BYN1040: `;` is an input form; a statement ends at the newline
     │ 2 │     assert(true);
     │   │                 -
 
-error BYN1040: `;` is an input form; a statement ends at the newline
+error BYN1801: `;` is an input form; a statement ends at the newline
   --> <repo>/tmp/t7-style/test-control-chars-no-color/tally/main.test.byn:6:17
 
   6 │     todo("soon");
@@ -18,7 +18,7 @@ error BYN1040: `;` is an input form; a statement ends at the newline
     │ 6 │     todo("soon");
     │   │                 -
 
-error BYN1040: `;` is an input form; a statement ends at the newline
+error BYN1801: `;` is an input form; a statement ends at the newline
   --> <repo>/tmp/t7-style/test-control-chars-no-color/tally/main.test.byn:10:36
 
   10 │     panic("boom\u{1b}[2J\u{9b}31m");

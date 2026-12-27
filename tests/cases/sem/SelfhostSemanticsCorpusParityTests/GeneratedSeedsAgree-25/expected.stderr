@@ -1,4 +1,4 @@
-note BYN1075: blocks nested more than 4 deep; flatten them with early exits
+note BYN1912: blocks nested more than 4 deep; flatten them with early exits
   --> tmp/semantics-corpus/parity/seeds/valid-seed-003/main.byn:39:35
 
   39 │                     if total >= 0 {

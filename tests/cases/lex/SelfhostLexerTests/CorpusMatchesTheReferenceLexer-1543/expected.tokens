@@ -36,14 +36,14 @@
 6:6 Identifier `camelCas`
 6:15 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │  0x
     │  ^^

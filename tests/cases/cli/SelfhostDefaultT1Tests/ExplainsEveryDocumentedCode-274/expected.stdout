@@ -1,4 +1,6 @@
-# BYN2832: a `string` value is not a `Symbol`
+# BYN2435: a `string` value is not a `Symbol`
+
+*BYN243x: operators, indexing, collections, maps and keys.*
 
 **Why.** Only a string literal becomes a `Symbol` by itself: its text is known when the program is compiled, so it is an entry of the program's literal table. Any other `string` (a local, a parameter, a slice, an interpolated string, a call result) is known only at run time, and turning it into a `Symbol` interns it, which allocates. Bayan keeps that visible.
 

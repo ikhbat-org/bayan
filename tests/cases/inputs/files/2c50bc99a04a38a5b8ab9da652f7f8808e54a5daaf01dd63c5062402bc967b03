@@ -1,0 +1,4 @@
+error BYN4504: `return` cannot leave a `defer` or `defer failing` body
+
+  3 │         return
+    │         ^^^^^^

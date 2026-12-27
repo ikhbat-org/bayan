@@ -1,6 +1,6 @@
 == x-onpanic
-BYN2202 7:21 expected `void f(Panic p)`, found `i32` ||name a function declared `void f(Panic p)`|
-BYN2614 7:5 `Panic.handler` may be set only as the first statement of `main` |not the first statement of `main`|set it once, as the first statement of `main`|
+BYN2300 7:21 expected `void f(Panic p)`, found `i32` ||name a function declared `void f(Panic p)`|
+BYN4603 7:5 `Panic.handler` may be set only as the first statement of `main` |not the first statement of `main`|set it once, as the first statement of `main`|
 fn main
 block 58..105
   exprStmt 64..81

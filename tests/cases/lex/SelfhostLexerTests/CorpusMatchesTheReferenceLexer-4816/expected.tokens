@@ -11,12 +11,12 @@
 4:6 NumericSuffix `a`
 8:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │  0x
     │  ^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 1_
     │  ^
@@ -24,19 +24,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 1_
     │   │  -
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   4 │ 0b102a /* never closed
     │     ^
 
-error BYN0011: unit suffix `a` is not allowed on a binary literal
+error BYN1034: unit suffix `a` is not allowed on a binary literal
 
   4 │ 0b102a /* never closed
     │      ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ 0b102a /* never closed
     │        ^^ comment starts here

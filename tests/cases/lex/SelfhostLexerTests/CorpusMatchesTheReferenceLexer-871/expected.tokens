@@ -8,27 +8,27 @@
 2:8 Identifier `S`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ �� � ( ) [ ] {� }
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �� � ( ) [ ] {� }
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �� � ( ) [ ] {� }
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBC)
+error BYN1004: source is not valid UTF-8 (byte 0xBC)
 
   1 │ �� � ( ) [ ] {� }
     │               ^
 
-error BYN0002: unexpected character `\u{14}`
+error BYN1003: unexpected character `\u{14}`
 
   2 │ sJruc� S
     │      ^

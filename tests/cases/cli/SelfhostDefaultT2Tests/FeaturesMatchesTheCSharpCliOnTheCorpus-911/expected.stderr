@@ -1,4 +1,4 @@
-error BYN2810: `static` interface members are not supported yet
+error BYN9204: `static` interface members are not supported yet
   --> <repo>/tests/cases/diag/static-interface-member.byn:2:16
 
   2 │     static i64 parse(string text)

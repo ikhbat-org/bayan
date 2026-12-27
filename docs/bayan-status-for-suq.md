@@ -78,7 +78,7 @@ Round 2 per section *(round 2, unmerged)*:
 | 7 `requires` | Partial: functions only | `run/requires`, `run/requires-block` |
 | 8 Lambdas | Spec only (spec 007 on `feat/007-lambdas`) | — |
 | 9 `ref this` | Implemented | `run/ref-this`, `diag/mutates-without-ref-this` |
-| 10 `:` struct literals | Implemented (both `=` and `:` accepted; BYN1021 not raised) | `run/struct-literal-colon` |
+| 10 `:` struct literals | Implemented (both `=` and `:` accepted; BYN1841 not raised) | `run/struct-literal-colon` |
 | 11 Collections (literals) | Partial: literals and map literals done; `count`/`append` renames in progress on `chore/worker-r2-stdlib` | `run/collection-literals` |
 | 12 Strings (members, `+` ban, `StrBuf` API) | In progress on `chore/worker-r2-stdlib` | — |
 | 13 `format()` | In progress on `chore/worker-r2-stdlib` | — |
@@ -89,7 +89,7 @@ Round 2 per section *(round 2, unmerged)*:
 | 18 STYLE / `style` in `package.byn` | Partial: manifest field validated, read by nothing; no formatter | `tests/cases/manifest/style-invalid.byn` |
 | 19 Derivations | Spec only | — |
 
-Review fixes for round 2 (findings 1–6, 8, 10) are merged here at `af964b5` *(round 2, unmerged)*: `for try` over a `var` sequence advances that variable, `defer failing(x);` calls a function named `failing` instead of opening a `defer failing` block, `requires n > Limit {}` parses the block as the body, conditions may start with a parenthesis (`if (i32)big > 3`, `if (a) in 0..=3`, `for (x) in xs`), and the new BYN2615 (a `defer panicking` body reads a local moved after it). Evidence: `run/for-try-var`, `run/defer-call-named-failing`, `parse/requires-bare-condition`, `run/condition-cast`, `run/condition-paren-in`, `run/for-paren-single-variable`, `diag/panic-handler-reads-moved`.
+Review fixes for round 2 (findings 1–6, 8, 10) are merged here at `af964b5` *(round 2, unmerged)*: `for try` over a `var` sequence advances that variable, `defer failing(x);` calls a function named `failing` instead of opening a `defer failing` block, `requires n > Limit {}` parses the block as the body, conditions may start with a parenthesis (`if (i32)big > 3`, `if (a) in 0..=3`, `for (x) in xs`), and the new BYN4606 (a `defer panicking` body reads a local moved after it). Evidence: `run/for-try-var`, `run/defer-call-named-failing`, `parse/requires-bare-condition`, `run/condition-cast`, `run/condition-paren-in`, `run/for-paren-single-variable`, `diag/panic-handler-reads-moved`.
 
 Round-3 sections not applied in code: all of them, §1–§21. Docs status on `feat/design-round-3`: HANDOFF and plan written; GRAMMAR and STYLE updated for §1, §5, §12, §13, §15; SPEC updated (`76583ce`). The request's "audit fixes" did not match a named section in the round-3 docs; "audit" there means the `bayan audit` command (§4) and the Sūq naming audit in the friction log.
 
@@ -103,7 +103,7 @@ Tried on a fresh `bayan new demo` project in `tmp/`.
 | `run` | Implemented | build then run; also `bayan script.byn` |
 | `test` | Implemented | each test in its own process; `--json`, `--changed`, `--only`, `-v` |
 | `check` | Implemented | diagnostics only |
-| `explain` | Implemented | `bayan explain BYN2104` prints the embedded page |
+| `explain` | Implemented | `bayan explain BYN3100` prints the embedded page |
 | `new` / `init` | Implemented | app, `--lib`, `--script`; `init` adds missing files |
 | also present | Implemented | `lex`, `parse --ast`, `types` (typed dump JSON), `dist`, `clean`, `cache stats`, `doctor` |
 | `format` | Not started | `unknown command` (round 3 plan step 5.1a/5.2b; renamed from `fmt` by round 3 §29) |
@@ -121,7 +121,7 @@ Evidence: `CliTests.cs`, `ScaffoldTests.cs`, `OutputTests.cs`, `tests/cases/styl
 
 | Item | Status | Actual syntax |
 |---|---|---|
-| Waqf termination (no `;`) | Not started | `;` required (BYN1005) |
+| Waqf termination (no `;`) | Not started | `;` required (BYN1206) |
 | Name-first `let`/`var` locals; type-first declarations (J54) | Declarations: already what the compiler does. Locals: not started. `->` declaration input form: not started | `i64 x = 1;`, `let x = 1;`, `struct P { i64 x; }`, `i64 f(i64 a) { … }`; `->` does not lex |
 | `struct unique` | Changed from spec | modifier-first `unique struct S { … }`; also inferred: a struct holding `List`/`Map`/`StrBuf` is unique (`diag/unique-struct-containment`) |
 | `type distinct` | Not started | `distinct` is a contextual keyword; `distinct type` does not parse |
@@ -132,11 +132,11 @@ Evidence: `CliTests.cs`, `ScaffoldTests.cs`, `OutputTests.cs`, `tests/cases/styl
 | Doctests | Implemented (spec §20, Q1368): `bayan test` runs bare and `bayan` fences of `///` comments, checks `assert` and own-line `// prints:` | `cli/DoctestTests` |
 | Booleans: both spellings, `style.booleans` | Not started | `&&`, `||`, `!` only; `and`/`or`/`not` are pattern combinators (`run/switch`) |
 | Postfix `if`/`unless` | Implemented | `return 0 if n == 0;` (`run/postfix-modifiers`, `parse/postfix`) |
-| Block `unless` | Implemented; `else` after `unless` is rejected (BYN1006, `diag/unless-else`), `unless (!x)` rejected (`diag/unless-negated`) | `unless ready { … }` |
+| Block `unless` | Implemented; `else` after `unless` is rejected (BYN1213, `diag/unless-else`), `unless (!x)` rejected (`diag/unless-negated`) | `unless ready { … }` |
 | `else` placement | Implemented as C#: `} else {` or next line | `parse/control-flow-same-line` |
 | Argument particles | Not started | Round-1 rule instead: same-typed and `bool` params must be named (`diag/argument-must-be-named`); an argument whose name equals the parameter counts as named (`diag/argument-implied-name`); swapped names are an error (`diag/arguments-swapped`) |
 | One-unlabeled-parameter rule and its exemptions | Not started | — |
-| Visibility | Implemented | Default is module (directory). `public` exposes a type, a field, a function or a member to other modules and packages; `private` limits to the declaring type. Each field needs its own `public` (probe: reading a non-`public` field of a `public struct` across modules is BYN2005). `diag/not-visible/` |
+| Visibility | Implemented | Default is module (directory). `public` exposes a type, a field, a function or a member to other modules and packages; `private` limits to the declaring type. Each field needs its own `public` (probe: reading a non-`public` field of a `public struct` across modules is BYN2028). `diag/not-visible/` |
 
 ## 4. Types and values
 
@@ -149,17 +149,17 @@ Evidence: `CliTests.cs`, `ScaffoldTests.cs`, `OutputTests.cs`, `tests/cases/styl
 | Payload binding in an arm | Changed from spec | positional: `.circle(let r) => r * r`, `Shape.rect(var w, _) => w` (`parse/unions`). No `.percentOff p => p.rate` |
 | Enums with data | Implemented | `run/data-enums` |
 | Distinct types | Not started | `type Cents = i64;` is a plain alias |
-| Units, suffixed literals | Parsed only | `5kg` lexes; binder gives BYN2022 "the unit suffix `kg` is not supported in v0.1" |
-| `T(x)` constructors | Not started | `u8(x)` is BYN2220; conversion is a C# cast `(u8)x`, which traps when out of range (`run/overflow-cast`) |
+| Units, suffixed literals | Parsed only | `5kg` lexes; binder gives BYN9200 "the unit suffix `kg` is not supported in v0.1" |
+| `T(x)` constructors | Not started | `u8(x)` is BYN2513; conversion is a C# cast `(u8)x`, which traps when out of range (`run/overflow-cast`) |
 | Try forms | Partial | only `string.tryFrom(bytes)` (`run/string-from`); no general `tryX` |
 | `requires` on functions | Implemented *(round 2, unmerged)* | `i32 f(i32 p) requires p in 0..=100 => …;` (`run/requires`, `diag/requires-violated`, `parse/requires-bare-condition`) |
 | `requires` on fields | Parsed only | `i32 quantity requires quantity > 0;` parses (`diag/requires-field`) |
 | `requires` on distinct types, struct-level `at`, `ValidationError<T>`, `T.Patch`, `T.rules` | Not started | — |
 | `with` | Implemented, no re-checking | `p with { y = 4 }` (`diag/valid-types`, `diag/map-copy`) |
 | Typestate (`state`, `becomes`, `become`, `T is .state`) | Not started | `become` is a reserved keyword only |
-| Generics | Implemented, monomorphized, no constraints | `T pick<T>(bool first, T a, T b)`, `struct Pair<A, B>` (`run/generics-functions`, `run/generics-types`, `GenericsTests.cs`); a `T` value cannot be used beyond copy/compare/format (`diag/type-parameter-member`); generic methods are BYN2022 (`diag/generic-method`) |
+| Generics | Implemented, monomorphized, no constraints | `T pick<T>(bool first, T a, T b)`, `struct Pair<A, B>` (`run/generics-functions`, `run/generics-types`, `GenericsTests.cs`); a `T` value cannot be used beyond copy/compare/format (`diag/type-parameter-member`); generic methods are BYN9200 (`diag/generic-method`) |
 | Constraints, `where` | Not started here; in progress on `feat/006-interfaces-iterators` (T1 parses `where`, T4 resolves `where T : I`) | — |
-| Interfaces, default methods, `dyn`, `extension`, `embed` (milestone 006) | Not started here. On `feat/006-interfaces-iterators`: interface declarations, conformance lists, `dyn ref I` type rules, built-in `IEnumerator`/`IIndexable` (T1–T4). Not done: conformance check, default-method instances, static/dyn dispatch, codegen, `for` over user types (T5–T13). `dyn I` (owning) is BYN2809 there; `extension` parses there; `embed` is a contextual keyword only | — |
+| Interfaces, default methods, `dyn`, `extension`, `embed` (milestone 006) | Not started here. On `feat/006-interfaces-iterators`: interface declarations, conformance lists, `dyn ref I` type rules, built-in `IEnumerator`/`IIndexable` (T1–T4). Not done: conformance check, default-method instances, static/dyn dispatch, codegen, `for` over user types (T5–T13). `dyn I` (owning) is BYN9203 there; `extension` parses there; `embed` is a contextual keyword only | — |
 | `for x in` over ranges, spans, lists, maps | Implemented | `for x in xs { … }`, `for (let x in xs)` (`run/for-in`) |
 | `for try` | Implemented *(round 2, unmerged)* | over a value with `T? next(ref this) fails E` (`run/for-try`, `run/for-try-var`) |
 | `while let` | Implemented *(round 2, unmerged)* | `while let h = half(n) { … }` (`run/while-let`) |
@@ -177,14 +177,14 @@ Evidence: `CliTests.cs`, `ScaffoldTests.cs`, `OutputTests.cs`, `tests/cases/styl
 | `StrBuf` | Implemented | `StrBuf()`, `.append`, `.asString()` (`run/strbuf-grow`) |
 | `xInto` with derived allocating form | Partial | `void formatInto(ref StrBuf sb)` drives `$"{p}"`; no derived allocating form |
 | `owned()` | Not started | `owned` is not a member of `string`. Copy a borrowed string with `$"{s}"`, or a collection with `.copy(to: arena)` (`run/collection-copy`) |
-| Copy/move of structs owning collections | Implemented | collections are unique: implicit copy is BYN2780 (`diag/unique-implicit-copy`); `move x`, `move` params (`run/unique-move`); `take()` (`run/take`) |
+| Copy/move of structs owning collections | Implemented | collections are unique: implicit copy is BYN3223 (`diag/unique-implicit-copy`); `move x`, `move` params (`run/unique-move`); `take()` (`run/take`) |
 | `unique` and drop | Partial | `unique struct` and ownership checks are implemented; no user `drop`; `let a = Arena();` frees owners (`run/memory-arena`, `diag/not-disposable`) |
 | Overflow traps | Implemented, every mode *(round 2, unmerged)* | `run/overflow-add`, `run/overflow-cast` |
 | `checked` | Not started | reserved keyword |
 | `+%`, `-%`, `*%`, `+|`, `-|` | Implemented | `run/wrapping-fast` |
 | Numeric conversions | Changed from spec | C# casts `(T)x`, checked; implicit widening only |
 | `Secret<T>` | Not started | unknown type |
-| `Untrusted<T>` and taint | Partial | `Untrusted(x)`, `trust(x, reason: "…")`; sinks: `Io.run`, `Io.runBatch` (BYN2786) (`run/untrusted-trust`, `diag/run-untrusted`, `L007UntrustedSinkTests.cs`). No sources, no sink types, no `trustUnchecked() because` |
+| `Untrusted<T>` and taint | Partial | `Untrusted(x)`, `trust(x, reason: "…")`; sinks: `Io.run`, `Io.runBatch` (BYN8103) (`run/untrusted-trust`, `diag/run-untrusted`, `L007UntrustedSinkTests.cs`). No sources, no sink types, no `trustUnchecked() because` |
 
 ## 5. Errors and control flow
 
@@ -201,7 +201,7 @@ Evidence: `CliTests.cs`, `ScaffoldTests.cs`, `OutputTests.cs`, `tests/cases/styl
 | `Result<T, E>` | Implemented (one error enum) | `run/errors-result` |
 | `never` | Implemented | `never stop() { panic("x"); }`, `if never` (`run/if-never`, `diag/never-returns`) |
 | `defer`, `errdefer` | Implemented | `run/errors-cleanup` |
-| `defer failing (e)`, `defer panicking (p)` | Implemented *(round 2, unmerged)* | `run/errors-defer-failing`, `run/panic-handler-order`, `parse/defer-family`, `run/defer-call-named-failing`; a handler reading a local moved after it is BYN2615 (`diag/panic-handler-reads-moved`) |
+| `defer failing (e)`, `defer panicking (p)` | Implemented *(round 2, unmerged)* | `run/errors-defer-failing`, `run/panic-handler-order`, `parse/defer-family`, `run/defer-call-named-failing`; a handler reading a local moved after it is BYN4606 (`diag/panic-handler-reads-moved`) |
 | When `defer` modifiers are evaluated | Changed from spec | `defer stmt if c;` parses and runs, but `c` is evaluated at scope exit, not at registration (probe; no golden). Round 3 J20 wants registration time |
 | `panic`, `Panic.handler` | Implemented *(round 2, unmerged; renamed to `handler` in round 3)* | `Panic.handler = onCrash` with `p.message` (`run/on-panic-order`, `run/panic-handler-binding`, `diag/on-panic-signature`); not on wasi |
 | `todo(message)` | Implemented | `run/todo` |
@@ -253,7 +253,7 @@ Evidence: `CliTests.cs`, `ScaffoldTests.cs`, `OutputTests.cs`, `tests/cases/styl
 
 | FFI / scripting | Status |
 |---|---|
-| `extern` | Parsed only as a modifier: `extern i32 abs(i32 x);` is BYN1016 "`extern` is not allowed here" |
+| `extern` | Parsed only as a modifier: `extern i32 abs(i32 x);` is BYN1103 "`extern` is not allowed here" |
 | `unsafe because` | Not started (`unsafe` is accepted as a function modifier and ignored; no `because`, no `unsafe { }` block) |
 | Raw pointers | Not started |
 | Linking a native library through `package.byn` | Not started |
@@ -273,17 +273,17 @@ Decisions on this branch that differ from SPEC or a HANDOFF:
 - `while let x = try e` instead of `while try`.
 - `defer stmt if c` evaluates `c` at exit (round 3 J20 wants registration).
 - `unique struct` is modifier-first (round 3: `struct unique`); a struct holding a collection is unique without the keyword.
-- `error enum` / `error set S = A, B` instead of `union error`; `error set` also accepts `|` until BYN1029 lands.
-- `for try` works over a fallible sequence (`T? next() fails E`) rather than BYN2022 (round 2 judgment call; SPEC §7.4 updated).
-- Struct literals accept both `=` and `:` (BYN1021 not raised yet).
+- `error enum` / `error set S = A, B` instead of `union error`; `error set` also accepts `|` until BYN4803 lands.
+- `for try` works over a fallible sequence (`T? next() fails E`) rather than BYN9200 (round 2 judgment call; SPEC §7.4 updated).
+- Struct literals accept both `=` and `:` (BYN1841 not raised yet).
 - Narrowing applies to `let` locals and by-value/`in` parameters only.
 - Overflow: fast and safe builds both trap (round 2 §3); `+%` etc. for wrapping.
 - `requires` on fields and distinct types is spec only; BYN2322 has a descriptor and page only.
 - Panic handlers do not run on wasi.
 - `[Cases]`: values must be literals; `ref`/`move` modifiers and defaults on test parameters parse and are ignored; `[Cases]` with no arguments gives zero tests silently.
 - Naming checker skips fields, free functions and generic instances.
-- Generic methods are BYN2022; generics have no constraints (Q46).
-- `string` fields are allowed in structs (Q19); `Span` fields are BYN3001.
+- Generic methods are BYN9200; generics have no constraints (Q46).
+- `string` fields are allowed in structs (Q19); `Span` fields are BYN3303.
 - Every keyword is reserved except twelve declaration keywords that are contextual (Q73).
 - Untyped integer literal in an unannotated `var` takes its type from first constraining use (Q74).
 - `Io` is blocking only; `context.io` indirection deferred (Q42).

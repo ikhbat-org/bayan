@@ -16,21 +16,21 @@
 4:1 IntegerLiteral `0x_`
 5:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{Q'x
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ $"{Q'x
     │     ^^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ 0x_
     │ ^^^

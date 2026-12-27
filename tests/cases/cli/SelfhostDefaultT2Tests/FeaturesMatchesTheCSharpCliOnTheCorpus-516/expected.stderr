@@ -1,4 +1,4 @@
-error BYN2104: `fixed` is immutable
+error BYN3100: `fixed` is immutable
   --> <repo>/tests/cases/diag/dyn-ref-borrow.byn:18:10
 
   18 │     show(fixed)
@@ -8,7 +8,7 @@ error BYN2104: `fixed` is immutable
      │ 16 │     var fixed = Circle { r: 1 }
      │    │     +++
 
-error BYN3002: `inner` does not live as long as `late`, which borrows it
+error BYN3305: `inner` does not live as long as `late`, which borrows it
   --> <repo>/tests/cases/diag/dyn-ref-borrow.byn:23:16
 
   23 │         late = inner

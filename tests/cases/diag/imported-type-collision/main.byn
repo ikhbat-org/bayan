@@ -1,4 +1,4 @@
-// BYN2035: `shapes` and `sizes` both export a `public` type `Box`, so the bare name is ambiguous where it is used.
+// BYN2012: `shapes` and `sizes` both export a `public` type `Box`, so the bare name is ambiguous where it is used.
 import shapes
 import sizes
 

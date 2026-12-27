@@ -13,7 +13,7 @@
 2:10 RawStringLiteral `"""n'ever closed\r\n\r\n`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  let c = """n'ever closed
     │          ^^^ raw string starts here

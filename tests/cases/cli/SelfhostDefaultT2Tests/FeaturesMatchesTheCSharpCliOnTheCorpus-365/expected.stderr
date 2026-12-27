@@ -1,4 +1,4 @@
-error BYN2770: unknown attribute `experimental`
+error BYN1501: unknown attribute `experimental`
   --> <repo>/tests/cases/parse/attributes.byn:10:2
 
   10 │ @experimental
@@ -7,7 +7,7 @@ error BYN2770: unknown attribute `experimental`
   help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
         `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
-error BYN2770: unknown attribute `tag`
+error BYN1501: unknown attribute `tag`
   --> <repo>/tests/cases/parse/attributes.byn:11:2
 
   11 │ @tag(level: 2)
@@ -16,7 +16,7 @@ error BYN2770: unknown attribute `tag`
   help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
         `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
-error BYN2770: unknown attribute `experimental`
+error BYN1501: unknown attribute `experimental`
   --> <repo>/tests/cases/parse/attributes.byn:14:2
 
   14 │ @experimental

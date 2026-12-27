@@ -29,7 +29,7 @@ template: docs
     <tr><td><code>c ? a : b</code></td><td></td></tr>
   </tbody>
 </table></div>
-<note>Planned: safe navigation <code>?.</code> is specified, not in the compiler (BYN2022).</note>
+<note>Planned: safe navigation <code>?.</code> is specified, not in the compiler (BYN9200).</note>
 <p>Bayan's own operators:</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Operator</th><th scope="col">Meaning</th></tr></thead>
@@ -47,7 +47,7 @@ template: docs
   <li><code>+ - *</code> panic on overflow in every build mode: <code>panic: arithmetic overflow</code>.</li>
   <li>Integer <code>/</code> and <code>%</code> round toward zero: <code>-7 / 2</code> is <code>-3</code>, <code>-7 % 3</code> is <code>-1</code>.</li>
   <li>Slice ranges may omit an end: <code>xs[..2]</code>, <code>xs[2..]</code>.</li>
-  <li>Mixed integers widen; integer plus float is BYN2208.</li>
+  <li>Mixed integers widen; integer plus float is BYN2404.</li>
   <li>Ternary <code>c ? a : b</code> exists, but needs parentheses inside a collection literal.</li>
   <li>No operator definition or overloading.</li>
   <li><code>with</code> binds looser than any prefix operator: <code>move tx with { … }</code> is <code>(move tx) with { … }</code>.</li>
@@ -57,7 +57,7 @@ template: docs
 let i64 b = 2
 let c = a + b</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2208:</span> `+` cannot be applied to `f64` and `i64`
+<pre><span class="err">error BYN2404:</span> `+` cannot be applied to `f64` and `i64`
   --&gt; x-mixed.byn:3:9
 
 <span class="gut">  3 │</span> let c = a + b
@@ -68,7 +68,7 @@ let c = a + b</code></pre>
 </figure>
 
 <h2 id="casts">Casts and conversions</h2>
-<p>A conversion is a call on the target type; a C cast <code>(T)x</code> is rejected (BYN1057).</p>
+<p>A conversion is a call on the target type; a C cast <code>(T)x</code> is rejected (BYN1842).</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Conversion</th><th scope="col">Rule</th></tr></thead>
   <tbody>
@@ -78,9 +78,9 @@ let c = a + b</code></pre>
     <tr><td>Float to integer, <code>i64(2.9)</code></td><td>Drops the fraction (toward zero: <code>i64(-2.9)</code> is -2). Panics in every build mode on <code>nan</code>, an infinity or a value out of range.</td></tr>
     <tr><td><code>u8.saturatingFrom(x)</code>, <code>x</code> a float</td><td>Drops the fraction and clamps to the type's bounds (0 for a negative value into an unsigned type); <code>nan</code> gives 0.</td></tr>
     <tr><td><code>u8.tryFrom(x)</code>, <code>x</code> a float</td><td><code>null</code> on <code>nan</code>, out of range, or a nonzero fraction: <code>u8.tryFrom(255.5)</code> is <code>null</code>.</td></tr>
-    <tr><td><code>bitcast&lt;T&gt;(x)</code></td><td>The same bytes as a <code>T</code> of the same size (BYN2882 otherwise); only inside <code>unsafe</code> (<a href="ref-memory.html#unsafe">unsafe</a>).</td></tr>
+    <tr><td><code>bitcast&lt;T&gt;(x)</code></td><td>The same bytes as a <code>T</code> of the same size (BYN8413 otherwise); only inside <code>unsafe</code> (<a href="ref-memory.html#unsafe">unsafe</a>).</td></tr>
     <tr><td>Text to integer</td><td><code>i64.tryParse(text)</code> gives <code>i64?</code>.</td></tr>
-    <tr><td>Anything to text</td><td><code>$"{x}"</code> or <code>string(x)</code>. There is no <code>toString()</code> (BYN2031).</td></tr>
+    <tr><td>Anything to text</td><td><code>$"{x}"</code> or <code>string(x)</code>. There is no <code>toString()</code> (BYN2802).</td></tr>
     <tr><td>List or array to span</td><td>Implicit when passed as an argument. Elsewhere <code>xs.span</code>.</td></tr>
     <tr><td>User-defined implicit conversions</td><td>Not allowed.</td></tr>
   </tbody>
@@ -88,7 +88,7 @@ let c = a + b</code></pre>
 <pre><code class="byn">let n = 5
 print(n.toString())</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2031:</span> Bayan has no `toString()`; a type shows itself through
+<pre><span class="err">error BYN2802:</span> Bayan has no `toString()`; a type shows itself through
 `formatInto(ref StrBuf)`
   --&gt; x-tostring.byn:2:9
 
@@ -103,7 +103,7 @@ print(n.toString())</code></pre>
 <p>A radix is named with <code>as:</code>, in both directions: <code>string(255, as: .hex)</code> is <code>ff</code> and <code>i64.tryParse("ff", as: .hex)</code> is 255.</p>
 
 <h2 id="target-typed">Target-typed literals</h2>
-<p><code>[…]</code>, <code>["k": v]</code>, <code>{ f: v }</code> and <code>.member</code> take their type from context (variable, parameter or return). No type to take is an error; a <code>.member</code> the type lacks is BYN2003.</p>
+<p><code>[…]</code>, <code>["k": v]</code>, <code>{ f: v }</code> and <code>.member</code> take their type from context (variable, parameter or return). No type to take is an error; a <code>.member</code> the type lacks is BYN2021.</p>
 <ul>
   <li>Fields use <code>:</code>: <code>Money { cents: 250 }</code>, <code>with { qty: 5 }</code>, <code>take: 10</code>.</li>
   <li>A <code>{</code> starting a statement is a block.</li>
@@ -112,7 +112,7 @@ print(n.toString())</code></pre>
 <pre><code class="byn">void show(i64 x) { print("i") }
 let i64 c = .red</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2003:</span> `red` is not a member of `i64`
+<pre><span class="err">error BYN2021:</span> `red` is not a member of `i64`
   --&gt; x-ambig.byn:2:14
 
 <span class="gut">  2 │</span> let i64 c = .red
@@ -140,11 +140,11 @@ let i64 c = .red</code></pre>
   </tbody>
 </table></div>
 <ul>
-  <li><code>switch</code> over a union, enum or <code>bool</code> must cover every case (BYN2410).</li>
+  <li><code>switch</code> over a union, enum or <code>bool</code> must cover every case (BYN4100).</li>
   <li>Type patterns apply only to <code>dyn</code> values and unions.</li>
 </ul>
 <example name="ref-expressions-patterns"/>
-<note>Planned: list patterns with slices (<code>[var first, .. var rest]</code>, BYN2022), string prefix (<code>"/api/v1/" + var rest</code>), property patterns and named patterns (<code>const inactive = pattern Line { … }</code>).</note>
+<note>Planned: list patterns with slices (<code>[var first, .. var rest]</code>, BYN9200), string prefix (<code>"/api/v1/" + var rest</code>), property patterns and named patterns (<code>const inactive = pattern Line { … }</code>).</note>
 
 <h2 id="interpolation">Interpolation</h2>
 <p><code>$"…{expr}…"</code> writes each hole's value into the string; a format option is a named hole argument.</p>
@@ -155,16 +155,16 @@ let i64 c = .red</code></pre>
   <li><code>as: .debug</code>: a struct's literal form.</li>
   <li>Floats print the shortest digits that read back to the same value; fixed notation from <code>1e-5</code> to below <code>1e15</code>, exponent outside, lowercase, no <code>+</code>. Whole values drop the point: <code>1.0</code> prints <code>1</code>.</li>
   <li>A distinct type prints as its underlying value, a payload-free union case as its name, an error as its doc-comment summary.</li>
-  <li>A struct has no default display (BYN2225): add <code>formatInto</code> or write <code>{x, as: .debug}</code>.</li>
-  <li>Lists and maps cannot be interpolated (BYN2225); loop over them.</li>
-  <li>Compact <code>{n:hex}</code> and <code>{x:.2}</code> are rejected (BYN1068).</li>
+  <li>A struct has no default display (BYN2306): add <code>formatInto</code> or write <code>{x, as: .debug}</code>.</li>
+  <li>Lists and maps cannot be interpolated (BYN2306); loop over them.</li>
+  <li>Compact <code>{n:hex}</code> and <code>{x:.2}</code> are rejected (BYN1843).</li>
 </ul>
 <example name="ref-expressions-interpolation"/>
 <pre><code class="byn">struct P { i64 x }
 let p = P { x: 1 }
 print($"{p}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2225:</span> `P` cannot be formatted
+<pre><span class="err">error BYN2306:</span> `P` cannot be formatted
   --&gt; x-structfmt.byn:3:10
 
 <span class="gut">  3 │</span> print($"{p}")
@@ -177,17 +177,17 @@ print($"{p}")</code></pre>
 <h2 id="equality">Equality</h2>
 <ul>
   <li><code>==</code> and <code>!=</code> are derived for structs whose fields support them, field by field.</li>
-  <li><code>&lt; &lt;= &gt; &gt;=</code> work on numbers, runes, strings and <code>Symbol</code>s; a bare generic <code>T</code> has no <code>&gt;</code> (BYN2743).</li>
+  <li><code>&lt; &lt;= &gt; &gt;=</code> work on numbers, runes, strings and <code>Symbol</code>s; a bare generic <code>T</code> has no <code>&gt;</code> (BYN2709).</li>
   <li>A distinct type compares only with itself.</li>
   <li>Strings compare byte by byte.</li>
-  <li>Two C pointers of one type (<code>T*</code>, <code>T*?</code>, <code>cstr</code>) compare by address; C types take no other operator (BYN2883).</li>
-  <li>Null tests with <code>is null</code> / <code>is not null</code>; <code>x == null</code> is BYN2027.</li>
+  <li>Two C pointers of one type (<code>T*</code>, <code>T*?</code>, <code>cstr</code>) compare by address; C types take no other operator (BYN8405).</li>
+  <li>Null tests with <code>is null</code> / <code>is not null</code>; <code>x == null</code> is BYN2804.</li>
   <li>Comparing a partial struct literal is a lint, since missing fields take defaults; use <code>is</code>.</li>
 </ul>
 <pre><code class="byn">let string? s = null
 if s == null { print("x") }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2027:</span> compare with `is null` / `is not null`, not `==`
+<pre><span class="err">error BYN2804:</span> compare with `is null` / `is not null`, not `==`
   --&gt; x-nullcmp.byn:2:4
 
 <span class="gut">  2 │</span> if s == null { print("x") }
@@ -203,11 +203,11 @@ if s == null { print("x") }</code></pre>
 <p>These operators handle expression failures; error sets and <code>fail</code> are in <a href="errors.html">Errors</a> and <a href="ref-types.html#error-sets">Types</a>.</p>
 <ul>
   <li><code>try f()</code> passes failure to the caller, whose <code>fails</code> clause must list the error.</li>
-  <li><strong><code>try</code> is a prefix operator.</strong> It covers the chain after it: calls, <code>.member</code>, <code>[index]</code> and a <code>with { … }</code>. <code>try f() * 2</code> is <code>(try f()) * 2</code>, and each failing operand needs its own: <code>try f() + try g()</code>. On an operand that cannot fail, or on parentheses, it is BYN1054.</li>
-  <li><code>f() catch v</code> gives <code>v</code> on failure. A comparison, <code>&amp;&amp;</code> or <code>||</code> after the fallback needs parentheses (BYN1094): <code>(f() catch false) &amp;&amp; ready</code>.</li>
+  <li><strong><code>try</code> is a prefix operator.</strong> It covers the chain after it: calls, <code>.member</code>, <code>[index]</code> and a <code>with { … }</code>. <code>try f() * 2</code> is <code>(try f()) * 2</code>, and each failing operand needs its own: <code>try f() + try g()</code>. On an operand that cannot fail, or on parentheses, it is BYN4305.</li>
+  <li><code>f() catch v</code> gives <code>v</code> on failure. A comparison, <code>&amp;&amp;</code> or <code>||</code> after the fallback needs parentheses (BYN1304): <code>(f() catch false) &amp;&amp; ready</code>.</li>
   <li><code>f() catch switch { … }</code> handles each case and must cover all.</li>
   <li><code>f() catch (Set.variant) v</code> gives <code>v</code> for that case and passes the others to the caller, whose <code>fails</code> clause must list them.</li>
-  <li><code>f() catch { … }</code> runs a block; if <code>f</code> returns a value, the block must end in <code>return</code>, <code>break</code>, <code>continue</code> or a panic (BYN2611).</li>
+  <li><code>f() catch { … }</code> runs a block; if <code>f</code> returns a value, the block must end in <code>return</code>, <code>break</code>, <code>continue</code> or a panic (BYN4403).</li>
   <li><code>fail .x</code> leaves with an error; <code>return</code> always returns a value. <code>fail .x if cond</code> and <code>x ?? fail .x</code> follow postfix rules.</li>
 </ul>
 <example name="ref-expressions-catch"/>
@@ -218,7 +218,7 @@ i64 parse(string s) fails Bad =&gt; i64.tryParse(s) ?? fail Bad.nan
 i64 twice(string s) fails Bad =&gt; try (parse(s) * 2)
 print("x")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `(parse(s) * 2)`, which cannot fail
+<pre><span class="err">error BYN4305:</span> `try` covers `(parse(s) * 2)`, which cannot fail
   --&gt; x-trymid.byn:5:38
 
 <span class="gut">  5 │</span> i64 twice(string s) fails Bad =&gt; try (parse(s) * 2)
@@ -235,7 +235,7 @@ print("x")</code></pre>
 i64 parse(string s) fails Bad =&gt; i64.tryParse(s) ?? fail Bad.nan
 let n = parse("x") catch { print("bad") }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2611:</span> this `catch` block can complete normally; end it with `return`, `break`, `continue`
+<pre><span class="err">error BYN4403:</span> this `catch` block can complete normally; end it with `return`, `break`, `continue`
 or a panic
   --&gt; x-catchfall.byn:5:41
 
@@ -246,12 +246,12 @@ or a panic
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <h2 id="except">except</h2>
-<p><code>except</code> subtracts a pattern from a sequence, set or error set, patterns only. A boolean after it is BYN1052; <code>case _ except .draft</code> is BYN1051, fixed to <code>case not .draft</code>. A line starting <code>except</code> continues the previous statement.</p>
+<p><code>except</code> subtracts a pattern from a sequence, set or error set, patterns only. A boolean after it is BYN1414; <code>case _ except .draft</code> is BYN1413, fixed to <code>case not .draft</code>. A line starting <code>except</code> continues the previous statement.</p>
 <p>On an error set it works today (see <a href="ref-types.html#error-sets">Error sets</a>); not on a sequence.</p>
 <pre><code class="byn">let List&lt;i64&gt; xs = [1, 2]
 for x in xs except 1 { print("x") }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2022:</span> this expression is not supported in v0.1
+<pre><span class="err">error BYN9200:</span> this expression is not supported in v0.1
   --&gt; x-except.byn:2:10
 
 <span class="gut">  2 │</span> for x in xs except 1 { print("x") }
@@ -260,4 +260,4 @@ for x in xs except 1 { print("x") }</code></pre>
 </figure>
 <pre><code class="byn">for line in order.lines except inactive { … }
 let present = users except null</code></pre>
-<note>Planned: <code>except</code> on a sequence (BYN2022); use a <code>for</code> loop with <code>continue</code>.</note>
+<note>Planned: <code>except</code> on a sequence (BYN9200); use a <code>for</code> loop with <code>continue</code>.</note>

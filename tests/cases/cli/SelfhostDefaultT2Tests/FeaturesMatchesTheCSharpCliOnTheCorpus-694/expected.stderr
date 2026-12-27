@@ -1,4 +1,4 @@
-error BYN6002: `undeclared` uses `console` but does not declare it
+error BYN6003: `undeclared` uses `console` but does not declare it
   --> <repo>/tests/cases/diag/lambda-effects-local-value.byn:7:5
 
   7 │     run(by: g)

@@ -1,4 +1,4 @@
-// BYN1085 is withheld where a module constant is named like the import's alias: `path.Glob` would read the constant, so the
+// BYN1941 is withheld where a module constant is named like the import's alias: `path.Glob` would read the constant, so the
 // qualified spelling is not writable and `bayan fix` must not write it. The unshadowed `Regex` is reported.
 import std.path
 import std.regex

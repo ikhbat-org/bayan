@@ -22,31 +22,31 @@
 2:69 NumericSuffix `l`
 3:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ '\ume�Case2 ب�ان �
     │ ^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\u`
+error BYN1014: invalid escape sequence `\u`
 
   1 │ '\ume�Case2 ب�ان �
     │  ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0x93)
+error BYN1004: source is not valid UTF-8 (byte 0x93)
 
   1 │ '\ume�Case2 ب�ان �
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8A)
+error BYN1004: source is not valid UTF-8 (byte 0x8A)
 
   1 │ '\ume�Case2 ب�ان �
     │              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   1 │ '\ume�Case2 ب�ان �
     │                  ^

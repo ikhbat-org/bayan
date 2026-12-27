@@ -1,4 +1,4 @@
-error BYN2613: a panic handler reads only `let` bindings and parameters
+error BYN4605: a panic handler reads only `let` bindings and parameters
   --> input.byn:4:67
 
   4 │     defer panicking (p) print($"{p.message}: {total} of {limit}, {count} done")
@@ -8,4 +8,4 @@ error BYN2613: a panic handler reads only `let` bindings and parameters
   help: copy the value into a `let` before the handler and read that
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2613
+  explain: bayan explain BYN4605

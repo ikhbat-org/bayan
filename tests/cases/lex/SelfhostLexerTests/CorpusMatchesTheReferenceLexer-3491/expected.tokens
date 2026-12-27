@@ -23,45 +23,45 @@
 7:1 CharLiteral `'`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD4)
+error BYN1004: source is not valid UTF-8 (byte 0xD4)
 
   1 │ t �a = "open
     │   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ t �a = "open
     │        ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c $"open {x";
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c $"open {x";
     │                ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   4 │ let c = � 3
     │         ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   7 │ '
     │ ^

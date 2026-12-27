@@ -18,22 +18,22 @@
 1:108 UnsafeKeyword `unsafe`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   1 │ error set unit distinct type import as public private �static readonly required const let var embed extern unsafe
     │                                                       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   2 │  ���
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   2 │  ���
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  ���
     │    ^

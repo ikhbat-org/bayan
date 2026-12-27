@@ -1,4 +1,4 @@
-error BYN2903: `f` is declared differently for `linux-x64`, `linux-arm64`, `windows-x64`,
+error BYN0506: `f` is declared differently for `linux-x64`, `linux-arm64`, `windows-x64`,
 `windows-arm64`, `wasm32` and for `macos-x64`, `macos-arm64`
 
   5 │     void f() {}

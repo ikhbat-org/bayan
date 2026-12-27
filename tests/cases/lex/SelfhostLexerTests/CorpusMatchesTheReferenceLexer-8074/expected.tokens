@@ -7,7 +7,7 @@
 5:1 StringLiteral `"a\u{2067}b"`
 6:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"stray } here"
     │         ^
@@ -15,7 +15,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray }} here"
     │   │          +
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   2 │ 0xFFs
     │     ^

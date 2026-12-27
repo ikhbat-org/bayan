@@ -13,12 +13,12 @@ template: docs
   <li><code>let</code> names a value that does not change; start with it.</li>
   <li><code>var</code> names a value you can change later: <code>visits += 1</code> adds one.</li>
   <li><code>const</code> names a value known at compile time, for fixed values like limits and sizes.</li>
-  <li>The type is optional on <code>let</code> and <code>var</code>; the compiler infers it: <code>let i64 age = 36</code> asks for <code>i64</code>, <code>let n = 3</code> is an <code>i32</code>, the whole-number default. When you write it, the type comes first (<code>var i64 total = 0</code>, <code>for i64 n in xs</code>); <code>let age: i64</code> is an input form, BYN1043, and <code>bayan format</code> rewrites it.</li>
+  <li>The type is optional on <code>let</code> and <code>var</code>; the compiler infers it: <code>let i64 age = 36</code> asks for <code>i64</code>, <code>let n = 3</code> is an <code>i32</code>, the whole-number default. When you write it, the type comes first (<code>var i64 total = 0</code>, <code>for i64 n in xs</code>); <code>let age: i64</code> is an input form, BYN1821, and <code>bayan format</code> rewrites it.</li>
   <li>Underscores in a number are for you: <code>86_400</code> is 86400.</li>
 </ul>
 <p>Change a <code>let</code> and the compiler stops you and shows the fix:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `visits` is immutable
+<pre><span class="err">error BYN3100:</span> `visits` is immutable
   <span class="gut">--&gt;</span> immutable.byn:2:1
 
 <span class="gut">  2 │</span> visits += 1
@@ -29,7 +29,7 @@ template: docs
 <span class="gut">    │   │</span><span class="add"> +++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2104</span></pre>
+<span class="gut">  explain: bayan explain BYN3100</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check immutable.byn</code>). The path is shortened to <code>immutable.byn</code>.</figcaption>
 </figure>
 <p>The marker points at the use, the label names the <code>let</code>, the help shows the edit.</p>
@@ -38,7 +38,7 @@ template: docs
 <h3 id="shadowing">Reusing a name</h3>
 <p>Bayan does not let an inner scope hide an outer name; it is an error:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2007:</span> `input` is already a local here
+<pre><span class="err">error BYN2003:</span> `input` is already a local here
   <span class="gut">--&gt;</span> shadow.byn:3:9
 
 <span class="gut">  3 │</span>     let input = "inner"
@@ -47,7 +47,7 @@ template: docs
 <span class="gut">  help: pick a different name; Bayan does not let a local hide another one</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2007</span></pre>
+<span class="gut">  explain: bayan explain BYN2003</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check shadow.byn</code>). The path is shortened to <code>shadow.byn</code>.</figcaption>
 </figure>
 <p>The same scope can redeclare the name: a fresh binding, with a different type:</p>
@@ -84,7 +84,7 @@ template: docs
 <h3 id="numeric-errors">When a number does not fit or does not match</h3>
 <p>A literal too big for its type is a compile error:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2203:</span> 300 does not fit in `u8`
+<pre><span class="err">error BYN2313:</span> 300 does not fit in `u8`
   <span class="gut">--&gt;</span> range.byn:1:16
 
 <span class="gut">  1 │</span> let u8 small = 300
@@ -93,12 +93,12 @@ template: docs
 <span class="gut">  help: use a value from 0 to 255, the range of `u8`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2203</span></pre>
+<span class="gut">  explain: bayan explain BYN2313</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check range.byn</code>). The path is shortened to <code>range.byn</code>.</figcaption>
 </figure>
 <p>Different number types never mix silently: an <code>i64</code> times an <code>f64</code> is an error:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2208:</span> `*` cannot be applied to `i64` and `f64`
+<pre><span class="err">error BYN2404:</span> `*` cannot be applied to `i64` and `f64`
   <span class="gut">--&gt;</span> mixed.byn:3:10
 
 <span class="gut">  3 │</span> print($"{count * ratio}")
@@ -107,7 +107,7 @@ template: docs
 <span class="gut">  help: convert one side explicitly, e.g. `f64(…)`; mixed signedness never converts implicitly</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2208</span></pre>
+<span class="gut">  explain: bayan explain BYN2404</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check mixed.byn</code>). The path is shortened to <code>mixed.byn</code>.</figcaption>
 </figure>
 <p>The message says <code>*</code> cannot be applied to the two types; the help says to convert one side by type name, <code>f64(count) * ratio</code>. The same holds for a rune and an integer (<code>let i32 n = 'x'</code> is refused; use <code>i32(c)</code>) and for <code>f64</code> to <code>f32</code> (<code>f32(r)</code>).</p>
@@ -124,7 +124,7 @@ template: docs
 </ul>
 <p>Strings have no <code>+</code>; interpolation replaces it:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2209:</span> strings cannot be joined with `+`; use interpolation
+<pre><span class="err">error BYN2805:</span> strings cannot be joined with `+`; use interpolation
   <span class="gut">--&gt;</span> stringplus.byn:3:7
 
 <span class="gut">  3 │</span> print(a + b)
@@ -135,13 +135,13 @@ template: docs
 <span class="gut">    │   │</span><span class="add">       +++++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2209</span></pre>
+<span class="gut">  explain: bayan explain BYN2805</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check stringplus.byn</code>). The path is shortened to <code>stringplus.byn</code>.</figcaption>
 </figure>
 <p>The compiler writes the correct line. A character (<code>'x'</code>) uses single quotes and has type <code>rune</code>.</p>
 <p>Indexing a string with one number is refused too: a position in UTF-8 is not a character:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2201:</span> a `string` cannot be indexed
+<pre><span class="err">error BYN2414:</span> a `string` cannot be indexed
   <span class="gut">--&gt;</span> stringindex.byn:2:11
 
 <span class="gut">  2 │</span> print(word[0])
@@ -156,7 +156,7 @@ template: docs
 <span class="gut">    │   │</span><span class="add">           ++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2201</span></pre>
+<span class="gut">  explain: bayan explain BYN2414</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check stringindex.byn</code>). The path is shortened to <code>stringindex.byn</code>.</figcaption>
 </figure>
 <p>The help lists the four things you probably meant; a diagnostic's first line says what is wrong, its help names the choices.</p>
@@ -173,19 +173,19 @@ template: docs
 </ul>
 <p>The condition must be a <code>bool</code>, not a number:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `bool`, found `i32`
+<pre><span class="err">error BYN2300:</span> expected `bool`, found `i32`
   <span class="gut">--&gt;</span> cond.byn:2:4
 
 <span class="gut">  2 │</span> if n {
 <span class="gut">    │</span>    ^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2202</span></pre>
+<span class="gut">  explain: bayan explain BYN2300</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check cond.byn</code>). The path is shortened to <code>cond.byn</code>.</figcaption>
 </figure>
 <p>An <code>else</code> on its own line is refused; the help shows where to move it:</p>
 <figure class="diag">
-<pre><span class="err">error BYN1041:</span> `else` must follow `}` on the same line
+<pre><span class="err">error BYN1802:</span> `else` must follow `}` on the same line
   <span class="gut">--&gt;</span> elseline.byn:5:1
 
 <span class="gut">  5 │</span> else {
@@ -196,12 +196,12 @@ template: docs
 <span class="gut">    │   │</span><span class="add">  +</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN1041</span></pre>
+<span class="gut">  explain: bayan explain BYN1802</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check elseline.byn</code>). The path is shortened to <code>elseline.byn</code>.</figcaption>
 </figure>
 <p>A comparison with <code>null</code> uses <code>is null</code>:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2027:</span> compare with `is null` / `is not null`, not `==`
+<pre><span class="err">error BYN2804:</span> compare with `is null` / `is not null`, not `==`
   <span class="gut">--&gt;</span> nullcmp.byn:2:4
 
 <span class="gut">  2 │</span> if name == null {
@@ -212,7 +212,7 @@ template: docs
 <span class="gut">    │   │</span><span class="add">         ++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2027</span></pre>
+<span class="gut">  explain: bayan explain BYN2804</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check nullcmp.byn</code>). The path is shortened to <code>nullcmp.byn</code>.</figcaption>
 </figure>
 
@@ -227,7 +227,7 @@ template: docs
 </ul>
 <p>A statement whose value is discarded does nothing; the compiler says so:</p>
 <figure class="diag">
-<pre><span class="err">error BYN1012:</span> this expression does nothing as a statement
+<pre><span class="err">error BYN1203:</span> this expression does nothing as a statement
   <span class="gut">--&gt;</span> unused.byn:2:1
 
 <span class="gut">  2 │</span> total + 1
@@ -237,7 +237,7 @@ template: docs
         alone
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN1012</span></pre>
+<span class="gut">  explain: bayan explain BYN1203</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check unused.byn</code>). The path is shortened to <code>unused.byn</code>.</figcaption>
 </figure>
 <p>Only calls, assignments and <code>++</code>/<code>--</code> can stand alone. The help suggests <code>_ = f()</code> to discard a result; that form does not work yet, so write <code>let _ = f()</code>.</p>
@@ -245,7 +245,7 @@ template: docs
 <h2 id="switch">Choosing among many: <code>switch</code></h2>
 <example name="book-03-switch"/>
 <ul>
-  <li>The <strong>expression</strong> form, <code>value switch { pattern =&gt; result, … }</code>, produces a value. Patterns are a literal (<code>0</code>), a comparison (<code>&lt; 0</code>), alternatives (<code>1 or 2</code>), a range of conditions (<code>&gt;= 3 and &lt; 10</code>), or <code>_</code> for everything else; the first match wins. The arms must cover every value, hence the last <code>_</code>; without it the compiler says <code>switch</code> does not handle every <code>i32</code> (<code>BYN2410</code>).</li>
+  <li>The <strong>expression</strong> form, <code>value switch { pattern =&gt; result, … }</code>, produces a value. Patterns are a literal (<code>0</code>), a comparison (<code>&lt; 0</code>), alternatives (<code>1 or 2</code>), a range of conditions (<code>&gt;= 3 and &lt; 10</code>), or <code>_</code> for everything else; the first match wins. The arms must cover every value, hence the last <code>_</code>; without it the compiler says <code>switch</code> does not handle every <code>i32</code> (<code>BYN4100</code>).</li>
   <li>The <strong>statement</strong> form, <code>switch value { case … : … default: … }</code>, runs code. <code>case "stop" or "halt":</code> matches either; <code>case let w when w.length &gt; 3:</code> binds the value and adds a condition.</li>
 </ul>
 <p>Chapter 6 uses the same <code>switch</code> to take apart unions and enums, where leaving out a case is a compile error.</p>
@@ -284,11 +284,11 @@ template: docs
 </details>
 <details class="quiz">
   <summary>You write <code>let total = 0</code>, then <code>total += price</code> in a loop. What happens, and what is the fix?</summary>
-  <p><code>BYN2104</code>: <code>total</code> is immutable, declared with <code>let</code>, and the help suggests <code>var total = 0</code>. The program does not run: the problem is the declaration, so changing the loop does not help.</p>
+  <p><code>BYN3100</code>: <code>total</code> is immutable, declared with <code>let</code>, and the help suggests <code>var total = 0</code>. The program does not run: the problem is the declaration, so changing the loop does not help.</p>
 </details>
 <details class="quiz">
   <summary>Which of these lines compiles? (a) <code>let s = "a" + "b"</code> (b) <code>let s = $"{"a"}{"b"}"</code> (c) <code>if count { … }</code> where <code>count</code> is an <code>i32</code></summary>
-  <p>Only (b). (a): strings have no <code>+</code>, and <code>BYN2209</code> says to interpolate. (c): an <code>if</code> condition must be <code>bool</code> (<code>BYN2202</code>); write <code>count != 0</code>.</p>
+  <p>Only (b). (a): strings have no <code>+</code>, and <code>BYN2805</code> says to interpolate. (c): an <code>if</code> condition must be <code>bool</code> (<code>BYN2300</code>); write <code>count != 0</code>.</p>
 </details>
 
 <div class="next-box">

@@ -13,17 +13,17 @@
 3:9 RawStringLiteral `"""never closed\n`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   1 │ foo Bar _x camelCase2 بيان μετ��ητής x_1 é
     │                               ^
 
-error BYN0002: unexpected character `\u{1A}`
+error BYN1003: unexpected character `\u{1A}`
 
   1 │ foo Bar _x camelCase2 بيان μετ��ητής x_1 é
     │                                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """never closed
     │         ^^^ raw string starts here

@@ -44,8 +44,8 @@ test "binder t29: requires rules of every shape" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2320 a `requires` clause must be `bool`, got `i64`
-        BYN2204 constant arithmetic overflows `i64`
+        BYN7103 the `requires` clause must be `bool`, got `i64`
+        BYN2314 constant arithmetic overflows `i64`
 
         """
     assert t29s1Diags(in c) == expected
@@ -53,11 +53,11 @@ test "binder t29: requires rules of every shape" {
 
 test "binder t29: a first statement that is a continue, a semicolon or a parse error" {
     let c1 = t29s1Compile("void f() {\n    continue\n}\n\nvoid main() {}\n")
-    assert t29s1Diags(in c1) == "BYN2406 `continue` outside a loop\n"
+    assert t29s1Diags(in c1) == "BYN4013 `continue` outside a loop\n"
     let c2 = t29s1Compile("void f() {\n    ;\n}\n\nvoid main() {}\n")
-    assert t29s1Diags(in c2) == "BYN1040 `;` is an input form; a statement ends at the newline\n"
+    assert t29s1Diags(in c2) == "BYN1801 `;` is an input form; a statement ends at the newline\n"
     let c3 = t29s1Compile("void f() {\n    )\n}\n\nvoid main() {}\n")
-    assert t29s1Diags(in c3) == "BYN1002 expected an expression, found `)`\n"
+    assert t29s1Diags(in c3) == "BYN1300 expected an expression, found `)`\n"
 }
 
 test "binder t29: constants without a value, constant arrays, array lengths and parameter defaults" {
@@ -85,16 +85,16 @@ test "binder t29: constants without a value, constant arrays, array lengths and 
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2203 -1 does not fit in an array length
-        BYN2202 expected `i64`, found `bool`
-        BYN2101 `const x` needs a value
-        BYN2101 `const y` needs a value
-        BYN2229 module-level `const` array `a` must hold literal numbers, `bool`s, `rune`s or `string`s
+        BYN2313 -1 does not fit in an array length
+        BYN2300 expected `i64`, found `bool`
+        BYN3003 `const x` needs a value
+        BYN3003 `const y` needs a value
+        BYN2317 module-level `const` array `a` must hold literal numbers, `bool`s, `rune`s or `string`s
         BYN2001 `nope` is not defined
         BYN2001 `nope` is not defined
-        BYN2229 module-level `const` array `w` must hold literal numbers, `bool`s, `rune`s or `string`s
-        BYN2202 expected `i32`, found `i64`
-        BYN2219 a parameter default must be a compile-time constant
+        BYN2317 module-level `const` array `w` must hold literal numbers, `bool`s, `rune`s or `string`s
+        BYN2300 expected `i32`, found `i64`
+        BYN2316 a parameter default must be a compile-time constant
 
         """
     assert t29s1Diags(in c) == expected
@@ -128,14 +128,14 @@ test "binder t29: expects after a tab or a line break, constant lists and spans,
     let text = $"{head}\n        n > 0 {{}}\n    void b(i64 n) expects\tn > 0 {{}}\n    void d(i64 n) expects\r\n{tail}"
     let c = t29s1Compile(text)
     let expected = """
-        BYN2229 module-level `const` array `l` must hold literal numbers, `bool`s, `rune`s or `string`s
-        BYN2229 module-level `const` array `s` must hold literal numbers, `bool`s, `rune`s or `string`s
-        BYN2202 expected `i64`, found `a collection literal`
-        BYN2229 module-level `const` array `v` must hold literal numbers, `bool`s, `rune`s or `string`s
+        BYN2317 module-level `const` array `l` must hold literal numbers, `bool`s, `rune`s or `string`s
+        BYN2317 module-level `const` array `s` must hold literal numbers, `bool`s, `rune`s or `string`s
+        BYN2300 expected `i64`, found `a collection literal`
+        BYN2317 module-level `const` array `v` must hold literal numbers, `bool`s, `rune`s or `string`s
         BYN2001 `m` is not defined
-        BYN5011 this `expects` reads only `n`; a type with `requires` checks it once
-        BYN5011 this `expects` reads only `n`; a type with `requires` checks it once
-        BYN5011 this `expects` reads only `n`; a type with `requires` checks it once
+        BYN7901 this `expects` reads only `n`; a type with `requires` checks it once
+        BYN7901 this `expects` reads only `n`; a type with `requires` checks it once
+        BYN7901 this `expects` reads only `n`; a type with `requires` checks it once
 
         """
     assert t29s1Diags(in c) == expected
@@ -181,11 +181,11 @@ test "binder t29: unit declarations with a bad storage, factor, symbol or cycle 
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2237 unit `Weight` needs an integer storage type, not `bool`
-        BYN2238 unit `Neg`: the factor `-2` is not an integer above 1
-        BYN2238 unit `Half`: the factor `n` is not an integer above 1
-        BYN2238 unit `Huge`: the scale does not fit `i64`
-        BYN2238 unit `Self`: the declaration is part of a cycle
+        BYN2333 unit `Weight` needs an integer storage type, not `bool`
+        BYN2334 unit `Neg`: the factor `-2` is not an integer above 1
+        BYN2334 unit `Half`: the factor `n` is not an integer above 1
+        BYN2334 unit `Huge`: the scale does not fit `i64`
+        BYN2334 unit `Self`: the declaration is part of a cycle
 
         """
     assert t29s1Diags(in c) == expected

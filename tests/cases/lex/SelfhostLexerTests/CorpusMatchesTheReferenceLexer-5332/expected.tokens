@@ -21,22 +21,22 @@
 4:5 NumericSuffix `s`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   1 │ is and or not ith move ref out this null true fal�se comptime checked
     │                                                  ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   2 │ ̈́0b�ms
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA5)
+error BYN1004: source is not valid UTF-8 (byte 0xA5)
 
   2 │ ̈́0b�ms
     │    ^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   4 │ 0xFFs
     │     ^

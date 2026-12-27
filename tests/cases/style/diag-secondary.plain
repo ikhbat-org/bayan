@@ -1,7 +1,7 @@
 # DiagnosticRenderer.RenderAll
 --- stdout ---
 --- stderr ---
-error BYN2104: `total` is immutable
+error BYN3100: `total` is immutable
   --> src/ledger/ledger.byn:3:5
 
   2 │     let total = 0

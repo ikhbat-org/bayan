@@ -1,4 +1,4 @@
-error BYN7006: `Order order is .paid` is an input form; write `Order.paid order`
+error BYN7801: `Order order is .paid` is an input form; write `Order.paid order`
 
   9 │ void ship(Order order is .paid) {
     │                       ^^ one state

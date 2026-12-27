@@ -83,46 +83,46 @@
 6:1 Identifier `a`
 10:6 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x93)
+error BYN1004: source is not valid UTF-8 (byte 0x93)
 
   5 │ $"{$"{$"�$�{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{x}"}"}"}"}"}"}"}"}"}"
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"�$�{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{x}"}"}"}"}"}"}"}"}"}"
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   6 │ a /* never closed
     │   ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   10 │ �����
      │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   10 │ �����
      │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   10 │ �����
      │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   10 │ �����
      │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   10 │ �����
      │     ^

@@ -5,7 +5,7 @@
 2:4 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in stritgs" "" "\u{48}i"\n `
 3:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │    """ c"text" u16"wide" "� allowed in stritgs" "" "\u{48}i"
     │    ^^^ raw string starts here

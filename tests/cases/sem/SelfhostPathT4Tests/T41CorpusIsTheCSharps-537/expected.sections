@@ -3,3 +3,5 @@ returns apply 0 1
 returns main$lambda2
 returns twice 0 1
 returns twice$lambda1 0
+store apply 0 1 34..38
+store twice 1 0 77..109

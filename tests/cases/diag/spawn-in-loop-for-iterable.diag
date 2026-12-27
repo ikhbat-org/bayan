@@ -1,4 +1,4 @@
-error BYN3220: `total` is used while the task `bump` holds `ref` to it
+error BYN6214: `total` is used while the task `bump` holds `ref` to it
 
   9 │             spawn bump(ref total)
     │                            ^^^^^ the task of an earlier iteration holds `ref` to it

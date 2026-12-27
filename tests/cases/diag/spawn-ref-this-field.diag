@@ -1,0 +1,6 @@
+error BYN6214: `this.xs` is used while the task `add` holds `ref` to it
+
+  11 │             let s = this.xs.span
+     │                     ^^^^^^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

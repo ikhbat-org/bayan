@@ -1,4 +1,4 @@
-error BYN2781: `x` is used after it was moved
+error BYN3203: `x` is used after it was moved
   --> input.byn:15:22
 
   15 │             print($"{x.length}")
@@ -6,7 +6,7 @@ error BYN2781: `x` is used after it was moved
      │
   help: assign `x` a new value before using it again, or move a `.copy()` of it instead
 
-warning BYN2712: `_` hides future cases of `U`, declared in this package
+warning BYN4902: `_` hides future cases of `U`, declared in this package
   --> input.byn:23:9
 
   23 │         _ => x.length,
@@ -14,7 +14,7 @@ warning BYN2712: `_` hides future cases of `U`, declared in this package
      │
   help: list the cases instead: .a, .b
 
-error BYN2781: `x` is used after it was moved
+error BYN3203: `x` is used after it was moved
   --> input.byn:23:14
 
   23 │         _ => x.length,
@@ -23,4 +23,4 @@ error BYN2781: `x` is used after it was moved
   help: assign `x` a new value before using it again, or move a `.copy()` of it instead
 
 ✗ build failed: 2 errors, 1 warning
-  explain: bayan explain BYN2781
+  explain: bayan explain BYN3203

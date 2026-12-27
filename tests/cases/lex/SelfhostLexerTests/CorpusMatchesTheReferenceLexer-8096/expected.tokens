@@ -79,26 +79,26 @@
 4:70 CheckedKeyword `checked`
 5:2 EndOfFile
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   1 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ 0x_
     │ ^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}}"}"}"}"}"}"}"}"}" 0b__
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}}"}"}"}"}"}"}"}"}" 0b__
     │                                                           ^
@@ -106,22 +106,22 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}}}"}"}"}"}"}"}"}"}" 0b__
     │   │                                                            +
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}}"}"}"}"}"}"}"}"}" 0b__
     │                                                                              ^^^^
 
-error BYN0002: unexpected character `⁙`
+error BYN1003: unexpected character `⁙`
 
   4 │ ⁙ �ạ̇i�s and or not with move ref out this null true false comptime checked
     │ ^
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   4 │ ⁙ �ạ̇i�s and or not with move ref out this null true false comptime checked
     │   ^
 
-error BYN0005: identifier `ạ̇i` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇i` is not in Unicode normalization form C
 
   4 │ ⁙ �ạ̇i�s and or not with move ref out this null true false comptime checked
     │    ^^^^ same letters, different encoding
@@ -130,7 +130,7 @@ error BYN0005: identifier `ạ̇i` is not in Unicode normalization form C
     │ 4 │ ⁙ �ạ̇i�s and or not with move ref out this null true false comptime checked
     │   │    ++
 
-error BYN0015: source is not valid UTF-8 (byte 0x99)
+error BYN1004: source is not valid UTF-8 (byte 0x99)
 
   4 │ ⁙ �ạ̇i�s and or not with move ref out this null true false comptime checked
     │        ^

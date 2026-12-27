@@ -5,7 +5,7 @@ tool="$root/scripts/hardening/must-reject-index.sh"
 t="$root/tmp/must-reject-index-test"
 rm -rf "$t"; mkdir -p "$t/cases/dircase"
 echo 'error BYN1111: a' > "$t/cases/ok.diag"
-echo 'error BYN2222: b' > "$t/cases/dircase/main.diag"
+echo 'error BYN2424: b' > "$t/cases/dircase/main.diag"
 passed=0; failed=0
 check() { # <name> <expected exit> <expected output substring> <index lines...>
     local name=$1 want=$2 sub=$3; shift 3
@@ -15,7 +15,7 @@ check() { # <name> <expected exit> <expected output substring> <index lines...>
     if [ $rc = "$want" ] && grep -qF -- "$sub" <<<"$out"; then passed=$((passed + 1)); else failed=$((failed + 1)); echo "FAIL $name"; fi
 }
 check present-with-code 0 "cases 1, missing 0, code-mismatch 0" '- diag/ok: BYN1111'
-check directory-case 0 "cases 1, missing 0, code-mismatch 0" '- diag/dircase: BYN2222'
+check directory-case 0 "cases 1, missing 0, code-mismatch 0" '- diag/dircase: BYN2424'
 check missing-case 1 "cases 1, missing 1, code-mismatch 0" '- diag/nope: BYN1111'
 check wrong-code 1 "cases 1, missing 0, code-mismatch 1" '- diag/ok: BYN9999'
 check second-code-wrong 1 "code-mismatch 1" '- diag/ok: BYN1111, BYN9999'

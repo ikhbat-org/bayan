@@ -1,4 +1,4 @@
-error BYN1042: `return` takes its value on the same line
+error BYN1803: `return` takes its value on the same line
   --> <repo>/tests/cases/diag/return-on-new-line.byn:3:9
 
   3 │         x + 1
@@ -9,7 +9,7 @@ error BYN1042: `return` takes its value on the same line
     │ 3 │         x + 1
     │   │ -------
 
-error BYN1042: `break` takes its value on the same line
+error BYN1803: `break` takes its value on the same line
   --> <repo>/tests/cases/diag/return-on-new-line.byn:10:17
 
   10 │                 outer

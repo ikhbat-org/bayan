@@ -1,4 +1,4 @@
-error BYN2032: no std module `std.nope`
+error BYN2051: no std module `std.nope`
   --> main.byn:1:8
 
   1 │ import std.nope
@@ -6,7 +6,7 @@ error BYN2032: no std module `std.nope`
     │
   help: import one of `std.a.b`, `std.probe`, `std.zeta`
 
-error BYN2032: no std module `std`
+error BYN2051: no std module `std`
   --> main.byn:2:8
 
   2 │ import std

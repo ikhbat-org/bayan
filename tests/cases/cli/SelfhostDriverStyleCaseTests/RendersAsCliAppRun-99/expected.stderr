@@ -1,4 +1,4 @@
-error BYN2104: `x` is immutable
+error BYN3100: `x` is immutable
   --> <repo>/tmp/t7-style/run-fail-no-color/tally/main.byn:3:5
 
   3 │     x = 2
@@ -9,4 +9,4 @@ error BYN2104: `x` is immutable
     │   │     +++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

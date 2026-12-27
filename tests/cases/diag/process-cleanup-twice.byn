@@ -1,4 +1,4 @@
-// §7.6: `Process.cleanup` is set at most once (BYN2614); `Panic.handler` between the two keeps the run of leading
+// §7.6: `Process.cleanup` is set at most once (BYN4603); `Panic.handler` between the two keeps the run of leading
 // statements going.
 void onCrash(Panic p) {
 }

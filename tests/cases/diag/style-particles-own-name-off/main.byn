@@ -1,4 +1,4 @@
-// BYN5110 (`particles.ownName`, off): an own-name label that says what a particle says. A style lint: `bayan check` only.
+// BYN5932 (`particles.ownName`, off): an own-name label that says what a particle says. A style lint: `bayan check` only.
 struct Options {
     i64 width = 80
 }

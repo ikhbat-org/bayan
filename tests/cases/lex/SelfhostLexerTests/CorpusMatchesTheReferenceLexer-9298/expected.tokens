@@ -17,17 +17,17 @@
 4:2 Slash `/`
 4:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ � � let a = "open
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ � � let a = "open
     │   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ � � let a = "open
     │             ^^^^^ string ends at the end of the line

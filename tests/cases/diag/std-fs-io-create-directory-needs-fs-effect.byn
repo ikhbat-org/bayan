@@ -1,4 +1,4 @@
-// StdFsTests.IoCreateDirectoryNeedsFsEffect: `Io.createDirectory` needs `fs` (BYN6002).
+// StdFsTests.IoCreateDirectoryNeedsFsEffect: `Io.createDirectory` needs `fs` (BYN6003).
 void f(string p) uses console fails IoError {
     try Io.createDirectory(p)
 }

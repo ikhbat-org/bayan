@@ -1,4 +1,6 @@
-# BYN2025: void used as a value
+# BYN2305: void used as a value
+
+*BYN230x: types and conversions, mismatch.*
 
 **Why.** `void` means a function returns nothing. It cannot be the type of a local, a field or a parameter.
 
@@ -9,3 +11,5 @@ var void x
 ```
 
 **Fix.** Remove the declaration, or give it a real type.
+
+Before 0.5.9, BYN2305 was ArgumentMustBeNamed, now BYN2506.

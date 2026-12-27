@@ -1,4 +1,4 @@
-error BYN6002: `token` uses `random` but does not declare it
+error BYN6003: `token` uses `random` but does not declare it
   --> <repo>/tests/cases/diag/effect-random-not-declared.byn:2:12
 
   2 │     return Io.randomU64()

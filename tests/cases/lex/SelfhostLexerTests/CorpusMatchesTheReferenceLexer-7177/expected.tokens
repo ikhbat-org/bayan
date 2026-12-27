@@ -30,28 +30,28 @@
 8:10 StringLiteral `";`
 9:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ '
     │ ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ '
     │ ^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ $"open {x";
     │          ^^ string ends at the end of the line

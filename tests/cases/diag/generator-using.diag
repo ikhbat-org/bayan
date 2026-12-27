@@ -1,4 +1,4 @@
-error BYN2847: a generator cannot contain `using` in v1
+error BYN9215: a generator cannot contain `using` in v1
 
   2 │     using let arena = Arena()
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^ a generator left unfinished would never run it
@@ -6,7 +6,7 @@ error BYN2847: a generator cannot contain `using` in v1
   help: do the cleanup in the loop that steps the generator; in v1 a generator holds no value that
         needs it
 
-error BYN2844: `arena` is a `Arena`, which a generator cannot hold in v1
+error BYN9213: `arena` is a `Arena`, which a generator cannot hold in v1
 
   2 │     using let arena = Arena()
     │               ^^^^^

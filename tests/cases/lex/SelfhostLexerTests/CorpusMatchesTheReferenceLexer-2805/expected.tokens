@@ -21,7 +21,7 @@
 4:3 RawStringLiteral `""" c"text" u16"w{\n'ab'\n is and or not with move ref out this null true false comptime checked\n\n\u{FEFF} 0b102\n\n1_\n `
 11:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ c"text" u16"w{
     │   ^^^ raw string starts here

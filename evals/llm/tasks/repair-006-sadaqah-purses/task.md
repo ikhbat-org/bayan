@@ -1,6 +1,6 @@
 # repair-006-sadaqah-purses
 
-Title: Repair BYN1063
+Title: Repair BYN7812
 Category: repair
 Tier: 1
 Split: dev
@@ -15,7 +15,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`starter/solution.byn` fails `bayan check` with BYN1063: a function precondition written with `requires`, which in Bayān belongs to fields and types; a function's is `expects`. A fix that deletes the clause or turns it into a skip cannot end with exit code 134. The input covers: a share with coins left over, an even share, purses equal to coins, one purse, a blank line, a line with two fields, a line with four fields, then a line with more purses than coins, which ends the run, followed by a good line that must not be printed. `checks/exitcode` holds 134. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
+`starter/solution.byn` fails `bayan check` with BYN7812: a function precondition written with `requires`, which in Bayān belongs to fields and types; a function's is `expects`. A fix that deletes the clause or turns it into a skip cannot end with exit code 134. The input covers: a share with coins left over, an even share, purses equal to coins, one purse, a blank line, a line with two fields, a line with four fields, then a line with more purses than coins, which ends the run, followed by a good line that must not be printed. `checks/exitcode` holds 134. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
 
 ## Check command
 ```sh

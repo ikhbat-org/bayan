@@ -9,7 +9,7 @@
     doc `/// Doc line �one.\n/// D''`
 5:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -19,7 +19,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ let x� = 1
     │   │      -
 
-error BYN0015: source is not valid UTF-8 (byte 0xD7)
+error BYN1004: source is not valid UTF-8 (byte 0xD7)
 
   3 │ /// Doc line �one.
     │              ^

@@ -36,27 +36,27 @@
 4:63 CheckedKeyword `checked`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ �let c = � 3
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ �let c = � 3
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ �let c = � 3
     │  ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ �let c = � 3
     │          ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ $t"stray } here"
     │ ^

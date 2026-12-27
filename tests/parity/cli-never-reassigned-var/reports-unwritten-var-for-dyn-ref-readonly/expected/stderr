@@ -1,5 +1,5 @@
 == 1
-warning BYN2311: `a` is never reassigned; declare it with `let`
+warning BYN3901: `a` is never reassigned; declare it with `let`
   --> $WORK/lint.byn:27:9
 
   27 │     var a = [C { n: 0 }]

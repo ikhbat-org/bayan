@@ -1,13 +1,13 @@
 == sigs
-diag BYN2006 8:26 `a` is declared twice | already declared on line 8 |  | none
-diag BYN2607 10:18 public function `f3` must list its errors |  |  | none
-diag BYN2608 17:17 `i64` is not an error enum |  |  | none
-diag BYN2002 18:17 unknown type `Missing` |  |  | none
-diag BYN2022 19:10 `ref this` outside a struct is not supported in v0.1 |  | remove `ref this`; only an instance method has a `this` to change | none
-diag BYN2002 20:10 unknown type `Missing` |  |  | none
-diag BYN2009 21:14 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase | 21:14+3 "bad"
-diag BYN2822 24:1 a function type is not supported as a return type yet |  | take the function as a parameter instead | none
-diag BYN2006 25:35 `a` is declared twice | already declared on line 25 |  | none
+diag BYN2002 8:26 `a` is declared twice | already declared on line 8 |  | none
+diag BYN4204 10:18 public function `f3` must list its errors |  |  | none
+diag BYN4205 17:17 `i64` is not an error enum |  |  | none
+diag BYN2011 18:17 unknown type `Missing` |  |  | none
+diag BYN9200 19:10 `ref this` outside a struct is not supported in v0.1 |  | remove `ref this`; only an instance method has a `this` to change | none
+diag BYN2011 20:10 unknown type `Missing` |  |  | none
+diag BYN5204 21:14 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase | 21:14+3 "bad"
+diag BYN9207 24:1 a function type is not supported as a return type yet |  | take the function as a parameter instead | none
+diag BYN2002 25:35 `a` is declared twice | already declared on line 25 |  | none
 states 0
 all f1 function module static=False abstract=False at=8:6 ret=void (a:i64@8:13#0:none,a:string@8:26#1:none) fails=False infers=False mutating=False sets=[] excluded=[] tparams=[] map=[]
 all f2 function module static=False abstract=False at=9:5 ret=i64 () fails=True infers=True mutating=False sets=[] excluded=[] tparams=[] map=[]

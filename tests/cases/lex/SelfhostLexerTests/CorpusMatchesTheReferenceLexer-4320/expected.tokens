@@ -59,19 +59,19 @@
 4:4 NumericSuffix `ms`
 5:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ 0b__
     │ ^^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"x{ $"{ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"struct S
     │                   ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   4 │ 0b1ms
     │    ^^

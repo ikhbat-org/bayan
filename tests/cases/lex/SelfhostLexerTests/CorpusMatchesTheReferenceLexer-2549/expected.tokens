@@ -22,29 +22,29 @@
 6:26 RawStringLiteral `"""\n`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │  0x
     │  ^^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   3 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │ }' '\'' 'é' '\\' '\0'
     │     ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   4 │ }' '\'' 'é' '\\' '\0'
     │      ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

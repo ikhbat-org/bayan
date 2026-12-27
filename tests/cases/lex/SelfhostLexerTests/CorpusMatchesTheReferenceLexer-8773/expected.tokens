@@ -30,32 +30,32 @@
 6:11 IntegerLiteral `3`
 7:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   1 │ �����
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   1 │ �����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �����
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �����
     │     ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │ /* � */error set un�it distinct type import as public private static readonly required const let var embed extern unsafe
     │ ^^^^^^^ block comment
@@ -65,7 +65,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 3 │ error set un�it distinct type import as public private static readonly required const let var embed extern unsafe
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   2 │ /* � */error set un�it distinct type import as public private static readonly required const let var embed extern unsafe
     │    ^ invisible character that reorders how the text displays
@@ -75,22 +75,22 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 2 │ /* � */error set un�it distinct type import as public private static readonly required const let var embed extern unsafe
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0xC6)
+error BYN1004: source is not valid UTF-8 (byte 0xC6)
 
   2 │ /* � */error set un�it distinct type import as public private static readonly required const let var embed extern unsafe
     │                    ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │  a = $ 1
     │      ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   5 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   6 │ let c = � 3
     │         ^

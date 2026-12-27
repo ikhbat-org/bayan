@@ -1,4 +1,4 @@
-// BYN2308 does not apply to a temporary: `other.share()` makes a fresh `Sender` with no local to drop it again. Plain
+// BYN3206 does not apply to a temporary: `other.share()` makes a fresh `Sender` with no local to drop it again. Plain
 // values (`i64`, `string`, `List<i64>`) need no `move` either. No diagnostic.
 void main() fails ChannelError {
     let ends = Channel<Sender<i64>>.open(capacity: 2)

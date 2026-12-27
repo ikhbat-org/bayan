@@ -1,4 +1,4 @@
-warning BYN2311: `a` is never reassigned; declare it with `let`
+warning BYN3901: `a` is never reassigned; declare it with `let`
   --> <repo>/tmp/t5/run/run_pending-peers-negate/pending-peers-negate.byn:1:5
 
   1 │ var a = 0

@@ -1,4 +1,4 @@
-warning BYN2907: `os: .macos` is redundant: this `comptime if` branch is taken only on `macos-x64`,
+warning BYN0902: `os: .macos` is redundant: this `comptime if` branch is taken only on `macos-x64`,
 `macos-arm64`
 
   4 │     @link(framework: "AppKit", os: .macos)
@@ -8,7 +8,7 @@ warning BYN2907: `os: .macos` is redundant: this `comptime if` branch is taken o
     │ 4 │     @link(framework: "AppKit", os: .macos)
     │   │                              ------------
 
-error BYN2905: `os: .windows` never applies inside this `comptime if` branch, which is taken only on
+error BYN0507: `os: .windows` never applies inside this `comptime if` branch, which is taken only on
 `macos-x64`, `macos-arm64`
 
   9 │     @link("m", os: .windows)

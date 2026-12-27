@@ -1,4 +1,4 @@
-warning BYN5106: `RowUpserter` is named for the act `upsert` but has no `upsert` member
+warning BYN5903: `RowUpserter` is named for the act `upsert` but has no `upsert` member
   --> input/main.byn:6:15
 
   6 │ public struct RowUpserter {

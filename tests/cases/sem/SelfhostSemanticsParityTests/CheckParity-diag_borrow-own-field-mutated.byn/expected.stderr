@@ -1,4 +1,4 @@
-error BYN3003: cannot return a borrow of the temporary on line 14, which is freed when
+error BYN3306: cannot return a borrow of the temporary on line 14, which is freed when
 `spanAndCount` returns
   --> tmp/t26-tests/cli/diag_borrow-own-field-mutated.byn/borrow-own-field-mutated.byn:14:50
 
@@ -7,7 +7,7 @@ error BYN3003: cannot return a borrow of the temporary on line 14, which is free
      │
   help: let the caller pass the buffer or allocator in, and borrow or allocate from that
 
-error BYN3003: cannot return a borrow of `local`, which is freed when `scratch` returns
+error BYN3306: cannot return a borrow of `local`, which is freed when `scratch` returns
   --> tmp/t26-tests/cli/diag_borrow-own-field-mutated.byn/borrow-own-field-mutated.byn:19:16
 
   19 │         return local.span
@@ -15,7 +15,7 @@ error BYN3003: cannot return a borrow of `local`, which is freed when `scratch` 
      │
   help: let the caller pass the buffer or allocator in, and borrow or allocate from that
 
-error BYN3004: `lexer` is modified while `all` still borrows it
+error BYN3323: `lexer` is modified while `all` still borrows it
   --> tmp/t26-tests/cli/diag_borrow-own-field-mutated.byn/borrow-own-field-mutated.byn:26:5
 
   26 │     lexer.toks.append(Token { kind: 1 })
@@ -23,7 +23,7 @@ error BYN3004: `lexer` is modified while `all` still borrows it
      │
   help: finish using `all` first, or copy what it needs before changing `lexer`
 
-error BYN3004: `lexer` is modified while `all` still borrows it
+error BYN3323: `lexer` is modified while `all` still borrows it
   --> tmp/t26-tests/cli/diag_borrow-own-field-mutated.byn/borrow-own-field-mutated.byn:27:5
 
   27 │     lexer.push(Token { kind: 2 })
@@ -31,7 +31,7 @@ error BYN3004: `lexer` is modified while `all` still borrows it
      │
   help: finish using `all` first, or copy what it needs before changing `lexer`
 
-error BYN3004: `lexer` is modified while the `for` loop still borrows it
+error BYN3323: `lexer` is modified while the `for` loop still borrows it
   --> tmp/t26-tests/cli/diag_borrow-own-field-mutated.byn/borrow-own-field-mutated.byn:30:9
 
   30 │         lexer.push(t)
@@ -39,7 +39,7 @@ error BYN3004: `lexer` is modified while the `for` loop still borrows it
      │
   help: collect the changes in another list and apply them to `lexer` after the loop
 
-error BYN3002: `inner` does not live as long as `kept`, which borrows it
+error BYN3305: `inner` does not live as long as `kept`, which borrows it
   --> tmp/t26-tests/cli/diag_borrow-own-field-mutated.byn/borrow-own-field-mutated.byn:35:16
 
   35 │         kept = inner.tokens()
@@ -48,7 +48,7 @@ error BYN3002: `inner` does not live as long as `kept`, which borrows it
   help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
         enough
 
-error BYN3001: a struct field cannot hold a borrowed `StrBuf`
+error BYN3303: a struct field cannot hold a borrowed `StrBuf`
   --> tmp/t26-tests/cli/diag_borrow-own-field-mutated.byn/borrow-own-field-mutated.byn:41:5
 
   41 │     StrBuf text
@@ -57,7 +57,7 @@ error BYN3001: a struct field cannot hold a borrowed `StrBuf`
   help: store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later
         version
 
-error BYN3003: cannot return a borrow of the temporary on line 43, which is freed when `view`
+error BYN3306: cannot return a borrow of the temporary on line 43, which is freed when `view`
 returns
   --> tmp/t26-tests/cli/diag_borrow-own-field-mutated.byn/borrow-own-field-mutated.byn:43:22
 
@@ -67,4 +67,4 @@ returns
   help: let the caller pass the buffer or allocator in, and borrow or allocate from that
 
 ✗ build failed: 8 errors, 0 warnings
-  explain: bayan explain BYN3003
+  explain: bayan explain BYN3306

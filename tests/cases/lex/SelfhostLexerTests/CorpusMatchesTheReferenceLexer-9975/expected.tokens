@@ -2,7 +2,7 @@
 1:8 Identifier `r`
 2:1 EndOfFile
 
-error BYN0002: unexpected character `\u{F}`
+error BYN1003: unexpected character `\u{F}`
 
   1 │ � move r
     │ ^

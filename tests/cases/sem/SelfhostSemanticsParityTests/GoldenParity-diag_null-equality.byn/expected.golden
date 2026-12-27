@@ -1,4 +1,4 @@
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
 
   3 │     if name == null {
     │        ^^^^^^^^^^^^
@@ -7,7 +7,7 @@ error BYN2027: compare with `is null` / `is not null`, not `==`
     │ 3 │     if name is null {
     │   │             ++
 
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
 
   6 │     if name != null {
     │        ^^^^^^^^^^^^
@@ -16,7 +16,7 @@ error BYN2027: compare with `is null` / `is not null`, not `==`
     │ 6 │     if name is not null {
     │   │             ++++++
 
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
 
   9 │     if null == name {
     │        ^^^^^^^^^^^^

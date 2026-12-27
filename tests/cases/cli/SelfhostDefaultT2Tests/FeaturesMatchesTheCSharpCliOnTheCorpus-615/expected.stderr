@@ -1,4 +1,4 @@
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
   --> <repo>/tests/cases/diag/hashmap-type-argument-count.byn:3:9
 
   3 │     let HashMap<i32> m = []
@@ -8,7 +8,7 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
     │ 3 │     let HashMap<i32> m = []
     │   │         ----
 
-error BYN2023: `Map` takes 2 type argument(s), not 1
+error BYN2703: `Map` takes 2 type argument(s), not 1
   --> <repo>/tests/cases/diag/hashmap-type-argument-count.byn:3:9
 
   3 │     let HashMap<i32> m = []

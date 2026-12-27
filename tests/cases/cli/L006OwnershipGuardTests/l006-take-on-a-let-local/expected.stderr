@@ -1,4 +1,4 @@
-error BYN2104: `xs` is immutable
+error BYN3100: `xs` is immutable
   --> <repo>/tmp/l006/take-on-a-let-local/main.byn:15:14
 
   15 │     let ys = xs.take()
@@ -9,4 +9,4 @@ error BYN2104: `xs` is immutable
      │    │     +++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

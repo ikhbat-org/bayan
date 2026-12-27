@@ -1,4 +1,4 @@
-error BYN7003: `become` needs `becomes .paid` on `charge`
+error BYN7016: `become` needs `becomes .paid` on `charge`
 
   12 │         become .paid(amount)
      │         ^^^^^^

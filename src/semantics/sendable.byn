@@ -7,8 +7,9 @@
 // to another thread: `Session.cache` is `Receiver<string>`", design §5). The path starts at the outermost named type
 // (a struct, union or error set) on the way down, or is the whole type when none is named; a struct field adds
 // `.field`, a union or error case's field `.case.field`, a tuple element `.name` (`.itemN` when unnamed); the items
-// of a `List`, `Map`, optional, array, `Result` or `Untrusted` add nothing. Answers are memoized per type in
-// `Ctx`; a type met again on its own path (a recursive type) is taken as holding for that path, as `t6Find` does.
+// of a `List`, `Map`, optional, array, `Result` or `Untrusted` add nothing. A passing answer is memoized per type in
+// `Ctx`; a failing one holds text, which a region run makes in an arena it frees (`t42AnalyzeRegions`). A type
+// met again on its own path (a recursive type) is taken as holding for that path, as `t6Find` does.
 
 /// Spec 027 P10: whether a value of `t` may move to another thread; the first part that may not otherwise.
 public SendCheck sendableCheck(ref Ctx c, for Type t) uses alloc {
@@ -22,7 +23,7 @@ public SendCheck sendableCheck(ref Ctx c, for Type t) uses alloc {
     if result.ok && t68Shape(ref c, for: t, at: 0) < 0 {
         result = SendCheck { ok: false, path: typeDisplay(ref c, by: t), type: t }
     }
-    c.sendableMemo[t] = SendCheck { ok: result.ok, path: result.path, type: result.type }
+    c.sendableMemo[t] = SendCheck {} if result.ok
     return result
 }
 
@@ -34,7 +35,7 @@ public SendCheck shareableCheck(ref Ctx c, for Type t) uses alloc {
     }
     var seen = List<Type>()
     let result = t224Walk(ref c, for: t, at: null, by: ref seen, shareable: true)
-    c.shareableMemo[t] = SendCheck { ok: result.ok, path: result.path, type: result.type }
+    c.shareableMemo[t] = SendCheck {} if result.ok
     return result
 }
 

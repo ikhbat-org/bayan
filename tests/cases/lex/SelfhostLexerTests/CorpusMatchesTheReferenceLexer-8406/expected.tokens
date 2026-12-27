@@ -97,7 +97,7 @@
 3:1 IntegerLiteral `0x`
 5:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" x́́ _ $"open {x";
     │                                                                                                             ^^ string
@@ -111,17 +111,17 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xE6)
+error BYN1004: source is not valid UTF-8 (byte 0xE6)
 
   2 │  if else unle�ss switch case default for in while do break continue return yield defer errdefer using context
     │              ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ 0x/* block
     │ ^^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │ 0x/* block
     │   ^^ comment starts here

@@ -33,7 +33,7 @@
 6:34 Hash `#`
 8:1 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │  let a = $_ 1
     │          ^

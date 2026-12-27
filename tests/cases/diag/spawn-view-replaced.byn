@@ -1,5 +1,5 @@
 // A task that gets a view (`.span`, a slice), or an item that owns storage, holds the place it views until the task ends:
-// a change that may free it is BYN3004. A task with a writable view of such items holds the place alone (BYN3220).
+// a change that may free it is BYN3323. A task with a writable view of such items holds the place alone (BYN6214).
 struct Grid {
     List<List<i64>> rows
 

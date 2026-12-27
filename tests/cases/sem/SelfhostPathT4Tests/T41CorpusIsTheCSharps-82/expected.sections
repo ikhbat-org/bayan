@@ -1,2 +1,2 @@
 == diags.diag/for-type-first
-BYN2202 3:15 expected `string`, found `i32`
+BYN2300 3:15 expected `string`, found `i32`

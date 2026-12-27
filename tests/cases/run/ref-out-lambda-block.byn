@@ -1,4 +1,4 @@
-// A function stored through `ref` outlives the block whose local it captured: `dyn` owns the capture (a plain `f` is BYN3227).
+// A function stored through `ref` outlives the block whose local it captured: `dyn` owns the capture (a plain `f` is BYN3318).
 void pass(move dyn (i64 -> i64) f, to ref dyn (i64 -> i64) g) {
     g = move f
 }

@@ -1,4 +1,4 @@
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
   --> tmp/t26-tests/cli/diag_null-equality-optional-fix.byn/null-equality-optional-fix.byn:3:13
 
   3 │     let c = n == null
@@ -8,7 +8,7 @@ error BYN2027: compare with `is null` / `is not null`, not `==`
     │ 3 │     let c = n is null
     │   │               ++
 
-error BYN2027: compare with `is null` / `is not null`, not `==`
+error BYN2804: compare with `is null` / `is not null`, not `==`
   --> tmp/t26-tests/cli/diag_null-equality-optional-fix.byn/null-equality-optional-fix.byn:4:13
 
   4 │     let d = n != null
@@ -19,4 +19,4 @@ error BYN2027: compare with `is null` / `is not null`, not `==`
     │   │               ++++++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2027
+  explain: bayan explain BYN2804

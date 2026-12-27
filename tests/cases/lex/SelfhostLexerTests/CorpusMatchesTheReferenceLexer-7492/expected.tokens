@@ -87,22 +87,22 @@
 3:2 Identifier `Ԁ`
 3:5 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ fails try catch never noalloc nosuspend suspends async awai�t
     │                                                            ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   3 │ �Ԁ� 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   3 │ �Ԁ� 
     │   ^

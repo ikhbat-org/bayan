@@ -87,7 +87,7 @@ string ldTextListReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses 
 // counts the levels; at `BYN_REL_DEPTH` a `List`, `Map` or box is set aside in it (`byn_rel_defer`) instead of released,
 // and the wrapper releases what was set aside when the shallow part is done (`byn_rel_drain`). `w` is a local of the
 // wrapper, not a thread-local: a `drop` that runs inside a release can suspend its fiber. A cycle that passes through a
-// `Result`, an error payload or a `dyn` box still recurses; a lock or an `Arc` holds no recursive type (BYN6017).
+// `Result`, an error payload or a `dyn` box still recurses; a lock or an `Arc` holds no recursive type (BYN6403).
 
 /// The types one step inside `type` that its release helper releases by calling another one.
 List<Type> ldInside(ref Ctx c, for Type type) uses alloc {

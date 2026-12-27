@@ -13,7 +13,7 @@
 4:1 RawStringLiteral `"""\n\u{FEFF}\n`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ """
     │ ^^^ raw string starts here

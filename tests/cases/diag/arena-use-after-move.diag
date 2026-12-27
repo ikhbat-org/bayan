@@ -1,4 +1,4 @@
-error BYN2781: `a` is used after it was moved
+error BYN3203: `a` is used after it was moved
 
   5 │     let name = "x".copy(to: a)
     │                             ^ moved on line 4

@@ -1,4 +1,4 @@
-error BYN6002: `f` uses `alloc` but does not declare it
+error BYN6003: `f` uses `alloc` but does not declare it
   --> <repo>/tests/cases/diag/strbuf-over-needs-alloc.byn:3:13
 
   3 │     var s = StrBuf.over(stackalloc u8[2])

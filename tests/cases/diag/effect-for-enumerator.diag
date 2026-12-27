@@ -1,4 +1,4 @@
-error BYN6002: `f` uses `fs` but does not declare it
+error BYN6003: `f` uses `fs` but does not declare it
 
   12 │     for x in it {
      │     ^^^^^^^^^^^^^ uses `fs`
@@ -7,7 +7,7 @@ error BYN6002: `f` uses `fs` but does not declare it
      │ 11 │ public void f(ref Lines it) uses console, alloc, fs {
      │    │                                         +++++++++++
 
-error BYN6002: `f` uses `alloc` but does not declare it
+error BYN6003: `f` uses `alloc` but does not declare it
 
   12 │     for x in it {
      │     ^^^^^^^^^^^^^ uses `alloc`

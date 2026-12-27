@@ -1,4 +1,4 @@
-error BYN6002: `undeclared` uses `fs` but does not declare it
+error BYN6003: `undeclared` uses `fs` but does not declare it
   --> <repo>/tests/cases/diag/io-remove-directory-needs-fs.byn:3:9
 
   3 │     try Io.removeDirectory(p)

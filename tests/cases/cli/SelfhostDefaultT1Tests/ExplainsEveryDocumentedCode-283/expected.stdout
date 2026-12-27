@@ -1,4 +1,6 @@
-# BYN3102: invalid manifest value
+# BYN0105: invalid manifest value
+
+*BYN010x: `package.byn`, manifest fields.*
 
 **Why.** Each manifest field has a fixed shape: `name` is `namespace/name` in lowercase words joined by `-`, `version` is a semantic version, `edition` is `2027`, `kind` is `.app` or `.lib`, `dist.targets` is a list like `[.host]` and `dist.mode` is `.debug`, `.safe` or `.fast`.
 

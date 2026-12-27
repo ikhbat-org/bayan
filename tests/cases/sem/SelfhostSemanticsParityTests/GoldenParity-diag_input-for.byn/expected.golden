@@ -1,4 +1,4 @@
-error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
+error BYN1812: `for (let x in xs)` is an input form; write `for x in xs`
 
   3 │     for (let x in xs) {
     │         ^^^^^^^^^^^^^ the input form
@@ -7,7 +7,7 @@ error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
     │ 3 │     for x in xs {
     │   │         +++++++
 
-error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
+error BYN1812: `for (let x in xs)` is an input form; write `for x in xs`
 
   6 │     foreach (var y in xs) {
     │     ^^^^^^^^^^^^^^^^^^^^^ the input form

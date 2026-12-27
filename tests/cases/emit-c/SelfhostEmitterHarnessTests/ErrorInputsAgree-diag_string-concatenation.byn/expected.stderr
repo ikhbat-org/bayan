@@ -1,4 +1,4 @@
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
   --> input.byn:2:16
 
   2 │ let greeting = "Hello, " + name
@@ -8,7 +8,7 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │ 2 │ let greeting = $"Hello, {name}"
     │   │                ++++++++++++++++
 
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
   --> input.byn:3:12
 
   3 │ let path = "/usr" + "/lib"
@@ -18,7 +18,7 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │ 3 │ let path = "/usr" + "/lib"
     │   │                 -----
 
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
   --> input.byn:4:13
 
   4 │ let shout = $"{name}!" + name
@@ -28,7 +28,7 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │ 4 │ let shout = $"{name}!{name}"
     │   │                      +++++++
 
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
   --> input.byn:6:1
 
   6 │ log += name
@@ -40,4 +40,4 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │   │     ++++++++++++++++
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2209
+  explain: bayan explain BYN2805

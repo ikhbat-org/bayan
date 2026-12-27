@@ -5,12 +5,12 @@
 7:1 IntegerLiteral `0xF__`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ �
     │ ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │ '�'
     │  ^ invisible character that reorders how the text displays
@@ -20,17 +20,17 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │ '�'
     │   │  -
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   5 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 1__
     │  ^^
@@ -38,7 +38,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 6 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   7 │ 0xF__
     │    ^^

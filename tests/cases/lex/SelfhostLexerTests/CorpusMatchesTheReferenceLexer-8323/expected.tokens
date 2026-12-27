@@ -3,7 +3,7 @@
     doc `/// Doc line one\n/// Doc*/\t \u{0}`
 4:13 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │ /* block  comment */ a
     │ ^^^^^^^^^^^^^^^^^^^^ block comment

@@ -11,31 +11,31 @@
 4:22 FuzzKeyword `fuzz`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ let�a = $ 1
     │    ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ let�a = $ 1
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{" ue false comptime checked
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{" ue false comptime checked
     │    ^^^^^^^^^^^^^^^^^^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   5 │ ‏
     │ ^

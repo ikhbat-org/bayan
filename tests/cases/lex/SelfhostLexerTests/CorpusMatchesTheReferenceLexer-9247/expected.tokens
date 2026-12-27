@@ -15,7 +15,7 @@
 3:17 NumericSuffix `f`
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x84)
+error BYN1004: source is not valid UTF-8 (byte 0x84)
 
   1 │ +   comment �*/ a
     │             ^

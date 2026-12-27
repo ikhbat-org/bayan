@@ -15,7 +15,7 @@
 9:2 CharLiteral `''`
 11:1 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ /* block
     │ ^^^^^^^^ block comment
@@ -31,14 +31,14 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │ ++++
     │ 5 │ struct unique union enum flags open extensible interface delegate extension derivation attribte
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   8 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   9 │  ''
     │  ^^

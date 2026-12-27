@@ -18,7 +18,7 @@
 4:1 Identifier `b`
 5:2 EndOfFile
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   1 │ is and o not with move ref out this null tr\e false comptime checked
     │                                            ^

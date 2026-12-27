@@ -25,7 +25,7 @@
 2:16 DotDotEquals `..=`
 2:20 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE5)
+error BYN1004: source is not valid UTF-8 (byte 0xE5)
 
   1 │ error set unit distinct type import as public private static readonly required const let var embed�extern unsafe
     │                                                                                                   ^

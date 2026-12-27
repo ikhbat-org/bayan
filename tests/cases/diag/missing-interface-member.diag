@@ -1,4 +1,4 @@
-error BYN2801: `Square` does not provide `area` required by `IShape`
+error BYN2714: `Square` does not provide `area` required by `IShape`
 
    6 │ struct Square : IShape {
      │                 ^^^^^^ needs `area`

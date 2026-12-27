@@ -89,14 +89,14 @@
 5:52 NumericSuffix `f`
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"'x
     │                                     ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"'x
     │                                                   ^^

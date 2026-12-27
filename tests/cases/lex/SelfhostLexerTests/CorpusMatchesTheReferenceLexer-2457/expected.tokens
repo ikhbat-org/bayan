@@ -84,12 +84,12 @@
 3:14 IntegerLiteral `1`
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD2)
+error BYN1004: source is not valid UTF-8 (byte 0xD2)
 
   1 │ let s = $"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"�$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ let s = $"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"�$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                  ^

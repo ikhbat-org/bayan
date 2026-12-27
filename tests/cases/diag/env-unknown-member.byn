@@ -1,2 +1,2 @@
-// `Env` has `get`; a misspelt member gets the nearest one (BYN2003).
+// `Env` has `get`; a misspelt member gets the nearest one (BYN2021).
 print(Env.gett("HOME") ?? "")

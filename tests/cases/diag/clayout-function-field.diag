@@ -1,4 +1,4 @@
-error BYN2888: `string -> c_int` cannot be a C callback in the `@cLayout` field `named`: a parameter
+error BYN8433: `string -> c_int` cannot be a C callback in the `@cLayout` field `named`: a parameter
 is not a C type
 
   13 │     (string) -> c_int named
@@ -6,7 +6,7 @@ is not a C type
      │
   help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
 
-error BYN2888: `c_int -> string` cannot be a C callback in the `@cLayout` field `table`: its return
+error BYN8433: `c_int -> string` cannot be a C callback in the `@cLayout` field `table`: its return
 is not a C type
 
   14 │     ((c_int) -> string)[2] table
@@ -14,7 +14,7 @@ is not a C type
      │
   help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
 
-error BYN2888: `c_int -> c_int fails Fault` cannot be a C callback in the `@cLayout` field `risky`:
+error BYN8433: `c_int -> c_int fails Fault` cannot be a C callback in the `@cLayout` field `risky`:
 it is `fails`
 
   15 │     (c_int) -> c_int fails Fault risky
@@ -22,7 +22,7 @@ it is `fails`
      │
   help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
 
-error BYN2890: the `@cLayout` field `maybe` cannot hold a function inside an optional: C has no
+error BYN8425: the `@cLayout` field `maybe` cannot hold a function inside an optional: C has no
 layout for it
 
   20 │     ((c_int) -> c_int)[2]? maybe

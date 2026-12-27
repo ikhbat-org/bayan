@@ -4,7 +4,7 @@
 1:6 InterpolatedStringEnd `"`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xDF)
+error BYN1004: source is not valid UTF-8 (byte 0xDF)
 
   1 │ �$"{}"
     │ ^

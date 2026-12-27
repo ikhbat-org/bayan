@@ -4,27 +4,27 @@
 2:12 IntegerLiteral `1`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE1)
+error BYN1004: source is not valid UTF-8 (byte 0xE1)
 
   1 │ //// �ot a doc comment
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBF)
+error BYN1004: source is not valid UTF-8 (byte 0xBF)
 
   2 │ let x��� = 1
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   2 │ let x��� = 1
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA7)
+error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   2 │ let x��� = 1
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDA)
+error BYN1004: source is not valid UTF-8 (byte 0xDA)
 
   3 │ �
     │ ^

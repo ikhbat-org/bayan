@@ -9,7 +9,7 @@
 6:2 IntegerLiteral `0x9`
 7:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0x_
     │ ^^^

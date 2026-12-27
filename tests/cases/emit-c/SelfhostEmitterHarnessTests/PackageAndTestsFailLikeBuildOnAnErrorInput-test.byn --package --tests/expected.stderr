@@ -1,10 +1,10 @@
-error BYN2202: expected `bool`, found `string`
+error BYN2300: expected `bool`, found `string`
   --> cases-type-mismatch.test.byn:1:12
 
   1 │ @cases((1, "yes"), (2, true))
     │            ^^^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> cases-type-mismatch.test.byn:3:22
 
   3 │     let i32 unused = "no"

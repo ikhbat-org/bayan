@@ -9,17 +9,17 @@
 1:42 Identifier `é`
 2:3 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD8)
+error BYN1004: source is not valid UTF-8 (byte 0xD8)
 
   1 │ foz Bar _x camelCase2 بي�O� μετρητής x_1 é
     │                         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD9)
+error BYN1004: source is not valid UTF-8 (byte 0xD9)
 
   1 │ foz Bar _x camelCase2 بي�O� μετρητής x_1 é
     │                           ^
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   2 │ ‏ 
     │ ^

@@ -1,4 +1,4 @@
-note BYN1074: this condition wraps; name it with a `let`
+note BYN1921: this condition wraps; name it with a `let`
 
   5 │     if a > 0
     │        ^^^^^ the condition wraps

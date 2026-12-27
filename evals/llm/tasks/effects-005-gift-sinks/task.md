@@ -15,7 +15,7 @@ Check: tests
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-The interface method declares `uses alloc` as an upper bound, and `GiftBook.take` allocates, so it must declare `uses alloc` (BYN6002 without it). `GiftTally.take` must declare no effect: a hidden public function with no `uses` clause calls it, so a `take` that declares `alloc` fails the tests build with BYN6002 on that function. A hidden struct that conforms to the interface and allocates in `take` is passed to `giveAll`, so `giveAll` must be generic over the interface and declare `uses alloc`. The print functions need `console`; `announceTally` also needs `alloc` because it calls `describeTally`. The last test stores three functions in locals of function types that bound their effects, so an extra effect fails the tests build with BYN6005. The text of the printed lines is not checked.
+The interface method declares `uses alloc` as an upper bound, and `GiftBook.take` allocates, so it must declare `uses alloc` (BYN6003 without it). `GiftTally.take` must declare no effect: a hidden public function with no `uses` clause calls it, so a `take` that declares `alloc` fails the tests build with BYN6003 on that function. A hidden struct that conforms to the interface and allocates in `take` is passed to `giveAll`, so `giveAll` must be generic over the interface and declare `uses alloc`. The print functions need `console`; `announceTally` also needs `alloc` because it calls `describeTally`. The last test stores three functions in locals of function types that bound their effects, so an extra effect fails the tests build with BYN6005. The text of the printed lines is not checked.
 
 ## Check command
 ```sh

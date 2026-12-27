@@ -1,6 +1,6 @@
 == case manifest/colon-missing
 errors 1
-error BYN3100: `package.byn` is data only: expected `field: value` or `}`
+error BYN0100: `package.byn` is data only: expected `field: value` or `}`
   2 │     name "local/shop",
     │          ^^^^^^^^^^^^
     │

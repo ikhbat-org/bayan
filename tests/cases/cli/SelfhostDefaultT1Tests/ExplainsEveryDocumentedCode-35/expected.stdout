@@ -1,4 +1,6 @@
-# BYN1019: parenthesized `for`
+# BYN1812: parenthesized `for`
+
+*BYN181x: old or foreign spelling, syntax, statements.*
 
 **What.** `for (let x in xs)`, `for (var x in xs)` or `foreach (var x in xs)`.
 

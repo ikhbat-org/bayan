@@ -5,4 +5,4 @@ block 1092..1095
   block 1092..1095
 local f 0 0
 requires 0 infers true
-BYN2202 78:8 expected `bool`, found `i32` |||
+BYN2300 78:8 expected `bool`, found `i32` |||

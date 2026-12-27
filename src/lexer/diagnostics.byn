@@ -1,7 +1,7 @@
 // Diagnostics: the lexer's message table, the diagnostic record and the plain-text renderer. Ports
 // the lexer parts of `csharp/Bayan.Syntax/Diagnostics/{Diagnostic,DiagnosticCodes,DiagnosticRenderer}.cs`.
 
-/// The lexer's entries of the message table (BYN0001–BYN0016, then BYN1047), in code order.
+/// The lexer's entries of the message table (BYN1003–BYN1044, then BYN1804), in code order.
 enum DiagnosticCode {
     bidiControl
     unexpectedCharacter
@@ -24,23 +24,23 @@ enum DiagnosticCode {
 
 /// The `BYN####` text of a code.
 string codeText(DiagnosticCode code) => code switch {
-    .bidiControl             => "BYN0001",
-    .unexpectedCharacter     => "BYN0002",
-    .unterminatedString      => "BYN0003",
-    .unterminatedComment     => "BYN0004",
-    .identifierNotNfc        => "BYN0005",
-    .invalidEscape           => "BYN0006",
-    .emptyCharLiteral        => "BYN0007",
-    .unterminatedCharLiteral => "BYN0008",
-    .charLiteralTooLong      => "BYN0009",
-    .invalidNumber           => "BYN0010",
-    .suffixOnHexOrBinary     => "BYN0011",
-    .reservedKeyword         => "BYN0012",
-    .invalidUnicodeEscape    => "BYN0013",
-    .unescapedCloseBrace     => "BYN0014",
-    .invalidUtf8             => "BYN0015",
-    .interpolationTooDeep    => "BYN0016",
-    .blockComment            => "BYN1047",
+    .bidiControl             => "BYN1005",
+    .unexpectedCharacter     => "BYN1003",
+    .unterminatedString      => "BYN1013",
+    .unterminatedComment     => "BYN1006",
+    .identifierNotNfc        => "BYN1043",
+    .invalidEscape           => "BYN1014",
+    .emptyCharLiteral        => "BYN1023",
+    .unterminatedCharLiteral => "BYN1024",
+    .charLiteralTooLong      => "BYN1025",
+    .invalidNumber           => "BYN1033",
+    .suffixOnHexOrBinary     => "BYN1034",
+    .reservedKeyword         => "BYN1044",
+    .invalidUnicodeEscape    => "BYN1015",
+    .unescapedCloseBrace     => "BYN1016",
+    .invalidUtf8             => "BYN1004",
+    .interpolationTooDeep    => "BYN1017",
+    .blockComment            => "BYN1804",
 }
 
 /// The message template, in `string.Format` syntax.
@@ -108,7 +108,7 @@ const i64 wrapWidth = 100
 
 /// Renders a diagnostic as plain text (the format `DiagnosticRendererTests` fixes):
 ///
-///     error BYN2104: `total` is immutable
+///     error BYN3100: `total` is immutable
 ///
 ///       12 │     total += line.price;
 ///          │     ^^^^^ declared with `let` on line 9

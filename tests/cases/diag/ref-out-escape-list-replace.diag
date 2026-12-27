@@ -1,4 +1,4 @@
-error BYN3002: `ys` does not live as long as `kept`, which borrows it
+error BYN3305: `ys` does not live as long as `kept`, which borrows it
 
    2 │     xs.replace(at: 0..0, by: ys)
      │                              -- `keep` stores `ys` into `xs` here

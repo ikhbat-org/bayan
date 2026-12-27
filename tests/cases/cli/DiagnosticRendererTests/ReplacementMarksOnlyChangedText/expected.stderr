@@ -1,4 +1,4 @@
-warning BYN2311: `xs` is never reassigned; declare it with `let`
+warning BYN3901: `xs` is never reassigned; declare it with `let`
   --> <repo>/tmp/t27-diag/ReplacementMarksOnlyChangedText/input.byn:2:9
 
   2 │     var xs = List<i64>()
@@ -8,7 +8,7 @@ warning BYN2311: `xs` is never reassigned; declare it with `let`
     │ 2 │     let xs = List<i64>()
     │   │     +++
 
-error BYN2230: `add` is now `append`
+error BYN2801: `add` is now `append`
   --> <repo>/tmp/t27-diag/ReplacementMarksOnlyChangedText/input.byn:3:8
 
   3 │     xs.add(1)
@@ -19,4 +19,4 @@ error BYN2230: `add` is now `append`
     │   │         ++++
 
 ✗ build failed: 1 error, 1 warning
-  explain: bayan explain BYN2230
+  explain: bayan explain BYN2801

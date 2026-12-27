@@ -15,26 +15,26 @@
 4:7 RawStringLiteral `"""never closed\n `
 5:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ nt { x = 1 }}!" $""
     │                   ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ pe"
     │   ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `\u{8}`
+error BYN1003: unexpected character `\u{8}`
 
   4 │ le� = """never closed
     │   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ le� = """never closed
     │       ^^^ raw string starts here

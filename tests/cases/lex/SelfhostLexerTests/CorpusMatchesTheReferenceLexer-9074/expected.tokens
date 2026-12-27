@@ -44,7 +44,7 @@
 3:32 MinusMinus `--`
 4:1 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   2 │ ạ̇$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$v$"{$"{$"{x
     │ ^^^ same letters, different encoding
@@ -53,12 +53,12 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 2 │ ạ̇$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$v$"{$"{$"{x
     │   │ +
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ ạ̇$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$v$"{$"{$"{x
     │                                     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ ạ̇$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$v$"{$"{$"{x
     │                                             ^^ this string never ends

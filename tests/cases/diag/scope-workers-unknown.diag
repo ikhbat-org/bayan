@@ -1,9 +1,9 @@
-error BYN2202: expected `.compute`, found `.io`
+error BYN2300: expected `.compute`, found `.io`
 
   7 │     scope(workers: .io) {
     │                    ^^^
 
-error BYN2202: expected `.compute`, found `4`
+error BYN2300: expected `.compute`, found `4`
 
   10 │     scope(workers: 4) {
      │                    ^

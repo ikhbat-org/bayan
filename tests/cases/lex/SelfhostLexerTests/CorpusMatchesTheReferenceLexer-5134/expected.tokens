@@ -10,7 +10,7 @@
 1:23 Greater `>`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8A)
+error BYN1004: source is not valid UTF-8 (byte 0x8A)
 
   1 │ var xs: List<List<i6�>>
     │                     ^

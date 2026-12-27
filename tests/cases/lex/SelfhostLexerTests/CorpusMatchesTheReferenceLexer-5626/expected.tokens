@@ -37,7 +37,7 @@
 10:27 RawStringLiteral `"""\n var xs: Li\u{1F}st`
 11:15 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -45,24 +45,24 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ n strings" "" "\u{48}i"
     │                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ n strings" "" "\u{48}i"
     │                       ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   9 │ 0x   raw "quoted"
     │ ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │  "text" "esc \"q\" \\ \n" """
      │                           ^^^ raw string starts here

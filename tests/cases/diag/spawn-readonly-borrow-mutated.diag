@@ -1,4 +1,4 @@
-error BYN3004: `items` is modified while the task `show` still borrows it
+error BYN3323: `items` is modified while the task `show` still borrows it
 
   9 │         items.append(1)
     │         ^^^^^ the task still holds it

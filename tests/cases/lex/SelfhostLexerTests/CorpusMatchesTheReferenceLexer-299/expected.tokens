@@ -8,21 +8,21 @@
 2:2 Identifier `a`
 6:1 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ � 'a' '\n' '\u{1F600}' '\'' 'é' '\\' '\i0'
     │                                      ^^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0006: invalid escape sequence `\i`
+error BYN1014: invalid escape sequence `\i`
 
   1 │ � 'a' '\n' '\u{1F600}' '\'' 'é' '\\' '\i0'
     │                                       ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │  a /* never closed
     │    ^^ comment starts here

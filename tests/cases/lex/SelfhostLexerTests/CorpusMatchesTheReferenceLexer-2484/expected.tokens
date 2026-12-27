@@ -3,7 +3,7 @@
 2:1 Identifier `x́́`
 2:5 EndOfFile
 
-error BYN0011: unit suffix `s` is not allowed on a binary literal
+error BYN1034: unit suffix `s` is not allowed on a binary literal
 
   1 │ 0b1s
     │    ^

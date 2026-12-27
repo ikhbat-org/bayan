@@ -5,12 +5,12 @@
 2:2 Identifier `éa`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �� let law = 3
     │  ^
 
-error BYN0005: identifier `éa` is not in Unicode normalization form C
+error BYN1043: identifier `éa` is not in Unicode normalization form C
 
   2 │  éa /* Unever clos�ed
     │  ^^^ same letters, different encoding
@@ -19,14 +19,14 @@ error BYN0005: identifier `éa` is not in Unicode normalization form C
     │ 2 │  éa /* Unever clos�ed
     │   │  +
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │  éa /* Unever clos�ed
     │      ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   2 │  éa /* Unever clos�ed
     │                    ^

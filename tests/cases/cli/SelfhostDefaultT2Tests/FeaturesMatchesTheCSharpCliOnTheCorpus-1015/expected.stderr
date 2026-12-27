@@ -1,4 +1,4 @@
-error BYN3219: `bogus` is not a mutation operator
+error BYN2401: `bogus` is not a mutation operator
   --> <repo>/tests/cases/diag/unobservable-operator.byn:2:19
 
   2 │     @unobservable(bogus) because "x is clamped by the caller"

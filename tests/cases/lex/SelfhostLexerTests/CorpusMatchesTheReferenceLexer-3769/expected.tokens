@@ -10,27 +10,27 @@
 4:11 IntegerLiteral `1`
 6:4 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │  0b__
     │  ^^^^
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   4 │ � let a = 1
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   5 │ ��//� comment � hidden
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ ��//� comment � hidden
     │  ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │ ��//� comment � hidden
     │               ^ invisible character that reorders how the text displays
@@ -40,17 +40,17 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 5 │ ��//� comment � hidden
     │   │               -
 
-error BYN0002: unexpected character `\u{4}`
+error BYN1003: unexpected character `\u{4}`
 
   6 │ ���
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   6 │ ���
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   6 │ ���
     │   ^

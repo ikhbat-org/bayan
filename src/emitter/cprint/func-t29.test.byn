@@ -445,7 +445,7 @@ test "func t29: the statement names Statement's panic reports" {
 }
 
 test "func t29: a statement that reads and moves one local is emitted after a dry run" {
-    // BYN2781 refuses the source; its bound call is still the read and move the dry run looks for.
+    // BYN3203 refuses the source; its bound call is still the read and move the dry run looks for.
     var c = fnCompile(
         """
         void eat(move List<i64> xs, by i64 n) {
@@ -460,7 +460,7 @@ test "func t29: a statement that reads and moves one local is emitted after a dr
         }
         """,
     )
-    assert fnErrors(in c) == "BYN2781 109 `xs` is used after it was moved\n"
+    assert fnErrors(in c) == "BYN3203 109 `xs` is used after it was moved\n"
     var cc = CCtx { ownershipChecks: true, packageRoot: c.packageRoot }
     var t = FnTree {}
     let f = fnLowered(in c, for: "moves")

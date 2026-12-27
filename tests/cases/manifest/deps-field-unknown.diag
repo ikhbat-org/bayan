@@ -1,4 +1,4 @@
-error BYN3101: `roots` is not a field of `Dep`
+error BYN0103: `roots` is not a field of `Dep`
 
   4 │     deps: [Dep { name: "local/lawh", path: "../lawh", roots: ["kit"] }],
     │                                                       ^^^^^

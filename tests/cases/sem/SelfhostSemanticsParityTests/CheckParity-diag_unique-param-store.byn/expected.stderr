@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
   --> tmp/t26-tests/cli/diag_unique-param-store.byn/unique-param-store.byn:6:49
 
   6 │ Holder keep(List<i64> items) => Holder { items: items }
@@ -9,7 +9,7 @@ error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns i
     │ 6 │ Holder keep(List<i64> items) => Holder { items: items.copy() }
     │   │                                                      +++++++
 
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
   --> tmp/t26-tests/cli/diag_unique-param-store.byn/unique-param-store.byn:9:12
 
   9 │     return items
@@ -21,4 +21,4 @@ error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns i
     │   │                 +++++++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2780
+  explain: bayan explain BYN3223

@@ -1,4 +1,4 @@
-error BYN2412: `Fault` is extensible, so this `catch switch` needs a fallback arm
+error BYN4104: `Fault` is extensible, so this `catch switch` needs a fallback arm
 
   19 │ i64 handle(i64 n) => parse(n) catch switch {
      │                                     ^^^^^^ no `_ => …` or `Fault e => …` arm

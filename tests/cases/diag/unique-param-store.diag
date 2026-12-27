@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
   6 │ Holder keep(List<i64> items) => Holder { items: items }
     │                                                 ^^^^^
@@ -8,7 +8,7 @@ error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns i
     │ 6 │ Holder keep(List<i64> items) => Holder { items: items.copy() }
     │   │                                                      +++++++
 
-error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
   9 │     return items
     │            ^^^^^

@@ -1,4 +1,4 @@
-error BYN3002: `local` does not live as long as `bump`, which borrows it
+error BYN3305: `local` does not live as long as `bump`, which borrows it
 
   9 │             spawn bump(ref local)
     │                            ^^^^^ declared in a block that ends before the task's scope

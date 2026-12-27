@@ -1,4 +1,4 @@
-error BYN2601: `try` is not allowed in `defer`
+error BYN4503: `try` is not allowed in `defer`
   --> <repo>/tests/cases/diag/try-in-defer.byn:10:11
 
   10 │     defer try flush()

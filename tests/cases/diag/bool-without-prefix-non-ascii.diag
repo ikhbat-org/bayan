@@ -1,4 +1,4 @@
-warning BYN5102: `ézz` is a `bool` state; prefix with `is`, `has` or `can`
+warning BYN5902: `ézz` is a `bool` state; prefix with `is`, `has` or `can`
 
   4 │     public bool ézz() { return true }
     │                 ^^^

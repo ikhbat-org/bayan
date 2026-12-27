@@ -1,4 +1,4 @@
-// A local cannot be read after it was moved (BYN2781); assigning a fresh value revives it.
+// A local cannot be read after it was moved (BYN3203); assigning a fresh value revives it.
 void main() {
     var a = List<i64>()
     a.append(1)

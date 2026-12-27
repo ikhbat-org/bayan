@@ -1,7 +1,7 @@
 CompilationUnit
   Var x: i64
 
-error BYN1043: `i64 x` is an input form; write `var i64 x`
+error BYN1821: `i64 x` is an input form; write `var i64 x`
 
   1 │ i64 x
     │ ^^^^^ add let or var

@@ -1,2 +1,2 @@
 == diags.diag/not-indexable
-BYN2212 2:9 `i32` cannot be indexed
+BYN2413 2:9 `i32` cannot be indexed

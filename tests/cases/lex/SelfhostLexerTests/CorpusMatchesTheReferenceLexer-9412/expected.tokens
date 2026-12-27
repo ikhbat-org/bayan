@@ -4,12 +4,12 @@
 1:11 RawStringLiteral `"""neve closed\n'ab'\n\n?. => > @ #\n+ - * / % +% - "open {x";\n\n`
 7:1 EndOfFile
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   1 │ ‏ let c = """neve closed
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ ‏ let c = """neve closed
     │           ^^^ raw string starts here

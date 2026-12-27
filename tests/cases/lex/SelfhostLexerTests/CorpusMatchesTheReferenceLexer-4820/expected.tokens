@@ -19,14 +19,14 @@
 3:3 InterpolationStart `{`
 9:4 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ /* block
     │ ^^ comment starts here

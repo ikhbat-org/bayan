@@ -1,4 +1,4 @@
-error BYN3004: `l` is modified while `r` still borrows it
+error BYN3323: `l` is modified while `r` still borrows it
   --> <repo>/tests/cases/diag/call-result-borrows-ref-argument.byn:20:5
 
   20 │     l.append(C { n: 2 })
@@ -6,7 +6,7 @@ error BYN3004: `l` is modified while `r` still borrows it
      │
   help: finish using `r` first, or copy what it needs before changing `l`
 
-error BYN3004: `l` is modified while `s` still borrows it
+error BYN3323: `l` is modified while `s` still borrows it
   --> <repo>/tests/cases/diag/call-result-borrows-ref-argument.byn:23:5
 
   23 │     l.append(C { n: 3 })

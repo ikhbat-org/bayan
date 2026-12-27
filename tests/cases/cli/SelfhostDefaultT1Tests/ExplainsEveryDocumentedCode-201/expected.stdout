@@ -1,4 +1,6 @@
-# BYN2611: catch block completes
+# BYN4403: catch block completes
+
+*BYN440x: `catch`.*
 
 **Why.** When the call fails there is no value to use, so a `catch { … }` block on a call that returns a value has to leave: the code after it would otherwise read a value that was never produced. A call returning `void` has no value, so its block may simply end.
 

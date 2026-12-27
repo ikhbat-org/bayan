@@ -50,29 +50,29 @@
 6:1 IntegerLiteral `0xF__`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBF)
+error BYN1004: source is not valid UTF-8 (byte 0xBF)
 
   1 │ if else unless switch cas�e default for in while do break co�ntinue return yield defer errdefer using context
     │                          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x91)
+error BYN1004: source is not valid UTF-8 (byte 0x91)
 
   1 │ if else unless switch cas�e default for in while do break co�ntinue return yield defer errdefer using context
     │                                                             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   4 │ �
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ "b {c}")} d" $"{{literal}}"
     │                           ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 0xF__
     │    ^^

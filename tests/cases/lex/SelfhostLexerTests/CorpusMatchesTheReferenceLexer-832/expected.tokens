@@ -9,7 +9,7 @@
 2:38 CheckedKeyword `checked`
 3:1 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇�
     │ ^^^ same letters, different encoding
@@ -18,7 +18,7 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇�
     │   │ ++
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ ạ̇�
     │    ^

@@ -1,4 +1,4 @@
-error BYN2032: no std module `std.a`
+error BYN2051: no std module `std.a`
   --> tmp/t26-tests/cli/diag_std-imports-package_main.byn/main.byn:1:8
 
   1 │ import std.a
@@ -8,4 +8,4 @@ error BYN2032: no std module `std.a`
         `std.time`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2032
+  explain: bayan explain BYN2051

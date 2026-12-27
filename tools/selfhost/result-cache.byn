@@ -3797,13 +3797,13 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
                 let rest = $"{text[from..text.length]}"
                 if skip % 2 == 0 {
                     // emptied here, not in `rehome`: a call passing `state` (which borrows both arenas) and a
-                    // `ref` arena is BYN3005
+                    // `ref` arena is BYN3326
                     even.reset()
                     rehome(ref state, to: even)
                     carry = rest.copy(to: even)
                 } else {
                     // emptied here, not in `rehome`: a call passing `state` (which borrows both arenas) and a
-                    // `ref` arena is BYN3005
+                    // `ref` arena is BYN3326
                     odd.reset()
                     rehome(ref state, to: odd)
                     carry = rest.copy(to: odd)

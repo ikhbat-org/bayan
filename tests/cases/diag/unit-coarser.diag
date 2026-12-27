@@ -1,4 +1,4 @@
-error BYN3205: `Milliseconds` to `Seconds` loses precision
+error BYN2347: `Milliseconds` to `Seconds` loses precision
 
   2 │     let Seconds wait = 500ms
     │                        ^^^^^

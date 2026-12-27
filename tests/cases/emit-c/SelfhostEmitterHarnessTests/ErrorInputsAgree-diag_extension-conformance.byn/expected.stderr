@@ -1,4 +1,4 @@
-error BYN2811: `extension Money : IShape` is not supported yet
+error BYN9205: `extension Money : IShape` is not supported yet
   --> input.byn:9:1
 
   9 │ extension Money : IShape {
@@ -7,4 +7,4 @@ error BYN2811: `extension Money : IShape` is not supported yet
   help: list `IShape` on `Money`'s declaration
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2811
+  explain: bayan explain BYN9205

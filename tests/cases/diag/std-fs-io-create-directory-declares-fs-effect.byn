@@ -1,4 +1,4 @@
-// StdFsTests.IoCreateDirectoryNeedsFsEffect: with `fs` declared there is no BYN6002.
+// StdFsTests.IoCreateDirectoryNeedsFsEffect: with `fs` declared there is no BYN6003.
 void f(string p) uses console, fs fails IoError {
     try Io.createDirectory(p)
 }

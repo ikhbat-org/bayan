@@ -7,7 +7,7 @@ template: docs
 <p>Every program here was run with the compiler and shows its real output. Run <code>bayan format</code> on your code: it rewrites input forms (a declaration in the wrong order, a stray <code>;</code>) into the canonical spelling, so style never needs arguing.</p>
 
 <h2 id="names">Names</h2>
-<p>Types are <code>PascalCase</code>. Everything else is <code>camelCase</code>: fields, locals, parameters, methods, enum members, union cases and error cases. Interfaces start with <code>I</code>; acronyms keep their case (<code>HttpClient</code>). A <code>PascalCase</code> function is a compile error (BYN2009).</p>
+<p>Types are <code>PascalCase</code>. Everything else is <code>camelCase</code>: fields, locals, parameters, methods, enum members, union cases and error cases. Interfaces start with <code>I</code>; acronyms keep their case (<code>HttpClient</code>). A <code>PascalCase</code> function is a compile error (BYN5204).</p>
 <p>The rest follows from one idea: a name says what kind of thing it is.</p>
 <table>
 <tr><th>Thing</th><th>Name</th><th>Example</th></tr>
@@ -22,7 +22,7 @@ template: docs
 <example name="guide-ef-names"/>
 <p>Do not add <code>get</code> to a noun (<code>getTotal</code> says nothing <code>total</code> does not), and do not name a conversion <code>toList</code> or <code>asSpan</code>. The compiler rejects the second:</p>
 <figure class="diag">
-<pre><span class="err">error BYN5009:</span> `toList` spells a conversion with `to`; write `List(cart)`
+<pre><span class="err">error BYN5014:</span> `toList` spells a conversion with `to`; write `List(cart)`
   --&gt; naming.byn:4:22
 
   4 │     public List&lt;i64&gt; toList() uses alloc =&gt; prices.copy()
@@ -31,7 +31,7 @@ template: docs
   help: use a view noun, `copy()`, or a `T(x)` conversion
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN5009</pre>
+  explain: bayan explain BYN5014</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p>A view is a noun (<code>xs.span</code>), an owned copy is <code>copy()</code>, and a conversion is the type applied to a value (<code>i32(a)</code>). Do not abbreviate: <code>message</code>, not <code>msg</code>.</p>
@@ -48,7 +48,7 @@ template: docs
 <tr><td><code>with</code></td><td>a companion, setting or context</td><td><code>render(page, with: options)</code></td></tr>
 <tr><td><code>into</code></td><td>a container the call fills</td><td><code>format(value, into: ref buffer)</code></td></tr>
 </table>
-<p>The compiler checks that each call writes the declared label (BYN5005); choosing the word is your job. The <a href="parameters.html">parameters page</a> has the full rules.</p>
+<p>The compiler checks that each call writes the declared label (BYN5104); choosing the word is your job. The <a href="parameters.html">parameters page</a> has the full rules.</p>
 
 <h2 id="choose-failure">Fail, optional or panic</h2>
 <p>Three ways to say "this did not work", each with one use.</p>
@@ -77,7 +77,7 @@ template: docs
 <p>Passing an <code>OrderId</code> where a <code>UserId</code> is wanted is a compile error; reach the integer with <code>.value</code>. Use these for ids, money, ports and anything where "it is only a number" caused a bug. See <a href="features.html#requires">What makes Bayan different</a>.</p>
 
 <h2 id="bindings">let first, var when needed</h2>
-<p>Start every binding as <code>let</code>; change it to <code>var</code> when the compiler says the value must change. A <code>var</code> never reassigned warns (BYN2311), and a <code>let</code> assigned twice is an error (BYN2104). Name a value once. A same-type shadow is a warning; shadowing with <code>let</code> is allowed only when the type changes: <code>let n = i64.tryParse(n) ?? 0</code> is fine.</p>
+<p>Start every binding as <code>let</code>; change it to <code>var</code> when the compiler says the value must change. A <code>var</code> never reassigned warns (BYN3901), and a <code>let</code> assigned twice is an error (BYN3100). Name a value once. A same-type shadow is a warning; shadowing with <code>let</code> is allowed only when the type changes: <code>let n = i64.tryParse(n) ?? 0</code> is fine.</p>
 <example name="guide-ef-letvar"/>
 <p>Keep a <code>var</code>'s scope small: compute a value, bind it with <code>let</code>, and use that name afterward, so the reader sees which names can change.</p>
 
@@ -115,7 +115,7 @@ template: docs
 <li>Do not build a deep tree of interfaces; a struct with a few methods is enough for most programs.</li>
 <li>Do not store references in structs to link nodes. For trees and graphs, keep the nodes in one list and refer to them by a <code>type distinct</code> index.</li>
 <li>Do not use <code>unsafe</code> or <code>because "…"</code> to silence the compiler; each bypass needs a reason, and <code>bayan audit</code> lists them all.</li>
-<li>Build text in a loop with a <code>StrBuf</code>, not by rebuilding a string from itself (<code>s = $"{s}…"</code>, BYN3224): each pass copies all of it.</li>
+<li>Build text in a loop with a <code>StrBuf</code>, not by rebuilding a string from itself (<code>s = $"{s}…"</code>, BYN3903): each pass copies all of it.</li>
 <li>Prefer the standard library's names: <code>length</code>, <code>isEmpty</code>, <code>append</code>, <code>tryGet</code>, <code>contains</code>.</li>
 </ul>
 <p>Coming from another language? The <a href="from-python.html">Python</a>, <a href="from-go.html">Go</a>, <a href="from-rust.html">Rust</a> and <a href="from-typescript.html">TypeScript</a> guides map your habits to these forms.</p>

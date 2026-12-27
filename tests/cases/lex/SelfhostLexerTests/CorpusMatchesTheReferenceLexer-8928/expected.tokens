@@ -9,12 +9,12 @@
 1:44 StaticKeyword `static`
 1:52 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8D)
+error BYN1004: source is not valid UTF-8 (byte 0x8D)
 
   1 │ nit di�stinct type import as public rivate�static  
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDF)
+error BYN1004: source is not valid UTF-8 (byte 0xDF)
 
   1 │ nit di�stinct type import as public rivate�static  
     │                                           ^

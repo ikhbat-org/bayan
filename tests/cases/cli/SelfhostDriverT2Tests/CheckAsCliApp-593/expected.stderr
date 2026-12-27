@@ -1,4 +1,4 @@
-error BYN2786: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Untrusted`
+error BYN8103: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Untrusted`
   --> <repo>/tmp/t2/diag/run-batch-untrusted/run-batch-untrusted.byn:7:29
 
   7 │     let _ = try Io.runBatch(path, none.span)
@@ -6,7 +6,7 @@ error BYN2786: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Unt
     │
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
-error BYN2786: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Untrusted`
+error BYN8103: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Untrusted`
   --> <repo>/tmp/t2/diag/run-batch-untrusted/run-batch-untrusted.byn:8:50
 
   8 │     let _ = try Io.runBatch("./build.cmd", ["a", name])
@@ -14,7 +14,7 @@ error BYN2786: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Unt
     │
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
-error BYN2786: `List<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is `Untrusted`
+error BYN8103: `List<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is `Untrusted`
   --> <repo>/tmp/t2/diag/run-batch-untrusted/run-batch-untrusted.byn:9:44
 
   9 │     let _ = try Io.runBatch("./build.cmd", many)
@@ -22,7 +22,7 @@ error BYN2786: `List<Untrusted<string>>` cannot be passed to `Io.runBatch`: it i
     │
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
-error BYN2786: `ReadOnlySpan<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is
+error BYN8103: `ReadOnlySpan<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is
 `Untrusted`
   --> <repo>/tmp/t2/diag/run-batch-untrusted/run-batch-untrusted.byn:10:44
 
@@ -32,4 +32,4 @@ error BYN2786: `ReadOnlySpan<Untrusted<string>>` cannot be passed to `Io.runBatc
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2786
+  explain: bayan explain BYN8103

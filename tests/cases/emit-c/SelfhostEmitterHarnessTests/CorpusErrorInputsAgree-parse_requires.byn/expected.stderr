@@ -1,10 +1,10 @@
-error BYN2014: the program has no entry point
+error BYN0203: the program has no entry point
   --> input.byn:1:1
 
   1 │ i32 discount(i32 total, i32 percent)
     │ ^
 
-warning BYN5011: this `expects` reads only `percent`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `percent`; a type with `requires` checks it once
   --> input.byn:2:5
 
   2 │     expects percent in 0..=100
@@ -12,7 +12,7 @@ warning BYN5011: this `expects` reads only `percent`; a type with `requires` che
     │
   help: declare a type with `requires` for `percent`
 
-warning BYN5011: this `expects` reads only `total`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `total`; a type with `requires` checks it once
   --> input.byn:3:5
 
   3 │     expects total >= 0
@@ -20,7 +20,7 @@ warning BYN5011: this `expects` reads only `total`; a type with `requires` check
     │
   help: declare a type with `requires` for `total`
 
-warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `n`; a type with `requires` checks it once
   --> input.byn:6:19
 
   6 │ void check(i32 n) expects n in 1..10 && n != 5 fails {
@@ -29,4 +29,4 @@ warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it
   help: declare a type with `requires` for `n`
 
 ✗ build failed: 1 error, 3 warnings
-  explain: bayan explain BYN2014
+  explain: bayan explain BYN0203

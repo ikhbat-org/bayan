@@ -532,7 +532,7 @@ void declareEnumMembers(ref Ctx c, for EnumId e) {
         })
         c.enums[e].members.append(sym)
     }
-    // Q1370: a `static` function or constant named after a member is BYN2006.
+    // Q1370: a `static` function or constant named after a member is BYN2002.
     var statics = List<Location>()
     for f in c.enums[e].statics {
         statics.append(loc(c.functions[f].file, at: c.functions[f].nameSpan))

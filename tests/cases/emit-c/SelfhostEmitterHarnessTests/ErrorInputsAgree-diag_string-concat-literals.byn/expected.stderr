@@ -1,4 +1,4 @@
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
   --> input.byn:1:18
 
   1 │ const string a = "a" + "b"
@@ -8,7 +8,7 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │ 1 │ const string a = "a" + "b"
     │   │                    -----
 
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
   --> input.byn:2:18
 
   2 │ const string b = "x{" + "}\n"
@@ -19,4 +19,4 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │   │                     -----
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2209
+  explain: bayan explain BYN2805

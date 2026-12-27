@@ -21,19 +21,19 @@
 5:22 StringLiteral `"`
 6:2 EndOfFile
 
-error BYN0006: invalid escape sequence `\u`
+error BYN1014: invalid escape sequence `\u`
 
   2 │    """ c"text" u16"wide" "� allowed in strings" "" "\u48}i"
     │                                                     ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │  strings" "" "\u{48}i"
     │               ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  strings" "" "\u{48}i"
     │                      ^ string ends at the end of the line

@@ -32,7 +32,7 @@
 3:8 InterpolatedStringEnd `"`
 3:10 EndOfFile
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   2 │  ﻿( ) [ ] { }
     │  ^

@@ -50,26 +50,26 @@
 5:2 CharLiteral `'`
 5:3 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ / Doc li $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" += -= *= /= %= &= |= ^= <<=
     │                                                    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   4 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │  '
     │  ^

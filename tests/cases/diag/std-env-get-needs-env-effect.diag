@@ -1,4 +1,4 @@
-error BYN6002: `f` uses `env` but does not declare it
+error BYN6003: `f` uses `env` but does not declare it
 
   3 │     print(Env.get("PATH") ?? "")
     │           ^^^^^^^^^^^^^^^ uses `env`
@@ -7,7 +7,7 @@ error BYN6002: `f` uses `env` but does not declare it
     │ 2 │ void f() uses console, alloc, env {
     │   │                      ++++++++++++
 
-error BYN6002: `f` uses `alloc` but does not declare it
+error BYN6003: `f` uses `alloc` but does not declare it
 
   3 │     print(Env.get("PATH") ?? "")
     │           ^^^^^^^^^^^^^^^ uses `alloc`

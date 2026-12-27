@@ -12,36 +12,36 @@
 5:16 InterpolatedStringEnd `"`
 6:3 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ �� '\u{D800}'
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ �� '\u{D800}'
     │  ^
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   1 │ �� '\u{D800}'
     │     ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ �
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ */ 1 }}!" $""
     │             ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   5 │  $"stray } here"
     │          ^

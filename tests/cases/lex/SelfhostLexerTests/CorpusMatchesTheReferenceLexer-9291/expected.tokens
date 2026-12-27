@@ -3,24 +3,24 @@
 2:4 Identifier `l`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ � ''
     │ ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ � ''
     │   ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   2 │  f�l  /* ���� */
     │   ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │  f�l  /* ���� */
     │       ^^^^^^^^^^ block comment
@@ -29,17 +29,17 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 2 │  f�l  // ����
     │   │        ++++++
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   2 │  f�l  /* ���� */
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  f�l  /* ���� */
     │            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAD)
+error BYN1004: source is not valid UTF-8 (byte 0xAD)
 
   2 │  f�l  /* ���� */
     │             ^

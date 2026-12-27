@@ -1,6 +1,6 @@
 // In a `scope` body a value holding a `File` closes as anywhere else: a struct local of a block nested in the body at
 // the end of that block, a struct or list local assigned over before the new value is stored, a `switch move` subject
-// once its arm ends; no task can borrow any of them (BYN3002, BYN3004). A `File` local of the body's own block closes
+// once its arm ends; no task can borrow any of them (BYN3305, BYN3323). A `File` local of the body's own block closes
 // only once the scope has joined its tasks, so a task that borrows it still reads it after a suspend. Each way runs
 // 3000 times, past the 1024 open files most Linux processes get; the LSan cell reports a `File` left open.
 struct Source {

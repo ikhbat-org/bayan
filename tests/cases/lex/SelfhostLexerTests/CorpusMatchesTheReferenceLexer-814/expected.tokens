@@ -13,7 +13,7 @@
 1:35 Hash `#`
 2:1 EndOfFile
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   1 │ , . .. ..= : ? ?? ??= ?. => -> @ �#
     │                                  ^

@@ -88,7 +88,7 @@ After F3 (2026-12-13, `run/float-digits` built by the stage 2 compiler, Linux gl
 
 ### `digits:` on floats (F0.5)
 
-- SPEC §6.6 names `{x, digits: 2}` but does not define it for floats. The implementation (path 3) treats `n` as **fractional** digits, rounds **half away from zero** on the f64 product `x * 10^n`, and the compiler accepts only `n` in `0..=15` (BYN2203 otherwise). There is no runtime `n`.
+- SPEC §6.6 names `{x, digits: 2}` but does not define it for floats. The implementation (path 3) treats `n` as **fractional** digits, rounds **half away from zero** on the f64 product `x * 10^n`, and the compiler accepts only `n` in `0..=15` (BYN2313 otherwise). There is no runtime `n`.
 - Snapshot (current output, `tests/float/known/contract-snapshot.stdout`):
 
 | Input | Output | Note |
@@ -114,9 +114,9 @@ The goldens that pin float text today are `tests/cases/run/float-format.*` and `
 
 | Need | Today |
 |---|---|
-| 64×64→128 multiply | **missing**: no `u128`, no `mulHigh`-style member (BYN2002/BYN2003). The runtime C can use `unsigned __int128` (GCC/Clang) and `_umul128`/`__umulh` (MSVC). Draft F-R5 is not written yet; it is owed if F2 starts in `core` |
+| 64×64→128 multiply | **missing**: no `u128`, no `mulHigh`-style member (BYN2011/BYN2021). The runtime C can use `unsigned __int128` (GCC/Clang) and `_umul128`/`__umulh` (MSVC). Draft F-R5 is not written yet; it is owed if F2 starts in `core` |
 | leading/trailing zero count | **missing** (`leadingZeros`, `trailingZeros`, `leadingZeroCount` are not members of `u64`) |
-| `bitcast<u64>(f64)` and back | **missing**: SPEC §6.2 lists it, but the compiler reports BYN2002 `unknown type bitcast`. `check.byn` gets bits with exact power-of-two scaling instead |
+| `bitcast<u64>(f64)` and back | **missing**: SPEC §6.2 lists it, but the compiler reports BYN2011 `unknown type bitcast`. `check.byn` gets bits with exact power-of-two scaling instead |
 | `const` table of u64 | works (`const table: u64[4] = [...]` compiles and indexes); whether it lands in `.rodata` was not checked |
 | arbitrary-precision `BigInt` in `core`/`std` | **none**: `grep -rn BigInt lib` finds nothing, and `lib/` holds only `std` (encoding, fs, json, path, regex, time). The compiler's `src/semantics/bigint.byn` `Big` is a fixed 128-bit integer (`lo`, `hi`) for literals, not exported and not arbitrary precision |
 
@@ -212,7 +212,7 @@ The engine's section header and both table tools credit the source. Zig was not 
 - [x] **F2.4 Verifier** `tools/float/verify-pow10.sh`: entries by inequalities in bc (`2^127 <= pm < 2^128`, `pm − 1 < 10^p · 2^be <= pm`), independent of the generator; break-checked by changing one entry (fails, names it). **Proof condition: not yet built.** The modmin search of the fp-proof post is not in `rsc/fpfmt` and `research.swtch.com` is refused by this session's network policy; the entries check makes the table bit-identical to the one the published proof covers.
 - [x] **F2.5 Integer logs**: `log10Pow2` (78913/2^18), `log2Pow10` (108853/2^15) and `skewed`, with floor division for negatives. `engine.sh` compares them with bc for x in [−1200, 1100], [−348, 347], [−1100, 1100] (0 diffs / 5198).
 - [x] **F2.6 Shortest**: Go's `shortFloat`, with the skewed lower bound at powers of two (fixes F1-1) and f32 on f32 neighbours (fixes F1-2).
-- [x] **F2.7 `digits:`**: fast path to 18 significant digits (Go's `fixedWidthFloat` with `'f'`), decimal buffer past it. The gate is Go's significant-digit estimate (`1 + log10Pow2(1 + exp) + n`, or `1 + n − log10Pow2(−exp)`), an upper bound on F2.7's `k + n`: at most 0 means all zeros, and the `sig == 0` band of F2.7 lands in the fast path (tested: `{0.6, digits: 0}` 1, `{0.5, digits: 0}` 0, `{0.006, digits: 2}` 0.01). Ties to even behind one switch (`byn_fp_digits_ties_even`, both paths). Notation: F0's behaviour until revision 0030 is decided (`|x · 10^n| >= 9e15` in f64, or nan/inf, prints the shortest text), in `byn_fp_digits_as_short`; past it an f32 prints its own shortest text (fixes F1-5). With n capped at 15 (BYN2203) that gate keeps the exact path out of reach from Bayān for now; the tests call it directly.
+- [x] **F2.7 `digits:`**: fast path to 18 significant digits (Go's `fixedWidthFloat` with `'f'`), decimal buffer past it. The gate is Go's significant-digit estimate (`1 + log10Pow2(1 + exp) + n`, or `1 + n − log10Pow2(−exp)`), an upper bound on F2.7's `k + n`: at most 0 means all zeros, and the `sig == 0` band of F2.7 lands in the fast path (tested: `{0.6, digits: 0}` 1, `{0.5, digits: 0}` 0, `{0.006, digits: 2}` 0.01). Ties to even behind one switch (`byn_fp_digits_ties_even`, both paths). Notation: F0's behaviour until revision 0030 is decided (`|x · 10^n| >= 9e15` in f64, or nan/inf, prints the shortest text), in `byn_fp_digits_as_short`; past it an f32 prints its own shortest text (fixes F1-5). With n capped at 15 (BYN2313) that gate keeps the exact path out of reach from Bayān for now; the tests call it directly.
 - [x] **F2.8 Parse**: grammar check first (`byn_float_form`), one pass for the first 19 significant digits, a saturating exponent, uscale; past 19 digits the truncated value and the same plus one, equal results decide; else the decimal buffer (800 digits, Go's size, with the truncation flag as sticky). f32 parses straight to f32. No allocation (the old path `malloc`ed inputs of 64 bytes or more).
 - [x] **F2.9 Writing**: shortest into a 24-byte array; `engine.c unit` `buffer` asserts it on 2 000 000 random values and checks that both the fixed form (`-0.000010000000000000003`) and an exponential form reach 24. `digits:` appends in chunks to the writer (the alternative F2.9 allows), zero runs from a 64-byte block. Digits two at a time from a 200-byte table. No libc on any path.
 - [x] **F2.10 Code size**: see below. No size-optimised build mode (F0.8), so no compact table.
@@ -260,7 +260,7 @@ These follow revision 0030 (accepted 2026-12-13) and the findings; no golden tha
 Done 2026-12-13 on `feat/float-f3-swap` (Linux x86-64 WSL, gcc 13), one swap, revision 0030 accepted and applied to SPEC §6.6 and §16.4.
 
 - **Runtime**: `byn_w_f64` and `byn_w_f32` call `byn_fp_w_short`; `byn_float_parse` calls `byn_fp_parse`. Removed: `byn_w_float` (the `snprintf`/`strtod` loop), `byn_c_locale`, the `strtod_l` parse and `byn_fp_digits_as_short`. `BYN_RUNTIME_VERSION` 14 → 15.
-- **`digits:`**: the emitter's `bynh_w_digits(w, v, single, digits)` passes the value's bits to `byn_fp_w_digits`, which prints nan and inf by their shortest text and everything else in fixed notation, ties to even (revision 0030 items 1–4, 6, 7). BYN2203's 0..15 cap stays (item 5).
+- **`digits:`**: the emitter's `bynh_w_digits(w, v, single, digits)` passes the value's bits to `byn_fp_w_digits`, which prints nan and inf by their shortest text and everything else in fixed notation, ties to even (revision 0030 items 1–4, 6, 7). BYN2313's 0..15 cap stays (item 5).
 - **Literals**: an f32 literal rounds once, from its text (`f32.tryParse`), in `src/semantics/express.byn` (F1-3). `express.byn`'s other f32 path, an f64 *constant* converted to f32 (`f64(f32(kReal.real))`), still narrows a rounded f64; the literals oracle shows no diff from it.
 
 | Check | Result |

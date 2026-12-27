@@ -5,6 +5,8 @@ template: docs
 ---
 <p>Bayan has no exceptions: a function that can fail says so in its signature, and the caller must deal with it. This guide runs from declaring an error to cleaning up after one; every example is a complete program.</p>
 
+<p>The first digit of a code is the kind of mistake; see <a href="ref-diagnostics.html#codes">Reading a code</a> in the diagnostics index. Failures and <code>try</code> are <code>BYN42xx</code> to <code>BYN44xx</code>.</p>
+
 <h2 id="declare">Declaring errors</h2>
 <p>An error set is a <code>union error</code>: each case is one camelCase way to fail on its own line, and its doc comment is the text <code>$"{e}"</code> prints.</p>
 <pre><code class="byn">union error ParseError {

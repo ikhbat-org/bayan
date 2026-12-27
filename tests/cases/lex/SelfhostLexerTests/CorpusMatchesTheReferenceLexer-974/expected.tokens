@@ -43,19 +43,19 @@
 6:2 CharLiteral `'\q'`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"$"stray } here"
     │                            ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   2 │  $"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"$"stray } here"
     │                                                            ^
@@ -63,35 +63,35 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 2 │  $"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"$"stray }} here"
     │   │                                                             +
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   3 │  '\u{110000}'
     │   ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ '
     │ ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ '\u{11var xs: List<List<i64>>
     │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\u{11`
+error BYN1014: invalid escape sequence `\u{11`
 
   5 │ '\u{11var xs: List<List<i64>>
     │  ^^^^^
     │
   help: write `\u{` followed by 1–6 hex digits and `}`
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   6 │  '\q'
     │   ^^

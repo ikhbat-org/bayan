@@ -20,7 +20,7 @@ template: docs
 <tr><td><code>for s in scores</code></td><td>visits each element in order</td></tr>
 </table>
 <p>Also <code>isEmpty</code>, <code>clear()</code>, <code>remove(at: i)</code>, <code>remove(at: a..b)</code> and <code>replace(at: a..b, by: items)</code>. A range <code>a..b</code> stops before <code>b</code>.</p>
-<p>To add many elements, <code>xs.appendAll(items)</code> takes a list or span and grows the list once instead of once per element, and <code>xs.reserve(n)</code> makes room for <code>n</code> more before a run of appends; a negative <code>n</code> panics. <code>appendAll</code> refuses elements that own memory, as <code>copy()</code> does (BYN2784).</p>
+<p>To add many elements, <code>xs.appendAll(items)</code> takes a list or span and grows the list once instead of once per element, and <code>xs.reserve(n)</code> makes room for <code>n</code> more before a run of appends; a negative <code>n</code> panics. <code>appendAll</code> refuses elements that own memory, as <code>copy()</code> does (BYN3224).</p>
 
 <h3 id="list-mutation">A list you change must be a <code>var</code></h3>
 <p>The methods that change a list (<code>append</code>, <code>sort</code>, <code>remove</code>, <code>clear</code>) need a <code>var</code>; on a <code>let</code> the compiler refuses and shows the fix.</p>
@@ -29,7 +29,7 @@ template: docs
     xs.append(3)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `xs` is immutable
+<pre><span class="err">error BYN3100:</span> `xs` is immutable
 <span class="gut">  --&gt;</span> d1.byn:3:5
 
 <span class="gut">  3 │</span>     xs.append(3)
@@ -40,7 +40,7 @@ template: docs
 <span class="gut">    │   │</span>     <span class="add">+++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2104</span></pre>
+<span class="gut">  explain: bayan explain BYN3100</span></pre>
 </figure>
 <p>Read from the top: code, file and line, the fault underlined, then a <code>help</code> block with the fixing edit (<code>+++</code> marks what to add); the <a href="reading.html">reading page</a> and <a href="tutorial.html">tutorial</a> use the same layout.</p>
 
@@ -52,7 +52,7 @@ template: docs
     print($"{xs.length} {ys.length}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `List&lt;i32&gt;` is unique: it owns its storage
+<pre><span class="err">error BYN3223:</span> implicit copy of a unique value: `List&lt;i32&gt;` is unique: it owns its storage
 <span class="gut">  --&gt;</span> d2.byn:3:14
 
 <span class="gut">  3 │</span>     let ys = xs
@@ -64,7 +64,7 @@ template: docs
 <span class="gut">    │   │</span>              <span class="add">+++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2780</span></pre>
+<span class="gut">  explain: bayan explain BYN3223</span></pre>
 </figure>
 <p>Two choices: <code>move xs</code> hands the list to <code>ys</code> and <code>xs</code> is unusable afterwards, or <code>xs.copy()</code> makes an independent list. Lists, maps and string buffers move instead of copying; chapter 13 covers ownership in full.</p>
 
@@ -87,14 +87,14 @@ template: docs
     print($"{xs}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2225:</span> `List&lt;i32&gt;` cannot be formatted
+<pre><span class="err">error BYN2306:</span> `List&lt;i32&gt;` cannot be formatted
 <span class="gut">  --&gt;</span> d3.byn:3:14
 
 <span class="gut">  3 │</span>     print($"{xs}")
 <span class="gut">    │</span>              <span class="hl">^^</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2225</span></pre>
+<span class="gut">  explain: bayan explain BYN2306</span></pre>
 </figure>
 
 <h2 id="arrays">Fixed arrays</h2>
@@ -104,14 +104,14 @@ template: docs
     print($"{a[5]}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2213:</span> index 5 is out of range for `i32[3]`
+<pre><span class="err">error BYN2415:</span> index 5 is out of range for `i32[3]`
 <span class="gut">  --&gt;</span> e3.byn:3:16
 
 <span class="gut">  3 │</span>     print($"{a[5]}")
 <span class="gut">    │</span>                <span class="hl">^</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2213</span></pre>
+<span class="gut">  explain: bayan explain BYN2415</span></pre>
 </figure>
 <p>Like a list, an array has <code>length</code>, <code>xs[i]</code> and <code>for</code>, and it passes anywhere a span is expected (next section). It cannot grow, so it has no <code>append</code>.</p>
 
@@ -125,7 +125,7 @@ template: docs
 <example name="book-07-array"/>
 <p><code>sum</code> reads its input, so it takes a <code>ReadOnlySpan&lt;i32&gt;</code> and works on the array <code>days</code> and the list <code>scores</code> without conversion. <code>curve</code> changes its input, so it takes a <code>Span&lt;i32&gt;</code>; the caller writes <code>scores.mutableSpan()</code>, which counts as a change and needs a <code>var</code>. <code>scores.span</code> is read-only and works on a <code>let</code>.</p>
 <p>A range in brackets cuts a view out of a list or span without copying; <code>scores[1..3]</code> is the second and third elements. A range past the end panics with <code>slice out of range</code>.</p>
-<p>A slice is writable only when what it cuts is: <code>curve(scores[1..3], by: 5)</code> works because <code>scores</code> is a <code>var</code>, while <code>days[0..2]</code> is a <code>ReadOnlySpan</code>, so <code>curve(days[0..2], by: 5)</code> is BYN2202. A function result or a map value cannot be passed as a <code>Span</code> either (BYN2106): store it in a <code>var</code> first.</p>
+<p>A slice is writable only when what it cuts is: <code>curve(scores[1..3], by: 5)</code> works because <code>scores</code> is a <code>var</code>, while <code>days[0..2]</code> is a <code>ReadOnlySpan</code>, so <code>curve(days[0..2], by: 5)</code> is BYN2300. A function result or a map value cannot be passed as a <code>Span</code> either (BYN3104): store it in a <code>var</code> first.</p>
 <p>A fixed array whose elements are numbers, <code>bool</code>, <code>rune</code> or <code>string</code> can be a module-level <code>const</code>, stored as static data.</p>
 
 <h2 id="maps">Maps</h2>
@@ -154,7 +154,7 @@ template: docs
     let f = Map&lt;f64, i32&gt;()
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2760:</span> `f64` cannot be a `Map` key
+<pre><span class="err">error BYN2433:</span> `f64` cannot be a `Map` key
 <span class="gut">  --&gt;</span> q4.byn:2:17
 
 <span class="gut">  2 │</span>     let f = Map&lt;f64, i32&gt;()
@@ -164,7 +164,7 @@ template: docs
         of those as the key
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2760</span></pre>
+<span class="gut">  explain: bayan explain BYN2433</span></pre>
 </figure>
 
 <h2 id="strings">Strings</h2>
@@ -191,7 +191,7 @@ template: docs
     print($"{word[0]}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2201:</span> a `string` cannot be indexed
+<pre><span class="err">error BYN2414:</span> a `string` cannot be indexed
 <span class="gut">  --&gt;</span> d4.byn:3:18
 
 <span class="gut">  3 │</span>     print($"{word[0]}")
@@ -206,7 +206,7 @@ template: docs
 <span class="gut">    │   │</span>                  <span class="add">++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2201</span></pre>
+<span class="gut">  explain: bayan explain BYN2414</span></pre>
 </figure>
 <p>Pick the view you want: <code>word.bytes[i]</code> for a byte, <code>word[a..b]</code> for a byte range, <code>word.runes.take(n)</code> for the first <var>n</var> runes (<code>skip(n)</code> and <code>takeLast(n)</code> alike), <code>for r in word.runes</code> for every rune.</p>
 
@@ -231,7 +231,7 @@ template: docs
     print(a + b)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2209:</span> strings cannot be joined with `+`; use interpolation
+<pre><span class="err">error BYN2805:</span> strings cannot be joined with `+`; use interpolation
 <span class="gut">  --&gt;</span> e4.byn:4:11
 
 <span class="gut">  4 │</span>     print(a + b)
@@ -242,14 +242,14 @@ template: docs
 <span class="gut">    │   │</span>           <span class="add">+++++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2209</span></pre>
+<span class="gut">  explain: bayan explain BYN2805</span></pre>
 </figure>
 
 <h3 id="parse">Turning text into numbers</h3>
 <p><code>i64.tryParse(text)</code> returns an <code>i64?</code> (the number, or <code>null</code>); the strings example uses it with <code>??</code>. Format options are named arguments in the hole: <code>{7, width: 4, fill: '0'}</code> gives <code>0007</code>, <code>{"ali", width: 7}</code> pads right, <code>{x, digits: 2}</code> rounds a float and <code>{n, as: .hex}</code> prints hexadecimal.</p>
 
 <h2 id="building">Building text with <code>StrBuf</code></h2>
-<p>A string never changes, so long text is built with a <code>StrBuf</code>: <code>StrBuf(capacity: n)</code> makes one, <code>append(text)</code> adds to the end, <code>append($"…")</code> formats straight into it, and <code>finish()</code> returns the string. It also has <code>length</code>, <code>clear()</code> and <code>insert(text, at: i)</code>. Like a list, a buffer is owned by one name. Prefer it to rebuilding a string from itself in a loop: <code>s = $"{s}…"</code> copies all of <code>s</code> on every pass, and the compiler warns about it (BYN3224).</p>
+<p>A string never changes, so long text is built with a <code>StrBuf</code>: <code>StrBuf(capacity: n)</code> makes one, <code>append(text)</code> adds to the end, <code>append($"…")</code> formats straight into it, and <code>finish()</code> returns the string. It also has <code>length</code>, <code>clear()</code> and <code>insert(text, at: i)</code>. Like a list, a buffer is owned by one name. Prefer it to rebuilding a string from itself in a loop: <code>s = $"{s}…"</code> copies all of <code>s</code> on every pass, and the compiler warns about it (BYN3903).</p>
 
 <h2 id="gradebook">Putting it together: the gradebook</h2>
 <p>The program reads lines such as <code>ali, 90</code>, keeps each student's best score in a map, collects every score in a list and prints a report; bad lines are skipped with a message.</p>
@@ -269,27 +269,27 @@ template: docs
 <p>A function declared to return <code>Seq&lt;T&gt;</code> whose body holds <code>yield e</code> is a <em>generator</em>. Calling it runs nothing; each step of a <code>for</code> loop runs the body to the next <code>yield</code>:</p>
 <example name="book-07-generator"/>
 <p>By hand, <code>moveNext()</code> runs to the next item and returns <code>false</code> at the end, and <code>current</code> is the last item. The compiler turns the function into a struct that holds its locals, so a generator allocates nothing. A bare <code>return</code> ends the sequence.</p>
-<p>In this first version a generator is a free or <code>static</code> function, not generic, with plain by-value parameters. It cannot fail, has no <code>defer</code> or <code>using</code>, and yields items that need no cleanup and borrow nothing, so <code>Seq&lt;string&gt;</code> is refused (BYN2845). <code>Seq&lt;T&gt;</code> is only a return type: a parameter, field or annotated local of that type is BYN2850, and <code>var g = evens(3)</code> infers it. <code>yield</code> is not how a task lets others run; that is <code>Fiber.yieldNow()</code> (<a href="book-17-concurrency.html">chapter 17</a>).</p>
+<p>In this first version a generator is a free or <code>static</code> function, not generic, with plain by-value parameters. It cannot fail, has no <code>defer</code> or <code>using</code>, and yields items that need no cleanup and borrow nothing, so <code>Seq&lt;string&gt;</code> is refused (BYN9214). <code>Seq&lt;T&gt;</code> is only a return type: a parameter, field or annotated local of that type is BYN4716, and <code>var g = evens(3)</code> infers it. <code>yield</code> is not how a task lets others run; that is <code>Fiber.yieldNow()</code> (<a href="book-17-concurrency.html">chapter 17</a>).</p>
 
 <h2 id="planned">What is planned</h2>
 <note>Planned: not in the compiler yet. The specification lists these and the compiler rejects them today: <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>hasItems</code>, <code>removeFirst()</code>, <code>reverse()</code>, <code>sorted()</code>, <code>prepend</code> and <code>insert</code> on lists; <code>Set&lt;T&gt;</code> and <code>Deque&lt;T&gt;</code>; and the members taking a lambda other than <code>where</code>, <code>select</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> (such as <code>all</code> and <code>removeWhere</code>; see <a href="ref-std.html#list">the <code>List</code> reference</a> for the built ones). It also gives <code>removeLast()</code> the type <code>T?</code>; today it returns <code>T</code> and panics on an empty list.</note>
 <p>Write the loop yourself today, as the <a href="cookbook-collections.html">collections cookbook</a> shows. Trying one of these gives:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2003:</span> `last` is not a member of `List&lt;i32&gt;`
+<pre><span class="err">error BYN2021:</span> `last` is not a member of `List&lt;i32&gt;`
 <span class="gut">  --&gt;</span> d6.byn:3:17
 
 <span class="gut">  3 │</span>     print($"{xs.last ?? 0}")
 <span class="gut">    │</span>                 <span class="hl">^^^^</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2003</span></pre>
+<span class="gut">  explain: bayan explain BYN2021</span></pre>
 </figure>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>The list example ends with <code>removed 91, 3 left</code>. Why 91?</summary>
 <p>The list was sorted before <code>removeLast()</code>, so the last element is the largest; before the sort it was 64, so "removed 64" would be wrong, and without the <code>sort()</code> call the answer would change.</p></details>
 <details class="quiz"><summary>You write <code>let List&lt;string&gt; names = []</code> and then <code>names.append("aisha")</code>. What happens?</summary>
-<p>It does not compile (BYN2104): <code>append</code> changes a list declared with <code>let</code>. Use <code>var</code>. It is a compile error, not a panic, and it cannot "work anyway": the type says nothing about mutability.</p></details>
+<p>It does not compile (BYN3100): <code>append</code> changes a list declared with <code>let</code>. Use <code>var</code>. It is a compile error, not a panic, and it cannot "work anyway": the type says nothing about mutability.</p></details>
 <details class="quiz"><summary>The strings example prints <code>6 bytes, 5 runes</code> for <code>"salām"</code>. Which member gives the 5?</summary>
 <p><code>runeCount</code>; <code>length</code> is the byte count, 6. There is no <code>charCount</code>, and <code>length</code> never counts characters.</p></details>
 <details class="quiz"><summary>A map has the keys <code>"aisha"</code> and <code>"hafsa"</code>. Which line reads <code>"yusuf"</code> without stopping the program?</summary>

@@ -70,27 +70,27 @@
 1:105 OpenBrace `{`
 1:107 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ � $"{$"{$"{$"{$"{a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}""}"}"}"}"}"}""}"}"}"}"}"}"}"}"}" l}}" $"{Point { 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ � $"{$"{$"{$"{$"{a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}""}"}"}"}"}"}""}"}"}"}"}"}"}"}"}" l}}" $"{Point { 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ � $"{$"{$"{$"{$"{a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}""}"}"}"}"}"}""}"}"}"}"}"}"}"}"}" l}}" $"{Point { 
     │  ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ � $"{$"{$"{$"{$"{a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}""}"}"}"}"}"}""}"}"}"}"}"}"}"}"}" l}}" $"{Point { 
     │                                                    ^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ � $"{$"{$"{$"{$"{a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}""}"}"}"}"}"}""}"}"}"}"}"}"}"}"}" l}}" $"{Point { 
     │                                                                                             ^
@@ -98,7 +98,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ � $"{$"{$"{$"{$"{a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}""}"}"}"}"}"}""}"}"}"}"}"}"}"}"}" l}}}" $"{Point { 
     │   │                                                                                              +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ � $"{$"{$"{$"{$"{a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}""}"}"}"}"}"}""}"}"}"}"}"}"}"}"}" l}}" $"{Point { 
     │                                                                                                ^^ this

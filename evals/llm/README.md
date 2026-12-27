@@ -83,7 +83,7 @@ A task about `expects` is `Check: stdout`. `expects` aborts the program when it 
 
 ### The repair rule
 
-A repair task has a `starter/solution.byn` that fails `bayan check` with the code its title names (for example `Repair BYN5005`). `recheck` checks this.
+A repair task has a `starter/solution.byn` that fails `bayan check` with the code its title names (for example `Repair BYN5104`). `recheck` checks this.
 
 The diagnostic text in the prompt is the compiler's own output for the starter, with only the directory removed from the path. Do not type it.
 

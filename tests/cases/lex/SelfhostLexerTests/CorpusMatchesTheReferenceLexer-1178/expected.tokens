@@ -49,14 +49,14 @@
 6:2 StringLiteral `"{`
 7:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  "{
     │  ^^ string ends at the end of the line

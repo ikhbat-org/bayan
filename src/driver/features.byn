@@ -49,10 +49,10 @@ string t2ExprName(semantics.ExprSyntaxKind kind) {
         case .binaryExpr: return "BinaryExpr"
         case .rangeExpr: return "RangeExpr"
         case .conditionalExpr: return "ConditionalExpr"
-        // coverage-exempt: Q1078 a cast reports BYN1062 at parse, so the compile fails before the walk (tried)
+        // coverage-exempt: Q1078 a cast reports BYN8801 at parse, so the compile fails before the walk (tried)
         case .castExpr: return "CastExpr"
         case .isExpr: return "IsExpr"
-        // coverage-exempt: Q1078 `except` is BYN2022 in v0.1, so the compile fails before the walk (tried)
+        // coverage-exempt: Q1078 `except` is BYN9200 in v0.1, so the compile fails before the walk (tried)
         case .exceptExpr: return "ExceptExpr"
         case .inExpr: return "InExpr"
         case .switchExpr: return "SwitchExpr"
@@ -72,9 +72,9 @@ string t2ExprName(semantics.ExprSyntaxKind kind) {
         case .parenExpr: return "ParenExpr"
         case .lambdaExpr: return "LambdaExpr"
         case .stackallocExpr: return "StackallocExpr"
-        // coverage-exempt: Q1078 a named pattern is BYN2022 in v0.1, so the compile fails before the walk (tried)
+        // coverage-exempt: Q1078 a named pattern is BYN9200 in v0.1, so the compile fails before the walk (tried)
         case .patternExpr: return "PatternExpr"
-        // coverage-exempt: Q1078 a typed hole reports BYN2249, so the compile fails before the walk
+        // coverage-exempt: Q1078 a typed hole reports BYN2365, so the compile fails before the walk
         case .holeExpr: return "HoleExpr"
         // coverage-exempt: Q1078 a parse error stops the compile before the walk, so the C# never sees an error node here
         case .errorExpr: return "ErrorExpr"
@@ -121,9 +121,9 @@ string t2NodeName(semantics.NodeSyntaxKind kind) {
         case .propertyPattern: return "PropertyPattern"
         case .positionalPattern: return "PositionalPattern"
         case .variantPattern: return "VariantPattern"
-        // coverage-exempt: Q1078 list patterns are BYN2022 in v0.1, so the compile fails before the walk (tried)
+        // coverage-exempt: Q1078 list patterns are BYN9200 in v0.1, so the compile fails before the walk (tried)
         case .slicePattern: return "SlicePattern"
-        // coverage-exempt: Q1078 list patterns are BYN2022 in v0.1, so the compile fails before the walk (tried)
+        // coverage-exempt: Q1078 list patterns are BYN9200 in v0.1, so the compile fails before the walk (tried)
         case .listPattern: return "ListPattern"
         case .requiresRule: return "RequiresRule"
         case .globalStatement: return "GlobalStatement"
@@ -175,11 +175,11 @@ void t2Declarations(in List<parser.Decl> decls, to ref List<string> nodes) uses 
                 t2Add("AssociatedTypeDecl", to: ref nodes)
                 t2Attributes(in n.value.attributes, to: ref nodes)
             case .extensionDecl(let n):
-                // coverage-exempt: Q1078 `extension` is BYN2022 in v0.1, so the compile fails before the walk
+                // coverage-exempt: Q1078 `extension` is BYN9200 in v0.1, so the compile fails before the walk
                 t2Add("ExtensionDecl", to: ref nodes)
-                // coverage-exempt: Q1078 `extension` is BYN2022 in v0.1, so the compile fails before the walk
+                // coverage-exempt: Q1078 `extension` is BYN9200 in v0.1, so the compile fails before the walk
                 t2Attributes(in n.value.attributes, to: ref nodes)
-                // coverage-exempt: Q1078 `extension` is BYN2022 in v0.1, so the compile fails before the walk
+                // coverage-exempt: Q1078 `extension` is BYN9200 in v0.1, so the compile fails before the walk
                 t2Declarations(in n.value.members, to: ref nodes)
             case .fieldDecl(let n):
                 t2Add("FieldDecl", to: ref nodes)

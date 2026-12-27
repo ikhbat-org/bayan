@@ -1,4 +1,6 @@
-# BYN1057: `(T)x` is an input form
+# BYN1842: `(T)x` is an input form
+
+*BYN184x: old or foreign spelling, syntax, expressions.*
 
 **Why.** A conversion is a call on the target type: `u8(x)` is checked and traps in every build mode when `x` is out of range, and `u8.tryFrom(x)` returns `u8?` (spec §6.2). The C-style cast `(u8)x` is the older spelling and an input form; it also made `if (i32)big > 3 {` ambiguous with a parenthesized condition.
 

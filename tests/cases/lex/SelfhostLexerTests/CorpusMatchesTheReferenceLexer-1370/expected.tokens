@@ -99,34 +99,34 @@
 6:1 IntegerLiteral `0x`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}""}"}"= == != < <= > >= << >> >>=
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}""}"}"= == != < <= > >= << >> >>=
     │                                              ^^
 
-error BYN0002: unexpected character `\u{7F}`
+error BYN1003: unexpected character `\u{7F}`
 
   3 │ += -= *= /= %= &le�t b = ` 2
     │                   ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   3 │ += -= *= /= %= &le�t b = ` 2
     │                          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE5)
+error BYN1004: source is not valid UTF-8 (byte 0xE5)
 
   4 │  +�- * / % +% -% *% +| -| *| ++ --
     │   ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   6 │ 0x
     │ ^^

@@ -11,7 +11,7 @@
 6:7 Identifier `éx́́`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 0xF__
     │    ^^
@@ -19,7 +19,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 0xF__
     │   │    --
 
-error BYN0015: source is not valid UTF-8 (byte 0x94)
+error BYN1004: source is not valid UTF-8 (byte 0x94)
 
   4 │ let a =� 1
     │        ^

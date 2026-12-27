@@ -1,4 +1,4 @@
-error BYN2908: a `move` lambda needs a `dyn` function type, and `() -> i64` is a plain function type
+error BYN2518: a `move` lambda needs a `dyn` function type, and `() -> i64` is a plain function type
   --> <repo>/tests/cases/diag/lambda-move.byn:2:23
 
   2 │     let () -> i64 f = move () => 0

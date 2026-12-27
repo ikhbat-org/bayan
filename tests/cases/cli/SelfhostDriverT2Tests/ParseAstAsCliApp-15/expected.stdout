@@ -19,7 +19,7 @@ CompilationUnit
         Continue
       Return n
 
-error BYN1093: `is { } order` is not Bayān; bind the optional with `if let order = …`
+error BYN1844: `is { } order` is not Bayān; bind the optional with `if let order = …`
 
   3 │     return .notFound unless db.find(id) is { } order
     │                                            ^^^^^^^^^ an empty pattern that binds

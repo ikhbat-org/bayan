@@ -16,24 +16,24 @@
     doc `/// `
 4:10 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let a = "open
     │         ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xB8)
+error BYN1004: source is not valid UTF-8 (byte 0xB8)
 
   2 │ �foo� Bar _x camelCase2 بيان μετρητής x_1 é
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x89)
+error BYN1004: source is not valid UTF-8 (byte 0x89)
 
   2 │ �foo� Bar _x camelCase2 بيان μετρητής x_1 é
     │     ^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   3 │  � ạ̇ _ 0b__
     │    ^^^ same letters, different encoding
@@ -42,27 +42,27 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 3 │  � ạ̇ _ 0b__
     │   │    +
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │  � ạ̇ _ 0b__
     │          ^^^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   4 │ ���� /// 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   4 │ ���� /// 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ���� /// 
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ���� /// 
     │    ^

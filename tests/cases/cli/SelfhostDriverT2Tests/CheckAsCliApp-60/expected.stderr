@@ -1,4 +1,4 @@
-error BYN2227: `.invalid` is ambiguous; it exists in `ValidationError<Signup>`,
+error BYN2622: `.invalid` is ambiguous; it exists in `ValidationError<Signup>`,
 `ValidationError<Address>`
   --> <repo>/tmp/t2/diag/validation-error-ambiguous-arm/validation-error-ambiguous-arm.byn:19:5
 
@@ -6,4 +6,4 @@ error BYN2227: `.invalid` is ambiguous; it exists in `ValidationError<Signup>`,
      │     ^
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2227
+  explain: bayan explain BYN2622

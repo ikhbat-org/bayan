@@ -73,28 +73,28 @@
 6:61 StringLiteral `"}"`
 6:64 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'ạ̇here"
     │ ^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                          ^^ this string never ends

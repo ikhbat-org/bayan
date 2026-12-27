@@ -1,4 +1,4 @@
-error BYN7012: `x` would change state here; a state changes only through `become`
+error BYN7014: `x` would change state here; a state changes only through `become`
   --> input.byn:16:5
 
   11 │     x = move v
@@ -10,4 +10,4 @@ error BYN7012: `x` would change state here; a state changes only through `become
   help: call `put` with a type without states; it replaces a value of its type argument whole
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN7012
+  explain: bayan explain BYN7014

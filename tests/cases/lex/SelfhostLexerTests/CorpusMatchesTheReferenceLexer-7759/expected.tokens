@@ -19,7 +19,7 @@
 6:1 IntegerLiteral `0b__`
 8:4 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │  // comment � hidden
     │             ^ invisible character that reorders how the text displays
@@ -29,22 +29,22 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │  // comment � hidden
     │   │             -
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   5 │ let b = ` 2
     │         ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   6 │ 0b__
     │ ^^^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   8 │ �� 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   8 │ �� 
     │  ^

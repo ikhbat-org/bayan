@@ -1,16 +1,16 @@
 == ifaces
-diag BYN1016 16:5 `public` is not allowed here |  |  | none
-diag BYN2006 4:10 `Item` is declared twice | already declared on line 3 |  | none
-diag BYN2008 5:10 type name `bad` must be PascalCase |  | rename it `Bad` | 5:10+3 "Bad"
-diag BYN2006 12:9 `count` is declared twice | already declared on line 7 |  | none
-diag BYN2006 13:10 `next` is declared twice | already declared on line 6 |  | none
-diag BYN2009 14:10 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase | 14:10+3 "bad"
-diag BYN2810 17:17 `static` interface members are not supported yet | declared `static` | remove `static` or make it a free function | none
-diag BYN2810 18:16 `static` interface members are not supported yet | declared `static` | remove `static` or make it a free function | none
-diag BYN2810 19:16 `static` interface members are not supported yet | declared `static` | remove `static` or make it a free function | none
-diag BYN2822 20:5 a function type is not supported as a return type yet |  | take the function as a parameter instead | none
-diag BYN2002 21:5 unknown type `Missing` |  |  | none
-diag BYN2607 24:14 public function `q` must list its errors |  |  | none
+diag BYN1103 16:5 `public` is not allowed here |  |  | none
+diag BYN2002 4:10 `Item` is declared twice | already declared on line 3 |  | none
+diag BYN5203 5:10 type name `bad` must be PascalCase |  | rename it `Bad` | 5:10+3 "Bad"
+diag BYN2002 12:9 `count` is declared twice | already declared on line 7 |  | none
+diag BYN2002 13:10 `next` is declared twice | already declared on line 6 |  | none
+diag BYN5204 14:10 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase | 14:10+3 "bad"
+diag BYN9204 17:17 `static` interface members are not supported yet | declared `static` | remove `static` or make it a free function | none
+diag BYN9204 18:16 `static` interface members are not supported yet | declared `static` | remove `static` or make it a free function | none
+diag BYN9204 19:16 `static` interface members are not supported yet | declared `static` | remove `static` or make it a free function | none
+diag BYN9207 20:5 a function type is not supported as a return type yet |  | take the function as a parameter instead | none
+diag BYN2011 21:5 unknown type `Missing` |  |  | none
+diag BYN4204 24:14 public function `q` must list its errors |  |  | none
 interface IB
 interface IA
   associated Item

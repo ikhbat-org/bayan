@@ -120,19 +120,19 @@
 14:1 IntegerLiteral `0xF__`
 16:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 1_
     │  ^
@@ -140,26 +140,26 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 1_
     │   │  -
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   8 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   10 │  macro select �ecome
      │  ^^^^^ reserved for a future version of Bayan
      │
   help: choose another name
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   12 │ 0b__
      │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   13 │ 1__
      │  ^^
@@ -167,7 +167,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 13 │ 1__
      │    │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   14 │ 0xF__
      │    ^^

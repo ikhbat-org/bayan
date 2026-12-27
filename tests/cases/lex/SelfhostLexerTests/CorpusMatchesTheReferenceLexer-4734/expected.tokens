@@ -11,26 +11,26 @@
 3:2 Identifier `a`
 5:1 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ let aa = $ 1
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"x{ $"{ ''
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │  $"x{ $"{ ''
     │           ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │  a /* never closed
     │    ^^ comment starts here

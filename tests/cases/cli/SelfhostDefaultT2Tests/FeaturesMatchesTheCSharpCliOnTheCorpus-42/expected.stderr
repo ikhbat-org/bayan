@@ -1,4 +1,4 @@
-error BYN1093: `is { } first` is not Bayān; bind the optional with `if let first = …`
+error BYN1844: `is { } first` is not Bayān; bind the optional with `if let first = …`
   --> <repo>/tests/cases/run/enums.byn:56:29
 
   56 │ if (Color.fromOrdinal(0) is { } first) {

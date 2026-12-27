@@ -27,21 +27,21 @@
 3:15 CharLiteral `'`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"open {x";
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"open {x";
     │           ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │  � �' '\\' '\0'
     │  ^ invisible character that reorders how the text displays
@@ -51,34 +51,34 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │  � �' '\\' '\0'
     │   │  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xA9)
+error BYN1004: source is not valid UTF-8 (byte 0xA9)
 
   3 │  � �' '\\' '\0'
     │    ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  � �' '\\' '\0'
     │        ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  � �' '\\' '\0'
     │         ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  � �' '\\' '\0'
     │             ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │  � �' '\\' '\0'
     │               ^
     │
   help: close it with `'`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -88,12 +88,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 5 │ // comment � hidden
     │   │            -
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   7 │ �
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   7 │ �
     │  ^

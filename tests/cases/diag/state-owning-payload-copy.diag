@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Connection` is unique because state `opened` holds
+error BYN3223: implicit copy of a unique value: `Connection` is unique because state `opened` holds
 a `List<i64>`
 
   21 │     let second = first

@@ -15,7 +15,7 @@ template: docs
   <li>Case names are camelCase; only types are PascalCase:</li>
 </ul>
 <figure class="diag">
-<pre><span class="err">error BYN2009:</span> `Circle` must be camelCase
+<pre><span class="err">error BYN5204:</span> `Circle` must be camelCase
   <span class="gut">--&gt;</span> camel.byn:2:5
 
 <span class="gut">  2 │</span>     Circle(f64 radius)
@@ -26,24 +26,24 @@ template: docs
 <span class="gut">    │   │</span><span class="add">     +</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2009</span></pre>
+<span class="gut">  explain: bayan explain BYN5204</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check camel.byn</code>). The path is shortened to <code>camel.byn</code>.</figcaption>
 </figure>
 <p>A nonexistent case is refused, naming the union:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2700:</span> `square` is not a variant of union `Shape`
+<pre><span class="err">error BYN2601:</span> `square` is not a variant of union `Shape`
   <span class="gut">--&gt;</span> wrongcase.byn:6:16
 
 <span class="gut">  6 │</span> let Shape s = .square(2.0)
 <span class="gut">    │</span>                ^^^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2700</span></pre>
+<span class="gut">  explain: bayan explain BYN2601</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check wrongcase.byn</code>). The path is shortened to <code>wrongcase.byn</code>.</figcaption>
 </figure>
 <p>Some words are reserved: <code>move</code> cannot name a case, and the parser reports it in the wrong place, so read the first error and rename the case (<code>step</code> here):</p>
 <figure class="diag">
-<pre><span class="err">error BYN1001:</span> expected `}`, found keyword `move`
+<pre><span class="err">error BYN1000:</span> expected `}`, found keyword `move`
   <span class="gut">--&gt;</span> keywordcase.byn:2:5
 
 <span class="gut">  2 │</span>     move(i64 dx)
@@ -51,7 +51,7 @@ template: docs
 <span class="gut">    │</span>
 <span class="gut">  help: close the union opened on line 1</span>
 
-<span class="err">error BYN1012:</span> this expression does nothing as a statement
+<span class="err">error BYN1203:</span> this expression does nothing as a statement
   <span class="gut">--&gt;</span> keywordcase.byn:3:5
 
 <span class="gut">  3 │</span>     quit
@@ -60,7 +60,7 @@ template: docs
 <span class="gut">  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand</span>
         alone
 
-<span class="err">error BYN1001:</span> expected a declaration or statement, found `}`
+<span class="err">error BYN1000:</span> expected a declaration or statement, found `}`
   <span class="gut">--&gt;</span> keywordcase.byn:4:1
 
 <span class="gut">  4 │</span> }
@@ -69,14 +69,14 @@ template: docs
 <span class="gut">  help: remove this `}`; it has no matching `{`</span>
 
 <span class="gut">✗ build failed: 3 errors, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN1001</span></pre>
+<span class="gut">  explain: bayan explain BYN1000</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check keywordcase.byn</code>). The path is shortened to <code>keywordcase.byn</code>.</figcaption>
 </figure>
 
 <h2 id="exhaustive">The compiler checks every case</h2>
 <p>A <code>switch</code> that leaves out a case gets an error naming it:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2410:</span> `switch` does not handle every `Shape`
+<pre><span class="err">error BYN4100:</span> `switch` does not handle every `Shape`
   <span class="gut">--&gt;</span> exhaustive.byn:7:26
 
 <span class="gut">  7 │</span> f64 area(Shape shape) =&gt; shape switch {
@@ -85,7 +85,7 @@ template: docs
 <span class="gut">  help: add the missing arms: .point</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2410</span></pre>
+<span class="gut">  explain: bayan explain BYN4100</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check exhaustive.byn</code>). The path is shortened to <code>exhaustive.byn</code>.</figcaption>
 </figure>
 <p>The marker names the gap and the help gives the arm. Add a case later and every <code>switch</code> over it fails until you decide what it does: the reason for a union over a number code.</p>
@@ -108,14 +108,14 @@ template: docs
 </ul>
 <p>A name not in the enum is refused; the message names the enum:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2720:</span> `blue` is not a member of `Color`
+<pre><span class="err">error BYN2631:</span> `blue` is not a member of `Color`
   <span class="gut">--&gt;</span> nonlist.byn:6:16
 
 <span class="gut">  6 │</span> let Color c = .blue
 <span class="gut">    │</span>                ^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2720</span></pre>
+<span class="gut">  explain: bayan explain BYN2631</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check nonlist.byn</code>). The path is shortened to <code>nonlist.byn</code>.</figcaption>
 </figure>
 
@@ -129,10 +129,10 @@ template: docs
 </ul>
 <p>To use the value only when it is there, bind it with <code>if let</code>. The name holds the plain value inside the first block; <code>else if</code> and <code>else</code> work as on any <code>if</code>:</p>
 <example name="book-06-if-let"/>
-<p><code>if let</code> takes one binding and does not combine with <code>&amp;&amp;</code> or <code>||</code>, and there is no <code>unless let</code>. When the miss should leave the function, <code>let place = seat(guest) ?? return</code> is shorter. <code>while let</code> is the loop form. The older <code>x is { } v</code> binding is an error, BYN1093; <code>bayan fix</code> rewrites it to <code>if let</code>. In a <code>switch</code> arm or inside another pattern, <code>not null let place</code> binds the value: <code>case not null let place: …</code> beside <code>case null: …</code>.</p>
+<p><code>if let</code> takes one binding and does not combine with <code>&amp;&amp;</code> or <code>||</code>, and there is no <code>unless let</code>. When the miss should leave the function, <code>let place = seat(guest) ?? return</code> is shorter. <code>while let</code> is the loop form. The older <code>x is { } v</code> binding is an error, BYN1844; <code>bayan fix</code> rewrites it to <code>if let</code>. In a <code>switch</code> arm or inside another pattern, <code>not null let place</code> binds the value: <code>case not null let place: …</code> beside <code>case null: …</code>.</p>
 <p>An optional is not the plain type: assigning it, or using a member unchecked, is refused:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `string`, found `string?`
+<pre><span class="err">error BYN2300:</span> expected `string`, found `string?`
   <span class="gut">--&gt;</span> optionalunwrap.byn:6:19
 
 <span class="gut">  6 │</span> let string name = findName(2)
@@ -141,11 +141,11 @@ template: docs
 <span class="gut">  help: unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2202</span></pre>
+<span class="gut">  explain: bayan explain BYN2300</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check optionalunwrap.byn</code>). The path is shortened to <code>optionalunwrap.byn</code>.</figcaption>
 </figure>
 <figure class="diag">
-<pre><span class="err">error BYN2211:</span> `length` is not a member of `string?`; the value may be null
+<pre><span class="err">error BYN2325:</span> `length` is not a member of `string?`; the value may be null
   <span class="gut">--&gt;</span> optionalmember.byn:2:15
 
 <span class="gut">  2 │</span> print($"{name.length}")
@@ -154,7 +154,7 @@ template: docs
 <span class="gut">  help: check it first: `if let value = name { … value.length … }`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2211</span></pre>
+<span class="gut">  explain: bayan explain BYN2325</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check optionalmember.byn</code>). The path is shortened to <code>optionalmember.byn</code>.</figcaption>
 </figure>
 <p>Both help texts name a fix: <code>??</code>, or <code>if let</code> to bind the value. <code>is not null</code> and <code>switch</code> work too. <code>==</code> is refused too (chapter 3).</p>
@@ -200,11 +200,11 @@ template: docs
 </details>
 <details class="quiz">
   <summary>You add a case <code>triangle</code> to a union. What happens to a <code>switch</code> over it with no <code>_</code> arm?</summary>
-  <p>It stops compiling (<code>BYN2410</code>), with <code>.triangle</code> not covered. That is the point: a missing case cannot run and fail later, nor can a new case fall into another arm.</p>
+  <p>It stops compiling (<code>BYN4100</code>), with <code>.triangle</code> not covered. That is the point: a missing case cannot run and fail later, nor can a new case fall into another arm.</p>
 </details>
 <details class="quiz">
   <summary>Why is <code>let string name = findName(2)</code> an error when <code>findName</code> returns <code>string?</code>?</summary>
-  <p>A <code>string?</code> may be null; a <code>string</code> never is (<code>BYN2202</code>). Decide what happens when it is absent: <code>findName(2) ?? "nobody"</code>, or <code>is not null</code> first. Declaring <code>string?</code> compiles, but you face the question later.</p>
+  <p>A <code>string?</code> may be null; a <code>string</code> never is (<code>BYN2300</code>). Decide what happens when it is absent: <code>findName(2) ?? "nobody"</code>, or <code>is not null</code> first. Declaring <code>string?</code> compiles, but you face the question later.</p>
 </details>
 
 <div class="next-box">

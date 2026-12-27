@@ -2,7 +2,7 @@
 2:1 CharLiteral `'\u{D80}'`
 3:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'x
     │ ^^

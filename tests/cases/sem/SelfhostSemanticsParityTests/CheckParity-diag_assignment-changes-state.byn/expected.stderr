@@ -1,4 +1,4 @@
-error BYN7012: `this` would change state here; a state changes only through `become`
+error BYN7014: `this` would change state here; a state changes only through `become`
   --> tmp/t26-tests/cli/diag_assignment-changes-state.byn/assignment-changes-state.byn:9:15
 
   9 │         fresh(out this)
@@ -6,7 +6,7 @@ error BYN7012: `this` would change state here; a state changes only through `bec
     │
   help: assign a value in the same state, or move the transition into a `becomes` method
 
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
   --> tmp/t26-tests/cli/diag_assignment-changes-state.byn/assignment-changes-state.byn:10:16
 
   10 │         return payment
@@ -14,7 +14,7 @@ error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.pa
      │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7012: `o` would change state here; a state changes only through `become`
+error BYN7014: `o` would change state here; a state changes only through `become`
   --> tmp/t26-tests/cli/diag_assignment-changes-state.byn/assignment-changes-state.byn:15:5
 
   15 │     o = Order.draft { id: o.id }
@@ -22,7 +22,7 @@ error BYN7012: `o` would change state here; a state changes only through `become
      │
   help: assign a value in the same state, or move the transition into a `becomes` method
 
-error BYN7012: `o` would change state here; a state changes only through `become`
+error BYN7014: `o` would change state here; a state changes only through `become`
   --> tmp/t26-tests/cli/diag_assignment-changes-state.byn/assignment-changes-state.byn:19:5
 
   19 │     o = Order.paid { id: o.id, payment: 0 }
@@ -30,7 +30,7 @@ error BYN7012: `o` would change state here; a state changes only through `become
      │
   help: assign a value in the same state, or move the transition into a `becomes` method
 
-error BYN7012: `o` would change state here; a state changes only through `become`
+error BYN7014: `o` would change state here; a state changes only through `become`
   --> tmp/t26-tests/cli/diag_assignment-changes-state.byn/assignment-changes-state.byn:27:5
 
   27 │     o = Order.draft { id: o.id }
@@ -38,7 +38,7 @@ error BYN7012: `o` would change state here; a state changes only through `become
      │
   help: assign a value in the same state, or move the transition into a `becomes` method
 
-error BYN7012: `o` would change state here; a state changes only through `become`
+error BYN7014: `o` would change state here; a state changes only through `become`
   --> tmp/t26-tests/cli/diag_assignment-changes-state.byn/assignment-changes-state.byn:44:11
 
   44 │     fresh(out o)
@@ -47,4 +47,4 @@ error BYN7012: `o` would change state here; a state changes only through `become
   help: assign a value in the same state, or move the transition into a `becomes` method
 
 ✗ build failed: 6 errors, 0 warnings
-  explain: bayan explain BYN7012
+  explain: bayan explain BYN7014

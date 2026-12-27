@@ -1,0 +1,4 @@
+error BYN4103: `ParseError.blank` cannot match `ParseError`
+
+  11 │ assert f("") fails ParseError.blank
+     │                    ^^^^^^^^^^^^^^^^

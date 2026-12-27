@@ -16,14 +16,14 @@
 7:26 RawStringLiteral `"""\n\n`
 9:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1__
     │  ^^
@@ -31,7 +31,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 1__
     │   │  --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

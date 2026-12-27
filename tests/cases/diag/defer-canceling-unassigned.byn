@@ -1,4 +1,4 @@
-// A `defer canceling` body is walked by definite assignment: reading a local with no value is reported (BYN2102).
+// A `defer canceling` body is walked by definite assignment: reading a local with no value is reported (BYN3004).
 void main() {
     var i32 n
     defer canceling print($"{n}")

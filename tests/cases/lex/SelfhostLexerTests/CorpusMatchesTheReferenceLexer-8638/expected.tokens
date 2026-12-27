@@ -29,17 +29,17 @@
 3:4 Identifier `xFFs`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA3)
+error BYN1004: source is not valid UTF-8 (byte 0xA3)
 
   2 │ fails �ry catch never noalloc nosuspend suspends async await
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   3 │ �� xFFs
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ �� xFFs
     │  ^

@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `Shape`
+error BYN4100: `switch` does not handle every `Shape`
   --> input.byn:7:22
 
   7 │ f32 area(Shape s) => s switch {
@@ -6,7 +6,7 @@ error BYN2410: `switch` does not handle every `Shape`
     │
   help: add the missing arms: .rect, .none
 
-error BYN2410: `switch` does not handle every `Shape`
+error BYN4100: `switch` does not handle every `Shape`
   --> input.byn:12:12
 
   12 │     switch s {
@@ -15,4 +15,4 @@ error BYN2410: `switch` does not handle every `Shape`
   help: add the missing cases or a `default:` section
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2410
+  explain: bayan explain BYN4100

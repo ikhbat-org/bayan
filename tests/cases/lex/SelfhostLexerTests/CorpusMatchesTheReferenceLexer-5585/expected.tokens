@@ -55,7 +55,7 @@
 3:7 IntegerLiteral `1`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"�$"{$"{$"{$"{x}"}"}"}"}"}"}" $"{ st<i64>>
     │                                                           ^^ this string never ends

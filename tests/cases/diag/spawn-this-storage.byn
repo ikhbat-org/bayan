@@ -1,0 +1,139 @@
+// A task holds a map entry of `this`, a field of it, or all of it: what may free or change that is refused (0.5.9 review).
+struct Data {
+    public List<i64> xs
+    public List<i64> ys
+    public Map<i64, i64> nums
+    public i64 n
+
+    void grow(ref this) uses alloc {
+        xs.append(2)
+    }
+
+    i64 first() => xs[0]
+
+    void finish(move this) {}
+
+    void slotThenInsert(ref this) uses suspend, alloc, console {
+        scope {
+            spawn bump(ref nums.slot(1))
+            nums[2] = 3
+        }
+    }
+
+    void slotThenRead(ref this) uses suspend, alloc, console {
+        scope {
+            spawn bump(ref nums.slot(1))
+            print($"{nums.length}")
+        }
+    }
+
+    void fieldThenAll(ref this) uses suspend, alloc, console {
+        scope {
+            spawn show(xs)
+            wipe(ref this)
+        }
+    }
+
+    void fieldThenMethod(ref this) uses suspend, alloc, console {
+        scope {
+            spawn show(xs)
+            grow()
+        }
+    }
+
+    void fieldThenItem(ref this) uses suspend, alloc, console {
+        scope {
+            spawn show(xs)
+            xs[0] = 4
+        }
+    }
+
+    void refFieldThenAll(ref this) uses suspend, alloc, console {
+        scope {
+            spawn add(ref xs)
+            print($"{total(this)}")
+        }
+    }
+
+    void numberThenAll(ref this) uses suspend, alloc, console {
+        scope {
+            spawn bump(ref n)
+            wipe(ref this)
+        }
+    }
+
+    void allThenField(ref this) uses suspend, alloc, console {
+        scope {
+            spawn wipe(ref this)
+            print($"{xs[0]}")
+        }
+    }
+
+    void allThenMethod(ref this) uses suspend, alloc, console {
+        scope {
+            spawn look(this)
+            grow()
+        }
+    }
+
+    void inLoop(ref this) uses suspend, alloc, console {
+        scope {
+            for i in 0..2 {
+                wipe(ref this)
+                spawn show(xs)
+            }
+        }
+    }
+
+    void consumes(move this) uses suspend, alloc, console {
+        scope {
+            spawn show(xs)
+            finish()
+        }
+    }
+}
+
+void add(ref List<i64> xs) uses alloc {
+    xs.append(2)
+}
+
+void bump(ref i64 x) {
+    x += 1
+}
+
+void show(List<i64> xs) uses suspend, console {
+    Fiber.sleep(for: 1ms)
+    print($"{xs[0]}")
+}
+
+void showNumber(i64 x) uses suspend, console {
+    Fiber.sleep(for: 1ms)
+    print($"{x}")
+}
+
+void look(Data d) uses suspend, console {
+    Fiber.sleep(for: 1ms)
+    print($"{d.xs[0]}")
+}
+
+i64 total(Data d) => d.xs.length + d.n
+
+void wipe(ref Data d) {
+    d.xs = []
+    d.n = 0
+}
+
+void main() uses suspend, alloc, console {
+    var d = Data { xs: [1], ys: [2], nums: [], n: 1 }
+    d.slotThenInsert()
+    d.slotThenRead()
+    d.fieldThenAll()
+    d.fieldThenMethod()
+    d.fieldThenItem()
+    d.refFieldThenAll()
+    d.numberThenAll()
+    d.allThenField()
+    d.allThenMethod()
+    d.inLoop()
+    d.consumes()
+}

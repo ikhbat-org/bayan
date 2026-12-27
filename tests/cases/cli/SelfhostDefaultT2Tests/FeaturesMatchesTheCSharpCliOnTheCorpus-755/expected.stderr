@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `Suit`
+error BYN4100: `switch` does not handle every `Suit`
   --> <repo>/tests/cases/diag/non-exhaustive-enum.byn:8:25
 
   8 │ string color(Suit s) => s switch {
@@ -6,7 +6,7 @@ error BYN2410: `switch` does not handle every `Suit`
     │
   help: add the missing arms, or `_ => …` for the rest
 
-error BYN2410: `switch` does not handle every `Suit`
+error BYN4100: `switch` does not handle every `Suit`
   --> <repo>/tests/cases/diag/non-exhaustive-enum.byn:14:12
 
   14 │     switch s {

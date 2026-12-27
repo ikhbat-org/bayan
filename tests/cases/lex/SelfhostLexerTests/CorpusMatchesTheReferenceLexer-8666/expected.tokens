@@ -6,7 +6,7 @@
 5:3 StringLiteral `"{a`
 6:1 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │  /* V'x
     │  ^^^^^^ block comment
@@ -19,12 +19,12 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 4 │   a
     │   │ +
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ $S"{a
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $S"{a
     │   ^^^ string ends at the end of the line

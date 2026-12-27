@@ -1,4 +1,4 @@
-error BYN3002: `ys` does not live as long as `kept`, which borrows it
+error BYN3305: `ys` does not live as long as `kept`, which borrows it
   --> <repo>/tmp/t2/diag/ref-out-escape-list-replace/ref-out-escape-list-replace.byn:11:9
 
    2 │     xs.replace(at: 0..0, by: ys)
@@ -11,4 +11,4 @@ error BYN3002: `ys` does not live as long as `kept`, which borrows it
         enough
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3002
+  explain: bayan explain BYN3305

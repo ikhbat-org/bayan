@@ -34,12 +34,12 @@
 9:18 Identifier `a`
 10:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   4 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 1__
     │  ^^
@@ -47,7 +47,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 0xF__
     │    ^^
@@ -55,17 +55,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 6 │ 0xF__
     │   │    --
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   9 │ ���   comment */ a
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   9 │ ���   comment */ a
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   9 │ ���   comment */ a
     │   ^

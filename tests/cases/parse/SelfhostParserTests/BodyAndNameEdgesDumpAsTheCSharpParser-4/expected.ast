@@ -3,7 +3,7 @@ CompilationUnit
     <error>
   Expr (call f)
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   1 │ while (a) goto case 1
     │       ^^^ not needed
@@ -12,7 +12,7 @@ error BYN1017: parentheses around a condition are an input form
     │ 1 │ while a goto case 1
     │   │       +
 
-error BYN1010: `goto` does not exist in Bayan
+error BYN1814: `goto` does not exist in Bayan
 
   1 │ while (a) goto case 1
     │           ^^^^ `goto case` does not exist

@@ -1,4 +1,4 @@
-// A `.member` line at the indentation of its statement joins it, though `let n = s` reads as complete (BYN5103).
+// A `.member` line at the indentation of its statement joins it, though `let n = s` reads as complete (BYN1902).
 let s = "abc"
 let n = s
 .length

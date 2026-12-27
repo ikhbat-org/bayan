@@ -1,4 +1,4 @@
-error BYN2781: `a` is used after it was moved
+error BYN3203: `a` is used after it was moved
 
   13 │     print($"{a.length}")
      │              ^ moved on line 9

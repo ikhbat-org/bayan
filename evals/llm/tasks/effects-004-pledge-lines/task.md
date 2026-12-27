@@ -15,7 +15,7 @@ Check: tests
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-Building a string by interpolation allocates, so `describePledge` and `describeAll` need `uses alloc`; `print` needs `uses console`; a function that calls an allocating function inherits `alloc`, so `announcePledge` and `announceAll` need both if they call `describePledge` or `describeAll`. A candidate that leaves out an effect it needs does not compile (BYN6002). The text of the total line is not checked. The last test stores each function in a local of a function type that bounds its effects (none for `pledgedTotal`, `uses alloc` for the two that return text, `uses alloc, console` for the two that print), so an extra effect fails the tests build with BYN6005, while a candidate that prints without calling the allocating function and so needs only `console` is accepted.
+Building a string by interpolation allocates, so `describePledge` and `describeAll` need `uses alloc`; `print` needs `uses console`; a function that calls an allocating function inherits `alloc`, so `announcePledge` and `announceAll` need both if they call `describePledge` or `describeAll`. A candidate that leaves out an effect it needs does not compile (BYN6003). The text of the total line is not checked. The last test stores each function in a local of a function type that bounds its effects (none for `pledgedTotal`, `uses alloc` for the two that return text, `uses alloc, console` for the two that print), so an extra effect fails the tests build with BYN6005, while a candidate that prints without calling the allocating function and so needs only `console` is accepted.
 
 ## Check command
 ```sh

@@ -12,27 +12,27 @@
 6:1 Identifier `Å`
 6:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF3)
+error BYN1004: source is not valid UTF-8 (byte 0xF3)
 
   1 │    com�ent */ a
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   2 │  � 1__
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   2 │  � 1__
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   2 │  � 1__
     │   ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │  � 1__
     │     ^^
@@ -40,17 +40,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │  � 1__
     │   │     --
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   4 │  ��
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │  ��
     │   ^
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   5 │ Å
     │ ^^ same letters, different encoding
@@ -59,7 +59,7 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 5 │ Å
     │   │ +
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   6 │ Å
     │ ^ same letters, different encoding

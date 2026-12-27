@@ -9,12 +9,12 @@
 4:15 CharLiteral `'\0'`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD8)
+error BYN1004: source is not valid UTF-8 (byte 0xD8)
 
   1 │ let �ctor = 1
     │     ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │  // comment � hidde(�n
     │             ^ invisible character that reorders how the text displays
@@ -24,12 +24,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │  // comment � hidde(�n
     │   │             -
 
-error BYN0015: source is not valid UTF-8 (byte 0xE7)
+error BYN1004: source is not valid UTF-8 (byte 0xE7)
 
   2 │  // comment � hidde(�n
     │                     ^
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   4 │ Å'' 'é' '\\' '\0'
     │ ^^ same letters, different encoding
@@ -38,7 +38,7 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 4 │ Å'' 'é' '\\' '\0'
     │   │ +
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   4 │ Å'' 'é' '\\' '\0'
     │   ^^

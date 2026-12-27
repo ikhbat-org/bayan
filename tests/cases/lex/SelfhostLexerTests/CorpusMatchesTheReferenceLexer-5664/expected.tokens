@@ -9,12 +9,12 @@
     doc `///+ - * / % +% -% *% +| -| *| ++ --\n/// 1__`
 5:1 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ et b = ` 2
     │        ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │ leto c  � 3
     │         ^

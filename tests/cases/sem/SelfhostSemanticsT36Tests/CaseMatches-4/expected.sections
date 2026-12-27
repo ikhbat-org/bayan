@@ -1,5 +1,5 @@
 == coalesce-break-outside-loop
-BYN2406 3:20 `break` outside a loop |||
+BYN4013 3:20 `break` outside a loop |||
 fn find
 block 20..36
   returnStmt 20..36

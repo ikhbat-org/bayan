@@ -1,4 +1,4 @@
-warning BYN2248: `s` always holds a value here, so the `if let` always matches
+warning BYN2921: `s` always holds a value here, so the `if let` always matches
 
   5 │     s = "Fatima"
     │     ------------ holds a value from here
@@ -6,7 +6,7 @@ warning BYN2248: `s` always holds a value here, so the `if let` always matches
   6 │     if let v = s {
     │                ^
 
-warning BYN2248: `s` always holds a value here, so the `while let` always matches
+warning BYN2921: `s` always holds a value here, so the `while let` always matches
 
   12 │     if s is null {
      │        --------- holds a value from here

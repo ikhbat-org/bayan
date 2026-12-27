@@ -5,21 +5,21 @@
 3:1 CharLiteral `''`
 5:1 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   1 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │  /*
     │  ^^ comment starts here

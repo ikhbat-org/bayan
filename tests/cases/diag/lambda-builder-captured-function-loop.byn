@@ -1,6 +1,6 @@
 // Q367 (e): a builder that only calls its plain function parameter keeps no environment of the lambda passed to it,
 // but the lambda may store a function value it captured; that value's environment is kept, so a capturing lambda
-// stored through the builder is BYN3223.
+// stored through the builder is BYN3315.
 struct Row {
     (() -> void uses console) f
 }

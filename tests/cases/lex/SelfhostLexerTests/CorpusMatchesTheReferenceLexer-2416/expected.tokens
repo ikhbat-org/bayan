@@ -17,7 +17,7 @@
 5:57 AwaitKeyword `await`
 6:2 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇
     │ ^^^ same letters, different encoding
@@ -26,7 +26,7 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇
     │   │ ++
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │ let café =// comment � hidden
     │                      ^ invisible character that reorders how the text displays
@@ -36,12 +36,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │ let café =// comment � hidden
     │   │                      -
 
-error BYN0015: source is not valid UTF-8 (byte 0xD6)
+error BYN1004: source is not valid UTF-8 (byte 0xD6)
 
   4 │ let� x� = 1
     │    ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   4 │ let� x� = 1
     │       ^ invisible character that reorders how the text displays
@@ -51,7 +51,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 4 │ let� x� = 1
     │   │       -
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   5 │ �fails try catch never noalloc nosuspend suspends async await
     │ ^

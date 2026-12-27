@@ -30,27 +30,27 @@
 7:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n\n`
 9:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ �
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   1 │ �
     │  ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │ let c = � 3
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │   � in comment
     │   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

@@ -27,27 +27,27 @@
 8:1 Identifier `b`
 9:3 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ � 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   1 │ � 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBE)
+error BYN1004: source is not valid UTF-8 (byte 0xBE)
 
   2 │ if else unless switch case default for inwhile do break continue return yield defer e�rdefer using context
     │                                                                                      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   9 │ ��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   9 │ ��
     │  ^

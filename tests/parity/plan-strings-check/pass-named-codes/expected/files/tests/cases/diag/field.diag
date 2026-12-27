@@ -1,1 +1,1 @@
-error[BYN1043]: `x: i64` is an input form; write `i64 x`
+error[BYN1821]: `x: i64` is an input form; write `i64 x`

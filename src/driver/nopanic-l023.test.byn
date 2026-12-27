@@ -451,7 +451,7 @@ void l023Declarations(ref L023SplitMix r, for L023Case c, to ref StrBuf sb) uses
         } else if mode == "via1" {
             sb.append($"    let {c.ret} r = call{c.i}({withBy}{l023Value(ref r, for: c, at: "    ", as: true)})\n")
         } else if !c.alloc && r.hits(50) {
-            // A `uses alloc` local is not a value of the parameter's effect-free type (BYN2202), so only an effect-free one is passed.
+            // A `uses alloc` local is not a value of the parameter's effect-free type (BYN2300), so only an effect-free one is passed.
             sb.append($"    let ({localType}) f = {l023Value(ref r, for: c, at: "    ", as: false)}\n")
             sb.append($"    let {c.ret} r = relay{c.i}({withBy}f)\n")
         } else {

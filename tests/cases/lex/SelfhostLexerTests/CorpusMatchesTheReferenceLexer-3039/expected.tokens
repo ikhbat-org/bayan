@@ -20,26 +20,26 @@
 7:19 StringLiteral `"\u{202E} allowed in strings"`
 7:43 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ 'ab'
     │ ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"x{ $"{= $ 1
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ $"x{ $"{= $ 1
     │           ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   4 │ let b = ` 2
     │         ^

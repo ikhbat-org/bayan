@@ -1,6 +1,8 @@
-# BYN2007: local shadows another local
+# BYN2003: local shadows another local
 
-**Why.** A local hiding another local of the same name makes code ambiguous to read, so Bayan forbids it in nested scopes too. The one exception is a `let` in the same scope that gives the name a new type (`let count = count.length;`); with the same type it is warning BYN2028.
+*BYN200x: lookup, scope, modules, names.*
+
+**Why.** A local hiding another local of the same name makes code ambiguous to read, so Bayan forbids it in nested scopes too. The one exception is a `let` in the same scope that gives the name a new type (`let count = count.length;`); with the same type it is warning BYN2911.
 
 **Example.**
 
@@ -11,3 +13,5 @@ if ok { let total = 1 }
 ```
 
 **Fix.** Pick a different name.
+
+Before 0.5.9, BYN2003 was UnknownMember, now BYN2021.

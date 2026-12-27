@@ -38,7 +38,7 @@
     doc `/// Doc line one.`
 2:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ ( ) [ ] { }+ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{ /// Doc line one.
     │                                                        ^^ this string never ends

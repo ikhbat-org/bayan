@@ -1,5 +1,5 @@
 == case manifest/grammar-not-grammar
 errors 1
-error BYN3102: `grammar` must be a `Grammar { … }`
+error BYN0105: `grammar` must be a `Grammar { … }`
   4 │     grammar: ["upsert"],
     │              ^^^^^^^^^^

@@ -91,25 +91,25 @@ test "express3 t29: operators, literals and ranges that do not fit" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2204 constant arithmetic overflows `i8`
-        BYN2207 `~` cannot be applied to `f64`
-        BYN2207 `+` cannot be applied to `bool`
-        BYN2207 `-` cannot be applied to `u8`
-        BYN2003 `z` is not a member of `P`
-        BYN2110 field `x` is set twice
-        BYN2109 `P` needs a value for `x`
-        BYN2110 field `payment` is set twice
-        BYN2109 `Order` needs a value for `payment`
-        BYN2003 `z` is not a member of `P`
-        BYN2110 field `x` is set twice
-        BYN2208 `..` cannot be applied to `string` and `string`
-        BYN2208 `in` cannot be applied to `i64` and `string`
-        BYN2217 cannot infer the type of `null`
-        BYN2208 `<<` cannot be applied to `i32` and `f64`
-        BYN2208 `+` cannot be applied to `rune` and `i32`
-        BYN2205 division by zero
-        BYN2208 `==` cannot be applied to `string` and `E`
-        BYN2208 `..` cannot be applied to `i32` and `string`
+        BYN2314 constant arithmetic overflows `i8`
+        BYN2403 `~` cannot be applied to `f64`
+        BYN2403 `+` cannot be applied to `bool`
+        BYN2403 `-` cannot be applied to `u8`
+        BYN2021 `z` is not a member of `P`
+        BYN2202 field `x` is set twice
+        BYN2203 `P` needs a value for `x`
+        BYN2202 field `payment` is set twice
+        BYN2203 `Order` needs a value for `payment`
+        BYN2021 `z` is not a member of `P`
+        BYN2202 field `x` is set twice
+        BYN2404 `..` cannot be applied to `string` and `string`
+        BYN2404 `in` cannot be applied to `i64` and `string`
+        BYN2363 cannot infer the type of `null`
+        BYN2404 `<<` cannot be applied to `i32` and `f64`
+        BYN2404 `+` cannot be applied to `rune` and `i32`
+        BYN2315 division by zero
+        BYN2404 `==` cannot be applied to `string` and `E`
+        BYN2404 `..` cannot be applied to `i32` and `string`
 
         """
     assert t29s1Diags(in c) == expected
@@ -180,20 +180,20 @@ test "express3 t29: constants, type parameters and equality" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2743 `+` cannot be applied to a value of type parameter `T`
-        BYN2743 `*` cannot be applied to a value of type parameter `T`
-        BYN2209 strings cannot be joined with `+`; use interpolation
-        BYN2209 strings cannot be joined with `+`; use interpolation
-        BYN2208 `<<` cannot be applied to `f64` and `i32`
-        BYN2207 `-` cannot be applied to `bool`
-        BYN2207 `-` cannot be applied to `rune`
-        BYN2215 a range needs both ends here
+        BYN2709 `+` cannot be applied to a value of type parameter `T`
+        BYN2709 `*` cannot be applied to a value of type parameter `T`
+        BYN2805 strings cannot be joined with `+`; use interpolation
+        BYN2805 strings cannot be joined with `+`; use interpolation
+        BYN2404 `<<` cannot be applied to `f64` and `i32`
+        BYN2403 `-` cannot be applied to `bool`
+        BYN2403 `-` cannot be applied to `rune`
+        BYN2417 a range needs both ends here
         BYN2001 `nope` is not defined
-        BYN2208 `in` cannot be applied to `i64` and `Range<rune>`
-        BYN2109 `Node` needs a value for `next`
-        BYN2109 `Node` needs a value for `next`
-        BYN2208 `==` cannot be applied to `Bag` and `Bag`
-        BYN2780 implicit copy of a unique value: `T?` is unique because it holds a `T`
+        BYN2404 `in` cannot be applied to `i64` and `Range<rune>`
+        BYN2203 `Node` needs a value for `next`
+        BYN2203 `Node` needs a value for `next`
+        BYN2404 `==` cannot be applied to `Bag` and `Bag`
+        BYN3223 implicit copy of a unique value: `T?` is unique because it holds a `T`
 
         """
     assert t29s1Diags(in c) == expected
@@ -304,20 +304,20 @@ test "express3 t29: mixed operands, ranges, casts and literals that miss" {
     let text = $"{head}\n    let c1 = {q}\n        x\n        {q} + \"a\"\n}}\n\nvoid main() {{}}\n"
     let c = t29s1Compile(text)
     let expected = """
-        BYN2208 `+` cannot be applied to `i32` and `bool`
-        BYN2208 `+` cannot be applied to `bool` and `i32`
-        BYN2208 `+` cannot be applied to `rune` and `f64`
-        BYN2202 expected `i64`, found `string?`
-        BYN2202 expected `i64`, found `Range<i32>`
+        BYN2404 `+` cannot be applied to `i32` and `bool`
+        BYN2404 `+` cannot be applied to `bool` and `i32`
+        BYN2404 `+` cannot be applied to `rune` and `f64`
+        BYN2300 expected `i64`, found `string?`
+        BYN2300 expected `i64`, found `Range<i32>`
         BYN2001 `nope` is not defined
-        BYN2208 `..=` cannot be applied to `string` and `string`
+        BYN2404 `..=` cannot be applied to `string` and `string`
         BYN2001 `nope` is not defined
         BYN2001 `nope` is not defined
         BYN2001 `Nope` is not defined
-        BYN2114 `i64?` is not a struct
-        BYN2003 `qwertyuiop` is not a member of `P`
-        BYN2109 `R` needs a value for `a`
-        BYN2209 strings cannot be joined with `+`; use interpolation
+        BYN2207 `i64?` is not a struct
+        BYN2021 `qwertyuiop` is not a member of `P`
+        BYN2203 `R` needs a value for `a`
+        BYN2805 strings cannot be joined with `+`; use interpolation
 
         """
     assert t29s1Diags(in c) == expected
@@ -397,7 +397,7 @@ test "express3 t29: a finer unit does not wrap into a coarser one (spec 028 T13)
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN3205 `Milliseconds` to `Seconds` loses precision; round explicitly: `1500ms.floor<Seconds>()`, `1500ms.ceiling<Seconds>()` or `1500ms.rounded<Seconds>()`
+        BYN2347 `Milliseconds` to `Seconds` loses precision; round explicitly: `1500ms.floor<Seconds>()`, `1500ms.ceiling<Seconds>()` or `1500ms.rounded<Seconds>()`
 
         """
     assert t028Diags(in c) == expected
@@ -413,7 +413,7 @@ test "express3 t29: an unsigned unit does not negate (spec 028 T13)" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2208 `-` cannot be applied to `Packets`; `Packets` stores the unsigned `u32`; only a unit with signed storage negates
+        BYN2404 `-` cannot be applied to `Packets`; `Packets` stores the unsigned `u32`; only a unit with signed storage negates
 
         """
     assert t028Diags(in c) == expected
@@ -440,7 +440,7 @@ test "express3 t29: a unit const folds through a finer conversion (spec 028 T18)
     assert sb.finish() == "total=2500 quarters=4 "
 }
 
-test "express3 t29: a finer conversion of a constant that overflows is BYN2204 once (spec 028 T18)" {
+test "express3 t29: a finer conversion of a constant that overflows is BYN2314 once (spec 028 T18)" {
     let text = """
         const Nanoseconds big = 9_223_372_037s
 
@@ -449,13 +449,13 @@ test "express3 t29: a finer conversion of a constant that overflows is BYN2204 o
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2204 constant arithmetic overflows `Nanoseconds`
+        BYN2314 constant arithmetic overflows `Nanoseconds`
 
         """
     assert t028Diags(in c) == expected
 }
 
-test "express3 t29: a local's constant finer conversion that overflows is BYN2204 (spec 028 T18)" {
+test "express3 t29: a local's constant finer conversion that overflows is BYN2314 (spec 028 T18)" {
     let text = """
         void main() {
             let Nanoseconds x = 9_223_372_037s
@@ -464,7 +464,7 @@ test "express3 t29: a local's constant finer conversion that overflows is BYN220
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2204 constant arithmetic overflows `Nanoseconds`
+        BYN2314 constant arithmetic overflows `Nanoseconds`
 
         """
     assert t028Diags(in c) == expected
@@ -492,7 +492,7 @@ test "express3 t29: an explicit finer conversion of a constant folds (spec 028 R
     assert sb.finish() == "a=2000 "
 }
 
-test "express3 t29: an explicit finer conversion of a constant that overflows is BYN2204 (spec 028 R7)" {
+test "express3 t29: an explicit finer conversion of a constant that overflows is BYN2314 (spec 028 R7)" {
     let text = """
         void main() {
             let x = Nanoseconds(9_223_372_037s)
@@ -501,7 +501,7 @@ test "express3 t29: an explicit finer conversion of a constant that overflows is
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2204 constant arithmetic overflows `Nanoseconds`
+        BYN2314 constant arithmetic overflows `Nanoseconds`
 
         """
     assert t028Diags(in c) == expected

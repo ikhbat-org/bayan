@@ -3,7 +3,7 @@
 // must not be alive at a suspend point: a call that may suspend (`callSuspends`, which reads `analyzeEffects`), a
 // `spawn` in a `scope(limit:)` (it waits for a free slot), the end of a `scope` (it waits for its children), and a
 // `defer` body or the drop of a `Child` that suspends when it runs at a block's exit. Each guard alive there is
-// `GuardAcrossSuspend` (BYN6020). A guard is alive from the `lock()` it is declared or assigned from until it is
+// `GuardAcrossSuspend` (BYN6413). A guard is alive from the `lock()` it is declared or assigned from until it is
 // moved (`g.unlock()`, which is `unlock(move this)`, or `move g`) or dropped at its block's end. A guard of
 // `AsyncMutex<T>` may be held across a suspend point (P14) and is not tracked. A branch that may leave a guard alive
 // counts as leaving it alive. The `@threadLocal` borrows of P15's second set join this walk with T252.
@@ -441,7 +441,7 @@ bool t246SharedPlace(ref Ctx c, for BExpr e) {
 /// lock's `T` (an assignment, a built-in collection method), but not one a callee makes through a `ref` or `out`
 /// parameter or a `ref this` receiver, nor one through a mutable span: such a value stays in the storing fiber's arena
 /// and dangles once that fiber ends. Until P2W6-4 is decided, a place in the `T` whose type holds heap data (`t68Shape`
-/// not 0) is not lent that way (`SharedPlaceLent`, BYN6025).
+/// not 0) is not lent that way (`SharedPlaceLent`, BYN6416).
 void checkSharedPlaceLent(ref Ctx c, for FuncId fn) uses alloc {
     let file = c.functions[fn].file
     return if file == -1 || c.functions[fn].body == -1
@@ -490,7 +490,7 @@ void t246ReportLent(ref Ctx c, from FileId file, for BExpr place, as string how)
 /// P16 (review 2026-12-12 of 027-p2-w6): a loop variable or a pattern binding that borrows its subject is a C copy of
 /// it, so an `Atomic` member that changes the cell (`store`, `add`, `exchange`, `compareExchange`) on a cell held in
 /// place in one would change the copy and lose the change. Until P2W6-6 is decided (bind such a local by address, or
-/// refuse it), the call is `ImplicitCopy` (BYN2780), as the copy it acts on is one of a unique value.
+/// refuse it), the call is `ImplicitCopy` (BYN3223), as the copy it acts on is one of a unique value.
 void checkAtomicThroughCopy(ref Ctx c, for FuncId fn) uses alloc {
     let file = c.functions[fn].file
     return if file == -1 || c.functions[fn].body == -1

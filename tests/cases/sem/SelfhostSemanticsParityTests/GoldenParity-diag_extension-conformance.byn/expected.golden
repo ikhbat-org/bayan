@@ -1,4 +1,4 @@
-error BYN2811: `extension Money : IShape` is not supported yet
+error BYN9205: `extension Money : IShape` is not supported yet
 
   9 │ extension Money : IShape {
     │ ^^^^^^^^^^^^^^^^^^^^^^^^ retroactive conformance

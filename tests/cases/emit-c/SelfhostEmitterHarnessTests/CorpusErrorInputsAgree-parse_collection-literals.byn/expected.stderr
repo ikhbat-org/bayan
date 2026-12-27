@@ -1,16 +1,16 @@
-error BYN2002: unknown type `Sku`
+error BYN2011: unknown type `Sku`
   --> input.byn:2:9
 
   2 │ var Map<Sku, Money> prices = []
     │         ^^^
 
-error BYN2002: unknown type `Money`
+error BYN2011: unknown type `Money`
   --> input.byn:2:14
 
   2 │ var Map<Sku, Money> prices = []
     │              ^^^^^
 
-warning BYN2311: `prices` is never reassigned; declare it with `let`
+warning BYN3901: `prices` is never reassigned; declare it with `let`
   --> input.byn:2:21
 
   2 │ var Map<Sku, Money> prices = []
@@ -26,7 +26,7 @@ error BYN2001: `xs` is not defined
   3 │ let all = [..xs, ..more, 4]
     │              ^^
 
-error BYN2022: spreads (`..xs`) outside a collection literal is not supported in v0.1
+error BYN9200: spreads (`..xs`) outside a collection literal is not supported in v0.1
   --> input.byn:3:18
 
   3 │ let all = [..xs, ..more, 4]
@@ -50,19 +50,19 @@ error BYN2001: `c` is not defined
   5 │ let nested = ["k": [1, 2], "j": (a ? b : c)]
     │                                          ^
 
-error BYN2002: unknown type `Money`
+error BYN2011: unknown type `Money`
   --> input.byn:6:17
 
   6 │ let Map<string, Money> prices = ["tea": Money { cents: 250 }, "jam": { cents: 99 }]
     │                 ^^^^^
 
-error BYN2002: unknown type `Money`
+error BYN2011: unknown type `Money`
   --> input.byn:6:41
 
   6 │ let Map<string, Money> prices = ["tea": Money { cents: 250 }, "jam": { cents: 99 }]
     │                                         ^^^^^
 
-error BYN2218: `{ … }` needs a known type here
+error BYN2364: `{ … }` needs a known type here
   --> input.byn:6:70
 
   6 │ let Map<string, Money> prices = ["tea": Money { cents: 250 }, "jam": { cents: 99 }]
@@ -70,11 +70,11 @@ error BYN2218: `{ … }` needs a known type here
     │
   help: name the type: `Point { x: 1 }`
 
-error BYN2002: unknown type `Money`
+error BYN2011: unknown type `Money`
   --> input.byn:7:22
 
   7 │ let typed = ["cake": Money { cents: 300 }]
     │                      ^^^^^
 
 ✗ build failed: 11 errors, 1 warning
-  explain: bayan explain BYN2002
+  explain: bayan explain BYN2011

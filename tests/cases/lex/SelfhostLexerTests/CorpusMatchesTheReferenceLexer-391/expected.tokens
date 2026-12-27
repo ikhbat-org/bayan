@@ -2,17 +2,17 @@
 1:3 CloseBrace `}`
 1:6 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   1 │ �k}��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �k}��
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC1)
+error BYN1004: source is not valid UTF-8 (byte 0xC1)
 
   1 │ �k}��
     │     ^

@@ -1,4 +1,6 @@
-# BYN2606: `defer failing` in a function that cannot fail
+# BYN4505: `defer failing` in a function that cannot fail
+
+*BYN450x: `defer`.*
 
 **Why.** `defer failing` runs only when the function fails. In a function without a `fails` clause it would never run.
 

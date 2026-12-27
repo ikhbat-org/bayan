@@ -186,7 +186,7 @@ Effort is engineer-days for the MVP version of the component unless marked "pari
 | 7 | **One I/O worker in practice** | The UI shares a thread with stream parsing | Acceptable with coalesced rendering; parsing an SSE line is microseconds. Multi-worker I/O exists in phase 2; module storage across workers is open (`CHANGELOG.md:104`) |
 | 8 | **No typed JSON decode** (`@derive(Decode)`, `fromJson`) | Hand-written readers for every wire shape | v0.2a plan item; hand-written readers on `JsonValue` are fine for the MVP |
 | 9 | **No file append mode, no file watching** | Session resume rewrites; no live reload of settings | Small std additions |
-| 10 | **`Untrusted` at the process sink** | Model-produced commands are outside data; `Io.start` with an `Untrusted` argument is BYN2786 (§13.7) | Not a blocker, a feature: the harness unwraps with `trustUnchecked() because "the user approved this tool call"` at the one place where permission is granted |
+| 10 | **`Untrusted` at the process sink** | Model-produced commands are outside data; `Io.start` with an `Untrusted` argument is BYN8103 (§13.7) | Not a blocker, a feature: the harness unwraps with `trustUnchecked() because "the user approved this tool call"` at the one place where permission is granted |
 
 ## 5. Windows and PowerShell
 

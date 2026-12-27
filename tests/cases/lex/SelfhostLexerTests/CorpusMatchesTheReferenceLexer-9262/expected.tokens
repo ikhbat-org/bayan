@@ -64,50 +64,50 @@
 10:9 RawStringLiteral `"""never closed\n `
 11:2 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$"{$6"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"
     │                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$6"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"
     │                                         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$6"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"
     │                                                        ^^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │ \u{D800}'
     │ ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ \u{D800}'
     │         ^
     │
   help: close it with `'`
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   5 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   7 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -117,17 +117,17 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 7 │ // comment � hidden
     │   │            -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   8 │  let a = $ 1
     │          ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   9 │  0b__
     │  ^^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │ let c = """never closed
      │         ^^^ raw string starts here

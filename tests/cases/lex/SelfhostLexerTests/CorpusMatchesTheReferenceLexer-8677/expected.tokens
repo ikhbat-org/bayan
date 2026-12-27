@@ -7,7 +7,7 @@
 2:11 OpenBrace `{`
 4:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^
@@ -15,12 +15,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1__
     │   │  --
 
-error BYN0015: source is not valid UTF-8 (byte 0xCC)
+error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
   2 │  ( ) q[ ] {� �
     │            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA5)
+error BYN1004: source is not valid UTF-8 (byte 0xA5)
 
   2 │  ( ) q[ ] {� �
     │              ^

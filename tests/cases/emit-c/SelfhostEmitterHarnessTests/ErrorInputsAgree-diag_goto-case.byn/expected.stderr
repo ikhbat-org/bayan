@@ -1,4 +1,4 @@
-error BYN1010: `goto` does not exist in Bayan
+error BYN1814: `goto` does not exist in Bayan
   --> input.byn:4:13
 
   4 │             goto case 2
@@ -8,4 +8,4 @@ error BYN1010: `goto` does not exist in Bayan
         through
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1010
+  explain: bayan explain BYN1814

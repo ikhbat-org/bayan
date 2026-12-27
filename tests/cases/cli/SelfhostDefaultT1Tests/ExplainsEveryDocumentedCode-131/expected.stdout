@@ -1,4 +1,6 @@
-# BYN2114: not a struct
+# BYN2207: not a struct
+
+*BYN220x: structs and construction, struct literals and construction.*
 
 **Why.** Struct literals and `with` expressions build struct values; other types have no fields to set.
 
@@ -10,3 +12,5 @@ let m = n with { value: 1 }
 ```
 
 **Fix.** Use a struct type.
+
+Before 0.5.9, BYN2207 was BadUnaryOperand, now BYN2403.

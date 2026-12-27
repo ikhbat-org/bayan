@@ -34,7 +34,7 @@ error BYN2001: `x` is not defined
     │ 4 │ let d = a is var y
     │   │         +
 
-warning BYN2311: `y` is never reassigned; declare it with `let`
+warning BYN3901: `y` is never reassigned; declare it with `let`
   --> input.byn:4:18
 
   4 │ let d = x is var y
@@ -74,7 +74,7 @@ error BYN2001: `x` is not defined
     │ 7 │ let g = a is Money { cents: 0, currency: "MYR" }
     │   │         +
 
-error BYN2002: unknown type `Money`
+error BYN2011: unknown type `Money`
   --> input.byn:7:14
 
   7 │ let g = x is Money { cents: 0, currency: "MYR" }
@@ -96,7 +96,7 @@ error BYN2001: `xs` is not defined
   9 │ let i = xs is [var first, .. var rest]
     │         ^^
 
-error BYN2022: list patterns is not supported in v0.1
+error BYN9200: list patterns is not supported in v0.1
   --> input.byn:9:15
 
   9 │ let i = xs is [var first, .. var rest]
@@ -108,7 +108,7 @@ error BYN2001: `xs` is not defined
   10 │ let j = xs is [1, .., 9]
      │         ^^
 
-error BYN2022: list patterns is not supported in v0.1
+error BYN9200: list patterns is not supported in v0.1
   --> input.byn:10:15
 
   10 │ let j = xs is [1, .., 9]
@@ -120,7 +120,7 @@ error BYN2001: `xs` is not defined
   11 │ let k = xs is []
      │         ^^
 
-error BYN2022: list patterns is not supported in v0.1
+error BYN9200: list patterns is not supported in v0.1
   --> input.byn:11:15
 
   11 │ let k = xs is []
@@ -136,7 +136,7 @@ error BYN2001: `r` is not defined
      │ 12 │ let l = a is (0, var y)
      │    │         +
 
-error BYN2022: positional patterns on `?` is not supported in v0.1
+error BYN9200: positional patterns on `?` is not supported in v0.1
   --> input.byn:12:14
 
   12 │ let l = r is (0, var y)
@@ -152,7 +152,7 @@ error BYN2001: `s` is not defined
      │ 13 │ let m = a is Text(var body)
      │    │         +
 
-error BYN2022: deconstruction patterns is not supported in v0.1
+error BYN9200: deconstruction patterns is not supported in v0.1
   --> input.byn:13:14
 
   13 │ let m = s is Text(var body)

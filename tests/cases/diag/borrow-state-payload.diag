@@ -1,4 +1,4 @@
-error BYN3001: a struct field cannot hold a borrowed `ReadOnlySpan<u8>`
+error BYN3303: a struct field cannot hold a borrowed `ReadOnlySpan<u8>`
 
   5 │         bad(ReadOnlySpan<u8> v)
     │                              ^

@@ -13,7 +13,7 @@
 3:15 RawStringLiteral `"""never closed\r\n`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  $"{{" letGc ="""never closed
     │               ^^^ raw string starts here

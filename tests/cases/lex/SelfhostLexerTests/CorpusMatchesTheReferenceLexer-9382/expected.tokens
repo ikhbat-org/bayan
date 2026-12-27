@@ -21,26 +21,26 @@
 10:7 IntegerLiteral `1`
 12:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let a= m"open
     │         ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │  _let a = $ 1
     │           ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   6 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   7 │ 0xFFs
     │     ^

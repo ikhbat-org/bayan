@@ -8,14 +8,14 @@
 3:9 RawStringLiteral `"""never close $"a{b}c`
 3:31 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ let b = "bad\q escape"
     │             ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """never close $"a{b}c
     │         ^^^ raw string starts here

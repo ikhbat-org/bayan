@@ -1,5 +1,5 @@
 // Spec §10 (0.5.8): `with` and `into` are particles. The declarations and the labeled calls are accepted; the one call
-// that leaves out `with:` is BYN5005, as for any particle. `through ref` is the style lint BYN5108, reported by
+// that leaves out `with:` is BYN5104, as for any particle. `through ref` is the style lint BYN5931, reported by
 // `bayan check` only: nothing here.
 struct Options {
     i64 width

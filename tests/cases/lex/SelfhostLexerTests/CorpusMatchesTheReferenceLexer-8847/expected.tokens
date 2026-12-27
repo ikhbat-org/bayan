@@ -26,7 +26,7 @@
     doc `/// Doc line one.`
 9:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │ // commento� hdden
     │            ^ invisible character that reorders how the text displays
@@ -36,12 +36,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │ // commento� hdden
     │   │            -
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   7 │  // ok � �n comment
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   7 │  // ok � �n comment
     │          ^

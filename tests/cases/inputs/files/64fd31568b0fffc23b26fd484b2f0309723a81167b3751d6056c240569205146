@@ -1,0 +1,30 @@
+error BYN2605: variant `closed` has no payload
+
+  17 │     .closed(let x) => x,
+     │     ^^^^^^^^^^^^^^
+     │
+  help: match it with `.closed`
+
+error BYN2607: variant `rejected` has 2 payload field(s), but the pattern lists 1
+
+  22 │     .rejected(let reason) => 1,
+     │     ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: list every field: `.rejected(let reason, let code)`, or `_` to skip one
+
+error BYN4103: `QuoteError.stale` cannot match `CarrierError`
+
+  27 │     QuoteError.stale(let age) => age,
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error BYN2621: `timeot` is not a variant of `CarrierError`
+
+  32 │     CarrierError.timeot(let a) => a,
+     │                  ^^^^^^
+     │
+  help: did you mean `timeout`?
+
+error BYN2021: `after` is not a member of `CarrierError`
+
+  37 │     CarrierError e => e.after,
+     │                         ^^^^^

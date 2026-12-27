@@ -1,4 +1,4 @@
-error BYN2022: generic methods is not supported in v0.1
+error BYN9200: generic methods is not supported in v0.1
   --> <repo>/tests/cases/diag/generic-method.byn:4:12
 
   4 │     T echo<T>(move T value) => move value
@@ -6,13 +6,13 @@ error BYN2022: generic methods is not supported in v0.1
     │
   help: declare a generic free function, or make the struct generic
 
-error BYN2006: `T` is declared twice
+error BYN2002: `T` is declared twice
   --> <repo>/tests/cases/diag/generic-method.byn:7:9
 
   7 │ T id<T, T>(move T x) => move x
     │         ^ already declared on line 7
 
-error BYN2008: type name `item` must be PascalCase
+error BYN5203: type name `item` must be PascalCase
   --> <repo>/tests/cases/diag/generic-method.byn:8:12
 
   8 │ struct Bag<item> {

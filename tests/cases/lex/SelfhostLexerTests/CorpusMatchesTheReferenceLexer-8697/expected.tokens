@@ -68,31 +68,31 @@
 8:11 IntegerLiteral `3`
 9:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"0b__
     │                                              ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"0b__
     │                                                 ^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"0b__
     │                                                       ^^^^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │  macro select become
     │  ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ � // line comment
     │ ^ invisible character that reorders how the text displays
@@ -102,12 +102,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │ � // line comment
     │   │ -
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   7 │  let b = ` 2
     │          ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   8 │ let c = � 3
     │         ^

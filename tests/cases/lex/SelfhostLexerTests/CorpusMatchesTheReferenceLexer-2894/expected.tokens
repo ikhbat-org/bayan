@@ -18,12 +18,12 @@
 5:1 IntegerLiteral `1_`
 6:1 EndOfFile
 
-error BYN0002: unexpected character `\u{16}`
+error BYN1003: unexpected character `\u{16}`
 
   4 │ is and or nt with move ref out this null true �alse comptime checked
     │                                               ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 1_
     │  ^

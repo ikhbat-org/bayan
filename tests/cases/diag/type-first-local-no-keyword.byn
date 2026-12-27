@@ -1,4 +1,4 @@
-// L22: a typed local with no keyword is an input form (BYN1043). The fix writes `var` when the block assigns it later, `let` otherwise.
+// L22: a typed local with no keyword is an input form (BYN1821). The fix writes `var` when the block assigns it later, `let` otherwise.
 void main() {
     i64 unchanged = 0
     i64 changed = 1

@@ -1,7 +1,7 @@
 // mode: debug
 // Q1401: a `move this` method that returns or stores a value built from `this` releases `this` once at its end, so
 // the caller or the list owns only the new storage, with no double free (a `move this` method cannot move or take a
-// field out of `this`: BYN2782, BYN2115).
+// field out of `this`: BYN3204, BYN3113).
 struct Bag {
     List<i64> items
 

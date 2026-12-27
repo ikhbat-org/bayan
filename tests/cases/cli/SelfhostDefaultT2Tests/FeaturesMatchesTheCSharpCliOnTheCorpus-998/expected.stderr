@@ -1,4 +1,4 @@
-error BYN2720: `gren` is not a member of `Color`
+error BYN2631: `gren` is not a member of `Color`
   --> <repo>/tests/cases/diag/unknown-enum-member.byn:7:15
 
   7 │ let c = Color.gren
@@ -6,7 +6,7 @@ error BYN2720: `gren` is not a member of `Color`
     │
   help: did you mean `green`?
 
-error BYN2720: `purple` is not a member of `Color`
+error BYN2631: `purple` is not a member of `Color`
   --> <repo>/tests/cases/diag/unknown-enum-member.byn:8:16
 
   8 │ let Color d = .purple

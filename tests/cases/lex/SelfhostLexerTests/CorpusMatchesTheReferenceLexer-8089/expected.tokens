@@ -6,7 +6,7 @@
 2:12 IntegerLiteral `2`
 9:1 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ /* block
     │ ^^ comment starts here

@@ -1,4 +1,0 @@
-error BYN2409: `switch` has more than one `default` section
-
-  5 │     default:
-    │     ^^^^^^^^

@@ -1,4 +1,4 @@
-// BYN2308: a struct that holds a `Sender` holds a unique handle, so sending a local of it needs `move`.
+// BYN3206: a struct that holds a `Sender` holds a unique handle, so sending a local of it needs `move`.
 struct Reply {
     i64         id
     Sender<i64> to

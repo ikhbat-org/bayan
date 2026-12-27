@@ -30,7 +30,7 @@
 4:19 IntegerLiteral `2`
 6:1 EndOfFile
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   2 │ let café�= 1
     │     ^^^^^ same letters, different encoding
@@ -39,29 +39,29 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 2 │ let café�= 1
     │   │        +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC2)
+error BYN1004: source is not valid UTF-8 (byte 0xC2)
 
   2 │ let café�= 1
     │          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   3 │ $"{{"wed in �trings" "" "\u{48}i"
     │             ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ $"{{"wed in �trings" "" "\u{48}i"
     │                          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{{"wed in �trings" "" "\u{48}i"
     │                                 ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0005: identifier `각` is not in Unicode normalization form C
+error BYN1043: identifier `각` is not in Unicode normalization form C
 
   4 │ 각� let effect = 2
     │ ^^^ same letters, different encoding
@@ -70,7 +70,7 @@ error BYN0005: identifier `각` is not in Unicode normalization form C
     │ 4 │ 각� let effect = 2
     │   │ +
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   4 │ 각� let effect = 2
     │    ^ invisible character that reorders how the text displays

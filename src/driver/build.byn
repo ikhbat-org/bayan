@@ -40,7 +40,7 @@ struct T5Options {
     bool         split         = false
     /// `--link-object <file>` (`build` only, spec 034 B5), repeatable: object files and static libraries the link takes, as given.
     List<string> linkObjects   = []
-    /// `--allow-holes` (`bayan check` only, D4): exit 0 when typed holes (BYN2249) are the only errors.
+    /// `--allow-holes` (`bayan check` only, D4): exit 0 when typed holes (BYN2365) are the only errors.
     bool         allowHoles    = false
     /// `--count-lint <name>` (`bayan check` only, decision 033 P3): print how often the style lint fires, whatever its severity.
     string?      countLint     = null
@@ -871,7 +871,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     return exitOk
 }
 
-/// CliApp.cs:403 `ReportToolchain`: its `--diagnostics json` branch (:411-415), BYN4001 (or BYN4004) as one `DiagnosticJson.Render` line;
+/// CliApp.cs:403 `ReportToolchain`: its `--diagnostics json` branch (:411-415), BYN9003 (or BYN9106) as one `DiagnosticJson.Render` line;
 /// the text is cc.byn `ccReportToolchainBy`, in the stderr style.
 void t5ReportToolchain(NativeBuild result, by bool json, for semantics.T26Symbols symbols) uses alloc, console {
     if !(json && (result.rejected || result.unusable)) {

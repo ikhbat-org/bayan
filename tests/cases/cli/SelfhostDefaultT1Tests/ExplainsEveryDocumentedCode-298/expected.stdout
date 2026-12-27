@@ -1,4 +1,6 @@
-# BYN3218: rule under a field reads other fields
+# BYN7106: rule under a field reads other fields
+
+*BYN710x: `requires`.*
 
 **Message.** "this `requires` reads `it` and other fields"
 

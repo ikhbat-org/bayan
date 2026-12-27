@@ -1,4 +1,4 @@
-error BYN6002: `undeclaredExists` uses `fs` but does not declare it
+error BYN6003: `undeclaredExists` uses `fs` but does not declare it
   --> <repo>/tmp/t2/diag/fs-file-exists-needs-fs/fs-file-exists-needs-fs.byn:3:12
 
   3 │     return Fs.fileExists(p)
@@ -9,4 +9,4 @@ error BYN6002: `undeclaredExists` uses `fs` but does not declare it
     │   │                                       ++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN6002
+  explain: bayan explain BYN6003

@@ -1,0 +1,26 @@
+// Q1444: a default method that hands its argument to another method of the interface: an implementation may keep it.
+interface IGrow {
+    void grow(ref this, to ref string t)
+
+    void twice(ref this, to ref string t) {
+        grow(to: ref t)
+    }
+}
+
+struct G : IGrow {
+    string s
+
+    void grow(ref this, to ref string t) {
+        s = t
+    }
+}
+
+void main() {
+    var g = G { s: "" }
+    {
+        using let a = Arena()
+        var kept = "a long enough text to live on the heap".copy(to: a)
+        g.twice(to: ref kept)
+    }
+    print(g.s)
+}

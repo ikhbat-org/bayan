@@ -1,4 +1,4 @@
-error BYN2305: argument for `verbose` must be named
+error BYN2506: argument for `verbose` must be named
   --> <repo>/tests/cases/diag/argument-must-be-named.byn:6:6
 
   6 │ show(true)

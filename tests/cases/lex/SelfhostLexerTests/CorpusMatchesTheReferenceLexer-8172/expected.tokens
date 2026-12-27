@@ -9,7 +9,7 @@
 2:10 RawStringLiteral `"""never closed\n\nlet law = 3\n<List<i64>>\na >> b\nc >>= 1\n let a = $ 1\n`
 9:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  let c = """never closed
     │          ^^^ raw string starts here

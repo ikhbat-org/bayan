@@ -9,19 +9,19 @@
 1:14 CharLiteral `'{$"{$"{$"{$"{$"{$"{$"{$"{>"{$"{$"{$"{x}"}"}"}""}"}"}" `
 1:69 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$'{$"{$"{$"{$"{$"{$"{$"{$"{>"{$"{$"{$"{x}"}"}"}""}"}"}" 
     │          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$'{$"{$"{$"{$"{$"{$"{$"{$"{>"{$"{$"{$"{x}"}"}"}""}"}"}" 
     │             ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ $"{$"{$"{$"{$'{$"{$"{$"{$"{$"{$"{$"{$"{>"{$"{$"{$"{x}"}"}"}""}"}"}" 
     │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

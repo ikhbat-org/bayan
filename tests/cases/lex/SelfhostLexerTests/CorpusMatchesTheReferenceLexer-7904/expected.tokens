@@ -8,7 +8,7 @@
 3:5 Identifier `a`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  $"{a
     │  ^^ this string never ends

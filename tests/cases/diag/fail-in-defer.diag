@@ -1,9 +1,9 @@
-error BYN2610: `fail` cannot leave a `defer`, `defer failing` or `defer canceling` body
+error BYN4504: `fail` cannot leave a `defer`, `defer failing` or `defer canceling` body
 
   7 │         fail ParseError.empty
     │         ^^^^
 
-error BYN2602: `f` can fail; handle the error or pass it on
+error BYN4300: `f` can fail; handle the error or pass it on
 
   11 │ f()
      │ ^^^

@@ -11,12 +11,12 @@
 5:2 Identifier `x́́`
 5:5 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x93)
+error BYN1004: source is not valid UTF-8 (byte 0x93)
 
   2 │ mac�ro select become
     │    ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1__
     │  ^^

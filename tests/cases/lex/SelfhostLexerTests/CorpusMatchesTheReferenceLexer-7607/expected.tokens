@@ -13,17 +13,17 @@
 2:91 AttributeKeyword `attribute`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ �
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFA)
+error BYN1004: source is not valid UTF-8 (byte 0xFA)
 
   2 │ struct unique �union enum flags open extensibvle interface del�egate extension derivation attribute
     │               ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9B)
+error BYN1004: source is not valid UTF-8 (byte 0x9B)
 
   2 │ struct unique �union enum flags open extensibvle interface del�egate extension derivation attribute
     │                                                               ^

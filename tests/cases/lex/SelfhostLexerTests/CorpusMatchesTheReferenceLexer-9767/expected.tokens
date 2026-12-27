@@ -8,14 +8,14 @@
 2:9 InterpolatedStringEnd
 3:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ '\q'
     │  ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"a{b}c
     │  ^^ this string never ends

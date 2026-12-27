@@ -1,5 +1,5 @@
 // Spec 029 R8 (T11): `@serial` on a test block sets the test's `serial` flag, which the test driver reads to run the block after the
-// pool; anywhere else, or with arguments, it is BYN2837.
+// pool; anywhere else, or with arguments, it is BYN0324.
 
 import lexer
 
@@ -50,7 +50,7 @@ test "serial 029: @serial, with or without a reason, marks its test and no other
     ) == "plain pooled\nwith a reason serial\nwithout a reason serial\ncased (n: 1) serial\ncased (n: 2) serial\n"
 }
 
-test "serial 029: @serial off a test block or with arguments is BYN2837, and marks nothing" {
+test "serial 029: @serial off a test block or with arguments is BYN0324, and marks nothing" {
     let text = """
         @serial because "writes a shared file"
         void step() { }
@@ -71,9 +71,9 @@ test "serial 029: @serial off a test block or with arguments is BYN2837, and mar
         """
     let c = serialCompile(text)
     let expected = """
-        BYN2837 `@serial` goes only on a test block, with no arguments
-        BYN2837 `@serial` goes only on a test block, with no arguments
-        BYN2837 `@serial("now")` goes only on a test block, with no arguments
+        BYN0324 `@serial` goes only on a test block, with no arguments
+        BYN0324 `@serial` goes only on a test block, with no arguments
+        BYN0324 `@serial("now")` goes only on a test block, with no arguments
 
         """
     assert t29s1Diags(in c) == expected

@@ -1,5 +1,5 @@
 // Callbacks task 1: only a function type's parameter takes `ref` or `out`; before an element of a tuple type the
-// modifier is BYN1016, not the generic "expected a type".
+// modifier is BYN1103, not the generic "expected a type".
 void main() {
     let t: (ref i64, i64) = (1, 2)
     let u: (i64, out i64) = (1, 2)

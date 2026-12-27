@@ -25,7 +25,7 @@
 7:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in stri\r\n`
 8:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 0xF__
     │    ^^
@@ -33,12 +33,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 0xF__
     │   │    --
 
-error BYN0015: source is not valid UTF-8 (byte 0xE5)
+error BYN1004: source is not valid UTF-8 (byte 0xE5)
 
   5 │ Pstruct unique union enum fla�gs open extensible interface delegate extension derivation attribute
     │                              ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │   """ c"text" u16"wide" "� allowed in stri
     │   ^^^ raw string starts here

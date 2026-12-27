@@ -1,5 +1,5 @@
 // Spec 027 P12 (T242, T285): `g.unlock()` is declared `unlock(move this)`, so it consumes the guard: a view of the
-// guarded value taken before it is used after the lock is released (BYN3006), and the guard itself is moved (BYN2781).
+// guarded value taken before it is used after the lock is released (BYN3324), and the guard itself is moved (BYN3203).
 void main() uses alloc, console {
     let Mutex<List<i64>> m = Mutex([1, 2, 3])
     let g = m.lock()

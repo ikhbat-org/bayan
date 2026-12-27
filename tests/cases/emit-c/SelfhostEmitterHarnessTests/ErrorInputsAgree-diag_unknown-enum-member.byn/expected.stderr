@@ -1,4 +1,4 @@
-error BYN2720: `gren` is not a member of `Color`
+error BYN2631: `gren` is not a member of `Color`
   --> input.byn:7:15
 
   7 │ let c = Color.gren
@@ -6,11 +6,11 @@ error BYN2720: `gren` is not a member of `Color`
     │
   help: did you mean `green`?
 
-error BYN2720: `purple` is not a member of `Color`
+error BYN2631: `purple` is not a member of `Color`
   --> input.byn:8:16
 
   8 │ let Color d = .purple
     │                ^^^^^^
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2720
+  explain: bayan explain BYN2631

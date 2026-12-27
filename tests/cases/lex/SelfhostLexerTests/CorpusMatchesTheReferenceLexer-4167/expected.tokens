@@ -21,19 +21,19 @@
 1:69 NumericSuffix `l`
 10:2 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │ /* block
     │ ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xB6)
+error BYN1004: source is not valid UTF-8 (byte 0xB6)
 
   4 │ let café�= 2
     │         ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   10 │ �
      │ ^ invisible character that reorders how the text displays

@@ -1,6 +1,8 @@
-# BYN3213: overlapping overloads
+# BYN2523: overlapping overloads
 
-**Not reported yet.** v0.1 overloads differ by particle set only, and two with the same particles are reported as BYN2006; the code is reserved for overloads that differ by parameter type.
+*BYN252x: calls and function values, overloads.*
+
+**Not reported yet.** v0.1 overloads differ by particle set only, and two with the same particles are reported as BYN2002; the code is reserved for overloads that differ by parameter type.
 
 **Message.** "`{0}` and `{1}` both accept `{2}`"
 

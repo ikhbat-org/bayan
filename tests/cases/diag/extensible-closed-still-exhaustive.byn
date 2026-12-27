@@ -1,4 +1,4 @@
-// Spec 026 R8: a closed set is checked case by case under BYN2410; naming every case needs no fallback arm.
+// Spec 026 R8: a closed set is checked case by case under BYN4100; naming every case needs no fallback arm.
 union error Closed {
     a
     b

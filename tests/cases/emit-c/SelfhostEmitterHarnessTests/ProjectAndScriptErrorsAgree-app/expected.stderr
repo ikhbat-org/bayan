@@ -1,4 +1,4 @@
-error BYN3100: `package.byn` is data only: expected a string, an integer, `true`, `false`, `.name`,
+error BYN0100: `package.byn` is data only: expected a string, an integer, `true`, `false`, `.name`,
 `[…]` or `Type { … }`
   --> package.byn:1:1
 
@@ -9,4 +9,4 @@ error BYN3100: `package.byn` is data only: expected a string, an integer, `true`
         calls or expressions
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3100
+  explain: bayan explain BYN0100

@@ -30,7 +30,7 @@
 4:1 Identifier `a`
 7:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ �et c = � 3
     │ ^ invisible character that reorders how the text displays
@@ -40,12 +40,12 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ �et c = � 3
     │   │ -
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ �et c = � 3
     │         ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ a /* never closed
     │   ^^ comment starts here

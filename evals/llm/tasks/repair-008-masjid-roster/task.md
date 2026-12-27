@@ -1,6 +1,6 @@
 # repair-008-masjid-roster
 
-Title: Repair BYN2780
+Title: Repair BYN3223
 Category: repair
 Tier: 2
 Split: dev
@@ -15,7 +15,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`starter/solution.byn` fails `bayan check` with BYN2780: `let before = roster` copies a `List`, which owns its storage. The fix the diagnostic applies (`move roster`) leaves `roster` moved and fails with BYN2781; the snapshot needs an independent copy. The help's `roster.copy(to: alloc)` fails with BYN2001 in `main` on the pinned compiler; the reference uses `roster.copy()`. The input covers: a first day, a day with one new name and one known, a blank line, a day with no new name, two spaces between names, spaces around a line, a name twice on one day, a name that differs from a known one only in case. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
+`starter/solution.byn` fails `bayan check` with BYN3223: `let before = roster` copies a `List`, which owns its storage. The fix the diagnostic applies (`move roster`) leaves `roster` moved and fails with BYN3203; the snapshot needs an independent copy. The help's `roster.copy(to: alloc)` fails with BYN2001 in `main` on the pinned compiler; the reference uses `roster.copy()`. The input covers: a first day, a day with one new name and one known, a blank line, a day with no new name, two spaces between names, spaces around a line, a name twice on one day, a name that differs from a known one only in case. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
 
 ## Check command
 ```sh

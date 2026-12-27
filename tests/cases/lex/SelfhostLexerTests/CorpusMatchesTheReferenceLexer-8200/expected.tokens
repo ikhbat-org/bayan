@@ -80,19 +80,19 @@
 3:10 RawStringLiteral `"""never closed\n\n0x\n$"total {x�}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""\n\n`
 8:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"Qx}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  let c = """never closed
     │          ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xD6)
+error BYN1004: source is not valid UTF-8 (byte 0xD6)
 
   6 │ $"total {x�}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │           ^

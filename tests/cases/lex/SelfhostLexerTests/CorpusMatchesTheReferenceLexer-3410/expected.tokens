@@ -30,40 +30,40 @@
 4:15 InterpolatedStringEnd `"`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0 42 1_000_000 0xFF 0x_wf 0b1010 0B11 5s 250ms 4iB 1u 0xFFu 0b1ul 7l
     │                     ^^^
 
-error BYN0011: unit suffix `wf` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `wf` is not allowed on a hexadecimal literal
 
   1 │ 0 42 1_000_000 0xFF 0x_wf 0b1010 0B11 5s 250ms 4iB 1u 0xFFu 0b1ul 7l
     │                        ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"open\ {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0006: invalid escape sequence `\ `
+error BYN1014: invalid escape sequence `\ `
 
   3 │ $"open\ {x";
     │       ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"open\ {x";
     │           ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │ $"stray } here"
     │         ^

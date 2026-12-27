@@ -1,4 +1,6 @@
-# BYN1078: comparisons that one pattern says
+# BYN1922: comparisons that one pattern says
+
+*BYN192x: style lints, conditions.*
 
 A style lint (`conditions.patterns`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail). `bayan fix` applies its fix whatever the severity.
 

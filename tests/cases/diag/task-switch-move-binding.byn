@@ -1,5 +1,5 @@
 // Spec 027 R3, §9.4 rule 8: an owning `switch move t` hands the task to its arm's binding, which still borrows the
-// `scope`, so moving the binding out reports BYN3003 when returned and BYN3002 when stored outside.
+// `scope`, so moving the binding out reports BYN3306 when returned and BYN3305 when stored outside.
 i32 work(i32 n) => n
 
 Task<i32>? letArm() {

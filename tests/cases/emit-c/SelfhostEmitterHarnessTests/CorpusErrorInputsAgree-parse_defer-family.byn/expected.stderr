@@ -4,7 +4,7 @@ error BYN2001: `close` is not defined
   2 │     defer close()
     │           ^^^^^
 
-error BYN2606: `defer failing` in a function that cannot fail
+error BYN4505: `defer failing` in a function that cannot fail
   --> input.byn:3:5
 
   3 │     defer failing rollback()
@@ -19,7 +19,7 @@ error BYN2001: `rollback` is not defined
   3 │     defer failing rollback()
     │                   ^^^^^^^^
 
-error BYN2606: `defer failing` in a function that cannot fail
+error BYN4505: `defer failing` in a function that cannot fail
   --> input.byn:4:5
 
   4 │     defer failing (e) { log(e) }
@@ -28,7 +28,7 @@ error BYN2606: `defer failing` in a function that cannot fail
   help: remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation,
         or add a `fails` clause to the function
 
-error BYN2202: expected `string`, found `error`
+error BYN2300: expected `string`, found `error`
   --> input.byn:4:29
 
   4 │     defer failing (e) { log(e) }
@@ -40,7 +40,7 @@ error BYN2001: `flush` is not defined
   5 │     defer panicking flush()
     │                     ^^^^^
 
-error BYN2606: `defer failing` in a function that cannot fail
+error BYN4505: `defer failing` in a function that cannot fail
   --> input.byn:7:5
 
   7 │     defer failing (e) log(e)
@@ -49,7 +49,7 @@ error BYN2606: `defer failing` in a function that cannot fail
   help: remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation,
         or add a `fails` clause to the function
 
-error BYN2202: expected `string`, found `error`
+error BYN2300: expected `string`, found `error`
   --> input.byn:7:27
 
   7 │     defer failing (e) log(e)

@@ -1,10 +1,10 @@
-error BYN2002: unknown type `IParse`
+error BYN2011: unknown type `IParse`
   --> input.byn:2:15
 
   2 │     where T : IParse<T>
     │               ^^^^^^
 
-warning BYN5011: this `expects` reads only `s`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `s`; a type with `requires` checks it once
   --> input.byn:3:5
 
   3 │     expects s.length > 0
@@ -12,7 +12,7 @@ warning BYN5011: this `expects` reads only `s`; a type with `requires` checks it
     │
   help: declare a type with `requires` for `s`
 
-warning BYN5011: this `expects` reads only `limit`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `limit`; a type with `requires` checks it once
   --> input.byn:4:5
 
   4 │     expects limit > 0
@@ -30,13 +30,13 @@ error BYN2001: `T` is not defined
     │ 7 │     return s.parse(s)
     │   │            +
 
-error BYN2202: expected `string`, found `i32`
+error BYN2300: expected `string`, found `i32`
   --> input.byn:15:11
 
   15 │     print(expects)
      │           ^^^^^^^
 
-error BYN7007: `close` has no state `.closed`
+error BYN7001: `close` has no state `.closed`
   --> input.byn:16:13
 
   16 │     become .closed
@@ -44,13 +44,13 @@ error BYN7007: `close` has no state `.closed`
      │
   help: check the states declared in `close`
 
-error BYN2002: unknown type `IParse`
+error BYN2011: unknown type `IParse`
   --> input.byn:21:19
 
   21 │         where T : IParse<T>
      │                   ^^^^^^
 
-error BYN7010: `close` declares `becomes .closed` but takes `move this is .open`; a transition needs
+error BYN7018: `close` declares `becomes .closed` but takes `move this is .open`; a transition needs
 `ref this`
   --> input.byn:25:16
 
@@ -61,7 +61,7 @@ error BYN7010: `close` declares `becomes .closed` but takes `move this is .open`
      │ 25 │     void close(ref this is .open)
      │    │                +++
 
-error BYN7007: `IStore` has no state `.open`
+error BYN7001: `IStore` has no state `.open`
   --> input.byn:25:30
 
   25 │     void close(move this is .open)
@@ -70,7 +70,7 @@ error BYN7007: `IStore` has no state `.open`
   help: remove it: an interface declares no states, so a caller through `IStore` cannot check or
         track one
 
-error BYN7007: `IStore` has no state `.closed`
+error BYN7001: `IStore` has no state `.closed`
   --> input.byn:26:18
 
   26 │         becomes .closed
@@ -80,4 +80,4 @@ error BYN7007: `IStore` has no state `.closed`
         track one
 
 ✗ build failed: 8 errors, 2 warnings
-  explain: bayan explain BYN2002
+  explain: bayan explain BYN2011

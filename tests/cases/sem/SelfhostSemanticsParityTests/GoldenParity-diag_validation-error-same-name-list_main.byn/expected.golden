@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every
+error BYN4100: `switch` does not handle every
 `ValidationError<List<a.Point>> | ValidationError<List<b.Point>>`
   --> main.byn:12:19
 
@@ -7,7 +7,7 @@ error BYN2410: `switch` does not handle every
      │
   help: add the missing arms, or `_ => …` for the rest
 
-error BYN2228: `boom` is not a variant of
+error BYN2621: `boom` is not a variant of
 `ValidationError<List<a.Point>> | ValidationError<List<b.Point>>`
   --> main.byn:15:20
 

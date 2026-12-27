@@ -73,56 +73,56 @@ test "parser t29: semicolons, guards, it lambdas and comments under fixes" {
     sb.append($"== long\n{t29Lints(body.finish())}")
     let expected = """
             == 0
-            [BYN1040 9+1 fix 8+2 "``"]
+            [BYN1801 9+1 fix 8+2 "``"]
             == 1
-            [BYN1040 8+1 fix 8+1 "``"]
-            [BYN1040 9+1 fix 9+1 "``"]
+            [BYN1801 8+1 fix 8+1 "``"]
+            [BYN1801 9+1 fix 9+1 "``"]
             == 2
-            [BYN1040 8+1 fix 8+1 "``"]
+            [BYN1801 8+1 fix 8+1 "``"]
             == 3
-            [BYN1040 8+1 fix 8+2 "`\n`"]
+            [BYN1801 8+1 fix 8+2 "`\n`"]
             == 4
-            [BYN1040 20+1 fix 20+2 "`\n\t`"]
+            [BYN1801 20+1 fix 20+2 "`\n\t`"]
             == 5
-            [BYN1017 18+3 fix 18+3 "`x`"]
-            [BYN1040 38+1 fix 38+1 "``"]
+            [BYN1811 18+3 fix 18+3 "`x`"]
+            [BYN1801 38+1 fix 38+1 "``"]
             == 6
-            [BYN1017 18+3 fix 18+3 "`x`"]
-            [BYN1040 39+1 fix 38+2 "``"]
+            [BYN1811 18+3 fix 18+3 "`x`"]
+            [BYN1801 39+1 fix 38+2 "``"]
             == 7
-            [BYN1047 39+7 fix 39+7 "`// c`"]
-            [BYN1017 18+3 fix 18+3 "`x`"]
+            [BYN1804 39+7 fix 39+7 "`// c`"]
+            [BYN1811 18+3 fix 18+3 "`x`"]
             == 8
-            [BYN1017 18+3 fix 18+3 "`x`"]
+            [BYN1811 18+3 fix 18+3 "`x`"]
             == 9
-            [BYN1017 18+3 fix 18+10 "`x { return }`"]
-            [BYN1018 22+6]
+            [BYN1811 18+3 fix 18+10 "`x { return }`"]
+            [BYN1205 22+6]
             == 10
-            [BYN1002 65+1]
+            [BYN1300 65+1]
             == 11
             == 12
-            [BYN1047 19+7 fix 19+7 "`// c\n    `"]
-            [BYN1073 17+16]
+            [BYN1804 19+7 fix 19+7 "`// c\n    `"]
+            [BYN1931 17+16]
             == 13
-            [BYN1093 24+5]
+            [BYN1844 24+5]
             == 14
-            [BYN1093 24+5]
+            [BYN1844 24+5]
             == 15
             == 16
-            [BYN1040 36+1 fix 36+1 "``"]
-            [BYN1040 70+1 fix 69+2 "``"]
-            [BYN1072 15+5 fix 15+28 "`return if x`"]
-            [BYN1072 48+5 fix 48+29 "`return if x`"]
+            [BYN1801 36+1 fix 36+1 "``"]
+            [BYN1801 70+1 fix 69+2 "``"]
+            [BYN1911 15+5 fix 15+28 "`return if x`"]
+            [BYN1911 48+5 fix 48+29 "`return if x`"]
             == 17
-            [BYN1012 0+4]
+            [BYN1203 0+4]
             == long
-            [BYN1076 9+1]
+            [BYN1913 9+1]
 
             """
     assert sb.finish() == expected
 }
 
-test "parser: BYN1080 rewrites the `is { } k` forms with no `?? exit` to `if let`, nested `if let` and `while let`" {
+test "parser: BYN1923 rewrites the `is { } k` forms with no `?? exit` to `if let`, nested `if let` and `while let`" {
     let sources = [
         "void f() {\n    if (g() is { } k) { print(k) }\n}\n",
         "void f() {\n    if (g() is { } k) { print(k) } else { print(0) }\n}\n",
@@ -143,45 +143,45 @@ test "parser: BYN1080 rewrites the `is { } k` forms with no `?? exit` to `if let
     }
     let expected = """
             == 0
-            [BYN1093 26+5]
-            [BYN1080 18+14 fix 15+17 "`if let k = g()`"]
+            [BYN1844 26+5]
+            [BYN1923 18+14 fix 15+17 "`if let k = g()`"]
             == 1
-            [BYN1093 26+5]
-            [BYN1080 18+14 fix 15+17 "`if let k = g()`"]
+            [BYN1844 26+5]
+            [BYN1923 18+14 fix 15+17 "`if let k = g()`"]
             == 2
-            [BYN1093 31+5]
-            [BYN1080 24+12 fix 15+35 "`if a { if let k = g() { print(k) } }`"]
+            [BYN1844 31+5]
+            [BYN1923 24+12 fix 15+35 "`if a { if let k = g() { print(k) } }`"]
             == 3
-            [BYN1093 36+5]
-            [BYN1080 29+12 fix 15+70 "`if a && b {\n        if let k = g() {\n            print(k)\n\n            print(1)\n        }\n    }`"]
+            [BYN1844 36+5]
+            [BYN1923 29+12 fix 15+70 "`if a && b {\n        if let k = g() {\n            print(k)\n\n            print(1)\n        }\n    }`"]
             == 4
-            [BYN1093 36+5]
-            [BYN1080 18+24 fix 15+27 "`if let k = (g(P { x: 1 }))`"]
+            [BYN1844 36+5]
+            [BYN1923 18+24 fix 15+27 "`if let k = (g(P { x: 1 }))`"]
             == 5
-            [BYN1093 39+5]
-            [BYN1080 15+30 fix 15+30 "`while let k = (g(P { x: 1 }))`"]
+            [BYN1844 39+5]
+            [BYN1923 15+30 fix 15+30 "`while let k = (g(P { x: 1 }))`"]
             == 6
-            [BYN1093 35+5]
+            [BYN1844 35+5]
             == 7
-            [BYN1093 26+5]
+            [BYN1844 26+5]
             == 8
-            [BYN1093 31+5]
+            [BYN1844 31+5]
             == 9
-            [BYN1093 31+5]
-            [BYN1074 19+17]
+            [BYN1844 31+5]
+            [BYN1921 19+17]
             == 10
-            [BYN1093 45+5]
-            [BYN1080 38+12 fix 15+49 "`if (s == P { x: 1 }) { if let k = g() { print(k) } }`"]
+            [BYN1844 45+5]
+            [BYN1923 38+12 fix 15+49 "`if (s == P { x: 1 }) { if let k = g() { print(k) } }`"]
             == 11
-            [BYN1093 26+5]
-            [BYN1093 42+5]
-            [BYN1080 35+12 fix 15+46 "`if (g() is { } a) { if let b = h() { print(a) } }`"]
+            [BYN1844 26+5]
+            [BYN1844 42+5]
+            [BYN1923 35+12 fix 15+46 "`if (g() is { } a) { if let b = h() { print(a) } }`"]
 
             """
     assert sb.finish() == expected
 }
 
-test "parser: BYN1080 indents a nested or lifted block by the file's unit and leaves blank lines unindented" {
+test "parser: BYN1923 indents a nested or lifted block by the file's unit and leaves blank lines unindented" {
     let sources = [
         "void f() {\n\tif (a && g() is { } k) {\n\t\tprint(k)\n\t}\n}\n",
         "void f() {\nif (a && g() is { } k) {\n\tprint(k)\n}\n}\n",
@@ -195,20 +195,20 @@ test "parser: BYN1080 indents a nested or lifted block by the file's unit and le
     }
     let expected = """
             == 0
-            [BYN1093 28+5]
-            [BYN1080 21+12 fix 12+38 "`if a {\n\t\tif let k = g() {\n\t\t\tprint(k)\n\t\t}\n\t}`"]
+            [BYN1844 28+5]
+            [BYN1923 21+12 fix 12+38 "`if a {\n\t\tif let k = g() {\n\t\t\tprint(k)\n\t\t}\n\t}`"]
             == 1
-            [BYN1093 27+5]
-            [BYN1080 20+12 fix 11+36 "`if a {\n\tif let k = g() {\n\t\tprint(k)\n\t}\n}`"]
+            [BYN1844 27+5]
+            [BYN1923 20+12 fix 11+36 "`if a {\n\tif let k = g() {\n\t\tprint(k)\n\t}\n}`"]
             == 2
-            [BYN1093 31+5]
-            [BYN1080 24+12 fix 15+70 "`if a {\n        if let k = g() {\n            print(k)\n    \t\n            print(1)\n        }\n    }`"]
+            [BYN1844 31+5]
+            [BYN1923 24+12 fix 15+70 "`if a {\n        if let k = g() {\n            print(k)\n    \t\n            print(1)\n        }\n    }`"]
             == 3
-            [BYN1093 23+5]
-            [BYN1080 15+14 fix 12+52 "`let k = g()\n\treturn if k is null\n\tprint(k)`"]
+            [BYN1844 23+5]
+            [BYN1923 15+14 fix 12+52 "`let k = g()\n\treturn if k is null\n\tprint(k)`"]
             == 4
-            [BYN1093 28+5]
-            [BYN1080 21+12 fix 12+39 "`if a {\n\t\tif let k = g() {\n\n\t\t\tprint(k)\n\t\t}\n\t}`"]
+            [BYN1844 28+5]
+            [BYN1923 21+12 fix 12+39 "`if a {\n\t\tif let k = g() {\n\n\t\t\tprint(k)\n\t\t}\n\t}`"]
 
             """
     assert sb.finish() == expected
@@ -227,7 +227,7 @@ test "parser t29: the line helpers at the ends of the token list" {
     sb.append($"[{indentAt(ref r, at: 0)}]{t3Diags(ref p)}{t3Diags(ref q)}\n")
     let expected = """
             false false false false true true false
-            [   ] [BYN1040 2+1 `;` is an input form; a statement ends at the newline fix 1+2 "`\n`"] [BYN1040 0+1 `;` is an input form; a statement ends at the newline fix 0+1 "``"]
+            [   ] [BYN1801 2+1 `;` is an input form; a statement ends at the newline fix 1+2 "`\n`"] [BYN1801 0+1 `;` is an input form; a statement ends at the newline fix 0+1 "``"]
 
             """
     assert sb.finish() == expected

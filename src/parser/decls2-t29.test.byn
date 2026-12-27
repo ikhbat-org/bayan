@@ -37,94 +37,94 @@ test "parser t29: rare declaration bodies" {
     let expected = """
             == 0
             Interface I
-            [BYN1001 18+1]
+            [BYN1000 18+1]
             == 1
             Interface I
-            [BYN1001 18+1]
+            [BYN1000 18+1]
             == 2
             Interface I
               Getter i32 x
-            [BYN1001 26+3]
-            [BYN1001 32+1]
+            [BYN1000 26+3]
+            [BYN1000 32+1]
             == 3
             Interface I
-            [BYN1001 18+4]
-            [BYN1001 31+4]
+            [BYN1000 18+4]
+            [BYN1000 31+4]
             == 4
             Interface I
-            [BYN1001 18+1]
-            [BYN1001 30+3]
-            [BYN1001 42+3]
+            [BYN1000 18+1]
+            [BYN1000 30+3]
+            [BYN1000 42+3]
             == 5
             Interface I
               Function f() -> void
-            [BYN1001 26+0]
+            [BYN1000 26+0]
             == 6
             Extension S
               <error>
-            [BYN1004 18+1]
+            [BYN1100 18+1]
             == 7
             Extension S
               Field i32 x
             == 8
             Extension S : I
               <error>
-            [BYN1001 16+1]
-            [BYN1001 18+0]
+            [BYN1000 16+1]
+            [BYN1000 18+0]
             == 9
             Extension S
               Function f() -> void
                 Block
-            [BYN1001 30+0]
+            [BYN1000 30+0]
             == 10
             Enum E
               Member a
               Member b
-            [BYN1040 17+1]
-            [BYN1053 14+1]
+            [BYN1801 17+1]
+            [BYN1105 14+1]
             == 11
             Union U
               Variant a
               Variant b
-            [BYN1040 18+1]
-            [BYN1053 15+1]
+            [BYN1801 18+1]
+            [BYN1105 15+1]
             == 12
             Enum E
               Member a
               Member b
-            [BYN1053 10+1]
-            [BYN1001 14+1]
-            [BYN1001 16+1]
+            [BYN1105 10+1]
+            [BYN1000 14+1]
+            [BYN1000 16+1]
             == 13
             Enum E
               Member a
               Member b
               Member c
-            [BYN1053 11+1]
+            [BYN1105 11+1]
             == 14
             Enum E
               Member a
               Member b
-            [BYN1053 14+1]
+            [BYN1105 14+1]
             == 15
             ErrorEnum E
-            [BYN1001 14+6]
+            [BYN1000 14+6]
             == 16
             ErrorEnum E
               Variant a
-            [BYN1047 6+7]
-            [BYN1044 0+19]
+            [BYN1804 6+7]
+            [BYN1822 0+19]
             == 17
             Union U
               Variant a(i32 <missing>)
               Variant b(<missing> <missing>)
-            [BYN1064 12+3]
-            [BYN1003 20+1]
-            [BYN1053 16+1]
+            [BYN1106 12+3]
+            [BYN1110 20+1]
+            [BYN1105 16+1]
             == 18
             Union U
               Variant a(i32 x)
-            [BYN1001 18+0]
+            [BYN1000 18+0]
             true true true true true true false [ /* c */] []
 
             """

@@ -14,7 +14,7 @@
 5:11 IntegerLiteral `3`
 6:2 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   4 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan

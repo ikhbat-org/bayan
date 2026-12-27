@@ -1,7 +1,7 @@
 # 2026-12-25 0.5.9 memory fixes on `dev`
 
 ## What changed
-- The use-after-free through `if let`, `switch` and similar is closed (spec §9.4 rule 5). **Breaking:** changing the viewed place before the name's last use is now an error (BYN3004/3005/3006).
+- The use-after-free through `if let`, `switch` and similar is closed (spec §9.4 rule 5). **Breaking:** changing the viewed place before the name's last use is now an error (BYN3323/3326/3324).
 - Both of Lawh's leaks are fixed. A moved `Sender` now ends its channel at the end of the statement.
 - `bayan cc` refuses a `.byn` input. This replaces your 12-19 answer ("pass it to the C compiler").
 - `dev` pushed: f10c35f8c1, bootstrap regenerated.

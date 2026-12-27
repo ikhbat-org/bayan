@@ -1,4 +1,4 @@
-error BYN3004: `xs` is modified while `s` still borrows it
+error BYN3323: `xs` is modified while `s` still borrows it
 
   9 │             xs.append(i + 1000)
     │             ^^^^^^^^^^^^^^^^^^^ `s` is used again on line 7

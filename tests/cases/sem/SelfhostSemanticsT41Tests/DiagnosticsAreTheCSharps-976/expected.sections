@@ -1,2 +1,2 @@
 == diags.diag/invalid-cast
-BYN2206 1:9 cannot convert `string` to `i64`
+BYN2304 1:9 cannot convert `string` to `i64`

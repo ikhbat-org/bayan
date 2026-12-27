@@ -1,4 +1,4 @@
-// A user-defined `map` method is untouched by BYN2230.
+// A user-defined `map` method is untouched by BYN2801.
 struct Box {
     i64 value
 

@@ -1,4 +1,4 @@
-error BYN6002: `greet` uses `console` but does not declare it
+error BYN6003: `greet` uses `console` but does not declare it
 
   2 │     print($"hello {name}")
     │     ^^^^^^^^^^^^^^^^^^^^^^ uses `console`
@@ -7,7 +7,7 @@ error BYN6002: `greet` uses `console` but does not declare it
     │ 1 │ public void greet(string name) uses console {
     │   │                               +++++++++++++
 
-error BYN6002: `measure` uses `clock` but does not declare it
+error BYN6003: `measure` uses `clock` but does not declare it
 
   7 │     return Io.monotonicNanos()
     │            ^^^^^^^^^^^^^^^^^^^ uses `clock`
@@ -16,7 +16,7 @@ error BYN6002: `measure` uses `clock` but does not declare it
     │ 5 │ public i64 measure(string path) uses console, clock {
     │   │                                             +++++++
 
-error BYN6002: `callsHelper` uses `console` but does not declare it
+error BYN6003: `callsHelper` uses `console` but does not declare it
 
   15 │     helper()
      │     ^^^^^^^^ uses `console`

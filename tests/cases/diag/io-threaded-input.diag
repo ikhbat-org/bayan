@@ -1,4 +1,4 @@
-error BYN1082: `#:io threaded` is now `#:io evented`
+error BYN6804: `#:io threaded` is now `#:io evented`
 
   1 │ #:io threaded
     │ ^^^^^^^^^^^^^ the input form

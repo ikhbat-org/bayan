@@ -86,7 +86,7 @@
 6:93 InterpolatedStringEnd `"`
 6:94 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^
@@ -94,19 +94,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1__
     │   │  --
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   3 │ error set unit distinct type import a� public private static readonly required const let var embed extern unsafe
     │                                      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │     ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                  ^^

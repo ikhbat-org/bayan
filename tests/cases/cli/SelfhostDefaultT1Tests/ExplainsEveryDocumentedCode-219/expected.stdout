@@ -1,4 +1,6 @@
-# BYN2720: unknown enum member
+# BYN2631: unknown enum member
+
+*BYN263x: unions and enums, enums.*
 
 **Why.** An enum lists its members; others do not exist. Besides its members, an enum type has only `count`, `values`, `fromOrdinal`, `parse` and the `static` functions and constants its body declares.
 

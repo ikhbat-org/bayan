@@ -1,2 +1,2 @@
 == diags.diag/narrowing-ends-with-block
-BYN2014 1:1 the program has no entry point
+BYN0203 1:1 the program has no entry point

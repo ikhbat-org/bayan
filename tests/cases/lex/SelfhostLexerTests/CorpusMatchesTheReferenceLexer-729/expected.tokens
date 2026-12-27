@@ -22,7 +22,7 @@
 2:2 CharLiteral `'\u{D800}'`
 3:2 EndOfFile
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   2 │  '\u{D800}'
     │   ^^^^^^^^

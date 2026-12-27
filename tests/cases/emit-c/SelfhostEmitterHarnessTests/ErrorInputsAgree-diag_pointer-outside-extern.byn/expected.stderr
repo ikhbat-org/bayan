@@ -1,4 +1,4 @@
-error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
+error BYN1113: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> input.byn:1:11
 
   1 │ void fill(u8* buffer) {
@@ -7,4 +7,4 @@ error BYN1067: pointer types are allowed only in `extern` declarations and `@cLa
   help: wrap the C call in an `extern` declaration
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1067
+  explain: bayan explain BYN1113

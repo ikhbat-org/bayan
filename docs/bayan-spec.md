@@ -77,10 +77,10 @@ print("Salam, world!")
 - Lint (off by default): identifiers mixing scripts (homoglyphs such as Cyrillic `а` in `pаypal`).
 
 ### 2.2 Comments
-- `//` only. `/* */` is an input form, rewritten to `//` lines (BYN1047).
+- `//` only. `/* */` is an input form, rewritten to `//` lines (BYN1804).
 - `///` doc comments are **Markdown**. The first line is the summary (used by `$"{e}"` on errors and by the prose view). Fenced code blocks in doc comments run as tests.
 
-> Round 3 §6: two comment forms were synonyms. Codes: BYN1047.
+> Round 3 §6: two comment forms were synonyms. Codes: BYN1804.
 
 ### 2.3 Literals
 
@@ -101,11 +101,11 @@ print("Salam, world!")
 | Struct | `{ x: 1, y: 2 }` | Target-typed; only where a type is expected |
 | Tuple | `(1, "a")`, `(x: 1, y: 2)` | |
 
-> Round 2 §10, §11: field initialization uses `:`; an empty map is `[]` like every empty collection; untyped literals get a default type. Codes: BYN1021, BYN2235, BYN2236.
+> Round 2 §10, §11: field initialization uses `:`; an empty map is `[]` like every empty collection; untyped literals get a default type. Codes: BYN1841, BYN2426, BYN2427.
 
 > Revision 0003 §3, §4: `b"…"` names bytes as bytes, and `$"…"` allocates unless a formatting sink takes it directly, so the allocation is visible. Codes: none.
 
-An integer literal (or a negated one) that initializes an unannotated `var` takes the type of the variable's first constraining use in the same function, in bind order: an assignment to or from a typed value, a comparison or arithmetic with one, or an argument for a typed parameter. `var i = 0` followed by `while i < xs.length { i += 1 }` makes `i` an `i64`. Literals and other such `var`s do not constrain, so `var n = 0` followed by `n += 1` leaves `n` an `i32`. Only an integer type retypes the variable: when the first use is a float or a string, or there is none, it keeps the literal's default type (`i32` when it fits). A literal that does not fit the inferred type is the usual out-of-range error at the literal (`var n = 300` followed by `let u8 b = n` is BYN2203 on `300`). Bare literals never initialize a unit type or a distinct type (§3.4). `bayan types` shows the resolved types (`docs/typed-dump.md`).
+An integer literal (or a negated one) that initializes an unannotated `var` takes the type of the variable's first constraining use in the same function, in bind order: an assignment to or from a typed value, a comparison or arithmetic with one, or an argument for a typed parameter. `var i = 0` followed by `while i < xs.length { i += 1 }` makes `i` an `i64`. Literals and other such `var`s do not constrain, so `var n = 0` followed by `n += 1` leaves `n` an `i32`. Only an integer type retypes the variable: when the first use is a float or a string, or there is none, it keeps the literal's default type (`i32` when it fits). A literal that does not fit the inferred type is the usual out-of-range error at the literal (`var n = 300` followed by `let u8 b = n` is BYN2313 on `300`). Bare literals never initialize a unit type or a distinct type (§3.4). `bayan types` shows the resolved types (`docs/typed-dump.md`).
 
 ### 2.4 Keywords
 
@@ -119,7 +119,7 @@ The declaration-only keywords `error unit distinct open extensible type effect l
 
 **Errors & effects:** `fails fail try catch never requires uses because`
 
-**Concurrency:** `async await` stay reserved and are not Bayān: in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()` (§13.8). The concurrency words `scope`, `shield`, `spawn` and `canceling` are contextual (below). (rev 0027)
+**Concurrency:** `async await` stay reserved and are not Bayān: in source they are an input form, BYN6803, whose help writes `scope { spawn … }` and `join()` (§13.8). The concurrency words `scope`, `shield`, `spawn` and `canceling` are contextual (below). (rev 0027)
 
 **Expressions:** `is and or not except with move ref out this null true false comptime checked`
 
@@ -129,15 +129,15 @@ The declaration-only keywords `error unit distinct open extensible type effect l
 
 **Reserved (no meaning yet; may not be used as identifiers):** `actor macro` (`select` left the list in 0.5.8: it is the `List` mapping member, §16; `ensures` is unreserved and `Gc`/`gc` are gone: no GC tier, revision 0019, round-4 batch 1; `law`, for v0.2 laws, and `effect`, for effect aliases (§14), left this list for the contextual declaration keywords; `become` left it for typestate, §3.17)
 
-`flags`, `errdefer` and `delegate` are not keywords of the language, and `set`, `noalloc`, `nosuspend` and `suspends` left the list (note below). The lexer still reads each of them, and `foreach`, as a keyword token, only so the parser can give the teaching error (BYN1019, BYN1020, BYN1028, BYN6001; §21.5): `flags` and `set` are contextual, so they are names everywhere else; `errdefer`, `delegate`, `noalloc`, `nosuspend`, `suspends` and `foreach` are not, so none of them can be an identifier. `foreach`, `errdefer` and `delegate` in source get a teaching error with a fix (§21.5). `new` is accepted and removed by the formatter. `goto` does not exist.
+`flags`, `errdefer` and `delegate` are not keywords of the language, and `set`, `noalloc`, `nosuspend` and `suspends` left the list (note below). The lexer still reads each of them, and `foreach`, as a keyword token, only so the parser can give the teaching error (BYN1812, BYN4805, BYN1824, BYN6801; §21.5): `flags` and `set` are contextual, so they are names everywhere else; `errdefer`, `delegate`, `noalloc`, `nosuspend`, `suspends` and `foreach` are not, so none of them can be an identifier. `foreach`, `errdefer` and `delegate` in source get a teaching error with a fix (§21.5). `new` is accepted and removed by the formatter. `goto` does not exist.
 
-> Round 2 §1, §6, §7, §8, §16, carried over: `flags`, `errdefer` and `delegate` are gone; `requires` and `assert` are keywords; the new statement words are contextual. Codes: BYN0012, BYN1019, BYN1020, BYN1028.
+> Round 2 §1, §6, §7, §8, §16, carried over: `flags`, `errdefer` and `delegate` are gone; `requires` and `assert` are keywords; the new statement words are contextual. Codes: BYN1044, BYN1812, BYN4805, BYN1824.
 
-> Round 3 §2, §4, §7, §13, §14, §24, §28, O6: `set`, `noalloc`, `nosuspend` and `suspends` leave (`union error` absorbs `set`; `uses` replaces the effect words); `uses`, `because`, `except`, `provide`, `become`, `rest` and `fail` (Sūq review A2, §8) join; `states`, `becomes`, `pattern`, `effect` and the effect names are contextual so existing names keep working; the C# primitive names are reserved so no project can use one as an identifier. Codes: BYN6001.
+> Round 3 §2, §4, §7, §13, §14, §24, §28, O6: `set`, `noalloc`, `nosuspend` and `suspends` leave (`union error` absorbs `set`; `uses` replaces the effect words); `uses`, `because`, `except`, `provide`, `become`, `rest` and `fail` (Sūq review A2, §8) join; `states`, `becomes`, `pattern`, `effect` and the effect names are contextual so existing names keep working; the C# primitive names are reserved so no project can use one as an identifier. Codes: BYN6801.
 
 ### 2.5 Statement termination (waqf)
 
-There is no `;`. `bayan format` strips trailing semicolons and splits same-line statements; the compiler rejects `;` with that fix-it (BYN1040).
+There is no `;`. `bayan format` strips trailing semicolons and splits same-line statements; the compiler rejects `;` with that fix-it (BYN1801).
 
 | Waqf mark | Rule |
 |---|---|
@@ -146,17 +146,17 @@ There is no `;`. `bayan format` strips trailing semicolons and splits same-line 
 | وصل waṣl (joining) | The next line continues the statement if it starts with `.`, `?.`, `??`, `except`, `requires`, `expects`, `where`, `becomes`, `fails`, `uses`, `catch`, `&&`, `\|\|`, `and` or `or` |
 | Never-join | A line starting with `(`, `[` or `-` always begins a new statement |
 
-- **An unused non-void value is a compile error** (BYN3201), so every mis-split line is a diagnostic (`let x = a` newline `-b`). Discard on purpose with `let _ = f()`, or leave it out for a method marked `@discardable` (§4.4).
-- `return`, `break`, `continue` and `fail` take their operand on the same line. A postfix modifier (`if`, `unless`) is on the same line as its statement (BYN1042).
-- `else` follows `}` on the same line; `else` on a new line is rejected with a fix-it (BYN1041).
-- A waṣl line is indented deeper than the line its statement starts on; one that is not draws a warning that `bayan format` fixes (BYN5103), except `catch` after a line ending in `}` and a struct-level `requires`.
+- **An unused non-void value is a compile error** (BYN3403), so every mis-split line is a diagnostic (`let x = a` newline `-b`). Discard on purpose with `let _ = f()`, or leave it out for a method marked `@discardable` (§4.4).
+- `return`, `break`, `continue` and `fail` take their operand on the same line. A postfix modifier (`if`, `unless`) is on the same line as its statement (BYN1803).
+- `else` follows `}` on the same line; `else` on a new line is rejected with a fix-it (BYN1802).
+- A waṣl line is indented deeper than the line its statement starts on; one that is not draws a warning that `bayan format` fixes (BYN1902), except `catch` after a line ending in `}` and a struct-level `requires`.
 - Comment lines are transparent to continuation. Outside `( )` and `[ ]`, a blank line always ends a statement; inside them, blank lines are ignored like other newlines.
 - A struct literal in a control-flow head takes whole-condition parentheses (§7.2).
-- **Separators:** declarations (fields, union cases, enum entries, states) are separated by newlines; a signature may continue on the next line with a `where`, `expects`, `uses`, `becomes` or `fails` clause. A one-line `union U { a, b }` is rejected and `bayan format` rewrites it (BYN1053). Entries in literals and argument lists are separated by commas, with trailing commas per `docs/bayan-style.md`.
+- **Separators:** declarations (fields, union cases, enum entries, states) are separated by newlines; a signature may continue on the next line with a `where`, `expects`, `uses`, `becomes` or `fails` clause. A one-line `union U { a, b }` is rejected and `bayan format` rewrites it (BYN1105). Entries in literals and argument lists are separated by commas, with trailing commas per `docs/bayan-style.md`.
 
-> Round 3 §3, O1: newline termination removes punctuation that carried no meaning; the unused-value error makes the newline rules safe. Codes: BYN1040, BYN1041, BYN1042, BYN1053, BYN3201.
+> Round 3 §3, O1: newline termination removes punctuation that carried no meaning; the unused-value error makes the newline rules safe. Codes: BYN1801, BYN1802, BYN1803, BYN1105, BYN3403.
 
-> Revision 0002 items 1, 25: `expects` joins the clause order, and `fail` takes its operand like `return`, so it follows the same line rule. Round 4 §1, recorded by revision 0020 item 24: the order is `where` → `expects` → `uses` → `becomes` → `fails`, the order the clauses apply in (compile time, entry, running, success, failure), for declarations and function types alike. Codes: BYN1042, BYN1065.
+> Revision 0002 items 1, 25: `expects` joins the clause order, and `fail` takes its operand like `return`, so it follows the same line rule. Round 4 §1, recorded by revision 0020 item 24: the order is `where` → `expects` → `uses` → `becomes` → `fails`, the order the clauses apply in (compile time, entry, running, success, failure), for declarations and function types alike. Codes: BYN1803, BYN1104.
 
 ---
 
@@ -174,7 +174,7 @@ There is no `;`. `bayan format` strips trailing semicolons and splits same-line 
 | `rune` | | **32-bit Unicode scalar** (differs from C#); `char` is an input form |
 | `string` | | UTF-8 slice, 16 bytes (pointer, length) |
 | `never` | | Bottom type; see §3.9 |
-| `dec` | | Decimal arithmetic type; `decimal` is not accepted (BYN2022, help "write `dec`") |
+| `dec` | | Decimal arithmetic type; `decimal` is not accepted (BYN9200, help "write `dec`") |
 
 C# primitive names are accepted per project (`style.primitives: .sized | .csharp`, default `.sized`, §19.2), the second documented synonym exception (§0). The pairs map one to one; `bool` and `string` are shared. `char` (16-bit in C#; it stays the input form for `rune`), `decimal` and `object` have no equivalent and are not accepted. The compiler accepts both spellings and raises no diagnostic; `bayan format` normalizes each project to its spelling, and tooling (diagnostics, hover, generated docs, `bayan explain`, and `bayan expand` once it lands, §21.2) renders types in the reader's project style. The standard library, this spec's examples and the self-hosted compiler are written in `.sized`. Conversions read the same in both styles: `int(x)`, `int.tryFrom(x)`.
 
@@ -182,7 +182,7 @@ C# primitive names are accepted per project (`style.primitives: .sized | .csharp
 
 > Revision 0002 item 17: `bayan expand` is deferred until after v0.1, so this text says what it will show. Codes: none.
 
-> Round 3 §10: `char` suggests C#'s 16-bit unit; `rune` names the scalar, and the `Runes` unit and `runeCount` follow it. Codes: BYN1048.
+> Round 3 §10: `char` suggests C#'s 16-bit unit; `rune` names the scalar, and the `Runes` unit and `runeCount` follow it. Codes: BYN1831.
 
 Lowercase type names are reserved for the language. C interop types: `c_int`, `c_long`, `c_char`, … (`c_long` follows the platform). BYN1030 is retired; the C# primitive names stay reserved words, so none can be declared as an identifier (revision 0001).
 
@@ -191,7 +191,7 @@ Lowercase type names are reserved for the language. C interop types: `c_int`, `c
 - **Literals and scale:** written with the `dec` suffix on an integer or decimal literal (`2.50dec`, `85dec`, `0.025dec`; no exponent, no hex or binary). A literal preserves its written trailing fractional zeros in its scale: `1.50dec` has scale 2, prints `1.50` (`string(1.50dec)` is `"1.50"`), and compares equal to `1.5dec` (`1.50dec == 1.5dec` is `true`, and `<`, `<=`, `>`, `>=` compare numerical values). A literal with more than 28 fractional digits or a coefficient above `2^96 - 1` is a compile error.
 - **Arithmetic, rounding and overflow:** `+`, `-`, `*`, `/`, `%` and unary `-` operate on `dec`. Addition and subtraction keep the larger of the operands' scales, multiplication adds scales, and division uses the scale needed for the quotient, each capped at 28; when a result exceeds 96 bits of coefficient or 28 fractional digits and can be brought in range by discarding fractional digits, it rounds once to nearest, ties to even. Overflow (a magnitude above `(2^96 - 1)` at scale 0) and division by zero trap in every build mode (§0, §17); `+% -% *%` and `+| -| *|` do not apply to `dec`.
 - **Explicit rounding:** `x.rounded()` and `x.rounded(digits: n)` (`0..=28`, default `0`) round to nearest, ties away from zero, matching unit `rounded` and `Money.rounded()` (§3.4): for `let zakat = wealth * 0.025dec`, `zakat.rounded(digits: 2)` rounds to two decimal places with ties away from zero. `x.floor()` and `x.ceiling()` round toward `−∞` and `+∞` to scale 0.
-- **Conversions and parsing (§6.2):** integers convert to `dec` explicitly (`dec(n)`, infallible). `dec` converts to an integer explicitly (`i64(d)` truncates toward zero and traps when the truncated integer is out of range; `i64.tryFrom(d)` returns `i64?`, `null` when out of range or when `d` has a nonzero fractional part). `dec` converts to `f64` or `f32` explicitly (`f64(d)`, `f32(d)`), rounding the mathematical value once to nearest, ties to even. There is no `dec(x)` cast from `f32` or `f64`: `dec(0.1)` on a float literal is BYN2206 with a fix-it to `0.1dec`, and `dec(x)` on a runtime `f32` or `f64` is BYN2206 with a fix-it to `dec.fromF64(x, digits: n)`. `dec.fromF64(x, digits: n)` (`digits` in `0..=28`) converts a finite `f64` rounded to `digits` fractional places (nearest, ties to even) and traps on `nan`, `±inf` or an out-of-range value; `dec.tryFromF64(x, digits: n)` returns `dec?` (`null` where `fromF64` would trap). `dec.tryParse(text)` returns `dec?`: an optional `-`, one or more digits, and an optional `.` followed by one or more digits (up to 28 fractional digits, no exponent, no `_`, no spaces), preserving the written scale. `dec` is not a `Map` key (§3.5, BYN2760). (rev 0024)
+- **Conversions and parsing (§6.2):** integers convert to `dec` explicitly (`dec(n)`, infallible). `dec` converts to an integer explicitly (`i64(d)` truncates toward zero and traps when the truncated integer is out of range; `i64.tryFrom(d)` returns `i64?`, `null` when out of range or when `d` has a nonzero fractional part). `dec` converts to `f64` or `f32` explicitly (`f64(d)`, `f32(d)`), rounding the mathematical value once to nearest, ties to even. There is no `dec(x)` cast from `f32` or `f64`: `dec(0.1)` on a float literal is BYN2304 with a fix-it to `0.1dec`, and `dec(x)` on a runtime `f32` or `f64` is BYN2304 with a fix-it to `dec.fromF64(x, digits: n)`. `dec.fromF64(x, digits: n)` (`digits` in `0..=28`) converts a finite `f64` rounded to `digits` fractional places (nearest, ties to even) and traps on `nan`, `±inf` or an out-of-range value; `dec.tryFromF64(x, digits: n)` returns `dec?` (`null` where `fromF64` would trap). `dec.tryParse(text)` returns `dec?`: an optional `-`, one or more digits, and an optional `.` followed by one or more digits (up to 28 fractional digits, no exponent, no `_`, no spaces), preserving the written scale. `dec` is not a `Map` key (§3.5, BYN2433). (rev 0024)
 
 ### 3.2 Strings
 - Always **valid UTF-8** and immutable; a string borrows its bytes (a literal, a request body, a slice) or owns them. Decoding is a codec (§16.4): `Utf8.tryDecode(bytes)` returns `string?`; `try Utf8.decode(bytes)` fails `Utf8Error`. There is no `fromUtf8`, and `string(bytes)` formats the bytes (`[104, 105]`), it never decodes.
@@ -213,15 +213,15 @@ Lowercase type names are reserved for the language. C interop types: `c_int`, `c
 - Raw strings: `"""…"""`.
 - (not in 0.5: `graphemes` and the other `std.text` members as members of `string` (`import std.text` has them on `Text`, §16.4), and `Collator`, `truncated`, encodings other than UTF-8, …; §16.4 lists the scope)
 
-> Round 2 §12: `+` on strings hid allocation. Codes: BYN2201, BYN2209.
+> Round 2 §12: `+` on strings hid allocation. Codes: BYN2414, BYN2805.
 
-> Round 3 §10, deliverable 4, O2: `length` is the one size name everywhere (bytes for strings, the O(1) answer); `runeCount` names the O(n) count. Codes: BYN1048.
+> Round 3 §10, deliverable 4, O2: `length` is the one size name everywhere (bytes for strings, the O(1) answer); `runeCount` names the O(n) count. Codes: BYN1831.
 
 > Sūq review A5: one copy verb for strings and collections; `$"{s}"` copied only as a side effect of formatting.
 
-> Round 3 §12, §27, O13, O14: `toHex()` and `toUtf16()` spelled conversions with the `to` particle; a radix is an option of the `string(x)` conversion, UTF-16 is a view like `runes` and `bytes`, decoding uses the A7 constructor forms, and byte-to-text encodings are codecs like `Html.escape`. Codes: BYN2230, BYN5009.
+> Round 3 §12, §27, O13, O14: `toHex()` and `toUtf16()` spelled conversions with the `to` particle; a radix is an option of the `string(x)` conversion, UTF-16 is a view like `runes` and `bytes`, decoding uses the A7 constructor forms, and byte-to-text encodings are codecs like `Html.escape`. Codes: BYN2801, BYN5014.
 
-> Revision 0003 §1, §3, §4: decoding is a codec like `Hex`, so `string(x)` means one thing in generic and concrete code; members follow the naming rules of GRAMMAR §1 (`position`, `parts`, `-ed` copies). Codes: BYN2230.
+> Revision 0003 §1, §3, §4: decoding is a codec like `Hex`, so `string(x)` means one thing in generic and concrete code; members follow the naming rules of GRAMMAR §1 (`position`, `parts`, `-ed` copies). Codes: BYN2801.
 
 ### 3.3 Symbols
 `Symbol` is an interned identifier (4-byte ID). Equality and hashing use the ID; **ordering uses the text** (UTF-8 bytes = code-point order). String literals convert to `Symbol` at compile time (interned table in `.rodata`).
@@ -251,20 +251,20 @@ void main() {
 }
 ```
 
-- **The type:** `Symbol` is a built-in 4-byte value, copyable (not `unique`) and not a borrow. It is defaultable; the default is the symbol of `""`. It displays as `core.Symbol` in diagnostics and `bayan types`. A declaration named `Symbol` in your own module wins inside that module, as for every `core` name (§19.1), with a warning at the declaration (BYN2834); string literals and compiler lowering still bind to `core.Symbol`.
+- **The type:** `Symbol` is a built-in 4-byte value, copyable (not `unique`) and not a borrow. It is defaultable; the default is the symbol of `""`. It displays as `core.Symbol` in diagnostics and `bayan types`. A declaration named `Symbol` in your own module wins inside that module, as for every `core` name (§19.1), with a warning at the declaration (BYN2912); string literals and compiler lowering still bind to `core.Symbol`.
 - **Comparison:** `==` and `!=` compare IDs, in O(1). `<`, `<=`, `>` and `>=` compare the texts by UTF-8 bytes, as for `string`, so the order does not depend on the order of interning.
-- **Literals:** a string literal without interpolation (plain or raw) where `Symbol` is expected (a typed `let`/`var`/`const`, an argument, a `return`, a field initializer, a collection or map literal element or key, the other operand of a comparison with a `Symbol`) is a `Symbol` fixed at compile time. The program holds one table of the distinct literal texts in `.rodata`, sorted by UTF-8 bytes with `""` first. Any other `string` where a `Symbol` is expected (a local, a parameter, a slice, an interpolated string, a call result, also through `Symbol?` or a generic argument) is BYN2832 with a fix to `Symbol.intern(…)`.
-- **Interning:** `Symbol Symbol.intern(string text)` returns the symbol for `text`; a text equal to a literal's gets the literal's symbol. A new text is copied into storage the runtime owns until the program exits, so the result borrows nothing. Interning allocates from the runtime's general allocator, never `context.allocator`: `Symbol.intern` is `uses alloc` (BYN6002 on a public caller without it), it is restricted in a panic handler (BYN2612), and the table is never freed, so a program that interns untrusted text keeps it for the whole run.
-- **Text:** `sym.text` is a `string` that borrows nothing and allocates nothing; `$"{sym}"` writes the text, and a `Map` holding symbols formats them as their texts. There is no other conversion: no cast between `Symbol` and `string` or an integer, and no ID member (BYN2003). IDs are not observable, so they may change between versions.
+- **Literals:** a string literal without interpolation (plain or raw) where `Symbol` is expected (a typed `let`/`var`/`const`, an argument, a `return`, a field initializer, a collection or map literal element or key, the other operand of a comparison with a `Symbol`) is a `Symbol` fixed at compile time. The program holds one table of the distinct literal texts in `.rodata`, sorted by UTF-8 bytes with `""` first. Any other `string` where a `Symbol` is expected (a local, a parameter, a slice, an interpolated string, a call result, also through `Symbol?` or a generic argument) is BYN2435 with a fix to `Symbol.intern(…)`.
+- **Interning:** `Symbol Symbol.intern(string text)` returns the symbol for `text`; a text equal to a literal's gets the literal's symbol. A new text is copied into storage the runtime owns until the program exits, so the result borrows nothing. Interning allocates from the runtime's general allocator, never `context.allocator`: `Symbol.intern` is `uses alloc` (BYN6003 on a public caller without it), it is restricted in a panic handler (BYN4604), and the table is never freed, so a program that interns untrusted text keeps it for the whole run.
+- **Text:** `sym.text` is a `string` that borrows nothing and allocates nothing; `$"{sym}"` writes the text, and a `Map` holding symbols formats them as their texts. There is no other conversion: no cast between `Symbol` and `string` or an integer, and no ID member (BYN2021). IDs are not observable, so they may change between versions.
 - **Keys:** a `Symbol` hashes its ID; `Map<Symbol, V>` and composite keys with `Symbol` parts are §3.5's keys. A program that uses no `Symbol` emits and links none of the table.
-- (not in 0.5: freeing interned text, several independent tables, `const` arrays of `Symbol` and `Symbol` in static data beyond literals (BYN2229), interning from several threads (the table is single-threaded, §13))
-- Laws: L015 "Interning is identity on text", L016 "Equal keys are one entry" (revision 0013 item 6). Codes: BYN2832. Questions 371–381.
+- (not in 0.5: freeing interned text, several independent tables, `const` arrays of `Symbol` and `Symbol` in static data beyond literals (BYN2317), interning from several threads (the table is single-threaded, §13))
+- Laws: L015 "Interning is identity on text", L016 "Equal keys are one entry" (revision 0013 item 6). Codes: BYN2435. Questions 371–381.
 
 **Self-hosting gaps** (what spec 009's port must work around):
 - No `const` symbol arrays: a keyword table is a `Map<Symbol, TokenKind>` literal built at start-up.
 - No `Set<T>`: a set of names is a `Map<Symbol, bool>`.
-- No stored lambdas keyed by symbol (`Map<Symbol, () -> void>` is BYN2822, §3.16): key a `Map<Symbol, i32>` and switch on the value.
-- A lambda cannot capture a `Map` (BYN2780): pass the symbol table as a parameter.
+- No stored lambdas keyed by symbol (`Map<Symbol, () -> void>` is BYN9207, §3.16): key a `Map<Symbol, i32>` and switch on the value.
+- A lambda cannot capture a `Map` (BYN3223): pass the symbol table as a parameter.
 
 ### 3.4 Units and distinct types (partial in 0.5: no `Money` type)
 
@@ -279,33 +279,33 @@ type distinct UserId = i64       // a unit without arithmetic
 ```
 
 - The unit name is the type; the symbol is the literal suffix.
-- **Declarations.** A base unit is `unit Name(sym): S` or `unit Name: S`, where `S` is an integer type, signed or unsigned; any other storage type is BYN2237, and the name is `PascalCase` (BYN2008, §5.1). A scaled unit is `unit Name(sym) = N sym2` or `unit Name = N sym2`, where `N` is a positive integer constant above 1 and `sym2` is the symbol of a unit already in the family; a factor that is not, a scale that does not fit `S`, an unknown right-hand symbol or a cyclic declaration is BYN2238. A family's finest unit is always its base, and a derived unit has a symbol only when it declares one. A compound right-hand side (`unit Speed = Meters / Seconds`) is BYN2022. `unit` is a contextual keyword and stays a valid identifier elsewhere (`let unit = 1`). A unit type is a copyable value with the size and runtime representation of `S`.
-- **Literals.** A decimal integer literal followed by a visible unit symbol (`5s`, `250ms`, `4KiB`) is a value of that unit; the symbol is visible from `core`, the current module or an explicit import. An unknown symbol is BYN2239; a suffix on a hexadecimal or binary literal is BYN0011; a suffix on a float literal is BYN2240, whose help names a finer whole-number rewrite (`1.5s` → `1500ms`). A literal outside `S`'s range is BYN2203. The built-in suffixes stay reserved (§2.3): a unit that declares one of their symbols, a `core` time-unit symbol (`unit Spins(s): i64`) or a symbol another visible unit already has is BYN2241, reported at the declaration or at the import that brings the clash in; `µs` (U+00B5 and U+03BC) counts as `us`. A literal with suffix `m` when no visible unit has that symbol is BYN2242; `1d` is BYN2243.
-- Mismatched units are compile errors. Conversion is implicit **only toward finer units** (`2s + 500ms` is `Milliseconds 2500`). A unit `A` is finer than `B` in the same family when `A`'s scale divides `B`'s and they differ; conversion, arithmetic and rounding all use this order, so every factor is an exact integer. Two members of a branching family whose scales do not divide (`unit Two(tw) = 2 b`, `unit Three(th) = 3 b`) do not convert or combine: each converts to the base, or to any common finer member, and they meet there. Converting to a coarser unit is explicit and names the rounding with a type argument that is always written (a missing one is BYN2023): `t.floor<Seconds>()`, `t.ceiling<Seconds>()`, `t.rounded<Seconds>()` (nearest, ties away from zero). A target that is not a coarser unit of the receiver's family is BYN2244. An implicit coarser conversion is BYN3205; a constant conversion that overflows is BYN2204, and a runtime one traps in every build mode (§0, §17).
-- Wrap and unwrap with conversions: `Seconds(raw)`, `i64(t)` (§6.2). `U(x)` wraps any `x` that converts implicitly to `S`, and converts a coarser family member with the checked multiply; a finer or unordered member is BYN3205 with the rounding help, and any other operand is BYN2206. `T(u)` unwraps only when `T` is exactly `S` (`i32(Seconds(42))` is BYN2206). **A bare literal never takes a unit, `0` included:** `let Grams w = 0` is an error with a fix-it to `0g`, or to `Name(0)` when the unit has no symbol (BYN3203). The same error covers a bare constant beside a unit anywhere: `2s + 500`, `2s == 0`, `t += 1`. Likewise for distinct types: `let ParcelId id = 0` is an error; write `ParcelId(0)` (BYN3204).
-- **Arithmetic.** Two values of one family support `+`, `-`, `==`, `!=`, `<`, `<=`, `>`, `>=`; the coarser operand converts to the finer, and `+` and `-` return the finer unit. Unary `-` needs a signed storage type. An integer scalar multiplies on either side (`3 * 250ms`, `250ms * 3`), and dividing two values of one family, after the coarser converts, yields the storage type's plain integer (`1s / 250ms` is `4`). `+=` and `-=` take a same-or-coarser right side. Multiplying two unit values, `u / n`, `%` on units and `*=` are BYN2208, as is any operator across families. All unit arithmetic is pure, never allocates, and traps on overflow and division by zero in every build mode (§0, §17).
+- **Declarations.** A base unit is `unit Name(sym): S` or `unit Name: S`, where `S` is an integer type, signed or unsigned; any other storage type is BYN2333, and the name is `PascalCase` (BYN5203, §5.1). A scaled unit is `unit Name(sym) = N sym2` or `unit Name = N sym2`, where `N` is a positive integer constant above 1 and `sym2` is the symbol of a unit already in the family; a factor that is not, a scale that does not fit `S`, an unknown right-hand symbol or a cyclic declaration is BYN2334. A family's finest unit is always its base, and a derived unit has a symbol only when it declares one. A compound right-hand side (`unit Speed = Meters / Seconds`) is BYN9200. `unit` is a contextual keyword and stays a valid identifier elsewhere (`let unit = 1`). A unit type is a copyable value with the size and runtime representation of `S`.
+- **Literals.** A decimal integer literal followed by a visible unit symbol (`5s`, `250ms`, `4KiB`) is a value of that unit; the symbol is visible from `core`, the current module or an explicit import. An unknown symbol is BYN2331; a suffix on a hexadecimal or binary literal is BYN1034; a suffix on a float literal is BYN2343, whose help names a finer whole-number rewrite (`1.5s` → `1500ms`). A literal outside `S`'s range is BYN2313. The built-in suffixes stay reserved (§2.3): a unit that declares one of their symbols, a `core` time-unit symbol (`unit Spins(s): i64`) or a symbol another visible unit already has is BYN2332, reported at the declaration or at the import that brings the clash in; `µs` (U+00B5 and U+03BC) counts as `us`. A literal with suffix `m` when no visible unit has that symbol is BYN2344; `1d` is BYN2803.
+- Mismatched units are compile errors. Conversion is implicit **only toward finer units** (`2s + 500ms` is `Milliseconds 2500`). A unit `A` is finer than `B` in the same family when `A`'s scale divides `B`'s and they differ; conversion, arithmetic and rounding all use this order, so every factor is an exact integer. Two members of a branching family whose scales do not divide (`unit Two(tw) = 2 b`, `unit Three(th) = 3 b`) do not convert or combine: each converts to the base, or to any common finer member, and they meet there. Converting to a coarser unit is explicit and names the rounding with a type argument that is always written (a missing one is BYN2703): `t.floor<Seconds>()`, `t.ceiling<Seconds>()`, `t.rounded<Seconds>()` (nearest, ties away from zero). A target that is not a coarser unit of the receiver's family is BYN2345. An implicit coarser conversion is BYN2347; a constant conversion that overflows is BYN2314, and a runtime one traps in every build mode (§0, §17).
+- Wrap and unwrap with conversions: `Seconds(raw)`, `i64(t)` (§6.2). `U(x)` wraps any `x` that converts implicitly to `S`, and converts a coarser family member with the checked multiply; a finer or unordered member is BYN2347 with the rounding help, and any other operand is BYN2304. `T(u)` unwraps only when `T` is exactly `S` (`i32(Seconds(42))` is BYN2304). **A bare literal never takes a unit, `0` included:** `let Grams w = 0` is an error with a fix-it to `0g`, or to `Name(0)` when the unit has no symbol (BYN2346). The same error covers a bare constant beside a unit anywhere: `2s + 500`, `2s == 0`, `t += 1`. Likewise for distinct types: `let ParcelId id = 0` is an error; write `ParcelId(0)` (BYN2353).
+- **Arithmetic.** Two values of one family support `+`, `-`, `==`, `!=`, `<`, `<=`, `>`, `>=`; the coarser operand converts to the finer, and `+` and `-` return the finer unit. Unary `-` needs a signed storage type. An integer scalar multiplies on either side (`3 * 250ms`, `250ms * 3`), and dividing two values of one family, after the coarser converts, yields the storage type's plain integer (`1s / 250ms` is `4`). `+=` and `-=` take a same-or-coarser right side. Multiplying two unit values, `u / n`, `%` on units and `*=` are BYN2404, as is any operator across families. All unit arithmetic is pure, never allocates, and traps on overflow and division by zero in every build mode (§0, §17).
 - A unit formats as its value plus its symbol (`524288 B`), or as its value alone when it declares none (`Cents(50)` is `50`); `size.rounded<KiB>()` converts for display (`512 KiB`). There is no separate `convert` member.
-- A unit type is a `Map` key (§3.5), and a module-level `const` may hold a unit value given by a unit literal or a constant unit expression; a `const` unit array is still BYN2229.
+- A unit type is a `Map` key (§3.5), and a module-level `const` may hold a unit value given by a unit literal or a constant unit expression; a `const` unit array is still BYN2317.
 - Quantities are dimensionless: `i32 qty`, and `i32 × Grams → Grams`.
 - Units are erased at runtime.
 - Counts are plain `i64`: `s.length`, `s.runeCount` and collection `length`. The `Bytes` and `Runes` units apply only to slice offsets.
 - Units do not model money: `Money` is a struct with a currency field. Adding mixed currencies traps like integer overflow (`currency mismatch`); `tryAdd` and `add(…) fails` exist for code that expects it. `price.rounded()` rounds to the currency's minor unit.
 - Real uses of the roundings: billing per started minute (`ceiling`), carrier weight brackets per started kilogram (`weight.ceiling<Kilograms>()`), a `Retry-After` header in whole seconds (`wait.ceiling<Seconds>()`, never early), and countdown display (`elapsed.floor<Seconds>()`).
 
-> Round 3 §2, §8, O2, O7, O9: head-first `type distinct`; a bare `0` hid which unit was meant; implicit coarsening lost precision silently, and a type argument names the rounding where `round(to:)` took a value; counts stay plain so `requires it.runeCount in 8..=128` needs no unit literal. Codes: BYN1044, BYN3203, BYN3204, BYN3205.
+> Round 3 §2, §8, O2, O7, O9: head-first `type distinct`; a bare `0` hid which unit was meant; implicit coarsening lost precision silently, and a type argument names the rounding where `round(to:)` took a value; counts stay plain so `requires it.runeCount in 8..=128` needs no unit literal. Codes: BYN1822, BYN2346, BYN2353, BYN2347.
 
 ### 3.5 Arrays, spans, collections
 - `T[N]`: fixed-size inline array (a value). Constant out-of-range indexes are compile errors.
 - `Span<T>`: a borrowed view (pointer, length) whose elements may be assigned.
-- `ReadOnlySpan<T>`: a borrowed view whose elements cannot be assigned. `Span<T>` → `ReadOnlySpan<T>` is implicit. `string.bytes` is a `ReadOnlySpan<u8>`, so strings stay immutable and valid UTF-8. A `Span<T>` parameter never written through gets lint BYN2310 ("use `ReadOnlySpan<T>`").
+- `ReadOnlySpan<T>`: a borrowed view whose elements cannot be assigned. `Span<T>` → `ReadOnlySpan<T>` is implicit. `string.bytes` is a `ReadOnlySpan<u8>`, so strings stay immutable and valid UTF-8. A `Span<T>` parameter never written through gets lint BYN3902 ("use `ReadOnlySpan<T>`").
 - `List<T>`, `Deque<T>`, `Map<K, V>`, `Set<T>`, `Pool<T>`, `Ring<T, const i32 N>`, `NonEmpty<T>`: standard library, allocator-backed (API: §16) (partial in 0.5: `List` and `Map` only).
-- `Map` **preserves insertion order** and is the only hash map. `HashMap<K, V>` is BYN2830 with a fix to `Map<K, V>`, wherever a type is written; the type is then read as `Map<K, V>`, so it is reported once (spec 008). An unordered `HashMap` would iterate in seed order; whether to add one later is Question 371.
-- **`Map` keys:** an integer type, a unit type (§3.4, `Duration` included), `rune`, `bool`, `string`, a plain enum, `Symbol` (§3.3), a tuple whose elements are all keys, or a struct whose fields are all keys and which is not `@noEquality`. Two keys are equal when `==` says so (§6.7). A struct or tuple that is not a key is BYN2831, naming the first field or element that rules it out and its type; any other key type (a float, an optional, an enum with data, a collection, `Uptime` (§16.5)) is BYN2760. A type parameter used as a key is checked at each instantiation. A key hashes its value only: a `Symbol` its ID, a `string` its text, a tuple or struct its parts in declaration order, never padding bytes, so two `==` keys built apart are one entry.
-- `xs.appendAll(items)` appends a `ReadOnlySpan<T>` (a `List<T>` argument converts): one growth to `xs.length + items.length`, then one bulk copy; items read from `xs` itself are correct. Elements that own memory are BYN2784, as `copy()`.
+- `Map` **preserves insertion order** and is the only hash map. `HashMap<K, V>` is BYN9208 with a fix to `Map<K, V>`, wherever a type is written; the type is then read as `Map<K, V>`, so it is reported once (spec 008). An unordered `HashMap` would iterate in seed order; whether to add one later is Question 371.
+- **`Map` keys:** an integer type, a unit type (§3.4, `Duration` included), `rune`, `bool`, `string`, a plain enum, `Symbol` (§3.3), a tuple whose elements are all keys, or a struct whose fields are all keys and which is not `@noEquality`. Two keys are equal when `==` says so (§6.7). A struct or tuple that is not a key is BYN2434, naming the first field or element that rules it out and its type; any other key type (a float, an optional, an enum with data, a collection, `Uptime` (§16.5)) is BYN2433. A type parameter used as a key is checked at each instantiation. A key hashes its value only: a `Symbol` its ID, a `string` its text, a tuple or struct its parts in declaration order, never padding bytes, so two `==` keys built apart are one entry.
+- `xs.appendAll(items)` appends a `ReadOnlySpan<T>` (a `List<T>` argument converts): one growth to `xs.length + items.length`, then one bulk copy; items read from `xs` itself are correct. Elements that own memory are BYN3224, as `copy()`.
 - `xs.reserve(n)` makes room for `n` more elements (capacity `>= xs.length + n`, as Rust's `Vec::reserve`), so that many appends keep the buffer in place; a negative `n` panics (`reserve with a negative count`).
 - `xs.remove(from: start, until: end)` removes the elements in `[start, end)` and keeps the order of the rest; `xs.remove(from: start, through: end)` includes `end`; `xs.remove(at: range)` takes a range. `start > end` or `end > xs.length` panics (`slice out of range`). Like `append` and `removeLast`, they are structural modifications (§9.4 rule 5).
-- A module-level `const T[N]` with literal or constant elements is static data in `.rodata` when `T` is a number type, `bool`, `rune` or `string` (`const string[2] names = ["a", "b"]`); it can be indexed, iterated and asked its `.length`. Any other module-level `const` array is BYN2229.
-- **Typed indices (opt-in; not in 0.5: `List<T, I>` is BYN2023 and there is no `Index` type).** There are no automatic `T.Count` or `T.Index` types. A collection may take an index type as a second parameter, keyed by the collection rather than the element type, so parallel arrays share one:
+- A module-level `const T[N]` with literal or constant elements is static data in `.rodata` when `T` is a number type, `bool`, `rune` or `string` (`const string[2] names = ["a", "b"]`); it can be indexed, iterated and asked its `.length`. Any other module-level `const` array is BYN2317.
+- **Typed indices (opt-in; not in 0.5: `List<T, I>` is BYN2703 and there is no `Index` type).** There are no automatic `T.Count` or `T.Index` types. A collection may take an index type as a second parameter, keyed by the collection rather than the element type, so parallel arrays share one:
 
   ```csharp
   type distinct RowId = Index
@@ -317,10 +317,10 @@ type distinct UserId = i64       // a unit without arithmetic
   }
   ```
 
-  Plain `List<T>` keeps plain `Index`, and `0..xs.length` works as before. Typed collections expose `.indices`; `xs[^1]` resolves against the collection's own index type. Indexing with another index type is an error (BYN3210, spec-only).
+  Plain `List<T>` keeps plain `Index`, and `0..xs.length` works as before. Typed collections expose `.indices`; `xs[^1]` resolves against the collection's own index type. Indexing with another index type is an error (BYN2418, spec-only).
 
-> Round 3 §9: typed indices catch mixed-up indices in parallel arrays without imposing a type per element type. Codes: BYN3210.
-- **`StrBuf`** is the string builder and the target of every `xInto(ref StrBuf)` (§5.2): `StrBuf(capacity: n)` allocates from `context.allocator`; `StrBuf.over(stackalloc u8[n] uninit)` uses the stack first and spills to the allocator only if outgrown; `append(x)`, `append($"…")` (interpolation writes straight into the buffer), `appendRepeated(c, by: n)`; `buf.view` is a borrowed string view, no allocation; `buf.finish()` returns the text as a loan on the buffer, without copying (revision 0018). The buffer stays usable: `append` and `appendRepeated` keep text taken earlier valid, because growth moves to a fresh block and leaves the old one. While a string from `view` or `finish()` is live, `clear` and `insert` (BYN3004) and `take` (BYN3006) are refused (partial in 0.5: `StrBuf.over` takes a plain `stackalloc u8[n]`; `uninit` is not in 0.5, §9.5).
+> Round 3 §9: typed indices catch mixed-up indices in parallel arrays without imposing a type per element type. Codes: BYN2418.
+- **`StrBuf`** is the string builder and the target of every `xInto(ref StrBuf)` (§5.2): `StrBuf(capacity: n)` allocates from `context.allocator`; `StrBuf.over(stackalloc u8[n] uninit)` uses the stack first and spills to the allocator only if outgrown; `append(x)`, `append($"…")` (interpolation writes straight into the buffer), `appendRepeated(c, by: n)`; `buf.view` is a borrowed string view, no allocation; `buf.finish()` returns the text as a loan on the buffer, without copying (revision 0018). The buffer stays usable: `append` and `appendRepeated` keep text taken earlier valid, because growth moves to a fresh block and leaves the old one. While a string from `view` or `finish()` is live, `clear` and `insert` (BYN3323) and `take` (BYN3324) are refused (partial in 0.5: `StrBuf.over` takes a plain `stackalloc u8[n]`; `uninit` is not in 0.5, §9.5).
 
 > Round 2 §11, §12, §15: `append` replaces `add` on ordered collections; `finish()` and `view` replace `asString()`; C# type names are accepted in type positions (BYN1030 is retired). Codes: none. Round 3 deliverable 4 restores `length` as the size name.
 - Every allocator-backed collection (`List`, `Map`, `Set`, `Pool`) and `StrBuf` is **`unique`** (§3.11): assigning or storing one moves it, and a copy is explicit, `xs.copy()`. Reading without owning goes through `ReadOnlySpan<T>`, a read-only parameter or `ref`.
@@ -329,7 +329,7 @@ type distinct UserId = i64       // a unit without arithmetic
 ### 3.6 Optionals
 `T?` for any type. References are non-null; `null` is the literal for "none" of an optional. `??`, `?.` (not in 0.5), `is null` / `is not null` (with narrowing, §7.2) and `?? return/break/continue` apply. A call's non-null result is bound with `let order = db.find(id) ?? return .notFound`, not `is { } order`.
 
-> Round 2 §4: one null-check spelling; `x == null` is an input form. Codes: BYN2027.
+> Round 2 §4: one null-check spelling; `x == null` is an input form. Codes: BYN2804.
 
 **Optional chaining `?.`** (not in 0.5; specified for a later release, LLM-oracle handoff B1):
 
@@ -337,19 +337,19 @@ type distinct UserId = i64       // a unit without arithmetic
 let label = order?.coupon?.code ?? "none"     // string? flattens; `??` yields string
 let total = order?.discounted(try loadRate()) // loadRate() runs only if `order` is non-null
 cart?.add(item)                               // error: `add` takes `ref this`
-let c = order?.coupon                         // BYN2248 if `order` is known non-null
+let c = order?.coupon                         // BYN2921 if `order` is known non-null
 ```
 
 1. `a?.m` evaluates `a` once. If it is null, the rest of the postfix chain and its arguments are skipped and the result is null.
 2. The result is `U?`; a member of type `V?` yields `V?`, not `V??` (flatten).
 3. `?.` through a `ref this` member is an error: mutation stays visible (`if a is not null { a.add(x) }`). A `void` member without `ref this` is allowed as a statement.
 4. `try` covers the whole postfix chain including `?.` (§8). `?.` is a waṣl token (§2.5): no whitespace around it.
-5. A `?.` on a receiver that is provably non-null is BYN2248 (warning, fix-it to `.`).
+5. A `?.` on a receiver that is provably non-null is BYN2921 (warning, fix-it to `.`).
 
 ### 3.6a Typed holes
-`???` is a primary expression that stands in for an unfinished expression. The lexer reads a maximal run of `?`: one is `?` (or `?.` when not before a digit), two is `??` (or `??=`), three is the `???` hole token, and four or more is a lexer error (BYN0002).
+`???` is a primary expression that stands in for an unfinished expression. The lexer reads a maximal run of `?`: one is `?` (or `?.` when not before a digit), two is `??` (or `??=`), three is the `???` hole token, and four or more is a lexer error (BYN1003).
 
-A hole takes the type expected by its context (return type, parameter type, declared initializer type, `bool` for a condition, or the target's type for an assignment), or the error/unknown type when none is known, suppressing cascading errors downstream. Every hole reports error BYN2249 with the expected type (or `a value` when none is known), so `check`, `build`, `run`, `test` and `dist` all fail. `bayan check --allow-holes` exits 0 when holes are the only errors (D4). A typed hole is distinct from `todo(…)`, which is a test's pending marker (§20).
+A hole takes the type expected by its context (return type, parameter type, declared initializer type, `bool` for a condition, or the target's type for an assignment), or the error/unknown type when none is known, suppressing cascading errors downstream. Every hole reports error BYN2365 with the expected type (or `a value` when none is known), so `check`, `build`, `run`, `test` and `dist` all fail. `bayan check --allow-holes` exits 0 when holes are the only errors (D4). A typed hole is distinct from `todo(…)`, which is a test's pending marker (§20).
 
 ### 3.7 Tuples
 C# value tuples with named elements and deconstruction: `(Cents share, i32 extra)`.
@@ -364,7 +364,7 @@ C# value tuples with named elements and deconstruction: `(Cents share, i32 extra
 ### 3.9 `never`
 The empty union in the standard library. Returned by `panic`, `fatal`, `exit` and infinite loops. A `never` expression fits any position (`catch`, `??`, switch arms); code after it is reported unreachable. `fatal` and `exit` are linted as errors in packages that are not `kind: .app`.
 
-A `never` function may declare `fails`: `never stop() fails StopError { … }`. A call of it may fail and never returns normally, so `try stop()` propagates the error and nothing after it on the success path runs. The failing path of a `try` or `catch` on such a call starts from the state before the call (Q1287 (b)): a local moved before the call is moved in the handler (BYN2781), and the code after `stop() catch {}` is reachable. (revised 2026-12-04)
+A `never` function may declare `fails`: `never stop() fails StopError { … }`. A call of it may fail and never returns normally, so `try stop()` propagates the error and nothing after it on the success path runs. The failing path of a `try` or `catch` on such a call starts from the state before the call (Q1287 (b)): a local moved before the call is moved in the handler (BYN3203), and the code after `stop() catch {}` is reachable. (revised 2026-12-04)
 
 > Round 2 §1, §10: `never` is the empty union; manifest fields use `:`.
 
@@ -395,9 +395,9 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 ```
 
 - Fields, the `states` block (§3.17), events, properties, constructors, methods, operators, indexers, static members. The order is the style order (`docs/bayan-style.md`).
-- **Field visibility (O11).** A public field is readable anywhere. A field of a struct that has a `requires` rule, a `states` block or the `@sealed` attribute (§4.4) is writable only from the struct's own `ref this` methods or through `with` (§6.4), which re-checks `requires`. This matches `{ get; private set; }` and keeps `requires` and typestate invariants in one place. Writing it elsewhere is BYN3216, whose message names the reason. A plain data struct allows direct field writes everywhere (`modes[depth].braceDepth += 1`).
-- **A stored function field is named with a noun for its role** (`handler`, `pricer`, `formatter`), never `onX`. Events are past participles or adjectives (`placed`, `low`, §16). BYN5010 (plan).
-- **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Duration after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T`, payload `case(x: T)`, local `let x: T` and loop `for x: T in e` are input forms (BYN1043). Local and loop bindings put the type first too, after their keyword: `let Grams w = 0g`, `for Item item in items` (§7.1, L22).
+- **Field visibility (O11).** A public field is readable anywhere. A field of a struct that has a `requires` rule, a `states` block or the `@sealed` attribute (§4.4) is writable only from the struct's own `ref this` methods or through `with` (§6.4), which re-checks `requires`. This matches `{ get; private set; }` and keeps `requires` and typestate invariants in one place. Writing it elsewhere is BYN3105, whose message names the reason. A plain data struct allows direct field writes everywhere (`modes[depth].braceDepth += 1`).
+- **A stored function field is named with a noun for its role** (`handler`, `pricer`, `formatter`), never `onX`. Events are past participles or adjectives (`placed`, `low`, §16). BYN5015 (plan).
+- **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Duration after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T`, payload `case(x: T)`, local `let x: T` and loop `for x: T in e` are input forms (BYN1821). Local and loop bindings put the type first too, after their keyword: `let Grams w = 0g`, `for Item item in items` (§7.1, L22).
 - **The receiver.** `this` is the receiver parameter's name; its type is the enclosing struct and is elided. Not written: read-only, any state. `this is .shipped`: read-only, only in that state (§3.17). `ref this`: mutating, any state. `ref this is .placed`: mutating, only in that state.
 - **Members are read-only by default.** A member that modifies `this` declares `ref this` as its first parameter (Form V, §5.2); see §10 for the call-site rules.
 - `required` fields must be set at construction. Definite assignment as in C#.
@@ -405,28 +405,28 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 - A type is **defaultable** only if every field has a default and the type is not `@noDefault`.
 - Equality, hashing and debug formatting are derived automatically for every struct whose fields support them (override with `@equality(by: .id)`; opt out of `==` with `@noEquality`, §6.7).
 - Structs have **no default `format()`**; see §6.6.
-- **A namespace struct** has at least one member and only `static` members (`Json`, `Utf8`, `Hex`): it groups functions and is never constructed. A struct with no members is an ordinary struct and is constructible (`Marker {}`). `Json {}` and `Json()` are BYN2836 (Q1315), and so are the built-in ones (`Hex {}`, `Fs()`). (revision 0028)
+- **A namespace struct** has at least one member and only `static` members (`Json`, `Utf8`, `Hex`): it groups functions and is never constructed. A struct with no members is an ordinary struct and is constructible (`Marker {}`). `Json {}` and `Json()` are BYN2208 (Q1315), and so are the built-in ones (`Hex {}`, `Fs()`). (revision 0028)
 
-> Round 2 §9, §2, §13: mutation is declared with `ref this`, not inferred; `@noEquality` is the opt-out; display is never implicit. Codes: BYN2115, BYN2117.
+> Round 2 §9, §2, §13: mutation is declared with `ref this`, not inferred; `@noEquality` is the opt-out; display is never implicit. Codes: BYN3113, BYN3115.
 
-> Round 3 §2, revised 2026-10-22: names first was meant only for local bindings (§7.1), where `let`/`var` lead; declarations keep round 2's type-first order. Codes: BYN1043.
+> Round 3 §2, revised 2026-10-22: names first was meant only for local bindings (§7.1), where `let`/`var` lead; declarations keep round 2's type-first order. Codes: BYN1821.
 
-> Round 3 §26, §12, O11: a field-shaped member needs no `{ get }`, events are `Event<T>` fields named for what happened, and a public field writable from anywhere would bypass `requires` and state checks. Revision 0007: plain data has no invariant to protect, so only structs with `requires`, states or `@sealed` restrict writes. Codes: BYN3216, BYN5010 (plan).
+> Round 3 §26, §12, O11: a field-shaped member needs no `{ get }`, events are `Event<T>` fields named for what happened, and a public field writable from anywhere would bypass `requires` and state checks. Revision 0007: plain data has no invariant to protect, so only structs with `requires`, states or `@sealed` restrict writes. Codes: BYN3105, BYN5015 (plan).
 - `embed T` promotes the embedded struct's fields and methods; the embedded value sits at offset 0 (not in 0.5).
 - No implementation inheritance (there is no GC tier).
 
 ### 3.11 Move-only types
 `struct unique` cannot be copied; use `move`. Cleanup is derived (disposes fields in reverse declaration order) and runs exactly once, at scope end or by the final owner. A `struct unique` may declare `void dispose(move this)`: it runs once, replaces derived cleanup, then fields still owned are disposed in reverse order.
 
-- `unique` is for resources (`File`, `Socket`, `Transaction`, `Lock`). Plain data types (orders, lines) are never declared `unique`. `unique` is unrelated to `const`, and a `unique` type cannot be `const` (BYN3209).
+- `unique` is for resources (`File`, `Socket`, `Transaction`, `Lock`). Plain data types (orders, lines) are never declared `unique`. `unique` is unrelated to `const`, and a `unique` type cannot be `const` (BYN3225).
 
 - **A type with a `unique` part is `unique`.** A struct with a `unique` field, a union with a `unique` payload, and a tuple, array or optional of a `unique` type are all `unique`, without being declared so. A struct holding a `List` or a `SecretKey` is therefore move-only. The explicit `struct unique` stays for raw resources, whose fields are not `unique` themselves (a C handle, a file descriptor). A struct holding a mutable reference (`Span<T>`, a `ref` field) is `unique` the same way (§9.4); one holding only read-only references (`ReadOnlySpan<T>`) copies freely.
 - **Deep values.** Disposing a value of a recursive type (`struct Node { List<Node> kids }`, `Owned<Link>? next`) uses a bounded amount of stack, whatever its depth. Past a depth the implementation chooses, a `List`, `Map` or `Owned` box is disposed after the parts around it, so the order above holds only down to that depth. A type that holds itself through an `Owned<dyn I>`, a `Result` or an error payload is disposed one stack level per level (Q1413).
-- Owning values never copy implicitly. An implicit copy of a `unique` value is a compile error (BYN2780) whose fixes are `move x`, `x.copy()` (when the type has one; `Map` and `StrBuf` name the allocator, `m.copy(to: arena)`) or passing it by `ref`.
+- Owning values never copy implicitly. An implicit copy of a `unique` value is a compile error (BYN3223) whose fixes are `move x`, `x.copy()` (when the type has one; `Map` and `StrBuf` name the allocator, `m.copy(to: arena)`) or passing it by `ref`.
 
-> Round 3 §2: head-first `struct unique`; `unique` is the move-only marker, kept apart from `const`. Codes: BYN1044, BYN3209.
+> Round 3 §2: head-first `struct unique`; `unique` is the move-only marker, kept apart from `const`. Codes: BYN1822, BYN3225.
 
-> Sūq review A7 (F-12, F-14): the inference already implemented for collections extends to every `unique` field; copies are always explicit. Codes: BYN2780.
+> Sūq review A7 (F-12, F-14): the inference already implemented for collections extends to every `unique` field; copies are always explicit. Codes: BYN3223.
 
 ### 3.12 Unions
 
@@ -454,8 +454,8 @@ union Mode {
 
 - `union` and `union error` share one grammar; `error` only allows use in `fails` clauses and `catch switch` (§8).
 - Case names are **camelCase**. A payload-free union is the enum form; cases may carry data.
-- Cases are separated by newlines; the one-line form is rejected (BYN1053, §2.5).
-- **Payloads are named in the declaration** (`percentOff(Percent rate)`), so whole-value binding (§6.5) can read them (`p.rate`). Construction may omit the label when the case has exactly one payload (`.percentOff(10%)`); with several, labels are required (`.buyXGetY(buy: 2, free: 1)`). A payload without a name is BYN1064.
+- Cases are separated by newlines; the one-line form is rejected (BYN1105, §2.5).
+- **Payloads are named in the declaration** (`percentOff(Percent rate)`), so whole-value binding (§6.5) can read them (`p.rate`). Construction may omit the label when the case has exactly one payload (`.percentOff(10%)`); with several, labels are required (`.buyXGetY(buy: 2, free: 1)`). A payload without a name is BYN1106.
 - Members may follow the cases (not in 0.5).
 - **Closed:** no integer casts. Outside data enters only through `T.tryParse(text)`, which fails on unknown input (not in 0.5). `.name` gives the case name (not in 0.5 on a plain union; an enum, §3.13, and a `union error`, §8, have it).
 - Payload-free cases may declare explicit integer values for C interop (`read = 1`). A value must be an integer constant, only on a payload-free case, and unique in the union.
@@ -463,7 +463,7 @@ union Mode {
 - Layout: tag plus largest payload, inline, no heap, no boxing.
 - `Result<T, E>` and `never` are standard-library unions (§3.8, §3.9).
 
-> Round 2 §1: unions are the one closed sum type; camelCase cases match values; explicit values exist only for C interop. Codes: BYN2410, BYN2709, BYN2710, BYN2711, BYN2712.
+> Round 2 §1: unions are the one closed sum type; camelCase cases match values; explicit values exist only for C interop. Codes: BYN4100, BYN2613, BYN2614, BYN2612, BYN4902.
 
 ### 3.13 Enums (Java-style)
 
@@ -482,11 +482,11 @@ public enum Planet(f64 mass, f64 radius) {
 - `EnumMap<T, V>` (inline array).
 - Associated data must be constant.
 - `enum open` allows unknown values (C interop only). Public enums are closed unless marked `extensible`, which forces callers to include a fallback case (not in 0.5: neither `enum open` nor `extensible` on an enum is parsed).
-- **Extensible error sets.** `union error extensible Name { … }` and `union error extensible Name = A, B except .c` mark an error set that may gain cases; leading modifiers stay in front (`public union error extensible IoError { … }`), and `extensible union error Name` is BYN1044. A set composed from at least one extensible set is extensible without the mark. A `switch` or `catch switch` over an extensible set needs a fallback arm for each extensible set the subject is or is composed from: `_`, `default:` in a statement `switch`, or a set arm naming the set (`IoError e => …`). Naming every case that exists today is not enough; a missing fallback is BYN2412, reported instead of BYN2410 for that set. The rule applies in every package, the declaring one included. The other `catch` forms, `try`, `fails` and `==` are not checked.
+- **Extensible error sets.** `union error extensible Name { … }` and `union error extensible Name = A, B except .c` mark an error set that may gain cases; leading modifiers stay in front (`public union error extensible IoError { … }`), and `extensible union error Name` is BYN1822. A set composed from at least one extensible set is extensible without the mark. A `switch` or `catch switch` over an extensible set needs a fallback arm for each extensible set the subject is or is composed from: `_`, `default:` in a statement `switch`, or a set arm naming the set (`IoError e => …`). Naming every case that exists today is not enough; a missing fallback is BYN4104, reported instead of BYN4100 for that set. The rule applies in every package, the declaring one included. The other `catch` forms, `try`, `fails` and `==` are not checked.
   - Mark a set that mirrors something outside the program: the operating system now; network, process and database conditions later. The built-in `IoError` is extensible; `Utf8Error`, `ParseError` and the other built-in sets are closed, and a user set is closed unless marked.
   - A closed public set gains a case only at a minor version, listed as breaking in `CHANGELOG.md`; this binds the built-in sets and is the convention for packages. An extensible set may gain a case in any release, and the changelog names the case.
   - New conditions do not arrive as `other(detail)` with a platform code: the meaning would move into numbers that differ by platform (17 is `EEXIST` on Linux and macOS and nothing a reader can name), the checker cannot catch a wrong number, a caller that needs "already exists" as a named branch (the wave-brief lock, Q1140) cannot have one, and promoting a code to a real case later makes every `.other(17)` test silently stop matching. `other` stays as the case for conditions not yet modelled.
-- **Static functions and constants (Q1370).** After the members, an enum body may declare `static` functions and `const` constants, each `public`, `private` (visible only in the enum's own static functions and the constant initializers of its file) or neither (its module). Callers write `E.named("a")` and `E.limit`; the bare name is not in scope, inside the body too. A static or constant named after a member or a generated name (`count`, `values`, `fromOrdinal`, `parse`) is BYN2006. Instance functions, properties (such as `Planet`'s `surfaceGravity` above), fields and constructors are BYN1091 until union members land (not in 0.5).
+- **Static functions and constants (Q1370).** After the members, an enum body may declare `static` functions and `const` constants, each `public`, `private` (visible only in the enum's own static functions and the constant initializers of its file) or neither (its module). Callers write `E.named("a")` and `E.limit`; the bare name is not in scope, inside the body too. A static or constant named after a member or a generated name (`count`, `values`, `fromOrdinal`, `parse`) is BYN2002. Instance functions, properties (such as `Planet`'s `surfaceGravity` above), fields and constructors are BYN1107 until union members land (not in 0.5).
 - No cast from integer to enum.
 - **No flags construct.** `Set<T>` of a payload-free union with at most 64 cases is guaranteed to be a single bitmask. `Set` supports `|`, `&`, `-`, `contains`, `containsAll`, `.bits` (`u64`) and `T.tryFromBits(bits)` (fails on bits matching no case) (not in 0.5).
 
@@ -519,14 +519,14 @@ union error Retryable = CarrierError except .rejected     // narrowed
 ```
 
 - Composed sets are **flattened**: `ShipError` has cases `timeout`, `rejected` and `outOfStock`. A component error converts implicitly to the composed set.
-- Two components sharing a case name is a compile error (BYN3202).
-- Different instantiations of one generic error set compose: `ValidationError<SignupForm>` and `ValidationError<Address>` are distinct components, matched by type (`ValidationError<SignupForm> e => …`). A bare case arm (`.invalid e`) is accepted when only one instantiation is in the set, and is ambiguous (BYN2227) otherwise.
+- Two components sharing a case name is a compile error (BYN4202).
+- Different instantiations of one generic error set compose: `ValidationError<SignupForm>` and `ValidationError<Address>` are distinct components, matched by type (`ValidationError<SignupForm> e => …`). A bare case arm (`.invalid e`) is accepted when only one instantiation is in the set, and is ambiguous (BYN2622) otherwise.
 - Generic error sets compose the same way: `union error DecodeError<T> = JsonError, ValidationError<T>` (§7.9).
-- `error enum` and `error union` are input forms for `union error` (BYN1044); `error set S = A | B` is the round-2 input form (BYN1029).
+- `error enum` and `error union` are input forms for `union error` (BYN1822); `error set S = A | B` is the round-2 input form (BYN4803).
 
-> Round 2 §5: commas everywhere a list of errors appears. Codes: BYN1029.
+> Round 2 §5: commas everywhere a list of errors appears. Codes: BYN4803.
 
-> Round 3 §2, §7: one head-first declaration covers defining, composing and narrowing error sets, so `set` is gone. Codes: BYN1044, BYN3202.
+> Round 3 §2, §7: one head-first declaration covers defining, composing and narrowing error sets, so `set` is gone. Codes: BYN1822, BYN4202.
 
 ### 3.15 Interfaces
 
@@ -547,13 +547,13 @@ interface IEnumerator {
 
 - Interfaces declare mutating members with `ref this`, like structs (§3.10); implementations must match.
 - An interface method's `uses` clause is an upper bound; implementations may use fewer effects (§14).
-- **Property requirements are bare `Type name`.** Interfaces have no fields, so a field-shaped member is a read-only property requirement, satisfied by a field or a computed property. `Type name { get }` is an input form (BYN1060). Settable property requirements are not part of round 3; mutation goes through a `ref this` method.
+- **Property requirements are bare `Type name`.** Interfaces have no fields, so a field-shaped member is a read-only property requirement, satisfied by a field or a computed property. `Type name { get }` is an input form (BYN1825). Settable property requirements are not part of round 3; mutation goes through a `ref this` method.
 - **Static members and `Self`.** Interfaces may declare static members and use `Self` for the implementing type; generic code calls them as `T.fromRow(…)`.
 - **Default methods** (bodies) are how C# extension-method families are written (§16).
 
-> Round 2 §9: `ref this` is part of an interface member's signature. Codes: BYN2117.
+> Round 2 §9: `ref this` is part of an interface member's signature. Codes: BYN3115.
 
-> Round 3 §26: a bare `Type name` says "read-only property" without C#'s `{ get }` ceremony. Codes: BYN1060.
+> Round 3 §26: a bare `Type name` says "read-only property" without C#'s `{ get }` ceremony. Codes: BYN1825.
 
 - Nominal, explicit conformance (`struct Circle : IShape`). Interface names take an `I` prefix.
 - Used as constraints (static dispatch) by default; `dyn ref IShape` / `dyn IShape` for dynamic dispatch through a fat pointer (no allocation).
@@ -561,15 +561,15 @@ interface IEnumerator {
 - Retroactive conformance (`extension Money : IJsonEncode`) only when the module owns the type or the interface.
 
 **Supported subset (spec 006).**
-- `current` and `get` return `Item` by value; a `for … in` loop variable is a `let` copy. `unique` items are BYN2022 until ref-returning getters exist.
+- `current` and `get` return `Item` by value; a `for … in` loop variable is a `let` copy. `unique` items are BYN9200 until ref-returning getters exist.
 - Static dispatch through `where` constraints (`where T : I, J`), monomorphized.
-- `dyn ref I` and `dyn ref readonly I`; the latter permits only members without `ref this` (BYN2813).
+- `dyn ref I` and `dyn ref readonly I`; the latter permits only members without `ref this` (BYN2734).
 - Default methods, cloned per conformer.
 - Associated types, `type Item;` without bounds; a conformer binds it with `type Item = T;`.
-- Conformance by structs only; unions and enums are BYN2815.
-- Dyn-safe interfaces have no generic methods and no associated types; using an interface name as a plain type is BYN2816.
-- `for … in` over user `IIndexable` and `IEnumerator` conformers. Codes: BYN2800–BYN2816.
-- A generator without `uses` conforms to `IEnumerator` (`type Item = T`) by the compiler, with no declaration; one with `uses` does not, since `IEnumerator.moveNext` is pure (BYN6016, §7.4).
+- Conformance by structs only; unions and enums are BYN9206.
+- Dyn-safe interfaces have no generic methods and no associated types; using an interface name as a plain type is BYN2013.
+- `for … in` over user `IIndexable` and `IEnumerator` conformers. Codes: BYN2013, BYN2712–BYN2724, BYN2733, BYN2734, BYN5205, BYN9203–BYN9206.
+- A generator without `uses` conforms to `IEnumerator` (`type Item = T`) by the compiler, with no declaration; one with `uses` does not, since `IEnumerator.moveNext` is pure (BYN6007, §7.4).
 - Deferred: retroactive conformance, `static abstract` members, generic interface methods called through constraints.
 
 **Self-hosting gaps** (what spec 009's port must work around):
@@ -592,10 +592,10 @@ type Predicate<T> = T -> bool
 type OrderFilter = Order -> bool
 ```
 
-- **Lambda forms:** `x => x * 2`, `(a, b) => a + b`, block bodies, and `it` for a one-parameter lambda (`select(toDto(it))`). One parameter takes no parentheses (`t => …`); two or more take them (`(a, b) => …`). Parameters are names only: the types come from the expected function type, and a typed parameter (`Token t => …`, `(Token a, Token b) => …`) is BYN1001. `it` and `t =>` are ellipsis levels of one construct. `it` inside a lambda that already uses `it` is an error; name one lambda.
+- **Lambda forms:** `x => x * 2`, `(a, b) => a + b`, block bodies, and `it` for a one-parameter lambda (`select(toDto(it))`). One parameter takes no parentheses (`t => …`); two or more take them (`(a, b) => …`). Parameters are names only: the types come from the expected function type, and a typed parameter (`Token t => …`, `(Token a, Token b) => …`) is BYN1000. `it` and `t =>` are ellipsis levels of one construct. `it` inside a lambda that already uses `it` is an error; name one lambda.
 - `.member` has one meaning: a member of the **expected type** (`return .notFound`, `color: .red`). It is never lambda shorthand.
 - **One function-type syntax** replaces `Func`/`Action`/`delegate`: `i32 -> i32`, `(i32, i32) -> i32`, `User -> void`, `() -> void`, `() -> T fails DbError`, `Order -> void uses net`, `() -> T uses alloc fails DbError`. Aliases use `type`. A function type followed by a name is parenthesized, in fields and parameters: `(Line -> Money uses net) pricer`, `by (Token -> bool) p`; an alias avoids the parentheses (`type Pricer = Line -> Money uses net`, then `Pricer pricer`). `delegate` is a teaching error pointing to a function type.
-- `->` marks the return in a function type; a declaration puts its return type first (§3.10), so `->` after a declaration's parameters is an input form (BYN1043). `=>` means "evaluates to" (lambdas, expression bodies, switch arms).
+- `->` marks the return in a function type; a declaration puts its return type first (§3.10), so `->` after a declaration's parameters is an input form (BYN1821). `=>` means "evaluates to" (lambdas, expression bodies, switch arms).
 - A stored function type's `uses` clause is an upper bound (§14). A closure parameter's effects flow to the caller: `select` inherits its closure's effects, `suspend` included (§13), so there is no `trySelect` and no variant for effectful closures.
 - Lambdas passed as parameters are monomorphized and inlined; captures borrow; zero allocation.
 - A stored lambda is non-capturing (a function pointer) or an explicit `dyn (A -> B)` allocated from `context.allocator`.
@@ -603,9 +603,9 @@ type OrderFilter = Order -> bool
 - No multicast delegates; `Event<T>` replaces `event` (§16).
 - 0.5 ships the subset below (spec 007); the rest of this section is not in 0.5.
 
-> Round 2 §8: one function-type syntax and one shorthand (`it`); `.member` keeps a single meaning; storage cost is explicit. Codes: BYN1028, BYN2029.
+> Round 2 §8: one function-type syntax and one shorthand (`it`); `.member` keeps a single meaning; storage cost is explicit. Codes: BYN1824, BYN2025.
 
-> Round 3 §13, O5: round-2 function types used `=>`, which collided with the lambda arrow; `->` becomes the function-type arrow and `=>` keeps "evaluates to". Declarations return type-first. `A => B` as a type is an input form. Codes: BYN1055.
+> Round 3 §13, O5: round-2 function types used `=>`, which collided with the lambda arrow; `->` becomes the function-type arrow and `=>` keeps "evaluates to". Declarations return type-first. `A => B` as a type is an input form. Codes: BYN1832.
 
 **Supported subset (spec 007).**
 
@@ -633,19 +633,19 @@ void main() {
 }
 ```
 
-- **Function types** `A -> B`, `(A, B) -> C`, `() -> void`, with `uses e, f` and then `fails E, F` after the return type (the other order is BYN1065). `->` is right-associative; `?` and `[N]` bind to the type they follow (`A -> B?` returns `B?`). Two function types are the same type when parameters, return, error sets and effects are equal; there is no variance. A type displays in source form, error sets with their type arguments (`() -> Form fails ValidationError<Form>`); a bare `ValidationError` is BYN2023 and an unknown effect BYN6003.
-- **Placement:** a parameter type (parenthesized before the name, `by (Token -> bool) p`, or through an alias), a `type` alias target and a local's type (`let Pred f = isBig`). A struct field, a list or array element and a map value may also have a function type, and hold a named function or a lambda that captures nothing (a capturing lambda there is BYN3223). A return type, type argument, constant, property, union or error payload, map key, or the value of an optional, span or tuple of a function type is BYN2822, as is a collection whose element type is inferred from a function value (`[f, g]`). Aliases take no type parameters: `type Predicate<T>` is later; spell one alias per type.
-- **Named functions as values:** a module-level, non-generic function whose signature matches exactly. Particles are part of the name, not the type: `i32 clamp(i32 x, to i32 max)` is a `(i32, i32) -> i32`. A built-in, generic function, method, constructor or variant named as a value is BYN2824 (wrap it in a lambda); a signature mismatch is BYN2202 showing both signatures. `Panic.handler` keeps its own rule (§7.6).
-- **Lambdas** are `x => …`, `(a, b) => …` or `() => …` with an expression or block body. Parameters are names only; a typed, modified or particle-labelled parameter is BYN1001. A lambda takes its parameter types, return type and error sets from the function type expected where it appears: none expected is BYN2218, a parameter count that differs is BYN2820. `return`, `break`, `continue` and `defer` in the body are the lambda's own; a non-`void` expression body where `void` is returned is BYN3201.
-- **`it`:** an argument that mentions `it`, where a one-parameter function type is expected, is a lambda with the parameter `it`. A second `it` shorthand inside it, or one inside a `requires` rule (where `it` is the checked value), is BYN2029; name one lambda. `.member` where a function type is expected is BYN2823 with a fix to `it.member`.
-- **Captures are by copy**, not by borrow: a lambda may read the enclosing `let`, `const`, `for`, pattern and `catch` bindings and parameters without a modifier, copied when the lambda is created. A `var`, a `var` pattern binding, a `ref`/`out`/`in` parameter and `this` (explicit or through a field) are BYN2821; a `unique` value is BYN2780. A captured borrow keeps its source borrowed while the lambda lives (BYN3004 on a structural change).
-- **Lifetime:** a function value is a borrow of the frame that made it: a local, an argument or a callee, never stored or returned. A capturing lambda held into the next loop iteration is BYN3002; one returned from a lambda is BYN3003. The value is a code and environment pointer pair; the environment lives in the creating frame, and nothing is allocated. A plain function parameter is **for the call only** (decision 035): a function that stores one (in a `ref`/`out` argument, a field, a list, array or map, or a local that holds function values), returns one inside a value, or captures one in a stored `dyn` closure is BYN3227 where it does so; to keep a function, take `dyn F`. A plain function value a lambda captured is lent to that lambda the same way. So a call never keeps a passed lambda's environment (what its captures borrow may still flow), and a nested builder `ui.column(by: (ref u) => u.text(name))` is accepted in a loop whatever `Ui` holds (Q367).
-- **Calls through a value** are positional; a named or particle-labelled argument is the missing-parameter diagnostic. A call through a `fails` type is handled with `try` or `catch` like any failing call (BYN2602).
-- **Effects:** a function-typed parameter is effect-polymorphic: a call through it adds nothing to the function that declares it, and the call that passes a function or lambda carries that argument's effects (BYN6002 on a public caller that does not declare them). A parameter whose function type has `uses E` is the exception: a `public` callee declares `uses E` too (BYN6014, §14). A function-typed local's `uses` is an upper bound: a function or lambda beyond it is BYN6005, and a call through the local has the declared effects. Function types match exactly, so a local with a `uses` bound passed to a parameter without one is BYN2202.
-- **Input forms:** `A => B` in a type is BYN1055 with a fix to `A -> B`; `delegate bool F(Order o)` is BYN1028 with the fix `type F = Order -> bool`. `bayan format` applies both.
+- **Function types** `A -> B`, `(A, B) -> C`, `() -> void`, with `uses e, f` and then `fails E, F` after the return type (the other order is BYN1104). `->` is right-associative; `?` and `[N]` bind to the type they follow (`A -> B?` returns `B?`). Two function types are the same type when parameters, return, error sets and effects are equal; there is no variance. A type displays in source form, error sets with their type arguments (`() -> Form fails ValidationError<Form>`); a bare `ValidationError` is BYN2703 and an unknown effect BYN6001.
+- **Placement:** a parameter type (parenthesized before the name, `by (Token -> bool) p`, or through an alias), a `type` alias target and a local's type (`let Pred f = isBig`). A struct field, a list or array element and a map value may also have a function type, and hold a named function or a lambda that captures nothing (a capturing lambda there is BYN3315). A return type, type argument, constant, property, union or error payload, map key, or the value of an optional, span or tuple of a function type is BYN9207, as is a collection whose element type is inferred from a function value (`[f, g]`). Aliases take no type parameters: `type Predicate<T>` is later; spell one alias per type.
+- **Named functions as values:** a module-level, non-generic function whose signature matches exactly. Particles are part of the name, not the type: `i32 clamp(i32 x, to i32 max)` is a `(i32, i32) -> i32`. A built-in, generic function, method, constructor or variant named as a value is BYN2516 (wrap it in a lambda); a signature mismatch is BYN2300 showing both signatures. `Panic.handler` keeps its own rule (§7.6).
+- **Lambdas** are `x => …`, `(a, b) => …` or `() => …` with an expression or block body. Parameters are names only; a typed, modified or particle-labelled parameter is BYN1000. A lambda takes its parameter types, return type and error sets from the function type expected where it appears: none expected is BYN2364, a parameter count that differs is BYN2514. `return`, `break`, `continue` and `defer` in the body are the lambda's own; a non-`void` expression body where `void` is returned is BYN3403.
+- **`it`:** an argument that mentions `it`, where a one-parameter function type is expected, is a lambda with the parameter `it`. A second `it` shorthand inside it, or one inside a `requires` rule (where `it` is the checked value), is BYN2025; name one lambda. `.member` where a function type is expected is BYN2515 with a fix to `it.member`.
+- **Captures are by copy**, not by borrow: a lambda may read the enclosing `let`, `const`, `for`, pattern and `catch` bindings and parameters without a modifier, copied when the lambda is created. A `var`, a `var` pattern binding, a `ref`/`out`/`in` parameter and `this` (explicit or through a field) are BYN3313; a `unique` value is BYN3223. A captured borrow keeps its source borrowed while the lambda lives (BYN3323 on a structural change).
+- **Lifetime:** a function value is a borrow of the frame that made it: a local, an argument or a callee, never stored or returned. A capturing lambda held into the next loop iteration is BYN3305; one returned from a lambda is BYN3306. The value is a code and environment pointer pair; the environment lives in the creating frame, and nothing is allocated. A plain function parameter is **for the call only** (decision 035): a function that stores one (in a `ref`/`out` argument, a field, a list, array or map, or a local that holds function values), returns one inside a value, or captures one in a stored `dyn` closure is BYN3318 where it does so; to keep a function, take `dyn F`. A plain function value a lambda captured is lent to that lambda the same way. So a call never keeps a passed lambda's environment (what its captures borrow may still flow), and a nested builder `ui.column(by: (ref u) => u.text(name))` is accepted in a loop whatever `Ui` holds (Q367).
+- **Calls through a value** are positional; a named or particle-labelled argument is the missing-parameter diagnostic. A call through a `fails` type is handled with `try` or `catch` like any failing call (BYN4300).
+- **Effects:** a function-typed parameter is effect-polymorphic: a call through it adds nothing to the function that declares it, and the call that passes a function or lambda carries that argument's effects (BYN6003 on a public caller that does not declare them). A parameter whose function type has `uses E` is the exception: a `public` callee declares `uses E` too (BYN6006, §14). A function-typed local's `uses` is an upper bound: a function or lambda beyond it is BYN6005, and a call through the local has the declared effects. Function types match exactly, so a local with a `uses` bound passed to a parameter without one is BYN2300.
+- **Input forms:** `A => B` in a type is BYN1832 with a fix to `A -> B`; `delegate bool F(Order o)` is BYN1824 with the fix `type F = Order -> bool`. `bayan format` applies both.
 - (not in 0.5: generic aliases, `ref` captures of `var`, function values that outlive their frame other than a `dyn (A -> B)` closure, built-in collection methods that take a lambda beyond `List`'s `where`, `select`, `first`, `any`, `count` and `sort(by:)` (`sumBy`; §16), effect variables)
-- **Closures (0.5.7, design `docs/design/2026-12-10-closures-on-owned-dyn.md`, Q1334, Q1396).** `dyn F` for a function type `F` (in place, `dyn (i64 -> void uses console)`, or an alias, `dyn Clicked`) is a closure: an owned, `unique` value holding its captures in a box from `context.allocator` at the lambda, released with its owner (a local, a field, a list element, a map value, an optional). `Owned<dyn F>` is BYN2898; `dyn` before anything but a function type or an interface is BYN2897. A `move` lambda where a `dyn F` is expected becomes one: a `var` it captures becomes its own mutable state and the outer `var` is moved-from (BYN2781 on a later read), a unique capture (`List`, `StrBuf`, `Owned`, another closure) is moved in, a `let` capture is a read-only copy (BYN2909 on an assignment), and a borrow (`dyn ref I`, a `ref` parameter, `this`) is BYN2821. A capturing lambda without `move` is BYN2899; a `move` lambda where a plain function type is expected is BYN2908. A named function or a lambda that captures nothing converts implicitly (one box). `f(x)` calls the closure (`ref this` on its place, so BYN3004 applies while its root is borrowed); it has `F`'s `uses` and `fails`. A closure place passed where a plain `F` is expected is borrowed (no allocation), except to an `extern` callee whose result or `ref`/`out` parameter could keep a function value (BYN2022, Q1396). A closure borrows what its captures borrow and, under `provide`, the arena its box comes from (BYN3002, BYN3003). No `==` (BYN2208), no copy (BYN2780), no channel item, no C crossing. Its debug view is `dyn (F) at file.byn:line:column`, never its captures.
-- Laws: L013 "Direct and indirect calls agree", L014 "Capture by copy never aliases the source". Codes: BYN1028, BYN1055, BYN2029, BYN2820–BYN2824. Questions 345–369.
+- **Closures (0.5.7, design `docs/design/2026-12-10-closures-on-owned-dyn.md`, Q1334, Q1396).** `dyn F` for a function type `F` (in place, `dyn (i64 -> void uses console)`, or an alias, `dyn Clicked`) is a closure: an owned, `unique` value holding its captures in a box from `context.allocator` at the lambda, released with its owner (a local, a field, a list element, a map value, an optional). `Owned<dyn F>` is BYN2806; `dyn` before anything but a function type or an interface is BYN2735. A `move` lambda where a `dyn F` is expected becomes one: a `var` it captures becomes its own mutable state and the outer `var` is moved-from (BYN3203 on a later read), a unique capture (`List`, `StrBuf`, `Owned`, another closure) is moved in, a `let` capture is a read-only copy (BYN3317 on an assignment), and a borrow (`dyn ref I`, a `ref` parameter, `this`) is BYN3313. A capturing lambda without `move` is BYN3316; a `move` lambda where a plain function type is expected is BYN2518. A named function or a lambda that captures nothing converts implicitly (one box). `f(x)` calls the closure (`ref this` on its place, so BYN3323 applies while its root is borrowed); it has `F`'s `uses` and `fails`. A closure place passed where a plain `F` is expected is borrowed (no allocation), except to an `extern` callee whose result or `ref`/`out` parameter could keep a function value (BYN9200, Q1396). A closure borrows what its captures borrow and, under `provide`, the arena its box comes from (BYN3305, BYN3306). No `==` (BYN2404), no copy (BYN3223), no channel item, no C crossing. Its debug view is `dyn (F) at file.byn:line:column`, never its captures.
+- Laws: L013 "Direct and indirect calls agree", L014 "Capture by copy never aliases the source". Codes: BYN1824, BYN1832, BYN2025, BYN2514–BYN2516, BYN3313, BYN9207. Questions 345–369.
 
 **Self-hosting gaps** (what spec 009's port must work around):
 - No stored callbacks: a visitor table, a `Dictionary<TokenKind, Func<…>>` or a parser rule table becomes a `switch` or a function-typed parameter threaded through the calls.
@@ -690,22 +690,22 @@ public Order.shipped ship(move Order.paid order, by Carrier carrier)
     uses net fails CarrierError { … }
 ```
 
-1. `T.s` is the type of `T` values in state `s`. It is valid anywhere a type is: parameters, returns, fields, locals and generics (`List<Order.paid>`). Passing a value not known to be in that state is an error (BYN7001).
+1. `T.s` is the type of `T` values in state `s`. It is valid anywhere a type is: parameters, returns, fields, locals and generics (`List<Order.paid>`). Passing a value not known to be in that state is an error (BYN7003).
 2. Several states: `Type name is .a or .b` inline in a parameter or field, `let T x is .a or .b` in a local, or an alias (`type Fulfilled = Order is .paid or .shipped`). Return types use `T.s` or an alias.
 3. The receiver keeps its own form: `this is .s`, `ref this is .s`, `move this is .s`, and the same with `or` (§3.10, §10).
 4. Widening is implicit and free: `Order.paid` → `Fulfilled` → `Order`. Narrowing happens only through `is`, `switch`, or a `becomes` call on a `var`. A state changes in place only through `become`, or by consuming a value and returning a new one (`move Order.paid` → `Order.shipped`); so a call to a method without `becomes` leaves what the caller knows unchanged.
 5. Narrowing results: `if o is .paid { … }` gives `Order.paid`; `.paid p => …` binds `p: Order.paid`.
-6. A payload field is readable only when the type guarantees its state (BYN7002). With several states, a field is readable if every listed state has it with the same type (`payment` is readable on `Fulfilled`, `tracking` is not). Payloads name their fields in the declaration (BYN1064, §3.12).
-7. Literals name a state: `Order.paid { id: i, lines: l, payment: p }`. A plain `Order { … }` on a struct with states is an error (BYN7005). An unknown state is BYN7007.
+6. A payload field is readable only when the type guarantees its state (BYN7004). With several states, a field is readable if every listed state has it with the same type (`payment` is readable on `Fulfilled`, `tracking` is not). Payloads name their fields in the declaration (BYN1106, §3.12).
+7. Literals name a state: `Order.paid { id: i, lines: l, payment: p }`. A plain `Order { … }` on a struct with states is an error (BYN7006). An unknown state is BYN7001.
 8. Runtime: `T.s` has the same layout as `T` (a `u8` tag plus a payload union) and is erased in C. Widening is a no-op; the checks are compile-time only.
-9. Canonical spelling: one state is always written `T.s`. `bayan format` rewrites `Order order is .paid` → `Order.paid order` and `type X = Order is .paid` → `type X = Order.paid` (BYN7006). The receiver is exempt.
-10. State names are camelCase and may not equal a static member name of `T`, otherwise `Order.empty` would name both a type and a factory (BYN7008).
-11. `becomes .state` declares a transition; `become .state(…)` performs it. Only a `ref this` method may declare `becomes`: a `move this` or `this` receiver leaves the caller with no value whose state could change (BYN7010). A method that calls a `becomes .t` method on `this` declares `becomes` including `.t` itself, and the call counts as `become .t` (BYN7003). A `becomes` method can't be called on a `ref` parameter (BYN7011). A whole-value assignment to `this` or to a `ref` parameter keeps its state: allowed only when the target's type names one state and the new value is in it (BYN7012). A `become` to a state the signature does not declare is an error (BYN7003). **A failed transition leaves the state unchanged.** A method that declares `becomes .s` must `become` on every path that returns normally; a path that fails leaves the state unchanged (BYN7009). After a `becomes` call on a `var` (with no live borrows), the variable's static type changes: after `try order.pay(card)`, `order` is `Order.paid`. A `let` cannot call `ref this` methods, so it needs no tracking.
-12. A state switch is exhaustive, so adding a state is a compile error at every non-exhaustive switch (BYN7004).
-13. `states` is a contextual keyword at the start of a member declaration when followed by `{`, so fields named `state` or `states` still work. At most one `states` block per struct. The per-line `state x` form is an input form (BYN1059). `becomes` is contextual after a parameter list.
+9. Canonical spelling: one state is always written `T.s`. `bayan format` rewrites `Order order is .paid` → `Order.paid order` and `type X = Order is .paid` → `type X = Order.paid` (BYN7801). The receiver is exempt.
+10. State names are camelCase and may not equal a static member name of `T`, otherwise `Order.empty` would name both a type and a factory (BYN7007).
+11. `becomes .state` declares a transition; `become .state(…)` performs it. Only a `ref this` method may declare `becomes`: a `move this` or `this` receiver leaves the caller with no value whose state could change (BYN7018). A method that calls a `becomes .t` method on `this` declares `becomes` including `.t` itself, and the call counts as `become .t` (BYN7016). A `becomes` method can't be called on a `ref` parameter (BYN7013). A whole-value assignment to `this` or to a `ref` parameter keeps its state: allowed only when the target's type names one state and the new value is in it (BYN7014). A `become` to a state the signature does not declare is an error (BYN7016). **A failed transition leaves the state unchanged.** A method that declares `becomes .s` must `become` on every path that returns normally; a path that fails leaves the state unchanged (BYN7017). After a `becomes` call on a `var` (with no live borrows), the variable's static type changes: after `try order.pay(card)`, `order` is `Order.paid`. A `let` cannot call `ref this` methods, so it needs no tracking.
+12. A state switch is exhaustive, so adding a state is a compile error at every non-exhaustive switch (BYN7005).
+13. `states` is a contextual keyword at the start of a member declaration when followed by `{`, so fields named `state` or `states` still work. At most one `states` block per struct. The per-line `state x` form is an input form (BYN7802). `becomes` is contextual after a parameter list.
 14. States are named as participles or adjectives (`paid`, `shipped`) and are exempt from the `-ed` copy-pattern rule (§5.2), which applies only to members.
 
-> Round 3 §14, §12, O8, payload names: a lifecycle stated in the type moves "order not paid yet" bugs to compile time at no runtime cost; one `states` block and `Order.paid` replace per-line `state` and the `Order is .shipped order` form, which collided with whole-value binding. Codes: BYN1059, BYN1064, BYN7001, BYN7002, BYN7003, BYN7004, BYN7005, BYN7006, BYN7007, BYN7008, BYN7010, BYN7011, BYN7012.
+> Round 3 §14, §12, O8, payload names: a lifecycle stated in the type moves "order not paid yet" bugs to compile time at no runtime cost; one `states` block and `Order.paid` replace per-line `state` and the `Order is .shipped order` form, which collided with whole-value binding. Codes: BYN7802, BYN1106, BYN7003, BYN7004, BYN7016, BYN7005, BYN7006, BYN7801, BYN7001, BYN7007, BYN7018, BYN7013, BYN7014.
 
 ---
 
@@ -724,18 +724,18 @@ Lint: a type with `@noDefault` or a constructor-like pattern (`parse`, `validate
 ### 4.2 Module-level declarations
 - Functions may be declared at module level.
 - Module-level `let` must be a compile-time constant.
-- A named constant is declared with `const` and the type first, and takes the visibility keywords of §4.1: `public const i64 MaxGuests = 40` is readable from other packages (not in 0.5: at module level `public const` is BYN1001, Q1316). (revised 2026-12-04)
-- **A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`** (§13.10; not in 0.4, phase 2 of spec 027). Such a `var` is module storage in any module: a module member, visible across modules by §4.1's rules, with a constant initializer. A `Mutex<T>` is initialized as `Mutex(<constant>)` (`Mutex([])`, `Mutex(0)`), in static storage that lives until exit; `Atomic<T>` holds its value inline; a `@threadLocal` `var` has one copy per worker, initialized when the worker starts. Any other top-level `var` outside the entry module is BYN6023; in the entry module it is a statement of the program's `main` and declares a local of `main`, not module storage. `@threadLocal` on a local, a field or a `let` is BYN1016. (rev 0029)
+- A named constant is declared with `const` and the type first, and takes the visibility keywords of §4.1: `public const i64 MaxGuests = 40` is readable from other packages (not in 0.5: at module level `public const` is BYN1000, Q1316). (revised 2026-12-04)
+- **A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`** (§13.10; not in 0.4, phase 2 of spec 027). Such a `var` is module storage in any module: a module member, visible across modules by §4.1's rules, with a constant initializer. A `Mutex<T>` is initialized as `Mutex(<constant>)` (`Mutex([])`, `Mutex(0)`), in static storage that lives until exit; `Atomic<T>` holds its value inline; a `@threadLocal` `var` has one copy per worker, initialized when the worker starts. Any other top-level `var` outside the entry module is BYN6407; in the entry module it is a statement of the program's `main` and declares a local of `main`, not module storage. `@threadLocal` on a local, a field or a `let` is BYN1103. (rev 0029)
 
   ```csharp
   var Atomic<i64> served = Atomic(0)
   var Mutex<List<string>> arrivals = Mutex([])
   @threadLocal var string greeting = "Salam, world!"
-  var List<string> guests = []      // error BYN6023 outside the entry module: module-level `var guests` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`
+  var List<string> guests = []      // error BYN6407 outside the entry module: module-level `var guests` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`
   ```
 - **No runtime static initializers.** Runtime setup uses `static let x = lazy load()` (thread-safe, runs once on first use).
 
-### 4.3 Extensions (not in 0.5: `extension` declarations are reported as unsupported, BYN2022)
+### 4.3 Extensions (not in 0.5: `extension` declarations are reported as unsupported, BYN9200)
 
 ```csharp
 extension string {
@@ -752,9 +752,9 @@ extension static Duration {
 Resolved statically. Instance members win over extensions. Extensions cannot add fields.
 
 ### 4.4 Attributes and purpose clauses
-Attributes use `@`: `@derive(Json, Row)`, `@allow(BYN5102)`, `@cases(…)`, `@sealed` (a struct whose fields only its own methods and `with` may write, §3.10; no arguments, no `because`), `@positional` (a struct that gets a constructor taking every field in declaration order, `Point(3, 4)` ≡ `Point { x: 3, y: 4 }`, fallible like the literal when the struct has `requires`; not on a struct with `states`; no arguments, no `because`; revision 0008). `@discardable` (a method whose result a caller may leave out, decision 035: `ui.label(text, to: row)` as a statement, with no `let _ =`; only for a builder, which is a `ref this` method that adds something and returns a small handle to it: the result is a struct of plain values such as numbers, `bool` and enums, and the method does not declare `fails`; any other place is BYN1016; no arguments, no `because`). Attribute names are camelCase (`@derive`, `@allow`); derivation names stay PascalCase (`Json`, `Row`). `[Name(args)]` is an input form (BYN1045): a line starting with `[` is a collection literal (§2.5). User-defined attributes are `struct attribute Route { string path }` (not in 0.5). Arguments must be compile-time constants. Attributes are readable only at compile time. A statement may be preceded by attributes from an allow-list, which applies to the next statement only; the list is `@unobservable` (§20). Any other attribute before a statement is BYN1069 (revision 0014).
+Attributes use `@`: `@derive(Json, Row)`, `@allow(BYN5902)`, `@cases(…)`, `@sealed` (a struct whose fields only its own methods and `with` may write, §3.10; no arguments, no `because`), `@positional` (a struct that gets a constructor taking every field in declaration order, `Point(3, 4)` ≡ `Point { x: 3, y: 4 }`, fallible like the literal when the struct has `requires`; not on a struct with `states`; no arguments, no `because`; revision 0008). `@discardable` (a method whose result a caller may leave out, decision 035: `ui.label(text, to: row)` as a statement, with no `let _ =`; only for a builder, which is a `ref this` method that adds something and returns a small handle to it: the result is a struct of plain values such as numbers, `bool` and enums, and the method does not declare `fails`; any other place is BYN1103; no arguments, no `because`). Attribute names are camelCase (`@derive`, `@allow`); derivation names stay PascalCase (`Json`, `Row`). `[Name(args)]` is an input form (BYN1823): a line starting with `[` is a collection literal (§2.5). User-defined attributes are `struct attribute Route { string path }` (not in 0.5). Arguments must be compile-time constants. Attributes are readable only at compile time. A statement may be preceded by attributes from an allow-list, which applies to the next statement only; the list is `@unobservable` (§20). Any other attribute before a statement is BYN1503 (revision 0014).
 
-**Purpose clauses** (mafʿūl li-ajlihi): `because "…"` is required wherever code bypasses a safety rule. A missing `because` is a compile error (BYN8001); ordinary attributes (`@derive`) take none.
+**Purpose clauses** (mafʿūl li-ajlihi): `because "…"` is required wherever code bypasses a safety rule. A missing `because` is a compile error (BYN8003); ordinary attributes (`@derive`) take none.
 
 - `@allow(X) because "…"`
 - `@json(expose) because "…"` on a `Secret` field (§15.2)
@@ -763,7 +763,7 @@ Attributes use `@`: `@derive(Json, Row)`, `@allow(BYN5102)`, `@cases(…)`, `@se
 
 `bayan audit` lists every bypass in a project with its reason (§19.3).
 
-> Round 3 §4: `[…]` at line start collides with collection literals once `;` is gone; a written reason makes every bypass reviewable. Codes: BYN1045, BYN8001, BYN1069.
+> Round 3 §4: `[…]` at line start collides with collection literals once `;` is gone; a written reason makes every bypass reviewable. Codes: BYN1823, BYN8003, BYN1503.
 
 ---
 
@@ -786,17 +786,17 @@ Users may create roots, never patterns. Derived members are generated only when 
 | Pattern | Arabic source | Meaning | Contract | Checked by |
 |---|---|---|---|---|
 | `x()` | Form I | Base act | Returns a value, may `fails` | |
-| `x(ref this)` | Form V | Reflexive: mutates self | Named with a verb | BYN5101 (lint) |
-| `xed()` | mafʿūl (participle) | Result of the act: **a view if possible, otherwise a copy** | Names a changed copy or a view; never takes `ref this` and does not need a plain verb to exist | BYN5001 |
-| `tryX()` | Form X | Attempt | Returns `bool` or `T?`; derived from `x() fails` (partial in 0.5: a hand-written `tryX` is checked; none is derived) | BYN5003 |
+| `x(ref this)` | Form V | Reflexive: mutates self | Named with a verb | BYN5901 (lint) |
+| `xed()` | mafʿūl (participle) | Result of the act: **a view if possible, otherwise a copy** | Names a changed copy or a view; never takes `ref this` and does not need a plain verb to exist | BYN5905 |
+| `tryX()` | Form X | Attempt | Returns `bool` or `T?`; derived from `x() fails` (partial in 0.5: a hand-written `tryX` is checked; none is derived) | BYN5005 |
 | `ensureX()` | Form II | Causative, idempotent | Returns `void` or `fails` | |
 | `xWith(T other)` | Form III | Act with another | Takes `T other` | |
 | `xInto(ref dst)` | particle إلى | Write into a destination | Takes `ref StrBuf` or `Span<T>`; `x()` allocating form derived from it (adds `alloc`) (partial in 0.5: only `formatInto` → `format`) | |
 | `xOp(…)` | maṣdar | The act as a value | Derived; type `Op<T, E>` (not in 0.5) | |
-| `isX` / `hasX` / `canX` | ṣifa | State | `bool`, no arguments, no `ref this`; a `bool` property takes one of these prefixes | BYN5002, BYN5102 (lint) |
-| `xUnchecked()` | — | Skips validation | Requires a checked sibling `x()`; calls take `because "…"` (§4.4) | BYN8001 |
+| `isX` / `hasX` / `canX` | ṣifa | State | `bool`, no arguments, no `ref this`; a `bool` property takes one of these prefixes | BYN5003, BYN5902 (lint) |
+| `xUnchecked()` | — | Skips validation | Requires a checked sibling `x()`; calls take `because "…"` (§4.4) | BYN8003 |
 
-> Round 2 §9, §17, §19: `ref this` replaces mutation inference; each pattern contract names the checker rule that enforces it (errors `BYN50xx`, lints `BYN51xx`, which never block builds); derived `withF(v)` is removed because `x with { f: v }` is the one copy-with-changes form, so `with…` is no longer a reserved name. Codes: BYN5001, BYN5002, BYN5003, BYN5101, BYN5102.
+> Round 2 §9, §17, §19: `ref this` replaces mutation inference; each pattern contract names the checker rule that enforces it (errors `BYN50xx`–`BYN52xx`, lints `BYN59xx`, which never block builds); derived `withF(v)` is removed because `x with { f: v }` is the one copy-with-changes form, so `with…` is no longer a reserved name. Codes: BYN5905, BYN5003, BYN5005, BYN5901, BYN5902.
 
 **Composition order:** `[try] verb [Into] [Op]` — e.g. `tryFormatInto`, `parseOp`, `tryFormatIntoOp`.
 
@@ -815,36 +815,36 @@ Users may create roots, never patterns. Derived members are generated only when 
 
 - **`T.X` vs `X<T>`:** `T.X` with a PascalCase `X` is a different shape derived from `T` (`Builder`, `Patch`, `Field`, `Id`). `T.x` with a camelCase `x` is `T` in state `x` (`Order.paid`, §3.17). `X<T>` is the same value with a different status (`Untrusted`, `Secret`).
 - **States** (§3.17) are participles or adjectives and are exempt from the `-ed` copy-pattern rule, which applies only to members.
-- **Events** (§16) are named for what happened: a past participle (`placed`, `changed`) or an adjective (`low`). The `on` prefix (`onChange`, `onPaid`) is rejected, and so is any stored function field named with it: a member is named with a verb or a noun, a stored function field with a noun for its role (`handler`, `pricer`, `formatter`), and subscribing is spelled `subscribe(by:)` (BYN5010, plan).
-- **Particle words are not member names.** `at(k)`, `to(x)`, `by(f)` fail the grammar check; members are verbs or nouns (BYN5009).
-- **No `toX` or `asX` instance members.** `as` and `to` are particles, and a member named `asSpan` or `toList` spells a conversion that already has a form: a view is a noun (`xs.span`), an owned copy is `copy()`, a conversion is `T(x)` (§16, §6.2) (BYN5009). Beside `copy()`, an independent value, `share()` makes another handle to the same shared thing: `sender.share()` is a second `Sender<T>` for the same channel (§13.6). (rev 0027)
+- **Events** (§16) are named for what happened: a past participle (`placed`, `changed`) or an adjective (`low`). The `on` prefix (`onChange`, `onPaid`) is rejected, and so is any stored function field named with it: a member is named with a verb or a noun, a stored function field with a noun for its role (`handler`, `pricer`, `formatter`), and subscribing is spelled `subscribe(by:)` (BYN5015, plan).
+- **Particle words are not member names.** `at(k)`, `to(x)`, `by(f)` fail the grammar check; members are verbs or nouns (BYN5014).
+- **No `toX` or `asX` instance members.** `as` and `to` are particles, and a member named `asSpan` or `toList` spells a conversion that already has a form: a view is a noun (`xs.span`), an owned copy is `copy()`, a conversion is `T(x)` (§16, §6.2) (BYN5014). Beside `copy()`, an independent value, `share()` makes another handle to the same shared thing: `sender.share()` is a second `Sender<T>` for the same channel (§13.6). (rev 0027)
 - **Nouns with no arguments are properties** (`x.abs`, `v.magnitude`, `rows.isEmpty`); with arguments or type arguments they are calls (`x.pow(2)`, `t.floor<Seconds>()`). A generic member stays a call when its type argument is inferred (`let Seconds s = t.floor()`). A noun member that needs `ref this` is a call (`xs.mutableSpan()`), because mutable access must be visible at the call site. Static factories keep `from` (`T.fromJson(…)`, `T.tryFrom(x)`, `fromBounds(start, until:)`): a factory names the source a `T` is built from.
 - **Math vocabulary is a documented naming exemption** (a naming rule, not a synonym): `abs`, `sign`, `sqrt`, `cbrt`, `pow`, `exp`, `ln`, `log2`, `log10`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan2`, `radians`, `degrees`. There is no `log` member: `log` is the logging verb.
 - **Effect names are a documented naming exemption** (decided 2026-12-04, L20): the effect words `alloc`, `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` (§2.4) are contextual keywords, short like the rest of the keyword list, and the `provide` handler for an effect uses the same word (`provide alloc:`, §7.7).
 - **No abbreviations** applies to tools as well: the formatter is `bayan format` (§21.2).
-- **Logging:** `log` is the verb and the level is a particle argument (`log(msg, as: .debug)`, §14). `Log.debug` fails the grammar check, because `debug` is a level, not the act (BYN5007).
+- **Logging:** `log` is the verb and the level is a particle argument (`log(msg, as: .debug)`, §14). `Log.debug` fails the grammar check, because `debug` is a level, not the act (BYN5013).
 
-> Round 3 §11, §12, §27: `T.Validated` is gone because `requires` makes every value valid at construction; the new rules name what `T.X`, states, events, particles, conversions and logging mean, so a name never hides which of them it is. Codes: BYN5001, BYN5007, BYN5009, BYN5010 (plan).
+> Round 3 §11, §12, §27: `T.Validated` is gone because `requires` makes every value valid at construction; the new rules name what `T.X`, states, events, particles, conversions and logging mean, so a name never hides which of them it is. Codes: BYN5905, BYN5013, BYN5014, BYN5015 (plan).
 
 > Revision 0002 item 17: `bayan expand` is deferred until after v0.1, so this text says what it will show. Codes: none.
 
-- **Checker scope (O15).** The pattern rules that check structure and make derived forms work (the return type of `tryX`, `xInto`, state members that change `this`, particles; `BYN50xx`) apply to all code. The English naming rules, the `-ed` rule (BYN5001) and the `BYN51xx` checks that judge a member's name by its words, are lints and apply to public package API only (revised 2026-12-04; BYN5001 is the only code of the family, Q1319): a private helper or a script may name a member `sorted`, `read` or `split` however it likes. The naming-style rules (`BYN51xx`) apply to `public` declarations only. The `-ed` example in its valid form: `public List<Token> sorted()` (read-only receiver, returns a copy); `sorted(this)` is BYN1061, since `this` is never written bare (§3.10). A name forced by an outside system (a JSON field, a C symbol, a database column) uses the derivation's rename attribute (`@json(name: …)`, `@column(…)`), which exempts it from `BYN51xx`, or `@allow(…) because "…"` (§4.4).
-- **Project dictionary.** The checker classifies each word of a member name as a verb, noun or adjective. Words it does not know (domain terms such as `upsert`, `sku`, `kyc`) are declared in `grammar` in `package.byn` (§19.2), merged with the built-in word list; an unknown word is a warning (BYN5014) whose fix adds it there.
+- **Checker scope (O15).** The pattern rules that check structure and make derived forms work (the return type of `tryX`, `xInto`, state members that change `this`, particles; `BYN50xx`–`BYN52xx`) apply to all code. The English naming rules, the `-ed` rule (BYN5905) and the `BYN59xx` checks that judge a member's name by its words, are lints and apply to public package API only (revised 2026-12-04; BYN5905 is the only code of the family, Q1319): a private helper or a script may name a member `sorted`, `read` or `split` however it likes. The naming-style rules (`BYN59xx`) apply to `public` declarations only. The `-ed` example in its valid form: `public List<Token> sorted()` (read-only receiver, returns a copy); `sorted(this)` is BYN7803, since `this` is never written bare (§3.10). A name forced by an outside system (a JSON field, a C symbol, a database column) uses the derivation's rename attribute (`@json(name: …)`, `@column(…)`), which exempts it from `BYN59xx`, or `@allow(…) because "…"` (§4.4).
+- **Project dictionary.** The checker classifies each word of a member name as a verb, noun or adjective. Words it does not know (domain terms such as `upsert`, `sku`, `kyc`) are declared in `grammar` in `package.byn` (§19.2), merged with the built-in word list; an unknown word is a warning (BYN5921) whose fix adds it there.
 - **Wording.** Grammar diagnostics are phrased in plain English ("nouns name values, verbs name actions; `get` adds nothing here"). The Arabic source of a rule appears only in `bayan explain` (a "Where this comes from" section) and `docs/bayan-grammar.md`.
 
-> Round 3 §12, O15: pattern rules are what derived forms depend on, so they hold everywhere, while naming style matters where others read the names; domain words are declared once instead of suppressed per member, and a reader needs no Arabic to act on a diagnostic. Codes: BYN5014.
+> Round 3 §12, O15: pattern rules are what derived forms depend on, so they hold everywhere, while naming style matters where others read the names; domain words are declared once instead of suppressed per member, and a reader needs no Arabic to act on a diagnostic. Codes: BYN5921.
 
 ### 5.3 Derivations
 Open set, written in Bayan with `derivation Name for T { … }` (§12.5). Standard derivations: automatic equality/hash/debug, `Order`, `Id`, `Builder`, `Patch`, `Events`, `Observable`, `Json`, `Csv`, `Row` (generates `readRow(ref Reader)`), `CopyIn` (generates binary COPY writers), `Binary` (CBOR), `Proto`, `Query`, `Config`, `Args`, `Gen`, `Diff`, `Ts`. Derivations only add members; they never change existing ones. (not in 0.5: neither the `derivation` mechanism nor `@derive` is implemented)
 
-- A derivation that would read a `Secret<T>` field is a compile error unless the field opts in with `@json(expose) because "…"` (BYN8002, spec-only). `debug` still prints `***`.
-- `@derive(Row)` rejects non-flat fields (nested structs, lists) (BYN3211, spec-only).
+- A derivation that would read a `Secret<T>` field is a compile error unless the field opts in with `@json(expose) because "…"` (BYN8203, spec-only). `debug` still prints `***`.
+- `@derive(Row)` rejects non-flat fields (nested structs, lists) (BYN2213, spec-only).
 - Decoders (`fromJson`) check `requires` at construction and collect every violation (§7.9). The derivation also exposes `T.rules` (§7.9).
 - Form-encoded decoding (`@derive(Form)`) belongs to the future web framework, not the standard library.
 
 > Round 2 §19: `CopyIn` joins the standard set for database row types.
 
-> Round 3 §11, §16: `Validate` is gone (construction validates); a derivation must not leak a secret by default, and `Row` reads flat rows only. Codes: BYN3211, BYN8002.
+> Round 3 §11, §16: `Validate` is gone (construction validates); a derivation must not leak a secret by default, and `Row` reads flat rows only. Codes: BYN2213, BYN8203.
 
 ---
 
@@ -866,11 +866,11 @@ C# operators and precedence, plus the operators below, with one exception: `a..b
 | `xs except p` | Subtract a pattern from a sequence, set or error set (§6.8) |
 | `!` `&&` `\|\|` / `not` `and` `or` | Boolean operators, two spellings (§7.2) |
 
-`with` binds looser than every prefix operator, as in C#: `move tx with { … }` is `(move tx) with { … }` (revision 0008). `try` is the exception: `try f with { password: p }` handles the check that the `with` runs (§8, Q1422). Whether an operand of `move` can be moved is a semantic check (BYN2782). Calling a `move this` method ends its receiver, so the same check applies to the receiver; a built-in one (`close`, `join`, `wait`, `unlock`) empties the place it is called on, and may also end a field, tuple item or list element of something that can be written (Q1420).
+`with` binds looser than every prefix operator, as in C#: `move tx with { … }` is `(move tx) with { … }` (revision 0008). `try` is the exception: `try f with { password: p }` handles the check that the `with` runs (§8, Q1422). Whether an operand of `move` can be moved is a semantic check (BYN3204). Calling a `move this` method ends its receiver, so the same check applies to the receiver; a built-in one (`close`, `join`, `wait`, `unlock`) empties the place it is called on, and may also end a field, tuple item or list element of something that can be written (Q1420).
 
 No user-defined operator symbols. Operator implementations must not allocate, suspend or fail (checked). Overloading and equality: §6.7.
 
-> Round 2 §5, §7: `catch (e)` is gone; errors bind per arm of `catch switch`; `in` on a range is a boolean test. Codes: BYN1025.
+> Round 2 §5, §7: `catch (e)` is gone; errors bind per arm of `catch switch`; `in` on a range is a boolean test. Codes: BYN4804.
 
 ### 6.2 Casts and conversions
 
@@ -1007,7 +1007,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `f32` → `u64` | Explicit (`u64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u64.saturatingFrom(x)` saturates to `u64`'s bounds (`0` for negative) and maps `nan` to `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `usize` | Explicit (`usize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `usize.saturatingFrom(x)` saturates to `usize`'s bounds (`0` for negative) and maps `nan` to `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `f64` | Implicit (lossless widening) |
-| `f32` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value; §3.1) |
+| `f32` → `dec` | Rejected: `dec(x)` is BYN2304 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value; §3.1) |
 | `f64` → `i8` | Explicit (`i8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i8.saturatingFrom(x)` saturates to `i8`'s bounds and maps `nan` to `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `i16` | Explicit (`i16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i16.saturatingFrom(x)` saturates to `i16`'s bounds and maps `nan` to `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `i32` | Explicit (`i32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i32.saturatingFrom(x)` saturates to `i32`'s bounds and maps `nan` to `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
@@ -1019,7 +1019,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `f64` → `u64` | Explicit (`u64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u64.saturatingFrom(x)` saturates to `u64`'s bounds (`0` for negative) and maps `nan` to `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `usize` | Explicit (`usize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `usize.saturatingFrom(x)` saturates to `usize`'s bounds (`0` for negative) and maps `nan` to `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `f32` | Explicit (`f32(x)`); rounds the mathematical value once to nearest, ties to even (overflow gives `±∞`) |
-| `f64` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value); `dec.fromF64(x, digits: n)` and `dec.tryFromF64(x, digits: n)` convert with explicit decimal places (§3.1) |
+| `f64` → `dec` | Rejected: `dec(x)` is BYN2304 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value); `dec.fromF64(x, digits: n)` and `dec.tryFromF64(x, digits: n)` convert with explicit decimal places (§3.1) |
 | `dec` → `i8` | Explicit (`i8(d)`); truncates toward zero and traps in every build mode if out of range. `i8.tryFrom(d)` returns `i8?` (`null` if out of range or if `d` has a nonzero fraction) |
 | `dec` → `i16` | Explicit (`i16(d)`); truncates toward zero and traps in every build mode if out of range. `i16.tryFrom(d)` returns `i16?` (`null` if out of range or if `d` has a nonzero fraction) |
 | `dec` → `i32` | Explicit (`i32(d)`); truncates toward zero and traps in every build mode if out of range. `i32.tryFrom(d)` returns `i32?` (`null` if out of range or if `d` has a nonzero fraction) |
@@ -1049,11 +1049,11 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | Bytes → text | A codec: `try Utf8.decode(bytes)` (fails `Utf8Error`), `Utf8.tryDecode(bytes)` (`string?`), `Utf8.decode(bytes, invalid: .replace)` (lossy, never fails); `try Latin1.decode(bytes)` (`kit`), `try Utf16.decode(units)` (`std.text`) (§3.2). Hex and base64 are codecs too: `Hex.encode(bytes)`, `try Hex.decode(text)` |
 | User-defined implicit conversions | Not allowed |
 
-There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a value already of type `T`, or on a type that widens implicitly to `T`, is also accepted), never an instance `toX` or `asX` member (§5.2), and any cast outside the table is BYN2206. Every explicit conversion that rounds (`i32`/`u32`/`i64`/`u64`/`isize`/`usize` → `f32`, `i64`/`u64`/`isize`/`usize` → `f64`, `f64` → `f32`, `dec` → `f32`/`f64`) rounds the mathematical value once to the target type, to nearest, ties to even. `checked(expr)` evaluates a whole expression with overflow detection and returns `T?` (`null` on overflow). Unlike C#, where `checked` throws, it never traps. Float-to-integer `I(x)` truncates toward zero and traps in every build mode on `nan` or when the truncated value is out of `I`'s range, like every other narrowing (revision 0028); `I.saturatingFrom(x)` saturates to `I`'s bounds (`0` for negative inputs to unsigned types) and maps `nan` to `0`; `I.tryFrom(x)` returns `null` on `nan`, out of range or a nonzero fractional part. Integer and `dec` division by zero traps. (not in 0.5: `checked(expr)`; rev 0024)
+There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a value already of type `T`, or on a type that widens implicitly to `T`, is also accepted), never an instance `toX` or `asX` member (§5.2), and any cast outside the table is BYN2304. Every explicit conversion that rounds (`i32`/`u32`/`i64`/`u64`/`isize`/`usize` → `f32`, `i64`/`u64`/`isize`/`usize` → `f64`, `f64` → `f32`, `dec` → `f32`/`f64`) rounds the mathematical value once to the target type, to nearest, ties to even. `checked(expr)` evaluates a whole expression with overflow detection and returns `T?` (`null` on overflow). Unlike C#, where `checked` throws, it never traps. Float-to-integer `I(x)` truncates toward zero and traps in every build mode on `nan` or when the truncated value is out of `I`'s range, like every other narrowing (revision 0028); `I.saturatingFrom(x)` saturates to `I`'s bounds (`0` for negative inputs to unsigned types) and maps `nan` to `0`; `I.tryFrom(x)` returns `null` on `nan`, out of range or a nonzero fractional part. Integer and `dec` division by zero traps. (not in 0.5: `checked(expr)`; rev 0024)
 
-The C# cast `(T)x` is an input form for `T(x)` (BYN1057).
+The C# cast `(T)x` is an input form for `T(x)` (BYN1842).
 
-A conversion to an integer type whose operand is a compile-time constant that does not fit is BYN2203, not a run-time trap (Q1332): `u8(300)`, `u8(200 + 100)`, a constant's name, and a float constant that is `nan`, infinite or whose truncation is out of range (`u8(300.0)`, `u8(-1.0)`). The boundary is the run-time check's: `u8(-0.5)` and `u8(255.9)` are accepted.
+A conversion to an integer type whose operand is a compile-time constant that does not fit is BYN2313, not a run-time trap (Q1332): `u8(300)`, `u8(200 + 100)`, a constant's name, and a float constant that is `nan`, infinite or whose truncation is out of range (`u8(300.0)`, `u8(-1.0)`). The boundary is the run-time check's: `u8(-0.5)` and `u8(255.9)` are accepted.
 
 ```csharp
 union Radix {
@@ -1066,23 +1066,23 @@ union Radix {
 
 > Round 2 §2, §3: overflow traps in every mode (§17), so narrowing does too; `checked` returns `T?` and the C# difference is stated.
 
-> Sūq review A4, A7 (F-19): a conversion reads as a call, so it needs no parentheses rule of its own (`if i32(big) > 3`), and every type is built the same way. Codes: BYN1057.
+> Sūq review A4, A7 (F-19): a conversion reads as a call, so it needs no parentheses rule of its own (`if i32(big) > 3`), and every type is built the same way. Codes: BYN1842.
 
-> Round 3 §27, O13: `tryParse` takes the same `Radix` as `string(n, as:)`, so formatting and parsing a number name the base the same way, and bytes become text through the constructor forms every type uses. Codes: BYN2230.
+> Round 3 §27, O13: `tryParse` takes the same `Radix` as `string(n, as:)`, so formatting and parsing a number name the base the same way, and bytes become text through the constructor forms every type uses. Codes: BYN2801.
 
-> Revision 0003 §1 (amends revision 0002 item 24): in generic code only the `IDisplay` bound is known, so `string(x)` always formats and every binary-to-text conversion is a codec. Codes: BYN2230.
+> Revision 0003 §1 (amends revision 0002 item 24): in generic code only the `IDisplay` bound is known, so `string(x)` always formats and every binary-to-text conversion is a codec. Codes: BYN2801.
 
 ### 6.3 Target-typed literals
 `[…]`, `["k": v]`, `{ f: v }` and `.member` take their type from context (variable type, parameter type, return type). If more than one overload accepts a target-typed literal, it is an error, never a silent pick. A ternary inside a collection literal must be parenthesized. `{` at the start of a statement is a block.
 
 Field initialization uses `:` everywhere: `Money { cents: 250 }`, nested `unitPrice: { cents: 250 }` (type from the field), `with { lastName: "Doe" }`, named arguments `take: 10`. `{ cents = 250 }` is an input form (§21.5). There is no VB-style `with` block and no standalone `.field = value` statement.
 
-> Round 2 §10: one separator for every field initialization, the same as named arguments. Codes: BYN1021.
+> Round 2 §10: one separator for every field initialization, the same as named arguments. Codes: BYN1841.
 
 ### 6.4 Copy-and-update
 `order with { status: .shipped }`. This is the only copy-with-changes form; there is no derived `withF(v)` (§5.2).
 
-> Round 2 §10, §19: user decision 2026-10-21; two forms for one meaning broke "one form, one meaning". Codes: BYN1021.
+> Round 2 §10, §19: user decision 2026-10-21; two forms for one meaning broke "one form, one meaning". Codes: BYN1841.
 
 ### 6.5 Patterns (partial in 0.5: no list patterns, no deconstruction (positional) patterns, no variables inside `or` patterns, no named patterns)
 All C# patterns: constant, relational, `and`/`or`/`not`, property and extended property, positional, list patterns with slices (`[var first, .. var rest]`), `var`, `_`, `when` guards. A binding is `let x` (immutable) or `var x` (mutable), as for locals, and the lint that suggests `let` for a never-reassigned `var` (§7.1) applies to pattern bindings too. An arm whose whole pattern is irrefutable (`_`, `let x`, `var x`) covers every case, like `default:`; an arm with a `when` guard never counts toward exhaustiveness. Additions:
@@ -1109,7 +1109,7 @@ Type patterns apply only to `dyn` values and unions. `switch` must be exhaustive
 
 Patterns combine with words only: `is not null`, `.removed or .backordered`, `not .draft`.
 
-An empty property pattern with no type does not bind: `X is { } k` is an error (BYN1093). Bind an optional with `if let k = X`, `while let k = X` or `let k = X ?? return …`; `X is { }` alone stays a non-null test. `bayan fix` rewrites the old form (revision 0036).
+An empty property pattern with no type does not bind: `X is { } k` is an error (BYN1844). Bind an optional with `if let k = X`, `while let k = X` or `let k = X ?? return …`; `X is { }` alone stays a non-null test. `bayan fix` rewrites the old form (revision 0036).
 
 **`not null let x`** matches a present value and binds it unwrapped, as a `T`, in a `case`, an arm of a `switch` expression and inside another pattern, where no `if let` reaches (Q1387):
 
@@ -1120,7 +1120,7 @@ switch db.find(id) {
 }
 ```
 
-It covers what `not null` covers, so `null` still needs its case, and on a value that is never null it is the same error (BYN2411). Ownership follows `if let` (§7.2): on a `switch` subject that is a new unique value, `x` owns it; under `switch move v`, `x` owns the value `v` gave up; otherwise `x` is a view of the subject. A nested one owns its part only under `switch move`. `case { } x:` is BYN1093 there too, and `bayan fix` rewrites it. As the whole pattern after `is` it is not a form: write `if let x = X`.
+It covers what `not null` covers, so `null` still needs its case, and on a value that is never null it is the same error (BYN4103). Ownership follows `if let` (§7.2): on a `switch` subject that is a new unique value, `x` owns it; under `switch move v`, `x` owns the value `v` gave up; otherwise `x` is a view of the subject. A nested one owns its part only under `switch move`. `case { } x:` is BYN1844 there too, and `bayan fix` rewrites it. As the whole pattern after `is` it is not a form: write `if let x = X`.
 
 **Named patterns** are `const` values of pattern type, named in camelCase. `pattern` is a contextual keyword, valid only after `=` in a `const` declaration:
 
@@ -1136,18 +1136,18 @@ for line in order.lines except inactive { … }
 
 **Floats** (`f64`, `f32`) format as the shortest digits that round-trip to the same value. Fixed notation when `1e-5 ≤ |x| < 1e15`, exponential outside it, spelled lowercase with no `+` and no leading zeros (`1e15`, `1.5e-7`, `-2.25e20`), so the text is a valid Bayan literal and valid JSON. Integral values print without a decimal point (`42`); `-0.0` prints `-0`; special values print `nan`, `inf`, `-inf` (`Json.encode` rejects them with `JsonError.nonFinite`).
 
-**Floats with `digits:`** (revision 0030): `{x, digits: n}` on `f64` and `f32` prints the exact decimal value of the binary float, rounded once to `n` fractional digits, ties to even on that exact value. Only exact binary fractions tie (`{2.5, digits: 0}` → `2`, `{0.125, digits: 2}` → `0.12`); decimal-looking halves are not ties (`0.15` is `0.1499999999999999944…`, so `{0.15, digits: 1}` → `0.1`). The notation is always fixed (`{1e20, digits: 2}` → `100000000000000000000.00`); the cutoffs above apply to the shortest form only. The sign is kept when a negative value rounds to zero and for `-0.0`: `{-0.001, digits: 2}` and `{-0.0, digits: 2}` are both `-0.00`. `digits: 0` prints no point (`{1.5, digits: 0}` → `2`). `nan`, `inf` and `-inf` ignore `digits:`. An `f32` is rounded from its own exact value. `n` has no limit in the language: digits past fractional place 1074 (`f64`) or 149 (`f32`) are zeros. (partial in 0.5: `n` is a constant from 0 to 15, BYN2203)
+**Floats with `digits:`** (revision 0030): `{x, digits: n}` on `f64` and `f32` prints the exact decimal value of the binary float, rounded once to `n` fractional digits, ties to even on that exact value. Only exact binary fractions tie (`{2.5, digits: 0}` → `2`, `{0.125, digits: 2}` → `0.12`); decimal-looking halves are not ties (`0.15` is `0.1499999999999999944…`, so `{0.15, digits: 1}` → `0.1`). The notation is always fixed (`{1e20, digits: 2}` → `100000000000000000000.00`); the cutoffs above apply to the shortest form only. The sign is kept when a negative value rounds to zero and for `-0.0`: `{-0.001, digits: 2}` and `{-0.0, digits: 2}` are both `-0.00`. `digits: 0` prints no point (`{1.5, digits: 0}` → `2`). `nan`, `inf` and `-inf` ignore `digits:`. An `f32` is rounded from its own exact value. `n` has no limit in the language: digits past fractional place 1074 (`f64`) or 149 (`f32`) are zeros. (partial in 0.5: `n` is a constant from 0 to 15, BYN2313)
 
 **`format()` replaces `toString()`.** There is no `toString()`. A type displays through `IDisplay.formatInto(ref StrBuf buffer, as FormatSpec spec)` (§16.4); the allocating `format()` is derived from it (§5.2). Interpolation calls `formatInto` directly. Calling `toString()` / `ToString()` is a teaching error pointing to `format()`. The conversion spelling is `string(x)` (or `$"{x}"`): a conversion is `T(x)`, never an instance `toX` member (§5.2).
 
-- **Specs** are named arguments inside the hole, replacing the C#-style specifiers: `{n, as: .hex}`, `{x, digits: 2}`, `{id, width: 6, fill: '0'}`, `align:`, `grouping:`, `case:`, `as: .debug`; `for: culture` exists only in `kit.intl` (§16.4). The compact forms `{n:hex}`, `{x:.2}`, `{d:iso}`, `{x:debug}` are input forms (BYN1068).
+- **Specs** are named arguments inside the hole, replacing the C#-style specifiers: `{n, as: .hex}`, `{x, digits: 2}`, `{id, width: 6, fill: '0'}`, `align:`, `grouping:`, `case:`, `as: .debug`; `for: culture` exists only in `kit.intl` (§16.4). The compact forms `{n:hex}`, `{x:.2}`, `{d:iso}`, `{x:debug}` are input forms (BYN1843).
 - Distinct types format as their underlying value; payload-free union cases as their name; error unions as their doc comment; `Secret<T>` as `***`.
 - **Structs have no default `format()`.** Interpolating a struct without `formatInto` is a compile error suggesting `format()` or `{x, as: .debug}`.
 - **Debug** (the automatic `debug` derivation): `dbg(x)` and `$"{x, as: .debug}"` print the struct-literal form, which is valid Bayan and round-trips (snapshot tests can read it back). `Secret<T>` still prints `***`. `dbg` is an error in release builds (§21.2). (not in 0.5: the derived `format()`; the `as: .debug` spec is built, §16.4)
 
-> Round 2 §13: one display protocol, no allocating default, explicit debug output. Codes: BYN2031, BYN2225.
+> Round 2 §13: one display protocol, no allocating default, explicit debug output. Codes: BYN2802, BYN2306.
 
-> Revision 0003 §6: specs are named arguments, like every other option, so the hole reads as a call; the compact forms stay as input forms. Codes: BYN1068.
+> Revision 0003 §6: specs are named arguments, like every other option, so the hole reads as a call; the compact forms stay as input forms. Codes: BYN1843.
 
 ### 6.7 Operator overloading and equality
 
@@ -1164,9 +1164,9 @@ for line in order.lines except inactive { … }
 - Strings have no `+` (§3.2).
 - (not in 0.5: operator overloading)
 
-> Round 2 §2: a small fixed overload set with derived relatives keeps operators cheap and predictable. Codes: BYN2116.
+> Round 2 §2: a small fixed overload set with derived relatives keeps operators cheap and predictable. Codes: BYN3116.
 
-### 6.8 `except` (istithnāʾ) (partial in 0.5: only the error-set form; sequence `except` parses but is reported as unsupported, BYN2022)
+### 6.8 `except` (istithnāʾ) (partial in 0.5: only the error-set form; sequence `except` parses but is reported as unsupported, BYN9200)
 
 ```csharp
 for line in lines except inactive { … }
@@ -1175,18 +1175,18 @@ union error Retryable = CarrierError except .rejected
 ```
 
 - Subtracts a pattern from a **sequence, set or error set**.
-- Takes **patterns only**, never boolean expressions: `orders except o.total > 100` is an error whose help points to `where` (BYN1052).
-- Never inside a `case` pattern: `case _ except .draft` is an error with a fix-it to `case not .draft` (BYN1051).
+- Takes **patterns only**, never boolean expressions: `orders except o.total > 100` is an error whose help points to `where` (BYN1414).
+- Never inside a `case` pattern: `case _ except .draft` is an error with a fix-it to `case not .draft` (BYN1413).
 - The loop variable narrows (`except null` gives a non-null type). Taint is preserved (§15.1).
 - A line starting with `except` continues the previous statement (§2.5).
 
-> Round 3 §7: subtraction by pattern reads as the sentence it is; limiting it to patterns keeps it from becoming a second `where`. Codes: BYN1051, BYN1052.
+> Round 3 §7: subtraction by pattern reads as the sentence it is; limiting it to patterns keeps it from becoming a second `where`. Codes: BYN1413, BYN1414.
 
 ---
 
 ## 7. Statements
 
-A statement may be preceded by attributes from an allow-list (§4.4), one per line, which apply to the next statement only. The list is `@unobservable` (§20). Any other attribute before a statement is BYN1069.
+A statement may be preceded by attributes from an allow-list (§4.4), one per line, which apply to the next statement only. The list is `@unobservable` (§20). Any other attribute before a statement is BYN1503.
 
 ### 7.1 Bindings
 `let` (immutable), `var` (mutable), `const` (comptime; any type). A lint suggests `let` for never-reassigned `var`s. Parameters are immutable (copy to a `var` to modify).
@@ -1197,11 +1197,11 @@ let Grams w = 0g        // immutable, explicit type
 var Grams w = 0g        // mutable, explicit type
 ```
 
-Local bindings put the type first, like every declaration (fields, parameters, returns, payloads; §3.10): the keyword leads, then the type, then the name. `let w: Grams = 0g` and `Grams w = 0g` in a function body are input forms (BYN1043); the formatter writes `let Grams w = 0g`, or `var Grams w = 0g` for a binding the block assigns later. In a struct body `Grams w = 0g` is a field with a default, which is canonical.
+Local bindings put the type first, like every declaration (fields, parameters, returns, payloads; §3.10): the keyword leads, then the type, then the name. `let w: Grams = 0g` and `Grams w = 0g` in a function body are input forms (BYN1821); the formatter writes `let Grams w = 0g`, or `var Grams w = 0g` for a binding the block assigns later. In a struct body `Grams w = 0g` is a field with a default, which is canonical.
 
 **Shadowing** is allowed with `let`, in the same scope, only when the type changes. Same-type shadowing is a lint warning.
 
-> Round 2 §4: shadowing names a value's new form without inventing names; same-type shadowing hides a bug more often than not. Codes: BYN2007, BYN2028.
+> Round 2 §4: shadowing names a value's new form without inventing names; same-type shadowing hides a bug more often than not. Codes: BYN2003, BYN2911.
 
 ### 7.2 Conditionals
 
@@ -1226,12 +1226,12 @@ switch day {
 - **`if never`** panics if the condition is true, **in every build mode**, and lays the block out cold.
 - **Null checks** are `is null` / `is not null`. `x ?? return …`, `?? break` and `?? continue` exit early.
 - **Narrowing targets:** after `is not null`, on the false side of `is null`, on the right side of `&&` after `is not null` (and of `||` after `is null`), and for the rest of a block after an `if` whose other branch exits, a `T?` is narrowed to `T`. Every exit counts: `return`, `break`, `continue`, `fail` and a call that returns `never` (`panic`), so after `if p is null || p.age < 18 { return }` the path `p` is narrowed. After an `if`, a path narrowed where each branch that goes on ends stays narrowed: `if iftar.guest is null { iftar.guest = Guest { name: "Aisha" } }` narrows `iftar.guest` after it. A bare `{ … }` block is not a branch: when control leaves it normally, any narrowing on a path whose root is declared outside the block carries into the enclosing block unless ended inside it (including by its `defer` bodies on exit). The target is a `let` or `var` local, a loop variable, a parameter, or a path of stored fields `root.f1.….fn` whose root is one of those: `if iftar.guest is not null { table.seat(iftar.guest) }`. Locals and field paths follow the same rules. Data is structs only, so nothing outside the function can change the path. Index (`guests[i]`) and call results are never narrowed; bind them with `?? return` or `if let`.
-- **Ending a narrowing:** in program order within the narrowed region, the narrowing of path `p` ends at an assignment of `null` or of a `T?` value to `p`, or an assignment to a prefix of `p`; passing `p` or a prefix as `ref` or `out`; moving a prefix of `p` (`move iftar`); a call of a user method whose receiver is `p` or a prefix and which takes `ref this` or `move this`; `take()` on `p` or a prefix; and a `spawn` (once bound) that captures `p` or a prefix. Writing `guest` or calling `guest.reset()` ends `guest.plusOne`. A use after the end has type `T?` again, and its type error has a note naming the statement that ended the narrowing. One rule covers assignment: storing a `T` in `p` (`p = value` of type `T`, `p ??= value`, and `op=`, `++` and `--` on a narrowed `p`) keeps the narrowing or starts one. A write to a longer path (`p.plates = 2`) or to a sibling field does not end the narrowing of `p`, nor does a built-in method that changes `p`'s value in place (`iftar.dishes.append("dates")` on a narrowed `List<string>?`). `take()` on a narrowed `p` is the optional's own `take`, which leaves `p` null, not the `take` of the value inside; since `p` held a value, the call returns the payload `T`, not `T?` (`let List<string> dishes = iftar.dishes.take()`). Un-narrowed, `p.take()` returns `T?`. (BYN2247, which warned about this call, is retired.) Moving `p` itself needs no rule: a moved value cannot be read until it is assigned again (BYN2781), and the assignment ends the narrowing. In a `defer` body the narrowings of paths rooted at a `var` local or a `ref` or `out` parameter do not hold, since the body runs after any later write; those rooted at a `let` local or a plain parameter do. A check inside the body narrows as usual: `defer { if guest is not null { seat(guest) } }`. The guard of `defer stmt if c` is read at registration (§7.6), so it narrows nothing in the statement for those paths. A body that ends a narrowing (`take()`, assignment) ends it from the `defer` statement on, since the body may run at any scope exit after it.
-- **Narrowing in loops:** before a loop is checked, every statement in its body and in a `while` or `do`-`while` condition that ends a narrowing (above), nested loops and `continue` and `?? continue` included, ends the narrowing of that path, and of every longer path, at the loop's top, since the loop may repeat after it. A `for` loop's iterable runs once before the loop and is not part of this. So `while guest is null { … }` after `guest.take()` in the body checks again on every pass, and a read of `guest` as `T` at the top of a loop whose body takes it is BYN2202, with a note naming the statement that ends the narrowing and a help to test first (`while guest is not null { … }`, or `guest ?? break`). After the loop, a path holds where it holds at every exit: each `break` to the loop and, unless the condition is the constant `true`, the condition being false.
-- **Null tests on a narrowed path:** `is null`, `is not null`, `??` (and `??=`), `if let` and `while let` test a path as its declared type. On a declared `T` they stay errors (BYN2411, BYN2210; BYN2246 for `if let`, BYN2234 for `while let`). On a declared `T?` that is narrowed where the test is, the test is legal and gets warning BYN2248 with a note at the check or assignment that narrowed it: "`guest` always holds a value here, so `is null` is always false" (`is not null` is always true; the `??` fallback is never used; the `if let` always matches; the `while let` always matches). A `while let` whose body ends the narrowing is not narrowed at the loop's top (above) and gets no warning. `let` and `var` locals follow the same rule. When the path is a `let` or `var` local (not a parameter, field or field path) that nothing in the function sets to `null` or to a `T?` value, that is never the receiver of `take()`, never passed as `ref` or `out`, and never the receiver of a `ref this` or `move this` method, the warning's help says to declare it `T` and drop the check.
-- **`if let`:** `if let name = expr { … }`, with optional `else if` and `else`, binds a call's result for the hit branch when both branches go on (a miss that leaves stays `?? return`): `if let guest = guests.find("Aisha") { table.seat(guest) } else { print("no guest") }`. `expr`'s declared type must be `T?`, as for `while let` (§7.4); `name` is `T` and is in scope in the first block only. When `expr` makes a new unique value (a call, `.take()`, `null` in a `catch`), `name` owns it: it may be moved or closed, and is released at the end of the block. Otherwise `name` is a view of the place and may not (BYN2782). `while let` binds the same way, on each pass (Q1420). One binding; there is no `unless let`. `try` is allowed inside `expr`, and a condition holding a brace needs parentheses as above. It does not combine with `&&` or `||`.
+- **Ending a narrowing:** in program order within the narrowed region, the narrowing of path `p` ends at an assignment of `null` or of a `T?` value to `p`, or an assignment to a prefix of `p`; passing `p` or a prefix as `ref` or `out`; moving a prefix of `p` (`move iftar`); a call of a user method whose receiver is `p` or a prefix and which takes `ref this` or `move this`; `take()` on `p` or a prefix; and a `spawn` (once bound) that captures `p` or a prefix. Writing `guest` or calling `guest.reset()` ends `guest.plusOne`. A use after the end has type `T?` again, and its type error has a note naming the statement that ended the narrowing. One rule covers assignment: storing a `T` in `p` (`p = value` of type `T`, `p ??= value`, and `op=`, `++` and `--` on a narrowed `p`) keeps the narrowing or starts one. A write to a longer path (`p.plates = 2`) or to a sibling field does not end the narrowing of `p`, nor does a built-in method that changes `p`'s value in place (`iftar.dishes.append("dates")` on a narrowed `List<string>?`). `take()` on a narrowed `p` is the optional's own `take`, which leaves `p` null, not the `take` of the value inside; since `p` held a value, the call returns the payload `T`, not `T?` (`let List<string> dishes = iftar.dishes.take()`). Un-narrowed, `p.take()` returns `T?`. (BYN2247, which warned about this call, is retired.) Moving `p` itself needs no rule: a moved value cannot be read until it is assigned again (BYN3203), and the assignment ends the narrowing. In a `defer` body the narrowings of paths rooted at a `var` local or a `ref` or `out` parameter do not hold, since the body runs after any later write; those rooted at a `let` local or a plain parameter do. A check inside the body narrows as usual: `defer { if guest is not null { seat(guest) } }`. The guard of `defer stmt if c` is read at registration (§7.6), so it narrows nothing in the statement for those paths. A body that ends a narrowing (`take()`, assignment) ends it from the `defer` statement on, since the body may run at any scope exit after it.
+- **Narrowing in loops:** before a loop is checked, every statement in its body and in a `while` or `do`-`while` condition that ends a narrowing (above), nested loops and `continue` and `?? continue` included, ends the narrowing of that path, and of every longer path, at the loop's top, since the loop may repeat after it. A `for` loop's iterable runs once before the loop and is not part of this. So `while guest is null { … }` after `guest.take()` in the body checks again on every pass, and a read of `guest` as `T` at the top of a loop whose body takes it is BYN2300, with a note naming the statement that ends the narrowing and a help to test first (`while guest is not null { … }`, or `guest ?? break`). After the loop, a path holds where it holds at every exit: each `break` to the loop and, unless the condition is the constant `true`, the condition being false.
+- **Null tests on a narrowed path:** `is null`, `is not null`, `??` (and `??=`), `if let` and `while let` test a path as its declared type. On a declared `T` they stay errors (BYN4103, BYN2324; BYN2327 for `if let`, BYN2326 for `while let`). On a declared `T?` that is narrowed where the test is, the test is legal and gets warning BYN2921 with a note at the check or assignment that narrowed it: "`guest` always holds a value here, so `is null` is always false" (`is not null` is always true; the `??` fallback is never used; the `if let` always matches; the `while let` always matches). A `while let` whose body ends the narrowing is not narrowed at the loop's top (above) and gets no warning. `let` and `var` locals follow the same rule. When the path is a `let` or `var` local (not a parameter, field or field path) that nothing in the function sets to `null` or to a `T?` value, that is never the receiver of `take()`, never passed as `ref` or `out`, and never the receiver of a `ref this` or `move this` method, the warning's help says to declare it `T` and drop the check.
+- **`if let`:** `if let name = expr { … }`, with optional `else if` and `else`, binds a call's result for the hit branch when both branches go on (a miss that leaves stays `?? return`): `if let guest = guests.find("Aisha") { table.seat(guest) } else { print("no guest") }`. `expr`'s declared type must be `T?`, as for `while let` (§7.4); `name` is `T` and is in scope in the first block only. When `expr` makes a new unique value (a call, `.take()`, `null` in a `catch`), `name` owns it: it may be moved or closed, and is released at the end of the block. Otherwise `name` is a view of the place and may not (BYN3204). `while let` binds the same way, on each pass (Q1420). One binding; there is no `unless let`. `try` is allowed inside `expr`, and a condition holding a brace needs parentheses as above. It does not combine with `&&` or `||`.
 
-> Round 2 §4: conditions read without C punctuation; braces remove the dangling-statement class of bugs; `if never` is a check, so it cannot depend on the build mode. Codes: BYN1017, BYN1018, BYN1022, BYN1023, BYN1033, BYN2027, BYN2233.
+> Round 2 §4: conditions read without C punctuation; braces remove the dangling-statement class of bugs; `if never` is a check, so it cannot depend on the build mode. Codes: BYN1811, BYN1205, BYN1215, BYN1216, BYN1217, BYN2804, BYN4903.
 
 > Round 3 §5: rewriting `if !x` to `unless` replaced one paraphrase with another for no gain, so BYN1032 retires; each boolean spelling reads well in some code, so a project picks one instead of the language.
 
@@ -1247,9 +1247,9 @@ flush() if unlikely buf.isFull
 d++ if debtor.amount == 0
 ```
 
-**The condition is evaluated first;** the statement runs only if it applies. The modifier is on the statement's line (BYN1042). `stmt unless not cond` is rejected with a fix-it to `stmt if cond` (BYN1007).
+**The condition is evaluated first;** the statement runs only if it applies. The modifier is on the statement's line (BYN1803). `stmt unless not cond` is rejected with a fix-it to `stmt if cond` (BYN1214).
 
-> Round 3 §3, §5: a modifier on the next line would read as a new statement; `unless not` is a double negative. Codes: BYN1007, BYN1042.
+> Round 3 §3, §5: a modifier on the next line would read as a new statement; `unless not` is a double negative. Codes: BYN1214, BYN1803.
 
 > Round 2 §4: a call's non-null result is bound with `?? return`, not the C# `is { } order` idiom.
 
@@ -1271,7 +1271,7 @@ while queue.hasItems { … }
 do { … } while try socket.hasMore()
 ```
 
-- A typed loop binding puts the type first, like a local: `for T x in e`. `for x: T in e` is an input form (BYN1043). A tuple pattern destructures: `for (a, b) in pairs`.
+- A typed loop binding puts the type first, like a local: `for T x in e`. `for x: T in e` is an input form (BYN1821). A tuple pattern destructures: `for (a, b) in pairs`.
 - `for x in xs except p` subtracts a pattern from the sequence and narrows the loop variable (§6.8).
 - **`for` and `for try` are pattern-based**, like C#'s `foreach`: any type with `bool moveNext(ref this)` and `current` iterates, and the loop takes the effects and error set of the concrete `moveNext`. `IIterator<T>` stays as the bounded interface for generic code; `Rows<T>` does not claim to implement it.
 
@@ -1281,7 +1281,7 @@ do { … } while try socket.hasMore()
 - The loop owns the sequence and drops it on every exit.
 - `while try cond { … }`: the condition may fail on each evaluation.
 - `while let x = expr { … }` loops while `expr` (a `T?`) is non-null, binding `x`. It works with `try`: `while let row = try rows.next() { … }`.
-- A fallible sequence is a value with the `moveNext`/`current` pattern; `for try` steps it until `moveNext()` returns `false`. Iterating one without `for try` reports BYN2221 with a fix-it inserting `try`.
+- A fallible sequence is a value with the `moveNext`/`current` pattern; `for try` steps it until `moveNext()` returns `false`. Iterating one without `for try` reports BYN2423 with a fix-it inserting `try`.
 - (not in 0.5: lazy queries and readers)
 
 **Generators** (revision 0029):
@@ -1300,16 +1300,16 @@ var g = evens(3)                              // runs nothing yet
 while g.moveNext() { print($"{g.current}") }
 ```
 
-- A function whose own body (not a nested lambda) holds `yield e` is a generator, and declares `Seq<T>` as its return type. `Seq<T>` names no other type in v1: as a parameter, field or local annotation it is BYN2850; `var g = evens(3)` infers it. `Seq<T>` without a `yield` is BYN2838; `yield` in a function not declared `Seq<T>` is BYN2839 (fix-it: the return type). `yield e` is a statement; `e` converts to `T` as a `return` value would. A bare `yield` is BYN1090 (`Fiber.yieldNow()` lets other fibers run).
-- The call runs none of the body and returns a value of a struct made for that function (diagnostics show `Seq<i32> (from evens)`) holding its parameters, a state number, the last item and the body's locals; its size is visible, and it allocates nothing. `moveNext()` runs the body to the next `yield` and returns `true`, or to the end and returns `false`, then keeps returning `false`. A bare `return` ends the sequence; `return e` is BYN2841. Reading `current` before the first item panics; after the end it is the last item. Copying the value copies its state.
-- v1 limits: free or `static`, non-generic functions only (BYN2840); parameters by value only, none that may borrow (`ref`, `out`, `rest`, `string`, spans, function types: BYN2842); no parameter or local that needs cleanup (`unique` types, `Owned<T>`, collections, buffers, handles: BYN2844); an item type that neither borrows nor needs cleanup (BYN2845, so `Seq<string>` waits). No `yield` in a lambda, an `if never` block or a `provide`, `scope` or `shield` block (BYN2846); no `defer` of any form and no `using` (BYN2847); no failure: a `fails` clause, `fail`, `try`, `for try` or a partial `catch` (BYN2848). A generator whose value would hold itself, directly or through other generators, is BYN2849: use an explicit stack.
-- Borrows across `yield` follow §9.4 rule 10. Effects: the call is pure; the generator's `uses` clause is its `moveNext`'s, which the `for` takes; a generator never infers its effects. Only a generator without `uses` conforms to `IEnumerator` (§3.15); an effectful one where `IEnumerator` is needed is BYN6016.
+- A function whose own body (not a nested lambda) holds `yield e` is a generator, and declares `Seq<T>` as its return type. `Seq<T>` names no other type in v1: as a parameter, field or local annotation it is BYN4716; `var g = evens(3)` infers it. `Seq<T>` without a `yield` is BYN4703; `yield` in a function not declared `Seq<T>` is BYN4713 (fix-it: the return type). `yield e` is a statement; `e` converts to `T` as a `return` value would. A bare `yield` is BYN1208 (`Fiber.yieldNow()` lets other fibers run).
+- The call runs none of the body and returns a value of a struct made for that function (diagnostics show `Seq<i32> (from evens)`) holding its parameters, a state number, the last item and the body's locals; its size is visible, and it allocates nothing. `moveNext()` runs the body to the next `yield` and returns `true`, or to the end and returns `false`, then keeps returning `false`. A bare `return` ends the sequence; `return e` is BYN4705. Reading `current` before the first item panics; after the end it is the last item. Copying the value copies its state.
+- v1 limits: free or `static`, non-generic functions only (BYN4704); parameters by value only, none that may borrow (`ref`, `out`, `rest`, `string`, spans, function types: BYN4706); no parameter or local that needs cleanup (`unique` types, `Owned<T>`, collections, buffers, handles: BYN9213); an item type that neither borrows nor needs cleanup (BYN9214, so `Seq<string>` waits). No `yield` in a lambda, an `if never` block or a `provide`, `scope` or `shield` block (BYN4714); no `defer` of any form and no `using` (BYN9215); no failure: a `fails` clause, `fail`, `try`, `for try` or a partial `catch` (BYN4707). A generator whose value would hold itself, directly or through other generators, is BYN4708: use an explicit stack.
+- Borrows across `yield` follow §9.4 rule 10. Effects: the call is pure; the generator's `uses` clause is its `moveNext`'s, which the `for` takes; a generator never infers its effects. Only a generator without `uses` conforms to `IEnumerator` (§3.15); an effectful one where `IEnumerator` is needed is BYN6007.
 
-> Revision 0029 (spec 030): generators are state-machine structs, not fibers, so their cost is visible and no stack moves; the borrow rule answers spec 023 OQ8. Codes: BYN1090, BYN2838–BYN2850, BYN6016.
+> Revision 0029 (spec 030): generators are state-machine structs, not fibers, so their cost is visible and no stack moves; the borrow rule answers spec 023 OQ8. Codes: BYN1208, BYN4703–BYN4716, BYN9213–BYN9215, BYN6007.
 
-> Round 2 §4: one `for x in xs` form with no parentheses; fallibility is marked once, at the loop head. Codes: BYN1017, BYN1018, BYN1019, BYN2022, BYN2234.
+> Round 2 §4: one `for x in xs` form with no parentheses; fallibility is marked once, at the loop head. Codes: BYN1811, BYN1205, BYN1812, BYN9200, BYN2326.
 
-> Round 3 §25, §7: a loop binding is a local, so the name leads; `except` removes a filter loop for the common case. Codes: BYN1043, BYN1051, BYN1052.
+> Round 3 §25, §7: a loop binding is a local, so the name leads; `except` removes a filter loop for the common case. Codes: BYN1821, BYN1413, BYN1414.
 
 > Revision 0002 item 2: a pattern lets a cursor whose `moveNext` fails and uses effects (`Rows<T>`) iterate without claiming an interface whose bound it exceeds. Codes: none.
 
@@ -1327,7 +1327,7 @@ defer panicking (p) log($"{p}", as: .error)   // panic in progress
 - A `unique` value is cleaned up exactly once when its single owner goes away; there is no `using` for disposal.
 - `defer stmt` runs at scope exit, always.
 - `defer failing stmt` / `defer failing (e) { … }` runs only when the function exits by failing; it is allowed only in functions that `fails`. Bare `defer failing stmt` also runs on fiber cancellation; `defer failing (e) { … }` runs only on failure, because cancellation has no error value (§13.3).
-- `defer canceling stmt` runs only when the fiber is canceled (§13.3), and is allowed in functions that do not fail; BYN2606's help for a bare `defer failing` in such a function points to it. A `defer` body that can suspend runs as an implicit `shield` (§13.4). (rev 0027)
+- `defer canceling stmt` runs only when the fiber is canceled (§13.3), and is allowed in functions that do not fail; BYN4505's help for a bare `defer failing` in such a function points to it. A `defer` body that can suspend runs as an implicit `shield` (§13.4). (rev 0027)
 - `defer panicking stmt` / `defer panicking (p) { … }` runs only while a panic is in progress, and is allowed anywhere.
 - A postfix modifier on a deferred statement is evaluated once, when the `defer` is **registered**, and its value is captured, the same rule as for any `if`/`unless` modifier (§7.3): in `defer failing tx.rollback() unless dryRun`, a later change to `dryRun` has no effect. To decide at exit, test inside the body: `defer { if dryRun { … } }`.
 - `failing`, `panicking` and `canceling` are contextual words, valid only after `defer`. Future statement modifiers follow the same ḥāl rule: head verb, then a participle.
@@ -1356,21 +1356,21 @@ void main() {
 
 **Process cleanup hook (0.5.8):** `Process.cleanup = restoreTerminal` names a `void f()` that restores process-wide state (a terminal mode, a lock file) on every way out that the runtime sees. A scoped `defer` is not enough: plain `defer` does not run on a panic or on a fatal signal.
 
-- Set like `Panic.handler`: only in the **leading statements of the entry `main`**, beside `Panic.handler` in either order, at most once; libraries cannot set it (BYN2614). Its body has the restrictions of a panic handler (BYN2612, BYN2613), and its function may not use `alloc` or `suspend`, declared or inferred (BYN2612): it may make `unsafe` `extern c` calls and write to stderr, and it must be async-signal-safe.
+- Set like `Panic.handler`: only in the **leading statements of the entry `main`**, beside `Panic.handler` in either order, at most once; libraries cannot set it (BYN4603). Its body has the restrictions of a panic handler (BYN4604, BYN4605), and its function may not use `alloc` or `suspend`, declared or inferred (BYN4604): it may make `unsafe` `extern c` calls and write to stderr, and it must be async-signal-safe.
 - It runs **at most once**, whichever comes first: when `main` returns (after `main`'s `defer`s, before the final flush); when `main` fails (after its `defer failing`s, before the error is reported); on a panic (after the `defer panicking` handlers and `Panic.handler`, before the trace and the abort, the memory-limit panic included); on an unclaimed fatal signal (SIGINT, SIGTERM, SIGHUP, SIGQUIT on POSIX; every console control event on Windows).
 - On a POSIX fatal signal the runtime's handler forwards the signal to its child process groups (§13.7), runs the cleanup in the handler (Q1404), then restores the default disposition and re-raises the signal, so the exit status is the signal's (`128 + n`). An inherited `SIG_IGN` is kept. On Windows the console handler runs it and returns to the default handler.
 - It does not run on SIGKILL, on a raw C `abort()`, or for a signal an open `SignalReceiver` claims (§13.11). A panic inside it aborts at once, without running it again.
 
-> Round 2 §6: `errdefer` becomes `defer failing`, one head verb with participles; panic handlers run in a known order with restrictions that keep a dying process safe. Codes: BYN1020, BYN2601, BYN2606, BYN2612, BYN2613, BYN2614.
+> Round 2 §6: `errdefer` becomes `defer failing`, one head verb with participles; panic handlers run in a known order with restrictions that keep a dying process safe. Codes: BYN4805, BYN4503, BYN4505, BYN4604, BYN4605, BYN4603.
 
 > Revision 0002 items 5, 28: the entry function is written `void main()`, and stderr goes through `print`'s `to:` stream (§10), so a panic is formatted like any other output. Codes: none.
 
-> Round 3 §12, §13: `onPanic` broke the rule against the `on` prefix and repeated the type's name; `handler` names the role, and `uses console` states the old restriction as an effect bound. Codes: BYN2230, BYN2614, BYN5010 (plan).
+> Round 3 §12, §13: `onPanic` broke the rule against the `on` prefix and repeated the type's name; `handler` names the role, and `uses console` states the old restriction as an effect bound. Codes: BYN2801, BYN4603, BYN5015 (plan).
 
 > Round 3 §19: capturing the modifier at registration means the cleanup decision matches the state the scope was entered with.
 
-### 7.7 `provide` and `context` (partial in 0.5: only the `alloc` and `io` handlers; the other handlers get BYN2022)
-`provide alloc: arena, io: Io.Evented(workers: 1) { … }` (`io:`: §13.1) sets implicit context values and effect handlers for the block (§14). `context` is only the value (`context.Io`, `context.allocator`). The `context (…) { … }` block form is rejected with a fix-it to `provide` (BYN6006).
+### 7.7 `provide` and `context` (partial in 0.5: only the `alloc` and `io` handlers; the other handlers get BYN9200)
+`provide alloc: arena, io: Io.Evented(workers: 1) { … }` (`io:`: §13.1) sets implicit context values and effect handlers for the block (§14). `context` is only the value (`context.Io`, `context.allocator`). The `context (…) { … }` block form is rejected with a fix-it to `provide` (BYN6802).
 
 ```csharp
 let net = FakeNet(label)
@@ -1383,12 +1383,12 @@ let logs = LogRecorder()
 provide log: logs { … }
 ```
 
-- Handler names are the effects `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, plus `log` and `io` (the `Io` implementation, §13.1); any other name is BYN6007, and `suspend` has no handler. (rev 0027)
-- `alloc:` is the one spelling of the allocator handler, the same word as the effect. `provide allocator: arena { … }` is an input form: BYN1088, and `bayan format` and the fix-it rewrite it to `alloc:`. `context.allocator` stays the value (§14). (revised 2026-12-04)
+- Handler names are the effects `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, plus `log` and `io` (the `Io` implementation, §13.1); any other name is BYN6101, and `suspend` has no handler. (rev 0027)
+- `alloc:` is the one spelling of the allocator handler, the same word as the effect. `provide allocator: arena { … }` is an input form: BYN6805, and `bayan format` and the fix-it rewrite it to `alloc:`. `context.allocator` stays the value (§14). (revised 2026-12-04)
 - Inner `provide` blocks override individual handlers and inherit the rest. Handlers are one-shot, so they compile to context passing at zero cost.
 - The test runner provides `console` per test as a capture buffer; output is shown when a test fails, or always with `bayan test --verbose`.
 
-> Round 3 §13: `context` named both a value and a block; `provide` is the verb for the block. Codes: BYN6006.
+> Round 3 §13: `context` named both a value and a block; `provide` is the verb for the block. Codes: BYN6802.
 
 ### 7.8 `goto`
 Does not exist. `become` performs typestate transitions (§3.17); the spelling of guaranteed tail calls is deferred.
@@ -1415,10 +1415,10 @@ struct SignupForm {
 }
 ```
 
-- `it` is the value being checked; `requires value…` is an input form (BYN1050).
+- `it` is the value being checked; `requires value…` is an input form (BYN7811).
 - Each `requires` line is a separate rule and reports its own violation.
-- **Field or struct level is decided by content:** a `requires` that refers only to `it` belongs to the field above it; one that refers to other fields is struct-level wherever it appears. A struct-level rule attaches to a field with `at .field` (target-typed to `T.Field`). A `requires` that reads `it` and other fields is an error (BYN3218); split it into an `it` rule under the field and a struct-level rule with `at .field` (revisions 0002 item 27, 0004 item 1).
-- **Struct literals of a type with `requires` are fallible:** `try SignupForm { … }` (BYN3207). A distinct type with `requires` is built with `try Email(raw)`; a constant argument is checked at compile time. Construction fails with `ValidationError<T>`, a generic `union error` with one case; decoders report malformed input in the same set:
+- **Field or struct level is decided by content:** a `requires` that refers only to `it` belongs to the field above it; one that refers to other fields is struct-level wherever it appears. A struct-level rule attaches to a field with `at .field` (target-typed to `T.Field`). A `requires` that reads `it` and other fields is an error (BYN7106); split it into an `it` rule under the field and a struct-level rule with `at .field` (revisions 0002 item 27, 0004 item 1).
+- **Struct literals of a type with `requires` are fallible:** `try SignupForm { … }` (BYN7107). A distinct type with `requires` is built with `try Email(raw)`; a constant argument is checked at compile time. Construction fails with `ValidationError<T>`, a generic `union error` with one case; decoders report malformed input in the same set:
 
   ```csharp
   union error ValidationError<T> {
@@ -1430,10 +1430,10 @@ struct SignupForm {
   }
   union error DecodeError<T> = JsonError, ValidationError<T>
   ```
-- `ValidationError` always takes its type argument: a bare `ValidationError` is BYN2023, since without `T` there is no `T.Field`. A function that validates two types lists both: `fails ValidationError<SignupForm>, ValidationError<Address>` (§3.14), and diagnostics print the type arguments.
+- `ValidationError` always takes its type argument: a bare `ValidationError` is BYN2703, since without `T` there is no `T.Field`. A function that validates two types lists both: `fails ValidationError<SignupForm>, ValidationError<Address>` (§3.14), and diagnostics print the type arguments.
 
 - **Decoders collect every violation:** `static T fromJson(Untrusted<string> body) uses alloc fails DecodeError<T>`. A caller matches both: `catch switch { .invalid e => … e.violations, .syntax s => … }`.
-- Fields of a struct with `requires` cannot be assigned one at a time (BYN3208). Updates go through `with`, which re-checks: `try f with { password: p }`.
+- Fields of a struct with `requires` cannot be assigned one at a time (BYN7108). Updates go through `with`, which re-checks: `try f with { password: p }`.
 - **Drafts** use `T.Patch` (all fields optional, no `requires`); `patch.complete()` returns `T fails ValidationError<T>`. The two-step flow (`T.Patch.fromJson`, then `complete()`) is a paraphrase of `fromJson`: both report the same errors.
 - **Rules as data:** the derivation exposes `T.rules: List<(T.Field field, Rule rule)>` at compile time, for web frameworks (HTML5 attributes). A recognized expression shape maps to a `Rule` case; anything else is `custom` and is checked only on the server:
 
@@ -1467,20 +1467,20 @@ struct SignupForm {
   | Checked | Once, at construction; the proof travels with the value | Every call, in every build mode |
 
   - The clause must be `bool`, a violation is a bug that **panics in every build mode** (`contract violated: <text>`), and a constant argument that violates it is a compile error. When the caller has proven it (for example, the argument's type carries the rule), the check is removed.
-  - The clause is pure (BYN6008): it calls only functions whose declared or inferred effects are empty, and builds no text or collection (`alloc`). A `requires` rule of a type is pure as well, but may allocate. Ambient `log` and `panic` are allowed. For an effect-polymorphic call (§14), the effects of the function passed at that call site count. How many times the check runs, and on which side of the call, is unspecified. (rev 0022)
+  - The clause is pure (BYN7203): it calls only functions whose declared or inferred effects are empty, and builds no text or collection (`alloc`). A `requires` rule of a type is pure as well, but may allocate. Ambient `log` and `panic` are allowed. For an effect-polymorphic call (§14), the effects of the function passed at that call site count. How many times the check runs, and on which side of the call, is unspecified. (rev 0022)
   - An outside-world fact is a business outcome, not a bug: check it in the body with `fail .x unless …`. (rev 0022)
-  - `requires` on a function is an input form for `expects` (BYN1063).
-  - An `expects` that reads an `Untrusted<T>` value is a compile error (BYN8006): trapping on outside data would let a request crash the program.
-  - A lint flags an `expects` that reads only one parameter and suggests a type with `requires` (BYN5011).
+  - `requires` on a function is an input form for `expects` (BYN7812).
+  - An `expects` that reads an `Untrusted<T>` value is a compile error (BYN8104): trapping on outside data would let a request crash the program.
+  - A lint flags an `expects` that reads only one parameter and suggests a type with `requires` (BYN7901).
 
 - `x in a..=b` is a boolean range test.
 - `requires` drives boundary-test generation (§20).
 - Which tool: non-null types (no check), types and fields with `requires` (valid by construction, all violations reported), function `expects` (bugs), `fail .x unless …` (business outcomes).
 - (not in 0.5: proof-based check removal, property-test generation from `requires`) BYN2322, which marked `requires` on fields and distinct types as not built, is retired: `docs/diagnostics/BYN2322.md` (revision 0006).
 
-> Round 2 §7: one contract form, and a bug panics in every build instead of being skipped in `fast`. Codes: BYN2320, BYN2321, BYN2322 (retired, revision 0006).
+> Round 2 §7: one contract form, and a bug panics in every build instead of being skipped in `fast`. Codes: BYN7103, BYN7104, BYN2322 (retired, revision 0006).
 
-> Round 3 §11, O3, O4: checking at construction makes validity a property of the type, so `T.Validated`, `validated()` and `Validate` are gone; `it` matches lambdas; `at` reuses a particle instead of adding `on`; a function precondition is a different job from validating data, so it gets its own word, `expects`. Codes: BYN1050, BYN1063, BYN3206, BYN3207, BYN3208, BYN3218, BYN5011, BYN8006.
+> Round 3 §11, O3, O4: checking at construction makes validity a property of the type, so `T.Validated`, `validated()` and `Validate` are gone; `it` matches lambdas; `at` reuses a particle instead of adding `on`; a function precondition is a different job from validating data, so it gets its own word, `expects`. Codes: BYN7811, BYN7812, BYN7105, BYN7107, BYN7108, BYN7106, BYN7901, BYN8104.
 
 ---
 
@@ -1502,11 +1502,11 @@ let resp = signUp(form) catch switch {
 ```
 
 - **Public functions must list their errors.** The language server shows inferred sets as inlay hints.
-- **`fail .x` leaves with an error; `return` always returns a value.** In `Response handle(Request r) fails DbError`, `return .badRequest` is a `Response` and `fail .timeout` is an error. The case must be in the `fails` clause (BYN2603), and a function that cannot fail cannot `fail` (BYN2604). `fail .x if cond` and `?? fail .x` follow the postfix rules (§7.3). `return .x` in a function that fails, where the return type has no case `.x`, is an input form with a fix-it to `fail .x` (BYN1056).
+- **`fail .x` leaves with an error; `return` always returns a value.** In `Response handle(Request r) fails DbError`, `return .badRequest` is a `Response` and `fail .timeout` is an error. The case must be in the `fails` clause (BYN4203), and a function that cannot fail cannot `fail` (BYN4303). `fail .x if cond` and `?? fail .x` follow the postfix rules (§7.3). `return .x` in a function that fails, where the return type has no case `.x`, is an input form with a fix-it to `fail .x` (BYN4801).
 - Variants are namespaced by their set (`EmailError.invalid` ≠ `UrlError.invalid`); an ambiguous `.invalid` is an error.
 - Call sites: `try f()` propagates; `f() catch value`; `f() catch return …`; `f() catch switch { … }` (exhaustive; each arm is a pattern over the error union and binds its own name, `DbError e => …`); `f() catch (Set.variant) …` handles some and propagates the rest (which must appear in the caller's `fails`). There is no `catch (e)`.
-- **The fallback reaches to the right** (Q1314): `a catch x && y` would mean `a catch (x && y)`, so a comparison, `&&` or `||` in a fallback that is not inside parentheses is BYN1094; `bayan format` adds them without changing the meaning. A parenthesis right after `catch` holding an operator expression is the fallback, not a `(Set.variant)` filter. Write `(a catch x) && y` to test the result. `??` is unchanged (§6.1).
-- `f() catch { … }` runs a block when `f` fails. On a `void` call the block may complete normally. When `f` returns a value, the block has no value to give, so it must not complete normally: it ends in `return`, `break`, `continue`, a panic or another `never` expression (`let n = parse(s) catch { return -1 }`), and a block that can fall through is BYN2611. A brace body of comma-separated `name: value` fields is a target-typed struct literal, not a block: `f() catch { x: 1 }` gives that struct value. `catch {}` is an empty block, so an empty struct handler names its type: `f() catch P{}`.
+- **The fallback reaches to the right** (Q1314): `a catch x && y` would mean `a catch (x && y)`, so a comparison, `&&` or `||` in a fallback that is not inside parentheses is BYN1304; `bayan format` adds them without changing the meaning. A parenthesis right after `catch` holding an operator expression is the fallback, not a `(Set.variant)` filter. Write `(a catch x) && y` to test the result. `??` is unchanged (§6.1).
+- `f() catch { … }` runs a block when `f` fails. On a `void` call the block may complete normally. When `f` returns a value, the block has no value to give, so it must not complete normally: it ends in `return`, `break`, `continue`, a panic or another `never` expression (`let n = parse(s) catch { return -1 }`), and a block that can fall through is BYN4403. A brace body of comma-separated `name: value` fields is a target-typed struct literal, not a block: `f() catch { x: 1 }` gives that struct value. `catch {}` is an empty block, so an empty struct handler names its type: `f() catch P{}`.
 - Built-in error sets, numbered first in declaration order: `IoError`, which is extensible (§3.13) (codes 1–14; `signaled(i32 signal, string stdout, string stderr)` is 10, `timeout(Duration after, string stdout, string stderr)` 11, `closed` 12, `lineTooLong(i64 limit)` 13, §13.7, and `alreadyExists` 14, from `Fs.rename` onto a non-empty directory and from the calls that refuse a taken name, §15.1), `Utf8Error` (`invalidSequence`, code 15, from `string(bytes)`, §3.2), `ParseError` (`badDigit` 16, `overflow` 17), `DeadlineError` (`exceeded` 18, §13.2) and `ChannelError` (`closed` 19, §13.6); user error variants are numbered from 20. The numbers are not part of the language. (rev 0027)
 - **Cancellation is not an error** (§13.3): it is in no `fails` list, and no `catch` handles it; it passes through to the canceled scope's boundary.
 - The number of an error case is not part of the language: no expression reads it, it is not the process exit code, and it may differ between two compiler versions; adding a case to a built-in set shifts every later number. What is promised: case names, payload shapes, and the exit code given by `@exitCode` (1 when absent). C code that links the runtime uses the `BYN_IO_*` names from `bayan-rt.h` with the runtime of the same compiler version, and `BYN_RUNTIME_VERSION` is bumped by every change that moves a built-in code.
@@ -1514,22 +1514,22 @@ let resp = signUp(form) catch switch {
 - Payloads: `union error ParseError` with cases `badDigit(Bytes at)` and `overflow`, one per line (§3.14).
 - **`try` is a prefix operator**, at the prefix tier with `!`, `-` and `move` (right-associative). Its operand is the postfix chain after it: calls, member access, indexing, `!` and `?.`. `try loadConfig().port` is `try (loadConfig().port)`, and `assert try count("42") == 42` is `assert (try count("42")) == 42`. (revised 2026-12-04)
   - **The chain only.** `try` reaches nothing inside call arguments or index brackets: `f(try g())`, `arr[try idx()]`, never `try f(g())` for a failing `g` alone. It is legal when at least one step of the chain can fail (`try loadConfig().port`, `try parse(s)!`).
-  - **Each failing operand needs its own `try`:** `let total = try count("1") + try count("2")`, `try a() ?? try b()`, `try a() and try b()`. Without it the operand's failure is not handled (the call's `fails` is BYN2602). `try x is T` is `(try x) is T`, and `return try f() + 1` is `return (try f()) + 1`.
-  - **Prefix operators.** `!try f()` and `-try f()` are fine. `try !f()` and `try -f()` are BYN1054 with the fix-it `!try f()`; `try` before a prefix operator is legal only when that operator can fail.
+  - **Each failing operand needs its own `try`:** `let total = try count("1") + try count("2")`, `try a() ?? try b()`, `try a() and try b()`. Without it the operand's failure is not handled (the call's `fails` is BYN4300). `try x is T` is `(try x) is T`, and `return try f() + 1` is `return (try f()) + 1`.
+  - **Prefix operators.** `!try f()` and `-try f()` are fine. `try !f()` and `try -f()` are BYN4305 with the fix-it `!try f()`; `try` before a prefix operator is legal only when that operator can fail.
   - **`with` belongs to the chain.** In `try f with { password: p }` the copy re-checks the `requires` of its struct (§9), and `try` handles that failure as well as one of `f` (Q1422).
-  - **Parentheses hide the chain.** `try` never looks inside them: `try (a() + b())` is BYN1054.
-  - BYN1054 is "`try` on an operand that cannot fail". How `try` meets `catch` (`try f() catch g()`) is not settled (Q1314).
+  - **Parentheses hide the chain.** `try` never looks inside them: `try (a() + b())` is BYN4305.
+  - BYN4305 is "`try` on an operand that cannot fail". How `try` meets `catch` (`try f() catch g()`) is not settled (Q1314).
 - Debug builds record **error return traces**.
 - `@status(400)` maps a variant to HTTP; the client sees a generic message unless the variant is `@public`. `@exitCode(n)` maps to a process exit code when `main` fails (default 1).
 - **Panics abort** with message, error return trace and stack trace. No unwinding in v1; only `defer panicking` handlers and `Panic.handler` run (§7.6). Tests catch panics per test.
 
-> Round 2 §5, §6, §15: errors bind per arm of `catch switch`; `--explicit` is gone, so inferred sets are inlay hints. Codes: BYN1025, BYN1029.
+> Round 2 §5, §6, §15: errors bind per arm of `catch switch`; `--explicit` is gone, so inferred sets are inlay hints. Codes: BYN4804, BYN4803.
 
-> Round 3 §18: one scope rule for `try`, with no exceptions to memorize. Codes: BYN1054.
+> Round 3 §18: one scope rule for `try`, with no exceptions to memorize. Codes: BYN4305.
 
-> Revised 2026-12-04 (revision 0028): `try` covered everything to its right, so `assert try count("42") == 42` was BYN1054; it now binds like a prefix operator over its postfix chain, and the failing piece needs no parentheses. Codes: BYN1054.
+> Revised 2026-12-04 (revision 0028): `try` covered everything to its right, so `assert try count("42") == 42` was BYN4305; it now binds like a prefix operator over its postfix chain, and the failing piece needs no parentheses. Codes: BYN4305.
 
-> Sūq review A2: in a function returning a union that also fails, `return .badRequest` and `return .overflow` looked identical. Codes: BYN1056, BYN2603, BYN2604.
+> Sūq review A2: in a function returning a union that also fails, `return .badRequest` and `return .overflow` looked identical. Codes: BYN4801, BYN4203, BYN4303.
 
 ---
 
@@ -1547,7 +1547,7 @@ let resp = signUp(form) catch switch {
 ### 9.2 Allocators
 `Arena`, `Pool<T>`, `FixedBuffer`, `General` (debug mode detects leaks, double frees, use-after-free), `Page`.
 
-`Arena` is `unique` (§3.11): freeing it frees everything in it, so a second handle would point at freed memory. `let b = a` on an `Arena` is an implicit copy of a `unique` value and is BYN2780, with the fix `let b = move a`; after the move, a use of `a` is BYN2781. Pass an arena by `ref` to share it (Q1317). (revised 2026-12-04)
+`Arena` is `unique` (§3.11): freeing it frees everything in it, so a second handle would point at freed memory. `let b = a` on an `Arena` is an implicit copy of a `unique` value and is BYN3223, with the fix `let b = move a`; after the move, a use of `a` is BYN3203. Pass an arena by `ref` to share it (Q1317). (revised 2026-12-04)
 
 | Entry point | Default `context.allocator` |
 |---|---|
@@ -1560,11 +1560,11 @@ let resp = signUp(form) catch switch {
 ### 9.3 Ownership
 `unique` types move with `move` and are disposed exactly once. Using a moved value is a compile error.
 
-- **`x = x with { … }` is a move.** When an assignment's target is the variable its `with` expression reads, the old value is consumed: no copy, no BYN2780, for `unique` and every other struct. Assigning a `with` of a `unique` value anywhere else (`let copy = tx with { … }`) needs `move tx`: `let copy = move tx with { label: "copy" }` (BYN2780 otherwise). Revisions 0007, 0008.
+- **`x = x with { … }` is a move.** When an assignment's target is the variable its `with` expression reads, the old value is consumed: no copy, no BYN3223, for `unique` and every other struct. Assigning a `with` of a `unique` value anywhere else (`let copy = tx with { … }`) needs `move tx`: `let copy = move tx with { label: "copy" }` (BYN3223 otherwise). Revisions 0007, 0008.
 
-- **Assigning over an owning place disposes of the value it held.** `xs = …`, `h.items = …` and `rows[i] = …` dispose of the old value once the new one is computed, so the assignment is a structural change (§9.4 rule 5: BYN3004 while a borrow of the place is alive); `x = x with { … }` carries the old value over and disposes of nothing. A local or `move` parameter that is returned, or named in the payload of `fail`, moves out before the cleanups run; any other unique value in an error payload needs `move` (BYN2780). (Q1229, revised 2026-12-11)
-- **Only a local or a `move` parameter can be moved from.** Moving out of a field, element or plain parameter is a compile error (it would leave a half-moved value). `x.take()` moves the value out of any place it can write and leaves that type's empty value behind: `let items = ledger.items.take()` leaves `ledger.items` an empty list. `take()` exists on `List`, `Map`, `StrBuf` (empty value: an empty one) and on optionals of those (`null`); on any other type it is BYN2788, and on a place that can't be written (a `let` local, a plain parameter) it reports the usual mutation error. `map[k].take()` panics on a missing key, like `map[k]`.
-- **Pattern bindings on a `unique` subject borrow.** `switch x` and `x is …` bind borrows of `x`'s parts, so `x` stays usable after the switch. `switch move x` moves `x` into the switch, and its bindings then own their parts; `x` is moved afterwards on every path. The subject must be a local or a `move` parameter (BYN2789 otherwise). An owning pattern may not bind a value and a part of it, through both sides of an `and` or through a designation with bindings inside it (BYN2790): two bindings would own one storage. Two bindings overlap only when one's path is a prefix of the other's, and only bindings of a `unique` type count (`{ a: { b: let x }, a: { c: let y } }` and `{ items: let x, items.length: let n }` are accepted). In a `when` guard of an owning switch the arm's bindings and their parts are read-only (BYN2791): a guard that fails gives the value back to the switch. As an expression the subject needs parentheses, `(move x) switch { … }`: `move x switch { … }` parses as `move (x switch { … })`.
+- **Assigning over an owning place disposes of the value it held.** `xs = …`, `h.items = …` and `rows[i] = …` dispose of the old value once the new one is computed, so the assignment is a structural change (§9.4 rule 5: BYN3323 while a borrow of the place is alive); `x = x with { … }` carries the old value over and disposes of nothing. A local or `move` parameter that is returned, or named in the payload of `fail`, moves out before the cleanups run; any other unique value in an error payload needs `move` (BYN3223). (Q1229, revised 2026-12-11)
+- **Only a local or a `move` parameter can be moved from.** Moving out of a field, element or plain parameter is a compile error (it would leave a half-moved value). `x.take()` moves the value out of any place it can write and leaves that type's empty value behind: `let items = ledger.items.take()` leaves `ledger.items` an empty list. `take()` exists on `List`, `Map`, `StrBuf` (empty value: an empty one) and on optionals of those (`null`); on any other type it is BYN3205, and on a place that can't be written (a `let` local, a plain parameter) it reports the usual mutation error. `map[k].take()` panics on a missing key, like `map[k]`.
+- **Pattern bindings on a `unique` subject borrow.** `switch x` and `x is …` bind borrows of `x`'s parts, so `x` stays usable after the switch. `switch move x` moves `x` into the switch, and its bindings then own their parts; `x` is moved afterwards on every path. The subject must be a local or a `move` parameter (BYN3213 otherwise). An owning pattern may not bind a value and a part of it, through both sides of an `and` or through a designation with bindings inside it (BYN3214): two bindings would own one storage. Two bindings overlap only when one's path is a prefix of the other's, and only bindings of a `unique` type count (`{ a: { b: let x }, a: { c: let y } }` and `{ items: let x, items.length: let n }` are accepted). In a `when` guard of an owning switch the arm's bindings and their parts are read-only (BYN3215): a guard that fails gives the value back to the switch. As an expression the subject needs parentheses, `(move x) switch { … }`: `move x switch { … }` parses as `move (x switch { … })`.
 
 > Round 2 §4: no parentheses around a `switch` subject. Round 3 deliverable 4: `length` is the size name.
 - **Debug builds check ownership at runtime.** Each `unique` allocation records its current owner and every move updates it; a second owner, or a read through a moved-from local, panics with both source locations, in the usual panic format: `second owner of List<i64>: owned since a.byn:3` or `use of moved List<i64>: moved at a.byn:4`, followed by `  at a.byn:5`. Safe and fast builds compile the checker out. Rules here hold outside `unsafe`, where raw pointers may alias.
@@ -1575,23 +1575,23 @@ let resp = signUp(form) catch switch {
 3. **A borrow cannot be stored anywhere that outlives its region.** Fix: `.copy()` or `.copy(to: arena)` (strings, §3.2; collections, §16) or `move` into an `Owned`.
 4. A returned borrow derives from **all** borrowed arguments unless narrowed: `string head(string s, at string sep) borrows s`.
 5. **While any borrow into a value is alive, the value cannot be structurally modified.** Passing `x` and `ref x` in one call is an error. A call to a `ref this` method modifies its receiver's root local, so `lexer.push(t)` is an error while a borrow of `lexer` is alive. Loans are tracked per root local, not per field. A `ref this` call on `this` modifies only the fields its body, or a method that calls on `this`, changes: by a structural change, or by storing a value over a field or an item that owns storage (`items[0] = …`, Q1436).
-   **A pattern binding borrows the place it views** (Q1436). A name bound by `if let`, `while let`, `not null let`, a `switch` arm or a property pattern, whose value owns storage and is read in place, borrows that place: a field, a nested field, an item, a payload or the value behind an `Owned`. Until its last use, the place, any place containing it and any part of it may not be replaced, cleared or grown (BYN3004) or moved (BYN3006), by an assignment, by a method called on the struct, or by a function that gets the struct or the field by `ref` or as a writable `dyn ref`. A method, or a function that gets the struct by `ref`, changes only the fields its body, or a function or method it passes the struct on to, changes; one whose body is not known (a function value, an interface method) changes all of it. A change of another field is legal. A change in one arm of an `if` or a `switch` does not end the binding for a sibling arm, since one run takes one arm; inside a loop that the binding outlives, or with a `defer` around the change or the use, it does. The rule holds for every borrow. A task that reads the binding holds the place until its `join()` or the end of its `scope`. A change on a branch that then returns or continues still ends the binding: a use on a later line is an error, though no path reaches it after the change; return from the other branch, or copy the value first. In one call, passing a struct by `ref` beside such a binding, a view of it, or a method receiver read inside that struct is an error when the callee changes what these view (BYN3005).
-   **A writable view is exclusive** (Q1320). From where a `Span<T>` or a writable `dyn ref` is taken until its last use, only the view may use the place it views: a read, a `length`, another view or a pass-on is BYN3008; a write is BYN3004 and a move BYN3006. The view may be used freely, and other fields of the same struct may be read. A writable view of a list or array whose items own storage may not be taken while another borrow of it is alive (BYN3004), since a store through the view frees the item it replaces. For the same reason a change of an item through the view (`s[0] = …`, `s[0].append(x)`), through a copy of it, or by a call or lambda that is given it is a change of the list or array it views: a borrow of an item's storage, or a `for` over the view, may not be alive then (BYN3004, Q1436). One call may not take a writable view of a place and also the place or another view of it (BYN3008); a plain value read for the same call (`fill(xs.mutableSpan(), count: xs.length)`) is legal, as beside `ref xs` (rule 9).
-   A method whose return type is a span may return a borrow of its own receiver's fields: in `struct Lexer` with a field `List<Token> tokenList`, a property `ReadOnlySpan<Token> tokens => tokenList.span`. At the call site the result borrows the receiver, and rules 3 and 5 apply to it as to any borrow of the receiver. A `string` view of an own field, a span inside a returned tuple, and a borrow of a local's storage are still rejected (BYN3003).
+   **A pattern binding borrows the place it views** (Q1436). A name bound by `if let`, `while let`, `not null let`, a `switch` arm or a property pattern, whose value owns storage and is read in place, borrows that place: a field, a nested field, an item, a payload or the value behind an `Owned`. Until its last use, the place, any place containing it and any part of it may not be replaced, cleared or grown (BYN3323) or moved (BYN3324), by an assignment, by a method called on the struct, or by a function that gets the struct or the field by `ref` or as a writable `dyn ref`. A method, or a function that gets the struct by `ref`, changes only the fields its body, or a function or method it passes the struct on to, changes; one whose body is not known (a function value, an interface method) changes all of it. A change of another field is legal. A change in one arm of an `if` or a `switch` does not end the binding for a sibling arm, since one run takes one arm; inside a loop that the binding outlives, or with a `defer` around the change or the use, it does. The rule holds for every borrow. A task that reads the binding holds the place until its `join()` or the end of its `scope`. A change on a branch that then returns or continues still ends the binding: a use on a later line is an error, though no path reaches it after the change; return from the other branch, or copy the value first. In one call, passing a struct by `ref` beside such a binding, a view of it, or a method receiver read inside that struct is an error when the callee changes what these view (BYN3326).
+   **A writable view is exclusive** (Q1320). From where a `Span<T>` or a writable `dyn ref` is taken until its last use, only the view may use the place it views: a read, a `length`, another view or a pass-on is BYN3327; a write is BYN3323 and a move BYN3324. The view may be used freely, and other fields of the same struct may be read. A writable view of a list or array whose items own storage may not be taken while another borrow of it is alive (BYN3323), since a store through the view frees the item it replaces. For the same reason a change of an item through the view (`s[0] = …`, `s[0].append(x)`), through a copy of it, or by a call or lambda that is given it is a change of the list or array it views: a borrow of an item's storage, or a `for` over the view, may not be alive then (BYN3323, Q1436). One call may not take a writable view of a place and also the place or another view of it (BYN3327); a plain value read for the same call (`fill(xs.mutableSpan(), count: xs.length)`) is legal, as beside `ref xs` (rule 9).
+   A method whose return type is a span may return a borrow of its own receiver's fields: in `struct Lexer` with a field `List<Token> tokenList`, a property `ReadOnlySpan<Token> tokens => tokenList.span`. At the call site the result borrows the receiver, and rules 3 and 5 apply to it as to any borrow of the receiver. A `string` view of an own field, a span inside a returned tuple, and a borrow of a local's storage are still rejected (BYN3306).
 6. `arena.reset()` requires exclusive access.
 7. Literals and `const` data are static and may go anywhere.
 8. **A borrow stored in a struct field binds the struct to the referent's region.** A struct that holds a reference (a `Span<T>`, a `ReadOnlySpan<T>`, a borrowed field) never outlives the referent, cannot be returned past its owner, and its owner cannot be modified while it is alive (rules 3 and 5). `Rows<T>`, `Subscription` and the span views rely on this.
    - A struct holding a mutable reference (`Span<T>`, a `ref` field) is implicitly `unique` (§3.11): it cannot be copied, so two mutable aliases cannot exist. Copying one is the use-after-move error of any `unique` value. Read-only references (`ReadOnlySpan<T>`) copy freely.
-   - Fibers (§13.2): a `Task<T>` borrows its `scope`, so it cannot be stored or returned past it. A child may borrow the parent's locals until its task is joined or the scope ends, because no child outlives its scope; while it holds the borrow, rules 3 and 5 apply to the parent and siblings (BYN3220, BYN3004, BYN3006). A task given a view (`xs.span`, a slice) or an item that owns storage holds the place it comes from in the same way: until the task ends, that place may not be changed, neither as a whole nor one item of it (`h.xs[0] = 4`, BYN3004), and no writable view of it may be taken unless the task's own view is writable; other fields of the same struct stay free when the argument names the field it views (`h.xs.span`) or is a `let` whose value does, and count as part of the place when the view comes from a `var` or a call. A narrowed `T?` (`if h.xs is not null`) is the place of the optional itself, for a task's view and a local's alike. A task given a writable view of items that own storage holds the place alone. A `defer` of the `scope` body runs before the tasks are joined, so it counts as a change while they run. A slice that only becomes a `ReadOnlySpan`, or is only read, is a read. A channel item may not hold a reference in phase 1 (BYN3217, §13.6). (rev 0027)
-9. **A call's arguments take effect in source order, left to right** (L072). The receiver `this` counts as the first argument. An argument lends its place when it is passed by `ref`, or by value with a type that is not a plain value (a number, `bool`, `rune`, enum, or an aggregate of only those): `string`, `List`, `Map`, `StrBuf`, their optionals and structs holding one. A later argument of the same call may not change a place an earlier argument lends (BYN3004), where a change is an assignment, `take()`, `move`, a `ref` or `out` argument, or a `ref this`/`move this` method:
+   - Fibers (§13.2): a `Task<T>` borrows its `scope`, so it cannot be stored or returned past it. A child may borrow the parent's locals until its task is joined or the scope ends, because no child outlives its scope; while it holds the borrow, rules 3 and 5 apply to the parent and siblings (BYN6214, BYN3323, BYN3324). A task given a view (`xs.span`, a slice) or an item that owns storage holds the place it comes from in the same way: until the task ends, that place may not be changed, neither as a whole nor one item of it (`h.xs[0] = 4`, BYN3323), and no writable view of it may be taken unless the task's own view is writable; other fields of the same struct stay free when the argument names the field it views (`h.xs.span`) or is a `let` whose value does, and count as part of the place when the view comes from a `var` or a call. A narrowed `T?` (`if h.xs is not null`) is the place of the optional itself, for a task's view and a local's alike. A task given a writable view of items that own storage holds the place alone. A `defer` of the `scope` body runs before the tasks are joined, so it counts as a change while they run. A slice that only becomes a `ReadOnlySpan`, or is only read, is a read. A channel item may not hold a reference in phase 1 (BYN6213, §13.6). (rev 0027)
+9. **A call's arguments take effect in source order, left to right** (L072). The receiver `this` counts as the first argument. An argument lends its place when it is passed by `ref`, or by value with a type that is not a plain value (a number, `bool`, `rune`, enum, or an aggregate of only those): `string`, `List`, `Map`, `StrBuf`, their optionals and structs holding one. A later argument of the same call may not change a place an earlier argument lends (BYN3323), where a change is an assignment, `take()`, `move`, a `ref` or `out` argument, or a `ref this`/`move this` method:
    - lent by value, any change of the same path, a prefix of it or a path extending it: `greet(guest, by: rename(ref guest))`, `greet(party, by: rename(ref party.host))` and `show(xs, by: xs.take())` are errors;
    - lent by `ref`, only a change of a strict prefix whose storage can move (a list or map element under it, an optional payload, a resizable container), or that switches a union or optional variant or rebinds a handle on it: `bump(ref xs[0], by: grow(ref xs))` is an error, `f(ref c, by: g(ref c))` and `f(ref c.x, by: g(ref c))` are not.
-   A value read before a later change (`show(a: xs is null, by: xs.take())`, `count(ys.length, by: ys.take())`) and a change before a later read (`greet(rename(ref guest), by: guest)`) are legal. Two overlapping `ref` arguments (`link(ref c, to: ref c)`, `f(ref c, to: ref c.x)`) are BYN3005 (rule 5). A `catch` handler's changes count unless it diverges, and a `?:` or `??` argument lends every branch: `f(true ? xs : o, by: grow(ref xs))` is an error.
-10. **A borrow does not live across a `yield`** (revision 0029, spec 023 OQ8). A generator's value may be moved between two steps, so a borrow of its own storage would dangle. In a generator, a local, pattern binding or capturing lambda whose type may borrow (rule 2, and function types) is an error when a `yield` follows it in its scope, and so is a `for` over a borrowing value whose body yields (`for x in a[0..3] { yield x }`): BYN2843. Parameters are copied into the value and may not borrow (BYN2842), and the item type may not borrow (BYN2845); rule 8 may later let a generator hold a borrowed parameter, bound to the referent's region. Fibers need no such rule: a fiber's stack never moves.
+   A value read before a later change (`show(a: xs is null, by: xs.take())`, `count(ys.length, by: ys.take())`) and a change before a later read (`greet(rename(ref guest), by: guest)`) are legal. Two overlapping `ref` arguments (`link(ref c, to: ref c)`, `f(ref c, to: ref c.x)`) are BYN3326 (rule 5). A `catch` handler's changes count unless it diverges, and a `?:` or `??` argument lends every branch: `f(true ? xs : o, by: grow(ref xs))` is an error.
+10. **A borrow does not live across a `yield`** (revision 0029, spec 023 OQ8). A generator's value may be moved between two steps, so a borrow of its own storage would dangle. In a generator, a local, pattern binding or capturing lambda whose type may borrow (rule 2, and function types) is an error when a `yield` follows it in its scope, and so is a `for` over a borrowing value whose body yields (`for x in a[0..3] { yield x }`): BYN4715. Parameters are copied into the value and may not borrow (BYN4706), and the item type may not borrow (BYN9214); rule 8 may later let a generator hold a borrowed parameter, bound to the referent's region. Fibers need no such rule: a fiber's stack never moves.
 
-> Round 2 §9: mutation is declared with `ref this`, not inferred. Codes: BYN2115.
+> Round 2 §9: mutation is declared with `ref this`, not inferred. Codes: BYN3113.
 
-> Round 3 §31: a stored reference follows the region rules of any borrow; implicit `unique` rules out two mutable aliases, and the fiber rule keeps a reference from outliving its referent on another fiber. Codes: BYN3217.
+> Round 3 §31: a stored reference follows the region rules of any borrow; implicit `unique` rules out two mutable aliases, and the fiber rule keeps a reference from outliving its referent on another fiber. Codes: BYN6213.
 
 ### 9.5 Uninitialized memory (not in 0.5)
 `stackalloc T[n] uninit` yields `Uninit<T>`, which cannot be read. Writing APIs return the initialized prefix as a `Span<T>`. A runtime-sized `stackalloc` requires a bound: `stackalloc u8[n] max 4KiB`.
@@ -1611,7 +1611,7 @@ Bounds checks apply in **every** build mode; the compiler removes only those it 
 ### 9.8 No GC tier
 There is no GC tier and no `Gc<T>` handle (revision 0019, round-4 batch 1).
 
-> Round 2, carried over from round 1; the future-GC shape it fixed was withdrawn in round-4 batch 1. Codes: BYN0012.
+> Round 2, carried over from round 1; the future-GC shape it fixed was withdrawn in round-4 batch 1. Codes: BYN1044.
 
 ### 9.9 Process ceiling
 Every program, the compiler included, stops with a panic when its process footprint passes a ceiling: `memory limit exceeded: this process holds 4.1 GB, the limit is 4 GB (set BAYAN_MAX_MEMORY, e.g. 16G, or 0 for no limit)`. The ceiling is the environment variable `BAYAN_MAX_MEMORY`, read once at the first check: a whole number of bytes with an optional `K`, `M` or `G` suffix (either case, 1024-based); `0` turns it off; unset or empty is 4 GiB; any other value keeps 4 GiB and prints `bayan: BAYAN_MAX_MEMORY=<value> is not a size; using 4G` once on stderr. The runtime checks after every `min(64 MiB, limit/16)` bytes a thread asks the general allocator or an arena for; the footprint is `phys_footprint` on macOS, `VmRSS + VmSwap` on Linux and `PrivateUsage` on Windows; a target with none of these (wasm32) is not checked. The panic is an ordinary one (`defer panicking` runs, stdout is flushed, children are killed); before it the ceiling rises by 256 MiB, so a program that goes on leaking trips again. (Plan 033, owner 2026-12-13.)
@@ -1660,26 +1660,26 @@ lines.insert(x, at: 3)
 xs.remove(from: 2, until: 5)
 ```
 
-- A function has at most one unlabeled parameter, the object (BYN5004). **The receiver does not count** as the object. Every other required parameter takes a label, fixed at its declaration: the particle that fits its role (`from`, `to`, …), otherwise its own name. `string? readLine(i64 max)` is called `readLine(max: 4096)`, and `Channel.open(capacity: 64)` likewise. The first required parameter without a particle is read as the object, whose name a call may write or leave out (Q1421). Call sites must write the declared label (BYN5005) and cannot choose another. An unknown particle is BYN5008. BYN5004 and BYN5006 are no longer reported (Q1312, 0.5.9). The style lint `particles.ownName` (BYN5110, `bayan check` only; a suggestion by default) reports an own-name label that says what a particle says: `source`/`src` (`from`), `destination`/`dest` (`to`), `via`/`using` (`with`). (revised 2026-12-04)
+- A function has at most one unlabeled parameter, the object (BYN5004). **The receiver does not count** as the object. Every other required parameter takes a label, fixed at its declaration: the particle that fits its role (`from`, `to`, …), otherwise its own name. `string? readLine(i64 max)` is called `readLine(max: 4096)`, and `Channel.open(capacity: 64)` likewise. The first required parameter without a particle is read as the object, whose name a call may write or leave out (Q1421). Call sites must write the declared label (BYN5104) and cannot choose another. An unknown particle is BYN5101. BYN5004 and BYN5006 are no longer reported (Q1312, 0.5.9). The style lint `particles.ownName` (BYN5932, `bayan check` only; a suggestion by default) reports an own-name label that says what a particle says: `source`/`src` (`from`), `destination`/`dest` (`to`), `via`/`using` (`with`). (revised 2026-12-04)
 - **Optional parameters** are named parameters with defaults. They may take a particle when one fits their role (`log(m, as: .debug)`, `FakeClock(at: …)`); otherwise they use their name (`timeout: 5s`).
 - **Exempt:** a `rest` tail (below); the generated constructor of a struct marked `@positional` (§4.4; its static factories and methods are not exempt), whose components are the same kind and universally ordered (`Point(3, 4)`, `Vec3(1.0, 0.0, 0.0)`; not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations; operator declarations; union and state payloads (fields, not parameters); laws.
-- **A particle appears at most once per signature (O12, BYN5013).** Group the values in a struct or choose another particle.
+- **A particle appears at most once per signature (O12, BYN5102).** Group the values in a struct or choose another particle.
 - Particle words are not member names (§5.2).
 - The particles are part of the function's name (`copy(from:to:)`).
 - The set is closed for user code and grows only through spec revisions (`until` and `through` were added in round 3, `with` and `into` in 0.5.8). `for`, `as` and `with` are keywords elsewhere; as particles they appear only in label position (`for:`, `with:`) or before a parameter's type, which is unambiguous.
-- `through` is for an inclusive end only: the parameter it labels is a value with an order (an integer, `rune`, enum, unit, …), never `ref` or `out` scratch state or a result. The style lint `particles.through` (BYN5108, `bayan check` only, never a build; a warning by default since 0.5.9) reports the rest. The style lint `params.resultStruct` (BYN5109, `bayan check` only; off by default) reports a function with more than one `out` parameter, or a `ref` parameter that is only ever assigned whole: return a value or a result struct. `with` carries a companion or configuration value (`render(page, with: options)`, `search(text, from: 0, with: ref vm)`; a replacement goes on `by`: `replace(at: r, by: text)`); `into` names the container a call fills in place (`format(value, into: ref buffer)`), as the `xInto` derived names do (§5.2).
+- `through` is for an inclusive end only: the parameter it labels is a value with an order (an integer, `rune`, enum, unit, …), never `ref` or `out` scratch state or a result. The style lint `particles.through` (BYN5931, `bayan check` only, never a build; a warning by default since 0.5.9) reports the rest. The style lint `params.resultStruct` (BYN2931, `bayan check` only; off by default) reports a function with more than one `out` parameter, or a `ref` parameter that is only ever assigned whole: return a value or a result struct. `with` carries a companion or configuration value (`render(page, with: options)`, `search(text, from: 0, with: ref vm)`; a replacement goes on `by`: `replace(at: r, by: text)`); `into` names the container a call fills in place (`format(value, into: ref buffer)`), as the `xInto` derived names do (§5.2).
 - `bool` parameters must be passed by name.
-- Particles supersede the same-type naming rule and its exemptions for required parameters; BYN2305 and BYN2307 retire when particles are implemented.
+- Particles supersede the same-type naming rule and its exemptions for required parameters; BYN2506 and BYN2307 retire when particles are implemented.
 - Overloads may not differ only by `ref`/`out`. Default parameters as in C#.
 
-> Round 3 §15, O6, O12: a particle names the argument's role, so call sites read as sentences and swapped arguments become label mismatches; `until` and `through` name the two ends of a range, and a repeated particle would make a label ambiguous. Codes: BYN5004, BYN5005, BYN5006, BYN5008, BYN5013.
+> Round 3 §15, O6, O12: a particle names the argument's role, so call sites read as sentences and swapped arguments become label mismatches; `until` and `through` name the two ends of a range, and a repeated particle would make a label ambiguous. Codes: BYN5004, BYN5104, BYN5006, BYN5101, BYN5102.
 
-**Overloading.** Overloads may differ by particle set (`move(from:to:)` vs `move(_, by:)`) ; type-based overloads are not in 0.5 (rule 1, BYN2006). The checks run at the **declaration**, so a call never needs C#-style ambiguity resolution:
+**Overloading.** Overloads may differ by particle set (`move(from:to:)` vs `move(_, by:)`) ; type-based overloads are not in 0.5 (rule 1, BYN2002). The checks run at the **declaration**, so a call never needs C#-style ambiguity resolution:
 
-1. (not in 0.5: type overloads) Until overloads exist, two same-name functions with different parameter types are a BYN2006 duplicate declaration, never first- or last-wins. Overloads that differ only by type must not overlap through any implicit conversion (finer units, integer widening, state widening). `void f(Grams g)` beside `void f(Kilograms k)` is an error, because `Kilograms` converts to `Grams` (BYN3213).
+1. (not in 0.5: type overloads) Until overloads exist, two same-name functions with different parameter types are a BYN2002 duplicate declaration, never first- or last-wins. Overloads that differ only by type must not overlap through any implicit conversion (finer units, integer widening, state widening). `void f(Grams g)` beside `void f(Kilograms k)` is an error, because `Kilograms` converts to `Grams` (BYN2523).
 2. (not in 0.5: type overloads, rule 1) Overloads may not differ only by function-type parameters, since `it` lambdas need one target type.
 3. (not in 0.5: type overloads, rule 1) Defaults may not make two overloads accept the same argument list.
-4. (not in 0.5: type overloads, rule 1) A reference to an overloaded name needs a target type: `let (i32 -> i32) f = abs` (BYN3215, reserved).
+4. (not in 0.5: type overloads, rule 1) A reference to an overloaded name needs a target type: `let (i32 -> i32) f = abs` (BYN2524, reserved).
 5. (not in 0.5: type overloads, rule 1) Type variation over number families uses generics, not overloads: `public T abs<T>(T x) where T : ISignedNumber<T>`.
 
 ```csharp
@@ -1699,13 +1699,13 @@ print(..names)                                          // spread an existing co
 ```
 
 - `rest` applies to the last positional parameter only. Its type is written out (`ReadOnlySpan<T>`), so the type inside the body is the type in the signature.
-- `items` is **borrowed for the call** and cannot be stored; keeping the values needs an explicit copy (`items.copy()`, which returns a `List<T>` and `uses alloc`; BYN3214).
+- `items` is **borrowed for the call** and cannot be stored; keeping the values needs an explicit copy (`items.copy()`, which returns a `List<T>` and `uses alloc`; BYN3307).
 - **Zero allocation:** the caller reserves the argument slots in its own stack frame (the count is known at the call site). Each slot is the value itself, or for an interface element type a 16-byte interface value (data pointer plus vtable pointer) that points at the original, so nothing is boxed or copied. The callee receives a pointer and a length. C# `params object[]` allocates an array and boxes every struct.
 - **Spread:** `..x` in an argument position passes an existing collection's span without copying.
 - **Named optional parameters may follow the `rest` parameter** and can only be passed by name.
-- `params` (C# habit) and `T... items` are input forms for `rest` (BYN1058).
+- `params` (C# habit) and `T... items` are input forms for `rest` (BYN1826).
 
-> Round 3 §24: variadic calls without a heap array or boxing, and overloads checked where they are declared. Codes: BYN1058, BYN3213, BYN3214, BYN3215.
+> Round 3 §24: variadic calls without a heap array or boxing, and overloads checked where they are declared. Codes: BYN1826, BYN2523, BYN3307, BYN2524.
 
 > Revision 0002 item 28: `print` takes `to Stream stream = .stdout`, so stderr is written with `print(p, to: .stderr)` through the same formatting; `Stderr.write` stays the raw writer. Codes: none.
 
@@ -1720,9 +1720,9 @@ public bool isEmpty => lines.isEmpty          // read-only: the default
 - Calling a `ref this` member on a `let` is an error with a fix to `var`.
 - Passing for mutation uses `ref` at the call site: `fill(ref cart)`.
 - Mutating a value while it is borrowed (for example, inside `for line in cart.lines`) is an error (§9.4 rule 5).
-- Indexing a `List` or `Map` reads the element: `m["a"]` is a value, and passing it where a writable `Span` or `ref` is expected is BYN2106. To change a stored element in place, call a `ref this` member on it or take `ref map.slot(k)` (§16), with no silent copy: `stats.getOrAdd("api").record(12ms)` changes the stored value. On a `let` collection it is the `let` error above.
+- Indexing a `List` or `Map` reads the element: `m["a"]` is a value, and passing it where a writable `Span` or `ref` is expected is BYN3104. To change a stored element in place, call a `ref this` member on it or take `ref map.slot(k)` (§16), with no silent copy: `stats.getOrAdd("api").record(12ms)` changes the stored value. On a `let` collection it is the `let` error above.
 
-> Round 2 §9: mutation is declared, not inferred, so a signature tells the reader what a call can change. Codes: BYN2104, BYN2115, BYN2116, BYN2117.
+> Round 2 §9: mutation is declared, not inferred, so a signature tells the reader what a call can change. Codes: BYN3100, BYN3113, BYN3116, BYN3115.
 
 ---
 
@@ -1783,12 +1783,12 @@ Deterministic. Allowed: pure computation, reading files by **literal path inside
 - `typeof(T)` returns `TypeInfo` (name, fields, methods, interfaces, attributes, size, align, kind).
 - `comptime for`, `comptime if`, `this.[field]` field access.
 - `comptime if Target.os is .windows { … }` replaces `#if`; all branches are type-checked for all targets (spec 031):
-  - **Place.** A statement, or a file-level item whose branches hold declarations (functions, types, `extern c` blocks with their `@link`). Not in a type body, a parameter list, an expression, a postfix modifier or around `import`; no `comptime unless`, `comptime if let` or `else comptime if` (BYN1092). Only a function may repeat a name in disjoint branches: a `const`, struct, union or enum of one name in two of them is BYN2006, so a per-target value is a function (a per-target `const` is not in 0.5; Q1384).
-  - **Condition.** Only `Target.os is P` / `Target.arch is P` (and `is not`), `P` a case or an `or` of cases, joined by `and`/`&&`, `or`/`||`, `not` and parentheses (BYN2900; `==` gets a fix to `is`). An unknown case is BYN2003 with the nearest case. Each branch has a set of targets (§21 names); an empty one is BYN2904 (warning).
-  - **Build.** The build target is `--target`, else the compiler's own machine (BYN2906 when that is no Bayān target). Only the taken branch reaches the C: no code, literal, prototype, `@link` line or test of another branch. A test in a branch not taken counts as skipped ("for other targets"). The C has no `#if` for it.
-  - **Checking.** Every branch is checked on every build, so diagnostics do not depend on `--target`. A function declared in branches is usable where its branches cover every target the use can run on (BYN2902); declarations of one name in disjoint branches share one signature (BYN2903); a `public` function is declared for every target (BYN2902).
-  - **`@link(…, os:)`** inside a branch: an `os:` no target of the branch has is BYN2905; one every target of the branch has is redundant, BYN2907 (warning), removed by `bayan fix` and `bayan format`; `@link(framework:)` is not refused in a branch taken only on macOS.
-- `Os` (`linux`, `macos`, `windows`, `wasi`) and `Arch` (`x64`, `arm64`, `wasm32`) are built-in enums, in scope with no import; `Target.os` is an `Os` and `Target.arch` an `Arch` in all code (`if Target.os is .windows`, `switch Target.arch`), constant with `--target`, chosen by the C preprocessor without it (a C compiler with no Bayān target fails the C compile of a program that reads them). Used as a `string` they are BYN2901, fixed to `is .case` or `$"{Target.os}"`. (spec 031)
+  - **Place.** A statement, or a file-level item whose branches hold declarations (functions, types, `extern c` blocks with their `@link`). Not in a type body, a parameter list, an expression, a postfix modifier or around `import`; no `comptime unless`, `comptime if let` or `else comptime if` (BYN0508). Only a function may repeat a name in disjoint branches: a `const`, struct, union or enum of one name in two of them is BYN2002, so a per-target value is a function (a per-target `const` is not in 0.5; Q1384).
+  - **Condition.** Only `Target.os is P` / `Target.arch is P` (and `is not`), `P` a case or an `or` of cases, joined by `and`/`&&`, `or`/`||`, `not` and parentheses (BYN0503; `==` gets a fix to `is`). An unknown case is BYN2021 with the nearest case. Each branch has a set of targets (§21 names); an empty one is BYN0901 (warning).
+  - **Build.** The build target is `--target`, else the compiler's own machine (BYN9105 when that is no Bayān target). Only the taken branch reaches the C: no code, literal, prototype, `@link` line or test of another branch. A test in a branch not taken counts as skipped ("for other targets"). The C has no `#if` for it.
+  - **Checking.** Every branch is checked on every build, so diagnostics do not depend on `--target`. A function declared in branches is usable where its branches cover every target the use can run on (BYN0505); declarations of one name in disjoint branches share one signature (BYN0506); a `public` function is declared for every target (BYN0505).
+  - **`@link(…, os:)`** inside a branch: an `os:` no target of the branch has is BYN0507; one every target of the branch has is redundant, BYN0902 (warning), removed by `bayan fix` and `bayan format`; `@link(framework:)` is not refused in a branch taken only on macOS.
+- `Os` (`linux`, `macos`, `windows`, `wasi`) and `Arch` (`x64`, `arm64`, `wasm32`) are built-in enums, in scope with no import; `Target.os` is an `Os` and `Target.arch` an `Arch` in all code (`if Target.os is .windows`, `switch Target.arch`), constant with `--target`, chosen by the C preprocessor without it (a C compiler with no Bayān target fails the C compile of a program that reads them). Used as a `string` they are BYN0504, fixed to `is .case` or `$"{Target.os}"`. (spec 031)
 - `comptime print(…)`; errors show both the comptime stack and the triggering user code.
 
 ### 12.5 Derivations, program queries, generators
@@ -1845,7 +1845,7 @@ Concurrent work runs in fibers: `spawn` starts one inside a `scope` block, and t
 | `Io.Simulated` | On a deterministic single-threaded scheduler with a virtual clock, for tests (§20) |
 
 - **Every entry point uses `Io.Evented`:** `bayan run`, a built program's `main` and scripts. There is no `Io.Threaded`. In phase 1 each runs `Io.Evented(workers: 1)`, and a constant `workers:` other than 1 is BYN6013; another value traps.
-- **Worker sizes (phase 2).** `Io.Evented(workers:, compute:, blocking:)` takes each argument optionally, as an `i64` or `.perCore` (`enum WorkerCount { perCore }`, the machine's core count): `workers:` sizes the I/O workers, `compute:` the compute pool (§13.9), `blocking:` the blocking pool of phase 3, read and checked only. A constant below 1 is BYN6011; a computed one below 1 traps. BYN6013 is retired. `package.byn` sets the sizes for a built program:
+- **Worker sizes (phase 2).** `Io.Evented(workers:, compute:, blocking:)` takes each argument optionally, as an `i64` or `.perCore` (`enum WorkerCount { perCore }`, the machine's core count): `workers:` sizes the I/O workers, `compute:` the compute pool (§13.9), `blocking:` the blocking pool of phase 3, read and checked only. A constant below 1 is BYN6205; a computed one below 1 traps. BYN6013 is retired. `package.byn` sets the sizes for a built program:
 
   ```text
   workers: Workers {
@@ -1858,7 +1858,7 @@ Concurrent work runs in fibers: `spawn` starts one inside a `scope` block, and t
   Each field is `.perCore` or an integer of at least 1; the defaults are `.perCore`, `.perCore` and 64. A library manifest (`kind: .lib`) with `workers:` is invalid. A built program's `main` runs on `Io.Evented(workers: <io>)` with the manifest's sizes; `bayan run` and scripts run one I/O worker (`#:io evented` keeps that meaning) and a compute pool of the manifest's or default size, so `.compute` works there too. Code overrides any size with `provide io: Io.Evented(…)`.
 - **Workers and placement (phase 2).** A fiber never moves: it runs only on the worker it was placed on, and a wake from another worker (a channel item, a cancel, a child's exit, a lock handed over) reaches it through that worker's queue. A plain `spawn` child runs on its parent's worker, so it may borrow the parent's locals (§13.2). A `.compute` child goes to the least-loaded worker of the compute pool: the one with the fewest resident fibers (running, ready or parked), ties to the lowest. The least-loaded rule also places work that arrives with no parent fiber (accepted connections, with the sockets spec); until then I/O workers past the first stay idle. Each worker runs one `poll(2)` loop (an I/O completion port on Windows); kqueue and epoll come with the sockets spec. Fibers on one worker never race, so `Rc`, arenas and `@threadLocal` data need no lock.
 - **Workers start and stop with their `Io` (phase 2).** A worker starts the first time a fiber is placed on it, so a program that places nothing elsewhere runs one thread. The workers belong to the `Io.Evented` value that started them: when its `provide io:` block ends (for `main`'s `Io`, when `main` returns, before the final flush), every fiber it placed has ended, and every worker it started is stopped and joined. A nested `provide io: Io.Evented(…) { … }` runs its block on the current thread as worker 0 of its own set, and starts and joins its own workers and compute pool. An abort (§13.8) does not join.
-- **A script chooses with one `#:io` line in its entry file:** `#:io evented` or `#:io blocking`. `#:io threaded` is an input form for `#:io evented` (BYN1082); any other word is BYN1083; a `#:io` line in any other file, or a second one in the entry file, is BYN1084. Libraries never choose an `Io`.
+- **A script chooses with one `#:io` line in its entry file:** `#:io evented` or `#:io blocking`. `#:io threaded` is an input form for `#:io evented` (BYN6804); any other word is BYN6301; a `#:io` line in any other file, or a second one in the entry file, is BYN6303. Libraries never choose an `Io`.
 - **`provide io: X { … }`** runs its block under `X` (§14).
 - **`Io.Blocking`** runs each `spawn` child inline, in order. A wait on another fiber (a channel, `join`, the `limit:` cap) that cannot complete panics at once instead of hanging, naming the blocked fiber and its operation:
 
@@ -1884,17 +1884,17 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 }
 ```
 
-- **`scope`, `shield` and `spawn` are contextual keywords** (§2.4). `spawn` outside a `scope` block is BYN6009.
+- **`scope`, `shield` and `spawn` are contextual keywords** (§2.4). `spawn` outside a `scope` block is BYN6203.
 - **A `scope` is a block, not a closure:** `return`, `break`, `continue` and `try` keep their meaning. Leaving the block early cancels its unfinished children and waits for all of them. Leaving it early with `return`, `break` or `continue` still fails with the first child failure. Definite assignment flows out of the block, except from a scope with `cancel:` (§13.3).
-- **`spawn f(…)` returns a `unique` `Task<T>`** that borrows its scope, so it cannot be stored or returned past it (§9.4 rule 8). `join(move this)` returns the child's value or propagates its failure. It may be called on a task that stays where it is, such as a list element or the variable of `for t in tasks` (Q1420); joining that task again panics. A bare `spawn f(…)` statement is allowed whatever `T` is (no BYN3201). A `Task<T>` dropped without `join()` cancels nothing: its child runs until it ends or the scope ends.
-- **Children may borrow the parent's locals.** While a child holds `ref` to a local (an argument, or the receiver of `spawn obj.method()`), neither the parent nor a sibling may use it (BYN3220; BYN3006 for a move). While a child holds a read-only borrow, neither may mutate it (BYN3004). A spawn that borrows a local of a block nested inside the scope is BYN3002. Each of these carries a help line about the task. A child's borrow lasts until its task is joined or the scope ends.
+- **`spawn f(…)` returns a `unique` `Task<T>`** that borrows its scope, so it cannot be stored or returned past it (§9.4 rule 8). `join(move this)` returns the child's value or propagates its failure. It may be called on a task that stays where it is, such as a list element or the variable of `for t in tasks` (Q1420); joining that task again panics. A bare `spawn f(…)` statement is allowed whatever `T` is (no BYN3403). A `Task<T>` dropped without `join()` cancels nothing: its child runs until it ends or the scope ends.
+- **Children may borrow the parent's locals.** While a child holds `ref` to a local (an argument, or the receiver of `spawn obj.method()`), neither the parent nor a sibling may use it (BYN6214; BYN3324 for a move). While a child holds a read-only borrow, neither may mutate it (BYN3323). A spawn that borrows a local of a block nested inside the scope is BYN3305. Each of these carries a help line about the task. A child's borrow lasts until its task is joined or the scope ends.
 - **Each child allocates its temporaries from its own child arena** (§9.2), freed when the child ends; its result or error payload is moved into the parent's allocator when it ends: a list or map buffer the child was given from the general heap is handed over, not copied (§13.6).
-- **Failure policy.** By default the first child failure, joined or not, cancels the siblings and fails the scope; the scope's error set is the union of its body's and its children's. With `policy: .collectAll` no sibling is canceled, each `join()` returns its own result, a child failure does not fail the scope, and the scope's set is its body's; a bare `spawn` of a function that can fail is then BYN6010, because its failure would be lost.
+- **Failure policy.** By default the first child failure, joined or not, cancels the siblings and fails the scope; the scope's error set is the union of its body's and its children's. With `policy: .collectAll` no sibling is canceled, each `join()` returns its own result, a child failure does not fail the scope, and the scope's set is its body's; a bare `spawn` of a function that can fail is then BYN6204, because its failure would be lost.
 - **Options** (all optional, any order):
 
   | Option | Type | Effect |
   |---|---|---|
-  | `limit:` | `i64` | At most `n` children spawned directly by the scope are alive (running or parked) at once; `spawn` parks the parent at the cap. A constant below 1 is BYN6011; a value below 1 traps |
+  | `limit:` | `i64` | At most `n` children spawned directly by the scope are alive (running or parked) at once; `spawn` parks the parent at the cap. A constant below 1 is BYN6205; a value below 1 traps |
   | `timeout:` | `Duration` | Cancels the scope after `d` and fails it with `DeadlineError.exceeded`; `d <= 0` cancels at once |
   | `until:` | `Uptime` | As `timeout:`, at `t`; a `t` already past cancels at once |
   | `policy:` | `.collectAll` | As above |
@@ -1907,7 +1907,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 
 - **Cancellation unwinds a fiber at its next suspend point,** running `defer`, bare `defer failing` and `defer canceling` bodies in reverse registration order (§7.6). `defer failing (e) { … }` runs only on failure, never on cancellation. A scope cancels its children by canceling each of them.
 - **Cancellation is not an error value:** it is in no `fails` list and passes through every `catch`. Only the boundary of the canceled scope ends the unwind: there control continues after the block, or the scope fails with `DeadlineError.exceeded` when a deadline canceled it.
-- **`CancelSource()`** (`uses alloc`) makes a `unique` source; `src.share()` makes another handle to the same source (an atomic count), so a request table can hold one while its scope runs, and a plain copy is BYN2780. `scope(cancel: src) { … }` attaches it. `src.cancel()` cancels that scope, its body and its children, without failing it or affecting any other scope, and control continues after the block; a local first assigned inside the block is therefore not definitely assigned after it. `src.isCanceled` says a cancel was requested, not that the block was cut short: code that needs the block's result assigns a `T?` local inside and tests it.
+- **`CancelSource()`** (`uses alloc`) makes a `unique` source; `src.share()` makes another handle to the same source (an atomic count), so a request table can hold one while its scope runs, and a plain copy is BYN3223. `scope(cancel: src) { … }` attaches it. `src.cancel()` cancels that scope, its body and its children, without failing it or affecting any other scope, and control continues after the block; a local first assigned inside the block is therefore not definitely assigned after it. `src.isCanceled` says a cancel was requested, not that the block was cut short: code that needs the block's result assigns a `T?` local inside and tests it.
 - A source may be canceled before, during or after its scope; after, it does nothing. A canceled source stays canceled: attaching it to another `scope(cancel:)` cancels that scope at once. A cancel of an enclosing scope pending at the same time continues outward.
 
 ### 13.4 `shield`
@@ -1918,7 +1918,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 ### 13.5 `Fiber`
 
 - `Fiber.yieldNow()`, `Fiber.sleep(for: d)` (a `Duration`) and `Fiber.checkCanceled()` are suspend points and use `suspend`. `Fiber.checkCanceled()` unwinds on a pending cancel and otherwise does nothing. `Fiber.isCanceled()` is pure: it returns `true` when a cancel is pending for the calling fiber and never unwinds.
-- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Fiber.checkCanceled`, `Io.start`, the reads and writes of §13.7, dropping a running `Child` and `AsyncMutex.lock` (§13.10; phase 2). Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6002, §14). `scope(timeout:)` needs `suspend`, not `clock`.
+- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Fiber.checkCanceled`, `Io.start`, the reads and writes of §13.7, dropping a running `Child` and `AsyncMutex.lock` (§13.10; phase 2). Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6003, §14). `scope(timeout:)` needs `suspend`, not `clock`.
 
 ### 13.6 Channels
 
@@ -1930,16 +1930,16 @@ scope {
 }
 ```
 
-- **`Channel<T>.open(capacity: n)`** (`uses alloc`) returns a `unique` `Sender<T>` and a `unique` `Receiver<T>`. A constant `n` below 1 is BYN6011; a value below 1 traps.
-- **`sender.share()`** makes another sender for the same channel, so many fibers send (§5.2); `copy()` keeps its meaning of an independent value and does not apply. `sender.close(move this)` ends that sender, as dropping it does. Called on a field, tuple item or list element (`link.sender.close()`), it empties that place, so the place must be writable: through a `let` it is BYN2104, as any change is (Q1435). The same holds for `close`, `wait` and `unlock` of the other handles.
+- **`Channel<T>.open(capacity: n)`** (`uses alloc`) returns a `unique` `Sender<T>` and a `unique` `Receiver<T>`. A constant `n` below 1 is BYN6205; a value below 1 traps.
+- **`sender.share()`** makes another sender for the same channel, so many fibers send (§5.2); `copy()` keeps its meaning of an independent value and does not apply. `sender.close(move this)` ends that sender, as dropping it does. Called on a field, tuple item or list element (`link.sender.close()`), it empties that place, so the place must be writable: through a `let` it is BYN3100, as any change is (Q1435). The same holds for `close`, `wait` and `unlock` of the other handles.
 - **`send(value)`** parks when the channel is full and fails `ChannelError.closed` when the receiver is gone (`union error ChannelError { closed }`).
-- **`receive()` returns `T?`:** it parks when empty, drains the buffered items after every sender is closed or dropped, then returns `null`. `T` may not be optional (BYN2024). `T` must be sendable (BYN6017, §13.9), so a sender and the receiver may be on different workers; phase 1 reports a borrowed reference in `T` as BYN3217, which phase 2 retires with BYN3221.
+- **`receive()` returns `T?`:** it parks when empty, drains the buffered items after every sender is closed or dropped, then returns `null`. `T` may not be optional (BYN2323). `T` must be sendable (BYN6403, §13.9), so a sender and the receiver may be on different workers; phase 1 reports a borrowed reference in `T` as BYN6213, which phase 2 retires with BYN3221.
 - Both are suspend points that unwind on cancel.
 - **A value the sender gives up is moved, not copied.** `send(move xs)`, or `send` of a fresh value, hands over the buffers of its lists and maps when they are in the general heap; buffers in an arena, and every `string` (whose type does not say who owns its bytes), are copied once, by the sender. `receive()` hands the value over as it is; a receiver that allocates in an arena copies the texts there. A list or map sent without `move` stays the sender's, and is copied. What the channel took and nobody receives is released: when a `send` fails or is canceled, and when the receiver is dropped with items buffered.
 
 ### 13.7 Child processes and stdin
 
-- **`Io.start(program, args:, directory:, env:)`** (`uses process, suspend, alloc`, `fails IoError`) starts a child and returns a `unique` `Child` while it runs. It keeps `Io.run`'s rules (§15.1): no shell, `.bat`/`.cmd` refused on Windows, the parent's `PATH` and working directory for lookup, and an `Untrusted<T>` argument is BYN2786. The child starts with default signal dispositions and an empty signal mask, whatever the parent ignores or blocks.
+- **`Io.start(program, args:, directory:, env:)`** (`uses process, suspend, alloc`, `fails IoError`) starts a child and returns a `unique` `Child` while it runs. It keeps `Io.run`'s rules (§15.1): no shell, `.bat`/`.cmd` refused on Windows, the parent's `PATH` and working directory for lookup, and an `Untrusted<T>` argument is BYN8103. The child starts with default signal dispositions and an empty signal mask, whatever the parent ignores or blocks.
 - **`child.takeStdin()`, `takeStdout()` and `takeStderr()`** split off a `unique` `ChildStdin` or `ChildReader`, once each (a second call returns `null`), so separate fibers write and read at once. A single reader uses `child.read(max:)`, which returns the next chunk of stdout or stderr, whichever is ready, and cannot deadlock on a full pipe.
 - **Line reads have a required byte cap:** `readLine(max:)` returns the line without its `\n` or `\r\n`, fails `IoError.lineTooLong` past `max:` and `IoError.invalidUtf8` on a line that is not UTF-8. Chunk reads return raw bytes. Every read returns `Untrusted<…>` and `null` at EOF; `max:` below 1 traps.
 - **`ChildStdin.write`** parks on back-pressure, never raises `SIGPIPE` in the parent, and fails `IoError.closed` once the child closed its stdin. `close(move this)` or dropping it signals EOF.
@@ -1950,8 +1950,8 @@ scope {
 ### 13.8 Panics, abort and `wasm32`
 
 - **A panic in any fiber aborts the process:** only `defer panicking` handlers and `Panic.handler` run (§7.6, §7.7); no scope catches a fiber's panic. Out of memory aborts. On abort the runtime kills every live child, as a drop does (§13.7), before exiting.
-- **On the `wasm32` target, a program in which any function has `suspend`,** declared or inferred, is BYN6012.
-- **`async` and `await` stay reserved:** in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()`.
+- **On the `wasm32` target, a program in which any function has `suspend`,** declared or inferred, is BYN9104.
+- **`async` and `await` stay reserved:** in source they are an input form, BYN6803, whose help writes `scope { spawn … }` and `join()`.
 
 ### 13.9 Sending and sharing (not in 0.5; phase 2)
 
@@ -1974,14 +1974,14 @@ i64 reply(ref Sender<string> replies, move Untrusted<string> left, move Untruste
 - **Only channels, `.compute` scopes and `Arc<T>` cross threads.** What crosses is checked at compile time by two properties derived from a type's fields; nobody writes them. `ISendable` means a value can move to another thread; `IShareable` means it can be read from several threads at once.
 - **Sendable:** primitives, `string` and enums; a struct, tuple, union, `List<T>`, `Map<K, V>`, `T?` or `Untrusted<T>` whose parts are sendable; `Sender<T>` when `T` is; `CancelSource`; `Arc<T>` when `T` is sendable and shareable; `Atomic<T>`; `Mutex<T>` and `AsyncMutex<T>` when `T` is sendable; a function value that captures nothing; a type marked `@sendable because "…"`. **Not sendable:** every borrow (`Span<T>`, `ReadOnlySpan<T>`, text views, `dyn ref`, `ref` captures, `Task<T>`, guards), `Receiver<T>`, `Child`, `ChildStdin` and `ChildReader` (each bound to one worker's event loop), and borrows of `@threadLocal` data (§13.10).
 - **Shareable:** every plain value whose parts are shareable; `Mutex<T>` and `AsyncMutex<T>` when `T` is sendable (the lock hands `T` to whichever thread holds it); `Atomic<T>`; `Arc<T>` when `T` is sendable and shareable; `Sender<T>` when `T` is sendable; `CancelSource`; a read-only borrow of a shareable value. **Not shareable:** `Span<T>` and every other mutable borrow, `Receiver<T>`, `Child` and its split handles, and anything not sendable for a reason other than holding a borrow.
-- **The error names the field path.** A value that is not sendable reaching a channel item (§13.6), a `.compute` argument, result or error set, or `Mutex(…)`/`AsyncMutex(…)` is BYN6017; a read-only borrow into `.compute` or an `Arc<T>` content that is not shareable is BYN6018:
+- **The error names the field path.** A value that is not sendable reaching a channel item (§13.6), a `.compute` argument, result or error set, or `Mutex(…)`/`AsyncMutex(…)` is BYN6403; a read-only borrow into `.compute` or an `Arc<T>` content that is not shareable is BYN6404:
 
   ```text
-  error[BYN6017]: `Session` can't move to another thread: `Session.cache` is `Rc<UserCache>`
+  error[BYN6403]: `Session` can't move to another thread: `Session.cache` is `Rc<UserCache>`
   ```
-- **`@sendable`** on a type declaration (a struct, union, enum or distinct type) locks the property: bare, it asserts that the derivation holds, and BYN6019 names the field path where it does not, so a library sees the loss of sendability, not its users. `@sendable because "…"` makes the type sendable whatever thread-bound handles its fields hold (`Receiver<T>`, `Child`, `ChildStdin`, `ChildReader`, and C handles from §18); its fields must still hold no borrow and no `Owned<T>`, since the reason vouches for thread safety, not for moving the value (BYN6017 at the attribute, naming the field). An empty reason is BYN8001; `@sendable` on anything else is BYN1016. `bayan audit` lists every `@sendable because` with the other bypasses, and `bayan audit --sendable` compiles the package and prints every public type's sendability, sorted, so a change shows in the diff of two runs.
+- **`@sendable`** on a type declaration (a struct, union, enum or distinct type) locks the property: bare, it asserts that the derivation holds, and BYN6405 names the field path where it does not, so a library sees the loss of sendability, not its users. `@sendable because "…"` makes the type sendable whatever thread-bound handles its fields hold (`Receiver<T>`, `Child`, `ChildStdin`, `ChildReader`, and C handles from §18); its fields must still hold no borrow and no `Owned<T>`, since the reason vouches for thread safety, not for moving the value (BYN6403 at the attribute, naming the field). An empty reason is BYN8003; `@sendable` on anything else is BYN1103. `bayan audit` lists every `@sendable because` with the other bypasses, and `bayan audit --sendable` compiles the package and prints every public type's sendability, sorted, so a change shows in the diff of two runs.
 - **`CancelSource` crosses threads:** `src.cancel()` works from any worker and reaches its scopes on every worker.
-- **`scope(workers: .compute)`** runs its children on the compute pool (§13.1), each in its own child arena on its compute worker. Its spawn arguments are moved values, which must be sendable, or read-only borrows, which must be shareable; a `ref` argument is BYN6024. The result and every error of the error set must be sendable. The parent relocates the result at `join()` and then frees the child's arena; list and map buffers in the general heap pass both ways without a copy, as through a channel (§13.6). The other options and the failure policy are §13.2's. Under `Io.Blocking` and `Io.Simulated`, `.compute` children run inline, in order.
+- **`scope(workers: .compute)`** runs its children on the compute pool (§13.1), each in its own child arena on its compute worker. Its spawn arguments are moved values, which must be sendable, or read-only borrows, which must be shareable; a `ref` argument is BYN6206. The result and every error of the error set must be sendable. The parent relocates the result at `join()` and then frees the child's arena; list and map buffers in the general heap pass both ways without a copy, as through a channel (§13.6). The other options and the failure policy are §13.2's. Under `Io.Blocking` and `Io.Simulated`, `.compute` children run inline, in order.
 
 ### 13.10 Locks and shared state (not in 0.5; phase 2)
 
@@ -1997,16 +1997,16 @@ void arrive(string guest) uses suspend, alloc {
 
 void arriveLate(string guest) uses suspend, alloc {
     let list = arrivals.lock()
-    Fiber.yieldNow()                               // error BYN6020: the `Mutex` guard `list` is held across `Fiber.yieldNow()`, which suspends
+    Fiber.yieldNow()                               // error BYN6413: the `Mutex` guard `list` is held across `Fiber.yieldNow()`, which suspends
     list.value.append(guest)
 }
 ```
 
-- **`Mutex(move value)`** (`uses alloc`) moves `value` into a lock; a `T` that is not sendable is BYN6017. `m.lock()` takes the OS lock and returns a `unique` `MutexGuard<T>` that borrows `m` (§9.4 rule 8), so it cannot be stored or returned past `m` (BYN3002, BYN3003). `guard.value` is a `ref` to the content for the guard's life. The lock is released when the guard's block ends, or early by the consuming method `guard.unlock()` (declared `unlock(move this)`); a use of the guard after it is BYN3006. There is no `Mutex.with`.
-- **No `Mutex` guard lives across a suspend point.** Holding an OS lock while the fiber parks would block every fiber of its worker, so a guard alive at a suspend point (§13.5), or alive when a `defer` body that suspends would run, is BYN6020. Release it first, or use `AsyncMutex`. A `lock()` by the worker that already holds the mutex panics, naming the mutex and the line of the first lock, instead of hanging. Two mutexes taken in opposite orders on two workers can deadlock and are not detected: take locks in one order.
+- **`Mutex(move value)`** (`uses alloc`) moves `value` into a lock; a `T` that is not sendable is BYN6403. `m.lock()` takes the OS lock and returns a `unique` `MutexGuard<T>` that borrows `m` (§9.4 rule 8), so it cannot be stored or returned past `m` (BYN3305, BYN3306). `guard.value` is a `ref` to the content for the guard's life. The lock is released when the guard's block ends, or early by the consuming method `guard.unlock()` (declared `unlock(move this)`); a use of the guard after it is BYN3324. There is no `Mutex.with`.
+- **No `Mutex` guard lives across a suspend point.** Holding an OS lock while the fiber parks would block every fiber of its worker, so a guard alive at a suspend point (§13.5), or alive when a `defer` body that suspends would run, is BYN6413. Release it first, or use `AsyncMutex`. A `lock()` by the worker that already holds the mutex panics, naming the mutex and the line of the first lock, instead of hanging. Two mutexes taken in opposite orders on two workers can deadlock and are not detected: take locks in one order.
 - **`AsyncMutex(move value)`** (`uses alloc`) parks the fiber instead of the thread: `lock()` uses `suspend`, waits in FIFO order while the mutex is held, and unwinds on cancel, leaving the queue. Its `AsyncMutexGuard<T>` reaches the content through `.value`, may be held across suspend points, and hands the mutex to the first waiter when dropped or unlocked with `guard.unlock()`. A second `lock()` by the fiber that holds it panics.
-- **`Arc(move value)`** (`uses alloc`) moves `value` into a counted block shared by every handle; `arc.share()` makes another handle (§5.2), and `arc.value` reads the content, read-only. The last handle dropped, on whichever thread, drops the content, so `T` must be sendable and shareable (BYN6018 otherwise). `Arc<T>` is `unique`; `Arc<Mutex<T>>` shares mutable state.
-- **`Atomic(value)`** holds a `bool` or an integer type inline; another `T` is BYN6022. It is `unique`, because a copy would be a second, independent cell. Its members are `load()`, `store(value)`, `add(value)` (returns the old value), `exchange(value)` (returns the old value) and `compareExchange(expect: old, to: new)` (returns whether it stored), all sequentially consistent; there are no memory-order parameters.
+- **`Arc(move value)`** (`uses alloc`) moves `value` into a counted block shared by every handle; `arc.share()` makes another handle (§5.2), and `arc.value` reads the content, read-only. The last handle dropped, on whichever thread, drops the content, so `T` must be sendable and shareable (BYN6404 otherwise). `Arc<T>` is `unique`; `Arc<Mutex<T>>` shares mutable state.
+- **`Atomic(value)`** holds a `bool` or an integer type inline; another `T` is BYN6415. It is `unique`, because a copy would be a second, independent cell. Its members are `load()`, `store(value)`, `add(value)` (returns the old value), `exchange(value)` (returns the old value) and `compareExchange(expect: old, to: new)` (returns whether it stored), all sequentially consistent; there are no memory-order parameters.
 
   ```csharp
   var Atomic<i64> served = Atomic(0)              // module level (§4.2)
@@ -2015,7 +2015,7 @@ void arriveLate(string guest) uses suspend, alloc {
       return served.add(1) + 1
   }
   ```
-- **`@threadLocal`** marks a module-level `var` (§4.2) with one copy per worker, I/O and compute alike, initialized from its constant initializer when the worker starts; a `.compute` child sees its compute worker's copy, not its parent's. A borrow of it is not sendable, and one alive at a suspend point is BYN6021, since the fiber may resume after another fiber of the same worker changed it.
+- **`@threadLocal`** marks a module-level `var` (§4.2) with one copy per worker, I/O and compute alike, initialized from its constant initializer when the worker starts; a `.compute` child sees its compute worker's copy, not its parent's. A borrow of it is not sendable, and one alive at a suspend point is BYN6414, since the fiber may resume after another fiber of the same worker changed it.
 - **Shared places live in the general heap.** The content of a `Mutex<T>`, `AsyncMutex<T>`, `Arc<T>` and a `@threadLocal` variable outlives every fiber that touches it, so it is never in a child or request arena: every value stored into it is relocated into the general heap first, and none holds a reference into an arena.
 - **A value moved out of a lock is free of it.** `guard.value.items.take()` and `guard.value.items.removeLast()` move the value out without a copy, and since what a lock holds refers to nothing outside it, the result may outlive the guard and the lock.
 - **Process-wide behavior.** `Symbol.intern` is safe from every worker, and equal texts get equal symbols. One `print` call's bytes are never split by another worker's. A panic on any worker aborts the process once (§13.8).
@@ -2041,7 +2041,7 @@ public struct Signals {
 }
 ```
 
-- `Signals.open` claims the listed signals (POSIX: SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT) for the receiver it returns. It fails `IoError.alreadyExists` when an open receiver claims one of them already. A `capacity` below 1 traps, and a constant one is BYN6011, as with `Channel.open`.
+- `Signals.open` claims the listed signals (POSIX: SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT) for the receiver it returns. It fails `IoError.alreadyExists` when an open receiver claims one of them already. A `capacity` below 1 traps, and a constant one is BYN6205, as with `Channel.open`.
 - A `SignalReceiver` is `unique` and bound to the worker that opened it, like a `Receiver<T>` or a `Child`. Repeats of one signal coalesce: each case has at most one pending bit until it is received. `receive()` parks the fiber until a claimed signal is pending; a cancel unwinds it cleanly (a deadline included) and a later signal is still delivered. Under `Io.Blocking` a `receive()` with nothing pending panics at once with the §13.1 message.
 - A claimed signal goes only to its receiver: no child forwarding (§13.7), no `Process.cleanup` (§7.6), no exit (Q1405: the receiver takes precedence over forwarding to a running child). Dropping or closing the receiver restores each signal's previous disposition; INT, TERM, HUP and QUIT go back to the runtime's fatal-signal handler while `Process.cleanup` or child forwarding needs it.
 - `.stop` (SIGTSTP) does not stop the process: the program restores the terminal and calls `Signals.stopNow()`, which raises SIGSTOP; SIGCONT then arrives as `.resume`.
@@ -2073,14 +2073,14 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
   | `process` | Spawning and controlling other processes |
   | `console` | Program input and output: stdin, stdout, and stderr written by `print` |
 
-  The list grows only through spec revisions. An unknown name is BYN6003.
+  The list grows only through spec revisions. An unknown name is BYN6001.
 - **Effect aliases** name a set without adding a capability: `effect db = net, fs`. An alias expands to its primitives everywhere (capabilities, bounds, and `bayan expand` once it lands, §21.2). `std.db` declares `db`.
-- **No `uses` clause means pure.** `noalloc`, `nosuspend` and `suspends` are removed (BYN6001).
-- **Public functions declare their effects; private functions infer them,** as for error sets. Tests are private, so they infer. `main` and scripts infer too, bounded by the package capabilities. The entry function is exempt from BYN6002 whatever its visibility. There is no file-level or struct-level `uses`: a public signature is a contract, and an inherited effect would be invisible at the declaration. A function that uses an effect its signature does not declare is BYN6002.
+- **No `uses` clause means pure.** `noalloc`, `nosuspend` and `suspends` are removed (BYN6801).
+- **Public functions declare their effects; private functions infer them,** as for error sets. Tests are private, so they infer. `main` and scripts infer too, bounded by the package capabilities. The entry function is exempt from BYN6003 whatever its visibility. There is no file-level or struct-level `uses`: a public signature is a contract, and an inherited effect would be invisible at the declaration. A function that uses an effect its signature does not declare is BYN6003.
 - `panic` is **not** an effect.
 - `fails` stays a separate clause because it carries a type.
 - **Function-typed parameters with no `uses` are effect-polymorphic:** the call inherits the effects of the function passed. `select` inherits its closure's effects; there is no `trySelect`, and waiting in a closure is `suspend`, not a different function (§13).
-- **A parameter's function type with `uses E` is a bound the callee must carry:** a `public` function that takes `i64 -> i64 uses console f` declares `uses console` itself (BYN6014 otherwise), since it can call `f` (Q1318). (revised 2026-12-04)
+- **A parameter's function type with `uses E` is a bound the callee must carry:** a `public` function that takes `i64 -> i64 uses console f` declares `uses console` itself (BYN6006 otherwise), since it can call `f` (Q1318). (revised 2026-12-04)
 
   ```csharp
   public List<U> select<U>((T -> U) f) uses alloc
@@ -2110,7 +2110,7 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
   ```
 
   `print` is program output, not diagnostics: it `uses console`.
-- **Handlers use `provide`** (partial in 0.5: only `alloc`, `allocator` and `io`; the other handlers get BYN2022)**;** `context` remains only the value (`context.Io`). Handler names are the effects plus `log` and `io` (BYN6007 otherwise; `io`: §13.1); `suspend` has no handler. Inner `provide` blocks override individual handlers and inherit the rest. Handlers are one-shot, so they compile to context passing at zero cost.
+- **Handlers use `provide`** (partial in 0.5: only `alloc`, `allocator` and `io`; the other handlers get BYN9200)**;** `context` remains only the value (`context.Io`). Handler names are the effects plus `log` and `io` (BYN6101 otherwise; `io`: §13.1); `suspend` has no handler. Inner `provide` blocks override individual handlers and inherit the rest. Handlers are one-shot, so they compile to context passing at zero cost.
 
   ```csharp
   let net = FakeNet(label)
@@ -2130,9 +2130,9 @@ A dependency's `capabilities` must be a subset of those of every package that li
 
 > Round 2 §10, carried over: manifest fields use `:`.
 
-> Round 3 §13: three mechanisms (`noalloc`, `nosuspend`, capabilities) for one idea become one checked clause, and the default is the cheapest promise. Codes: BYN6001, BYN6002, BYN6003, BYN6004, BYN6005, BYN6006.
+> Round 3 §13: three mechanisms (`noalloc`, `nosuspend`, capabilities) for one idea become one checked clause, and the default is the cheapest promise. Codes: BYN6801, BYN6003, BYN6001, BYN6004, BYN6005, BYN6802.
 
-> Revision 0002 items 5, 21: the entry function has no caller to declare effects to, so it is exempt from BYN6002; `suspend` parks the fiber itself and has nothing to intercept, so it has no handler. Codes: BYN6002, BYN6007.
+> Revision 0002 items 5, 21: the entry function has no caller to declare effects to, so it is exempt from BYN6003; `suspend` parks the fiber itself and has nothing to intercept, so it has no handler. Codes: BYN6003, BYN6101.
 
 > Revision 0002 item 17: `bayan expand` is deferred until after v0.1, so this text says what it will show. Codes: none.
 
@@ -2142,7 +2142,7 @@ A dependency's `capabilities` must be a subset of those of every package that li
 
 ### 15.1 Trust: two layers
 
-**Layer 1: sinks take dedicated types, never `string`.** Passing a `string` where a sink type is expected is BYN8003 (spec-only), with a fix-it to the literal or escaping constructor. This applies whatever the origin of the data, so it also blocks stored XSS from the program's own database.
+**Layer 1: sinks take dedicated types, never `string`.** Passing a `string` where a sink type is expected is BYN8105 (spec-only), with a fix-it to the literal or escaping constructor. This applies whatever the origin of the data, so it also blocks stored XSS from the program's own database.
 
 ```csharp
 public i64 execute(ref this, Sql sql, rest ReadOnlySpan<ISqlValue> args) uses db, suspend fails DbError
@@ -2155,7 +2155,7 @@ let page = Html.escape(name)                                                    
 
 Only parameterized `sql"…"` literals with `$n` placeholders are in scope now; interpolating prefixed literals (`sql"…{x}…"`, `html"…"`) stay deferred.
 
-**Layer 2: `Untrusted<T>` for values from outside**, where escaping is impossible. An `Untrusted<T>` reaching one of these sinks without the required type is BYN8004 (spec-only):
+**Layer 2: `Untrusted<T>` for values from outside**, where escaping is impossible. An `Untrusted<T>` reaching one of these sinks without the required type is BYN8106 (spec-only):
 
 | Sink | Required |
 |---|---|
@@ -2167,18 +2167,18 @@ Only parameterized `sql"…"` literals with `$n` placeholders are in scope now; 
 | HTTP header values | `HeaderValue` (no control characters) |
 | Process arguments | `Arg` (a leading `-` needs a trusted value) |
 | Decoding | Depth and size limits in `fromJson` and `fromForm` |
-| `expects` | Never reads an `Untrusted` value (BYN8006, §7.9) |
+| `expects` | Never reads an `Untrusted` value (BYN8104, §7.9) |
 
 - **Sources** return `Untrusted<T>` in their signatures: request query, body, headers, cookies, route parameters, uploaded files, third-party API responses, stdin, text from C. Command-line arguments, file contents, startup environment and config, literals, constants and the program's own database rows are trusted; arguments and file contents are never marked (Q60, decision 037), and lints on the sinks are planned for 0.6.
 - Operations on an `Untrusted` value return `Untrusted` (strings and structs derived from it). Facts like `isEmpty`, `length` and `equals` are clean, so branching on untrusted data is allowed.
 - Filtering (`except`, `where`, patterns) preserves taint. **Only construction of a type with `requires` removes it.**
 - `T.fromJson(untrusted)` returns a trusted `T` only if every field's type is either a type with `requires` or a non-text scalar (numbers, bools, units, plain unions); any free `string` or byte field makes the result `Untrusted<T>`.
-- Explicit escape: `x.trustUnchecked() because "…"` (§4.4). `trust(x, reason: …)` is an input form (BYN1062).
+- Explicit escape: `x.trustUnchecked() because "…"` (§4.4). `trust(x, reason: …)` is an input form (BYN8801).
 - This model is provisional and must be exercised in the reference application.
-- **Processes.** `Io.run(program, args: args)` never goes through a shell, and refuses `.bat`/`.cmd` files on Windows (`cmd.exe` re-parses their arguments). `Io.runBatch(path, args: args)` runs a batch file: it runs the system directory's `cmd.exe /d /e:ON /v:OFF /s /c` with the path and each argument in double quotes, and fails with `invalidInput` without starting anything when the path does not end in `.bat`/`.cmd`, has no `/` or `\` (a bare name would make `cmd.exe` search the current directory and `PATH`; write `.\build.cmd`), or the path or an argument holds NUL, CR, LF, `"` or `%`. Off Windows it fails with `unsupported`. The arguments of both are a sink: an `Untrusted<T>` program, path or argument (or a list, span or array of them) is a compile error (BYN2786). `Io.run` involves no shell, but an untrusted program path runs whatever the attacker names, and option injection (`--upload-pack=…` to `git`, `-oProxyCommand=…` to `ssh`) makes the program itself run attacker-chosen commands. `IoError` gains `invalidInput` and `unsupported`; with `crossDevice` (from `Fs.rename`), `isDirectory` (from `Fs.copy`), `signaled` and `timeout` its codes are 1–11, and `Utf8Error` is 12 (0.4; with `closed`, `lineTooLong` and `alreadyExists` they are 1–14 and `Utf8Error` is 15, §8). A child killed by a signal fails with `.signaled`, which carries the signal number (never an exit code of 128 + n) and what the child wrote to stdout and stderr before it died (both empty if either is not UTF-8). The program is found with the parent's `PATH` and current directory: neither the child's `env:` nor its `directory:` changes which program runs (Q1247). A child still running after `timeout:` is stopped and the call fails with `.timeout`, which carries the limit and what the child wrote to stdout and stderr before it was stopped (both empty if either is not UTF-8). With `timeout:`, each stream keeps at most its first 64 KiB and its last 64 KiB, as `bayan test` does for a test's output; the bytes between are dropped and replaced by one line, `\n… N bytes omitted …\n`, where N is the exact count dropped (U+2026 on both sides). When bytes are dropped, the kept head and tail are decoded separately, so a character cut at either edge becomes U+FFFD. Without `timeout:` every byte is kept, so a caller that needs a child's whole output (`bayan run`, a `git` call) gets all of it (Q1227).
-- **Standard streams.** `Io.stdout.write(text)` and `Io.stderr.write(text)` write without a newline (stdout is buffered with `print`). `Io.stdin.readAll()` returns `Result<Untrusted<string>, IoError>` (§15.1): the rest of standard input, bytes as-is (binary mode on Windows), allocated from `context.allocator`; it fails with `invalidUtf8` when they are not UTF-8, as `Io.readText` does. `Untrusted<List<u8>> Io.stdin.readAllBytes() fails IoError`: the same bytes, not checked for UTF-8, from `context.allocator`; handled with `catch` or `try` like `Io.readFile`. `Untrusted<ReadOnlySpan<u8>>? Io.stdin.read(to: Untrusted<Span<u8>> buffer) uses console, suspend fails IoError` fills a buffer the caller owns and returns the filled part as an `Untrusted` view of it (the shape of `ChildReader.read`, Q1326): one read, which waits (the fiber parks) until at least one byte is there and may fill fewer bytes than the buffer holds; `null` means standard input is closed; an empty buffer is a trap, as for `ChildReader`; bytes as-is, binary mode on Windows; it allocates nothing. Under `Io.Simulated` (`test` blocks, §20) the read fails `IoError.unsupported` without reading; a test feeds input with `provide io:`. The chunk borrows the buffer, so the next read into the same buffer while the chunk is still used is BYN3004, returning it past a `stackalloc` buffer is BYN3003, and a channel of chunks is BYN3217. The old form, a plain `Span<u8>` that returned a count, is gone (BYN2202). It writes out what stdout has buffered before it reads, so a reply is not held back while the program waits for the next message. A `readAll` or `readAllBytes` after `read` returns the rest of the input. It is the first member of the stream API (Q1141); framing and size limits belong to the caller (spec 019 R20, OQ8). For now `readAll` returns a plain `string`, not `Untrusted<string>`. (Validation and `readAllBytes`: user, 2026-11-06 and 2026-11-07, runtime audit HIGH 2.)
-- **Streamed processes and incremental stdin** (§13.7). `Io.start(program, args:, directory:, env:)` starts a child under `Io.run`'s rules (no shell, `.bat`/`.cmd` refused, the same lookup, BYN2786 on an `Untrusted<T>` argument) and returns a `unique` `Child`; `takeStdin()`, `takeStdout()` and `takeStderr()` split off a `unique` `ChildStdin` or `ChildReader`, and `child.read(max:)` returns a `ChildChunk` from whichever stream is ready. `Io.stdin`, `ChildReader` and `Child` read without waiting for EOF: `Io.stdin.read(to:)` fills a buffer the caller owns and returns `Untrusted<ReadOnlySpan<u8>>?`, the filled part of it (Q1326; shown above), `ChildReader.read(to:)` fills a buffer the same way (and `Child.read(to:)` returns a `ChildChunk`), and `readLine(max:)` returns `Untrusted<string>?`, `null` at EOF; `max:` is required on `readLine` and a longer line fails `IoError.lineTooLong`. A write to a child's stdin after the child closed it fails `IoError.closed`. These are stdin and child-output sources like the others above. (rev 0027)
-- **Open files.** `File Io.open(path)` (an existing file, read only) and `File Io.create(path)` (made or emptied, read and write) (`uses fs, alloc`, `fails IoError`) return a `unique` `File`, closed when its owner ends: a local at the end of its block or when reassigned, a field or element with the value holding it, a call result no name holds (or a value holding one) at the end of its statement, or once the loop condition or `switch` subject that made it has its value; a task cannot borrow a `File` no local holds (BYN3225); there is no second handle and no explicit close. Other processes may still read, write, rename and delete the file; the handle is not inherited by children. `i64 size()`, `i64 read(at: i64 offset, to: Span<u8> buffer)`, `void write(ReadOnlySpan<u8> bytes)` (`ref this`), `void sync()` and `(i64 size, i64 modified, u64 device, u64 file) identity()` all `uses fs` and `fails IoError`. `read` reads at the offset it names (no cursor moves), fills the buffer unless the file ends first and returns the count, 0 at or past the end; a negative offset traps. `write` writes all its bytes after the previous write's; `write` and `sync` on a file from `Io.open` fail `invalidInput`. `identity()` is the size, the last write time in nanoseconds since the Unix epoch (saturated at the `i64` range), and the file's identity on its device (POSIX `st_dev` and `st_ino`; Windows the volume serial number and file index). Opening a directory fails `isDirectory`, a path holding NUL `invalidInput`. For now the bytes read are not `Untrusted` (Q1390). (Design: `docs/design/2026-12-17-std-file-handle.md`.)
+- **Processes.** `Io.run(program, args: args)` never goes through a shell, and refuses `.bat`/`.cmd` files on Windows (`cmd.exe` re-parses their arguments). `Io.runBatch(path, args: args)` runs a batch file: it runs the system directory's `cmd.exe /d /e:ON /v:OFF /s /c` with the path and each argument in double quotes, and fails with `invalidInput` without starting anything when the path does not end in `.bat`/`.cmd`, has no `/` or `\` (a bare name would make `cmd.exe` search the current directory and `PATH`; write `.\build.cmd`), or the path or an argument holds NUL, CR, LF, `"` or `%`. Off Windows it fails with `unsupported`. The arguments of both are a sink: an `Untrusted<T>` program, path or argument (or a list, span or array of them) is a compile error (BYN8103). `Io.run` involves no shell, but an untrusted program path runs whatever the attacker names, and option injection (`--upload-pack=…` to `git`, `-oProxyCommand=…` to `ssh`) makes the program itself run attacker-chosen commands. `IoError` gains `invalidInput` and `unsupported`; with `crossDevice` (from `Fs.rename`), `isDirectory` (from `Fs.copy`), `signaled` and `timeout` its codes are 1–11, and `Utf8Error` is 12 (0.4; with `closed`, `lineTooLong` and `alreadyExists` they are 1–14 and `Utf8Error` is 15, §8). A child killed by a signal fails with `.signaled`, which carries the signal number (never an exit code of 128 + n) and what the child wrote to stdout and stderr before it died (both empty if either is not UTF-8). The program is found with the parent's `PATH` and current directory: neither the child's `env:` nor its `directory:` changes which program runs (Q1247). A child still running after `timeout:` is stopped and the call fails with `.timeout`, which carries the limit and what the child wrote to stdout and stderr before it was stopped (both empty if either is not UTF-8). With `timeout:`, each stream keeps at most its first 64 KiB and its last 64 KiB, as `bayan test` does for a test's output; the bytes between are dropped and replaced by one line, `\n… N bytes omitted …\n`, where N is the exact count dropped (U+2026 on both sides). When bytes are dropped, the kept head and tail are decoded separately, so a character cut at either edge becomes U+FFFD. Without `timeout:` every byte is kept, so a caller that needs a child's whole output (`bayan run`, a `git` call) gets all of it (Q1227).
+- **Standard streams.** `Io.stdout.write(text)` and `Io.stderr.write(text)` write without a newline (stdout is buffered with `print`). `Io.stdin.readAll()` returns `Result<Untrusted<string>, IoError>` (§15.1): the rest of standard input, bytes as-is (binary mode on Windows), allocated from `context.allocator`; it fails with `invalidUtf8` when they are not UTF-8, as `Io.readText` does. `Untrusted<List<u8>> Io.stdin.readAllBytes() fails IoError`: the same bytes, not checked for UTF-8, from `context.allocator`; handled with `catch` or `try` like `Io.readFile`. `Untrusted<ReadOnlySpan<u8>>? Io.stdin.read(to: Untrusted<Span<u8>> buffer) uses console, suspend fails IoError` fills a buffer the caller owns and returns the filled part as an `Untrusted` view of it (the shape of `ChildReader.read`, Q1326): one read, which waits (the fiber parks) until at least one byte is there and may fill fewer bytes than the buffer holds; `null` means standard input is closed; an empty buffer is a trap, as for `ChildReader`; bytes as-is, binary mode on Windows; it allocates nothing. Under `Io.Simulated` (`test` blocks, §20) the read fails `IoError.unsupported` without reading; a test feeds input with `provide io:`. The chunk borrows the buffer, so the next read into the same buffer while the chunk is still used is BYN3323, returning it past a `stackalloc` buffer is BYN3306, and a channel of chunks is BYN6213. The old form, a plain `Span<u8>` that returned a count, is gone (BYN2300). It writes out what stdout has buffered before it reads, so a reply is not held back while the program waits for the next message. A `readAll` or `readAllBytes` after `read` returns the rest of the input. It is the first member of the stream API (Q1141); framing and size limits belong to the caller (spec 019 R20, OQ8). For now `readAll` returns a plain `string`, not `Untrusted<string>`. (Validation and `readAllBytes`: user, 2026-11-06 and 2026-11-07, runtime audit HIGH 2.)
+- **Streamed processes and incremental stdin** (§13.7). `Io.start(program, args:, directory:, env:)` starts a child under `Io.run`'s rules (no shell, `.bat`/`.cmd` refused, the same lookup, BYN8103 on an `Untrusted<T>` argument) and returns a `unique` `Child`; `takeStdin()`, `takeStdout()` and `takeStderr()` split off a `unique` `ChildStdin` or `ChildReader`, and `child.read(max:)` returns a `ChildChunk` from whichever stream is ready. `Io.stdin`, `ChildReader` and `Child` read without waiting for EOF: `Io.stdin.read(to:)` fills a buffer the caller owns and returns `Untrusted<ReadOnlySpan<u8>>?`, the filled part of it (Q1326; shown above), `ChildReader.read(to:)` fills a buffer the same way (and `Child.read(to:)` returns a `ChildChunk`), and `readLine(max:)` returns `Untrusted<string>?`, `null` at EOF; `max:` is required on `readLine` and a longer line fails `IoError.lineTooLong`. A write to a child's stdin after the child closed it fails `IoError.closed`. These are stdin and child-output sources like the others above. (rev 0027)
+- **Open files.** `File Io.open(path)` (an existing file, read only) and `File Io.create(path)` (made or emptied, read and write) (`uses fs, alloc`, `fails IoError`) return a `unique` `File`, closed when its owner ends: a local at the end of its block or when reassigned, a field or element with the value holding it, a call result no name holds (or a value holding one) at the end of its statement, or once the loop condition or `switch` subject that made it has its value; a task cannot borrow a `File` no local holds (BYN6215); there is no second handle and no explicit close. Other processes may still read, write, rename and delete the file; the handle is not inherited by children. `i64 size()`, `i64 read(at: i64 offset, to: Span<u8> buffer)`, `void write(ReadOnlySpan<u8> bytes)` (`ref this`), `void sync()` and `(i64 size, i64 modified, u64 device, u64 file) identity()` all `uses fs` and `fails IoError`. `read` reads at the offset it names (no cursor moves), fills the buffer unless the file ends first and returns the count, 0 at or past the end; a negative offset traps. `write` writes all its bytes after the previous write's; `write` and `sync` on a file from `Io.open` fail `invalidInput`. `identity()` is the size, the last write time in nanoseconds since the Unix epoch (saturated at the `i64` range), and the file's identity on its device (POSIX `st_dev` and `st_ino`; Windows the volume serial number and file index). Opening a directory fails `isDirectory`, a path holding NUL `invalidInput`. For now the bytes read are not `Untrusted` (Q1390). (Design: `docs/design/2026-12-17-std-file-handle.md`.)
 - **Folder entries.** `List<DirEntry> Fs.entries(string path) uses fs, alloc fails IoError` lists a directory in one call: each entry's `name` (not its path), `kind` (`EntryKind`: `file`, `directory`, `symlink`, `other`), `size` (a file's byte count, 0 for any other kind), `modified` (`Instant`, the last write) and `hidden`, sorted by name in byte order without `.` and `..`. `DirEntry` and `EntryKind` are types of the builtin module (a program's own type of the same name comes first). The entry itself is read, never a link's target: macOS `getattrlistbulk`, many entries for each system call, with one `fstatat` per name for mount points and firmlinks, and for all when the file system answers `ENOTSUP` (Q1425); elsewhere on POSIX `fstatat` per name on the open folder; Windows the `FindFirstFileW` data, where only a symbolic link or a junction is `symlink` (an AF_UNIX socket is `other`) and a dotfile is not hidden; on Windows the path is first made full as `GetFullPathNameW` makes it (`C:` is that drive's working folder, not its root; a long path gets the `\\?\` prefix); a `size` past the `i64` range saturates; `hidden` is a leading `.` on POSIX, on macOS also the Finder's hidden flag (`UF_HIDDEN`, `chflags hidden`), and `FILE_ATTRIBUTE_HIDDEN` on Windows. It fails as `Io.listDir` does (`notFound`, `notADirectory`, `invalidUtf8` for a name that is not UTF-8, `invalidInput` for a path holding NUL); an entry removed between the listing and its `fstatat` is left out. `Io.listDir` is unchanged (Q1392). (Design: `docs/design/2026-12-17-std-dir-entries.md`.)
 - **Exclusive names.** `void Fs.rename(string path, to: string target, replacing: bool = true)`: with `replacing: false` a `target` that exists, of any kind, fails `alreadyExists` and nothing moves. The system refuses it in the rename itself (macOS `renameatx_np` with `RENAME_EXCL`, Linux `renameat2` with `RENAME_NOREPLACE`, Windows `MoveFileExW` without `MOVEFILE_REPLACE_EXISTING`), so no other program can take the name in between; a system or file system that cannot fails `unsupported`, and the call never checks first and renames after (Q1423).
 - **New files and directory flushes.** `File Io.create(string path, replacing: bool = true)`: with `replacing: false` the file is made only if nothing has the name, a dangling link included (`O_CREAT | O_EXCL`, `CREATE_NEW`); otherwise the call fails `alreadyExists` and leaves what is there. `void Fs.syncDirectory(string path) uses fs fails IoError` flushes a directory to the device, which is what makes a rename or a new name in it last through a power cut (`fsync`, as `File.sync()` for a file); it fails `notADirectory` on anything else and `unsupported` where the file system cannot. On Windows it checks the path and flushes nothing: no call flushes one directory, and NTFS journals its names (Q1424).
@@ -2187,16 +2187,16 @@ Only parameterized `sql"…"` literals with `$n` placeholders are in scope now; 
 - **Clones.** `void Fs.clone(string path, to: string target) uses fs fails IoError` makes `target` a file that shares the blocks of the file `path` until one of them is written, with its mode, last write and extended attributes (macOS `fclonefileat`, on APFS). It never copies the bytes: a file system that cannot, and for now Linux and Windows, is `unsupported`, and another volume `crossDevice`; call `Fs.copy` then. A taken `target` is `alreadyExists`, a directory `isDirectory` (Q1428).
 - **Random.** `u64 Io.randomU64() uses random` returns 64 bits from the operating system's CSPRNG, the source of the map hash seed (`getrandom` on Linux, `arc4random_buf` elsewhere on POSIX, `BCryptGenRandom` on Windows); a failure to read it panics. It is not a seeded generator and has no handler yet. (User, 2026-11-13, plan 011.)
 - Terminal output and logs escape control characters in untrusted values.
-- **Implemented so far:** `Untrusted<T>` has the C representation of `T`; `Untrusted(x)` wraps (of an `x` that is already untrusted it is `x`) and `x.trustUnchecked() because "…"` unwraps, with a non-empty string literal as the reason; the old `trust(x, reason: "…")` form is BYN1062. There is no implicit conversion either way. Sources wrapped so far: all of standard input (`Io.stdin.readLine`, `read(to:)`, `readAll()` and `readAllBytes()`, Q60) and a child process's line and chunk reads; command-line arguments, files and the environment are not (Q60).
+- **Implemented so far:** `Untrusted<T>` has the C representation of `T`; `Untrusted(x)` wraps (of an `x` that is already untrusted it is `x`) and `x.trustUnchecked() because "…"` unwraps, with a non-empty string literal as the reason; the old `trust(x, reason: "…")` form is BYN8801. There is no implicit conversion either way. Sources wrapped so far: all of standard input (`Io.stdin.readLine`, `read(to:)`, `readAll()` and `readAllBytes()`, Q60) and a child process's line and chunk reads; command-line arguments, files and the environment are not (Q60).
 
-> Round 3 §17, O10: a dedicated sink type stops injection regardless of where the text came from; `Untrusted<T>` covers the sinks escaping cannot protect; an `expects` that trapped on outside data would let a request crash the program. Codes: BYN1062, BYN8003, BYN8004, BYN8005, BYN8006.
+> Round 3 §17, O10: a dedicated sink type stops injection regardless of where the text came from; `Untrusted<T>` covers the sinks escaping cannot protect; an `expects` that trapped on outside data would let a request crash the program. Codes: BYN8801, BYN8105, BYN8106, BYN8303, BYN8104.
 
 ### 15.2 Secrets (not in 0.5)
-`Secret<T>` and `@secret` fields: excluded from debug output, logs, `dbg`, `Json`, `Diff` and every derivation (formatted as `***`); no `==`, only `equalsConstantTime(other)`; zeroed on dispose. A derivation that would read one is a compile error unless the field opts in with `@json(expose) because "…"` (BYN8002, spec-only); `debug` still prints `***`.
+`Secret<T>` and `@secret` fields: excluded from debug output, logs, `dbg`, `Json`, `Diff` and every derivation (formatted as `***`); no `==`, only `equalsConstantTime(other)`; zeroed on dispose. A derivation that would read one is a compile error unless the field opts in with `@json(expose) because "…"` (BYN8203, spec-only); `debug` still prints `***`.
 
 > Round 2 §2, §13: constant-time comparison is a named method so `==` cannot leak timing.
 
-> Round 3 §16: exposing a secret is a bypass, so it takes a written reason. Codes: BYN8002.
+> Round 3 §16: exposing a secret is a bypass, so it takes a written reason. Codes: BYN8203.
 
 ### 15.3 Randomness and cryptography
 `Random` (seeded, reproducible) and `CryptoRandom` are separate types; token, key and nonce APIs accept only `CryptoRandom`. Cryptography APIs are misuse-resistant (AEAD with nonce management; no ECB; raw block ciphers only in `unsafe`).
@@ -2223,7 +2223,7 @@ Function `expects` contracts (§7.9) detect bugs and panic in every build mode (
 
 - Ordered collections (`List`, `Deque`) use `append` / `prepend`; unordered ones (`Set`, `Map`) use `add`.
 - `List<T>` has `contains(x)` (not in 0.5) and `sort()`; `sort()` needs `<` on the element and is not promised stable (use `sort(by:)`, 0.5.7, for a key; Q1316). (revised 2026-12-04)
-- **Queries that take a function (0.5.7, Q1393; `select` in 0.5.8).** `List<T>` has `where(pred)` → a new `List<T>` from `context.allocator` (`uses alloc`), `select<U>((T) -> U) -> List<U>` → a new `List<U>` from `context.allocator` (`uses alloc`, inheriting the closure's effects, `suspend` included), `first(pred)` and `first()` → `T?`, `any(pred)` → `bool`, `count(pred)` → `i64` (`length` stays the size), and `sort(by: less)`, in place (`ref this`) and stable, where `less` is a `(T, T) -> bool` that is true when its first argument goes before its second. `pred` is a `T -> bool`; a lambda, `it` (`xs.count(it > 2)`) or a named function, with §3.16's subset rules (captures by copy, BYN2821 for a `var`). `where` and `first` copy elements out, so on a list whose element holds a `List`, `Map`, `StrBuf` or `Owned` they are BYN2784, as `copy()` is; `select` reads elements by `in` and moves each result into the new list. `sort()` without a function on an element without `<` is BYN2003. `where` and `select` return a list, not the lazy sequence below; `all`, `last`, `indexWhere` and `removeWhere` are not in 0.5.
+- **Queries that take a function (0.5.7, Q1393; `select` in 0.5.8).** `List<T>` has `where(pred)` → a new `List<T>` from `context.allocator` (`uses alloc`), `select<U>((T) -> U) -> List<U>` → a new `List<U>` from `context.allocator` (`uses alloc`, inheriting the closure's effects, `suspend` included), `first(pred)` and `first()` → `T?`, `any(pred)` → `bool`, `count(pred)` → `i64` (`length` stays the size), and `sort(by: less)`, in place (`ref this`) and stable, where `less` is a `(T, T) -> bool` that is true when its first argument goes before its second. `pred` is a `T -> bool`; a lambda, `it` (`xs.count(it > 2)`) or a named function, with §3.16's subset rules (captures by copy, BYN3313 for a `var`). `where` and `first` copy elements out, so on a list whose element holds a `List`, `Map`, `StrBuf` or `Owned` they are BYN3224, as `copy()` is; `select` reads elements by `in` and moves each result into the new list. `sort()` without a function on an element without `<` is BYN2021. `where` and `select` return a list, not the lazy sequence below; `all`, `last`, `indexWhere` and `removeWhere` are not in 0.5.
 - Costs are stated per method: `prepend`, `insert` and `removeFirst` are O(n) on `List` and O(1) on `Deque`.
 - **Size:** `length` (O(1), `i64`) on every collection; `count(p)` only counts the elements matching a predicate (strings: §3.2).
 - **Queries** (never allocate): `length`, `count(p)`, `isEmpty`, `hasItems`, `first` / `last` (`T?`), `xs[i]` (panics out of range), `tryGet(at: i)` (`T?`), `contains(x)` (needs `==` on the element, §6.7; on `List` too), `indexOf` (`i32?`), `indexWhere`, `any`, `all`.
@@ -2234,7 +2234,7 @@ Function `expects` contracts (§7.9) detect bugs and panic in every build mode (
 - Read-only queries and views take `ReadOnlySpan<T>` parameters (a `Span<T>`, `List<T>`, array or, for bytes, `string` converts implicitly).
 - **Queries beside `where`:** `except` subtracts a pattern from a sequence and narrows its element type (`events.where(it.isValid) except .heartbeat`, §6.8).
 - `fromBounds(start, until: end)` names the exclusive end.
-- **Views and copies (no `toX` or `asX` members):** `xs.span` is a read-only view (a property, allowed on a `let`); `xs.mutableSpan()` is mutating access (`ref this`, `var` only; calling it on a `let` is the usual `ref this` error); `xs.copy()` returns an owned `List<T>` and `uses alloc`, on spans and lists alike; a sequence becomes a list with `List(seq)`; a cursor's own member `rows.all()` consumes it. While a `mutableSpan()` view is live, no other access to `xs` is allowed (§9.4 rule 5, BYN3008). Strings have the views `s.bytes`, `s.runes` and `s.utf16` (§3.2).
+- **Views and copies (no `toX` or `asX` members):** `xs.span` is a read-only view (a property, allowed on a `let`); `xs.mutableSpan()` is mutating access (`ref this`, `var` only; calling it on a `let` is the usual `ref this` error); `xs.copy()` returns an owned `List<T>` and `uses alloc`, on spans and lists alike; a sequence becomes a list with `List(seq)`; a cursor's own member `rows.all()` consumes it. While a `mutableSpan()` view is live, no other access to `xs` is allowed (§9.4 rule 5, BYN3327). Strings have the views `s.bytes`, `s.runes` and `s.utf16` (§3.2).
 - **Lookups:** `get(at:)` is declared once as the operator method behind `[]`, so call sites write `xs[i]`; `tryGet(at:)` is derived and returns `T?`. Lists and maps share the shape: `prices.tryGet(at: sku) ?? 0g` replaces `getOr`.
 - Collections copy explicitly: `xs.copy()` for `List`, and `x.copy(to: arena)` for `List`, `Map` and `StrBuf`, returns an independent value of the same type (not allowed when an element, key or value holds a `List`, `Map`, `StrBuf` or `Owned`).
 - Compile-time work: bounds checks removed when provably in range; constant slices of fixed arrays have type `T[N]`; `xs[^1]` lowers to `xs[xs.length - 1]`; slice chains fuse.
@@ -2254,9 +2254,9 @@ let headers = ["Accept": "*/*"]                      // no target type: Map<stri
 
 - (not in 0.5: everything that takes a lambda (`sumBy`, `removeWhere`, `join(sep, by: f)`) beyond `List`'s `where`, `select`, `first`, `any`, `count` and `sort(by:)` (0.5.7/0.5.8), `Deque`, `Set` (and its literals), `prepend`, `insert`, `sorted`)
 
-> Round 2 §11: one size name and verb/participle pairs that follow §5.2; `first`/`last` return `T?` instead of a parallel `tryFirst`/`tryLast`. Codes: BYN2104, BYN2230, BYN2235, BYN2236.
+> Round 2 §11: one size name and verb/participle pairs that follow §5.2; `first`/`last` return `T?` instead of a parallel `tryFirst`/`tryLast`. Codes: BYN3100, BYN2801, BYN2426, BYN2427.
 
-> Round 3 deliverable 4, §12, §15, §27: the size name stays `length`, as in round 2, so `count(p)` reads as a predicate count only. `removeRange` and `replaceRange` give way to particle forms (stdlib overloads, J65, kept because `until` and `through` read well at call sites; guard 1 governs the language's spellings, not library APIs, revision 0002); `getOr` becomes `tryGet(at:) ?? x`; `toList()` and `asSpan()` would spell conversions that already have a form. Codes: BYN2230, BYN5009.
+> Round 3 deliverable 4, §12, §15, §27: the size name stays `length`, as in round 2, so `count(p)` reads as a predicate count only. `removeRange` and `replaceRange` give way to particle forms (stdlib overloads, J65, kept because `until` and `through` read well at call sites; guard 1 governs the language's spellings, not library APIs, revision 0002); `getOr` becomes `tryGet(at:) ?? x`; `toList()` and `asSpan()` would spell conversions that already have a form. Codes: BYN2801, BYN5014.
 - Maps: reading `map[k]` panics if missing; `map.tryGet(at: k) ?? fallback` reads without inserting; `ref map.slot(k)` gets or inserts a default (requires `V : default`). Keys are §3.5's: scalars, `string`, plain enums, `Symbol`, and tuples and structs of those; every member works the same on each, and a map literal's string keys become symbols where the key type is `Symbol`.
 - `Grid<T>`-style types accept multi-dimensional ranges: `grid[1..^1, 1..^1]`.
 
@@ -2297,13 +2297,13 @@ let mail = service.placed.subscribe(by: o => mailer.sendConfirmation(for: o))
 4. `raise` never allocates; `subscribe` allocates one slot.
 5. A `Subscription` borrows its event and cannot outlive it. Dropping it unsubscribes through `dispose(move this)`; `cancel(move this)` is the explicit early form on the same code path, with no second meaning. This closes C#'s `+=`-without-`-=` leak at compile time.
 6. The handler effect bound is part of the event's type (§14). `subscribe` stores the handler, so its parameter takes this bound rather than the polymorphic parameter rule, and `raise` has the bound's effects. No bound means pure handlers.
-7. Events are named for what happened (`placed`, `changed`, `low`); there is no `on` prefix (BYN5010, plan).
-8. `subscriberCount` is read-only (a getter). The subscribed lambda must own its captures (move captures); a borrowing handler is BYN2825.
+7. Events are named for what happened (`placed`, `changed`, `low`); there is no `on` prefix (BYN5015, plan).
+8. `subscriberCount` is read-only (a getter). The subscribed lambda must own its captures (move captures); a borrowing handler is BYN3314.
 9. A `Subscription` stores the allocator it was made with, so unsubscribing frees with that allocator even if it is dropped under another. `Event` is in `std.event` (`uses alloc`).
 
 Cross-process pub/sub is not an `Event`: it is a stream iterated on its own fiber, `for try msg in bus.messages(from: "orders.placed") { … }`.
 
-> Round 3 §26: an event is a field of a library type, not a language feature, and its handler bound is checked like any stored function type. Codes: BYN5010 (plan), BYN6005.
+> Round 3 §26: an event is a field of a library type, not a language feature, and its handler bound is checked like any stored function type. Codes: BYN5015 (plan), BYN6005.
 
 ### 16.2 `std.math` and numeric members
 
@@ -2315,7 +2315,7 @@ Cross-process pub/sub is not an `Event`: it is a stream iterated on its own fibe
 - **Paths (spec 014, implemented slice):** `bool Path.isRooted(string path)`, `string Path.fileName(string path) uses alloc` and `string Path.relative(string from, to string path) uses alloc` need no import and give what .NET's `Path.IsPathRooted`, `Path.GetFileName` and `Path.GetRelativePath` give on the same OS. On Windows `\` and `/` both separate and drive letters (`C:\x`, `C:x`) and UNC paths (`\\server\share\x`) are understood; elsewhere only `/` separates. `relative` makes both paths full against the working directory first, compares case-insensitively on Windows and macOS (case-sensitively elsewhere, as .NET does), returns a `..`-prefixed path for a target outside `from` and the target itself when the roots differ, and panics on an empty path. Both string results are fresh copies from `context.allocator`; none of the three takes an `io`, `fs` or `process` effect.
 - **Imports:** members of the numeric and collection types live in `core` and need no import; `min` and `max` are in the `core` prelude. Vectors, matrices, statistics and geo live in `std.math` and need an import.
 
-> Round 3 §27: scalars read as nouns and aggregates as verb pairs, so the same rules (§5.2) cover math. Codes: BYN5001.
+> Round 3 §27: scalars read as nouns and aggregates as verb pairs, so the same rules (§5.2) cover math. Codes: BYN5905.
 
 > Revision 0002 item 28: `print` takes `to Stream stream = .stdout`, so stderr is written with `print(p, to: .stderr)` through the same formatting; `Stderr.write` stays the raw writer. Codes: none.
 
@@ -2376,7 +2376,7 @@ for try u in db.query<User>(sql"SELECT * FROM users") { … }          // stream
 - `mapping: .partial` gives up build-time column checking; `.strict` keeps it.
 - A blocking C call made by a driver must be `@blocking`.
 
-> Round 3 §27: one function, one cursor and one effect alias replace the extension-method matrix; `rest` and `Sql` literals carry the parameters. Codes: BYN8003, BYN8005.
+> Round 3 §27: one function, one cursor and one effect alias replace the extension-method matrix; `rest` and `Sql` literals carry the parameters. Codes: BYN8105, BYN8303.
 
 > Revision 0002 item 4: `prepare`'s `timeout` is a named optional like the other members', and `IRow`'s statics take `as Mapping mapping`, so every shape follows the particle rule; `bool` parameters are named parameters. Codes: none.
 
@@ -2447,7 +2447,7 @@ let hex = Hex.encode(digest)
 let raw = try Base64.decode(text)
 ```
 
-`string.fromUtf8`, `try string(bytes)`, `string.tryFrom(bytes)` and `string(bytes, as: .latin1)` are renamed under BYN2230 to the codec forms.
+`string.fromUtf8`, `try string(bytes)`, `string.tryFrom(bytes)` and `string(bytes, as: .latin1)` are renamed under BYN2801 to the codec forms.
 
 **Literals:** `"…"`, `$"…"`, `b"…"` (bytes), `sql"…"` with `$n`. `html"…"` and interpolating `sql"…{x}…"` stay deferred. A raw multi-line literal is `"""…"""` (§2.3).
 
@@ -2498,15 +2498,15 @@ public interface IDisplay {
 | `as: .debug` | All | Developer view: quoted strings, field names, `[104, 105]` |
 | `for: culture` | Numbers, dates, `Money` | `kit.intl` only |
 
-Compact input forms, expanded by `bayan format` (BYN1068): `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` (§21.5).
+Compact input forms, expanded by `bayan format` (BYN1843): `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` (§21.5).
 
 **Scope.**
-- 0.3: the model; `length`, `isEmpty`, `isAscii`, `runeCount`, `bytes`, `runes`, `utf16`, `lines`, `parts`, slices, `position`, `lastPosition`, `count`; the assertions (`equals(as: .caseless)` compares ASCII letters only; `Text.equalsCaseless` of `std.text` all of them); `trimmed`, `lowercased`/`uppercased` (Unicode simple case mapping; U+0130 and U+0131 map to themselves, as .NET's invariant casing; revision 0015), `replaced` (literal), `joined`, `repeated`; `StrBuf`; `string(x)`, `string(n, as:)`, `parse`/`tryParse`; `Utf8` and `Hex`; `IDisplay.formatInto` and the specs `as`, `width`, `fill`, `align`, `digits`, `debug`; BYN1068.
+- 0.3: the model; `length`, `isEmpty`, `isAscii`, `runeCount`, `bytes`, `runes`, `utf16`, `lines`, `parts`, slices, `position`, `lastPosition`, `count`; the assertions (`equals(as: .caseless)` compares ASCII letters only; `Text.equalsCaseless` of `std.text` all of them); `trimmed`, `lowercased`/`uppercased` (Unicode simple case mapping; U+0130 and U+0131 map to themselves, as .NET's invariant casing; revision 0015), `replaced` (literal), `joined`, `repeated`; `StrBuf`; `string(x)`, `string(n, as:)`, `parse`/`tryParse`; `Utf8` and `Hex`; `IDisplay.formatInto` and the specs `as`, `width`, `fill`, `align`, `digits`, `debug`; BYN1843.
 - 0.5.9: `std.text` as listed above.
 - (not in 0.5) the rest of `std.text`: `words`, `truncated`, `wrapped`, the identifier-case members, `slugged`, `escaped`, `Utf16.decode`, regex `replaced`, `grouping`, date specs.
 - `kit`: `kit.intl` (`Culture`, `Collator`, `for:` on case, formatting and sorting, `titlecased`), `Latin1` and other encodings.
 
-> Revision 0003 §3–§6: one place for the string model, the API, culture and formatting (round 2's pending `format()` item); no operation depends on the machine's locale, and specs are named arguments like every other option. Codes: BYN1068, BYN2230.
+> Revision 0003 §3–§6: one place for the string model, the API, culture and formatting (round 2's pending `format()` item); no operation depends on the machine's locale, and specs are named arguments like every other option. Codes: BYN1843, BYN2801.
 
 ### 16.5 `std.time`
 
@@ -2549,10 +2549,10 @@ unit Hours(h) = 60 min
 
 The millisecond unit is `Milliseconds`.
 
-- **Conversion:** conversion toward finer units is implicit; an implicit coarser conversion is BYN3205. Conversion toward coarser units is explicit and names the rounding: `rounded<U>()`, `floor<U>()` or `ceiling<U>()`, with the type argument always written; a target that is not a coarser unit of the receiver's family is BYN2244. Where a unit type is expected, bare numeric literals are rejected, including `0` (write `0s`; BYN3203).
+- **Conversion:** conversion toward finer units is implicit; an implicit coarser conversion is BYN2347. Conversion toward coarser units is explicit and names the rounding: `rounded<U>()`, `floor<U>()` or `ceiling<U>()`, with the type argument always written; a target that is not a coarser unit of the receiver's family is BYN2345. Where a unit type is expected, bare numeric literals are rejected, including `0` (write `0s`; BYN2346).
 - **Input forms:** `µs` (both U+00B5 and U+03BC) is an input form for `us`.
-- **Declaration clashes:** a unit that declares a `core` time-unit symbol (`unit Spins(s): i64`) is BYN2241 at the declaration, as is a unit that takes a built-in suffix symbol (`f`, `dec`, §2.3) or one that a second import already brings in.
-- **Suffix rules:** no time unit uses `d`. An unknown symbol on a literal is BYN2239; a float literal takes no unit suffix (BYN2240). Minutes use `min`: `5m` without a meters import is BYN2242, with help indicating minutes are `min`; `1d` is BYN2243.
+- **Declaration clashes:** a unit that declares a `core` time-unit symbol (`unit Spins(s): i64`) is BYN2332 at the declaration, as is a unit that takes a built-in suffix symbol (`f`, `dec`, §2.3) or one that a second import already brings in.
+- **Suffix rules:** no time unit uses `d`. An unknown symbol on a literal is BYN2331; a float literal takes no unit suffix (BYN2343). Minutes use `min`: `5m` without a meters import is BYN2344, with help indicating minutes are `min`; `1d` is BYN2803.
 
 #### Calendar units
 
@@ -2609,7 +2609,7 @@ unit Years(y) = 12 mo
 | `a.tryAdded(1mo)`, `a.trySubtracted(1mo)` | Strict forms, returns `T?` |
 | `x += 1w`, `x.add(1w)` | Mutate a `var` |
 
-Calling a mutating verb on a `let` raises [BYN2104](diagnostics/BYN2104.md); for time values its help is planned to read "write `a + 1w`" (Q1243; BYN2104's doc and the binder are unchanged in Phase 1a).
+Calling a mutating verb on a `let` raises [BYN3100](diagnostics/BYN3100.md); for time values its help is planned to read "write `a + 1w`" (Q1243; BYN3100's doc and the binder are unchanged in Phase 1a).
 
 #### Differences, ranges, queries
 
@@ -2617,16 +2617,16 @@ Calling a mutating verb on a `let` raises [BYN2104](diagnostics/BYN2104.md); for
 - **Recurrence:** `start.series(by: 1mo, until: end)` yields `start + n * step`. Steps are never chained from prior results, preventing month-end drift. `series` takes `until:` only; there is no `through:` form (Q1160).
 - **Ranges:** half-open ranges use `from: … until:`; inclusive ranges use `through:`. Which functions take these labels, beyond the differences and `series` above, is open (Q1242).
 - **Queries:** `weekday`, `dayOfYear`, `daysInMonth`, `isLeapYear`, `startOfMonth`, `endOfMonth`, `startOfIsoWeek`.
-- **Next and previous:** `today.next(.friday)` (strictly after, never today), `today.next(.friday, inclusive: true)` (today if it is Friday), `today.previous(.monday)`. Neither word ends in `-ed`, so BYN5001 does not apply and no exemption is needed.
+- **Next and previous:** `today.next(.friday)` (strictly after, never today), `today.next(.friday, inclusive: true)` (today if it is Friday), `today.previous(.monday)`. Neither word ends in `-ed`, so BYN5905 does not apply and no exemption is needed.
 - **Start of day:** `d.startOfDay(at: zone)` returns `ZonedDateTime` and fails `LocalTimeError.skipped` if midnight was skipped by a DST transition. If midnight is ambiguous, it returns the earlier one, the first instant of that day (Q1241).
 
 #### Clocks
 
-- **Effects:** readings use the `clock` effect: `Instant.now()`, `Uptime.now()`, `ZonedDateTime.now(at: zone)`, `Date.today(at: zone)`. A caller without `uses clock` is BYN6002. `Uptime.now()` never allocates, and a later reading in one process run is never less than an earlier one.
+- **Effects:** readings use the `clock` effect: `Instant.now()`, `Uptime.now()`, `ZonedDateTime.now(at: zone)`, `Date.today(at: zone)`. A caller without `uses clock` is BYN6003. `Uptime.now()` never allocates, and a later reading in one process run is never less than an earlier one.
 - **No ambient zone:** `Date.now()` is a compile error (`DateHasNoNow`).
 - **Durations and serialization:** time elapsed since an `Uptime` reading is `Uptime.now() - start`, a `Duration`. `Uptime` does not mix with `Instant`, and deriving a serializer for `Uptime` is a compile error (`UptimeSerialized`).
-- **`Uptime` values:** `Uptime` is a built-in type of `std.time`, not a struct, so its operators are built in. It supports `==`, `!=`, `<`, `<=`, `>` and `>=`; `Uptime - Uptime` gives a signed `Duration`, and `Uptime ± Duration`, or a coarser time unit by implicit finer conversion (`start + 5s`), gives an `Uptime`; `t += d` and `t -= d` on an `Uptime` place take the same right sides and evaluate `t` once. It converts implicitly to and from neither integers nor `Duration`: `Duration + Uptime`, `Uptime + Uptime` (`t += start` included) and `Uptime` with a non-time unit are BYN2208, and a bare literal beside it (`start + 1`) is BYN3203, with no fix-it where the error names `Uptime` itself (`start == 0`, `0 + start`), since `Uptime` has no literal or constructor. It has no `IDisplay`: `string(t)` and `$"{t}"` are BYN2225; debug output prints `Uptime(81234567 ns)`. Every `Uptime` operation is pure, needs neither `clock` nor `alloc`, and traps on overflow in every build mode (§0, §17).
-- **Platform clocks:** `Uptime` monotonic readings include suspend on every platform (Linux `CLOCK_BOOTTIME`, macOS `mach_continuous_time`, Windows `QueryInterruptTimePrecise`). No `AwakeTime` clock exists. A compilation target lacking such a clock is BYN4003; there is no fallback to another clock.
+- **`Uptime` values:** `Uptime` is a built-in type of `std.time`, not a struct, so its operators are built in. It supports `==`, `!=`, `<`, `<=`, `>` and `>=`; `Uptime - Uptime` gives a signed `Duration`, and `Uptime ± Duration`, or a coarser time unit by implicit finer conversion (`start + 5s`), gives an `Uptime`; `t += d` and `t -= d` on an `Uptime` place take the same right sides and evaluate `t` once. It converts implicitly to and from neither integers nor `Duration`: `Duration + Uptime`, `Uptime + Uptime` (`t += start` included) and `Uptime` with a non-time unit are BYN2404, and a bare literal beside it (`start + 1`) is BYN2346, with no fix-it where the error names `Uptime` itself (`start == 0`, `0 + start`), since `Uptime` has no literal or constructor. It has no `IDisplay`: `string(t)` and `$"{t}"` are BYN2306; debug output prints `Uptime(81234567 ns)`. Every `Uptime` operation is pure, needs neither `clock` nor `alloc`, and traps on overflow in every build mode (§0, §17).
+- **Platform clocks:** `Uptime` monotonic readings include suspend on every platform (Linux `CLOCK_BOOTTIME`, macOS `mach_continuous_time`, Windows `QueryInterruptTimePrecise`). No `AwakeTime` clock exists. A compilation target lacking such a clock is BYN9103; there is no fallback to another clock.
 - **Fakes:** `provide clock: FakeClock(at: t) { }` and `ManualClock` with `advance(by:)`.
 - **Smearing:** `Instant.now()` may be smeared or stepped across leap seconds.
 - **Sleep:** `Fiber.sleep(for: duration)` (§13.5) uses `Uptime` and replaces a free `sleep(for:)`. `sleep(until: Instant)` is a wall-clock deadline that re-checks after clock steps; it stays in `std.time`, outside phase 1, and when it ships it suspends, so it becomes `Fiber.sleep(until:)` with `suspend`. (rev 0027)
@@ -2745,7 +2745,7 @@ Diagnostic numbers are allocated at merge:
 
 Overflow is a bug and traps in every build mode, for integers and `dec` alike (§3.1). `+% -% *%` wrap; `+| -| *|` saturate; compound forms `+%=` etc. (integers only). The compiler removes checks it can prove unnecessary (loop counters, values of distinct types with `requires` ranges; not in 0.5).
 
-Floats are IEEE 754; C is emitted with `-ffp-contract=off`; `@fastMath` opts in per function at run time and is ignored during comptime evaluation, so a `@fastMath` function's comptime and runtime results may differ (§12.4). Derived equality on structs containing floats uses IEEE `totalOrder` (so a struct containing NaN equals itself, and `0.0` and `-0.0` differ there, unlike `==`); floats and types containing them are not `Map` keys (§3.5, BYN2760, BYN2831). (rev 0024)
+Floats are IEEE 754; C is emitted with `-ffp-contract=off`; `@fastMath` opts in per function at run time and is ignored during comptime evaluation, so a `@fastMath` function's comptime and runtime results may differ (§12.4). Derived equality on structs containing floats uses IEEE `totalOrder` (so a struct containing NaN equals itself, and `0.0` and `-0.0` differ there, unlike `==`); floats and types containing them are not `Map` keys (§3.5, BYN2433, BYN2434). (rev 0024)
 
 > Round 2 §3: replaces "wraps in fast"; an arithmetic bug must not change meaning with the build mode.
 
@@ -2771,14 +2771,14 @@ public c_int settleC(…) { … }
 ```
 
 - C types: `c_char`, `c_schar`, `c_uchar`, `c_short`, `c_ushort`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_longlong`, `c_ulonglong`, `c_size`, `c_float`, `c_double`, `c_void` (only behind a pointer) and `cstr`; `c_size`, `c_float` and `c_double` stay by the owner's decision of 2026-12-10 (spec 023 OQ10).
-- `@link("m")` on an `extern c` block links a library (`-lm`); a macOS framework is `@link(framework: "AppKit")` there, refused for a target that is not macOS (owner, 2026-12-10, spec 023 FFI Q5). A second, named argument `os: .linux`, `.macos`, `.windows` or `.wasi` (`@link("m", os: .linux)`, `@link(framework: "AppKit", os: .macos)`) links the library only when building for that OS and ignores it otherwise; a framework limited to `.macos` is then not refused elsewhere. `os:` follows the one string literal, and any other argument shape is BYN1016. `comptime if` (§12.4) is the later general mechanism (owner, 2026-12-11). Inside a `comptime if` branch, `os:` interacts with the branch's targets as §12.4 says (spec 031).
+- `@link("m")` on an `extern c` block links a library (`-lm`); a macOS framework is `@link(framework: "AppKit")` there, refused for a target that is not macOS (owner, 2026-12-10, spec 023 FFI Q5). A second, named argument `os: .linux`, `.macos`, `.windows` or `.wasi` (`@link("m", os: .linux)`, `@link(framework: "AppKit", os: .macos)`) links the library only when building for that OS and ignores it otherwise; a framework limited to `.macos` is then not refused elsewhere. `os:` follows the one string literal, and any other argument shape is BYN1103. `comptime if` (§12.4) is the later general mechanism (owner, 2026-12-11). Inside a `comptime if` branch, `os:` interacts with the branch's targets as §12.4 says (spec 031).
 - A pointer type `T*` holds a non-null address; `T*?` is C's nullable pointer and may appear wherever `T*` may in an `extern c` signature or `@cLayout` field. C NULL crosses as `null`. A callback's parameter and return types may be `T*?` or `cstr?` too (§18.1). A NULL crossing into a plain `T*` (return, `out T*`, or `@cLayout` field read) traps in every build mode. Two pointers of the same type compare with `==`/`!=` by address. The same rule covers `cstr` and `cstr?` (owner, 2026-12-10, Q1341).
-- Pointer types are postfix: `T*` (`Sqlite3* db`, `u8* buf`). A pointer C must not write through is `readonly T*` (C `const char*` is `readonly u8*`). The prefix forms `*T`, `*mut T` and `*const T` are input forms (BYN1066).
-- Pointer types are allowed only in `extern` declarations, in the signature of an `@exportC` function, as a field of a `@cLayout` struct typed exactly `T*` or `T*?`, never nested in another type (any pointee an `extern c` signature takes, BYN2881 otherwise; owner, 2026-12-11, Q1365), and as a private `T*` field of a `struct unique` with `dispose(move this)`, touched only in `unsafe` (BYN1067, revision 0019); `unsafe because` blocks extend the rule when they first parse (not in 0.5).
-- Inside `unsafe because`, `p.value` of a `T*`, where `T` is a `@cLayout` struct, a C scalar other than `c_void`, or a Bayān number with an exact C equivalent (`u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`, `f32`, `f64`), is the pointee as a place: `p.value` reads it, `p.value = v` and `p.value.field = v` write it, and C sees the write. Through a `readonly T*` it is read-only (BYN2106). A `T*?` is narrowed first (§7.2); on an un-narrowed one `.value` is the optional-member error. Outside `unsafe` it is BYN8007. A `c_void*` or a `bool*` has no `.value` (BYN2003; a byte other than 0 or 1 read as `bool` is undefined; Q1397). There is no pointer arithmetic, indexing or address-of; `[x].span.pointer` copies `x` (owner, 2026-12-13, decision 2b (a)).
-- A `@cLayout` field of a function type, or a fixed array of them, is a C function pointer (Q1379), set from a named function or a lambda that captures nothing, under the rules of an `extern` callback parameter (§18.1). Inside an optional it has no C layout (BYN2890).
-- `@exportC("sym")` on a function outside `extern c` makes `sym` its C symbol. Its parameters and result take the types an `extern` signature may take (C types, `cstr`, `T*`, `T*?`, `cstr?`, `c_void*` and `@cLayout` structs; `out` is refused, BYN2881), and a C caller reaches the Bayān function through a wrapper with C types: a C NULL into a plain `T*` or `cstr` parameter traps in every build mode, a `T*?` or `cstr?` one arrives as `null`, and a `null` result returns NULL. The particle rule (BYN5004, BYN5006) does not apply to it, since its C caller fixes its signature. The symbol must be a C identifier (BYN2884). An exported function is neither generic nor `fails`, since its C caller has one signature and no error to receive (BYN2881). A function-typed parameter is refused (BYN2881): C passes a bare function pointer, which a Bayān function value is not. The function is not `suspend`, declared or inferred, since its C caller has no fiber to park (BYN2891). `@exportC` on a method is refused (BYN2892). The symbol is not one an earlier `@exportC` takes, does not start with `byn_` and is not `main` (BYN2893).
-- `~` applies to an unsigned C integer (`c_uchar`, `c_ushort`, `c_uint`, `c_ulong`, `c_ulonglong`, `c_size`) as it does to `u64`, with the result of the same C type. The other operators still refuse a C type (BYN2883). A C integer literal must fit the narrowest width of its type on every target, 32 bits for `c_long` and `c_ulong`, so all bits of a `c_ulong` are `~c_ulong(0)` (BYN2203; question Q1369). `~` on a C integer is not a compile-time constant: its value depends on the target's width, so the C compiler computes it, and a parameter default cannot be `~c_ulong(0)` (BYN2219).
+- Pointer types are postfix: `T*` (`Sqlite3* db`, `u8* buf`). A pointer C must not write through is `readonly T*` (C `const char*` is `readonly u8*`). The prefix forms `*T`, `*mut T` and `*const T` are input forms (BYN1833).
+- Pointer types are allowed only in `extern` declarations, in the signature of an `@exportC` function, as a field of a `@cLayout` struct typed exactly `T*` or `T*?`, never nested in another type (any pointee an `extern c` signature takes, BYN8404 otherwise; owner, 2026-12-11, Q1365), and as a private `T*` field of a `struct unique` with `dispose(move this)`, touched only in `unsafe` (BYN1113, revision 0019); `unsafe because` blocks extend the rule when they first parse (not in 0.5).
+- Inside `unsafe because`, `p.value` of a `T*`, where `T` is a `@cLayout` struct, a C scalar other than `c_void`, or a Bayān number with an exact C equivalent (`u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`, `f32`, `f64`), is the pointee as a place: `p.value` reads it, `p.value = v` and `p.value.field = v` write it, and C sees the write. Through a `readonly T*` it is read-only (BYN3104). A `T*?` is narrowed first (§7.2); on an un-narrowed one `.value` is the optional-member error. Outside `unsafe` it is BYN8005. A `c_void*` or a `bool*` has no `.value` (BYN2021; a byte other than 0 or 1 read as `bool` is undefined; Q1397). There is no pointer arithmetic, indexing or address-of; `[x].span.pointer` copies `x` (owner, 2026-12-13, decision 2b (a)).
+- A `@cLayout` field of a function type, or a fixed array of them, is a C function pointer (Q1379), set from a named function or a lambda that captures nothing, under the rules of an `extern` callback parameter (§18.1). Inside an optional it has no C layout (BYN8425).
+- `@exportC("sym")` on a function outside `extern c` makes `sym` its C symbol. Its parameters and result take the types an `extern` signature may take (C types, `cstr`, `T*`, `T*?`, `cstr?`, `c_void*` and `@cLayout` structs; `out` is refused, BYN8404), and a C caller reaches the Bayān function through a wrapper with C types: a C NULL into a plain `T*` or `cstr` parameter traps in every build mode, a `T*?` or `cstr?` one arrives as `null`, and a `null` result returns NULL. The particle rule (BYN5004, BYN5006) does not apply to it, since its C caller fixes its signature. The symbol must be a C identifier (BYN8423). An exported function is neither generic nor `fails`, since its C caller has one signature and no error to receive (BYN8404). A function-typed parameter is refused (BYN8404): C passes a bare function pointer, which a Bayān function value is not. The function is not `suspend`, declared or inferred, since its C caller has no fiber to park (BYN8443). `@exportC` on a method is refused (BYN8444). The symbol is not one an earlier `@exportC` takes, does not start with `byn_` and is not `main` (BYN8445).
+- `~` applies to an unsigned C integer (`c_uchar`, `c_ushort`, `c_uint`, `c_ulong`, `c_ulonglong`, `c_size`) as it does to `u64`, with the result of the same C type. The other operators still refuse a C type (BYN8405). A C integer literal must fit the narrowest width of its type on every target, 32 bits for `c_long` and `c_ulong`, so all bits of a `c_ulong` are `~c_ulong(0)` (BYN2313; question Q1369). `~` on a C integer is not a compile-time constant: its value depends on the target's width, so the C compiler computes it, and a parameter default cannot be `~c_ulong(0)` (BYN2316).
 - C and Objective-C glue is compiled with `bayan cc` (§21.2) and linked with `bayan build --link-object <file>` (since 0.5.9, spec 034): an object file or static library (`.o`, `.obj`, `.a`, `.lib`) built for the same target. The option is repeatable; the files are linked in order, before the `@link` libraries, so a library the glue needs is named by `@link` as usual. `bayan cc -c glue.m -o glue.o`, then `bayan build --link-object glue.o`. The other commands and `package.byn` do not take objects yet (Q1419).
 - `comptime CImport("header.h")` translates headers.
 - Calling `extern` functions requires `unsafe`; libraries wrap them once in safe APIs.
@@ -2900,13 +2900,13 @@ except through what it sends (rule 22).
 
 > Round 2 §10: manifest fields use `:`.
 
-> Round 3 §2, §5, §6: extern declarations are type-first like C signatures and every other declaration (revised 2026-10-22), and attributes use `@` like everywhere else. Codes: BYN1043, BYN1045.
+> Round 3 §2, §5, §6: extern declarations are type-first like C signatures and every other declaration (revised 2026-10-22), and attributes use `@` like everywhere else. Codes: BYN1821, BYN1823.
 
-> Question 120 (decided 2026-10-24): postfix `T*` reads like the C signature it mirrors in a type-first declaration; `readonly` already means "no writes through this" elsewhere, so it spells C's `const`. Codes: BYN1066 (revision 0001).
+> Question 120 (decided 2026-10-24): postfix `T*` reads like the C signature it mirrors in a type-first declaration; `readonly` already means "no writes through this" elsewhere, so it spells C's `const`. Codes: BYN1833 (revision 0001).
 
-> Revision 0002 item 20: a pointer outside `extern` would let unchecked memory into safe code, so the C boundary is the only place one is written. Codes: BYN1067.
+> Revision 0002 item 20: a pointer outside `extern` would let unchecked memory into safe code, so the C boundary is the only place one is written. Codes: BYN1113.
 
-> Round 3 §27: wide strings replace `toUtf16()` with one FFI form beside `cstr`, so UTF-16 interop needs no conversion member. Codes: BYN2230.
+> Round 3 §27: wide strings replace `toUtf16()` with one FFI form beside `cstr`, so UTF-16 interop needs no conversion member. Codes: BYN2801.
 
 ---
 
@@ -2939,13 +2939,13 @@ let r = regex.Regex.parse(p) catch return      // the qualified form, always all
   ```
 
   So an import, or a dependency update, never changes what a name from steps 1–3 means.
-- **Your module wins over `core`.** A declaration in your own module with a `core` name (`Symbol`, `StrBuf`, `Duration`, `Seconds`, …) is the meaning of that name inside the module, and every such declaration draws the warning BYN2834 at the declaration. Literals (a `"…"` text where a `Symbol` is expected, a unit suffix such as `5s`) and compiler lowering bind to the `core` types directly, so they are unaffected; diagnostics print the `core` type with its prefix (`core.Symbol`, `core.Duration`; `core.` is not source syntax, Q1313). An imported type never shadows `core`. (revised 2026-12-04)
-- **Same-module shadow of an import.** A type declared in your own module with the name of a bare imported type hides it, in every file of the module; the declaration draws a warning (BYN2835) naming the import. `regex.Regex` still reaches the imported type. (revision 0028)
-- **Collision.** A bare name that two plain imports both export is an error (BYN2035) only where it is used; the message lists each qualified spelling (`regex.Regex`, `text.Regex`) and the fix is to write one. An unused clash is not an error. Neither the compiler nor `bayan format` chooses between them.
+- **Your module wins over `core`.** A declaration in your own module with a `core` name (`Symbol`, `StrBuf`, `Duration`, `Seconds`, …) is the meaning of that name inside the module, and every such declaration draws the warning BYN2912 at the declaration. Literals (a `"…"` text where a `Symbol` is expected, a unit suffix such as `5s`) and compiler lowering bind to the `core` types directly, so they are unaffected; diagnostics print the `core` type with its prefix (`core.Symbol`, `core.Duration`; `core.` is not source syntax, Q1313). An imported type never shadows `core`. (revised 2026-12-04)
+- **Same-module shadow of an import.** A type declared in your own module with the name of a bare imported type hides it, in every file of the module; the declaration draws a warning (BYN2913) naming the import. `regex.Regex` still reaches the imported type. (revision 0028)
+- **Collision.** A bare name that two plain imports both export is an error (BYN2012) only where it is used; the message lists each qualified spelling (`regex.Regex`, `text.Regex`) and the fix is to write one. An unused clash is not an error. Neither the compiler nor `bayan format` chooses between them.
 - **`as` opts out.** `import std.http as h` makes nothing bare: its types are written `h.Request`.
 - **Own types only.** A type the imported module itself imports from elsewhere does not come in; a type that is not `public` does not either.
 - A bare use counts as a use of its import.
-- The lint `imports.qualified` (BYN1085, off by default, §19.2 `lints`) reports a bare imported type with a fix to the qualified spelling, for projects that want every name's module visible without an editor; `bayan fix` applies it only in a package that turns the lint on.
+- The lint `imports.qualified` (BYN1941, off by default, §19.2 `lints`) reports a bare imported type with a fix to the qualified spelling, for projects that want every name's module visible without an editor; `bayan fix` applies it only in a package that turns the lint on.
 
 ### 19.2 Manifest
 `package.byn` is **data only** (no calls, no `comptime`), type-checked against `Package`:
@@ -2982,11 +2982,11 @@ Package {
 }
 ```
 
-`memoryLimit` (plan 036) is the process ceiling of §9.9 baked into the program: a size in the `BAYAN_MAX_MEMORY` syntax (`"512M"`, `"16G"`, `"0"` for none). It is a string; another value, or a malformed or overflowing size, is BYN3105. A library (`kind: .lib`) never sets it (BYN3106). `BAYAN_MAX_MEMORY` and `Memory.setLimit` override it.
+`memoryLimit` (plan 036) is the process ceiling of §9.9 baked into the program: a size in the `BAYAN_MAX_MEMORY` syntax (`"512M"`, `"16G"`, `"0"` for none). It is a string; another value, or a malformed or overflowing size, is BYN0106. A library (`kind: .lib`) never sets it (BYN0107). `BAYAN_MAX_MEMORY` and `Memory.setLimit` override it.
 
-`bundle: Bundle { id: "org.example.tally" }` (Q1433) is the identifier of the macOS app `bayan bundle` makes (§21.4): ASCII letters, digits and `-` in parts joined by `.`. Another value is BYN3102.
+`bundle: Bundle { id: "org.example.tally" }` (Q1433) is the identifier of the macOS app `bayan bundle` makes (§21.4): ASCII letters, digits and `-` in parts joined by `.`. Another value is BYN0105.
 
-`capabilities` is an upper bound on the effects of every function in the package (§14). `Tests` holds the CI gates (§20): `lines` and `branches` (minimum percentages), `errorPaths`, `mutation`, `nightly`, and `summary` (bool, default `true`; `false` turns off the default coverage summary). `diffCoverage` is accepted and not enforced yet. A run below a minimum fails and names what is missing. `style` holds the project's formatting choices (defaults in `docs/bayan-style.md`); `bayan format` reads it. Layout is never compiler-enforced; idiom lints are diagnostics, `.suggestion` by default, with severity set per lint in `lints`. Grammar rules (§5) cannot be configured here. The `style` knobs are a closed set: `indent` (spaces per level, default 4), `width` (the column lists and chains wrap at, default 120), `align` (`.runs` aligns name columns, `=>` and trailing comments within a run; `.none` aligns nothing; default `.runs`), `trailingCommas` (`.multiline` puts a comma after the last item of a wrapped argument list or literal; `.never` drops it; default `.multiline`; a wrapped parameter list never takes one, the grammar has none), `booleans`, `primitives` and `lints`. An old knob (`braces`, `maxLine`, a bool `trailingCommas`) is a manifest error that names its replacement; `{` always ends its line and has no knob. `lints` maps a lint name to `.none`, `.suggestion`, `.warning` or `.error`: `guards.postfix` (BYN1072), `lambdas.it` (BYN1073), `conditions.named` (BYN1074), `nesting.depth` (BYN1075), `functions.length` (BYN1076, off by default, fixed bound of 60 lines), `sections.banner` (BYN1077), `conditions.patterns` (BYN1078), `literals.empty` (BYN1079) `optionals.bind` (BYN1080), `imports.qualified` (BYN1085, off by default, §19.1) `particles.through` (BYN5108, off by default until the existing call sites are renamed, §10) and `params.resultStruct` (BYN5109, off by default, §10); the rest default to `.suggestion`. `grammar` is the project dictionary (§5.2): domain words the checker does not know, as `verbs`, `nouns`, `adjectives` and `collectives` (nouns for a group that read as singular, such as `ledger`), with irregular derived spellings in `forms` (read by the word's class: the `-ed` spelling for a verb, the plural for a noun); a word may be in more than one list only as verb plus noun, any other overlap is a manifest error (BYN3102); it is merged with the built-in word list and adds words, never exemptions. The `bayan new` templates use the same `:` syntax. `bayan format` lays code out by these knobs, rewrites input forms and applies the BYN5103 fix; `bayan fix` applies the style-lint fixes.
+`capabilities` is an upper bound on the effects of every function in the package (§14). `Tests` holds the CI gates (§20): `lines` and `branches` (minimum percentages), `errorPaths`, `mutation`, `nightly`, and `summary` (bool, default `true`; `false` turns off the default coverage summary). `diffCoverage` is accepted and not enforced yet. A run below a minimum fails and names what is missing. `style` holds the project's formatting choices (defaults in `docs/bayan-style.md`); `bayan format` reads it. Layout is never compiler-enforced; idiom lints are diagnostics, `.suggestion` by default, with severity set per lint in `lints`. Grammar rules (§5) cannot be configured here. The `style` knobs are a closed set: `indent` (spaces per level, default 4), `width` (the column lists and chains wrap at, default 120), `align` (`.runs` aligns name columns, `=>` and trailing comments within a run; `.none` aligns nothing; default `.runs`), `trailingCommas` (`.multiline` puts a comma after the last item of a wrapped argument list or literal; `.never` drops it; default `.multiline`; a wrapped parameter list never takes one, the grammar has none), `booleans`, `primitives` and `lints`. An old knob (`braces`, `maxLine`, a bool `trailingCommas`) is a manifest error that names its replacement; `{` always ends its line and has no knob. `lints` maps a lint name to `.none`, `.suggestion`, `.warning` or `.error`: `guards.postfix` (BYN1911), `lambdas.it` (BYN1931), `conditions.named` (BYN1921), `nesting.depth` (BYN1912), `functions.length` (BYN1913, off by default, fixed bound of 60 lines), `sections.banner` (BYN1901), `conditions.patterns` (BYN1922), `literals.empty` (BYN1932) `optionals.bind` (BYN1923), `imports.qualified` (BYN1941, off by default, §19.1) `particles.through` (BYN5931, off by default until the existing call sites are renamed, §10) and `params.resultStruct` (BYN2931, off by default, §10); the rest default to `.suggestion`. `grammar` is the project dictionary (§5.2): domain words the checker does not know, as `verbs`, `nouns`, `adjectives` and `collectives` (nouns for a group that read as singular, such as `ledger`), with irregular derived spellings in `forms` (read by the word's class: the `-ed` spelling for a verb, the plural for a noun); a word may be in more than one list only as verb plus noun, any other overlap is a manifest error (BYN0105); it is merged with the built-in word list and adds words, never exemptions. The `bayan new` templates use the same `:` syntax. `bayan format` lays code out by these knobs, rewrites input forms and applies the BYN1902 fix; `bayan fix` applies the style-lint fixes.
 
 **Path dependencies** (partial in 0.5: only `path` sources). `deps` lists the packages this one imports from, each a
 `Dep { name: …, path: …, rev: … }`, at most one `Dep` per `name`.
@@ -3024,7 +3024,7 @@ When two packages in one build depend on one `name`, both must reach the same di
 are resolved), and it is compiled once; two directories for one `name` is an error naming both. Their `rev`s must
 resolve to the same commit; two that do not are an error naming both manifests, reported before either checkout is
 compared with its `rev`. A cycle of packages (`local/a` → `local/b` → `local/a`, or a package that lists itself) is an
-error naming the chain. An import cycle that runs through a dependency stays BYN2010.
+error naming the chain. An import cycle that runs through a dependency stays BYN2043.
 
 **Overriding a path.** Three sources can replace the `path` of every `Dep` with a given `name` in the build,
 transitive ones included. From strongest to weakest:
@@ -3093,11 +3093,11 @@ the name of a `src/` module is an error unless both are the same directory (a sy
 **Lockfile.** None in this release; `rev` is the pin. The lockfile's name and format come with registry dependencies
 (§19.3).
 
-> Round 2 §10, §18: `package.byn` is a Bayan struct literal, so it uses `:` like every literal; style is per-project data. Codes: BYN3104.
+> Round 2 §10, §18: `package.byn` is a Bayan struct literal, so it uses `:` like every literal; style is per-project data. Codes: BYN0801.
 
 > Round 3 §8, §13, §28: both boolean spellings and both primitive spellings are canonical; `style.booleans` and `style.primitives` pick one per project and `bayan format` rewrites the other; capabilities bound effects instead of standing beside them. Codes: BYN6004.
 
-> Round 3 §12, O15: domain words are declared once per project rather than suppressed member by member. Codes: BYN5014.
+> Round 3 §12, O15: domain words are declared once per project rather than suppressed member by member. Codes: BYN5921.
 
 > Revision 0020 items 3, 5: the 2026-11-04 style standard (`docs/bayan-style-proposal.md` §4.2, §5, review rows C8, C9) replaces `braces`, the 100-column line knob and `trailingCommas: true`; revision 0002 item 26 adds `adjectives`. Codes: none.
 
@@ -3182,18 +3182,18 @@ model test "cart behaves like a list" {
     - Total 5.25
     + Total 5.50
   ```
-- **`assert f() fails E.case`** checks that the call fails with that case; `assert f() fails E` accepts any case of `E`. When the call succeeds or fails with another case, the output is the power-assert tree of the call and what it returned or failed with. The call must be able to fail (BYN2605), and the pattern must match its error set (BYN2411).
+- **`assert f() fails E.case`** checks that the call fails with that case; `assert f() fails E` accepts any case of `E`. When the call succeeds or fails with another case, the output is the power-assert tree of the call and what it returned or failed with. The call must be able to fail (BYN4304), and the pattern must match its error set (BYN4103).
 - **No fluent assertion API** in the standard library; plain expressions plus power output cover it.
 - **`@cases(...)`** takes single values, tuples, or a const list. Each case is a separate test, reported with its values: `✗ quantity bounds (input: 101, valid: false)`. The value count must match the test's parameters, and every value must be a constant. (partial in 0.5: a const list holds single values and is declared in the test's own file, Q1329)
-- **`@pairwise`** on a test whose parameters are all `bool`s or enums runs an all-pairs covering set of their values, the same set every run; each combination is a case, reported like a `@cases` case. Another parameter type is BYN2851; `@pairwise` with `@cases` is BYN2852 (Q1330).
+- **`@pairwise`** on a test whose parameters are all `bool`s or enums runs an all-pairs covering set of their values, the same set every run; each combination is a case, reported like a `@cases` case. Another parameter type is BYN0313; `@pairwise` with `@cases` is BYN0305 (Q1330).
 - **`@nightly`** on a test block leaves it out of `bayan test`, which reports it skipped; `bayan test --nightly` runs it (Q1330). An `--only` selection that holds nothing but `@nightly` blocks, without `--nightly`, is an error (exit 2), not an empty run that passes.
 - **Parallel test blocks:** `bayan test` runs up to `--jobs N` test blocks at once, each in its own worker process (default: the CPU count, at most 8; `--jobs 1` runs one at a time). A worker takes the next unrun block when it finishes one. The report lists results in source order, so it equals a serial run's report with the same outcomes, timings aside. On a terminal the progress line on stderr names every running block, cut to the terminal width. Interrupting the run ends every worker and every test child it started. Windows and `--mutate` run serially; an explicit `--jobs` above 1 there prints a warning.
-- **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial`, `@pairwise` or `@nightly` anywhere but on a test block, or with arguments, is BYN2837.
+- **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial`, `@pairwise` or `@nightly` anywhere but on a test block, or with arguments, is BYN0324.
 - **`Test.tempDir()`** returns a scratch directory for the running block, `tmp/test-<runid>-<n>/` under the working directory, created empty by the block on its first call; outside a test block of a `bayan test` run it panics. No two blocks, in one run or in concurrent runs, get the same directory. A passing or pending block's directory is removed when the block ends; a failed or timed-out block's stays until the next `bayan test` in the package starts, which removes it once the run that made it has ended (that run no longer holds its lock on `tmp/test-<runid>.lock`). Where the lock does not hold (Windows, WSL drvfs), no other run's directory is removed. The run id reaches the block in `BAYAN_TEST_RUN_ID`, which `bayan test` sets over any caller's value and `Env.get` never returns.
-- **`Test.skip(reason)`** ends the running `test` block at once, as skipped: no later statement of the block runs, and the block's `defer` bodies and drops run as on `return`. `bayan test` reports the block as skipped with `reason` (a line `skipped: <reason>` on its stderr; exit status 5 of the block's process), counts it in the summary line (`1 skipped`) and in the JSON summary's `skipped`, and neither fails nor passes it; the run's exit status is 0 when nothing failed. `reason` is a `string`. `Test.skip` has type `never` and is a statement of its own, directly in the body of a `test` block (also `property` and `fuzz`); in an expression, a `defer`, a closure or another function it is BYN2876. A skip from an unreached branch (`comptime if`, `@nightly`) is not this: those are not run at all. (Q1394)
+- **`Test.skip(reason)`** ends the running `test` block at once, as skipped: no later statement of the block runs, and the block's `defer` bodies and drops run as on `return`. `bayan test` reports the block as skipped with `reason` (a line `skipped: <reason>` on its stderr; exit status 5 of the block's process), counts it in the summary line (`1 skipped`) and in the JSON summary's `skipped`, and neither fails nor passes it; the run's exit status is 0 when nothing failed. `reason` is a `string`. `Test.skip` has type `never` and is a statement of its own, directly in the body of a `test` block (also `property` and `fuzz`); in an expression, a `defer`, a closure or another function it is BYN0325. A skip from an unreached branch (`comptime if`, `@nightly`) is not this: those are not run at all. (Q1394)
 - **Doctests:** fenced code in `///` comments is compiled and run by `bayan test`. `assert` lines are checked; a `// prints: …` comment is compared with the output. Each doctest is reported as `doc <declaration> #<n>` at the fence's `file:line`; a fence tagged other than bare or `bayan` (` ```text `) is skipped (Q1368).
 - **Benchmarks:** `bench "name" { measure expr }` reports time per op, allocations per op and variance, with seeded randomness. `bench` and `measure` are contextual words (not in 0.5).
-- **`property "name" (T a, …) { … }`** generates its cases from the parameter types' `requires` rules (§7.9), the same cases every run, and shrinks a failing case to the smallest one that fails; failures are shrunk into `testdata/`. The block reports the first failing case and the smallest, then fails with the smallest case's own output. A parameter type with no generator is BYN2873; `@cases` or `@pairwise` on a property is BYN2874. (partial in 0.5: parameters are integers, `bool` and `type distinct` integers whose `requires` rules are ranges of `it`; the smallest failing case is printed, not saved into `testdata/`, Q1373)
+- **`property "name" (T a, …) { … }`** generates its cases from the parameter types' `requires` rules (§7.9), the same cases every run, and shrinks a failing case to the smallest one that fails; failures are shrunk into `testdata/`. The block reports the first failing case and the smallest, then fails with the smallest case's own output. A parameter type with no generator is BYN0314; `@cases` or `@pairwise` on a property is BYN0306. (partial in 0.5: parameters are integers, `bool` and `type distinct` integers whose `requires` rules are ranges of `it`; the smallest failing case is printed, not saved into `testdata/`, Q1373)
 - **Laws** are opt-in, never imposed, and never feed the optimizer: the release binary is byte-identical with laws on or off. When on, laws generate property tests, and a violated law fails `bayan test` with a minimal counterexample.
 - Tests live in the same file or in a sibling `x.test.byn` (same module, private access). Integration tests in `tests/` see only the public API. Release builds strip tests.
 - Tests run with a **simulated context** by default (fixed clock, seeded randomness, `Io.Simulated`). `Io.Simulated` runs a test's fibers on a deterministic single-threaded scheduler with a virtual clock and refuses `Io.start` (§13.1); a test that needs a real child writes `provide io: Io.Evented(workers: 1) { … }` (not in 0.5). (rev 0027) The test runner provides `console` per test as a capture buffer: output is shown when the test fails, or always with `bayan test --verbose` (§14).
@@ -3218,7 +3218,7 @@ model test "cart behaves like a list" {
   | `variant` | `fail E.a` → another variant of `E` with the same payload |
 
   Each change is one mutant; an operator that does not apply to the operand types is not emitted.
-- `@unobservable because "…"` on a statement marks that statement's mutants as ones no test can observe; an operator argument narrows it to one operator. Marked mutants still run: a marked mutant a test kills, or a mark with no mutant in its statement, is a warning in the report. The reason is required (BYN8001).
+- `@unobservable because "…"` on a statement marks that statement's mutants as ones no test can observe; an operator argument narrows it to one operator. Marked mutants still run: a marked mutant a test kills, or a mark with no mutant in its statement, is a warning in the report. The reason is required (BYN8003).
 
   ```csharp
   i32 clamp(i32 x, from i32 lo, through i32 hi)
@@ -3229,16 +3229,16 @@ model test "cart behaves like a list" {
       return x
   }
   ```
-- **`fuzz "name" (string s) { … }`** runs generated inputs, the same every run; each input is saved before it runs, in a child of the test program, so a crash is reported with its input, and a failing input is minimized. Another parameter list is BYN2875; `@cases` or `@pairwise` on it is BYN2874. Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (partial in 0.5: the first failing and the smallest input are kept in the block's `Test.tempDir()` directory and printed, not saved into `testdata/fuzz/<test>/`, and no saved corpus is run, Q1374). (not in 0.5: `model test` declarations)
+- **`fuzz "name" (string s) { … }`** runs generated inputs, the same every run; each input is saved before it runs, in a child of the test program, so a crash is reported with its input, and a failing input is minimized. Another parameter list is BYN0315; `@cases` or `@pairwise` on it is BYN0306. Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (partial in 0.5: the first failing and the smallest input are kept in the block's `Test.tempDir()` directory and printed, not saved into `testdata/fuzz/<test>/`, and no saved corpus is run, Q1374). (not in 0.5: `model test` declarations)
 - `bayan test --explore` enumerates interleavings for small concurrent tests; `--sanitize` builds with ASan/UBSan.
 - `snapshot(x)` with `bayan test --update`. `Io.Recording` / `Io.Replay` capture and replay traffic (untrusted fields redacted).
 - CI gates live in `package.byn` (§19.2); diff coverage is preferred over global coverage.
 
-> Round 2 §16, carried over (laws): `assert` is a statement with power output instead of an assertion API; `[Cases]` (now `@cases`, round 3 §4) scales to tables; `requires` drives boundary and property tests. Codes: BYN2773, BYN2774, BYN2775.
+> Round 2 §16, carried over (laws): `assert` is a statement with power output instead of an assertion API; `[Cases]` (now `@cases`, round 3 §4) scales to tables; `requires` drives boundary and property tests. Codes: BYN0303, BYN0304, BYN0323.
 
-> Sūq review A6: asserting a failure took five lines (`catch` then `panic`); `fails` is the word the signature already uses. Codes: BYN2411, BYN2605.
+> Sūq review A6: asserting a failure took five lines (`catch` then `panic`); `fails` is the word the signature already uses. Codes: BYN4103, BYN4304.
 
-> Round 3 §6, §14: test attributes use `@` (`@cases`, `@pairwise`, `@nightly`); allocation freedom comes from the absence of `uses alloc`. Codes: BYN1045, BYN6001.
+> Round 3 §6, §14: test attributes use `@` (`@cases`, `@pairwise`, `@nightly`); allocation freedom comes from the absence of `uses alloc`. Codes: BYN1823, BYN6801.
 
 ---
 
@@ -3247,12 +3247,59 @@ model test "cart behaves like a list" {
 ### 21.1 Diagnostics
 Every diagnostic states **what**, **where**, **why** and a **fix** (machine-applicable when possible), with a code (`BYN####` for the compiler, a registered prefix for packages) and `bayan explain CODE` (offline). Diagnostics are snapshot-tested and come from message tables (localizable later).
 
+**Reading a code** (revision 0038). A code is `BYN` and four digits, and you read it from left to right, like an HTTP status code. Each digit narrows down what
+went wrong:
+
+| Digit | In `BYN2041` | Tells you |
+|---|---|---|
+| first | **2** | the kind of mistake: what a thing is |
+| second | 2**0** | the topic: looking up a name |
+| third | 20**4** | the group: modules |
+| fourth | 204**1** | the error: there is no such module |
+
+**The first digit is the kind of mistake.**
+
+| Codes | Kind of mistake | For example |
+|---|---|---|
+| `BYN0xxx` | Your project: the manifest, dependencies, the entry point, tests, targets | `BYN0401`, a dependency's directory is not there |
+| `BYN1xxx` | The text does not parse | `BYN1300`, an expression was expected |
+| `BYN2xxx` | What a thing is: a name or a type does not fit | `BYN2300`, the types do not match |
+| `BYN3xxx` | What happens to a value: it is set, changed, moved or borrowed | `BYN3100`, assigning to something that cannot change |
+| `BYN4xxx` | Which way control goes, and failure | `BYN4100`, a `switch` misses a case |
+| `BYN5xxx` | A name breaks Bayān's grammar | `BYN5101`, a word is not one of the particles |
+| `BYN6xxx` | What a function may do, and work that runs at once | `BYN6004`, an effect is not declared |
+| `BYN7xxx` | A state or a contract is broken | `BYN7104`, a `requires` is not met |
+| `BYN8xxx` | The boundary: outside data, secrets, safety bypasses, C | `BYN8413`, a `bitcast` between different sizes |
+| `BYN9xxx` | Not your code: the compiler, the target, or a limit of this version | `BYN9200`, not supported yet |
+
+**The second digit is the topic.** Two topics mean the same under every kind of mistake except 9:
+
+- **8, an old or foreign spelling:** you wrote something from another language or an older Bayān, and there is one Bayān way to
+  write it. `BYN1801` is a semicolon at the end of a line.
+- **9, a lint:** the program is valid, and the compiler suggests something better. `BYN19xx` is about style, `BYN59xx` about names.
+
+**The third digit is the group:** one construct or one rule. Codes that share their first three digits are about the same thing.
+
+**The fourth digit is the error.** Three values mean the same in every group that has them, outside lints and spellings:
+
+- **0**, the general error of the group: `BYN2300`, the types do not match.
+- **1**, there is no such thing: `BYN2001` no such name, `BYN2011` no such type, `BYN2021` no such member, `BYN2041` no such module.
+- **2**, there are two of them, or they conflict: `BYN2002`, a name declared twice.
+
+The digits from 3 to 9 only tell the errors of a group apart.
+
+**When an error could sit in two places, the construct wins.** A borrow held across a `yield` is listed with generators, not
+with borrows.
+
+A number is never reused or given another meaning. All codes were renumbered once, in 0.5.9; to look up a number from
+before that, `bayan explain` gives the new one. The groups are listed in `docs/DIAGNOSTICS.md`.
+
 ### 21.2 CLI
 
 | Command | Purpose |
 |---|---|
 | `bayan new X`, `bayan init` | Create an app (`--lib` library, `--script` script) in a new or existing directory (§21.4) |
-| `bayan check` | Report a program's diagnostics (`--allow-holes` exits 0 when BYN2249 typed holes are the only errors; `--count-lint <name>` prints how often a style lint fires, whatever its severity) |
+| `bayan check` | Report a program's diagnostics (`--allow-holes` exits 0 when BYN2365 typed holes are the only errors; `--count-lint <name>` prints how often a style lint fires, whatever its severity) |
 | `bayan run` | Build and run a program or script |
 | `bayan build` | Build (`--mode debug\|safe\|fast`, `small` (not in 0.5), `--target`, `--cpu baseline\|native`). `--cpu` (also on `run`, `test` and `dist`) picks the CPU the C compiler builds for: `baseline` (the default) runs on any CPU of the target's architecture, `native` is tuned for the build machine (with `zig cc`; other C compilers get no `-mcpu` flag) and is an error with a `--target` other than the host. It is part of the build cache key. `--link-object <file>` (repeatable, since 0.5.9) links an object file or static library, by content part of the build cache key (§18) |
 | `bayan test` | Tests (`--json`, `--changed [--base <ref>]` (`--since <ref>` is the same as `--base <ref>`), `--jobs N` (default: the CPU count, at most 8, for test blocks; 4 for a directory of golden cases; serial on Windows and with `--mutate`, §20), `--tier`, `--mutate` (`--no-cache`: do not reuse cached mutant results), `--explore`, `--sanitize`, `--update`, `--triage`; `--tier`, `--explore`, `--sanitize`, `--update` and `--triage` not in 0.5) |
@@ -3260,11 +3307,11 @@ Every diagnostic states **what**, **where**, **why** and a **fix** (machine-appl
 | `bayan bundle --dev [<dir>]` | A macOS app for testing, signed ad hoc, from the package in `<dir>` (`--id <identifier>`, and `--mode`, `--cpu`, `--link-object`, `--dep`, `--dep-unpinned` as for `build`; §21.4). Without `--dev` it is a usage error: release bundles are not built yet |
 | `bayan clean` | Remove `out/` (`--dist` also `dist/`, `--cache` the build cache) |
 | `bayan cache stats` | Location, entries and size of the shared build cache (§21.4) |
-| `bayan cc [--target t] [--mode m] [--cpu c] [--] <args>…` | Run the C compiler `bayan build` uses (`BAYAN_CC`, else `zig cc`, else `cc`, `clang` or `gcc` on `PATH`) for C or Objective-C glue, with the build's target flags (`-target <triple>` for another target, `-mcpu=baseline` for the host with `zig cc`) and the build's C dialect flags (`-std=c11 -fwrapv -ffp-contract=off`; no `-w`, no optimization flag) or, with `--mode`, all the build's C flags for that mode (Q1408); every other argument goes to the compiler in order, all of them after `--`. Passes the compiler's output and exit code through; `--cpu baseline\|native` is `bayan build`'s. `zig cc` keeps its cache where the build's does (`zig` under the Bayan cache, unless `ZIG_GLOBAL_CACHE_DIR` is set). An unknown target, mode or CPU exits 2; when no C compiler can build for the target, `bayan cc` and `bayan build` both report BYN4004 and exit 4. Since 0.5.8 (spec 034 phase A; `--cpu`, the shared cache and BYN4004 since 0.5.9); a bundled toolchain is later |
+| `bayan cc [--target t] [--mode m] [--cpu c] [--] <args>…` | Run the C compiler `bayan build` uses (`BAYAN_CC`, else `zig cc`, else `cc`, `clang` or `gcc` on `PATH`) for C or Objective-C glue, with the build's target flags (`-target <triple>` for another target, `-mcpu=baseline` for the host with `zig cc`) and the build's C dialect flags (`-std=c11 -fwrapv -ffp-contract=off`; no `-w`, no optimization flag) or, with `--mode`, all the build's C flags for that mode (Q1408); every other argument goes to the compiler in order, all of them after `--`. Passes the compiler's output and exit code through; `--cpu baseline\|native` is `bayan build`'s. `zig cc` keeps its cache where the build's does (`zig` under the Bayan cache, unless `ZIG_GLOBAL_CACHE_DIR` is set). An unknown target, mode or CPU exits 2; when no C compiler can build for the target, `bayan cc` and `bayan build` both report BYN9106 and exit 4. Since 0.5.8 (spec 034 phase A; `--cpu`, the shared cache and BYN9106 since 0.5.9); a bundled toolchain is later |
 | `bayan doctor` | Check the compiler, host target, C compiler, `zig`, git and cache; every failure prints a fix; exits 4 on any failure |
 | `bayan --version` | Compiler version; the commit it was built from is not in 0.5 |
 | `bayan format [--check] <path>` | Lay out the `.byn` files of a file or directory by `style` in `package.byn` (§19.2) and rewrite input forms (§21.5). `--check` writes nothing, prints each file that would change and exits 1 if any would. `--prose`, `--from-prose`, `--check-prose` are prose translation (§22) (not in 0.5) |
-| `bayan fix [<path>…]` | Apply the machine fix of every style lint (BYN1072–BYN1080), whatever its severity in `lints` (§19.2), and of `imports.qualified` (BYN1085) when the package turns it on, to the `.byn` files or directories named (default `.`); repeats until nothing changes (at most 10 passes), rewrites only changed files and prints each one's fix count. It does not format. A missing path exits 2 |
+| `bayan fix [<path>…]` | Apply the machine fix of every style lint (BYN1901, BYN1911–BYN1932), whatever its severity in `lints` (§19.2), and of `imports.qualified` (BYN1941) when the package turns it on, to the `.byn` files or directories named (default `.`); repeats until nothing changes (at most 10 passes), rewrites only changed files and prints each one's fix count. It does not format. A missing path exits 2 |
 | `bayan deps [--dep <name>=<path>] [<path>]` | Print each dependency of the package `<path>` is in (default: the current directory), transitive ones included, once, as a `name path rev` line (`-` without a rev), for setup scripts. A dependency whose directory is not there yet is listed and not followed |
 | `bayan lint`, `bayan doc`, `bayan repl`, `bayan lsp` | (not in 0.5) |
 | `bayan pkg` | Packages (`add`, `audit`, `export --json`) (not in 0.5) |
@@ -3279,7 +3326,7 @@ Every command takes `--color auto|always|never` (before any `--`). `auto` colors
 
 `bayan fmt` is not a command; its message names `bayan format` (HANDOFF §29).
 
-`check`, `build`, `run` and `test` take `--diagnostics json`: each diagnostic goes to stderr as one JSON object per line, with `code`, `severity`, `file`, `span` (byte offsets `start`/`end` plus one-based `line`/`column`/`endLine`/`endColumn` counted in Unicode scalars), `message`, `label`, `help` and `fixes` (each a `span` and a `replacement`). `file` and `span` are null for diagnostics without a location. When present, `mismatch` adds a structured comparison (`kind` in `type|state|effects|error-set|label`, with `expected`/`actual` and, for `effects` and `error-set`, `extra`/`missing` arrays) and `related` adds up to 16 secondary locations (`file`, `span`, `message`, optional `role` in `origin|use|ends|moved|call|declaration|limit`, and optional `step`). On BYN2249 typed holes only, `hole` adds `expected` (`type`, `state`, `role`), `uses` (`allowed`, `declared`), `fails` (`allowed`, `declared`), `scope` (up to 64 visible locals/parameters, nearest first, with `name`, `type`, `state`, `binding`), and `fits` (reserved, empty). `mismatch`, `related` and `hole` are additive and omitted when empty.
+`check`, `build`, `run` and `test` take `--diagnostics json`: each diagnostic goes to stderr as one JSON object per line, with `code`, `severity`, `file`, `span` (byte offsets `start`/`end` plus one-based `line`/`column`/`endLine`/`endColumn` counted in Unicode scalars), `message`, `label`, `help` and `fixes` (each a `span` and a `replacement`). `file` and `span` are null for diagnostics without a location. When present, `mismatch` adds a structured comparison (`kind` in `type|state|effects|error-set|label`, with `expected`/`actual` and, for `effects` and `error-set`, `extra`/`missing` arrays) and `related` adds up to 16 secondary locations (`file`, `span`, `message`, optional `role` in `origin|use|ends|moved|call|declaration|limit`, and optional `step`). On BYN2365 typed holes only, `hole` adds `expected` (`type`, `state`, `role`), `uses` (`allowed`, `declared`), `fails` (`allowed`, `declared`), `scope` (up to 64 visible locals/parameters, nearest first, with `name`, `type`, `state`, `binding`), and `fits` (reserved, empty). `mismatch`, `related` and `hole` are additive and omitted when empty.
 
 Exit codes, documented in `bayan --help`:
 
@@ -3331,63 +3378,63 @@ Input forms are alternate spellings that the editor and `bayan format` accept an
 
 | Input form | Canonical | Code |
 |---|---|---|
-| `User!EmailError f()`, `User!(A, B) f()` | `User f() fails EmailError`, `fails A, B` | BYN1031 |
-| `for (let x in xs)`, `foreach (var x in xs)` | `for x in xs` | BYN1019 |
-| `if (x) {`, `while (x) {`, `switch (x) {` | no parentheses (whole-condition parentheses kept when a brace is present) | BYN1017 |
-| `if x return;`, `while x step();` | `if x { return; }` (a body is always a block) | BYN1018 |
-| `x == null`, `x != null` | `x is null`, `x is not null` | BYN2027 |
-| `{ cents = 250 }` | `{ cents: 250 }` | BYN1021 |
-| `"Hello " + name` (strings) | `$"Hello {name}"` | BYN2209 |
-| `errdefer stmt` | `defer failing stmt` | BYN1020 |
-| `catch (e) switch { … }` | `catch switch { E e => … }` (fix only before `switch`; otherwise help text) | BYN1025 |
-| `error set S = A \| B` | `union error S = A, B` | BYN1029 |
-| `unless a && b { … }` | `if !(a && b) { … }` | BYN1022 |
-| `unless x is null { … }` | `if x is not null { … }` | BYN1023 |
-| `unless unlikely x { … }` | `if unlikely !x { … }`, or drop the word | BYN1033 |
-| `delegate bool OrderFilter(Order o)` | `type OrderFilter = Order -> bool` (help text) | BYN1028 |
-| `name = "…"` in `package.byn` | `name: "…"` | BYN3104 |
-| `add`, `asString` | `append`, `finish` | BYN2230 |
-| `toString()`, `ToString()` | `format()`, or `string(x)` / `$"{x}"` for a conversion | BYN2031 |
-| Trailing `;`, `a; b` on one line | Newlines | BYN1040 |
-| `else` at the start of a line | `} else` on one line | BYN1041 |
-| `Grams w = 0g` (local binding in a function body) | `let Grams w = 0g` | BYN1043 |
-| `f() -> i32` (return), `f(x: i32)` (param), `name: string` (field), `timeout(after: Duration)` (payload) | `i32 f()`, `f(i32 x)`, `string name`, `timeout(Duration after)` | BYN1043 |
-| `unique struct`, `distinct type`, `error union`, `error enum`, `attribute struct`, `open enum` | `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open` | BYN1044 |
-| `[Derive(Json)]` | `@derive(Json)` | BYN1045 |
-| `/* … */` | `//` lines | BYN1047 |
-| `char` | `rune` | BYN1048 |
-| `requires value…` | `requires it…` | BYN1050 |
-| `case _ except .x` | `case not .x` | BYN1051 |
-| `union S { a, b }` on one line | one case per line | BYN1053 |
-| `A => B` as a type | `A -> B` | BYN1055 |
-| `noalloc`, `nosuspend`, `suspends` | Removed: no `uses` clause already means pure; `uses suspend` marks suspension | BYN6001 |
-| `return .x` in a function that fails, when the return type has no case `.x` | `fail .x` | BYN1056 |
-| `(u8)x`, `(T)x` | `u8(x)`, `T(x)` | BYN1057 |
+| `User!EmailError f()`, `User!(A, B) f()` | `User f() fails EmailError`, `fails A, B` | BYN4802 |
+| `for (let x in xs)`, `foreach (var x in xs)` | `for x in xs` | BYN1812 |
+| `if (x) {`, `while (x) {`, `switch (x) {` | no parentheses (whole-condition parentheses kept when a brace is present) | BYN1811 |
+| `if x return;`, `while x step();` | `if x { return; }` (a body is always a block) | BYN1205 |
+| `x == null`, `x != null` | `x is null`, `x is not null` | BYN2804 |
+| `{ cents = 250 }` | `{ cents: 250 }` | BYN1841 |
+| `"Hello " + name` (strings) | `$"Hello {name}"` | BYN2805 |
+| `errdefer stmt` | `defer failing stmt` | BYN4805 |
+| `catch (e) switch { … }` | `catch switch { E e => … }` (fix only before `switch`; otherwise help text) | BYN4804 |
+| `error set S = A \| B` | `union error S = A, B` | BYN4803 |
+| `unless a && b { … }` | `if !(a && b) { … }` | BYN1215 |
+| `unless x is null { … }` | `if x is not null { … }` | BYN1216 |
+| `unless unlikely x { … }` | `if unlikely !x { … }`, or drop the word | BYN1217 |
+| `delegate bool OrderFilter(Order o)` | `type OrderFilter = Order -> bool` (help text) | BYN1824 |
+| `name = "…"` in `package.byn` | `name: "…"` | BYN0801 |
+| `add`, `asString` | `append`, `finish` | BYN2801 |
+| `toString()`, `ToString()` | `format()`, or `string(x)` / `$"{x}"` for a conversion | BYN2802 |
+| Trailing `;`, `a; b` on one line | Newlines | BYN1801 |
+| `else` at the start of a line | `} else` on one line | BYN1802 |
+| `Grams w = 0g` (local binding in a function body) | `let Grams w = 0g` | BYN1821 |
+| `f() -> i32` (return), `f(x: i32)` (param), `name: string` (field), `timeout(after: Duration)` (payload) | `i32 f()`, `f(i32 x)`, `string name`, `timeout(Duration after)` | BYN1821 |
+| `unique struct`, `distinct type`, `error union`, `error enum`, `attribute struct`, `open enum` | `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open` | BYN1822 |
+| `[Derive(Json)]` | `@derive(Json)` | BYN1823 |
+| `/* … */` | `//` lines | BYN1804 |
+| `char` | `rune` | BYN1831 |
+| `requires value…` | `requires it…` | BYN7811 |
+| `case _ except .x` | `case not .x` | BYN1413 |
+| `union S { a, b }` on one line | one case per line | BYN1105 |
+| `A => B` as a type | `A -> B` | BYN1832 |
+| `noalloc`, `nosuspend`, `suspends` | Removed: no `uses` clause already means pure; `uses suspend` marks suspension | BYN6801 |
+| `return .x` in a function that fails, when the return type has no case `.x` | `fail .x` | BYN4801 |
+| `(u8)x`, `(T)x` | `u8(x)`, `T(x)` | BYN1842 |
 | Booleans in the non-project spelling | The project's `style.booleans` spelling (§19.2) | none (`bayan format` only; style is never compiler-enforced) |
 | Primitives in the non-project spelling (`int` under `.sized`, `i32` under `.csharp`) | The project's `style.primitives` spelling (§3.1, §19.2) | none (`bayan format` only) |
-| `requires …` on a function | `expects …` | BYN1063 |
-| `context (alloc: a) { … }` | `provide alloc: a { … }` | BYN6006 |
-| `provide allocator: a { … }` | `provide alloc: a { … }` | BYN1088 |
-| `trust(x, reason: "…")` | `x.trustUnchecked() because "…"` | BYN1062 |
-| `Order order is .paid`, `type X = Order is .paid` | `Order.paid order`, `type X = Order.paid` | BYN7006 |
-| `state x` member lines | One `states { … }` block | BYN1059 |
-| `this` receiver written without a state | Receiver omitted | BYN1061 |
-| `params T[] items`, `params ReadOnlySpan<T> items`, `T... items` | `rest ReadOnlySpan<T> items` | BYN1058 |
-| Interface property `Type name { get }` | `Type name` | BYN1060 |
-| `fails` before `uses`, or any clause out of order | `where`, `expects`, `uses`, `becomes`, `fails` | BYN1065 |
-| `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` | `{n, as: .hex}`, `{n, as: .binary}`, `{n, as: .octal}`, `{x, digits: 2}`, `{d, as: .iso}`, `{x, as: .debug}` | BYN1068 |
-| `for x: T in e` | `for T x in e` | BYN1043 |
+| `requires …` on a function | `expects …` | BYN7812 |
+| `context (alloc: a) { … }` | `provide alloc: a { … }` | BYN6802 |
+| `provide allocator: a { … }` | `provide alloc: a { … }` | BYN6805 |
+| `trust(x, reason: "…")` | `x.trustUnchecked() because "…"` | BYN8801 |
+| `Order order is .paid`, `type X = Order is .paid` | `Order.paid order`, `type X = Order.paid` | BYN7801 |
+| `state x` member lines | One `states { … }` block | BYN7802 |
+| `this` receiver written without a state | Receiver omitted | BYN7803 |
+| `params T[] items`, `params ReadOnlySpan<T> items`, `T... items` | `rest ReadOnlySpan<T> items` | BYN1826 |
+| Interface property `Type name { get }` | `Type name` | BYN1825 |
+| `fails` before `uses`, or any clause out of order | `where`, `expects`, `uses`, `becomes`, `fails` | BYN1104 |
+| `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` | `{n, as: .hex}`, `{n, as: .binary}`, `{n, as: .octal}`, `{x, digits: 2}`, `{d, as: .iso}`, `{x, as: .debug}` | BYN1843 |
+| `for x: T in e` | `for T x in e` | BYN1821 |
 
-The `add` through `toString()` rows are beyond the round-2 design doc's table; the plan added them because each retired form gets the same treatment. The rows from trailing `;` on are round 3 §20, with the codes this spec allocates. Round 3 removes `if !x { … }` → `unless x { … }`: both are paraphrases, and BYN1032 retires. The `return .x` and `(T)x` rows are Sūq review A2 and A4. BYN1049, once drafted for `unless not`, duplicated BYN1007 `UnlessNegated`; the earlier code survives and BYN1049 is retired, never reused.
+The `add` through `toString()` rows are beyond the round-2 design doc's table; the plan added them because each retired form gets the same treatment. The rows from trailing `;` on are round 3 §20, with the codes this spec allocates. Round 3 removes `if !x { … }` → `unless x { … }`: both are paraphrases, and BYN1032 retires. The `return .x` and `(T)x` rows are Sūq review A2 and A4. BYN1049, once drafted for `unless not`, duplicated BYN1214 `UnlessNegated`; the earlier code survives and BYN1049 is retired, never reused.
 
 - `bayan format` is idempotent, and rewriting an input form then formatting again produces identical bytes.
 - Prose mode (§22) is unchanged.
 
-> Round 2 §15: input forms replace the terse/explicit formatter modes, so stored source has one spelling and C# habits still work at the keyboard. Codes: BYN1017, BYN1018, BYN1019, BYN1020, BYN1021, BYN1022, BYN1023, BYN1025, BYN1028, BYN1029, BYN1031, BYN1033, BYN2027, BYN2031, BYN2209, BYN2230, BYN3104.
+> Round 2 §15: input forms replace the terse/explicit formatter modes, so stored source has one spelling and C# habits still work at the keyboard. Codes: BYN1811, BYN1205, BYN1812, BYN4805, BYN1841, BYN1215, BYN1216, BYN4804, BYN1824, BYN4803, BYN4802, BYN1217, BYN2804, BYN2802, BYN2805, BYN2801, BYN0801.
 
-> Round 3 §20: every syntax change leaves its old spelling as an input form, so C# habits still type through. Codes: BYN1040, BYN1041, BYN1043, BYN1044, BYN1045, BYN1047, BYN1048, BYN1050, BYN1051, BYN1053, BYN1055, BYN1056, BYN1057, BYN1058, BYN1059, BYN1060, BYN1061, BYN1062, BYN1063, BYN1065, BYN6001, BYN6006, BYN7006.
+> Round 3 §20: every syntax change leaves its old spelling as an input form, so C# habits still type through. Codes: BYN1801, BYN1802, BYN1821, BYN1822, BYN1823, BYN1804, BYN1831, BYN7811, BYN1413, BYN1105, BYN1832, BYN4801, BYN1842, BYN1826, BYN7802, BYN1825, BYN7803, BYN8801, BYN7812, BYN1104, BYN6801, BYN6802, BYN7801.
 
-> Revision 0003 §6: the compact format specs are input forms, so `{n:hex}` still types through and is stored as named arguments. Codes: BYN1068.
+> Revision 0003 §6: the compact format specs are input forms, so `{n:hex}` still types through and is stored as named arguments. Codes: BYN1843.
 
 ---
 
@@ -3415,7 +3462,7 @@ Listed as post-1.0 on the roadmap (owner, 2026-12-04); nothing here is built or 
 
 - Compile-and-cache (hash of source, directives and compiler version), with interpreter tiering: the first run interprets while compiling in the background.
 - Default allocator: never-freed arena. Default `Io`: `Io.Evented(workers: 1)`, as for every entry point (§13.1); `#:io blocking` chooses `Io.Blocking`. Safety checks on.
-- `#:io` appears at most once, in the entry file (BYN1084). `#:io threaded`, which 0.3's `bayan new --script` wrote, is an input form for `#:io evented` (BYN1082); any other word is BYN1083. (rev 0027)
+- `#:io` appears at most once, in the entry file (BYN6303). `#:io threaded`, which 0.3's `bayan new --script` wrote, is an input form for `#:io evented` (BYN6804); any other word is BYN6301. (rev 0027)
 - Permissions are deny-by-default (ḥaṣr).
 - Kiln-compatible `#:` directive syntax; zero-allocation C# scripts run unchanged.
 
@@ -3465,11 +3512,11 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 | `Count` / `Count()` / `Length` | `length`; `count(p)` for a predicate count |
 | `ToString()` | `format()` / `formatInto(ref StrBuf)` (§6.6); a conversion is `string(x)` |
 | `foreach`, `if (…)`, `x == null`, `;`, `T x` (local), `[Attr]`, `/* */`, `char` | Input forms, rewritten (§21.5) |
-| `m` / `d` literal suffixes, `(decimal)x` | `dec` suffix (`2.50dec`), doubles unsuffixed; `dec(0.1)` is BYN2206 (fix-it `0.1dec`), runtime `f64` converts via `dec.fromF64(x, digits: n)` (§3.1, §6.2) |
+| `m` / `d` literal suffixes, `(decimal)x` | `dec` suffix (`2.50dec`), doubles unsuffixed; `dec(0.1)` is BYN2304 (fix-it `0.1dec`), runtime `f64` converts via `dec.fromF64(x, digits: n)` (§3.1, §6.2) |
 
 > Round 2 §1, §8, §11, §13, §15: compatibility rows follow the new forms.
 
-> Round 3 §3, §5, §6, §10, §20, §24, §26, §28, O5: rows follow round-3 syntax. Codes: BYN1040, BYN1043, BYN1045, BYN1047, BYN1048, BYN1055, BYN1058.
+> Round 3 §3, §5, §6, §10, §20, §24, §26, §28, O5: rows follow round-3 syntax. Codes: BYN1801, BYN1821, BYN1823, BYN1804, BYN1831, BYN1832, BYN1826.
 
 ---
 
@@ -3481,7 +3528,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 - No angle-bracket unit syntax (`5<s>`, `int<Bytes>`).
 - No inheritance; there is no GC tier (revision 0019, round-4 batch 1).
 - No language-level JSON; JSON is a first-class standard-library feature.
-- `Op` suffix; `fails`; `.byn`; Bayan. `async`/`await` was settled here; user decision 2026-11-04 supersedes it with `scope`/`spawn` (revision 0019), specified in §13 (revision 0027). `async` and `await` stay reserved, and in source are an input form (BYN1081).
+- `Op` suffix; `fails`; `.byn`; Bayan. `async`/`await` was settled here; user decision 2026-11-04 supersedes it with `scope`/`spawn` (revision 0019), specified in §13 (revision 0027). `async` and `await` stay reserved, and in source are an input form (BYN6803).
 - One copy-with-changes form: `x with { f: v }`. No derived `withF(v)`.
 - A fiber never moves between worker threads; no work stealing (§13.1). `ISendable` and `IShareable` are derived from fields, never written; `@sendable because "…"` is the one override (§13.9). No `Mutex.with`: a lock is a guard, released at its block's end or by `unlock(move this)`, and no `Mutex` guard lives across a suspend point (§13.10). (rev 0029)
 - No `ensures`: postconditions are `@cases` tests, `property` tests and laws (§20). Re-propose only with a Sūq or selfhost case that none of them can express. (rev 0022)
@@ -3501,7 +3548,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
   - Typestate: the `states` block, `becomes`, `become` (§3.17).
   - Argument particles `from to until through at by for as with into` (`with` and `into` added in 0.5.8); a particle appears at most once per signature (§10). Revised 2026-12-04: a required parameter after the object takes a particle when one fits, otherwise its own name as the label, fixed at the declaration (was: a particle always, BYN5006).
   - `Panic.handler` with `uses console` (§7.6). A field of a struct with `requires`, states or `@sealed` is writable only from its own `ref this` methods or through `with` (§3.10, revision 0007). Views and copies are `span`, `mutableSpan()`, `copy()` and `T(x)`, never `toX` or `asX` members (§16).
-  - Bytes decode through codecs, `try Utf8.decode(bytes)` and `Utf8.tryDecode(bytes)`, never `fromUtf8`, and `string(x)` always formats (§16.4); integers format with `string(n, as: Radix)`; hex and base64 are codecs (§3.2, §6.2). BYN50xx rules cover all code, BYN51xx the public API; domain words go in `grammar` (§5.2, §19.2). Generics are monomorphized (§11). A struct holding a mutable reference is `unique` and no reference crosses into a fiber that may outlive it (§9.4).
+  - Bytes decode through codecs, `try Utf8.decode(bytes)` and `Utf8.tryDecode(bytes)`, never `fromUtf8`, and `string(x)` always formats (§16.4); integers format with `string(n, as: Radix)`; hex and base64 are codecs (§3.2, §6.2). BYN50xx rules cover all code, BYN59xx the public API; domain words go in `grammar` (§5.2, §19.2). Generics are monomorphized (§11). A struct holding a mutable reference is `unique` and no reference crosses into a fiber that may outlive it (§9.4).
   - Secrets need `expose … because` in derivations; `Row` is flat (§5.3). Two trust layers (§15.1).
   - `try` is a prefix operator over its postfix chain (§8; revised 2026-12-04, was: covers the whole expression to its right, for one scope rule with no exceptions). `defer` modifiers are captured at registration (§7.6).
   - Size is `length`; `count(p)` is only a predicate count (§16).
@@ -3519,13 +3566,13 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 
 > Round 2 §15, §19: `!` survives only as an input form (C22); the `with` decision of 2026-10-21.
 
-> Revision 0003 §1 (amends revision 0002 item 24): bytes decode through codecs (`try Utf8.decode(bytes)`, `Utf8.tryDecode(bytes)`), and `string(x)` always formats. Codes: BYN2230.
+> Revision 0003 §1 (amends revision 0002 item 24): bytes decode through codecs (`try Utf8.decode(bytes)`, `Utf8.tryDecode(bytes)`), and `string(x)` always formats. Codes: BYN2801.
 
-- **Local and loop bindings are type first** (decided 2026-12-04, L22): `let Grams w = 0g`, `var List<i64> xs = []`, `const string name = …`, `for Item item in items`, the same order as fields and parameters (§3, §7.1). The name-first typed forms are input forms (BYN1043); `bayan format` rewrites them. Revision `docs/revisions/0035-l22-type-first-locals.md`.
+- **Local and loop bindings are type first** (decided 2026-12-04, L22): `let Grams w = 0g`, `var List<i64> xs = []`, `const string name = …`, `for Item item in items`, the same order as fields and parameters (§3, §7.1). The name-first typed forms are input forms (BYN1821); `bayan format` rewrites them. Revision `docs/revisions/0035-l22-type-first-locals.md`.
 
-- **No `X is { } k`** (decided 2026-12-13, #123; revision 0036): an optional binds with `if let`, `while let` or `?? exit`; the empty-pattern bind is BYN1093.
+- **No `X is { } k`** (decided 2026-12-13, #123; revision 0036): an optional binds with `if let`, `while let` or `?? exit`; the empty-pattern bind is BYN1844.
 
-- **`if let` and `while let` stay; `not null let x` binds in arms and nested patterns only** (decided 2026-12-24, Q1387; replaces the 2026-12-15 plan to retire `if let`): `case { } x:` is BYN1093, and `X is not null let x` is not a second spelling of `if let x = X`.
+- **`if let` and `while let` stay; `not null let x` binds in arms and nested patterns only** (decided 2026-12-24, Q1387; replaces the 2026-12-15 plan to retire `if let`): `case { } x:` is BYN1844, and `X is not null let x` is not a second spelling of `if let x = X`.
 
 - **A writable view is exclusive** (decided 2026-12-24, Q1320): while a `mutableSpan()` or writable `dyn ref` view is live, any other use of what it views is an error (§9.4 rule 5). `greet(names[0], by: rename(ref names[1]))` stays refused: element indices are not told apart.
 

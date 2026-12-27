@@ -994,7 +994,7 @@ public string call(
         case .ioStdin:
             return "INT32_C(0)"
         // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Spec 027 P9 (T266): each size below 1 that no
-        // constant check caught (BYN6011) traps with BYN6011's message; a `provide io:` of this call starts the set
+        // constant check caught (BYN6205) traps with BYN6205's message; a `provide io:` of this call starts the set
         // (`t266Enter`).
         case .ioEvented:
             let name = t266Check(ref cc)

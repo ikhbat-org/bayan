@@ -64,17 +64,17 @@
     doc `/// 'a' '\n' '\u{1F600}' '\'' 'é' '\\' '\0'`
 9:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ let � = 2
     │     ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   3 │ let b = ` 2
     │         ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │  '�'
     │   ^ invisible character that reorders how the text displays
@@ -84,7 +84,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │  '�'
     │   │   -
 
-error BYN0015: source is not valid UTF-8 (byte 0xC9)
+error BYN1004: source is not valid UTF-8 (byte 0xC9)
 
   6 │ if else unles� switch case default for in while do break continue return yield defer errdefer using context
     │              ^

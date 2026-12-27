@@ -1,5 +1,5 @@
 // Closures task 3 (design 2026-12-10): `dyn F` is a closure type for a function type `F`, written in place or through
-// an alias; `dyn` before anything but a function type or an interface is BYN2897, and `Owned<dyn F>` is BYN2898,
+// an alias; `dyn` before anything but a function type or an interface is BYN2735, and `Owned<dyn F>` is BYN2806,
 // since a closure is always owned (Q1334 (a)). The fields and the parameter of closure type check without a message;
 // the mismatch shows the type as `dyn (…)`.
 type Clicked = i64 -> void

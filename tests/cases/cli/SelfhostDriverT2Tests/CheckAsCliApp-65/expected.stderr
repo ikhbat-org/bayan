@@ -1,4 +1,4 @@
-error BYN2602: `parse` can fail; handle the error or pass it on
+error BYN4300: `parse` can fail; handle the error or pass it on
   --> <repo>/tmp/t2/diag/unhandled-failure/unhandled-failure.byn:10:9
 
   10 │ let n = parse("1")
@@ -9,4 +9,4 @@ error BYN2602: `parse` can fail; handle the error or pass it on
      │    │         ++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2602
+  explain: bayan explain BYN4300

@@ -7,26 +7,26 @@
 3:2 Identifier `a`
 5:2 EndOfFile
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   1 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │  a /* never close�
     │    ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xEC)
+error BYN1004: source is not valid UTF-8 (byte 0xEC)
 
   3 │  a /* never close�
     │                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   5 │ �
     │ ^

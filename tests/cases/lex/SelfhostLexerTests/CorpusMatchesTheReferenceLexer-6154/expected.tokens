@@ -9,7 +9,7 @@
 4:12 StarBar `*|`
 4:15 EndOfFile
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   2 │ 0xFFs
     │     ^

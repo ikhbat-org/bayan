@@ -1,4 +1,4 @@
-error BYN3105: `memoryLimit` must be a size such as "512M", "16G" or "0"
+error BYN0106: `memoryLimit` must be a size such as "512M", "16G" or "0"
 
   5 │     memoryLimit: "16GB",
     │                  ^^^^^^

@@ -1,4 +1,4 @@
-// BYN2308's fix: `send(move itx)` hands the `Sender` to the channel and clears `itx`, so the end of its block drops
+// BYN3206's fix: `send(move itx)` hands the `Sender` to the channel and clears `itx`, so the end of its block drops
 // nothing and the receiver's copy still reaches a live channel.
 void main() fails ChannelError {
     let ends = Channel<Sender<i64>>.open(capacity: 2)

@@ -5,7 +5,7 @@
 2:1 Identifier `y0x`
 2:4 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{bc
     │ ^^ this string never ends

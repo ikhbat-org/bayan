@@ -15,7 +15,7 @@ template: docs
   <li>Parameters are read-only; this is refused:</li>
 </ul>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `n` is immutable
+<pre><span class="err">error BYN3100:</span> `n` is immutable
   <span class="gut">--&gt;</span> immutparam.byn:2:5
 
 <span class="gut">  2 │</span>     n -= 1
@@ -24,7 +24,7 @@ template: docs
 <span class="gut">  help: copy it into a local `var`, or take it by `ref` if the caller's value should change</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2104</span></pre>
+<span class="gut">  explain: bayan explain BYN3100</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check immutparam.byn</code>). The path is shortened to <code>immutparam.byn</code>.</figcaption>
 </figure>
 
@@ -37,7 +37,7 @@ template: docs
   <li>Labels are fixed by the declaration: you cannot invent or drop one; dropping one is the most common error:</li>
 </ul>
 <figure class="diag">
-<pre><span class="err">error BYN5005:</span> `payer` is passed without its particle `from:`
+<pre><span class="err">error BYN5104:</span> `payer` is passed without its particle `from:`
   <span class="gut">--&gt;</span> particle.byn:5:15
 
 <span class="gut">  5 │</span> transfer(200, "Aisha", "Ali")
@@ -47,7 +47,7 @@ template: docs
 <span class="gut">    │ 5 │</span> transfer(200, from: "Aisha", "Ali")
 <span class="gut">    │   │</span><span class="add">               ++++++</span>
 
-<span class="err">error BYN5005:</span> `payee` is passed without its particle `to:`
+<span class="err">error BYN5104:</span> `payee` is passed without its particle `to:`
   <span class="gut">--&gt;</span> particle.byn:5:24
 
 <span class="gut">  5 │</span> transfer(200, "Aisha", "Ali")
@@ -58,13 +58,13 @@ template: docs
 <span class="gut">    │   │</span><span class="add">                        ++++</span>
 
 <span class="gut">✗ build failed: 2 errors, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN5005</span></pre>
+<span class="gut">  explain: bayan explain BYN5104</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check particle.byn</code>). The path is shortened to <code>particle.byn</code>.</figcaption>
 </figure>
 <p>Each argument gets its own error with the exact edit; the suggestions come one at a time; apply both.</p>
 <p>A particle is not required. A parameter without one is labeled by its name, and a call that leaves the name out is refused:</p>
 <figure class="diag">
-<pre><span class="err">error BYN5005:</span> `value` is passed without its label `value:`
+<pre><span class="err">error BYN5104:</span> `value` is passed without its label `value:`
   <span class="gut">--&gt;</span> twoplain.byn:4:15
 
 <span class="gut">  4 │</span> announce("a", 2)
@@ -75,7 +75,7 @@ template: docs
 <span class="gut">    │   │</span><span class="add">               +++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN5005</span></pre>
+<span class="gut">  explain: bayan explain BYN5104</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check twoplain.byn</code>), where <code>announce</code> is declared <code>void announce(string label, i32 value)</code>. The path is shortened to <code>twoplain.byn</code>.</figcaption>
 </figure>
 <p>When a particle fits the parameter's role, use it: <code>from</code>/<code>to</code> source and destination, <code>until</code>/<code>through</code> exclusive and inclusive ends, <code>at</code> position, <code>by</code> method or step, <code>for</code> subject, <code>as</code> representation, <code>with</code> a companion or setting, <code>into</code> a container the call fills.</p>
@@ -83,26 +83,26 @@ template: docs
 <h2 id="mistakes">Wrong arguments</h2>
 <p>A wrong type:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `i32`, found `string`
+<pre><span class="err">error BYN2300:</span> expected `i32`, found `string`
   <span class="gut">--&gt;</span> argtype.byn:3:17
 
 <span class="gut">  3 │</span> print($"{square("seven")}")
 <span class="gut">    │</span>                 ^^^^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2202</span></pre>
+<span class="gut">  explain: bayan explain BYN2300</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check argtype.byn</code>). The path is shortened to <code>argtype.byn</code>.</figcaption>
 </figure>
 <p>A wrong count:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2302:</span> `square` takes 1 argument(s)
+<pre><span class="err">error BYN2504:</span> `square` takes 1 argument(s)
   <span class="gut">--&gt;</span> argcount.byn:3:20
 
 <span class="gut">  3 │</span> print($"{square(2, 3)}")
 <span class="gut">    │</span>                    ^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2302</span></pre>
+<span class="gut">  explain: bayan explain BYN2504</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check argcount.byn</code>). The path is shortened to <code>argcount.byn</code>.</figcaption>
 </figure>
 
@@ -124,7 +124,7 @@ template: docs
 </ul>
 <p>Forget it at the call and the compiler adds it:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2306:</span> argument for `counter` must be passed as `ref`
+<pre><span class="err">error BYN2507:</span> argument for `counter` must be passed as `ref`
   <span class="gut">--&gt;</span> noref.byn:6:6
 
 <span class="gut">  6 │</span> bump(hits)
@@ -134,7 +134,7 @@ template: docs
 <span class="gut">    │   │</span><span class="add">      ++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2306</span></pre>
+<span class="gut">  explain: bayan explain BYN2507</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check noref.byn</code>). The path is shortened to <code>noref.byn</code>.</figcaption>
 </figure>
 
@@ -148,14 +148,14 @@ template: docs
 <example name="book-04-overloads"/>
 <p>The compiler picks the one whose labels match; overloads differing only by an unlabeled parameter's type are not accepted:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2006:</span> `show` is declared twice
+<pre><span class="err">error BYN2002:</span> `show` is declared twice
   <span class="gut">--&gt;</span> overload.byn:2:8
 
 <span class="gut">  2 │</span> string show(string s) =&gt; $"text {s}"
 <span class="gut">    │</span>        ^^^^ already declared on line 1
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2006</span></pre>
+<span class="gut">  explain: bayan explain BYN2002</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check overload.byn</code>). The path is shortened to <code>overload.byn</code>.</figcaption>
 </figure>
 <p>The second is a duplicate: give the functions different names (<code>showNumber</code>, <code>showText</code>) or different labels.</p>
@@ -163,7 +163,7 @@ template: docs
 <h2 id="discard">Ignoring a result</h2>
 <p>An unneeded result can be bound to <code>_</code>:</p>
 <pre><code class="byn">let _ = list.removeLast()</code></pre>
-<p>The result of a call must be used or bound like this, such as the value <code>removeLast()</code> returns; otherwise the compiler reports <code>BYN3201</code>. Only a method marked <code>@discardable</code> lets you leave it out. Help text sometimes suggests <code>_ = f()</code>; that form does not work yet, so write <code>let _ = f()</code>.</p>
+<p>The result of a call must be used or bound like this, such as the value <code>removeLast()</code> returns; otherwise the compiler reports <code>BYN3403</code>. Only a method marked <code>@discardable</code> lets you leave it out. Help text sometimes suggests <code>_ = f()</code>; that form does not work yet, so write <code>let _ = f()</code>.</p>
 
 <h2 id="recap">What you have now</h2>
 <ul>
@@ -193,11 +193,11 @@ template: docs
 </details>
 <details class="quiz">
   <summary>You write <code>void walk(string name, i32 steps)</code> and call <code>walk("Aisha", 3)</code>. What does the compiler say, and what is a fix?</summary>
-  <p><code>BYN5005</code>: <code>steps</code> is passed without its label. Call <code>walk("Aisha", steps: 3)</code>, or declare <code>void walk(string name, by i32 steps)</code> and call <code>walk("Aisha", by: 3)</code>.</p>
+  <p><code>BYN5104</code>: <code>steps</code> is passed without its label. Call <code>walk("Aisha", steps: 3)</code>, or declare <code>void walk(string name, by i32 steps)</code> and call <code>walk("Aisha", by: 3)</code>.</p>
 </details>
 <details class="quiz">
   <summary>A function body says <code>n -= 1</code> where <code>n</code> is a parameter. Why is it refused, and what are the two fixes?</summary>
-  <p><code>BYN2104</code>: parameters are read-only. If only the function needs the value changed, copy it (<code>var m = n</code>); if the caller's variable should change, declare <code>ref i32 n</code> and call with <code>ref</code>. A <code>var</code> at the caller does not help: the rule is about the parameter.</p>
+  <p><code>BYN3100</code>: parameters are read-only. If only the function needs the value changed, copy it (<code>var m = n</code>); if the caller's variable should change, declare <code>ref i32 n</code> and call with <code>ref</code>. A <code>var</code> at the caller does not help: the rule is about the parameter.</p>
 </details>
 
 <div class="next-box">

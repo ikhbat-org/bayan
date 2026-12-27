@@ -1,5 +1,5 @@
 // Spec 027 R3, §9.4 rule 8: a task handed down a chain of locals reaches the store into a local declared outside the
-// `scope` only after as many iterations as the chain is long, and still reports BYN3002 there.
+// `scope` only after as many iterations as the chain is long, and still reports BYN3305 there.
 i32 work(i32 n) => n
 
 void chainOfTwo() {

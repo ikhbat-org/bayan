@@ -2,12 +2,12 @@ CompilationUnit
   If <error>
     Expr <error>
 
-error BYN0002: unexpected character `\u{17}`
+error BYN1003: unexpected character `\u{17}`
 
   1 │ if(�
     │    ^
 
-error BYN1002: expected an expression, found end of file
+error BYN1300: expected an expression, found end of file
 
   1 │ if(�
     │     ^

@@ -1,4 +1,4 @@
-error BYN2202: expected `void f()`, found `void restore(i64)`
+error BYN2300: expected `void f()`, found `void restore(i64)`
 
   6 │     Process.cleanup = restore
     │                       ^^^^^^^

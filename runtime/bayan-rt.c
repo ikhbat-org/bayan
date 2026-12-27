@@ -9407,7 +9407,7 @@ byn_time byn_time_now(void) {
 
 #define BYN_FIBER_STACK ((size_t)1 << 20)
 /* The main fiber's least stack, also when the thread's own size is unknown or unlimited: reserved, not committed, so a
-   deep recursion (the checker on a type that expands without end, BYN2745) reaches its own limit before the guard page. */
+   deep recursion (the checker on a type that expands without end, BYN2037) reaches its own limit before the guard page. */
 #define BYN_FIBER_MAIN_STACK ((size_t)64 << 20)
 
 #if defined(_WIN32)

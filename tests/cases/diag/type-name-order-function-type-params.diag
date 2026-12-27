@@ -1,4 +1,4 @@
-error BYN1043: `let f: (Level) -> i64` is an input form; write `let ((Level) -> i64) f`
+error BYN1821: `let f: (Level) -> i64` is an input form; write `let ((Level) -> i64) f`
 
   9 │     let f: (Level) -> i64 = weight
     │         ^^^^^^^^^^^^^^^^^ name before type
@@ -7,7 +7,7 @@ error BYN1043: `let f: (Level) -> i64` is an input form; write `let ((Level) -> 
     │ 9 │     let ((Level) -> i64) f = weight
     │   │         ++++++++++++++++++
 
-error BYN1043: `let g: (Level -> i64)` is an input form; write `let (Level -> i64) g`
+error BYN1821: `let g: (Level -> i64)` is an input form; write `let (Level -> i64) g`
 
   10 │     let g: (Level -> i64) = weight
      │         ^^^^^^^^^^^^^^^^^ name before type

@@ -2,7 +2,7 @@ CompilationUnit
   If a
     <error>
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   1 │ if (a) else
     │    ^^^ not needed
@@ -11,7 +11,7 @@ error BYN1017: parentheses around a condition are an input form
     │ 1 │ if a else
     │   │    +
 
-error BYN1001: expected a statement, found keyword `else`
+error BYN1000: expected a statement, found keyword `else`
 
   1 │ if (a) else
     │        ^^^^

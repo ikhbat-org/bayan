@@ -14,7 +14,7 @@ template: docs
 </ul>
 <p>A field with a default (<code>i32 count = 0</code>, below) may be left out; without one the compiler names it:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2109:</span> `Point` needs a value for `y`
+<pre><span class="err">error BYN2203:</span> `Point` needs a value for `y`
   <span class="gut">--&gt;</span> missingfield.byn:6:9
 
 <span class="gut">  6 │</span> let p = Point { x: 3 }
@@ -23,7 +23,7 @@ template: docs
 <span class="gut">  help: set it: `Point { y: … }`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2109</span></pre>
+<span class="gut">  explain: bayan explain BYN2203</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check missingfield.byn</code>). The path is shortened to <code>missingfield.byn</code>.</figcaption>
 </figure>
 
@@ -32,11 +32,11 @@ template: docs
 <ul>
   <li>A method is a function in the struct: <code>string describe() =&gt; $"{name}: {count}"</code> reads the fields directly. A field-like member with no parentheses, <code>bool isZero =&gt; count == 0</code>, is called plainly: <code>hits.isZero</code>.</li>
   <li>Methods are read-only by default; a changing one takes <code>ref this</code> first: <code>void add(ref this, i32 amount = 1)</code>, called as <code>hits.add()</code>. Other parameters work as in <a href="book-04-functions.html">chapter 4</a>: <code>amount</code> has a default and is passed by name.</li>
-  <li><code>static</code> declares a function on the type itself, called as <code>Counter.named("hits")</code>, to build values. A struct with only <code>static</code> members is never constructed (BYN2836).</li>
+  <li><code>static</code> declares a function on the type itself, called as <code>Counter.named("hits")</code>, to build values. A struct with only <code>static</code> members is never constructed (BYN2208).</li>
 </ul>
 <p>Forget <code>ref this</code> and the compiler finds the changing line, and warns the example's <code>var</code> is never reassigned:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2115:</span> `add` modifies `this` but is not declared `ref this`
+<pre><span class="err">error BYN3113:</span> `add` modifies `this` but is not declared `ref this`
   <span class="gut">--&gt;</span> noreflhis.byn:5:9
 
 <span class="gut">  5 │</span>         count += 1
@@ -46,7 +46,7 @@ template: docs
 <span class="gut">    │ 4 │</span>     void add(ref this) {
 <span class="gut">    │   │</span><span class="add">              ++++++++</span>
 
-<span class="err">warning BYN2311:</span> `c` is never reassigned; declare it with `let`
+<span class="err">warning BYN3901:</span> `c` is never reassigned; declare it with `let`
   <span class="gut">--&gt;</span> noreflhis.byn:9:5
 
 <span class="gut">  9 │</span> var c = Counter {}
@@ -57,13 +57,13 @@ template: docs
 <span class="gut">    │   │</span><span class="add"> +++</span>
 
 <span class="gut">✗ build failed: 1 error, 1 warning</span>
-<span class="gut">  explain: bayan explain BYN2115</span></pre>
+<span class="gut">  explain: bayan explain BYN3113</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check noreflhis.byn</code>). The path is shortened to <code>noreflhis.byn</code>.</figcaption>
 </figure>
 <p>The warning is a side effect of the example; fix the method first.</p>
 <p>A <code>ref this</code> method cannot be called on a <code>let</code>; the fix is <code>var</code>:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `c` is immutable
+<pre><span class="err">error BYN3100:</span> `c` is immutable
   <span class="gut">--&gt;</span> letref.byn:10:1
 
 <span class="gut">  10 │</span> c.add()
@@ -74,7 +74,7 @@ template: docs
 <span class="gut">     │    │</span><span class="add"> +++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2104</span></pre>
+<span class="gut">  explain: bayan explain BYN3100</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check letref.byn</code>). The path is shortened to <code>letref.byn</code>.</figcaption>
 </figure>
 
@@ -85,7 +85,7 @@ template: docs
 <h2 id="format">Printing your own types</h2>
 <p>A struct does not print itself:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2225:</span> `Point` cannot be formatted
+<pre><span class="err">error BYN2306:</span> `Point` cannot be formatted
   <span class="gut">--&gt;</span> formatstruct.byn:7:10
 
 <span class="gut">  7 │</span> print($"{p}")
@@ -94,7 +94,7 @@ template: docs
 <span class="gut">  help: add `formatInto(ref StrBuf)` to `Point`, or use `{x, as: .debug}`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2225</span></pre>
+<span class="gut">  explain: bayan explain BYN2306</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check formatstruct.byn</code>). The path is shortened to <code>formatstruct.byn</code>.</figcaption>
 </figure>
 <p>The help gives both: <code>{p, as: .debug}</code>, or <code>formatInto</code> for output users see:</p>
@@ -108,20 +108,20 @@ template: docs
 <h2 id="extensions">Methods on types you do not own</h2>
 <p>You cannot add a method to <code>string</code> or <code>i64</code> yet: the specification has <code>extension</code>, which the compiler refuses:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2022:</span> `extension` declarations is not supported in v0.1
+<pre><span class="err">error BYN9200:</span> `extension` declarations is not supported in v0.1
   <span class="gut">--&gt;</span> extension.byn:1:11
 
 <span class="gut">  1 │</span> extension string {
 <span class="gut">    │</span>           ^^^^^^
 
-<span class="err">error BYN2003:</span> `isBlank` is not a member of `string`
+<span class="err">error BYN2021:</span> `isBlank` is not a member of `string`
   <span class="gut">--&gt;</span> extension.byn:5:15
 
 <span class="gut">  5 │</span> print($"{"  ".isBlank}")
 <span class="gut">    │</span>               ^^^^^^^
 
 <span class="gut">✗ build failed: 2 errors, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2022</span></pre>
+<span class="gut">  explain: bayan explain BYN9200</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check extension.byn</code>). The path is shortened to <code>extension.byn</code>.</figcaption>
 </figure>
 <note>Planned: not in the compiler yet.</note>
@@ -156,15 +156,15 @@ Tally { n: 5 }</code></pre>
 </details>
 <details class="quiz">
   <summary>A method does <code>count += 1</code> but its signature is <code>void add()</code>. What happens?</summary>
-  <p>It is a compile error (<code>BYN2115</code>): the compiler points at the changing line and the help adds <code>ref this</code>. It does not quietly work on a copy.</p>
+  <p>It is a compile error (<code>BYN3113</code>): the compiler points at the changing line and the help adds <code>ref this</code>. It does not quietly work on a copy.</p>
 </details>
 <details class="quiz">
   <summary>Why is <code>c.add()</code> an error after <code>let c = Counter {}</code>, with <code>add</code> a <code>ref this</code> method?</summary>
-  <p>A <code>let</code> cannot change and <code>add</code> changes it (<code>BYN2104</code>). Declare <code>var c</code>: the method and call are right, the declaration is not.</p>
+  <p>A <code>let</code> cannot change and <code>add</code> changes it (<code>BYN3100</code>). Declare <code>var c</code>: the method and call are right, the declaration is not.</p>
 </details>
 <details class="quiz">
   <summary>Why does <code>print($"{p}")</code> fail for a struct <code>Point</code>?</summary>
-  <p>The compiler does not guess your type's shape (<code>BYN2225</code>). Add <code>formatInto(ref StrBuf)</code>, or print with <code>{p, as: .debug}</code>.</p>
+  <p>The compiler does not guess your type's shape (<code>BYN2306</code>). Add <code>formatInto(ref StrBuf)</code>, or print with <code>{p, as: .debug}</code>.</p>
 </details>
 
 <div class="next-box">

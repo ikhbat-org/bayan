@@ -1,4 +1,4 @@
-error BYN2202: expected `string`, found `Seat`
+error BYN2300: expected `string`, found `Seat`
 
   24 │         let string seat = iftar.table.guest
      │                           ^^^^^^^^^^^^^^^^^

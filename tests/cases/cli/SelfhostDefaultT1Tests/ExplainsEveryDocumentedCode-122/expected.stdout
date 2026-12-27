@@ -1,4 +1,6 @@
-# BYN2105: readonly field
+# BYN3103: readonly field
+
+*BYN310x: mutability and `ref this`, assignment.*
 
 **Why.** A `readonly` field keeps the value it is given in a constructor or struct literal.
 
@@ -11,3 +13,5 @@ id.value = 2
 ```
 
 **Fix.** Create a new value (`id with { value: 2 }`), or drop `readonly` from the field.
+
+Before 0.5.9, BYN3103 was ManifestMissingField, now BYN0104.

@@ -1,4 +1,4 @@
-error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
+error BYN2435: a `string` value is not a `Symbol`; only a string literal converts
   --> input.byn:7:24
 
   7 │     let Symbol local = name
@@ -8,7 +8,7 @@ error BYN2832: a `string` value is not a `Symbol`; only a string literal convert
     │ 7 │     let Symbol local = Symbol.intern(name)
     │   │                        +++++++++++++++++++
 
-error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
+error BYN2435: a `string` value is not a `Symbol`; only a string literal converts
   --> input.byn:8:31
 
   8 │     let Symbol interpolated = $"{name}x"
@@ -18,7 +18,7 @@ error BYN2832: a `string` value is not a `Symbol`; only a string literal convert
     │ 8 │     let Symbol interpolated = Symbol.intern($"{name}x")
     │   │                               +++++++++++++++++++++++++
 
-error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
+error BYN2435: a `string` value is not a `Symbol`; only a string literal converts
   --> input.byn:9:24
 
   9 │     let Symbol slice = name[0..2]
@@ -28,7 +28,7 @@ error BYN2832: a `string` value is not a `Symbol`; only a string literal convert
     │ 9 │     let Symbol slice = Symbol.intern(name[0..2])
     │   │                        +++++++++++++++++++++++++
 
-error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
+error BYN2435: a `string` value is not a `Symbol`; only a string literal converts
   --> input.byn:10:28
 
   10 │     let Symbol? optional = name
@@ -38,7 +38,7 @@ error BYN2832: a `string` value is not a `Symbol`; only a string literal convert
      │ 10 │     let Symbol? optional = Symbol.intern(name)
      │    │                            +++++++++++++++++++
 
-error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
+error BYN2435: a `string` value is not a `Symbol`; only a string literal converts
   --> input.byn:11:18
 
   11 │     keep<Symbol>(name)
@@ -49,4 +49,4 @@ error BYN2832: a `string` value is not a `Symbol`; only a string literal convert
      │    │                  +++++++++++++++++++
 
 ✗ build failed: 5 errors, 0 warnings
-  explain: bayan explain BYN2832
+  explain: bayan explain BYN2435

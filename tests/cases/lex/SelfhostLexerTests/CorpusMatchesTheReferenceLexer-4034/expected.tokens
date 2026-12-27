@@ -20,29 +20,29 @@
 10:45 GotoKeyword `goto`
 12:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xAE)
+error BYN1004: source is not valid UTF-8 (byte 0xAE)
 
   1 │ �   comment */ a
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │  �
     │  ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   7 │ let a = $ 1
     │         ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   9 │ $"stray } here"
     │         ^
@@ -50,7 +50,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 9 │ $"stray }} here"
     │   │          +
 
-error BYN0015: source is not valid UTF-8 (byte 0xBA)
+error BYN1004: source is not valid UTF-8 (byte 0xBA)
 
   10 │ �test assertproperty fuzz model foreach new goto
      │ ^

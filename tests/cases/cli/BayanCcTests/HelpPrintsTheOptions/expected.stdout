@@ -24,7 +24,7 @@ is set, so `bayan clean --cache` covers it. Link an object with
 
 Exit codes:
   the C compiler's own; 2 usage errors; 4 no C compiler that can build
-  for the target, or one that cannot be started (BYN4004)
+  for the target, or one that cannot be started (BYN9106)
 
 General options:
   --color auto|always|never

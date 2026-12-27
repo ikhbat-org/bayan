@@ -1,6 +1,6 @@
 # repair-005-missing-field
 
-Title: Repair BYN2109
+Title: Repair BYN2203
 Category: repair
 Tier: 3
 Split: dev
@@ -15,7 +15,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`starter/solution.byn` fails `bayan check` with BYN2109 three times, in three struct literals that leave out a field. The prompt says what each missing field holds. The input covers: tables that fit, a table that does not, a later table that fits after one that did not, an odd and an even number of guests, a guest count of 0, a line with a non-number, a line with three fields, a blank line. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
+`starter/solution.byn` fails `bayan check` with BYN2203 three times, in three struct literals that leave out a field. The prompt says what each missing field holds. The input covers: tables that fit, a table that does not, a later table that fits after one that did not, an odd and an even number of guests, a guest count of 0, a line with a non-number, a line with three fields, a blank line. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
 
 ## Check command
 ```sh

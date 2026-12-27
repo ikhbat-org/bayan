@@ -54,14 +54,14 @@
 6:30 IntegerLiteral `0x`
 6:32 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{a foo Bar _x camelCase2 بيان μετρητής x_1 é
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   6 │ 0b1010 0B11 5s 250ms 4KiB 1u 0x
     │                              ^^

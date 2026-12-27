@@ -1,4 +1,4 @@
-error BYN3004: `xs` is modified while `s` still borrows it
+error BYN3323: `xs` is modified while `s` still borrows it
   --> input.byn:7:5
 
   7 │     xs[0].clear()
@@ -6,7 +6,7 @@ error BYN3004: `xs` is modified while `s` still borrows it
     │
   help: finish using `s` first, or copy what it needs before changing `xs`
 
-error BYN3004: `t` is modified while `s` still borrows it
+error BYN3323: `t` is modified while `s` still borrows it
   --> input.byn:15:5
 
   15 │     t.buf.clear()
@@ -15,4 +15,4 @@ error BYN3004: `t` is modified while `s` still borrows it
   help: finish using `s` first, or copy what it needs before changing `t`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

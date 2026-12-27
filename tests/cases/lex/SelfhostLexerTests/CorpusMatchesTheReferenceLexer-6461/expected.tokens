@@ -31,17 +31,17 @@
 8:16 StringLiteral `"open`
 9:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │ 0b__
     │ ^^^^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ */let a = $ 1
     │           ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ struct let a = "open
     │                ^^^^^ string ends at the end of the line

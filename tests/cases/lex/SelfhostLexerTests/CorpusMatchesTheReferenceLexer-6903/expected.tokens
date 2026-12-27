@@ -16,14 +16,14 @@
 3:56 AwaitKeyword `await`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{bW}c'\u{D800}'
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   1 │ $"a{bW}c'\u{D800}'
     │          ^^^^^^^^

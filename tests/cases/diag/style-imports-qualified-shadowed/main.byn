@@ -1,4 +1,4 @@
-// BYN1085 is withheld where a value named like the import's alias is in scope: `path.Glob` would read the value, so the qualified
+// BYN1941 is withheld where a value named like the import's alias is in scope: `path.Glob` would read the value, so the qualified
 // spelling is not writable. The unshadowed use is reported.
 import std.path
 

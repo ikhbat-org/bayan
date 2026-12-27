@@ -1,4 +1,4 @@
-// A coalesce whose fallback is a place borrows it: a writable `for dyn ref` over it is checked writable (BYN2106).
+// A coalesce whose fallback is a place borrows it: a writable `for dyn ref` over it is checked writable (BYN3104).
 interface IC {
     void bump(ref this)
     i64 n

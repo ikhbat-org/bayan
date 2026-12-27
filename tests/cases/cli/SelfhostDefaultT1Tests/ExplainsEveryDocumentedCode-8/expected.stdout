@@ -1,4 +1,6 @@
-# BYN0008: unterminated char literal
+# BYN1024: unterminated char literal
+
+*BYN102x: source text and tokens, runes.*
 
 **Why.** A char literal must close with `'` on the same line.
 

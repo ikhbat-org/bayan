@@ -1,4 +1,4 @@
-error BYN2603: `ParseError` is not in the `fails` clause of `total`
+error BYN4203: `ParseError` is not in the `fails` clause of `total`
   --> <repo>/tests/cases/diag/undeclared-error.byn:15:12
 
   15 │     return try parse(s)

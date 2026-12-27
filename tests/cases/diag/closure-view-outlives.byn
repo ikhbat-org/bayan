@@ -1,5 +1,5 @@
 // Closures task 7 (design 2026-12-10): a closure that captures a span of a local list borrows the list (§9.4 rule 8),
-// so it cannot be returned past it (BYN3003); a copied element goes anywhere.
+// so it cannot be returned past it (BYN3306); a copied element goes anywhere.
 struct Row {
     dyn (i64 -> i64) pick
 }

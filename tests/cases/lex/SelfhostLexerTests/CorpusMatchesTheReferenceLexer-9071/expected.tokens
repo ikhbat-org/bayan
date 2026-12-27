@@ -18,17 +18,17 @@
 4:2 IntegerLiteral `0b__`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ { �wait
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ { �wait
     │    ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   2 │ is and or not with move ref out this null$"stray } here"
     │                                                  ^
@@ -36,14 +36,14 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 2 │ is and or not with move ref out this null$"stray }} here"
     │   │                                                   +
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   3 │  0xFFs
     │      ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   4 │  0b__
     │  ^^^^

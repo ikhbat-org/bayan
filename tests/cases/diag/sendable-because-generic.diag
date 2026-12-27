@@ -1,4 +1,4 @@
-error BYN1016: `because` is not allowed here
+error BYN1103: `because` is not allowed here
 
   3 │ @sendable because "the receiver is only read by the fiber that receives the box"
     │ ^^^^^^^^^

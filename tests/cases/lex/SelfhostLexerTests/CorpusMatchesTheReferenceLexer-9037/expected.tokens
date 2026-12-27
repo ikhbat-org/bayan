@@ -42,24 +42,24 @@
 5:51 InterpolatedStringEnd `"`
 6:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ '
     │ ^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC9)
+error BYN1004: source is not valid UTF-8 (byte 0xC9)
 
   3 │ b�
     │  ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{x}"}"}"
     │                         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{x}"}"}"
     │                                 ^^ this string never ends

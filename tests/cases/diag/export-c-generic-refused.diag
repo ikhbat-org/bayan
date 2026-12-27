@@ -1,4 +1,4 @@
-error BYN2881: `T` cannot cross the C boundary in the type parameters of `ident`
+error BYN8404: `T` cannot cross the C boundary in the type parameters of `ident`
 
   3 │ public i64 ident<T>(i64 b) {
     │                  ^

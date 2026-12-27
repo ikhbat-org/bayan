@@ -16,37 +16,37 @@
 7:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}"\n`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x95)
+error BYN1004: source is not valid UTF-8 (byte 0x95)
 
   1 │ x́�́
     │   ^
 
-error BYN0002: unexpected character `́`
+error BYN1003: unexpected character `́`
 
   1 │ x́�́
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   5 │ ���� test assert property fuzz model foreach new goto
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   5 │ ���� test assert property fuzz model foreach new goto
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ ���� test assert property fuzz model foreach new goto
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ ���� test assert property fuzz model foreach new goto
     │    ^
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   6 │  é ạ̇
     │  ^^ same letters, different encoding
@@ -55,7 +55,7 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 6 │  é ạ̇
     │   │  +
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   6 │  é ạ̇
     │     ^^^ same letters, different encoding
@@ -64,7 +64,7 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 6 │  é ạ̇
     │   │     ++
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}"
     │   ^^^ raw string starts here

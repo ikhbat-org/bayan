@@ -1,5 +1,5 @@
 // Q1229: assigning a new value to a `List` or `Map` place frees the old storage, so it is a structural change while a
-// borrow of the place's root is alive (BYN3004); `x = x with { … }` keeps the storage and is accepted.
+// borrow of the place's root is alive (BYN3323); `x = x with { … }` keeps the storage and is accepted.
 struct Holder {
     List<i64> xs
     i64 n

@@ -100,38 +100,38 @@ test "parser t29: attributes on every declaration and statement keep their spans
             span out of range: errorExpr 852+0 outside 849+2
             span out of range: nameExpr 889+1 outside 884+4
             span out of range: targetMemberExpr member 1027+1 outside 1026+1
-            BYN1069 14+2 attribute `@a` is not allowed before a statement
-            BYN1012 68+8 this expression does nothing as a statement
-            BYN1016 344+6 `extern` is not allowed here
-            BYN1001 367+4 expected `{`, found `void`
-            BYN1069 382+2 attribute `@a` is not allowed before a statement
-            BYN1069 399+2 attribute `@a` is not allowed before a statement
-            BYN1069 412+2 attribute `@a` is not allowed before a statement
-            BYN1069 426+2 attribute `@a` is not allowed before a statement
-            BYN1069 437+2 attribute `@a` is not allowed before a statement
-            BYN1069 451+2 attribute `@a` is not allowed before a statement
-            BYN1069 466+2 attribute `@a` is not allowed before a statement
-            BYN1069 479+2 attribute `@a` is not allowed before a statement
-            BYN1069 495+2 attribute `@a` is not allowed before a statement
-            BYN1001 505+1 expected `.`, found `g`
-            BYN1069 533+2 attribute `@a` is not allowed before a statement
-            BYN1069 557+2 attribute `@a` is not allowed before a statement
-            BYN1069 580+2 attribute `@a` is not allowed before a statement
-            BYN1069 606+2 attribute `@a` is not allowed before a statement
-            BYN1069 637+2 attribute `@a` is not allowed before a statement
-            BYN1069 664+2 attribute `@a` is not allowed before a statement
-            BYN1069 698+2 attribute `@a` is not allowed before a statement
-            BYN1069 756+2 attribute `@a` is not allowed before a statement
-            BYN1069 773+2 attribute `@a` is not allowed before a statement
-            BYN1069 789+2 attribute `@a` is not allowed before a statement
-            BYN1069 825+2 attribute `@a` is not allowed before a statement
-            BYN1069 840+2 attribute `@a` is not allowed before a statement
-            BYN1040 843+1 `;` is an input form; a statement ends at the newline
-            BYN1069 849+2 attribute `@a` is not allowed before a statement
-            BYN1002 852+1 expected an expression, found `)`
-            BYN1057 866+4 `(u8)x` is an input form; write `u8(x)`
-            BYN1043 895+12 `(int, int) t` is an input form; write `let (int, int) t`
-            BYN1025 992+3 `catch (e)` is an input form; bind the error in a `catch switch` arm
+            BYN1503 14+2 attribute `@a` is not allowed before a statement
+            BYN1203 68+8 this expression does nothing as a statement
+            BYN1103 344+6 `extern` is not allowed here
+            BYN1000 367+4 expected `{`, found `void`
+            BYN1503 382+2 attribute `@a` is not allowed before a statement
+            BYN1503 399+2 attribute `@a` is not allowed before a statement
+            BYN1503 412+2 attribute `@a` is not allowed before a statement
+            BYN1503 426+2 attribute `@a` is not allowed before a statement
+            BYN1503 437+2 attribute `@a` is not allowed before a statement
+            BYN1503 451+2 attribute `@a` is not allowed before a statement
+            BYN1503 466+2 attribute `@a` is not allowed before a statement
+            BYN1503 479+2 attribute `@a` is not allowed before a statement
+            BYN1503 495+2 attribute `@a` is not allowed before a statement
+            BYN1000 505+1 expected `.`, found `g`
+            BYN1503 533+2 attribute `@a` is not allowed before a statement
+            BYN1503 557+2 attribute `@a` is not allowed before a statement
+            BYN1503 580+2 attribute `@a` is not allowed before a statement
+            BYN1503 606+2 attribute `@a` is not allowed before a statement
+            BYN1503 637+2 attribute `@a` is not allowed before a statement
+            BYN1503 664+2 attribute `@a` is not allowed before a statement
+            BYN1503 698+2 attribute `@a` is not allowed before a statement
+            BYN1503 756+2 attribute `@a` is not allowed before a statement
+            BYN1503 773+2 attribute `@a` is not allowed before a statement
+            BYN1503 789+2 attribute `@a` is not allowed before a statement
+            BYN1503 825+2 attribute `@a` is not allowed before a statement
+            BYN1503 840+2 attribute `@a` is not allowed before a statement
+            BYN1801 843+1 `;` is an input form; a statement ends at the newline
+            BYN1503 849+2 attribute `@a` is not allowed before a statement
+            BYN1300 852+1 expected an expression, found `)`
+            BYN1842 866+4 `(u8)x` is an input form; write `u8(x)`
+            BYN1821 895+12 `(int, int) t` is an input form; write `let (int, int) t`
+            BYN4804 992+3 `catch (e)` is an input form; bind the error in a `catch switch` arm
 
             """
     assert sb.finish() == expected

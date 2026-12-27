@@ -59,7 +59,7 @@ test "parser t29: the S-expression dump of rare expressions and types" {
               Function g(rest ReadOnlySpan<i32> ys) -> void
                 Block
 
-            error BYN1058: `params int[] xs` is an input form; write `rest ReadOnlySpan<int> xs`
+            error BYN1826: `params int[] xs` is an input form; write `rest ReadOnlySpan<int> xs`
 
               1 │ void f(params int[] xs) { }
                 │        ^^^^^^ the input form
@@ -68,7 +68,7 @@ test "parser t29: the S-expression dump of rare expressions and types" {
                 │ 1 │ void f(rest ReadOnlySpan<int> xs) { }
                 │   │        ++++++++++++++++++++++
 
-            error BYN1058: `int... ys` is an input form; write `rest ReadOnlySpan<int> ys`
+            error BYN1826: `int... ys` is an input form; write `rest ReadOnlySpan<int> ys`
 
               2 │ void g(int... ys) { }
                 │           ^^^ the input form

@@ -17,19 +17,19 @@
 4:27 RawStringLiteral `"""\n `
 5:2 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │  ''
     │  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0002: unexpected character `♂`
+error BYN1003: unexpected character `♂`
 
   4 │ ♂"text" "esc \"q\" \\ \n" """
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ ♂"text" "esc \"q\" \\ \n" """
     │                           ^^^ raw string starts here

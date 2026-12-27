@@ -1,14 +1,14 @@
-error BYN2202: expected `rune`, found `string`
+error BYN2300: expected `rune`, found `string`
   --> input.byn:2:62
 
   2 │     print($"{n, as: .hex} {x, digits: 2} {n, width: 8, fill: "0", align: .right}")
     │                                                              ^^^
 
-error BYN2720: `right` is not a member of `align`
+error BYN2631: `right` is not a member of `align`
   --> input.byn:2:74
 
   2 │     print($"{n, as: .hex} {x, digits: 2} {n, width: 8, fill: "0", align: .right}")
     │                                                                          ^^^^^^
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

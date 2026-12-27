@@ -10,7 +10,7 @@
 4:4 Identifier `䆨`
 4:6 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ .5_
     │   ^
@@ -18,14 +18,14 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ .5_
     │   │   -
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   3 │  0b1ms
     │     ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0005: identifier `가` is not in Unicode normalization form C
+error BYN1043: identifier `가` is not in Unicode normalization form C
 
   4 │ 가�䆨 
     │ ^^ same letters, different encoding
@@ -34,7 +34,7 @@ error BYN0005: identifier `가` is not in Unicode normalization form C
     │ 4 │ 가�䆨 
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xE1)
+error BYN1004: source is not valid UTF-8 (byte 0xE1)
 
   4 │ 가�䆨 
     │   ^

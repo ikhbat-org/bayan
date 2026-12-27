@@ -1,4 +1,4 @@
-// A `dyn ref` returned from a `ref` argument lives no longer than the argument, even when the argument lends no storage of its own (BYN3002).
+// A `dyn ref` returned from a `ref` argument lives no longer than the argument, even when the argument lends no storage of its own (BYN3305).
 interface IThing {
     i64 get()
 }

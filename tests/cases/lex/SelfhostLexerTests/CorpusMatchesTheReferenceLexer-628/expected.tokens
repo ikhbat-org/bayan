@@ -16,7 +16,7 @@
 8:9 InterpolatedStringEnd
 8:9 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   2 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -26,7 +26,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 2 │ let x� = 1
     │   │      -
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │  0xF__
     │     ^^
@@ -34,7 +34,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │  0xF__
     │   │     --
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   5 │ /* block
     │ ^^^^^^^^ block comment
@@ -46,17 +46,17 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │ ++++++++++
     │ 7 │ �a�
 
-error BYN0002: unexpected character `\u{11}`
+error BYN1003: unexpected character `\u{11}`
 
   6 │    comment */�a�
     │              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAF)
+error BYN1004: source is not valid UTF-8 (byte 0xAF)
 
   6 │    comment */�a�
     │                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ $"a{b}c 
     │ ^^ this string never ends

@@ -1,2 +1,2 @@
 == diags.diag/type-name-order-locals
-BYN2202 10:11 expected `string`, found `i64`
+BYN2300 10:11 expected `string`, found `i64`

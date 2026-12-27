@@ -186,7 +186,7 @@ test "style guide: each layout don't formats to its do" {
 
 // StyleGuideExamplesTests.DontReportsTheLintAndDoReportsNone, one row per section under `## Style lints`.
 test "style guide: each lint don't reports the lint and its do none" {
-    let known = ["BYN1072", "BYN1073", "BYN1074", "BYN1075", "BYN1076"]
+    let known = ["BYN1911", "BYN1931", "BYN1921", "BYN1912", "BYN1913"]
     var i64 rows = 0
     for e in sgExamples() {
         continue if !e.lint || e.title == "Naming"

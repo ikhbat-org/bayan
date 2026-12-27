@@ -1,4 +1,4 @@
-error BYN2211: `name` is not a member of `Seat?`; the value may be null
+error BYN2325: `name` is not a member of `Seat?`; the value may be null
 
   13 │         s.name = clearAndName(ref s)
      │           ^^^^

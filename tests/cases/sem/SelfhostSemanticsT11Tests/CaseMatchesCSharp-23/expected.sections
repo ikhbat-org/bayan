@@ -1,7 +1,7 @@
 == declare main-string
 module main tmp/t11-cases/main-string main
 file tmp/t11-cases/main-string/main.byn source
-diag BYN2771 tmp/t11-cases/main-string/main.byn 1:8 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args` |  | write `void main()`, `i32 main()`, `void main(ReadOnlySpan<string> args)` or `i32 main(ReadOnlySpan<string> args)`, each optionally with `fails`
+diag BYN0205 tmp/t11-cases/main-string/main.byn 1:8 `main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args` |  | write `void main()`, `i32 main()`, `void main(ReadOnlySpan<string> args)` or `i32 main(ReadOnlySpan<string> args)`, each optionally with `fails`
 variant IoError.notFound 1 
 variant IoError.permissionDenied 2 
 variant IoError.invalidUtf8 3 

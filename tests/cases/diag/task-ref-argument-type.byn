@@ -1,6 +1,6 @@
 // Spec 027 R3: a task passed to a call is stored only into a `ref` argument or `ref this` receiver whose type can hold a
 // task, so a `ref i64`, a `ref List<i64>` or a `Counter` reports nothing, while a `ref List<Task<i32>>` declared outside
-// the `scope` reports BYN3002.
+// the `scope` reports BYN3305.
 i32 work(i32 n) => n
 
 void add(ref i64 n, from move Task<i32> t) {

@@ -1,4 +1,4 @@
-// Spec 026 Decision 3: a composition of two marked compositions gets one BYN2412 per switch, naming both marks.
+// Spec 026 Decision 3: a composition of two marked compositions gets one BYN4104 per switch, naming both marks.
 union error First {
     a
 }

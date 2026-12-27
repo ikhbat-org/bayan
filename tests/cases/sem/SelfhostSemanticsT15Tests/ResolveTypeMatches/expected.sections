@@ -7,7 +7,7 @@ lambda 0 bool
 lambda 1 List<i32>
 lambda 2 ?
 lambda 3 ?
-BYN2002 50:26 unknown type `Zyzzyva` |||
-BYN2002 50:37 unknown type `U` |||
-BYN2002 50:26 unknown type `Zyzzyva` |||
-BYN2002 50:37 unknown type `U` |||
+BYN2011 50:26 unknown type `Zyzzyva` |||
+BYN2011 50:37 unknown type `U` |||
+BYN2011 50:26 unknown type `Zyzzyva` |||
+BYN2011 50:37 unknown type `U` |||

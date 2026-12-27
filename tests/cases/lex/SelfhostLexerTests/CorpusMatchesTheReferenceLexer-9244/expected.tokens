@@ -45,24 +45,24 @@
 1:65 StringLiteral `"  caé = 2`
 3:1 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$i"{$"{$"{${$"{$"{$"{$"{x}"}"}"}"}"  caé = 2
     │                               ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$i"{$"{$"{${$"{$"{$"{$"{x}"}"}"}"}"  caé = 2
     │                                      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$i"{$"{$"{${$"{$"{$"{$"{x}"}"}"}"}"  caé = 2
     │                                         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$i"{$"{$"{${$"{$"{$"{$"{x}"}"}"}"}"  caé = 2
     │                                                                 ^^^^^^^^^^ string ends at the

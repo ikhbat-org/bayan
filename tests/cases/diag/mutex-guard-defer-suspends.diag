@@ -1,4 +1,4 @@
-error BYN6020: the `Mutex` guard `g` is held across `Fiber.yieldNow`, which suspends
+error BYN6413: the `Mutex` guard `g` is held across `Fiber.yieldNow`, which suspends
 
   7 │     defer {
     │     ^^^^^ `g` still holds the lock here

@@ -1,4 +1,4 @@
-// Neon 030 #3: the lowering spills `makeHolder().bag` to a temp held across the `yield`; as a `let` local it is BYN2844.
+// Neon 030 #3: the lowering spills `makeHolder().bag` to a temp held across the `yield`; as a `let` local it is BYN9213.
 struct Bag : IIndexable {
     type Item = i32
     List<i32> items

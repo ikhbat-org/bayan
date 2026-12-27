@@ -26,21 +26,21 @@
 4:11 InterpolatedStringEnd
 4:11 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ {$"{$"{�$"
     │     ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ {$"{$"{�$"
     │         ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ 1e$"a{b}c 
     │   ^^ this string never ends

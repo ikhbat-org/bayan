@@ -1,4 +1,4 @@
-error BYN3004: `xs` is modified while `xs.span` still borrows it
+error BYN3323: `xs` is modified while `xs.span` still borrows it
 
   9 │     let r = first(xs.span, at: grow(ref xs))
     │                                         ^^ `xs.span` is still passed to `first`

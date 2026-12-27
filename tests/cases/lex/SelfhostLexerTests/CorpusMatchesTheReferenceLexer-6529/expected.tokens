@@ -29,7 +29,7 @@
 2:51 Identifier `Po`
 3:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ 0b__
     │ ^^^^

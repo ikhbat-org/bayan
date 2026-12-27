@@ -34,7 +34,7 @@ never todo(string message)</code></pre>
 T value.trustUnchecked() because "reason"</code></pre>
 <p><code>Untrusted(x)</code> marks a value as from outside; it cannot flow where trusted data is needed. <code>trustUnchecked()</code> clears the mark and must be followed by <code>because</code> and a non-empty string literal saying why it is safe. <code>bayan audit</code> lists every reason.</p>
 <example name="std-untrusted"/>
-<note>The specification (section 15) spells this <code>trust(value, "reason")</code>. The compiler rejects it with BYN2787 and asks for <code>x.trustUnchecked() because "…"</code>.</note>
+<note>The specification (section 15) spells this <code>trust(value, "reason")</code>. The compiler rejects it with BYN8004 and asks for <code>x.trustUnchecked() because "…"</code>.</note>
 
 <h3 id="owned"><code>Owned</code></h3>
 <pre><code class="byn">Owned&lt;T&gt; Owned(T value)</code></pre>
@@ -232,7 +232,7 @@ bool atomic.compareExchange(expect: T old, to: T new)
 CancelSource CancelSource() uses alloc
 CancelSource source.share()
 void source.cancel()</code></pre>
-<p><code>guard.value</code> and <code>arc.value</code> reach the content; an <code>Arc</code>'s is read-only. A lock is released when its guard's block ends, or by <code>unlock()</code>. A <code>Mutex</code> guard may not be held where the function can suspend (BYN6020); use <code>AsyncMutex</code> there. A <code>CancelSource</code> is attached to a <code>scope(cancel:)</code>.</p>
+<p><code>guard.value</code> and <code>arc.value</code> reach the content; an <code>Arc</code>'s is read-only. A lock is released when its guard's block ends, or by <code>unlock()</code>. A <code>Mutex</code> guard may not be held where the function can suspend (BYN6413); use <code>AsyncMutex</code> there. A <code>CancelSource</code> is attached to a <code>scope(cancel:)</code>.</p>
 
 <h3 id="signals">Signals</h3>
 <pre><code class="byn">SignalReceiver Signals.open(ReadOnlySpan&lt;Signal&gt; signals, capacity: i64) fails IoError
@@ -442,7 +442,7 @@ void arena.reset()</code></pre>
 <example name="std-enum-members"/>
 
 <h2 id="planned">Planned</h2>
-<note>Planned: not in the compiler yet. Each is specified and an error today (BYN2001 unknown namespace, BYN2003 unknown member).</note>
+<note>Planned: not in the compiler yet. Each is specified and an error today (BYN2001 unknown namespace, BYN2021 unknown member).</note>
 <ul>
 <li>The rest of <code>Fs</code>, <code>Env</code> and <code>Path</code>: directory walks, temporary files, <code>Path.join(rest parts)</code> (specification section 10).</li>
 <li>Numeric members: <code>abs</code>, <code>sqrt</code>, <code>floor</code>, <code>ceiling</code>, <code>rounded()</code>, <code>truncated()</code>, <code>clamped(from:, through:)</code>, <code>pow</code>, and the free functions <code>min</code> and <code>max</code> (specification section 16.2).</li>

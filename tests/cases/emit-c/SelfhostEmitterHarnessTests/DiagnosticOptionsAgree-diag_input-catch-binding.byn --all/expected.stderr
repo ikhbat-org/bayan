@@ -1,4 +1,4 @@
-error BYN1025: `catch (e)` is an input form; bind the error in a `catch switch` arm
+error BYN4804: `catch (e)` is an input form; bind the error in a `catch switch` arm
   --> input.byn:14:30
 
   14 │     let a = parse("1") catch (e) switch {
@@ -8,7 +8,7 @@ error BYN1025: `catch (e)` is an input form; bind the error in a `catch switch` 
      │ 14 │     let a = parse("1") catch (e) switch {
      │    │                              ----
 
-error BYN1025: `catch (e)` is an input form; bind the error in a `catch switch` arm
+error BYN4804: `catch (e)` is an input form; bind the error in a `catch switch` arm
   --> input.byn:18:29
 
   18 │     let b = parse("") catch (e) 0
@@ -17,4 +17,4 @@ error BYN1025: `catch (e)` is an input form; bind the error in a `catch switch` 
   help: write `catch switch { E e => … }`, binding the error in each arm
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1025
+  explain: bayan explain BYN4804

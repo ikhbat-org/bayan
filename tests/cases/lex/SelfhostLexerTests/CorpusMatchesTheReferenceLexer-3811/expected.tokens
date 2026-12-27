@@ -15,21 +15,21 @@
 6:9 RawStringLiteral `"""never closed\n\n) [ ] { }\n, . .. ..= : ? ?? ??= ?. => -> @ #\n+\n}\nlet actor = 1\n\n `
 14:2 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │  ''
     │  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   5 │  = "bad \q escape"
     │         ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ let c = """never closed
     │         ^^^ raw string starts here

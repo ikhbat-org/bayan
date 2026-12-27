@@ -97,22 +97,22 @@
 5:41 Identifier `é`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   1 │ 0b102
     │     ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"�}"}"}"}"}"}"}"}" $"stray } here"
     │                                                  ^^
 
-error BYN0002: unexpected character `\u{18}`
+error BYN1003: unexpected character `\u{18}`
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"�}"}"}"}"}"}"}"}" $"stray } here"
     │                                                                                    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"�}"}"}"}"}"}"}"}" $"stray } here"
     │                                                                                                                    ^ string
@@ -126,7 +126,7 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xD0)
+error BYN1004: source is not valid UTF-8 (byte 0xD0)
 
   3 │  + - * / % +% -% *% +|� -| *| ++ --
     │                       ^

@@ -1,4 +1,4 @@
-error BYN2614: `Panic.handler` may be set only as the first statement of `main`
+error BYN4603: `Panic.handler` may be set only as the first statement of `main`
 
   6 │     Panic.handler = onCrash
     │     ^^^^^^^^^^^^^^^^^^^^^^^ `setUp` is not the program's entry function

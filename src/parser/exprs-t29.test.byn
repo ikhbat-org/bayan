@@ -55,7 +55,7 @@ test "parser t29: rare binary, unary and postfix forms" {
             Function f() -> void
               Block
                 Assign x = (paren (? a <error> <error>))
-            [BYN1002 19+1]
+            [BYN1300 19+1]
             == 1
             Function f() -> void
               Block
@@ -72,7 +72,7 @@ test "parser t29: rare binary, unary and postfix forms" {
             Function f() -> void
               Block
                 Assign x = (+ a b)
-            [BYN1002 18+0]
+            [BYN1300 18+0]
             == 5
             Function f() -> void
               Block
@@ -86,8 +86,8 @@ test "parser t29: rare binary, unary and postfix forms" {
               Block
                 Assign x = (except a 1)
                 Expr <error>
-            [BYN1005 25+0]
-            [BYN1002 26+1]
+            [BYN1206 25+0]
+            [BYN1300 26+1]
             == 8
             Function f() -> void
               Block
@@ -100,18 +100,18 @@ test "parser t29: rare binary, unary and postfix forms" {
             Function f() -> void
               Block
                 Assign x = (except a (is 1 b))
-            [BYN1052 24+6]
+            [BYN1414 24+6]
             == 11
             Function f() -> void
               Block
                 Assign x = (except a (in 1 b))
-            [BYN1052 24+6]
+            [BYN1414 24+6]
             == 12
             Function f() -> void
               Block
                 Assign x = (except a (< (+ 1 <error>) 2))
-            [BYN1002 28+1]
-            [BYN1052 25+8]
+            [BYN1300 28+1]
+            [BYN1414 25+8]
             == 13
             Function f() -> void
               Block
@@ -124,8 +124,8 @@ test "parser t29: rare binary, unary and postfix forms" {
             Function f() -> void
               Block
                 Assign x = (catch a (block {Label b; Expr 1} {Expr c}))
-            [BYN1012 28+1]
-            [BYN1012 34+1]
+            [BYN1203 28+1]
+            [BYN1203 34+1]
             == 16
             Function f() -> void
               Block
@@ -135,16 +135,16 @@ test "parser t29: rare binary, unary and postfix forms" {
               Block
                 Assign x = (- a)
                 Switch b
-            [BYN1005 17+0]
-            [BYN1001 27+1]
-            [BYN1001 29+0]
+            [BYN1206 17+0]
+            [BYN1000 27+1]
+            [BYN1000 29+0]
             == 18
             Function f() -> void
               Block
                 Assign x = (- a)
                 Expr <error>
-            [BYN1005 17+0]
-            [BYN1002 18+4]
+            [BYN1206 17+0]
+            [BYN1300 18+4]
             == 19
             Function f() -> void
               Block
@@ -154,39 +154,39 @@ test "parser t29: rare binary, unary and postfix forms" {
               Block
                 Assign x = (?? a (return))
                 Return
-            [BYN1005 26+0]
+            [BYN1206 26+0]
             == 21
             Function f() -> void
               Block
                 Assign x = (?? a (return))
                 Break
-            [BYN1005 26+0]
+            [BYN1206 26+0]
             == 22
             Function f() -> void
               Block
                 Assign x = (?? a (return))
                 Continue
-            [BYN1005 26+0]
+            [BYN1206 26+0]
             == 23
             Function f() -> void
               Block
                 Assign x = a
                 Switch b
-            [BYN1005 16+0]
-            [BYN1001 26+1]
-            [BYN1001 28+0]
+            [BYN1206 16+0]
+            [BYN1000 26+1]
+            [BYN1000 28+0]
             == 24
             Function f() -> void
               Block
                 Assign x = (switch a (<error> => <error>))
-            [BYN1002 26+1]
+            [BYN1300 26+1]
             == 25
             Function f() -> void
               Block
                 Assign x = (catch a (switch (caught) (.b => (struct _ (c 1))) (.d => (block {Label e; Expr 1} {Expr f})) (.g => (block {Expr h}))))
-            [BYN1012 67+1]
-            [BYN1012 77+1]
-            [BYN1012 94+1]
+            [BYN1203 67+1]
+            [BYN1203 77+1]
+            [BYN1203 94+1]
             == 26
             Function f() -> void
               Block
@@ -208,35 +208,35 @@ test "parser t29: rare binary, unary and postfix forms" {
               Block
                 Assign x = (call trust y (reason: "r"))
                 Expr (call f)
-            [BYN1062 15+5]
+            [BYN8801 15+5]
             == 31
             Function f() -> void
               Block
                 Expr (call g (call trust y (reason: "r")))
-            [BYN1062 13+5]
+            [BYN8801 13+5]
             == 32
             Function f() -> void
               Block
                 Expr (call g (call trust y (reason: "r")) 1)
-            [BYN1062 13+5]
+            [BYN8801 13+5]
             == 33
             Function f() -> void
               Block
                 Assign x = (list (call trust y (reason: "r")))
-            [BYN1062 16+5]
+            [BYN8801 16+5]
             == 34
             Function f() -> void
               Block
                 Assign x = (interp (call trust y (reason: "r")))
-            [BYN1062 18+5]
+            [BYN8801 18+5]
             == 35
             Function f() -> void
               Block
                 Assign x = (struct Foo (a (call trust y (reason: "r"))))
-            [BYN1062 24+5]
+            [BYN8801 24+5]
             == x = a switch {
             Assign x = (switch a)
-            [BYN1001 14+0]
+            [BYN1000 14+0]
             3 0 0+0
 
             """

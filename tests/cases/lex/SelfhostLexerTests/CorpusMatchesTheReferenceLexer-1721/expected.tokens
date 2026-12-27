@@ -7,21 +7,21 @@
 2:9 RawStringLiteral `"""\n0xF__\n\n'\u{D800}'\n�\nlet café = 2\n$"{{"// line comment\n`
 9:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ b = "bad \q escape"
     │          ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let c = """
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   6 │ �
     │ ^

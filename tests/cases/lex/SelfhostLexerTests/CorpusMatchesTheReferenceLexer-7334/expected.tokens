@@ -47,7 +47,7 @@
 4:3 NumericSuffix `e`
 4:4 EndOfFile
 
-error BYN0002: unexpected character `\u{18}`
+error BYN1003: unexpected character `\u{18}`
 
   3 │ test assert property� fuzz model foreach new goto
     │                     ^

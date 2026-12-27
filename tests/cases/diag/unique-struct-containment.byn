@@ -1,4 +1,4 @@
-// A struct with a unique field is unique itself, so copying it is BYN2780.
+// A struct with a unique field is unique itself, so copying it is BYN3223.
 struct Ledger {
     List<i64> xs
 }

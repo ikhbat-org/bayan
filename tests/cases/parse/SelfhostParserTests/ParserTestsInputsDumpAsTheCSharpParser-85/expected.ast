@@ -2,7 +2,7 @@ CompilationUnit
   Function f() -> void uses io becomes .done
     Block
 
-error BYN1065: `uses` must come before `becomes`; the order is `where`, `expects`, `uses`,
+error BYN1104: `uses` must come before `becomes`; the order is `where`, `expects`, `uses`,
 `becomes`, `fails`
 
   1 │ void f() becomes .done uses io {

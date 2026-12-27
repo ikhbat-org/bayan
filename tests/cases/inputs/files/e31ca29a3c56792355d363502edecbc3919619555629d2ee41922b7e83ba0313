@@ -1,0 +1,268 @@
+// The parser's entries of the message table. Ports the BYN1xxx descriptors of
+// `csharp/Bayan.Syntax/Diagnostics/DiagnosticCodes.cs`, the other descriptors `Parser.cs` reports, and
+// `Parser.InputForms`. Owner:
+
+/// Every descriptor `Parser.cs` reports and every BYN1xxx descriptor, in `DiagnosticCodes.cs` order:
+/// the lexer's BYN1044, the BYN1xxx block (with the retired codes and BYN1803's second form
+/// `postfixOnNewLine`), then the codes of later ranges the parser raises (Q433). Member names are the C# names with the first letter lowered; `goto` is a
+/// keyword, so `Goto` is `gotoKeyword`.
+public enum ParseCode {
+    reservedKeyword
+    expected
+    expectedExpression
+    expectedType
+    expectedMember
+    missingLineBreak
+    unlessWithElse
+    unlessNegated
+    postfixNotSimple
+    postfixChained
+    gotoKeyword
+    invalidAssignmentTarget
+    invalidExpressionStatement
+    ternaryInCollection
+    stackedCaseLabels
+    cStyleFor
+    modifierNotAllowed
+    retiredUnlessNot
+    parenthesizedCondition
+    bodyNeedsBraces
+    forInputForm
+    errdeferInput
+    fieldInitEquals
+    unlessCompound
+    unlessNull
+    catchBinding
+    delegateDecl
+    errorSetPipe
+    retiredCSharpTypeName
+    failsShorthand
+    retiredNegatedIfToUnless
+    unlessLikelihood
+    typeNameOrder
+    semicolonInput
+    elseOnNewLine
+    onNewLine
+    postfixOnNewLine
+    declarationKeywordOrder
+    patternOutsideConst
+    bracketAttribute
+    blockComment
+    charInput
+    requiresValue
+    exceptInCase
+    exceptNotPattern
+    oneLineDeclarations
+    tryCoversMore
+    fatArrowFunctionType
+    returnErrorInput
+    castInput
+    trustInput
+    restInput
+    stateLineInput
+    interfaceGetInput
+    receiverWithoutState
+    requiresOnFunction
+    payloadNeedsName
+    clauseOrder
+    prefixPointerInput
+    pointerOutsideExtern
+    compactFormatSpec
+    statementAttribute
+    duplicateDeclaration
+    refThisNotFirst
+    requiresMixesFields
+    unknownParticle
+    noallocRemoved
+    contextBlockInput
+    singleStateInline
+    missingBecause
+}
+
+string codeText(ParseCode code) => code switch {
+    .reservedKeyword            => "BYN1044",
+    .expected                   => "BYN1000",
+    .expectedExpression         => "BYN1300",
+    .expectedType               => "BYN1110",
+    .expectedMember             => "BYN1100",
+    .missingLineBreak           => "BYN1206",
+    .unlessWithElse             => "BYN1213",
+    .unlessNegated              => "BYN1214",
+    .postfixNotSimple           => "BYN1223",
+    .postfixChained             => "BYN1224",
+    .gotoKeyword                => "BYN1814",
+    .invalidAssignmentTarget    => "BYN1204",
+    .invalidExpressionStatement => "BYN1203",
+    .ternaryInCollection        => "BYN1303",
+    .stackedCaseLabels          => "BYN1403",
+    .cStyleFor                  => "BYN1815",
+    .modifierNotAllowed         => "BYN1103",
+    .retiredUnlessNot           => "BYN1049",
+    .parenthesizedCondition     => "BYN1811",
+    .bodyNeedsBraces            => "BYN1205",
+    .forInputForm               => "BYN1812",
+    .errdeferInput              => "BYN4805",
+    .fieldInitEquals            => "BYN1841",
+    .unlessCompound             => "BYN1215",
+    .unlessNull                 => "BYN1216",
+    .catchBinding               => "BYN4804",
+    .delegateDecl               => "BYN1824",
+    .errorSetPipe               => "BYN4803",
+    .retiredCSharpTypeName      => "BYN1030",
+    .failsShorthand             => "BYN4802",
+    .retiredNegatedIfToUnless   => "BYN1032",
+    .unlessLikelihood           => "BYN1217",
+    .typeNameOrder              => "BYN1821",
+    .semicolonInput             => "BYN1801",
+    .elseOnNewLine              => "BYN1802",
+    .onNewLine                  => "BYN1803",
+    .postfixOnNewLine           => "BYN1803",
+    .declarationKeywordOrder    => "BYN1822",
+    .patternOutsideConst        => "BYN1404",
+    .bracketAttribute           => "BYN1823",
+    .blockComment               => "BYN1804",
+    .charInput                  => "BYN1831",
+    .requiresValue              => "BYN7811",
+    .exceptInCase               => "BYN1413",
+    .exceptNotPattern           => "BYN1414",
+    .oneLineDeclarations        => "BYN1105",
+    .tryCoversMore              => "BYN4305",
+    .fatArrowFunctionType       => "BYN1832",
+    .returnErrorInput           => "BYN4801",
+    .castInput                  => "BYN1842",
+    .trustInput                 => "BYN8801",
+    .restInput                  => "BYN1826",
+    .stateLineInput             => "BYN7802",
+    .interfaceGetInput          => "BYN1825",
+    .receiverWithoutState       => "BYN7803",
+    .requiresOnFunction         => "BYN7812",
+    .payloadNeedsName           => "BYN1106",
+    .clauseOrder                => "BYN1104",
+    .prefixPointerInput         => "BYN1833",
+    .pointerOutsideExtern       => "BYN1113",
+    .compactFormatSpec          => "BYN1843",
+    .statementAttribute         => "BYN1503",
+    .duplicateDeclaration       => "BYN2002",
+    .refThisNotFirst            => "BYN3115",
+    .requiresMixesFields        => "BYN7106",
+    .unknownParticle            => "BYN5101",
+    .noallocRemoved             => "BYN6801",
+    .contextBlockInput          => "BYN6802",
+    .singleStateInline          => "BYN7801",
+    .missingBecause             => "BYN8003",
+}
+
+/// The message template, in `string.Format` syntax.
+string messageFormat(ParseCode code) => code switch {
+    .reservedKeyword => "`{0}` is reserved and cannot be used as an identifier",
+    .expected => "expected {0}, found {1}",
+    .expectedExpression => "expected an expression, found {0}",
+    .expectedType => "expected a type, found {0}",
+    .expectedMember => "expected a field, property, constructor or method, found {0}",
+    .missingLineBreak => "expected a line break after the statement",
+    .unlessWithElse => "`unless` cannot have an `else` branch",
+    .unlessNegated => "`unless` with a negated condition is a double negative",
+    .postfixNotSimple => "a postfix `{0}` applies only to a simple statement",
+    .postfixChained => "postfix conditions cannot be chained",
+    .gotoKeyword => "`goto` does not exist in Bayan",
+    .invalidAssignmentTarget => "cannot assign to this expression",
+    .invalidExpressionStatement => "this expression does nothing as a statement",
+    .ternaryInCollection => "a conditional expression inside a collection literal must be parenthesized",
+    .stackedCaseLabels => "stacked `case` labels",
+    .cStyleFor => "C-style `for` loops do not exist in Bayan",
+    .modifierNotAllowed => "`{0}` is not allowed here",
+    .retiredUnlessNot => "retired: merged into BYN1214",
+    .parenthesizedCondition => "parentheses around a condition are an input form",
+    .bodyNeedsBraces => "the body of `{0}` must be a block",
+    .forInputForm => "`for (let x in xs)` is an input form; write `for x in xs`",
+    .errdeferInput => "`errdefer` is now `defer failing`",
+    .fieldInitEquals => "`{0} = …` in a literal is an input form; write `{0}: …`",
+    .unlessCompound => "`unless` with `&&`/`||` reads as a double negative",
+    .unlessNull => "`unless x is null` is not allowed; write `if x is not null`",
+    .catchBinding => "`catch (e)` is an input form; bind the error in a `catch switch` arm",
+    .delegateDecl => "`delegate` is not Bayan; write a function type `type {0} = {1}`",
+    .errorSetPipe => "an error set is declared `union error {0} = A, B`",
+    .retiredCSharpTypeName => "retired: C# primitive names are accepted",
+    .failsShorthand => "`T!E` is an input form; write `T f() fails E`",
+    .retiredNegatedIfToUnless => "retired: `if !x` is no longer rewritten",
+    .unlessLikelihood => "`unless` takes no likelihood word; write `if unlikely !…` or drop `{0}`",
+    .typeNameOrder => "`{0}` is an input form; write `{1}`",
+    .semicolonInput => "`;` is an input form; a statement ends at the newline",
+    .elseOnNewLine => "`else` must follow `}}` on the same line",
+    .onNewLine => "`{0}` takes its value on the same line",
+    .postfixOnNewLine => "a postfix `{0}` must be on the line of its statement",
+    .declarationKeywordOrder => "`{0}` is an input form; write `{1}`",
+    .patternOutsideConst => "`pattern` is allowed only after `=` in a `const`",
+    .bracketAttribute => "`[{0}]` is an input form; write `@{1}`",
+    .blockComment => "`/* */` is an input form; write `//` lines",
+    .charInput => "`char` is now `rune`",
+    .requiresValue => "`value` in `requires` is now `it`",
+    .exceptInCase => "`except` is not allowed in a `case` pattern",
+    .exceptNotPattern => "`except` takes a pattern, not a condition",
+    .oneLineDeclarations => "`{0}` declares its cases on one line; write one per line",
+    .tryCoversMore => "`try` covers `{0}`, which cannot fail",
+    .fatArrowFunctionType => "`=>` in a type is an input form; write `->`",
+    .returnErrorInput => "`return .{0}` returns an error; write `fail .{0}`",
+    .castInput => "`({0})x` is an input form; write `{0}(x)`",
+    .trustInput => "`trust(x, reason: …)` is now `x.trustUnchecked() because \"…\"`",
+    .restInput => "`{0}` is an input form; write `rest ReadOnlySpan<{1}> {2}`",
+    .stateLineInput => "`state {0}` is an input form; declare the states in one `states {{ … }}` block",
+    .interfaceGetInput => "`{0} {1} {{ get }}` is an input form; write `{0} {1}`",
+    .receiverWithoutState => "`this` without a state is the default receiver",
+    .requiresOnFunction => "`requires` on a function is an input form; write `expects`",
+    .payloadNeedsName => "payload `{0}` of `.{1}` needs a name",
+    .clauseOrder => "`{0}` must come before `{1}`; the order is `where`, `expects`, `uses`, `becomes`, `fails`",
+    .prefixPointerInput => "`{0}` is an input form; write `{1}`",
+    .pointerOutsideExtern => "pointer types are allowed only in `extern` declarations",
+    .compactFormatSpec => "`{0}` is an input form; write `{1}`",
+    .statementAttribute => "attribute `{0}` is not allowed before a statement",
+    .duplicateDeclaration => "`{0}` is declared twice",
+    .refThisNotFirst => "`ref this` must be the first parameter",
+    .requiresMixesFields => "this `requires` reads `it` and other fields",
+    .unknownParticle => "`{0}` is not a particle",
+    .noallocRemoved => "`{0}` is removed; a function without `uses` is already pure",
+    .contextBlockInput => "`context (…) {{ }}` is now `provide … {{ }}`",
+    .singleStateInline => "`{0} is .{1}` is an input form; write `{2}`",
+    .missingBecause => "`{0}` bypasses a safety rule and needs `because \"…\"`",
+}
+
+/// `Parser.InputForms`: reports on a construct that still parsed in full, which do not count toward
+/// `syntaxErrors`.
+bool isInputForm(ParseCode code) => code switch {
+    .missingLineBreak or .unlessNegated or .parenthesizedCondition or .bodyNeedsBraces or
+        .forInputForm or .errdeferInput or .fieldInitEquals or .unlessCompound or .unlessNull or
+        .catchBinding or .delegateDecl or .errorSetPipe or .failsShorthand or .unlessLikelihood or
+        .typeNameOrder or .semicolonInput or .elseOnNewLine or .onNewLine or .postfixOnNewLine or
+        .bracketAttribute or .charInput or .requiresValue or .exceptInCase or .oneLineDeclarations or
+        .fatArrowFunctionType or .trustInput or .restInput or .stateLineInput or .interfaceGetInput or
+        .receiverWithoutState or .requiresOnFunction or .clauseOrder or .prefixPointerInput or
+        .compactFormatSpec or .noallocRemoved or .contextBlockInput or .singleStateInline or
+        .missingBecause or .statementAttribute => true,
+    _ => false,
+}
+
+/// `string.Format` for the templates above: `{0}`, `{1}` and `{2}` are replaced, `{{`/`}}` are unescaped.
+/// Text is copied in runs between braces, so a slice never splits a code point.
+string format(string template, by (string a0, string a1, string a2) args) {
+    var sb = StrBuf()
+    let t = template.bytes
+    var i = 0
+    var run = 0
+    while i < t.length {
+        let b = t[i]
+        if (b == '{' || b == '}') && i + 1 < t.length && t[i + 1] == b {
+            sb.append(template[run..i + 1])
+            i += 2
+            run = i
+        } else if b == '{' && i + 2 < t.length && t[i + 2] == '}' {
+            sb.append(template[run..i])
+            sb.append(t[i + 1] == '0' ? args.a0 : t[i + 1] == '1' ? args.a1 : args.a2)
+            i += 3
+            run = i
+        } else {
+            i += 1
+        }
+    }
+    sb.append(template[run..t.length])
+    return $"{sb.finish()}"
+}

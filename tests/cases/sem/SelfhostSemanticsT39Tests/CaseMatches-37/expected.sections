@@ -1,3 +1,3 @@
 == exh.e20u
 result false
-BYN2410 124:26 `switch` does not handle every `EmailError | DbError` |not covered: EmailError, DbError.lost|add the missing arms, or `_ => …` for the rest|
+BYN4100 124:26 `switch` does not handle every `EmailError | DbError` |not covered: EmailError, DbError.lost|add the missing arms, or `_ => …` for the rest|

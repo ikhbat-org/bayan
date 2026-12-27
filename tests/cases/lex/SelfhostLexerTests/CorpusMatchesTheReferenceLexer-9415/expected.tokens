@@ -65,19 +65,19 @@
 3:12 InterpolationStart `{`
 3:14 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8C)
+error BYN1004: source is not valid UTF-8 (byte 0x8C)
 
   1 │ $"{$"{$"$"{$"{$"{$"{$"{$"{$"{$"{$"�$"{$"{$"{$"{$"{x}"}"}"}"}""}"}"}"}"}"
     │                                   ^
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   2 │ e2 بيان μ'\u{D800}'
     │           ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ �Å $"x{ $"{ 
     │ ^ invisible character that reorders how the text displays
@@ -87,7 +87,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ �Å $"x{ $"{ 
     │   │ -
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   3 │ �Å $"x{ $"{ 
     │  ^^ same letters, different encoding
@@ -96,7 +96,7 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 3 │ �Å $"x{ $"{ 
     │   │  +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ �Å $"x{ $"{ 
     │          ^^ this string never ends

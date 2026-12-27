@@ -9,26 +9,26 @@
 5:11 IntegerLiteral `1`
 6:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 0b10'0 0B1�1 5s 250ms 4KiB 1u xFFu 0b1ul 7l
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0x8D)
+error BYN1004: source is not valid UTF-8 (byte 0x8D)
 
   1 │ 0b10'0 0B1�1 5s 250ms 4KiB 1u xFFu 0b1ul 7l
     │           ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ let a = $ 1
     │         ^

@@ -53,21 +53,21 @@
 4:8 OpenBrace `{`
 4:9 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ */ 'ab'
     │    ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   3 │ �$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │ ^ invisible character that reorders how the text displays
@@ -77,19 +77,19 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 3 │ �$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │   │ -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ �$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                                         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │ �$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                                                  ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   4 │ �$"x $"{
     │ ^

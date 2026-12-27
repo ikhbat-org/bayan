@@ -1,4 +1,4 @@
-error BYN2112: `Point` has no constructor
+error BYN2206: `Point` has no constructor
   --> <repo>/tests/cases/diag/no-constructor.byn:6:9
 
   6 │ let p = Point(1, 2)

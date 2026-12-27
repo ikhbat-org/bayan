@@ -1,17 +1,17 @@
 1:4 CharLiteral `'\q'`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD2)
+error BYN1004: source is not valid UTF-8 (byte 0xD2)
 
   1 │ �� '\q'
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �� '\q'
     │  ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ �� '\q'
     │     ^^

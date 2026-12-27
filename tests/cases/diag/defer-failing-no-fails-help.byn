@@ -1,4 +1,4 @@
-// 027 T44: BYN2606's help for a bare `defer failing` in a function that cannot fail points to `defer canceling`.
+// 027 T44: BYN4505's help for a bare `defer failing` in a function that cannot fail points to `defer canceling`.
 void close() { }
 
 void serve() {

@@ -1,4 +1,6 @@
-# BYN2814: `ref this` does not match the interface
+# BYN2717: `ref this` does not match the interface
+
+*BYN271x: generics and interfaces, conformance.*
 
 **What.** A struct's member and the interface member it provides disagree on `ref this`: one takes it and the other does not.
 

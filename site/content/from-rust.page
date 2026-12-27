@@ -81,7 +81,7 @@ fn sum(a: &amp;str, b: &amp;str) -&gt; Result&lt;i64, ParseError&gt; {
 <example name="guide-rs-errors"/>
 <p>Like <code>?</code>, one <code>try</code> handles one call and its chain, so each failing operand needs its own; the compiler says where one is missing.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2602:</span> `parse` can fail; handle the error or pass it on
+<pre><span class="err">error BYN4300:</span> `parse` can fail; handle the error or pass it on
   --&gt; trycover.byn:4:27
 
   4 │     return try parse(a) + parse(b)
@@ -92,7 +92,7 @@ fn sum(a: &amp;str, b: &amp;str) -&gt; Result&lt;i64, ParseError&gt; {
     │   │                           ++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2602</pre>
+  explain: bayan explain BYN4300</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p>Write <code>try parse(a) + try parse(b)</code>, or bind each result as <code>sum</code> does. The difference from Rust is the side: <code>?</code> stands after the call, <code>try</code> before the chain, so <code>load()?.port</code> is <code>try load().port</code>.</p>
@@ -118,7 +118,7 @@ fn show&lt;T: Describe&gt;(x: T) { println!("{}", x.describe()); }</code></pre>
 <example name="guide-rs-generic"/>
 <p>Generics are monomorphized, as in Rust, and checked at the definition. A bare <code>T</code> can compare with <code>==</code> and <code>!=</code>, pass and format, and be stored or returned when it is moved (<code>move T</code>); it is never copied. There is no <code>PartialOrd</code>, so a generic <code>larger</code> using <code>&gt;</code> does not compile:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2743:</span> `&gt;` cannot be applied to a value of type parameter `T`
+<pre><span class="err">error BYN2709:</span> `&gt;` cannot be applied to a value of type parameter `T`
   --&gt; gen.byn:1:29
 
   1 │ T larger&lt;T&gt;(T a, as T b) =&gt; a &gt; b ? a : b
@@ -127,7 +127,7 @@ fn show&lt;T: Describe&gt;(x: T) { println!("{}", x.describe()); }</code></pre>
   help: use a `T` only to copy, compare with `==` and `!=`, pass, store, return and format; type
         parameters have no constraints
 
-<span class="err">error BYN2780:</span> implicit copy of a unique value: type parameter `T` may stand for a unique type
+<span class="err">error BYN3223:</span> implicit copy of a unique value: type parameter `T` may stand for a unique type
   --&gt; gen.byn:1:29
 
   1 │ T larger&lt;T&gt;(T a, as T b) =&gt; a &gt; b ? a : b
@@ -136,11 +136,11 @@ fn show&lt;T: Describe&gt;(x: T) { println!("{}", x.describe()); }</code></pre>
   help: pass it by `ref` to share it instead
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2743</pre>
+  explain: bayan explain BYN2709</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p>The <code>unique</code> error follows: a <code>T</code> might be a type that owns memory, and using it twice would copy it.</p>
-<note>Planned: <code>extension</code> declarations, which add members to an existing type (BYN2022 today), and interfaces for numbers and ordering. Until then, an interface a type implements must be named on the type itself.</note>
+<note>Planned: <code>extension</code> declarations, which add members to an existing type (BYN9200 today), and interfaces for numbers and ordering. Until then, an interface a type implements must be named on the type itself.</note>
 
 <h2 id="memory">Where memory comes from</h2>
 <p>No <code>Box</code> or <code>Rc</code> in day-to-day code (<code>Arc</code> and <code>Mutex</code> exist for state shared between threads): locals live on the stack, and collections allocate from <code>context.allocator</code>. Swap it for a block with <code>provide allocator: arena { … }</code>, and an <code>Arena</code> frees everything at once. A public function that allocates declares <code>uses alloc</code>. A <code>List</code> or <code>Map</code> is freed when its owner goes out of scope, as with <code>Drop</code>; strings are not freed yet, so a long loop that builds strings should work in an arena (<a href="memory.html#freed">what still leaks</a>). This is where Rust's lifetime annotations went: the allocator is the region.</p>
@@ -163,7 +163,7 @@ type distinct EdgeId = i64</code></pre>
 <h3 id="s-ints">Integers panic, not wrap</h3>
 <p>Rust panics on overflow in debug builds and wraps in release; Bayan integers panic. Sizes run <code>i8</code> to <code>i64</code> and <code>u8</code> to <code>u64</code>; <code>usize</code> exists, but lengths and indexes are <code>i64</code>, so you rarely need it. A lossy conversion is written out, <code>i32(a)</code>; a value widens on its own.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `i32`, found `i64`
+<pre><span class="err">error BYN2300:</span> expected `i32`, found `i64`
   --&gt; narrow.byn:3:17
 
   3 │     let i32 b = a
@@ -174,17 +174,17 @@ type distinct EdgeId = i64</code></pre>
     │   │                 ++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2202</pre>
+  explain: bayan explain BYN2300</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 
 <h3 id="s-shadow">Shadowing needs a new type</h3>
-<p>Rust encourages <code>let x = x.trim();</code>. Bayan allows shadowing with <code>let</code> only when the type changes; re-binding the same type warns (BYN2028). Pick a new name or change the type: <code>let x = i64.tryParse(x) ?? 0</code> works when <code>x</code> was a string.</p>
+<p>Rust encourages <code>let x = x.trim();</code>. Bayan allows shadowing with <code>let</code> only when the type changes; re-binding the same type warns (BYN2911). Pick a new name or change the type: <code>let x = i64.tryParse(x) ?? 0</code> works when <code>x</code> was a string.</p>
 
 <h3 id="s-let">A let is also a lock on methods</h3>
 <p>Calling a <code>ref this</code> method on a <code>let</code> is an error that names the method and the line of the <code>let</code>:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `c` is immutable
+<pre><span class="err">error BYN3100:</span> `c` is immutable
   --&gt; classmut.byn:7:5
 
   7 │     c.bump()
@@ -195,12 +195,12 @@ type distinct EdgeId = i64</code></pre>
     │   │     +++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104</pre>
+  explain: bayan explain BYN3100</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 
 <h3 id="s-strings">One string type</h3>
-<p>No <code>String</code> versus <code>&amp;str</code>: a <code>string</code> is an immutable view of UTF-8 bytes. Build text with interpolation or a <code>StrBuf</code>; no <code>+</code> on strings (BYN2209). <code>length</code> counts bytes, <code>runeCount</code> characters, slicing takes byte offsets.</p>
+<p>No <code>String</code> versus <code>&amp;str</code>: a <code>string</code> is an immutable view of UTF-8 bytes. Build text with interpolation or a <code>StrBuf</code>; no <code>+</code> on strings (BYN2805). <code>length</code> counts bytes, <code>runeCount</code> characters, slicing takes byte offsets.</p>
 
 <h3 id="s-missing">What is not in the compiler yet</h3>
 <table>

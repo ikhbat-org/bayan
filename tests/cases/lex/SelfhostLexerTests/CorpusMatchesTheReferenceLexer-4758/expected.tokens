@@ -9,22 +9,22 @@
 2:4 InterpolationStart `{`
 2:6 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA4)
+error BYN1004: source is not valid UTF-8 (byte 0xA4)
 
   1 │ _$"{}"�let a � 
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE6)
+error BYN1004: source is not valid UTF-8 (byte 0xE6)
 
   1 │ _$"{}"�let a � 
     │              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ �$"{ 
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ �$"{ 
     │  ^^ this string never ends

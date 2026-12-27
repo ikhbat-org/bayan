@@ -1,6 +1,6 @@
 // Spec 027 P15 (review 2026-12-12 of 027-p2-w6 fixes): a `break` or `continue` leaves the loop body's blocks, so a
 // guard declared inside the body drops there and is not alive after the loop or at the next iteration; a body that
-// ends in `break` does not go round again from its end. Only `outerAtBreak` is BYN6020.
+// ends in `break` does not go round again from its end. Only `outerAtBreak` is BYN6413.
 void localAtBreak() uses alloc, suspend {
     let Mutex<i64> m = Mutex(0)
     for k in 0..2 {

@@ -1,4 +1,4 @@
-error BYN7009: `pay` declares `becomes .paid` but returns here without `become`
+error BYN7017: `pay` declares `becomes .paid` but returns here without `become`
   --> <repo>/tests/cases/diag/missing-become.byn:9:13
 
   9 │             return
@@ -6,7 +6,7 @@ error BYN7009: `pay` declares `becomes .paid` but returns here without `become`
     │
   help: add `become .paid(…)` before returning, or fail
 
-error BYN7009: `settle` declares `becomes .paid` but returns here without `become`
+error BYN7017: `settle` declares `becomes .paid` but returns here without `become`
   --> <repo>/tests/cases/diag/missing-become.byn:17:5
 
   17 │     }

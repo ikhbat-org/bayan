@@ -92,24 +92,24 @@
 8:1 IntegerLiteral `0xF__`
 10:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"��struct unique union enum flags open extensible interface delegate extension derivation attribute
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"��struct unique union enum flags open extensible interface delegate extension derivation attribute
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"��struct unique union enum flags open extensible interface delegate extension derivation attribute
     │                                                                                          ^
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"��struct unique union enum flags open extensible interface delegate extension derivation attribute
     │                                                                                           ^ invisible
@@ -126,46 +126,46 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"��struct unique union enum flags open extensible interface delegate extension derivation attribute
     │   │                                                                                           -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ 'a' '\n' '\u{1F600}' '\'' 'é' \\' '\0'
     │                               ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ 'a' '\n' '\u{1F600}' '\'' 'é' \\' '\0'
     │                                ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ 'a' '\n' '\u{1F600}' '\'' 'é' \\' '\0'
     │                                    ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'a' '\n' '\u{1F600}' '\'' 'é' \\' '\0'
     │                                      ^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  " 1ms
     │  ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   6 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   7 │ 1__
     │  ^^
@@ -173,7 +173,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 7 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   8 │ 0xF__
     │    ^^

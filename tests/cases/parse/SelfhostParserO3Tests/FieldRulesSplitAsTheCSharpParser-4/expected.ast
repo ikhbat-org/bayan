@@ -3,7 +3,7 @@ CompilationUnit
     Field i64 lo
     Field i64 hi
 
-error BYN1028: `delegate` is not Bayan; write a function type `type F = int -> int`
+error BYN1824: `delegate` is not Bayan; write a function type `type F = int -> int`
 
   3 │     delegate int F(int x);
     │     ^^^^^^^^^^^^^^^^^^^^^^ a C# delegate

@@ -1,5 +1,5 @@
 // Closures task 6 (design 2026-12-10): a closure body over its type's `uses` bound is BYN6005, and a call through a
-// closure has the type's effects, so a `uses`-bounded caller may not call a `console` closure (BYN6001 family).
+// closure has the type's effects, so a `uses`-bounded caller may not call a `console` closure (BYN6801 family).
 struct Row {
     dyn (i64 -> void) quiet
     dyn (i64 -> void uses console) loud

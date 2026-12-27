@@ -1,4 +1,4 @@
-// StdEnvTests.GetNeedsEnvEffect: with `alloc` and `env` declared there is no BYN6002.
+// StdEnvTests.GetNeedsEnvEffect: with `alloc` and `env` declared there is no BYN6003.
 void f() uses console, alloc, env {
     print(Env.get("PATH") ?? "")
 }

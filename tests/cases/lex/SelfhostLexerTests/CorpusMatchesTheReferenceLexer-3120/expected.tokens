@@ -35,7 +35,7 @@
 11:45 GotoKeyword `goto`
 12:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ t � h�dden
     │   ^ invisible character that reorders how the text displays
@@ -45,12 +45,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ t � h�dden
     │   │   -
 
-error BYN0015: source is not valid UTF-8 (byte 0xC5)
+error BYN1004: source is not valid UTF-8 (byte 0xC5)
 
   3 │ t � h�dden
     │      ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   4 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -60,14 +60,14 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 4 │ let x� = 1
     │   │      -
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   6 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   8 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -77,14 +77,14 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 8 │ // comment � hidden
     │   │            -
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   9 │  '\u{110000}'
     │   ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   10 │ é
      │ ^^ same letters, different encoding

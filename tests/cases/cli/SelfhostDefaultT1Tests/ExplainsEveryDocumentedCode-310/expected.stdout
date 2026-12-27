@@ -1,4 +1,6 @@
-# BYN5009: a particle as a member name
+# BYN5014: a particle as a member name
+
+*BYN501x: derived forms and reserved words, words a name may not use.*
 
 **What.** A member is named with a particle (`at`, `to`, `by`, `from`, `until`, `through`, `for`, `as`, `with`, `into`), or an instance member spells a conversion with `to` or `as` (`toList`, `toString`, `asSpan`). The checker runs on all code, public or not.
 
@@ -43,3 +45,5 @@ let text = string(shelf)
 The diagnostic has no machine-applicable fix.
 
 **Where this comes from.** Arabic grammar sorts every word into three classes: ism (noun), fiʿl (verb) and ḥarf (particle). A ḥarf has meaning only beside another word, so it cannot name a thing or an act on its own. See the [grammar guide](../bayan-grammar.md) §12.
+
+Before 0.5.9, BYN5014 was UnknownWord, now BYN5921.

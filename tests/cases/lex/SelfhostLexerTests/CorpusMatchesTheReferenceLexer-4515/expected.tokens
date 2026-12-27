@@ -27,24 +27,24 @@
 3:9 RawStringLiteral `"""never closed\n fails try catch never noalloc nosuspend suspends async await\n  : ?b\n\n'\u{202E}' '\'' /é' '\\' '\0'\n\n`
 9:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCD)
+error BYN1004: source is not valid UTF-8 (byte 0xCD)
 
   1 │ error set unit dist�nct type import as public private static readonly required const let var embed extern unsafe
     │                    ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │  d \q escape"
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  d \q escape"
     │             ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """never closed
     │         ^^^ raw string starts here

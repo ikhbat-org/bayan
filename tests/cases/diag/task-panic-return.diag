@@ -1,4 +1,4 @@
-error BYN3003: cannot return a borrow of the `scope` block, which is freed when `spawned` returns
+error BYN3306: cannot return a borrow of the `scope` block, which is freed when `spawned` returns
 
   16 │         return b ? spawn work(1) : spawn work(2)
      │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the task borrows its `scope`

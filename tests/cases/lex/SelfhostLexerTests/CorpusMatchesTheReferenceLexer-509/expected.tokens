@@ -31,29 +31,29 @@
 2:54 IntegerLiteral `1_`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{L"{$"{$"{"{$"{$"{$"{$"{$"{$"{$�"{$"{x 1_
     │                                          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ $"{$"{$"{$"{$"{L"{$"{$"{"{$"{$"{$"{$"{$"{$"{$�"{$"{x 1_
     │                                             ^
 
-error BYN0002: unexpected character `\u{E}`
+error BYN1003: unexpected character `\u{E}`
 
   2 │ $"{$"{$"{$"{$"{L"{$"{$"{"{$"{$"{$"{$"{$"{$"{$�"{$"{x 1_
     │                                              ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ $"{$"{$"{$"{$"{L"{$"{$"{"{$"{$"{$"{$"{$"{$"{$�"{$"{x 1_
     │                                                       ^

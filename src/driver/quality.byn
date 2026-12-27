@@ -1265,12 +1265,12 @@ test "unobservable: one valid operator narrows the mark" {
     assert(c.unobservable[0].reason == "clamped")
 }
 
-// UnobservableBindingTests.UnknownOperatorIsBYN3219AndRecordsNothing.
-test "unobservable: an unknown operator is BYN3219 and records nothing" {
+// UnobservableBindingTests.UnknownOperatorIsBYN2401AndRecordsNothing.
+test "unobservable: an unknown operator is BYN2401 and records nothing" {
     let c = ubCompile($"{ubHead}    @unobservable(bogus) because \"clamped\"\n    y += 1\n    return y\n}}\n")
     var found = false
     for d in c.diagnostics {
-        if d.code == "BYN3219" {
+        if d.code == "BYN2401" {
             found = true
         }
     }

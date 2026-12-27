@@ -183,7 +183,7 @@ Each group shows (slots used; free running slots).
 - [x] T7c The documentation of R8, prepared as edits the renumbering change applies. T6 and T7c are kept outside the tree until
   T8, in `tmp/kept-038/` of the main checkout: `hand.patch` over the output of `renumber-codes.sh --write`, then `ranges.py --write` for
   ranges added since, then `finish.py` for the site index, the table of old codes and the group lines.
-- [ ] T8 Last change before the 0.5.9 freeze: update the map with codes added since, post the table (R7), run, regenerate (R4), prove (R5), full suites on wp1 and in CI. `golden-commit-check.sh` refuses expected files and source in one commit, so they are two commits, landed together.
+- [x] T8 Last change before the 0.5.9 freeze: update the map with codes added since, post the table (R7), run, regenerate (R4), prove (R5), full suites on wp1 and in CI. `golden-commit-check.sh` refuses expected files and source in one commit, so they are two commits, landed together.
 
 ## Cost
 

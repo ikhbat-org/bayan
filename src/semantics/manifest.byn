@@ -1,7 +1,7 @@
 // T10: Bayan.Syntax/Packages/Manifest.cs.
 //
 // `package.byn` (spec §19.2) is data only: `Type { field: value, … }` (`field = value` is still read, with
-// BYN3104) where a value is a string, an integer, `true`, `false`, `.name`, `[value, …]`, `[key: value, …]`
+// BYN0801) where a value is a string, an integer, `true`, `false`, `.name`, `[value, …]`, `[key: value, …]`
 // or another `Type { … }`. The C# `Value` records become `T10Value`s in one arena, referred to by index
 // (-1 for C#'s `null`); the C# `Reader` class is `T10Reader` plus a `ref List<Diag>` for its sink.
 // Manifest diagnostics have no file (`file` -1): the C# `Diagnostic.Source` is the manifest's own text,
@@ -162,7 +162,7 @@ public i64 manifestErrorCount(in Manifest m) {
 }
 
 /// Manifest.cs:75 `Read`. Fails as C#'s `File.ReadAllBytes` throws; a caller that keeps Q565's reading of an unreadable file as an empty
-/// one (BYN3100) catches at its call site.
+/// one (BYN0100) catches at its call site.
 public Manifest manifestRead(string path) uses alloc, fs fails IoError {
     let bytes = try Io.readFile(path)
     return manifestParse(lexer.SourceText.create("package.byn", from: move bytes))
@@ -299,7 +299,7 @@ const string t10DepsExpected = "a list of `Dep { name: …, path: …, rev: … 
 const string t10DepPathExpected = "a relative path with `/` separators, e.g. `\"../lawh\"`"
 const string t10DepRevExpected = "a tag name or a full commit sha (40 or 64 hex digits), e.g. `\"v0.4.0\"`"
 
-/// The `deps` part of `Bind` (spec §19.2): each item a `Dep { name, path, rev }`; shape errors are BYN3101, BYN3102 and BYN3103.
+/// The `deps` part of `Bind` (spec §19.2): each item a `Dep { name, path, rev }`; shape errors are BYN0103, BYN0105 and BYN0104.
 void t10BindDeps(ref Manifest m, from in T10Reader r, at i64 deps) {
     if r.values[deps].kind != .listValue {
         t10Invalid(ref m, from: in r, at: deps, for: "deps", as: t10DepsExpected)
@@ -381,7 +381,7 @@ void t10BindDeps(ref Manifest m, from in T10Reader r, at i64 deps) {
 
 List<string> t10DepFields() => ["name", "path", "rev"]
 
-/// The span of an object value's type name (`Dep` of `Dep { … }`), where BYN3103 points.
+/// The span of an object value's type name (`Dep` of `Dep { … }`), where BYN0104 points.
 TextSpan t10TypeSpan(in T10Reader r, at i64 obj) =>
     TextSpan { start: r.values[obj].span.start, length: r.values[obj].text.length }
 
@@ -557,8 +557,8 @@ void t10BindWorkers(ref Manifest m, from in T10Reader r, at i64 workers) {
 }
 
 /// Plan 036: `memoryLimit: "<size>"`, the process ceiling built into the program (spec §9.9), in the syntax of
-/// `BAYAN_MAX_MEMORY`. A malformed value is BYN3105; a library never chooses the ceiling, so the field in a `kind: .lib`
-/// manifest is BYN3106.
+/// `BAYAN_MAX_MEMORY`. A malformed value is BYN0106; a library never chooses the ceiling, so the field in a `kind: .lib`
+/// manifest is BYN0107.
 void t10BindMemoryLimit(ref Manifest m, from in T10Reader r, at i64 value) {
     if m.kind == .lib {
         t10Report(ref m, for: .manifestMemoryLimitInLib, at: r.values[value].span, by: t10Args("", by: ""))
@@ -890,7 +890,7 @@ void t10BindDist(ref Manifest m, from in T10Reader r, at i64 dist) {
     }
 }
 
-/// The `bundle` part of `Bind` (Q1433): `Bundle { id: "org.example.tally" }`; shape errors are BYN3101 and BYN3102.
+/// The `bundle` part of `Bind` (Q1433): `Bundle { id: "org.example.tally" }`; shape errors are BYN0103 and BYN0105.
 void t10BindBundle(ref Manifest m, from in T10Reader r, at i64 bundle) {
     if r.values[bundle].kind != .objectValue || r.values[bundle].text != "Bundle" {
         t10Invalid(ref m, from: in r, at: bundle, for: "bundle", as: "a `Bundle { … }`")
@@ -1042,7 +1042,7 @@ bool t10Contains(in List<string> xs, for string x) {
     return false
 }
 
-/// Manifest.cs:229 `Required`: the field's value, or -1 after BYN3103 at the object's type name.
+/// Manifest.cs:229 `Required`: the field's value, or -1 after BYN0104 at the object's type name.
 i64 t10Required(ref Manifest m, from in T10Reader r, for in Map<string, i64> fields, by string name, at i64 package) {
     return fields[name] if fields.contains(name)
     let span = TextSpan { start: r.values[package].span.start, length: r.values[package].text.length }
@@ -1050,7 +1050,7 @@ i64 t10Required(ref Manifest m, from in T10Reader r, for in Map<string, i64> fie
     return -1
 }
 
-/// Manifest.cs:236 `Text`: a string value's contents, or null after BYN3102.
+/// Manifest.cs:236 `Text`: a string value's contents, or null after BYN0105.
 string? t10Text(ref Manifest m, from in T10Reader r, at i64 value, for string field, as string expected) {
     return r.values[value].text if r.values[value].kind == .stringValue
     t10Invalid(ref m, from: in r, at: value, for: field, as: expected)
@@ -1068,7 +1068,7 @@ void t10CheckOverlap(ref Manifest m, from T10Reader r, for Map<string, i64> fiel
         }
         let list = fields[field]
         continue if r.values[list].kind != .listValue
-        // A list already reported as not a list of words is not read again (one BYN3102 per mistake).
+        // A list already reported as not a list of words is not read again (one BYN0105 per mistake).
         var allWords = true
         for item in r.values[list].items {
             if r.values[item].kind != .stringValue {
@@ -1098,7 +1098,7 @@ void t10CheckOverlap(ref Manifest m, from T10Reader r, for Map<string, i64> fiel
     }
 }
 
-/// Manifest.cs:243 `Invalid`: BYN3102 at the value.
+/// Manifest.cs:243 `Invalid`: BYN0105 at the value.
 void t10Invalid(ref Manifest m, from in T10Reader r, at i64 value, for string field, as string expected) {
     t10Report(ref m, for: .manifestInvalidValue, at: r.values[value].span, by: t10Args(field, by: expected))
 }
@@ -1382,7 +1382,7 @@ string t10TextOf(in T10Reader r, for lexer.Token t) {
     return $"{sb.finish()}"
 }
 
-/// `Reader.Fail`: BYN3100 at the current token, unless an error is already reported.
+/// `Reader.Fail`: BYN0100 at the current token, unless an error is already reported.
 void t10Fail(in T10Reader r, for string expected, to ref List<Diag> diags) {
     for d in diags {
         unless d.isWarning {
@@ -1759,14 +1759,14 @@ test "manifest: bundle identifiers" (string id, bool valid) {
 test "manifest: percent fields reject wrong type and range" (string field) {
     for bad in ["\"80\"", "true", "101", ".x"] {
         let m = manifestParseTests($"{field}: {bad}")
-        assert(m.diagnostics.length == 1 && m.diagnostics[0].code == "BYN3102")
+        assert(m.diagnostics.length == 1 && m.diagnostics[0].code == "BYN0105")
     }
 }
 
 // ManifestTests.SummaryRejectsNonBool.
 test "manifest: summary rejects a non-bool" {
     let m = manifestParseTests("summary: 1")
-    assert(m.diagnostics.length == 1 && m.diagnostics[0].code == "BYN3102")
+    assert(m.diagnostics.length == 1 && m.diagnostics[0].code == "BYN0105")
 }
 
 // ManifestTests.StyleKnobsDefaultWhenAbsent.
@@ -1831,7 +1831,7 @@ test "manifest: style knobs parse" {
 )
 test "manifest: style rejects" (string style, string message) {
     let m = manifestParseStyle(style)
-    assert(m.diagnostics.length == 1 && m.diagnostics[0].code == "BYN3102" && m.diagnostics[0].message == message)
+    assert(m.diagnostics.length == 1 && m.diagnostics[0].code == "BYN0105" && m.diagnostics[0].message == message)
 }
 
 // ManifestTests.NamesConvertBetweenKebabAndCamel.

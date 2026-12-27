@@ -1,4 +1,4 @@
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
 
   3 │     HashMap<string, i32> counts
     │     ^^^^^^^
@@ -7,7 +7,7 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
     │ 3 │     HashMap<string, i32> counts
     │   │     ----
 
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
 
   6 │ i64 total(HashMap<string, i32> counts) => counts.length
     │           ^^^^^^^
@@ -16,7 +16,7 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
     │ 6 │ i64 total(HashMap<string, i32> counts) => counts.length
     │   │           ----
 
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
 
   9 │     var HashMap<string, i32> local = []
     │         ^^^^^^^
@@ -25,7 +25,7 @@ error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and kee
     │ 9 │     var HashMap<string, i32> local = []
     │   │         ----
 
-error BYN2830: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+error BYN9208: `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
 
   11 │     let List<HashMap<string, i32>> nested = []
      │              ^^^^^^^

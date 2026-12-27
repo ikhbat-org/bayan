@@ -18,7 +18,7 @@
 5:28 NumericSuffix `f`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -26,7 +26,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ ' t become
     │ ^^^^^^^^^^

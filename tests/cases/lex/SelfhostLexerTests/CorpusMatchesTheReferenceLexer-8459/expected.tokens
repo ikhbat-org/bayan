@@ -30,7 +30,7 @@
 15:1 RawStringLiteral `"""\n$1e`
 16:4 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │  1_
     │   ^
@@ -38,7 +38,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │  1_
     │   │   -
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1_
     │  ^
@@ -46,29 +46,29 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 1_
     │   │  -
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   5 │ 0b102
     │     ^
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   7 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   8 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   9 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   10 │ 1__
      │  ^^
@@ -76,7 +76,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 10 │ 1__
      │    │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   11 │ 0xF__
      │    ^^
@@ -84,7 +84,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 11 │ 0xF__
      │    │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   15 │ """
      │ ^^^ raw string starts here

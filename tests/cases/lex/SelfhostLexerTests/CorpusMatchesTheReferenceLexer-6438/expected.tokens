@@ -2,14 +2,14 @@
 2:2 Identifier `a`
 4:7 EndOfFile
 
-error BYN0006: invalid escape sequence `\\u{12}`
+error BYN1014: invalid escape sequence `\\u{12}`
 
   1 │ '\�'
     │  ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │  a /* neverclosed
     │    ^^ comment starts here

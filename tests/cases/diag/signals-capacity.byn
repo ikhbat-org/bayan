@@ -1,4 +1,4 @@
-// §13.11: a constant `capacity:` below 1 is BYN6011, as with `Channel.open`.
+// §13.11: a constant `capacity:` below 1 is BYN6205, as with `Channel.open`.
 void main() fails IoError {
     let r = try Signals.open([.resize], capacity: 0)
     r.close()

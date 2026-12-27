@@ -1,10 +1,10 @@
-error BYN2014: the program has no entry point
+error BYN0203: the program has no entry point
   --> input.byn:1:1
 
   1 │ union Shape {
     │ ^
 
-warning BYN2311: `w` is never reassigned; declare it with `let`
+warning BYN3901: `w` is never reassigned; declare it with `let`
   --> input.byn:16:20
 
   16 │     Shape.rect(var w, _) => w,
@@ -15,4 +15,4 @@ warning BYN2311: `w` is never reassigned; declare it with `let`
      │    │                +++
 
 ✗ build failed: 1 error, 1 warning
-  explain: bayan explain BYN2014
+  explain: bayan explain BYN0203

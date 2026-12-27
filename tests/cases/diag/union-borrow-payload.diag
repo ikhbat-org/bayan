@@ -1,4 +1,4 @@
-error BYN2708: a union payload cannot hold a borrowed `ReadOnlySpan<u8>`
+error BYN3304: a union payload cannot hold a borrowed `ReadOnlySpan<u8>`
 
   2 │     bytes(ReadOnlySpan<u8> data)
     │                            ^^^^

@@ -2,7 +2,7 @@
 //
 // Effects (spec §14). A function with `uses` declares its set, a public function without one is pure, and every
 // other function infers its set from its body by fixed point, as error sets do. A body that uses an effect its
-// declaration lacks is BYN6002 (the entry function is exempt), an unknown name in `uses` or `effect` is BYN6003, an
+// declaration lacks is BYN6003 (the entry function is exempt), an unknown name in `uses` or `effect` is BYN6001, an
 // effect the package `capabilities` lack is BYN6004, and a witness beyond its interface method's bound is BYN6005.
 // An instance has its template's effects. The C# dictionaries keyed by symbols are `Map`s keyed by ids, and its
 // hash sets are lists searched in order (Q630); `fn.Decl` is the declaration `t23DeclOf` finds (Q633).
@@ -226,7 +226,7 @@ void analyzeEffects(ref Ctx c) {
         c.usesSuspend[fn] = source != -1 && listContainsString(t23Visible(ref c, by: e, for: source), by: "suspend")
     }
     // Spec §18: C calls an `@exportC` function on the thread stack, where nothing parks, so it cannot suspend, declared
-    // or inferred (BYN2891).
+    // or inferred (BYN8443).
     for fn in functions {
         continue if functionIsInstance(ref c, by: fn) || c.functions[fn].file == -1 || fn >= c.usesSuspend.length
             || !c.usesSuspend[fn]
@@ -261,7 +261,7 @@ void analyzeEffects(ref Ctx c) {
             let set = copyStrings(in e.declared[fn])
             var missing = List<T23Use>()
             for u in e.used[k] {
-                // An effect inside an `expects` is BYN6008; declaring it would not help.
+                // An effect inside an `expects` is BYN7203; declaring it would not help.
                 if !listContainsString(in set, by: u.effect) && !t23InExpects(in c, for: fn, at: u.span) {
                     missing.append(T23Use { effect: u.effect, span: u.span, direct: u.direct })
                 }
@@ -460,7 +460,7 @@ void analyzeEffects(ref Ctx c) {
     }
 }
 
-/// Spec 027 P9 (T219): a constant `workers:`, `compute:` or `blocking:` of `Io.Evented` below 1 is BYN6011; any other
+/// Spec 027 P9 (T219): a constant `workers:`, `compute:` or `blocking:` of `Io.Evented` below 1 is BYN6205; any other
 /// value is accepted (a computed one below 1 traps when the `Io` is made). BYN6013 is retired in phase 2.
 void t102EventedWorkers(ref Ctx c, for FuncId fn) {
     let names = ["workers", "compute", "blocking"]
@@ -512,7 +512,7 @@ bool t42IsScopeBody(ref Ctx c, for FuncId fn, by BNode node) {
     return c.scopeBodies.contains(declKey(c.functions[fn].file, at: at.start))
 }
 
-/// Spec 027 R20: on `wasm32` a function that suspends, declared or inferred, is BYN6012, at its first suspending use or,
+/// Spec 027 R20: on `wasm32` a function that suspends, declared or inferred, is BYN9104, at its first suspending use or,
 /// when only its `uses` clause names `suspend`, at its name.
 void t128SuspendOnWasm(ref Ctx c, by T23Effects e, for i64 k) {
     let fn = e.functions[k]
@@ -695,7 +695,7 @@ T23NodeUse t23NodeUse(
     return T23NodeUse { effects: move sources, span: useSpan, direct: direct }
 }
 
-/// Spec §7.9 (rev 0022, Q1273): an `expects` condition is pure, so BYN6008 at each call or value in it that uses an
+/// Spec §7.9 (rev 0022, Q1273): an `expects` condition is pure, so BYN7203 at each call or value in it that uses an
 /// effect. A `requires` rule of a type is pure too, but may allocate: its check takes memory from `context.allocator`
 /// already (Q338), and nothing else would show an effect of the rule to who constructs the type.
 void t23PureConditions(ref Ctx c, by in T23Effects e, from FuncId fn, through ref Map<Type, bool> holds) {
@@ -907,7 +907,7 @@ T23Set t23Declared(
     return T23Set {}
 }
 
-/// C# `Resolve`: the primitives a `uses` clause names, aliases expanded; BYN6003 for an unknown name, reported once
+/// C# `Resolve`: the primitives a `uses` clause names, aliases expanded; BYN6001 for an unknown name, reported once
 /// per clause. `track` false is the C# `reported: null`; a clause is keyed by its file and start.
 List<string> t23Resolve(
     ref Ctx c,
@@ -1057,7 +1057,7 @@ void reportUnknown(ref Ctx c, from FileId f, at TextSpan name) {
     )
 }
 
-/// C# `DeclareFix`: adds the effects to the `uses` clause, or writes one after `where` and `expects`, before `becomes` and `fails` (BYN1065's order).
+/// C# `DeclareFix`: adds the effects to the `uses` clause, or writes one after `where` and `expects`, before `becomes` and `fails` (BYN1104's order).
 T23Fix t23DeclareFix(ref Ctx c, from FileId f, for in T23Decl decl, by in List<string> effects) {
     let list = t23JoinText(in effects, by: ", ")
     return T23Fix {

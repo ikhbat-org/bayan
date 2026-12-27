@@ -1,6 +1,7 @@
 == diags.run/generics-types
 returns formatInto
 returns replace
+returns sameFirst
 returns show
 returns swap 0 1
 returns wrap 0

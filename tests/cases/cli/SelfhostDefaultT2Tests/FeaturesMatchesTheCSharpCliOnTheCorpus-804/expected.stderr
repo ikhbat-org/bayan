@@ -1,4 +1,4 @@
-error BYN2230: `onPanic` is now `handler`
+error BYN2801: `onPanic` is now `handler`
   --> <repo>/tests/cases/diag/panic-on-panic-renamed.byn:7:11
 
   7 │     Panic.onPanic = onCrash

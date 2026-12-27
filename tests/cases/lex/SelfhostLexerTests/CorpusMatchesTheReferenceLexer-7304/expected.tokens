@@ -20,12 +20,12 @@
 2:1 IntegerLiteral `71__`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   1 │ error set unit distinct type import as public private static readonly r�quired const le var embed extern unsafe
     │                                                                        ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 71__
     │   ^^
@@ -33,7 +33,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 71__
     │   │   --
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   5 │ /* bl
     │ ^^ comment starts here

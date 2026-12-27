@@ -135,7 +135,7 @@ string t26DiagnosticJson(in Ctx c, for in Diag d) {
         }
         sb.append("]")
     }
-    if d.hasHole && d.code == "BYN2249" {
+    if d.hasHole && d.code == "BYN2365" {
         sb.append(",\"hole\":{\"expected\":{\"type\":")
         sb.append(t26JsonOptional(d.holeType))
         sb.append(",\"state\":")

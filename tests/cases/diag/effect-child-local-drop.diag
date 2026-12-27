@@ -1,4 +1,4 @@
-error BYN6002: `holds` uses `suspend` but does not declare it
+error BYN6003: `holds` uses `suspend` but does not declare it
 
   3 │     let Child? slot = null
     │     ^^^^^^^^^^^^^^^^^^^^^^ uses `suspend`

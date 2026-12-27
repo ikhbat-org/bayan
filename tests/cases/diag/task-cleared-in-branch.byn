@@ -1,5 +1,5 @@
 // Spec 027 R3, §9.4 rule 8: a `t = null` clears a held task only as a statement of the block that declares `t`. Under
-// an `if`, the task is still held on the other path, so returning or storing `t` after it reports BYN3003 or BYN3002.
+// an `if`, the task is still held on the other path, so returning or storing `t` after it reports BYN3306 or BYN3305.
 i32 work(i32 n) => n
 
 Task<i32>? returned(bool b) {

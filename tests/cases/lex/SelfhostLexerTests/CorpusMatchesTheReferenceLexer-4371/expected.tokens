@@ -88,22 +88,22 @@
 6:2 Identifier `b`
 7:2 EndOfFile
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   1 │ ̈́
     │ ^
 
-error BYN0002: unexpected character `́`
+error BYN1003: unexpected character `́`
 
   2 │ ́ = 1
     │ ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   4 │ ̈́
     │ ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"  """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │                                                 ^^

@@ -18,36 +18,36 @@
 2:35 Hash `#`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ �� ' '\'' 'é' '\\' '\/// Doc line one.
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �� ' '\'' 'é' '\\' '\/// Doc line one.
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   1 │ �� ' '\'' 'é' '\\' '\/// Doc line one.
     │       ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ �� ' '\'' 'é' '\\' '\/// Doc line one.
     │        ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ �� ' '\'' 'é' '\\' '\/// Doc line one.
     │                    ^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\/`
+error BYN1014: invalid escape sequence `\/`
 
   1 │ �� ' '\'' 'é' '\\' '\/// Doc line one.
     │                     ^^

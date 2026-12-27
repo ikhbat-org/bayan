@@ -5,12 +5,17 @@ struct Region {
     i64    depth
     string name
     i64    source   = regionNoSource
-    /// Set on a capturing lambda's environment: BYN3223 finds it by this, not by the wording of `name`.
+    /// Set on a capturing lambda's environment: BYN3315 finds it by this, not by the wording of `name`.
     bool   isLambda = false
     /// Q367 (e): reached only through a call of a plain function value (`body()`, `body(ref this)`): what its captures
     /// borrow, never its environment. A store records it as a `called` pair; a copy that drops it is conservative.
     bool   called   = false
+    /// For a region that is the storage of a list, an array or another place: that place's type; `regionNoStorage` for any
+    /// other. A value whose type cannot point into such storage does not carry the region on (`landing`).
+    Type   storage  = regionNoStorage
 }
+
+const Type regionNoStorage = -1
 
 /// C# `NoSource`.
 const i64 regionNoSource = -9223372036854775807
@@ -20,6 +25,9 @@ const i64 regionThis = -1
 
 /// The index standing for the call's result as a store summary's target.
 const i64 regionResult = -2
+
+/// A return summary encodes a loan on a field of `this` as `regionFieldBase - field` (including `statePayload`).
+const i64 regionFieldBase = -5
 
 /// One entry of a C# store summary: `(Source, Target)` and the first place the body stores it (none for a broad callee).
 struct StorePair {
@@ -147,7 +155,7 @@ struct Regions {
     List<(i64, i64)>           reported          = []
     List<RestTail>             restTails         = []
     /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
-    /// lambda captured. It is also in `environments`; keeping one is BYN3227 (`t41FunctionKept`).
+    /// lambda captured. It is also in `environments`; keeping one is BYN3318 (`t41FunctionKept`).
     List<Region>               lentFunctions     = []
     i64                        depth             = 0
     i64                        iteration         = 0
@@ -158,7 +166,7 @@ struct Regions {
     /// Set while computing `fn`'s store summary: nothing is reported, and stores into a target are recorded in `pairs`.
     bool                       summary           = false
     List<StorePair>            pairs             = []
-    /// The parameters (or `regionThis`) the result may borrow.
+    /// The parameters or receiver storage the result may borrow.
     List<i64>                  returns           = []
     /// The summary's target parameters, with their index.
     Map<LocalId, i64>          targets           = []
@@ -188,9 +196,9 @@ struct Regions {
 Borrow t25None() => Borrow { regions: [], owners: [] }
 
 /// C# `new Borrow([region], [])`.
-Borrow t25Region(i64 depth, as string name) {
+Borrow t25Region(i64 depth, as string name, for Type storage = regionNoStorage) {
     var regions = List<Region>()
-    regions.append(Region { depth: depth, name: name })
+    regions.append(Region { depth: depth, name: name, storage: storage })
     return Borrow { regions: move regions, owners: [] }
 }
 
@@ -507,7 +515,8 @@ T41Changed t41SummaryRun(
     return T41Changed { pairs: pairsChanged, returns: returnsChanged }
 }
 
-/// Whether `fn` has a summary target: a `ref`, `out` or writable `dyn ref` parameter, or a `ref this` receiver, that can hold a borrow.
+/// Whether `fn` has a summary target: a `ref`, `out` or writable `dyn ref` parameter, a by-value one with a
+/// writable view of storage that can hold a borrow (Q1444), or a `ref this` receiver that can hold one.
 bool t41HasTargets(ref Ctx c, for FuncId fn) {
     let ps = copyIds(c.functions[fn].parameters)
     for p in ps {
@@ -520,7 +529,10 @@ bool t41HasTargets(ref Ctx c, for FuncId fn) {
 }
 
 bool t41IsTarget(ref Ctx c, for LocalId p) =>
-    (t37RefOrOut(c, for: p) || t37WritableDynRef(c, for: c.locals[p].type)) && t41MayHold(ref c, for: c.locals[p].type)
+    (t37RefOrOut(c, for: p)
+        || t37WritableDynRef(c, for: c.locals[p].type)
+        || storesThrough(ref c, for: c.locals[p].type))
+    && t41MayHold(ref c, for: c.locals[p].type)
 
 /// Whether a value of `t` may borrow, counting a type parameter as one that may (a summary covers every instance).
 bool t41MayHold(ref Ctx c, for Type t) {
@@ -861,7 +873,7 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
         item = t25WithoutOwners(iterable)
     }
     storeBorrow(ref r, through: ref c, for: variable, by: in item, at: iterableSpan)
-    // The item is a shallow copy the loop never frees, and `BorrowsSubject` refuses changing it (BYN2783).
+    // The item is a shallow copy the loop never frees, and `BorrowsSubject` refuses changing it (BYN3325).
     // coverage-exempt: Q746
     if !user && !dynRef && c.locals[variable].borrowsSubject && (kind is .list or .array or .span or .map) {
         r.loopItems[variable] = LoopItem { iterable: iterableExpr, borrow: t25Copy(iterable) }
@@ -991,6 +1003,12 @@ Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
         if root != -1 {
             result.owners.append(root)
             result.writable.append(ViewedPlace { owner: root, path: [argPathGiven], freeing: true })
+        }
+    } else if result.owners.length == 0 && !r.summary && storesThrough(ref c, for: type) {
+        // Q1444: joined with a view of a local (`c ? xs.mutableSpan() : into`), it still reaches the caller's storage.
+        let root = rootLocal(ref c, for: e)
+        if root != -1 {
+            result.writable.append(ViewedPlace { owner: root, path: [argPathGiven], freeing: false })
         }
     }
     return move result if mayBorrow(ref c, for: type, by: ref seen) || r.summary && occurs(ref c, by: type)
@@ -1133,7 +1151,11 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             return t25WithoutOwners(operand)
         case .stackalloc:
             let span = c.bStackallocs[i].span
-            return t25Region(r.depth, as: $"the `stackalloc` buffer on line {lineOf(ref r, through: ref c, at: span)}")
+            return t25Region(
+                r.depth,
+                as: $"the `stackalloc` buffer on line {lineOf(ref r, through: ref c, at: span)}",
+                for: exprType(in c, for: e),
+            )
         case .collection:
             let elementExprs = copyIds(in c.bCollections[i].elements)
             let type = c.bCollections[i].type
@@ -1148,6 +1170,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                     let literal = t25Region(
                         r.depth,
                         as: $"the array literal on line {lineOf(ref r, through: ref c, at: span)}",
+                        for: type,
                     )
                     return unionBorrow(in elements, by: in literal)
                 case .list or .map:
@@ -1205,7 +1228,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             }
             let mark = r.changes.length
             let handled = exprRegions(ref r, through: ref c, for: handler)
-            // A handler that never completes normally (§8, BYN2611): no enclosing call runs after its changes (L072).
+            // A handler that never completes normally (§8, BYN4403): no enclosing call runs after its changes (L072).
             // One that yields a value feeds the enclosing call, so its changes count.
             if isNever(exprType(in c, for: handler)) {
                 while r.changes.length > mark {

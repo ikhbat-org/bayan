@@ -15,36 +15,36 @@
 6:1 RawStringLiteral `"""\n�1_\n/* \u{202D} */`
 8:8 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x9A)
+error BYN1004: source is not valid UTF-8 (byte 0x9A)
 
   1 │ 0xFFu 0b1u�l 7l
     │           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD2)
+error BYN1004: source is not valid UTF-8 (byte 0xD2)
 
   3 │ = %= &= |= ^= �<=
     │               ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   4 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ """
     │ ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   7 │ �1_
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   7 │ �1_
     │  ^

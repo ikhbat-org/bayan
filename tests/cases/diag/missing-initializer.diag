@@ -1,4 +1,4 @@
-error BYN2101: `let total` needs a value
+error BYN3003: `let total` needs a value
 
   1 │ let total
     │     ^^^^^

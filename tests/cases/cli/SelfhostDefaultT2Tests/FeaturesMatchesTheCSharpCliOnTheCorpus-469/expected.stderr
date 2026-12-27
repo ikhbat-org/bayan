@@ -1,4 +1,4 @@
-error BYN2611: this `catch` block can complete normally; end it with `return`, `break`, `continue`
+error BYN4403: this `catch` block can complete normally; end it with `return`, `break`, `continue`
 or a panic
   --> <repo>/tests/cases/diag/catch-switch-block-arm.byn:12:29
 

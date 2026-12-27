@@ -22,7 +22,7 @@
 3:100 ContextKeyword `context`
 4:3 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"stray } here"
     │         ^
@@ -30,12 +30,12 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray }} here"
     │   │          +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC5)
+error BYN1004: source is not valid UTF-8 (byte 0xC5)
 
   3 │ if else nless swi�ch case default for in while do break continue return yield defer errdefer using context
     │                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │ � 
     │ ^

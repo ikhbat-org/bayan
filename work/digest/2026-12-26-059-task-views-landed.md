@@ -1,8 +1,8 @@
 # 2026-12-26 0.5.9 task views, older use-after-free and release docs on `dev`
 
 ## What changed
-- While a task reads one field, a sibling field may change again; writing an item the task reads is now BYN3004.
-- Fixed a use-after-free also in 0.5.8: a view of a narrowed optional field did not borrow it. **Breaking:** some such code is now BYN3004/3005.
+- While a task reads one field, a sibling field may change again; writing an item the task reads is now BYN3323.
+- Fixed a use-after-free also in 0.5.8: a view of a narrowed optional field did not borrow it. **Breaking:** some such code is now BYN3323/3326.
 - Fixed: a script's first local looked dead before a later `scope`, and a top-level `defer` could read freed memory.
 - Migration notes written ("Moving from 0.5.8 to 0.5.9" on what's-new).
 - `dev` pushed: a02e9de95a.

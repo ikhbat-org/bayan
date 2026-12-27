@@ -79,12 +79,12 @@
 3:38 StringLiteral `"}"`
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{x"}"}"}"}"}"}"}"
     │                              ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{x"}"}"}"}"}"}"}"
     │                                                  ^^

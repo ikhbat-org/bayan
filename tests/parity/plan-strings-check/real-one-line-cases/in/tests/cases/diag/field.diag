@@ -1,4 +1,4 @@
-error BYN1053: `Shape` declares its cases on one line; write one per line
+error BYN1105: `Shape` declares its cases on one line; write one per line
 
   1 │ union Shape { circle(f64 r), square(f64 side) }
     │                            ^ the first `,`

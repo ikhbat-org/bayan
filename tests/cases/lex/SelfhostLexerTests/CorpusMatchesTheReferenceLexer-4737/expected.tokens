@@ -5,14 +5,14 @@
 2:7 InterpolationStart `{`
 2:8 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ '
     │ ^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{ $"{
     │     ^^ this string never ends

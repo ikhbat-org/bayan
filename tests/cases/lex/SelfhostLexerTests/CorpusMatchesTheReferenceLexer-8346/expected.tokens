@@ -11,17 +11,17 @@
 3:32 RawStringLiteral `"""\nfoo Bar _x camelCase2 بيان μετρητής x_1 é\n\nerror set unit distinct type> import as public private static readonly required const let var embed extern unsafe\n\n`
 8:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x
     │ ^^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   2 │ let b = ` 2
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  }1. "text" "esc \"q\" \\  \n" """
     │                                ^^^ raw string starts here

@@ -1,4 +1,4 @@
-// BYN2308: `trySend` copies its value into the channel like `send`, so a local `Sender` needs `move` there too.
+// BYN3206: `trySend` copies its value into the channel like `send`, so a local `Sender` needs `move` there too.
 void main() fails ChannelError {
     let ends = Channel<Sender<i64>>.open(capacity: 2)
     switch move ends {

@@ -1,4 +1,4 @@
-error BYN3002: `b` does not live as long as `late`, which borrows it
+error BYN3305: `b` does not live as long as `late`, which borrows it
   --> <repo>/tests/cases/diag/dyn-ref-ref-argument-outlived.byn:23:16
 
   23 │         late = pick(ref b)

@@ -1,4 +1,4 @@
-error BYN1018: the body of `defer` must be a block
+error BYN1205: the body of `defer` must be a block
   --> tmp/t26-tests/cli/diag_defer-declaration-body.byn/defer-declaration-body.byn:2:11
 
   2 │     defer let x = 1
@@ -8,7 +8,7 @@ error BYN1018: the body of `defer` must be a block
     │ 2 │     defer { let x = 1 }
     │   │           +++++++++++++
 
-error BYN1018: the body of `defer` must be a block
+error BYN1205: the body of `defer` must be a block
   --> tmp/t26-tests/cli/diag_defer-declaration-body.byn/defer-declaration-body.byn:3:11
 
   3 │     defer let i32 y = 1
@@ -18,7 +18,7 @@ error BYN1018: the body of `defer` must be a block
     │ 3 │     defer { let i32 y = 1 }
     │   │           +++++++++++++++++
 
-error BYN1018: the body of `defer` must be a block
+error BYN1205: the body of `defer` must be a block
   --> tmp/t26-tests/cli/diag_defer-declaration-body.byn/defer-declaration-body.byn:8:19
 
   8 │     defer failing let z = 1
@@ -29,4 +29,4 @@ error BYN1018: the body of `defer` must be a block
     │   │                   +++++++++++++
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN1018
+  explain: bayan explain BYN1205

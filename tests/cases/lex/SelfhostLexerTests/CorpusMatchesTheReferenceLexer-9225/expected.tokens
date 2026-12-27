@@ -19,27 +19,27 @@
 3:4 NumericSuffix `ms`
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   1 │ ���� error set unit distinct typeimport as public private static readonly required const let var embed extern unsafe
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   1 │ ���� error set unit distinct typeimport as public private static readonly required const let var embed extern unsafe
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ���� error set unit distinct typeimport as public private static readonly required const let var embed extern unsafe
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ���� error set unit distinct typeimport as public private static readonly required const let var embed extern unsafe
     │    ^
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   3 │ 0b1ms
     │    ^^

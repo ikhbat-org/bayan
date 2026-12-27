@@ -45,17 +45,17 @@
 6:4 CharLiteral `'""" b`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE8)
+error BYN1004: source is not valid UTF-8 (byte 0xE8)
 
   1 │ var xs: List<List<i64>> fails try �atch never noalloc nosuspend suspends async awa�t
     │                                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDB)
+error BYN1004: source is not valid UTF-8 (byte 0xDB)
 
   1 │ var xs: List<List<i64>> fails try �atch never noalloc nosuspend suspends async awa�t
     │                                                                                   ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 0xF__
     │    ^^
@@ -63,7 +63,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 0xF__
     │   │    --
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ 1e '""" b
     │    ^^^^^^

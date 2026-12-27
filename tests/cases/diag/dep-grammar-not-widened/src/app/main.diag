@@ -1,4 +1,4 @@
-warning BYN5014: `upsert` is not a known verb, noun or adjective
+warning BYN5921: `upsert` is not a known verb, noun or adjective
   --> src/app/main.byn:6:10
 
   6 │     void upsertRow(ref this) {

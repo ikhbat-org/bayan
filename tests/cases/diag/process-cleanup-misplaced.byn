@@ -1,4 +1,4 @@
-// §7.6: `Process.cleanup` may be set only in the leading statements of `main`, beside `Panic.handler` (BYN2614).
+// §7.6: `Process.cleanup` may be set only in the leading statements of `main`, beside `Panic.handler` (BYN4603).
 void restore() {
 }
 

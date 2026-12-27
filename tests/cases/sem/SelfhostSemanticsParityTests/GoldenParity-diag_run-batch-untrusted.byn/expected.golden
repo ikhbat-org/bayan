@@ -1,25 +1,25 @@
-error BYN2786: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Untrusted`
+error BYN8103: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Untrusted`
 
   7 │     let _ = try Io.runBatch(path, none.span)
     │                             ^^^^
     │
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
-error BYN2786: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Untrusted`
+error BYN8103: `Untrusted<string>` cannot be passed to `Io.runBatch`: it is `Untrusted`
 
   8 │     let _ = try Io.runBatch("./build.cmd", ["a", name])
     │                                                  ^^^^
     │
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
-error BYN2786: `List<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is `Untrusted`
+error BYN8103: `List<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is `Untrusted`
 
   9 │     let _ = try Io.runBatch("./build.cmd", many)
     │                                            ^^^^
     │
   help: check the value, then clear the mark with `x.trustUnchecked() because "…"`
 
-error BYN2786: `ReadOnlySpan<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is
+error BYN8103: `ReadOnlySpan<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is
 `Untrusted`
 
   10 │     let _ = try Io.runBatch("./build.cmd", span)

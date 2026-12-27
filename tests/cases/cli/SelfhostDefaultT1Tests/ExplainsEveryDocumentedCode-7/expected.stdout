@@ -1,4 +1,6 @@
-# BYN0007: empty char literal
+# BYN1023: empty char literal
+
+*BYN102x: source text and tokens, runes.*
 
 **Why.** A `rune` is one Unicode scalar; `''` holds none.
 
@@ -9,3 +11,5 @@ let c = ''
 ```
 
 **Fix.** Put the character between the quotes, e.g. `' '`, or use an empty string `""`.
+
+Before 0.5.9, BYN1023 was UnlessNull, now BYN1216.

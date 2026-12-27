@@ -1,4 +1,4 @@
-// The library's namespace structs have only static members, as a user's may: constructing one is BYN2836 in both spellings.
+// The library's namespace structs have only static members, as a user's may: constructing one is BYN2208 in both spellings.
 void main() {
     let a = Hex {}
     let b = Hex()

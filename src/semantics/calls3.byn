@@ -154,7 +154,7 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
     return operand
 }
 
-/// BYN1054, `try` covers an expression that cannot fail: the fix moves it onto the failing call, one of `covered`, which
+/// BYN4305, `try` covers an expression that cannot fail: the fix moves it onto the failing call, one of `covered`, which
 /// needs no parentheses, since `try` binds as tightly as `!` (spec §8). `switch` binds tighter still, so a `try` for the
 /// chain a `switch` reads needs them, and covers each call of that chain. The other failing calls are reported on their own.
 void reportTryCoversMore(ref Binder b, with ref Ctx c, for in parser.TryExpr t, by in List<CoveredCall> covered) {
@@ -485,7 +485,7 @@ BExpr bindSwitchExpr(ref Binder b, through ref Ctx c, for in parser.SwitchExpr s
         }
         // Arms are mutually exclusive: what one arm ends holds in the others only after the `switch` (spec §7.2).
         let start = branchStart(in b)
-        // A block arm of a value-giving `catch switch` has no value to give, so it must leave (J49, BYN2611).
+        // A block arm of a value-giving `catch switch` has no value to give, so it must leave (J49, BYN4403).
         var BExpr result = -1
         var blockArm = false
         switch arm.value {
@@ -1131,7 +1131,7 @@ List<List<string>> owningPaths(ref Ctx c, for BPattern p) {
     return paths
 }
 
-/// BinderCalls.cs:1347 GuardBindings: marks the bindings of an owning switch arm read-only inside its `when` guard (BYN2791).
+/// BinderCalls.cs:1347 GuardBindings: marks the bindings of an owning switch arm read-only inside its `when` guard (BYN3215).
 void guardBindings(ref Ctx c, for BPattern p, at TextSpan guard) {
     let i = boundIndex(p)
     switch boundKind(p) {

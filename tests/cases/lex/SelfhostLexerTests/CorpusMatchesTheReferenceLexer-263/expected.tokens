@@ -20,12 +20,12 @@
 6:26 RawStringLiteral `"""\nlet a = $ 1\n\nlet effect = 2\n`
 10:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA6)
+error BYN1004: source is not valid UTF-8 (byte 0xA6)
 
   2 │ 0b1�s
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ let b = "!bad \q esc nit distinct type import as public private static readonl
     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string ends at
@@ -34,14 +34,14 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   5 │ let b = "!bad \q esc nit distinct type import as public private static readonl
     │               ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

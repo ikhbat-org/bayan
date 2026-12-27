@@ -1,4 +1,4 @@
-error BYN7010: `push` declares `becomes .open` but takes `this is .shut`; a transition needs
+error BYN7018: `push` declares `becomes .open` but takes `this is .shut`; a transition needs
 `ref this`
   --> <repo>/tmp/t2/diag/become-without-ref-this/become-without-ref-this.byn:7:15
 
@@ -9,7 +9,7 @@ error BYN7010: `push` declares `becomes .open` but takes `this is .shut`; a tran
     │ 7 │     void push(ref this is .shut) becomes .open {
     │   │               ++++
 
-error BYN2022: `become` in a static method is not supported in v0.1
+error BYN9200: `become` in a static method is not supported in v0.1
   --> <repo>/tmp/t2/diag/become-without-ref-this/become-without-ref-this.byn:11:9
 
   11 │         become .shut
@@ -18,4 +18,4 @@ error BYN2022: `become` in a static method is not supported in v0.1
   help: remove `become`; only an instance method has a `this` to change
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN7010
+  explain: bayan explain BYN7018

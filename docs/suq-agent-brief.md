@@ -52,7 +52,7 @@ Each item gives what the compiler implements now, then Sy's decision. Apply the 
 
 **A7. Adopt implemented behaviour into the round-3 SPEC.** These were questions in Sūq's friction log; the compiler already answers them, and the answers are right.
 - **F-12:** a struct holding a unique value is unique without the keyword. Extend the inference from collections to any unique field, such as a `SecretKey`. The explicit `struct unique` stays for raw resources.
-- **F-14:** owning values never copy implicitly (BYN2780). Copies are explicit with `.copy(to:)`.
+- **F-14:** owning values never copy implicitly (BYN3223). Copies are explicit with `.copy(to:)`.
 - **F-19:** fallible constructors are `T(x)`, with `T.tryFrom(x)` (like `string.tryFrom`) and `T.tryParse(text)` for text.
 - **F-26:** the empty map literal is `[]` with a target type, not `[:]`.
 

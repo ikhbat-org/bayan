@@ -24,12 +24,12 @@
 8:1 Identifier `Å`
 8:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBC)
+error BYN1004: source is not valid UTF-8 (byte 0xBC)
 
   2 │ �et café = 1;
     │ ^
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   2 │ �et café = 1;
     │     ^^^^^ same letters, different encoding
@@ -38,17 +38,17 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 2 │ �et café = 1;
     │   │        +
 
-error BYN0015: source is not valid UTF-8 (byte 0x93)
+error BYN1004: source is not valid UTF-8 (byte 0x93)
 
   3 │ let ca�fé = 2
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFB)
+error BYN1004: source is not valid UTF-8 (byte 0xFB)
 
   6 │ erro�r set unit distinct type imporlet café = 1
     │     ^
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   6 │ erro�r set unit distinct type imporlet café = 1
     │                                        ^^^^^ same letters, different encoding
@@ -57,7 +57,7 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 6 │ erro�r set unit distinct type imporlet café = 1
     │   │                                           +
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   8 │ Å 
     │ ^^ same letters, different encoding

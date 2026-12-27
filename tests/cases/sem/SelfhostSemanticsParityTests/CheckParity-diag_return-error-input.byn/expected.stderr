@@ -1,4 +1,4 @@
-error BYN1056: `return .empty` returns an error; write `fail .empty`
+error BYN4801: `return .empty` returns an error; write `fail .empty`
   --> tmp/t26-tests/cli/diag_return-error-input.byn/return-error-input.byn:13:5
 
   13 │     return .empty if s.isEmpty
@@ -8,7 +8,7 @@ error BYN1056: `return .empty` returns an error; write `fail .empty`
      │ 13 │     fail .empty if s.isEmpty
      │    │     ++++
 
-error BYN1056: `return .tooLong` returns an error; write `fail .tooLong`
+error BYN4801: `return .tooLong` returns an error; write `fail .tooLong`
   --> tmp/t26-tests/cli/diag_return-error-input.byn/return-error-input.byn:14:5
 
   14 │     return ParseError.tooLong if s.length > 9
@@ -19,4 +19,4 @@ error BYN1056: `return .tooLong` returns an error; write `fail .tooLong`
      │    │     ++++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1056
+  explain: bayan explain BYN4801

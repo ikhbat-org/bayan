@@ -1,4 +1,4 @@
-// BYN1074: a control head that wraps; name the condition with a `let`.
+// BYN1921: a control head that wraps; name the condition with a `let`.
 void main() {
     let a = 1
     let b = 2

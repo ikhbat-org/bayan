@@ -1,4 +1,4 @@
-error BYN7006: `Order is .paid` is an input form; write `Order.paid`
+error BYN7801: `Order is .paid` is an input form; write `Order.paid`
   --> <repo>/tests/cases/diag/single-state-local-alias.byn:9:19
 
   9 │ type Paid = Order is .paid
@@ -8,7 +8,7 @@ error BYN7006: `Order is .paid` is an input form; write `Order.paid`
     │ 9 │ type Paid = Order is .paid
     │   │                  ----
 
-error BYN7006: `Order x is .paid` is an input form; write `Order.paid x`
+error BYN7801: `Order x is .paid` is an input form; write `Order.paid x`
   --> <repo>/tests/cases/diag/single-state-local-alias.byn:11:17
 
   11 │     let Order x is .paid = o

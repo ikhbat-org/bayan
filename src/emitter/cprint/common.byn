@@ -291,7 +291,7 @@ public string helper(ref CCtx cc, for string name, from string proto, as string 
 
 /// `value`, the C text of the handle `receiver` of a call at `span`. `close`, `wait` and `unlock` clear the place they are
 /// called on, so where the checker cannot follow that place (a field, an element, a capture, a borrow) a cleared handle
-/// panics with `after` ("… used after close"). A `let` local or `move` parameter is followed (BYN2781); one that was
+/// panics with `after` ("… used after close"). A `let` local or `move` parameter is followed (BYN3203); one that was
 /// empty when it was moved in is caught by the runtime.
 string openHandle(
     ref CCtx cc,

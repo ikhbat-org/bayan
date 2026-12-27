@@ -1,4 +1,4 @@
-error BYN3004: `s` is modified while `s[0]` still borrows it
+error BYN3323: `s` is modified while `s[0]` still borrows it
 
   17 │     print($"{bump(ref s[0], by: aim(ref s, to: ys.mutableSpan()))}")
      │                                         ^ `s[0]` is still passed to `bump`

@@ -35,12 +35,12 @@
 9:37 CharLiteral `'\0'`
 11:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │ 0b__
     │ ^^^^
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   4 │  Å
     │  ^ same letters, different encoding
@@ -49,7 +49,7 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 4 │  Å
     │   │  +
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   7 │ ' \n" """
     │ ^^^^^^^^^

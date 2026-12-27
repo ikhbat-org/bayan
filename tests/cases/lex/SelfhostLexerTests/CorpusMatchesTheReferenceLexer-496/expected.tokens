@@ -8,14 +8,14 @@
 2:14 RawStringLiteral `"""never closed\n`
 3:1 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{{"let c = """never closed
     │              ^^^ raw string starts here

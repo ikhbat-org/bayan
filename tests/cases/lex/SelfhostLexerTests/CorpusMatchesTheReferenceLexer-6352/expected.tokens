@@ -1,19 +1,19 @@
 1:1 IntegerLiteral `0x_`
 4:4 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │ /*let café = 1
     │ ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │  '�' café =T 1let café = 2
     │   ^ invisible character that reorders how the text displays

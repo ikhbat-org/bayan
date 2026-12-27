@@ -1,4 +1,4 @@
-error BYN2236: a map literal needs `key: value` in every element
+error BYN2427: a map literal needs `key: value` in every element
   --> tmp/t26-tests/cli/diag_map-literal-mixed.byn/map-literal-mixed.byn:1:42
 
   1 │ let Map<string, i32> stock = ["A-1": 12, 3]
@@ -6,7 +6,7 @@ error BYN2236: a map literal needs `key: value` in every element
     │
   help: write every element as `key: value`, or remove the keys to make a list
 
-error BYN2236: a map literal needs `key: value` in every element
+error BYN2427: a map literal needs `key: value` in every element
   --> tmp/t26-tests/cli/diag_map-literal-mixed.byn/map-literal-mixed.byn:2:16
 
   2 │ let headers = ["Accept", "Host": "x"]
@@ -15,4 +15,4 @@ error BYN2236: a map literal needs `key: value` in every element
   help: write every element as `key: value`, or remove the keys to make a list
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2236
+  explain: bayan explain BYN2427

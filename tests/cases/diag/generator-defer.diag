@@ -1,4 +1,4 @@
-error BYN2847: a generator cannot contain `defer` in v1
+error BYN9215: a generator cannot contain `defer` in v1
 
   2 │     defer print("done")
     │     ^^^^^ a generator left unfinished would never run it

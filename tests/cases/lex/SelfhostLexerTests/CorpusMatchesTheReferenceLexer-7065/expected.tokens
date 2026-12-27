@@ -78,19 +78,19 @@
 3:2 StringLiteral `"\u{0}`
 4:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ ﻿'c >>= 1
     │  ^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  "�
     │  ^^ string ends at the end of the line

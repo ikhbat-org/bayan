@@ -1,4 +1,4 @@
-error BYN2613: a panic handler reads only `let` bindings and parameters
+error BYN4605: a panic handler reads only `let` bindings and parameters
 
   4 │     defer panicking (p) print($"{p.message}: {total} of {limit}, {count} done")
     │                                                                   ^^^^^ `count` is not a `let`

@@ -1,4 +1,4 @@
-error BYN2803: `Digits` does not bind `type Item` of `IIndexable`
+error BYN2716: `Digits` does not bind `type Item` of `IIndexable`
   --> input.byn:1:17
 
   1 │ struct Digits : IIndexable {
@@ -7,4 +7,4 @@ error BYN2803: `Digits` does not bind `type Item` of `IIndexable`
   help: add `type Item = …` to `Digits`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2803
+  explain: bayan explain BYN2716

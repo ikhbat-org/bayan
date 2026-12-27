@@ -1,5 +1,5 @@
 // Spec 027 R3: reassigning a task-holding local to `null` clears its held task, while returning a held task still
-// reports BYN3003.
+// reports BYN3306.
 i32 work(i32 n) => n
 
 Task<i32>? cleared() {

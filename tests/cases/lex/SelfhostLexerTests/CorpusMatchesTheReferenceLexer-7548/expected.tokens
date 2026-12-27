@@ -89,7 +89,7 @@
 3:106 UnsafeKeyword `unsafe`
 5:1 EndOfFile
 
-error BYN0002: unexpected character `\u{3}`
+error BYN1003: unexpected character `\u{3}`
 
   3 │ error set unit distinct type import as�public privat static readonly required const let var embed extern unsafe
     │                                       ^

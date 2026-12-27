@@ -1,4 +1,4 @@
-error BYN1042: `return` takes its value on the same line
+error BYN1803: `return` takes its value on the same line
 
   3 │         x + 1
     │         ^ on the next line
@@ -8,7 +8,7 @@ error BYN1042: `return` takes its value on the same line
     │ 3 │         x + 1
     │   │ -------
 
-error BYN1042: `break` takes its value on the same line
+error BYN1803: `break` takes its value on the same line
 
   10 │                 outer
      │                 ^^^^^ on the next line

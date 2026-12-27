@@ -1,4 +1,4 @@
-error BYN3004: `sb` is modified while `s` still borrows it
+error BYN3323: `sb` is modified while `s` still borrows it
   --> <repo>/tests/cases/diag/strbuf-finish-then-clear.byn:5:5
 
   5 │     sb.clear()

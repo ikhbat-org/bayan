@@ -1,7 +1,7 @@
 CompilationUnit
   Struct public unique S
 
-error BYN1044: `unique struct` is an input form; write `struct unique`
+error BYN1822: `unique struct` is an input form; write `struct unique`
 
   1 │ unique public struct S {
     │ ^^^^^^^^^^^^^^^^^^^^ the input form

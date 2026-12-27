@@ -25,8 +25,8 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.5.2 | 2026-12-11 | `v0.5.2` | tagged | `CHANGELOG.md` `[0.5.2]` |
 | 0.5.3 | 2026-12-12 | `v0.5.3` | tagged: spec 027 phase 2 (compute workers, `Mutex`, `Arc`, `Atomic`), `dec`, `List.appendAll` and `reserve`, the float text engine, `List` and `Map` storage freed at scope end | `CHANGELOG.md` `[0.5.3]` |
 | 0.5.4 | 2026-12-12 | `v0.5.4` | tagged: type-first local and loop bindings (L22) | `CHANGELOG.md` `[0.5.4]` |
-| 0.5.5 | 2026-12-14 | `v0.5.5` | cut from `dev` at 7c21618c5a: memory safeguards (`BAYAN_MAX_MEMORY` ceiling, string frees of plan 034, the LeakSanitizer ratchet, BYN3224), `comptime if` over the build target (spec 031), `Os`/`Arch` enums; tagged | `CHANGELOG.md` `[0.5.5]` |
-| 0.5.6 | 2026-12-17 | `v0.5.6` | cut from `dev` at 0c8cae5a7f: the per-program memory ceiling (plan 036), BYN1093 for `X is { } k`, list, map, `Owned<dyn I>` and spawn-handle leak fixes, BYN2308; tagged | `CHANGELOG.md` `[0.5.6]` |
+| 0.5.5 | 2026-12-14 | `v0.5.5` | cut from `dev` at 7c21618c5a: memory safeguards (`BAYAN_MAX_MEMORY` ceiling, string frees of plan 034, the LeakSanitizer ratchet, BYN3903), `comptime if` over the build target (spec 031), `Os`/`Arch` enums; tagged | `CHANGELOG.md` `[0.5.5]` |
+| 0.5.6 | 2026-12-17 | `v0.5.6` | cut from `dev` at 0c8cae5a7f: the per-program memory ceiling (plan 036), BYN1844 for `X is { } k`, list, map, `Owned<dyn I>` and spawn-handle leak fixes, BYN3206; tagged | `CHANGELOG.md` `[0.5.6]` |
 | 0.5.7 | 2026-12-18 | `v0.5.7` | cut from `dev` at 7576e68f9d (decision 032): §18.1 callbacks with state, `p.value`, `File`, `Fs.entries`, `std.regex` flags and Unicode classes, `List` queries, `Test.skip`, closures on owned `dyn` function types; `bayan cc` phase A, the per-module C cache, the fiber test runner and Q1379 moved to 0.5.8 | `CHANGELOG.md` `[0.5.7]` |
 | 0.5.8 | — | `v0.5.8` (not yet tagged) | On hold: the first release PR (#26) closed after gate failures. Work to fix and verify the gates is underway for a new candidate from repaired `dev`. Approved scope: most of the leak-free plan 058 and the ownership verifier, the `with` and `into` particles (decision 033), typed holes, `where T : struct`, `List.select`, `Io.Hosted`, `Signals.open`, `Process.cleanup`, `bayan cc` phase A, the per-module C cache (`--split-c`), the fiber test runner with its Windows pool, glibc 2.28 Linux builds, the seed at `-O1`; nothing trimmed (owner, 2026-12-21) | [Release recovery plan](plans/2026-12-22-059-release-058-recovery.md) |
 
@@ -37,12 +37,12 @@ Source: `CHANGELOG.md` `[0.1.0]`, `docs/bayan-milestones.md` (Milestones).
 | Milestone | What it delivered |
 |---|---|
 | M0 — Skeleton | Solution, AOT CLI, diagnostics renderer, golden harness, CI |
-| M1 — Lexer | UTF-8 lexer, BYN0001–0016, `bayan lex`, `bayan explain` |
-| M2 — Parser | AST, recovery, BYN1001–1016, parse and diag goldens |
+| M1 — Lexer | UTF-8 lexer, BYN1003–BYN1044, `bayan lex`, `bayan explain` |
+| M2 — Parser | AST, recovery, BYN1000, BYN1100, BYN1103, BYN1110, BYN1203, BYN1204, BYN1206, BYN1213, BYN1214, BYN1223, BYN1224, BYN1300–BYN1403, BYN1814, BYN1815, parse and diag goldens |
 | M3 — Semantics I: names, types, mutability | Names, types, mutability, flow, error sets; 95 diagnostics |
 | M4 — C backend: hello world | Lowering, C backend, runtime, `bayan build` and `run` |
 | M5 — Errors | Error-handling goldens, `Result<T, E>`, non-exhaustive catch |
-| M6 — Memory basics | Memory goldens, region analysis BYN3002–3005 |
+| M6 — Memory basics | Memory goldens, region analysis BYN3305, BYN3306, BYN3323, BYN3326 |
 | M7 — Tests | `bayan test`, one child process per test |
 | M8 — tally-lite (exit criterion) | The v0.1 exit criterion, met |
 | M9 — `bayan new` and `bayan init` | Project scaffolding, `package.byn` reader, project builds |
@@ -71,10 +71,10 @@ Source: `CHANGELOG.md` `[0.3.0]`, `docs/specs/017-selfhost-default/017-tasks.md`
 | Item | What it delivered |
 |---|---|
 | Spec 017, self-hosted default | (Status line still says approved.) The released `bayan` is stage 2, built by the C# compiler's stage 1; `bayan version` prints `bayan X.Y.Z (selfhost)` |
-| Spec 016, std library in the binary | `import std.<name>` loads modules from `lib/std/` (BYN2032, BYN2033); `std.json` is the first module |
+| Spec 016, std library in the binary | `import std.<name>` loads modules from `lib/std/` (BYN2051, BYN2053); `std.json` is the first module |
 | Revisions 0020–0023 | Versioned spec, agreement and doer nouns, contract hardening, syntax freeze (`CHANGELOG.md` `[0.3.0]` Revisions) |
-| Spec 018, revision 0021 checker parts | (Status line still says approved.) Lint BYN5104–5107 and word classes, landed in all three parts (`docs/revisions/0021-agreement-word-classes-doer-nouns.md`, `docs/specs/018-rev-0021-checker/018-tasks.md`: 11 of 11 ticked) |
-| Signature clause order | `where`, `expects`, `uses`, `becomes`, `fails`; the old order is BYN1065 (`CHANGELOG.md` `[0.3.0]` Changed) |
+| Spec 018, revision 0021 checker parts | (Status line still says approved.) Lint BYN5903, BYN5904, BYN5911, BYN5912 and word classes, landed in all three parts (`docs/revisions/0021-agreement-word-classes-doer-nouns.md`, `docs/specs/018-rev-0021-checker/018-tasks.md`: 11 of 11 ticked) |
+| Signature clause order | `where`, `expects`, `uses`, `becomes`, `fails`; the old order is BYN1104 (`CHANGELOG.md` `[0.3.0]` Changed) |
 | Runtime and release hardening | `Io.randomU64()`, SipHash-1-3 map hashing, bounded `Io.run` capture, prebuilt runtime object, release workflow gates, `docs/RELEASING.md` |
 | License | ISL-P 1.2 with the ISL-OE 1.2 output exception |
 
@@ -82,7 +82,7 @@ Known limits of 0.3.0: Windows expects no failing test; archives do not include 
 
 ### 0.3.2: the style guide
 
-Source: `CHANGELOG.md` `[0.3.2]`. `bayan format` is a layout engine, `bayan fix` applies the style lints BYN1072–BYN1080 (spec 022), and bayan.run publishes the release docs, the roadmap and the manifesto.
+Source: `CHANGELOG.md` `[0.3.2]`. `bayan format` is a layout engine, `bayan fix` applies the style lints BYN1901, BYN1911–BYN1932 (spec 022), and bayan.run publishes the release docs, the roadmap and the manifesto.
 
 ### 0.4.0: the .NET exit (spec 019)
 
@@ -120,7 +120,7 @@ The order below follows the sources where they give one and the dependencies whe
 | 1 | Revision 0024, numeric conversions | text written and applied (rev 0024); part 1 (every rule but `dec`, with revision 0028 item 6) is on `dev` (merged 2026-12-10); part 2 (`dec`) is on `dev` and ships in 0.5.3 (open choices Q1375–Q1378) | `docs/revisions/0024-numeric-conversions-and-dec.md`, `docs/bayan-spec.md` line 8, `docs/decisions/2026-11-14-004-answered-questions.md` Questions 1274, `docs/plans/2026-11-12-008-release-prep-and-process.md` |
 | 2 | Plan 015, Q31 memory follow-ups | Phases A, B and D are merged into `dev`; phase C (emit arena) is deferred by the user. Left open: the LOWs below | `docs/plans/2026-11-14-015-q31-followups.md`, `docs/bayan-progress-log.md` (2026-11-14), `work/todo.md` lines 776–800 |
 | 3 | Spec 019, the .NET exit, in two parts | **Done with the removal commit 930ba7deb (`chore(019b): remove the C# compiler`, 2026-11-24).** 019a landed on `dev` at 3a58221a1, 2026-11-23 (`dotnet test` no longer runs on `dev`; the syntax freeze of revision 0023 is over); 019b archived the C# compiler as the tag `csharp-final` and removed it. **019a**: C# test outputs become goldens, the language server moves to Bayān, CI builds from `bootstrap/bayan.c`. **019b**: the C# compiler is archived (an annotated tag `csharp-final` and a decision doc with the restore command, removal in its own commit) and stays frozen for diverse double-compiling. Estimate 4–7 weeks for both | `docs/specs/019-dotnet-exit/019-spec.md`, `019-plan.md`, `019-tasks.md`; `docs/bayan-milestones.md` (Target: zero dependencies), `docs/decisions/2026-11-16-006-after-022-roadmap-decisions.md` (proposed) |
-| 3b | Spec 023, catch-up | Spec approved (2026-11-16/17), plan drafted, tasks not written. The C FFI item (#17: `extern c`, `@cLayout`, C NULL, BYN2880–BYN2889) shipped in 0.5.2 with stateless C callbacks; callbacks that carry state (spec §18.1 registry) are not built. Brings the self-hosted compiler, std and tooling up to the spec; phases 1–4 are needed for 0.4. Runs alongside sabk after 019a | `docs/specs/023-spec-catch-up/023-spec.md` |
+| 3b | Spec 023, catch-up | Spec approved (2026-11-16/17), plan drafted, tasks not written. The C FFI item (#17: `extern c`, `@cLayout`, C NULL, BYN8403–BYN8424, BYN8433, BYN8434) shipped in 0.5.2 with stateless C callbacks; callbacks that carry state (spec §18.1 registry) are not built. Brings the self-hosted compiler, std and tooling up to the spec; phases 1–4 are needed for 0.4. Runs alongside sabk after 019a | `docs/specs/023-spec-catch-up/023-spec.md` |
 | 4 | Spec 020, test-result cache | **Done in 0.4.4** (2026-12-05): 31 of 35 tasks; the cache is off by default (`BAYAN_RESULT_CACHE=on` opts in). Deferred: T2 (parallel golden prebuild), T13b (docs part), T15 (nightly verifier first run), T16 (Windows offload cache) | `docs/specs/020-test-result-cache/020-spec.md` (Decisions 1–8, Open question 1), `020-tasks.md` |
 | 5 | Sabk, native debug backend (`bayan build --backend native`) | Sabk phase 1 started (spec 024), 2026-11-17: arm64 encoder, Mach-O writer, SIR, linear-scan allocator and soundness checker under `src/sabk/`, tested end to end on arm64 macOS; nothing in the driver or emitter calls it yet. Scheduled by the user 2026-11-16 to run in parallel with spec 023 (catch-up). `c` stays the default path; LLVM stays for release builds | `docs/plans/2026-11-05-005-parking-lot.md` (B04), `docs/bayan-milestones.md` (Target: zero dependencies) |
 | 5b | `bayan cc`, Bayān's own `zig cc`-style C driver (owner 2026-12-14: replaces `zig cc` for users; sabk stays a debug backend) | **Phase A ships in 0.5.8** (`bayan cc` passes C sources to the compiler the driver finds, with `--target` and Bayān's mode flags; `bayan doctor` reports it). Phase B (the release carries clang/LLVM and per-target link inputs built from upstream sources, so a fresh machine builds and cross-builds with nothing else installed) is next, from 0.5.9; Q1409 is revisited there (owner, 2026-12-19). Later, optional: own linker and link stubs behind the same command (spec 024 decisions) | owner 2026-12-14; `docs/specs/034-bayan-cc/`; `docs/specs/024-sabk-native-backend/024-spec.md` (Decisions, 2026-12-14); `docs/decisions/2026-12-18-032-release-057-scope-and-owner-picks.md` |

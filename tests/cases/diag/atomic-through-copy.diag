@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Stats` is unique because field `hits` is a
+error BYN3223: implicit copy of a unique value: `Stats` is unique because field `hits` is a
 `Atomic<i64>`
 
   16 │         let old = s.hits.add(1)
@@ -8,7 +8,7 @@ error BYN2780: implicit copy of a unique value: `Stats` is unique because field 
   help: call it on the cell where it lives, through the collection or value the loop or pattern
         reads (`xs[i].cell`)
 
-error BYN2780: implicit copy of a unique value: `Atomic<i64>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Atomic<i64>` is unique: it owns its storage
 
   28 │         case .counter(let a): let stored = a.compareExchange(expect: 0, to: 1)
      │                                            ^ `a` is a copy of the value it was bound to, so

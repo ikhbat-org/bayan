@@ -1,4 +1,4 @@
-error BYN2807: `T` does not conform to `IShape`: missing `area`
+error BYN2724: `T` does not conform to `IShape`: missing `area`
   --> <repo>/tests/cases/diag/constraint-not-satisfied.byn:25:30
 
   25 │ i64 loose<T>(ref T shape) => measure(ref shape)
@@ -7,7 +7,7 @@ error BYN2807: `T` does not conform to `IShape`: missing `area`
      │
   help: add `where T : IShape` to the declaration of `T`
 
-error BYN2807: `Square` does not conform to `IShape`: missing `area`
+error BYN2724: `Square` does not conform to `IShape`: missing `area`
   --> <repo>/tests/cases/diag/constraint-not-satisfied.byn:30:31
 
   30 │     print($"{measure(ref c)} {measure(ref s)}")
@@ -16,7 +16,7 @@ error BYN2807: `Square` does not conform to `IShape`: missing `area`
      │
   help: add `: IShape` to `Square` and provide `area`
 
-error BYN2807: `Square` does not conform to `IShape`: missing `area`
+error BYN2724: `Square` does not conform to `IShape`: missing `area`
   --> <repo>/tests/cases/diag/constraint-not-satisfied.byn:31:14
 
   31 │     print($"{twice(ref s)}")
@@ -24,7 +24,7 @@ error BYN2807: `Square` does not conform to `IShape`: missing `area`
      │
   help: add `: IShape` to `Square` and provide `area`
 
-error BYN2807: `i32` does not conform to `IShape`: missing `area`
+error BYN2724: `i32` does not conform to `IShape`: missing `area`
   --> <repo>/tests/cases/diag/constraint-not-satisfied.byn:33:14
 
   33 │     print($"{measure(ref n)}")
@@ -32,7 +32,7 @@ error BYN2807: `i32` does not conform to `IShape`: missing `area`
      │
   help: pass a struct that conforms to `IShape`; primitives do not conform to interfaces
 
-error BYN2807: `Square` does not conform to `IShape`: missing `area`
+error BYN2724: `Square` does not conform to `IShape`: missing `area`
   --> <repo>/tests/cases/diag/constraint-not-satisfied.byn:34:9
 
   34 │     let Box<Square> b = Box<Square> { item: s }

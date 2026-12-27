@@ -1,4 +1,4 @@
-error BYN3005: `xs` is passed by `ref` and again in the same call
+error BYN3326: `xs` is passed by `ref` and again in the same call
 
   6 │     collect(ref xs, to: ref v)
     │                             ^ `xs` is also passed by `ref`

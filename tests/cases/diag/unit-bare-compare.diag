@@ -1,4 +1,4 @@
-error BYN3203: `0` has no unit; `Seconds` needs a unit literal
+error BYN2346: `0` has no unit; `Seconds` needs a unit literal
 
   2 │     let z = 2s == 0
     │                   ^

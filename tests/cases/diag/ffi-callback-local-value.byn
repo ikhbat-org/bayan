@@ -1,5 +1,5 @@
 // Spec §18.1 rule 1: the argument of a callback parameter is a named function or a lambda. A function value held in
-// a variable is not, so BYN2888.
+// a variable is not, so BYN8433.
 extern c {
     void each((c_int) -> void f)
 }

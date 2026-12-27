@@ -4,7 +4,7 @@ CompilationUnit
       Let f = (lambda () x)
       Let g = (lambda () x)
 
-error BYN1001: expected a lambda parameter name, found `i32 x`
+error BYN1000: expected a lambda parameter name, found `i32 x`
 
   2 │     let f = (i32 x) => x
     │              ^^^^^ not a bare name
@@ -12,7 +12,7 @@ error BYN1001: expected a lambda parameter name, found `i32 x`
   help: write the parameter's name only; a lambda takes its parameter types from the function type
         it is passed to
 
-error BYN1001: expected a lambda parameter name, found `by x`
+error BYN1000: expected a lambda parameter name, found `by x`
 
   3 │     let g = (by x) => x
     │              ^^^^ not a bare name

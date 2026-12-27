@@ -1,4 +1,6 @@
-# BYN1045: bracket attribute
+# BYN1823: bracket attribute
+
+*BYN182x: old or foreign spelling, syntax, declarations.*
 
 **Why.** Bayan writes an attribute as `@name` or `@name(args)` before the declaration, with a camelCase name, so `[` only ever opens a list or an index. The C# spelling `[Name(args)]` is an input form.
 

@@ -362,7 +362,7 @@ i32 main(ReadOnlySpan<string> argv) {
         }
     }
 
-    // R15's verbs, the grammar checker's verb list (BYN5014), and the allowed openings from the test that enforces R15 on csharp/.
+    // R15's verbs, the grammar checker's verb list (BYN5921), and the allowed openings from the test that enforces R15 on csharp/.
     let lexicon = readText(lexiconPath) catch {
         print($"plan-strings-check: cannot read {lexiconPath}", to: .stderr)
         return 1

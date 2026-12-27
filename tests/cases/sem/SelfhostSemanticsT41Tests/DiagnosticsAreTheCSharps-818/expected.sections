@@ -1,2 +1,2 @@
 == diags.diag/duplicate-argument
-BYN2303 2:22 `x` is passed twice
+BYN2502 2:22 `x` is passed twice

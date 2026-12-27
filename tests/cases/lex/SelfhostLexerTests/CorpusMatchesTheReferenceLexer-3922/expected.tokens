@@ -73,29 +73,29 @@
 6:1 RawStringLiteral `""" 5, 250ms 4KiB 1u 0xFFu 0b1ul 7l\n\n+ - * / % +% -% *% +| -| *| ++ --\n let a = "open\n`
 10:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" ‏omment */ a
     │          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `\u{14}`
+error BYN1003: unexpected character `\u{14}`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" ‏omment */ a
     │                                  ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" ‏omment */ a
     │                                                       ^^
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" ‏omment */ a
     │                                                                                                    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ """ 5, 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │ ^^^ raw string starts here

@@ -1,4 +1,4 @@
-warning BYN2311: `w` is never reassigned; declare it with `let`
+warning BYN3901: `w` is never reassigned; declare it with `let`
   --> <repo>/tests/cases/parse/unions.byn:16:20
 
   16 │     Shape.rect(var w, _) => w,

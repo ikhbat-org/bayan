@@ -1,4 +1,4 @@
-error BYN2105: field `value` is readonly
+error BYN3103: field `value` is readonly
 
   6 │ id.value = 2
     │ ^^^^^^^^

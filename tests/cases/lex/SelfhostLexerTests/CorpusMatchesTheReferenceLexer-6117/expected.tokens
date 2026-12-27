@@ -15,19 +15,19 @@
 4:10 RawStringLiteral `"""never closed\n`
 5:1 EndOfFile
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ let c = � 3
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  "a�b"$"{
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  let c = """never closed
     │          ^^^ raw string starts here

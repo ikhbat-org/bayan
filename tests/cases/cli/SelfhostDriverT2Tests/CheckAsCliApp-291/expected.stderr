@@ -1,4 +1,4 @@
-error BYN3004: `items` is modified while `s` still borrows it
+error BYN3323: `items` is modified while `s` still borrows it
   --> <repo>/tmp/t2/diag/ref-this-argument-modifies-borrowed-field/ref-this-argument-modifies-borrowed-field.byn:7:18
 
   7 │         wipe(ref this)
@@ -6,7 +6,7 @@ error BYN3004: `items` is modified while `s` still borrows it
     │
   help: finish using `s` first, or copy what it needs before changing `items`
 
-error BYN3004: `items` is modified while `s` still borrows it
+error BYN3323: `items` is modified while `s` still borrows it
   --> <repo>/tmp/t2/diag/ref-this-argument-modifies-borrowed-field/ref-this-argument-modifies-borrowed-field.byn:18:9
 
   18 │         reset()
@@ -15,4 +15,4 @@ error BYN3004: `items` is modified while `s` still borrows it
   help: finish using `s` first, or copy what it needs before changing `items`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

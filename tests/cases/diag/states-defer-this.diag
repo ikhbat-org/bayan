@@ -1,4 +1,4 @@
-error BYN7002: `msg` is a payload of `.draft`; `this` is not known to be `.draft`
+error BYN7004: `msg` is a payload of `.draft`; `this` is not known to be `.draft`
 
   13 │         defer { print(msg) }
      │                       ^^^

@@ -17,14 +17,14 @@ Style is guidance, configurable per project. Layout is never compiler-enforced: 
 | Alignment | `.runs` (`align`): consecutive lines of the same shape align their name and `=>` columns; a blank line or comment line ends the run. `.none` turns it off |
 | Trailing commas | `.multiline` (`trailingCommas`): always in multi-line literals, argument lists and parameter lists; `.never` drops them |
 | Member order | Fields, the `states` block, events, properties, static factories, methods |
-| Signature clauses | `where`, `expects`, `uses`, `becomes`, `fails` (`bayan format` reorders; BYN1065) |
+| Signature clauses | `where`, `expects`, `uses`, `becomes`, `fails` (`bayan format` reorders; BYN1104) |
 | Statements | One per line (postfix guards count as one) |
 | Booleans | One spelling per project, set by `booleans`: `.symbols` (`!` `&&` `\|\|`) or `.words` (`not` `and` `or`) |
 | Primitives | One spelling per project, set by `primitives`: `.sized` (`i32 i64 u8 f64 …`, the default) or `.csharp` (`int long byte double …`); `char`, `decimal` and `object` are not primitives under either |
 
 ## Declarations and bindings
 
-Not configurable: declarations and local bindings are type-first ([GRAMMAR §5](bayan-grammar.md)). `bayan format` rewrites the other order (BYN1043):
+Not configurable: declarations and local bindings are type-first ([GRAMMAR §5](bayan-grammar.md)). `bayan format` rewrites the other order (BYN1821):
 
 | Before | After |
 |---|---|
@@ -715,7 +715,7 @@ let total = price * quantity
 
 ### Naming
 
-Not changed by the formatter; a guideline. Types are `PascalCase`, everything else `camelCase`, acronyms are words (`Utf8`, `Json`, `httpClient`), and kind never appears as a prefix or suffix (`_field`, `m_`); the `I` prefix on interfaces is the one exception (SPEC §3.15, BYN2800), so the test skips this pair.
+Not changed by the formatter; a guideline. Types are `PascalCase`, everything else `camelCase`, acronyms are words (`Utf8`, `Json`, `httpClient`), and kind never appears as a prefix or suffix (`_field`, `m_`); the `I` prefix on interfaces is the one exception (SPEC §3.15, BYN5205), so the test skips this pair.
 
 Do:
 
@@ -758,7 +758,7 @@ struct Tree {
 }
 ```
 
-A `NodeId` cannot index a list with another index type (BYN3210, spec-only; not in 0.3: `List<T, I>` is not built, SPEC §3.5). Generational handles (`Handle<T>`, SPEC §9.6) wait until the selfhost AST or Sūq shows the need.
+A `NodeId` cannot index a list with another index type (BYN2418, spec-only; not in 0.3: `List<T, I>` is not built, SPEC §3.5). Generational handles (`Handle<T>`, SPEC §9.6) wait until the selfhost AST or Sūq shows the need.
 
 ## Configuration
 
@@ -793,7 +793,7 @@ The `style` knobs are checked from 0.3.2; an old knob (`braces`, `maxLine`, a bo
 
 Idioms are lints, `.suggestion` by default and reported by `bayan check` only; `lints` in `style` sets the severity of each by name (`.none`, `.suggestion`, `.warning`, `.error`). Each Do block is the code the lint suggests.
 
-### `guards.postfix` (BYN1072)
+### `guards.postfix` (BYN1911)
 
 An `if` block whose only statement is `return`, `fail`, `break` or `continue` is written as a postfix guard.
 
@@ -811,7 +811,7 @@ if cart.lines.isEmpty {
 }
 ```
 
-### `lambdas.it` (BYN1073)
+### `lambdas.it` (BYN1931)
 
 A lambda with one parameter that only reads a member is written with `it`.
 
@@ -827,7 +827,7 @@ Don't:
 let names = customers.select(c => c.name)
 ```
 
-### `conditions.named` (BYN1074)
+### `conditions.named` (BYN1921)
 
 A control head that wraps is better served by naming the condition with a `let`.
 
@@ -853,7 +853,7 @@ if order is .paid
 }
 ```
 
-### `nesting.depth` (BYN1075)
+### `nesting.depth` (BYN1912)
 
 Blocks nested more than 4 deep are flattened with early exits.
 
@@ -889,7 +889,7 @@ void pack(Order order) {
 }
 ```
 
-### `functions.length` (BYN1076)
+### `functions.length` (BYN1913)
 
 Off by default (set `"functions.length": .suggestion` in `lints` to turn it on); a body over 60 lines is split into named steps.
 

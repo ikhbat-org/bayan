@@ -69,14 +69,14 @@
 5:2 RawStringLiteral `"""\n`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"x{ $"{ foo Bar _x camelCase2 بيان μετρητής x_1 é
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  """
     │  ^^^ raw string starts here

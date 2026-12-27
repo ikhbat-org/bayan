@@ -1,6 +1,6 @@
 // Law=L057: Effect boundary for `Uptime` and `Duration`
 // Spec 028 R13, R15: every unit, `Duration` and `Uptime` conversion, comparison and arithmetic in a public function
-// with no `uses` clause checks; only `main` reads the clock. The BYN6002 half is diag/l057-uptime-no-clock.byn.
+// with no `uses` clause checks; only `main` reads the clock. The BYN6003 half is diag/l057-uptime-no-clock.byn.
 import std.time
 
 unit Ticks(tk): i64

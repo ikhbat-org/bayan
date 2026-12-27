@@ -1,4 +1,4 @@
-error BYN3004: `m` is modified while `m` still borrows it
+error BYN3323: `m` is modified while `m` still borrows it
 
   9 │     print($"{m.contains(pick(ref m))}")
     │                                  ^ `m` is still passed to `m.contains(pick(ref m))`

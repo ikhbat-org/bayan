@@ -10,24 +10,24 @@
 8:11 Identifier `P`
 9:2 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ '' '\\' '\0'
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   5 │ ��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ ��
     │  ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   8 │ let a = $ P
     │         ^

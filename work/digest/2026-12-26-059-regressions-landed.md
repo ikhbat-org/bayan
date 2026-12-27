@@ -1,8 +1,8 @@
 # 2026-12-26 0.5.9 false rejections and task views on `dev`
 
 ## What changed
-- The false BYN3004 after two reading spawns is fixed; a change in one `if`/`switch` arm no longer ends a name used only in a sibling arm.
-- Several use-after-free holes closed, also open in 0.5.8: a task holding a span or slice while its owner is replaced or cleared, loops around `spawn`, `defer` in a `scope`. **Breaking:** these are now BYN3004.
+- The false BYN3323 after two reading spawns is fixed; a change in one `if`/`switch` arm no longer ends a name used only in a sibling arm.
+- Several use-after-free holes closed, also open in 0.5.8: a task holding a span or slice while its owner is replaced or cleared, loops around `spawn`, `defer` in a `scope`. **Breaking:** these are now BYN3323.
 - `dev` pushed: a09d31c50a, bootstrap regenerated.
 
 ## Verified

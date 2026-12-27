@@ -1,4 +1,6 @@
-# BYN7001: value not known to be in the state
+# BYN7003: value not known to be in the state
+
+*BYN700x: states and transitions, states.*
 
 **Message.** `{0}` needs `{1}` to be `.{2}`, but it is `{3}`
 
@@ -23,3 +25,5 @@ let refunded = refund(any)
 ```
 
 **Fix.** Match the state with `is` or `switch` before the call, or pass a value whose type already names the state.
+
+Before 0.5.9, BYN7003 was BecomeUndeclared, now BYN7016.

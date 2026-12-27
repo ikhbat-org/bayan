@@ -1,4 +1,4 @@
-error BYN3004: `b` is modified while `s` still borrows it
+error BYN3323: `b` is modified while `s` still borrows it
 
   16 │     poke(r)
      │          ^ `s` is used again on line 17

@@ -26,34 +26,34 @@
 4:13 RawStringLiteral `"""never closed\n $"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"�x}"}"}" $"{{"\n/*let a = $ 1\n `
 7:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   4 │ ����let c = """never closed
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   4 │ ����let c = """never closed
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����let c = """never closed
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����let c = """never closed
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ ����let c = """never closed
     │             ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x8A)
+error BYN1004: source is not valid UTF-8 (byte 0x8A)
 
   5 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"�x}"}"}" $"{{"
     │                                             ^

@@ -1,10 +1,10 @@
-error BYN2202: expected `rune`, found `string`
+error BYN2300: expected `rune`, found `string`
   --> <repo>/tests/cases/parse/interpolation-specs.byn:2:62
 
   2 │     print($"{n, as: .hex} {x, digits: 2} {n, width: 8, fill: "0", align: .right}")
     │                                                              ^^^
 
-error BYN2720: `right` is not a member of `align`
+error BYN2631: `right` is not a member of `align`
   --> <repo>/tests/cases/parse/interpolation-specs.byn:2:74
 
   2 │     print($"{n, as: .hex} {x, digits: 2} {n, width: 8, fill: "0", align: .right}")

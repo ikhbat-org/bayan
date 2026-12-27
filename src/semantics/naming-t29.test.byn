@@ -153,8 +153,8 @@ test "naming t29: listed words, bool states, word checks and out-of-range member
         sb.append($"{w}: {t29s1Join(participleStems(w))}| ")
     }
     let expected = """
-        BYN5102 `open` is a `bool` state; prefix with `is`, `has` or `can`
-        BYN5014 `zzqx` is not a known verb, noun or adjective
+        BYN5902 `open` is a `bool` state; prefix with `is`, `has` or `can`
+        BYN5921 `zzqx` is not a known verb, noun or adjective
         true false true false true Ab AB|0 0 0 0|loved: love lov | aimed: aim aime | spied: spy spi spie | stopped: stop stopp stoppe | lulled: lull lulle | fizzed: fiz fizze fizz | tied: | 
         """
     assert $"{t29s1Diags(in c)}{sb.finish()}" == expected

@@ -2,7 +2,7 @@
 
 import parser
 
-/// The spec 031 codes (BYN2900–BYN2907): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
+/// The spec 031 codes (BYN0503–BYN0507, BYN0901, BYN0902, BYN9105): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
 bool isComptimeCode(SemaCode code) => code is .comptimeConditionNotTarget or .targetIsNotString or .notAvailableOnTarget
     or .targetVariantMismatch or .branchNeverTaken or .linkNeverApplies or .noBuildTarget or .redundantLinkOs
 
@@ -142,7 +142,7 @@ public string? buildTargetName(in Ctx c) uses alloc {
     return parser.comptimeTargetSet(name) != 0 ? name : null
 }
 
-/// Spec 031 R12, D8: BYN2906 at the first `comptime` of the program (`span` in `file`) when the build target `build`
+/// Spec 031 R12, D8: BYN9105 at the first `comptime` of the program (`span` in `file`) when the build target `build`
 /// is null: no `--target`, and the compiler's own machine is not a Bayān target.
 void t031CheckBuildTarget(ref Ctx c, from FileId file, at TextSpan span, as string? build) uses alloc {
     return if build is not null

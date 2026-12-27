@@ -55,7 +55,7 @@ string grade(i32 score) fails GradeError {
     assert grade(90) == "A"
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2602:</span> `grade` can fail; handle the error or pass it on
+<pre><span class="err">error BYN4300:</span> `grade` can fail; handle the error or pass it on
   --&gt; grade.byn:17:12
 
   17 │     assert grade(90) == "A"
@@ -83,7 +83,7 @@ string grade(i32 score) fails GradeError {
              │
              returned 3
       assert-fails.test.byn:29</code></pre>
-<p>The call must be able to fail: <code>fails</code> on a function that cannot fail is rejected at compile time with BYN2605, <code>`assert … fails` needs a call that can fail</code>.</p>
+<p>The call must be able to fail: <code>fails</code> on a function that cannot fail is rejected at compile time with BYN4304, <code>`assert … fails` needs a call that can fail</code>.</p>
 
 <h2 id="cases">One test, many inputs</h2>
 <p>A table is a test with parameters and an <code>@cases</code> attribute above it. Each row is a tuple, or a single value for one parameter, and every row runs as its own test.</p>
@@ -106,7 +106,7 @@ test "flags" (i32 n, bool ok) {
     assert(ok)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `bool`, found `string`
+<pre><span class="err">error BYN2300:</span> expected `bool`, found `string`
 
   1 │ @cases((1, "yes"), (2, true))
     │            ^^^^^</pre>
@@ -136,7 +136,7 @@ test "rounding never fails" (Rounding r, bool strict, bool curved) {
   ◆ grade: rounding never fails (r: .up, strict: true, curved: true)
   ◆ grade: rounding never fails (r: .down, strict: false, curved: true)
   ◆ grade: rounding never fails (r: .down, strict: true, curved: false)</code></pre>
-<p>Another parameter type with <code>@pairwise</code> is BYN2851, and <code>@pairwise</code> together with <code>@cases</code> is BYN2852.</p>
+<p>Another parameter type with <code>@pairwise</code> is BYN0313, and <code>@pairwise</code> together with <code>@cases</code> is BYN0305.</p>
 
 <h2 id="where">Where tests live</h2>
 <p>Tests sit beside the code, as above, or in a file ending in <code>.test.byn</code>: a sibling <code>grade.test.byn</code> belongs to the same module, sees <code>grade</code> and <code>GradeError</code> with no import, and keeps a module's own file free of test code:</p>
@@ -149,7 +149,7 @@ test "rounding never fails" (Rounding r, bool strict, bool curved) {
 
 ◆ 2 passed · 0.06s</code></pre>
 <p>In a project (chapter 11), <code>bayan test</code> with no path runs every module's tests: sibling test files in <code>src/</code> and the files in <code>tests/</code>, which join the entry module and need their own imports. A project made by <code>bayan new</code> already has one passing test, so a fresh project passes with no edits.</p>
-<note>The specification says tests in <code>tests/</code> see only a module's public API and tests beside the code can read private members; today a sibling test cannot read one either (BYN2005). Test through the public methods.</note>
+<note>The specification says tests in <code>tests/</code> see only a module's public API and tests beside the code can read private members; today a sibling test cannot read one either (BYN2028). Test through the public methods.</note>
 
 <h2 id="running">Running and filtering</h2>
 <table>
@@ -248,7 +248,7 @@ grade.byn:10:28 literal `80` -&gt; `79`: not reached
 <tr><td><code>@nightly</code></td><td>only with <code>bayan test --nightly</code>; otherwise it is skipped and counted</td></tr>
 <tr><td><code>@pairwise</code></td><td>once per all-pairs row (<a href="#cases">above</a>)</td></tr>
 </table>
-<p>None of them takes arguments, and each goes only on a test block (BYN2837). A block that needs files should not share a directory with the others: <code>Test.tempDir()</code> gives each block its own.</p>
+<p>None of them takes arguments, and each goes only on a test block (BYN0324). A block that needs files should not share a directory with the others: <code>Test.tempDir()</code> gives each block its own.</p>
 <pre><code class="byn">@nightly
 test "every score from 0 to 100 grades" {
     for s in 0..101 {
@@ -264,7 +264,7 @@ test "report goes to a temporary directory" {
 <pre><code class="other" data-lang="bayan test">running 8 tests in 1 module (1 nightly skipped, run them with --nightly)
 
 ◆ 8 passed · 0.01s</code></pre>
-<p><code>Test.skip(reason)</code>, a statement in the body of a <code>test</code> block (an <code>if</code> inside it counts; a called function, a <code>defer</code> or a lambda does not), ends the block as skipped after its <code>defer</code> bodies: <code>bayan test</code> prints the reason, counts it (<code>1 skipped</code>, and <code>skipped</code> in <code>--json</code>) and still exits 0 when nothing failed. Anywhere else it is BYN2876.</p>
+<p><code>Test.skip(reason)</code>, a statement in the body of a <code>test</code> block (an <code>if</code> inside it counts; a called function, a <code>defer</code> or a lambda does not), ends the block as skipped after its <code>defer</code> bodies: <code>bayan test</code> prints the reason, counts it (<code>1 skipped</code>, and <code>skipped</code> in <code>--json</code>) and still exits 0 when nothing failed. Anywhere else it is BYN0325.</p>
 <pre><code class="byn">test "reads the system font list" {
     if Env.get("CI") is not null {
         Test.skip("no fonts on this host")
@@ -273,7 +273,7 @@ test "report goes to a temporary directory" {
 <p><code>--jobs 1</code> runs the blocks in the compiler's own process. On Windows and with <code>--mutate</code> the run is serial.</p>
 
 <h2 id="generated">Generated inputs: property and fuzz</h2>
-<p>A <code>property</code> block states a rule that must hold for every value of its parameter types. The compiler generates 100 cases, the same ones on every run, from the integer, <code>bool</code> and <code>type distinct</code> integer types whose <code>requires</code> rules are ranges of <code>it</code>. A failing case is shrunk, and the block reports the first failure and the smallest, then fails with the smallest case's output. A parameter with no generator is BYN2873; <code>@cases</code> or <code>@pairwise</code> on a property is BYN2874.</p>
+<p>A <code>property</code> block states a rule that must hold for every value of its parameter types. The compiler generates 100 cases, the same ones on every run, from the integer, <code>bool</code> and <code>type distinct</code> integer types whose <code>requires</code> rules are ranges of <code>it</code>. A failing case is shrunk, and the block reports the first failure and the smallest, then fails with the smallest case's output. A parameter with no generator is BYN0314; <code>@cases</code> or <code>@pairwise</code> on a property is BYN0306.</p>
 <pre><code class="byn">type distinct Score = i32
     requires it in 0..=100
 
@@ -281,7 +281,7 @@ property "every valid score gets a letter" (Score s) {
     let letter = grade(s.value) catch "bad"
     assert letter != "bad"
 }</code></pre>
-<p>A <code>fuzz</code> block takes one <code>string</code> and runs 500 generated UTF-8 inputs, the same every run. Each input is saved in the block's <code>Test.tempDir()</code> before it runs in a child process, so a crash is a failure, not a dead run. A failing input is minimized, and both are kept and printed. Another parameter list is BYN2875.</p>
+<p>A <code>fuzz</code> block takes one <code>string</code> and runs 500 generated UTF-8 inputs, the same every run. Each input is saved in the block's <code>Test.tempDir()</code> before it runs in a child process, so a crash is a failure, not a dead run. A failing input is minimized, and both are kept and printed. Another parameter list is BYN0315.</p>
 <pre><code class="byn">fuzz "grade never crashes on text" (string text) {
     let n = i32.tryParse(text) ?? 0
     let _ = grade(n) catch "bad"
@@ -306,10 +306,10 @@ test "invoice text" {
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>A test has the parameters <code>(Rounding r, i32 n)</code> and <code>@pairwise</code>. What happens?</summary>
-<p>BYN2851: <code>@pairwise</code> combines only <code>bool</code> and enum parameters, and <code>i32</code> has too many values to pair. List the rows with <code>@cases</code> instead.</p>
+<p>BYN0313: <code>@pairwise</code> combines only <code>bool</code> and enum parameters, and <code>i32</code> has too many values to pair. List the rows with <code>@cases</code> instead.</p>
 </details>
 <details class="quiz"><summary>You write <code>assert try grade(90) == "A"</code> where <code>grade</code> fails. What does the compiler say?</summary>
-<p>Nothing: <code>try</code> covers only the call, so the comparison sees the returned text. Without <code>try</code> it is BYN2602 (<a href="#fallible">details</a>).</p>
+<p>Nothing: <code>try</code> covers only the call, so the comparison sees the returned text. Without <code>try</code> it is BYN4300 (<a href="#fallible">details</a>).</p>
 </details>
 <details class="quiz"><summary>The failure below is from a real run. What did <code>grade(90)</code> return?
 <pre><code class="other" data-lang="bayan test">  ✗ grade: ninety is an A

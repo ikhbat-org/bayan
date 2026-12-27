@@ -13,17 +13,17 @@
 6:1 Identifier `b`
 7:1 EndOfFile
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   2 │ ̈́
     │ ^
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   5 │  � 'ab'
     │  ^
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   5 │  � 'ab'
     │    ^^^^

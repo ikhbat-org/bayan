@@ -1,8 +1,8 @@
 == x-jump
-BYN2610 9:13 `break` cannot leave a `defer`, `defer failing` or `defer canceling` body |||
-BYN2407 16:22 `continue pick` refers to a `switch`, not a loop |||
-BYN2020 19:15 no enclosing loop is labeled `nowhere` |||
-BYN2406 21:5 `continue` outside a loop |||
+BYN4504 9:13 `break` cannot leave a `defer`, `defer failing` or `defer canceling` body |||
+BYN4014 16:22 `continue pick` refers to a `switch`, not a loop |||
+BYN4011 19:15 no enclosing loop is labeled `nowhere` |||
+BYN4013 21:5 `continue` outside a loop |||
 fn main
 block 12..403
   forStmt 25..238

@@ -26,36 +26,36 @@
 2:1 Identifier `a`
 7:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{b}c { error set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │ a /* never closed
     │   ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   5 │  ���// comment � hidden
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   5 │  ���// comment � hidden
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │  ���// comment � hidden
     │    ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │  ���// comment � hidden
     │                ^ invisible character that reorders how the text displays

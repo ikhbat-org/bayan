@@ -29,19 +29,19 @@
 8:5 Identifier `a`
 8:7 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │  0x
     │  ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │  $"{a 
     │  ^^ this string never ends

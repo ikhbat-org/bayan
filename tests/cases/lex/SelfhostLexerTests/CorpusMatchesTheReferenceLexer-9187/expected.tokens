@@ -8,17 +8,17 @@
 2:4 Identifier `ﻌ`
 2:8 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFA)
+error BYN1004: source is not valid UTF-8 (byte 0xFA)
 
   1 │ ce delegate extension derivation attribute�
     │                                           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBF)
+error BYN1004: source is not valid UTF-8 (byte 0xBF)
 
   2 │  1.ﻌ�� 
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   2 │  1.ﻌ�� 
     │      ^

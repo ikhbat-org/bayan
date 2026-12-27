@@ -1,4 +1,4 @@
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   16 │     if customers.isEmpty /* why */ {
      │                          ^^^^^^^^^ block comment
@@ -9,7 +9,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
      │ 17 │      {
      │    │ ++++
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   19 │     if /* why */ customers.isEmpty {
      │        ^^^^^^^^^ block comment
@@ -20,7 +20,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
      │ 20 │      customers.isEmpty {
      │    │ ++++
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   22 │     let before = any(customers, by: c => /* why */ c.isActive)
      │                                          ^^^^^^^^^ block comment
@@ -31,7 +31,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
      │ 23 │      c.isActive)
      │    │ ++++
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   23 │     let after = any(customers, by: c /* q */ => c.isActive)
      │                                      ^^^^^^^ block comment

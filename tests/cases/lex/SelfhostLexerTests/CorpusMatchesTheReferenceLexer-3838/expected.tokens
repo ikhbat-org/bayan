@@ -43,7 +43,7 @@
 7:9 RawStringLiteral `"""never closed\r\nlet b = "bad \q escape"\r\n\r\n`
 10:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ �0_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4K
     │ ^ invisible character that reorders how the text displays
@@ -53,12 +53,12 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ �0_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4K
     │   │ -
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   6 │ ̈́
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ let c = """never closed
     │         ^^^ raw string starts here

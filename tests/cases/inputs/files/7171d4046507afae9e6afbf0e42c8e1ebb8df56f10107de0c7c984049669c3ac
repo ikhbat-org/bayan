@@ -1,0 +1,22 @@
+error BYN1214: `unless` with a negated condition is a double negative
+
+  3 │     unless (!a) print("s")
+    │     ^^^^^^^^^^^ `unless` already negates
+    │
+  help: use `if` with the condition as written
+
+error BYN1205: the body of `unless` must be a block
+
+  3 │     unless (!a) print("s")
+    │                 ^^^^^^^^^^ a single statement
+    │
+  help: wrap the statement in `{ }`
+    │ 3 │     unless (!a) { print("s") }
+    │   │                 ++++++++++++++
+
+error BYN1213: `unless` cannot have an `else` branch
+
+  4 │     else print("t")
+    │     ^^^^ `else` after `unless`
+    │
+  help: use `if` with the opposite condition, so both branches read positively

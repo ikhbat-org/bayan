@@ -1,5 +1,5 @@
 // Decision 035 item 1: a plain function parameter is for the call only. Storing it, returning it inside a value or
-// capturing it in a stored closure is BYN3227 where that happens, whatever the caller passes; calling it, passing it on
+// capturing it in a stored closure is BYN3318 where that happens, whatever the caller passes; calling it, passing it on
 // and holding it in a local of its own type are fine, and so is keeping a `dyn` one.
 type Step = i64 -> i64
 

@@ -8,7 +8,7 @@
 3:11 CloseBrace `}`
 5:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 0x7_�_
     │    ^
@@ -16,7 +16,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 0x7_�_
     │   │    -
 
-error BYN0002: unexpected character `\u{6}`
+error BYN1003: unexpected character `\u{6}`
 
   2 │ 0x7_�_
     │     ^

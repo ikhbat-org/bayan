@@ -1,4 +1,4 @@
-error BYN3002: the `scope` block does not live as long as `outer`, which borrows it
+error BYN3305: the `scope` block does not live as long as `outer`, which borrows it
 
   10 │             outer = move t
      │                     ^^^^ the task borrows its `scope`

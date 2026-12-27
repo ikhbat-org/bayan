@@ -1,4 +1,4 @@
-// Spec 031 R6, R7 (BYN2902): a use on a target where its name is not declared, and a `public` declaration that does not
+// Spec 031 R6, R7 (BYN0505): a use on a target where its name is not declared, and a `public` declaration that does not
 // cover every target.
 comptime if Target.os is .macos {
     void openWindow(string title) uses console {

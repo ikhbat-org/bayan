@@ -1,4 +1,4 @@
-error BYN1065: `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`,
+error BYN1104: `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`,
 `fails`
   --> tmp/t26-tests/cli/diag_clause-order.byn/clause-order.byn:4:38
 
@@ -9,7 +9,7 @@ error BYN1065: `uses` must come before `fails`; the order is `where`, `expects`,
     │ 4 │ i64 parse(string s) uses io fails ParseError {
     │   │                     ++++++++++++++++++++++++
 
-error BYN1065: `uses` must come before `becomes`; the order is `where`, `expects`, `uses`,
+error BYN1104: `uses` must come before `becomes`; the order is `where`, `expects`, `uses`,
 `becomes`, `fails`
   --> tmp/t26-tests/cli/diag_clause-order.byn/clause-order.byn:12:49
 
@@ -20,7 +20,7 @@ error BYN1065: `uses` must come before `becomes`; the order is `where`, `expects
      │ 12 │     void close(ref this is .open) uses console becomes .shut {
      │    │                                   ++++++++++++++++++++++++++
 
-error BYN1065: `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`,
+error BYN1104: `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`,
 `fails`
   --> tmp/t26-tests/cli/diag_clause-order.byn/clause-order.byn:16:40
 
@@ -32,4 +32,4 @@ error BYN1065: `uses` must come before `fails`; the order is `where`, `expects`,
      │    │                       ++++++++++++++++++++++++
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN1065
+  explain: bayan explain BYN1104

@@ -15,7 +15,7 @@ Usage: bayan <command> [options]
   format           Rewrite `.byn` files into their canonical form
   fix              Apply every style lint's fix
   audit            List every `because` bypass and `unsafe` or `extern`
-  explain          Explain a diagnostic, e.g. `bayan explain BYN0003`
+  explain          Explain a diagnostic, e.g. `bayan explain BYN1013`
   doctor           Check the C compiler, zig, git and the build cache
   clean            Remove out/, and dist/ or the build cache
   dist             Build release binaries into dist/<version>/

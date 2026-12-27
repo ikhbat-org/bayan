@@ -86,39 +86,39 @@
 6:24 Identifier `é`
 8:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0xlet c = � 3
     │ ^^
 
-error BYN0011: unit suffix `let` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `let` is not allowed on a hexadecimal literal
 
   1 │ 0xlet c = � 3
     │   ^^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ 0xlet c = � 3
     │           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   3 │ let �ffect = 2
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD9)
+error BYN1004: source is not valid UTF-8 (byte 0xD9)
 
   6 │  2 ب���ان μετρητής x_1 é
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFA)
+error BYN1004: source is not valid UTF-8 (byte 0xFA)
 
   6 │  2 ب���ان μετρητής x_1 é
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8A)
+error BYN1004: source is not valid UTF-8 (byte 0x8A)
 
   6 │  2 ب���ان μετρητής x_1 é
     │       ^
