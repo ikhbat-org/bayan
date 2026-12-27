@@ -32,3 +32,4 @@ BYN3215 50:27 `y` is mutated in the guard of `switch move …`; a guard that fai
 returns bump
 returns fill
 returns grow
+store fill -3 0 416..427

@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1594
+cases	diag	1595
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	976
+cases	run	977
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14877,6 +14877,7 @@ file	1219bf56ec886e43557b8eca87255f272b9277f0	tests/cases/diag/function-type-pla
 file	1aaf29c14833b7dbfd025d45628228701c1e152d	tests/cases/diag/function-type-unknown-effect.diag
 file	4029aafc9bd93a5442e9a59443a8f6cdfa74be52	tests/cases/diag/function-type-uses-fails-display.diag
 file	fcd847ae4a6c33cf200181ff13b064bb62a70340	tests/cases/diag/function-typed-parameter-particle.diag
+file	383956751be78421e18447474676eb8376ad517f	tests/cases/diag/function-value-allocates-in-arena.diag
 file	3e153bd90515e5d0fe1c649a5ca2e377789bdc0e	tests/cases/diag/function-value-call.diag
 file	7b92b612389bd29dc650cfed00b3d6d9935f6e4e	tests/cases/diag/function-value-mismatch.diag
 file	7403625d54240790e67d5f816becab768884488b	tests/cases/diag/function-value-not-a-function.diag
@@ -28081,7 +28082,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	242153bc4e12ed97c4566f588e8cc15fdc024731	tests/cases/emit/run-c.sha256
+file	719adf047842470781953a2af3dc79b18eba284c	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49648,7 +49649,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/blocking-deadlock-
 file	462de43a715f8454e115b3fc70941e74133af28a	tests/cases/run/blocking-deadlock-panic.stderr
 file	0c6bb8223572bbc535edb51ea595b3accc2b2f8c	tests/cases/run/blocking-deadlock-panic.stdout
 file	110ba266efa4a38d08dcc3e540d5a9d0242aede3	tests/cases/run/blocking-sleep.stdout
-file	2f5c9d8476e44e0911626f2011aaac1fb89eaab3	tests/cases/run/borrow-stores-kept-valid.stdout
+file	db9bba3c3ca11704e8c782e0d9988ac12f0a7394	tests/cases/run/borrow-stores-kept-valid.stdout
 file	038865bf6938c37e783f0c7edbdaddb34c2a8234	tests/cases/run/borrowed-result-escapes.stdout
 file	c64171f4db9c1dcc4979aa6881ce2fbcb54da036	tests/cases/run/builtin-list-operands.stdout
 file	fa8b8854ea2914b98e88378358319867ee2e23e8	tests/cases/run/c-ulong-complement.stdout
@@ -50039,6 +50040,7 @@ file	bf6f836c4c9dd53e0b5fe78078ca115235d97b4d	tests/cases/run/fs-rename.stdout
 file	b91da6a79a6483439fee752dded797b184f55a70	tests/cases/run/fs-set-modified.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-nested-fails.stdout
 file	5586660b4d4f09e0956618b260d8d632a6b8cfba	tests/cases/run/function-type-ref-out.stdout
+file	de7b233a06e2e4767adbfd0c8e71d11b53c546fe	tests/cases/run/function-value-in-arena-kept-valid.stdout
 file	b7985b71a3480c7b88d458f87e3d9cd76dfd34b0	tests/cases/run/function-value-receiver-once.stdout
 file	f50f57d4f7ca25bdb72fe530154a9de77cbffb47	tests/cases/run/function-value-stored.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fuzz-minimize.test.exitcode
@@ -52000,7 +52002,7 @@ file	db1c188b890ddd76acfca911749588d172b2346a	tests/cases/sem/SelfhostPathT4Test
 file	e6ac432868e0de33c78ff52932fd588415a614b6	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-14/expected.sections
 file	c89e77ba3d16aa65a540ae8a9e86b42e635b3841	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-140/expected.sections
 file	f1222eb91aa4830b15a7b58c8efc56a0565bee3e	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-141/expected.sections
-file	96e9ac9234158b478d6b6582d3afed8e4b9f59ff	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-142/expected.sections
+file	6ab6de6aa5df3131a682371a7699620d90f31677	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-142/expected.sections
 file	482a131c406e7a00781e0ce5668440f5c4436bb0	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-143/expected.sections
 file	4d6af81d835696cb8b5c178ae1c557274b8e7c66	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-144/expected.sections
 file	4e4dc250da3a9f21878422e948a626cd3d2d2f58	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-145/expected.sections
@@ -52247,7 +52249,7 @@ file	e85ca30c7b0703ed77660c8d05fe88567b1b2f12	tests/cases/sem/SelfhostPathT4Test
 file	73aa17bff4dfb8e273c4e343f0e38fa77cf49810	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-362/expected.sections
 file	ca4acc47a6377ef34aa47096dfc0c16e131e4c90	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-363/expected.sections
 file	fbaee224e19d1ef4759b682b434bd542e217fcd3	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-364/expected.sections
-file	79935f7e99f1d4bb6129ab5cc3d24a094fa0b86b	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-365/expected.sections
+file	26c440e6a082a5f34883af1f86ec3aaa4e4dc06a	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-365/expected.sections
 file	d4879316d4677dc1bb7298908d1bf7fee9302e9f	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-366/expected.sections
 file	981e7bb77db9e084bc38983d20dccc0c52a05e65	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-367/expected.sections
 file	fe927d370d38882351c025adec0f772aa650a745	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-368/expected.sections
@@ -52438,7 +52440,7 @@ file	2329fbfa736ab96966c287c0213f446a262917bf	tests/cases/sem/SelfhostPathT4Test
 file	b71f9e2bd2bf33f2eedc1aa425fa25395a2ba015	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-534/expected.sections
 file	81342320557988d9afd860e791b7cbf5e4daeaad	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-535/expected.sections
 file	154650c835f67e317fe2617fbf52489e25ecae6c	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-536/expected.sections
-file	0d5b876c5ce5caa9d6156a7d186af05bf4f4f0be	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-537/expected.sections
+file	d38f90420ff5a273faf2f08345383c94dc204cad	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-537/expected.sections
 file	3097c62b17e6b4316e9106892ea059bde12927cb	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-538/expected.sections
 file	dddea0e288679c0088d7562ec04cae1e1810ba85	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-539/expected.sections
 file	35917ca3f8d89506a18c365267da35224814150c	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-54/expected.sections
@@ -52506,7 +52508,7 @@ file	f90a7ba8eda56f10e005d41687fc5afc60c98953	tests/cases/sem/SelfhostPathT4Test
 file	30950bf7328d8984e5f13c16ec111232782f1df7	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-596/expected.sections
 file	b6321da9c1c562ffd1b7902724a863b110fc7f70	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-597/expected.sections
 file	560d6c7f60e9b3f8ec8b92238348406347fcd00e	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-598/expected.sections
-file	59378571cf8f015be2a38eae29c7f482c7284b68	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-599/expected.sections
+file	81c5a8dd36e7598d25e4f72861aa489fb4896f9f	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-599/expected.sections
 file	523f88dbced98ea00b0547b25c78fa4ee0b0b371	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-6/expected.sections
 file	4077db825b81015fbb5c380e3f09b06aae7abfe3	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-60/expected.sections
 file	766006c5e66f470aca41ee1aaa0bc2d1cf88d56c	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-600/expected.sections
@@ -52643,7 +52645,7 @@ file	1a7ed613625beaaa48b826c73986b0057eab00d9	tests/cases/sem/SelfhostPathT4Test
 file	c992486edcb88ff1713bfb7d22a91f7e23edf7b2	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-719/expected.sections
 file	3a8d72d11b04b77f09cdd42cc2cb2d5330fb8f71	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-72/expected.sections
 file	9afa3f064a148a5ec487b7b2e6988a8cf685fd78	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-720/expected.sections
-file	f308d620c07b620194ff4aa6abb963d9453c0769	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-721/expected.sections
+file	e903737ebfe9f0dc5fafc77589ef7d8a1ac9119c	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-721/expected.sections
 file	fec89a76dfb68613d622a7cf9fd4a6920005920e	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-722/expected.sections
 file	d2df69400e6d846fa0264e8de32f033d5dc82f44	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-723/expected.sections
 file	7d18c4d619309778bdc629397b51e08c442a9d1d	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-724/expected.sections
@@ -52663,7 +52665,7 @@ file	1217b15ea2c3742581e95e4d3c70555a0263ae3b	tests/cases/sem/SelfhostPathT4Test
 file	e90718a787e69a2b87fe12ff57552a97a25075b7	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-737/expected.sections
 file	4d2450664e0b8cf6e74b3dd82967782335e259a5	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-738/expected.sections
 file	c9252e44f35c50c88293f22e959ccfe62e2c244c	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-739/expected.sections
-file	70d77b9bd27d49565835d3f0098e839472e194ca	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-74/expected.sections
+file	ce3ad96627f4f6ce8df0180393823b80ce346bc0	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-74/expected.sections
 file	9939afcadf24249a719619aae70531c2fbb690d1	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-740/expected.sections
 file	3ea782d42dd187822929eb8eabdd448309c8ba3f	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-741/expected.sections
 file	29a8fc7013d256ecfb924012419d17b2e9e60901	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-742/expected.sections
