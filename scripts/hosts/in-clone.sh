@@ -113,6 +113,12 @@ if [ "${lmb:-0}" -gt 8192 ]; then echo "in-clone: zig local cache $lmb MB over 8
 # content-addressed and renamed into place whole; the golden runner's age sweep keeps them bounded. --no-shared-cache opts out.
 if [ "$noshare" = 1 ]; then unset BAYAN_SHARED_CACHE; export BAYAN_NO_SHARED_CACHE=1
 else export BAYAN_SHARED_CACHE=$HOME/code/.hosts/bayan-cache; mkdir -p "$BAYAN_SHARED_CACHE"; fi
+# the age sweep is not a size bound (40 GB in a few days filled wp1): over 12 GB, the golden programs older than 3 h are removed
+gmb=$(du -sm "$HOME/code/.hosts/bayan-cache/golden-programs" 2>/dev/null | cut -f1)
+if [ "${gmb:-0}" -gt 12288 ]; then
+  echo "in-clone: golden program cache $gmb MB over 12288 MB, removing what is older than 3 h"
+  find "$HOME/code/.hosts/bayan-cache/golden-programs" -mindepth 1 -maxdepth 1 -mmin +180 -exec rm -rf {} + 2>/dev/null
+fi
 # disk auto-prune before the disk test: stale files of this clone, then idle test clones when the disk runs low
 for p in "$d"/tmp/hosts-stale/* "$d"/tmp/test.*; do
   [ -e "$p" ] || continue

@@ -59,6 +59,7 @@ grep -q -- '"\$BAYAN_EXE" test tests/cases --jobs "\$jobs" "\${sel\[@\]}"' "$roo
 grep -q 'zcache=\$HOME/code/.hosts/zig-cache' "$root/scripts/hosts/in-clone.sh" && grep -q -- '-gt 4096' "$root/scripts/hosts/in-clone.sh" || fail "zig cache not shared and capped"
 grep -q -- '"\${lmb:-0}" -gt 8192' "$root/scripts/hosts/in-clone.sh" || fail "the clone's local zig cache is not capped"
 grep -q -- '--all-idle --idle-hours 24' "$root/scripts/hosts/in-clone.sh" || fail "no disk auto-prune"
+grep -q -- '"\${gmb:-0}" -gt 12288' "$root/scripts/hosts/in-clone.sh" || fail "the golden program cache is not capped"
 rc=0; bash "$root/scripts/cleanup/remote-test-clones.sh" --host local --root "$tmp" --all-idle >/dev/null 2>&1 || rc=$?
 [ $rc = 2 ] || fail "--all-idle without --idle-hours 24 exited $rc"
 
