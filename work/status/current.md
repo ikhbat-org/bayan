@@ -17,7 +17,7 @@ Landed on `dev`: leak and read-order fixes (`39b9cb88be`), Pi worker-result cap.
 5. Full CI on `dev`, fix every red job; LSan, Fil-C, frozen re-export before the cut.
 6. CI fixes from the audit (scheduled CI on `dev`, false alarms, nightlies, shard balance, macOS subset), on their own branches; do not change release gates before 0.5.9 is cut.
 7. Lawh, Midad, Dalil built on copies; tell Lawh and Midad the new codes on the board; full runs on wp1 and wlt1; leave `dev` ready for the owner to merge and tag.
-8. After 0.5.9: Harf's B4 (Q1403, Q1406), then plan 062 and the rest of the leak work.
+8. After 0.5.9: Harf's B4 (Q1403, Q1406), then B6; B1, B2, B3, B5 next (`work/todo.md`, "Harf asks"); plan 062 and the rest of the leak work.
 
 ### Notes
 
