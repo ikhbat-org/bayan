@@ -17,11 +17,15 @@ struct Node {
     List<List<i64>> rows
 }
 
+// `n` items by bulk copies: one append each would be 260 million checked appends (a lock and two table lookups each in a
+// debug build), which Fil-C does not finish in a minute.
 List<i64> make(i64 n) {
     var xs = List<i64>()
-    for i in 0..n {
-        xs.append(i)
+    xs.append(1)
+    while xs.length * 2 <= n {
+        xs.appendAll(xs)
     }
+    xs.appendAll(xs.span[0..n - xs.length])
     return xs
 }
 
