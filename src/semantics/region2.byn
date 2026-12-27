@@ -2554,22 +2554,22 @@ void checkReturn(ref Regions r, through ref Ctx c, for in Borrow value, at TextS
             t37UnionIds(ref r.returns, by: fields)
         }
     }
-    checkLeaves(ref r, through: ref c, for: value, at: span)
+    checkLeaves(ref r, with: ref c, for: value, at: span)
 }
 
 /// An error that borrows `value` leaves the function: like a returned value, it may borrow only what outlives the call.
 /// Each `defer failing (e)` may see it first.
-void checkFail(ref Regions r, through ref Ctx c, for Borrow value, at TextSpan span) {
+void checkFail(ref Regions r, with ref Ctx c, for Borrow value, at TextSpan span) {
     t41Record(ref r, through: ref c, for: regionError, by: value, at: span) if r.summary
     for region in value.regions {
         // The others are reported here.
         t25AddRegion(to: ref r.raised.regions, by: region) if region.depth <= 0
     }
-    checkLeaves(ref r, through: ref c, for: value, at: span)
+    checkLeaves(ref r, with: ref c, for: value, at: span)
 }
 
 /// Reports BYN3306 when `value`, returned or failed with, borrows what the function frees.
-void checkLeaves(ref Regions r, through ref Ctx c, for Borrow value, at TextSpan span) {
+void checkLeaves(ref Regions r, with ref Ctx c, for Borrow value, at TextSpan span) {
     return if !r.reporting
     let ordered = t37Ordered(in value.regions)
     for region in ordered {

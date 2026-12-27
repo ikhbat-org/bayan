@@ -946,7 +946,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
         case .failStmt:
             let error = c.bFails[i].error
             let value = exprRegions(ref r, through: ref c, for: error)
-            checkFail(ref r, through: ref c, for: value, at: nodeSpan(c, for: error))
+            checkFail(ref r, with: ref c, for: value, at: nodeSpan(c, for: error))
         case .ifStmt:
             let then = c.bIfs[i].then
             let elseBranch = c.bIfs[i].elseBranch
@@ -1480,7 +1480,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             let call = c.bTries[i].operand
             let value = exprRegions(ref r, through: ref c, for: call)
             let error = failedBorrow(r, with: c, for: call)
-            checkFail(ref r, through: ref c, for: error, at: c.bTries[i].span)
+            checkFail(ref r, with: ref c, for: error, at: c.bTries[i].span)
             return move value
         case .catchExpr:
             let binding = c.bCatches[i].binding
