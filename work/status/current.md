@@ -6,6 +6,8 @@
 
 2026-12-27. Owner's instruction: work unattended until done; fix CI, use-after-free, leaks and anything else found; coordinate with Neon; document everything; commit only through worker branches or `land-direct`; leave nothing uncommitted. `main`, tags and force pushes stay the owner's.
 
+Limit cut 17:55 (Claude window resets 19:20; check `osc3` 19:23). CI 52075696796: all passed except macOS golden 4/12 and 8/12, never run (no runner); the next push reruns. Running: workers `lead-n3s5`, `lead-jwpe`; bg `d14212` (waits for the `lead-l6eh` wlt1 full run, log in its worktree `tmp/suite-new.log`; if rc=0, `worker({land: "lead-l6eh"})`, reviewer-mbiq passed `9e1761289b`). `dev` has unpushed docs commits.
+
 State (17:30): queue items 1-3 done. In flight: `lead-l6eh` (review passed; land after its wlt1 full run), `lead-n3s5` (leaks), `lead-jwpe` (Neon findings `ask-202612270834-529h.md` 1, 2, 4, 5), CI rerun 52075696796. Then release docs (`builder-7vgc`), items 5-7. Owner questions: `work/digest/2026-12-27-059-status-and-decisions.md`.
 Neon: if `neon-think1` fails, run through `tmp/neon-skip1.ts` (holds its lock). wp1 disk is tight (30 GB floor).
 
