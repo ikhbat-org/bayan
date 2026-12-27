@@ -6,7 +6,8 @@
 
 2026-12-27. Owner's instruction: work unattended until done; fix CI, use-after-free, leaks and anything else found; coordinate with Neon; document everything; commit only through worker branches or `land-direct`; leave nothing uncommitted. `main`, tags and force pushes stay the owner's.
 
-Landed on `dev`: leak and read-order fixes (`39b9cb88be`), Pi worker-result cap.
+State (17:30): queue items 1-3 done. In flight: `lead-l6eh` (review passed; land after its wlt1 full run), `lead-n3s5` (leaks), `lead-jwpe` (Neon findings `ask-202612270834-529h.md` 1, 2, 4, 5), CI rerun 52075696796. Then release docs (`builder-7vgc`), items 5-7. Owner questions: `work/digest/2026-12-27-059-status-and-decisions.md`.
+Neon: if `neon-think1` fails, run through `tmp/neon-skip1.ts` (holds its lock). wp1 disk is tight (30 GB floor).
 
 ### Queue (in order)
 
