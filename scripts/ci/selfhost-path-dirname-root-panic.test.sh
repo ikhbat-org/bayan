@@ -14,7 +14,7 @@ if [ -z "$bayan" ]; then
   cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off -w bootstrap/bayan.c bootstrap/bayan-rt.c -lm -o "$bayan" || fail "cannot build bootstrap/bayan.c"
 fi
 t="$root/tmp/selfhost-path-dirname-root-panic"; rm -rf "$t"; mkdir -p "$t/src"
-cp -R src/lexer src/parser src/semantics "$t/src/"
+cp -R src/lexer src/parser src/semantics src/package.byn "$t/src/"  # the package name: Q1445
 cat > "$t/src/semantics/main.byn" <<'EOF'
 i32 main(ReadOnlySpan<string> args) {
     print("== all")

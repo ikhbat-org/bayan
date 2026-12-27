@@ -1,0 +1,48 @@
+error BYN3305: arena `a` does not live as long as `b1`, which borrows it
+
+  16 │     p.sink.put(v)
+     │     ------------- `byTuple` stores `v` into `p` here
+     │
+  44 │         byTuple((sink: b1, tag: 0), with: t)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `b2`, which borrows it
+
+  20 │     sinks[0].put(v)
+     │     --------------- `byList` stores `v` into `sinks` here
+     │
+  45 │         byList([b2], with: t)
+     │         ^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `b3`, which borrows it
+
+  25 │         d.put(v)
+     │         -------- `byOptional` stores `v` into `sink` here
+     │
+  47 │         byOptional(d3, with: t)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `b4`, which borrows it
+
+  49 │         d.put(t)
+     │         ^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `b5`, which borrows it
+
+  51 │         held.sink.put(t)
+     │         ^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

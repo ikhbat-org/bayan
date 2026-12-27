@@ -298,6 +298,9 @@ test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is spli
     ).contains("let byn3323Arg_0 = g(ref c)\nc.x.append(byn3323Arg_0)\n"))
 }
 
+/// The manifest a generated program is built with.
+const string goldenProgramManifest = "Package {\n    name: \"local/bayan\",\n    version: \"0.0.1\",\n    edition: 2027,\n    kind: .app,\n}\n"
+
 /// The program of package `pkg` (spec 019 export runners, "Shared programs"): src/<pkg> and the packages it imports, its `main.byn` kept
 /// (`main` empty), dropped (`-`) or replaced by the file `main`, and the file `add` added as src/<`addAs`>; the build target is src/<pkg>, or
 /// src/<`addAs`> when `file`. Built once through `exe` within `buildMs` and kept (see the head of this file), a build past it kept as a `failed`
@@ -416,6 +419,10 @@ string goldenProgram(
                 failure = $"cannot write the {pkg} main.byn"
             }
         }
+        // the compiler's sources keep the compiler's package name, which its arena runs need (Q1445)
+        Io.writeFile(Path.combine(staged, "package.byn"), goldenProgramManifest.bytes) catch {
+            failure = "cannot write the program's package.byn"
+        }
         if addAs != "" {
             let to = Path.combine(staged, addAs)
             Io.createDirectory(Path.directoryName(to) ?? staged) catch {}
@@ -453,7 +460,15 @@ string goldenProgram(
         if let shared = goldenSharedCache() {
             buildEnv["BAYAN_CACHE"] = Path.combine(shared, "cache")
         }
-        let o = goldenChild(exe, by: in args, at: stage, from: in none, through: ref reason, deadline: deadline, env: buildEnv)
+        let o = goldenChild(
+            exe,
+            by: in args,
+            at: stage,
+            from: in none,
+            through: ref reason,
+            deadline: deadline,
+            env: buildEnv,
+        )
         let late = reason != "" && Io.monotonicNanos() >= deadline
         if reason != "" && !late {
             // not kept: a driver that cannot start may start the next time

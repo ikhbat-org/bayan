@@ -889,4 +889,4 @@ warning BYN3901: `sets` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 728 │     let sets = copyIds(in c.errorUnionTypes[idx].sets)
       │     │     +++
-… and 508 more errors (use --all to show them)
+… and 511 more errors (use --all to show them)

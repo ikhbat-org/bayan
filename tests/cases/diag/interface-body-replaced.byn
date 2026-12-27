@@ -1,0 +1,53 @@
+// A type may have its own body for a method its interface gives one: a call through `dyn ref`, a type parameter or
+// another such body is taken to store and return what it is passed, whatever the interface's own body does.
+interface IStorer {
+    void store(ref this, string v) {}
+
+    string pick(string v) => "none"
+
+    void twice(ref this, string v) {
+        store(v)
+        store(v)
+    }
+}
+
+struct Keeper : IStorer {
+    string item
+
+    void store(ref this, string v) {
+        item = v
+    }
+
+    string pick(string v) => v
+}
+
+void byDyn(dyn ref IStorer d, with string v) {
+    d.store(v)
+}
+
+void byType<T>(ref T d, with string v) where T : IStorer {
+    d.store(v)
+}
+
+void byBody(dyn ref IStorer d, with string v) {
+    d.twice(v)
+}
+
+string byResult(dyn ref readonly IStorer d, with string v) => d.pick(v)
+
+void main() uses alloc {
+    var k1 = Keeper { item: "init" }
+    var k2 = Keeper { item: "init" }
+    var k3 = Keeper { item: "init" }
+    let k4 = Keeper { item: "init" }
+    var r = "init"
+    {
+        using let a = Arena()
+        let t = "temporary heap text that is long".copy(to: a)
+        byDyn(k1, with: t)
+        byType(ref k2, with: t)
+        byBody(k3, with: t)
+        r = byResult(k4, with: t)
+    }
+    print($"{k1.item} {k2.item} {k3.item} {r}")
+}
