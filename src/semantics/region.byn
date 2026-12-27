@@ -1510,6 +1510,9 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             let span = c.bCatches[i].span
             let operand = exprRegions(ref r, through: ref c, for: c.bCatches[i].operand)
             let error = failedBorrow(r, with: c, for: c.bCatches[i].operand)
+            if c.bCatches[i].variant != -1 {
+                checkFail(ref r, with: ref c, for: error, at: span)
+            }
             if binding != -1 {
                 declareBorrow(ref r, through: ref c, for: binding, at: span.start)
                 storeBorrow(ref r, through: ref c, for: binding, by: error, at: nodeSpan(c, for: c.bCatches[i].operand))

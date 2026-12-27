@@ -1,0 +1,61 @@
+// A partial catch handles one error variant and passes the rest on: those propagated errors must not outlive the arena
+// or local storage they borrow from.
+union error Bad {
+    plain
+}
+
+union error Worse {
+    deep(string s)
+}
+
+i64 either(i64 n) uses alloc fails Bad, Worse {
+    if n > 0 {
+        fail Worse.deep($"number {n}")
+    }
+    fail Bad.plain
+}
+
+i64 passThrough(string s, by i64 n) fails Bad, Worse {
+    if n > 0 {
+        fail Worse.deep(s)
+    }
+    fail Bad.plain
+}
+
+i64 literalEither(i64 n) fails Bad, Worse {
+    if n > 0 {
+        fail Worse.deep("literal")
+    }
+    fail Bad.plain
+}
+
+void escapes(i64 n) uses alloc fails Worse {
+    using let a = Arena()
+    provide allocator: a {
+        let _ = either(n) catch (Bad.plain) 0
+    }
+}
+
+void escapesNested(i64 n) uses alloc fails Worse {
+    {
+        using let a = Arena()
+        provide allocator: a {
+            let _ = either(n) catch (Bad.plain) 0
+        }
+    }
+}
+
+void escapesLocal(i64 n) uses alloc fails Worse {
+    let List<string> work = [$"number {n}"]
+    let _ = passThrough(work[0], by: n) catch (Bad.plain) 0
+}
+
+void literalOk(i64 n) fails Worse {
+    let _ = literalEither(n) catch (Bad.plain) 0
+}
+
+void main() uses alloc, console {
+    escapes(7) catch switch {
+        Worse.deep(let s) => print(s),
+    }
+}
