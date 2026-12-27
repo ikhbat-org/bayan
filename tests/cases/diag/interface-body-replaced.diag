@@ -1,0 +1,40 @@
+error BYN3305: arena `a` does not live as long as `k1`, which borrows it
+
+  25 │     d.store(v)
+     │     ---------- `byDyn` stores `v` into `d` here
+     │
+  47 │         byDyn(k1, with: t)
+     │         ^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `k2`, which borrows it
+
+  29 │     d.store(v)
+     │     ---------- `byType` stores `v` into `d` here
+     │
+  48 │         byType(ref k2, with: t)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `k3`, which borrows it
+
+  33 │     d.twice(v)
+     │     ---------- `byBody` stores `v` into `d` here
+     │
+  49 │         byBody(k3, with: t)
+     │         ^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `r`, which borrows it
+
+  50 │         r = byResult(k4, with: t)
+     │             ^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

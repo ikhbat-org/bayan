@@ -200,6 +200,22 @@ chmod +x "$tmp/bin/uname"
 out=$(PATH="$tmp/bin:$PATH" HARDEN_LSAN_RATCHET="$tmp/none.tsv" bash "$san" --lsan 2>&1); rc=$?
 [ $rc = 1 ]; check "sanitize.sh --lsan with a failed runtime test exits 1" $?
 grep -q "  harness: 1 runtime test(s) failed" <<<"$out"; check "sanitize.sh --lsan names the harness failure" $?
+# --leak-shapes on the fake Linux: a compiler that cannot build, or whose program cannot run, fails the gate; it is no skip.
+printf '#!/bin/sh\necho "no -fsanitize=address here" >&2\nexit 1\n' >"$tmp/no-asan-cc"
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && o=$2; shift; done\nprintf "#!/bin/sh\\nexit 1\\n" >"$o"; chmod +x "$o"\n' >"$tmp/dead-asan-cc"
+printf '#!/bin/sh\nshift\nexec "$@"\n' >"$tmp/bin/timeout"
+chmod +x "$tmp/no-asan-cc" "$tmp/dead-asan-cc" "$tmp/bin/timeout"
+for c in no-asan-cc dead-asan-cc; do
+    rm -f "$tmp/seen"
+    out=$(PATH="$tmp/bin:$PATH" HARDEN_SETARCH="$tmp/no-such-setarch" HARDEN_CC="$tmp/$c" bash "$san" --leak-shapes 2>&1); rc=$?
+    [ $rc = 1 ]; check "--leak-shapes on Linux with $c exits 1" $?
+    grep -q "^leak-shapes: FAILED (" <<<"$out"; check "--leak-shapes on Linux with $c says why" $?
+    [ ! -e "$tmp/seen" ]; check "--leak-shapes on Linux with $c runs no golden case" $?
+done
+printf '#!/bin/sh\n[ "$1" = -s ] && echo Darwin\n' >"$tmp/bin/uname"
+out=$(PATH="$tmp/bin:$PATH" bash "$san" --leak-shapes 2>&1); rc=$?
+[ $rc = 0 ] && has "$out" "leak-shapes: skipped (LeakSanitizer needs Linux)"; check "--leak-shapes off Linux is a skip" $?
+printf '#!/bin/sh\nif [ "$1" = -s ]; then echo Linux; else exec /usr/bin/uname "$@"; fi\n' >"$tmp/bin/uname"
 printf 'exit 137\n' >"$tmp/dead-run.sh"
 fresh; printf 'alpha\t30\n' >> "$r"
 out=$(PATH="$tmp/bin:$PATH" HARDEN_RUNSH="$tmp/dead-run.sh" HARDEN_LSAN_RATCHET="$r" bash "$san" --lsan --lsan-update 2>&1); rc=$?

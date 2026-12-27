@@ -1,0 +1,48 @@
+// Text a callee makes under the caller's `provide` lives in that arena: storing it in what the caller passed by `ref`, as
+// `ref this`, as a writable view or behind a `dyn ref` keeps it past the arena.
+interface IFill {
+    void fill(ref this, i64 n) uses alloc
+}
+
+struct Box : IFill {
+    string item
+
+    void fill(ref this, i64 n) uses alloc {
+        item = $"temporary heap text that is long {n}"
+    }
+}
+
+void byRef(ref string into, i64 n) uses alloc {
+    into = $"temporary heap text that is long {n}"
+}
+
+void byView(Span<string> into, i64 n) uses alloc {
+    into[0] = $"temporary heap text that is long {n}"
+}
+
+void byCallee(ref string into, i64 n) uses alloc {
+    byRef(ref into, n: n)
+}
+
+void byDyn(dyn ref IFill into, i64 n) uses alloc {
+    into.fill(n)
+}
+
+void main() uses alloc {
+    var text = "init"
+    var more = "init"
+    var List<string> texts = ["init"]
+    var b1 = Box { item: "init" }
+    var b2 = Box { item: "init" }
+    {
+        using let a = Arena()
+        provide allocator: a {
+            byRef(ref text, n: 1)
+            byCallee(ref more, n: 2)
+            byView(texts.mutableSpan(), n: 3)
+            b1.fill(4)
+            byDyn(b2, n: 5)
+        }
+    }
+    print($"{text} {more} {texts[0]} {b1.item} {b2.item}")
+}

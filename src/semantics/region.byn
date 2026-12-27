@@ -26,6 +26,9 @@ const i64 regionThis = -1
 /// The index standing for the call's result as a store summary's target.
 const i64 regionResult = -2
 
+/// The index standing for memory the callee takes from its caller's `context.allocator` as a store summary's source.
+const i64 regionAmbient = -3
+
 /// A return summary encodes a loan on a field of `this` as `regionFieldBase - field` (including `statePayload`).
 const i64 regionFieldBase = -5
 
@@ -138,56 +141,60 @@ struct RestTail {
 
 // The C# `RegionAnalysis` instance state for one function.
 struct Regions {
-    FuncId                     fn
-    FileId                     source
-    Map<FieldId, LocalId>      thisFields        = []
-    Map<LocalId, Borrow>       locals            = []
-    Map<LocalId, i64>          depthOf           = []
-    Map<LocalId, i64>          declaredAt        = []
-    List<Loan>                 loans             = []
-    List<Mutation>             mutations         = []
+    FuncId                       fn
+    FileId                       source
+    Map<FieldId, LocalId>        thisFields        = []
+    Map<LocalId, Borrow>         locals            = []
+    Map<LocalId, i64>            depthOf           = []
+    Map<LocalId, i64>            declaredAt        = []
+    List<Loan>                   loans             = []
+    List<Mutation>               mutations         = []
     /// Pattern bindings sharing their subject's storage (`t25NoteShares`), while reporting.
-    List<Share>                shares            = []
+    List<Share>                  shares            = []
     /// Every change of a place while reporting, as `mutations` but by path and of any type: `callBorrow` checks them (L072).
-    List<ArgChange>            changes           = []
-    Map<LocalId, bool>         referentMayBorrow = []
-    List<Borrow>               contexts          = []
-    List<(i64, i64)>           reported          = []
-    List<RestTail>             restTails         = []
+    List<ArgChange>              changes           = []
+    Map<LocalId, bool>           referentMayBorrow = []
+    List<Borrow>                 contexts          = []
+    List<(i64, i64)>             reported          = []
+    List<RestTail>               restTails         = []
     /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
     /// lambda captured. It is also in `environments`; keeping one is BYN3318 (`t41FunctionKept`).
-    List<Region>               lentFunctions     = []
-    i64                        depth             = 0
-    i64                        iteration         = 0
-    List<Region>               environments      = []
-    bool                       reporting         = false
+    List<Region>                 lentFunctions     = []
+    /// The innermost `provide` stands in an `unsafe because` block.
+    bool                         unsafeContext     = false
+    i64                          depth             = 0
+    i64                          iteration         = 0
+    List<Region>                 environments      = []
+    bool                         reporting         = false
     /// A by-value loop variable over a list, array, span or map, with the iterable and its borrow: its lists share the element's storage.
-    Map<LocalId, LoopItem>     loopItems         = []
+    Map<LocalId, LoopItem>       loopItems         = []
     /// Set while computing `fn`'s store summary: nothing is reported, and stores into a target are recorded in `pairs`.
-    bool                       summary           = false
-    List<StorePair>            pairs             = []
+    bool                         summary           = false
+    List<StorePair>              pairs             = []
     /// The parameters or receiver storage the result may borrow.
-    List<i64>                  returns           = []
+    List<i64>                    returns           = []
     /// The summary's target parameters, with their index.
-    Map<LocalId, i64>          targets           = []
+    Map<LocalId, i64>            targets           = []
+    /// `lambdaStores` of each lambda asked for: the callees' summaries do not change during a run.
+    Map<FuncId, List<StorePair>> lambdaStores      = []
     /// The locals whose borrow (or `referentMayBorrow`) a collecting pass has read so far.
-    Map<LocalId, bool>         read              = []
+    Map<LocalId, bool>           read              = []
     /// Set when a collecting pass changes a local it has already read: a later pass must run.
-    bool                       dirty             = false
+    bool                         dirty             = false
     /// A span view of a list or array (`xs.span`), with the borrow of the list itself: what a copy of the view's elements holds.
-    Map<BExpr, Borrow>         viewBases         = []
+    Map<BExpr, Borrow>           viewBases         = []
     /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
-    Map<LocalId, List<i64>>    spanPaths         = []
+    Map<LocalId, List<i64>>      spanPaths         = []
     /// The storage a `let` span views, when its value names it (`namedPath`): that never changes.
-    Map<LocalId, List<i64>>    letPaths          = []
+    Map<LocalId, List<i64>>      letPaths          = []
     /// Q1436: an item read through a span whose items own storage (`s[0]`), with the owners the span borrows: a borrow
     /// of the item's storage borrows them too, and a change of the item changes them.
-    Map<BExpr, List<LocalId>>  itemOwners        = []
+    Map<BExpr, List<LocalId>>    itemOwners        = []
     /// `touchedFields` of each method asked for (Q1320): `[touchedUnknown]` when it is not known.
-    Map<FuncId, List<FieldId>> touched           = []
+    Map<FuncId, List<FieldId>>   touched           = []
     /// What the value of each receiver and argument borrows or views the storage of, while reporting a body with a `scope`:
     /// a task that gets it holds that until it ends (`checkSpawnBorrows`).
-    Map<BExpr, List<LocalId>>  held              = []
+    Map<BExpr, List<LocalId>>    held              = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
@@ -228,6 +235,28 @@ Borrow t25WithoutOwners(Borrow b) {
         regions.append(x)
     }
     return Borrow { regions: move regions, owners: [], lends: t25CopyLends(b.lends) }
+}
+
+/// What an item of type `t`, read out of a collection that borrows `held`, still borrows: the collection's regions, and
+/// each local whose storage the item can view (`mid[0]` of `[src.span]` views `src`), so a change of that local conflicts
+/// with the copy too.
+Borrow itemBorrow(ref Ctx c, for Borrow held, as Type t) {
+    var item = t25WithoutOwners(held)
+    let views = landing(ref c, for: held, as: t)
+    item.owners = copyIds(views.owners)
+    item.writable = copyViewed(views.writable)
+    return move item
+}
+
+/// The type of an item of a collection of type `t` that is spread (`..xs`); `t` itself when it has no single one.
+Type spreadItem(Ctx c, for Type t) {
+    let i = typeIndex(t)
+    return kindOf(t) switch {
+        .list  => c.listTypes[i],
+        .span  => c.spanTypes[i].element,
+        .array => c.arrayTypes[i].element,
+        _      => t,
+    }
 }
 
 Map<LocalId, i64>? t25CopyLends(Map<LocalId, i64>? lends) {
@@ -347,9 +376,11 @@ void t42AnalyzeRegions(ref Ctx c, for FuncId fn) {
     var undone = false
     let mark = t42Mark(c)
     using let arena = Arena()
-    provide allocator: arena {
-        analyzeRegions(ref c, for: fn)
-        undone = t42Undo(ref c, to: mark)
+    unsafe because "`t42Undo` takes back what the run left in `c` before the arena ends" {
+        provide allocator: arena {
+            analyzeRegions(ref c, for: fn)
+            undone = t42Undo(ref c, to: mark)
+        }
     }
     if undone {
         analyzeRegions(ref c, for: fn)
@@ -411,15 +442,184 @@ T41Changed t42SummaryInArena(
     var flags = T41Changed {}
     let mark = t42Mark(c)
     using let arena = Arena()
-    provide allocator: arena {
-        flags = t41SummaryRun(ref c, for: fn, by: known, from: returned, to: ref pairs, through: ref returns)
-        flags.undone = t42Undo(ref c, to: mark)
+    unsafe because "`t42Undo` takes back what the run left in `c` before the arena ends" {
+        provide allocator: arena {
+            flags = t41SummaryRun(ref c, for: fn, by: known, from: returned, to: ref pairs, through: ref returns)
+            flags.undone = t42Undo(ref c, to: mark)
+        }
     }
     return flags
 }
 
 /// Q745: each template's store and return summaries, one least fixpoint from none, recomputed in declaration order until no summary grows.
+/// Q1444: a lambda found to store through what it captured, or a function value found to store what it allocates, makes
+/// each call of its type one that stores, so what read that list is summarised again, until nothing in it is new.
 void summarizeRegions(ref Ctx c) {
+    collectAllocatingTypes(ref c)
+    var runs = SummaryRuns {}
+    summarizeFunctions(ref c, by: ref runs)
+    while findKeepingLambdas(ref c, by: ref runs) {
+        // The answers for function types may change with it.
+        c.storesThroughOf.clear()
+        runs.keepersAt = runs.next()
+        summarizeFunctions(ref c, by: ref runs)
+    }
+}
+
+/// When each function was last summarised, and what that read. A summary depends on nothing else that changes while
+/// summaries are made, so a function is summarised again only after one of those changed.
+struct SummaryRuns {
+    i64                       tick      = 0
+    /// When `Ctx.keepingLambdas` last grew.
+    i64                       keepersAt = 0
+    Map<FuncId, i64>          ranAt     = []
+    Map<FuncId, i64>          changedAt = []
+    Map<FuncId, List<FuncId>> read      = []
+    /// Whether it read `Ctx.keepingLambdas`.
+    Map<FuncId, bool>         keepers   = []
+
+    i64 next(ref this) {
+        tick += 1
+        return tick
+    }
+
+    bool isStale(FuncId fn) {
+        return true if !ranAt.contains(fn)
+        let ran = ranAt[fn]
+        return true if keepers[fn] && keepersAt > ran
+        for callee in read[fn] {
+            return true if changedAt.contains(callee) && changedAt[callee] > ran
+        }
+        return false
+    }
+
+    void start(ref this, for FuncId fn, with ref Ctx c) {
+        ranAt[fn] = next()
+        c.summariesRead.clear()
+        c.keepersRead = false
+    }
+
+    void finish(ref this, for FuncId fn, with Ctx c) {
+        read[fn] = copyIds(c.summariesRead)
+        keepers[fn] = c.keepersRead
+    }
+}
+
+/// The summary run under way read `fn`'s summary, or that it has none yet.
+void readSummary(ref Ctx c, for FuncId fn) {
+    c.summariesRead.append(fn) if !t37HasId(c.summariesRead, for: fn)
+}
+
+/// Fills `c.allocatingTypes`.
+void collectAllocatingTypes(ref Ctx c) {
+    for i in 0..c.bLambdas.length {
+        addAllocatingType(ref c, for: c.bLambdas[i].lambda, as: c.bLambdas[i].functionType)
+    }
+    for i in 0..c.bFunctionRefs.length {
+        addAllocatingType(ref c, for: c.bFunctionRefs[i].function, as: c.bFunctionRefs[i].functionType)
+    }
+}
+
+void addAllocatingType(ref Ctx c, for FuncId fn, as Type type) {
+    let template = templateOf(ref c, for: fn) ?? fn
+    let allocates = fn >= c.allocates.length
+        || template >= c.allocates.length
+        || c.allocates[fn]
+        || c.allocates[template]
+    return if !allocates || kindOf(type) != .function || t37HasId(c.allocatingTypes, for: type)
+    c.allocatingTypes.append(type)
+}
+
+/// Adds to `c.keepingLambdas` the lambdas that store through what they captured, and the lambdas and functions used as
+/// values that store what they allocate into a parameter, that are not in it; whether it added any.
+bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
+    var found = false
+    for i in 0..c.bLambdas.length {
+        let lambda = c.bLambdas[i].lambda
+        // A lambda may be summarised as a function too: this run is recorded apart.
+        let run = -2 - lambda
+        continue if !runs.isStale(run)
+        let file = c.functions[lambda].file
+        let parameters = copyIds(c.functions[lambda].parameters)
+        let first = parameters.length
+        runs.start(for: run, with: ref c)
+        var stores = false
+        for p in parameters {
+            stores = stores || t41IsTarget(ref c, for: p)
+        }
+        for captured in copyIds(c.functions[lambda].captures) {
+            stores = stores || storesThrough(ref c, for: c.locals[captured].type)
+        }
+        var pairs = List<StorePair>()
+        if stores {
+            var none = Regions { fn: lambda, source: file, summary: true }
+            pairs = lambdaStores(ref none, with: ref c, for: lambda)
+        }
+        runs.finish(for: run, with: c)
+        let type = c.bLambdas[i].functionType
+        var kept = KeepingLambda { type: type, site: null, file: file }
+        for pair in pairs {
+            if pair.target < first {
+                continue if pair.source != regionAmbient || pair.target < 0
+                let written = KeepingLambda { type: type, site: pair.site, file: file, written: pair.target }
+                found = addKeeper(ref c, by: written) || found
+                continue
+            }
+            kept.arguments = kept.arguments || pair.source >= 0 && pair.source < first
+            kept.ambient = kept.ambient || pair.source == regionAmbient
+            kept.site = kept.site ?? pair.site
+        }
+        if kept.arguments || kept.ambient {
+            found = addKeeper(ref c, by: kept) || found
+        }
+    }
+    for i in 0..c.bFunctionRefs.length {
+        let fn = c.bFunctionRefs[i].function
+        let template = templateOf(ref c, for: fn) ?? fn
+        continue if !c.storeSummaries.contains(template)
+        for pair in copyPairs(c.storeSummaries[template]) {
+            continue if pair.source != regionAmbient || pair.target < 0
+            let written = KeepingLambda {
+                type: c.bFunctionRefs[i].functionType,
+                site: pair.site,
+                file: c.functions[template].file,
+                written: pair.target,
+            }
+            found = addKeeper(ref c, by: written) || found
+        }
+    }
+    return found
+}
+
+/// Adds `k` to `c.keepingLambdas` unless one of its type that stores the same is in it.
+bool addKeeper(ref Ctx c, by KeepingLambda k) {
+    for x in c.keepingLambdas {
+        return false if x.type == k.type
+            && x.arguments == k.arguments
+            && x.ambient == k.ambient
+            && x.written == k.written
+    }
+    c.keepingLambdas.append(k)
+    return true
+}
+
+/// Whether a call of a function value of type `t` may run the lambda or function `k`: one with the same parameters.
+bool runsLambda(ref Ctx c, for Type t, by KeepingLambda k) => sameParameters(ref c, for: t, by: k.type)
+
+/// Whether the function types `t` and `own` take the same parameters. A type parameter may be any type.
+bool sameParameters(ref Ctx c, for Type t, by Type own) {
+    let called = copyIds(c.functionTypes[typeIndex(t)].parameters)
+    let owned = copyIds(c.functionTypes[typeIndex(own)].parameters)
+    return false if called.length != owned.length
+    for i in 0..called.length {
+        return false if !sameOrOpen(ref c, for: called[i], by: owned[i])
+    }
+    return true
+}
+
+bool sameOrOpen(ref Ctx c, for Type a, by Type b) => a == b || occurs(ref c, by: a) || occurs(ref c, by: b)
+
+void summarizeFunctions(ref Ctx c, by ref SummaryRuns runs) {
     var functions = List<FuncId>()
     for m in 0..c.modules.length {
         let fns = copyIds(c.modules[m].allFunctions)
@@ -434,6 +634,8 @@ void summarizeRegions(ref Ctx c) {
     while changed {
         changed = false
         for fn in functions {
+            continue if !runs.isStale(fn)
+            runs.start(for: fn, with: ref c)
             var i64 known = 0
             if c.storeSummaries.contains(fn) {
                 known = c.storeSummaries[fn].length
@@ -460,6 +662,7 @@ void summarizeRegions(ref Ctx c) {
                 returns.clear()
                 flags = t41SummaryRun(ref c, for: fn, by: known, from: returned, to: ref pairs, through: ref returns)
             }
+            runs.finish(for: fn, with: c)
             let pairsChanged = flags.pairs
             let returnsChanged = flags.returns
             if pairsChanged {
@@ -474,6 +677,7 @@ void summarizeRegions(ref Ctx c) {
                 // (a release rule can fail closed on it).
                 c.returnSummaries[fn] = List<i64>()
             }
+            runs.changedAt[fn] = runs.next() if pairsChanged || returnsChanged
         }
     }
 }
@@ -529,9 +733,7 @@ bool t41HasTargets(ref Ctx c, for FuncId fn) {
 }
 
 bool t41IsTarget(ref Ctx c, for LocalId p) =>
-    (t37RefOrOut(c, for: p)
-        || t37WritableDynRef(c, for: c.locals[p].type)
-        || storesThrough(ref c, for: c.locals[p].type))
+    (t37RefOrOut(c, for: p) || storesThrough(ref c, for: c.locals[p].type))
     && t41MayHold(ref c, for: c.locals[p].type)
 
 /// Whether a value of `t` may borrow, counting a type parameter as one that may (a summary covers every instance).
@@ -591,6 +793,25 @@ void runRegions(ref Regions r, through ref Ctx c) {
             }
         }
     }
+    if r.summary {
+        let ambient = Region { depth: 0, name: "the caller's allocator", source: regionAmbient }
+        r.contexts.append(Borrow { regions: [ambient], owners: [] })
+    }
+    // A lambda's captures come after its parameters: `lambdaStores` reads what the body stores into and from them.
+    if r.summary && c.functions[r.fn].kind == .lambda {
+        let captures = copyIds(c.functions[r.fn].captures)
+        for k in 0..captures.length {
+            let type = c.locals[captures[k]].type
+            continue if !t41MayHold(ref c, for: type)
+            if storesThrough(ref c, for: type) {
+                r.targets[captures[k]] = ps.length + k
+            }
+            r.locals[captures[k]] = unionBorrow(
+                t25Region(0, as: "the caller's data"),
+                by: t41Source(ps.length + k),
+            )
+        }
+    }
     // The first pass collects what each local may borrow (each loop body runs to a fixed point, `iterateRegions`);
     // the second reports against the complete picture.
     let body = c.functions[r.fn].body
@@ -602,6 +823,7 @@ void runRegions(ref Regions r, through ref Ctx c) {
     if !r.summary {
         checkMutations(ref r, through: ref c)
         checkSpawnBorrows(ref r, through: ref c)
+        checkLambdaStores(ref r, with: ref c)
     }
 }
 
@@ -770,7 +992,10 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
         case .contextStmt:
             let body = c.bContexts[i].body
             r.contexts.append(allocatedFrom(ref r, through: ref c, for: c.bContexts[i].allocator))
+            let outer = r.unsafeContext
+            r.unsafeContext = c.bContexts[i].isUnsafe
             stmtRegions(ref r, through: ref c, for: body)
+            r.unsafeContext = outer
             r.contexts.remove(at: r.contexts.length - 1)
         case .becomeStmt:
             // The payload is stored into `this`: it must outlive the call, as a store into a field of `this` must.
@@ -861,7 +1086,7 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
     let iterableSpan = nodeSpan(in c, for: iterableExpr)
     var item = t25None()
     if !dynRef {
-        item = t25WithoutOwners(iterable)
+        item = itemBorrow(ref c, for: iterable, as: c.locals[variable].type)
     } else if kind is .list or .array {
         item = lendBorrow(ref r, through: ref c, for: iterableExpr, by: in iterable, at: iterableSpan.end)
         if t37WritableDynRef(c, for: c.locals[variable].type) {
@@ -870,7 +1095,7 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
     } else if kind == .span {
         item = t25Copy(iterable)
     } else {
-        item = t25WithoutOwners(iterable)
+        item = itemBorrow(ref c, for: iterable, as: c.locals[variable].type)
     }
     storeBorrow(ref r, through: ref c, for: variable, by: in item, at: iterableSpan)
     // The item is a shallow copy the loop never frees, and `BorrowsSubject` refuses changing it (BYN3325).
@@ -987,8 +1212,7 @@ Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
     let type = exprType(c, for: e)
     // Only a value that can hold a function value carries one: `f()` and `xs.sorted(by: f)` do not.
     if r.lentFunctions.length > 0 && result.regions.length > 0 {
-        var seenHolds = List<Type>()
-        if kindOf(type) != .function && !t41HoldsFunction(ref c, for: type, by: ref seenHolds) {
+        if kindOf(type) != .function && !typeHoldsFunction(ref c, for: type) {
             result.regions = t41WithoutLent(r, for: result.regions)
         }
     }
@@ -1004,7 +1228,9 @@ Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
             result.owners.append(root)
             result.writable.append(ViewedPlace { owner: root, path: [argPathGiven], freeing: true })
         }
-    } else if result.owners.length == 0 && !r.summary && storesThrough(ref c, for: type) {
+    } else if result.owners.length == 0
+            && !r.summary
+            && storesThrough(ref c, for: type) {
         // Q1444: joined with a view of a local (`c ? xs.mutableSpan() : into`), it still reaches the caller's storage.
         let root = rootLocal(ref c, for: e)
         if root != -1 {
@@ -1115,7 +1341,8 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             }
             return move target
         case .index:
-            // The element is a copy: it may point where the collection's data points, but not into the collection.
+            // The element is a copy: it may point where the collection's data points, but not into the collection. A view
+            // among the items keeps the list or buffer it views (`let x = mid[0]` of `[a.span]`).
             let index = c.bIndexes[i].index
             let target = exprRegions(ref r, through: ref c, for: c.bIndexes[i].target)
             let before = r.mutations.length
@@ -1144,11 +1371,11 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                     as: ("is still indexed", "index"),
                 )
             }
-            return t25WithoutOwners(target)
+            return itemBorrow(ref c, for: target, as: exprType(c, for: e))
         case .spread:
             // Like an index: the elements are copies of what the sequence holds.
             let operand = exprRegions(ref r, through: ref c, for: c.bSpreads[i].operand)
-            return t25WithoutOwners(operand)
+            return itemBorrow(ref c, for: operand, as: spreadItem(c, for: exprType(c, for: c.bSpreads[i].operand)))
         case .stackalloc:
             let span = c.bStackallocs[i].span
             return t25Region(
@@ -1236,6 +1463,9 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 }
             }
             return unionBorrow(in operand, by: in handled)
+        case .functionRef:
+            checkFunctionRef(ref r, with: ref c, for: c.bFunctionRefs[i].function, at: c.bFunctionRefs[i].span)
+            return t25None()
         case .lambda:
             // A lambda borrows what its captures borrow, and its captures live in this frame,
             // overwritten by each iteration of the loop that creates it.
@@ -1246,6 +1476,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 let b = exprRegions(ref r, through: ref c, for: capture)
                 captures = unionBorrow(in captures, by: in b)
             }
+            storeCaptures(ref r, with: ref c, for: e, to: ref captures)
             // Closures tasks 4 and 7: a closure `dyn F` boxes its captures, so it borrows what they borrow (a view's
             // source) and the allocator its box comes from (an arena under `provide`), not this frame.
             if c.bLambdas[i].closure >= 0 {
@@ -1439,7 +1670,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             return t25None()
         case .mapIndexSet or .mapSlot:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span)
-            return t25WithoutOwners(receiver)
+            return itemBorrow(ref c, for: receiver, as: exprType(c, for: e))
         case .listTake or .mapTake or .strBufTake or .optionalTake:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span, moved: true)
             t25StateChanges(ref r, with: ref c, for: receiverExpr, at: span)
@@ -1450,9 +1681,9 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
         case .listRemoveLast:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span)
             return t25None() if t246SharedPlace(ref c, for: receiverExpr)
-            return t25WithoutOwners(receiver)
+            return itemBorrow(ref c, for: receiver, as: exprType(c, for: e))
         case .mapIndex or .mapTryGet or .listTryGet:
-            return t25WithoutOwners(receiver)
+            return itemBorrow(ref c, for: receiver, as: exprType(c, for: e))
         // An interned `Symbol`'s text lives until exit, like a literal; an error's case name is one.
         case .mapLength or .mapContains or .symbolText or .errorName:
             return t25None()

@@ -1,0 +1,57 @@
+error BYN3305: arena `a` does not live as long as `text`, which borrows it
+
+  16 │     into = $"temporary heap text that is long {n}"
+     │            --------------------------------------- `byRef` stores what it allocates into
+     │                                                    `into` here
+     │
+  40 │             byRef(ref text, n: 1)
+     │             ^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `more`, which borrows it
+
+  24 │     byRef(ref into, n: n)
+     │     --------------------- `byCallee` stores what it allocates into `into` here
+     │
+  41 │             byCallee(ref more, n: 2)
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `texts`, which borrows it
+
+  20 │     into[0] = $"temporary heap text that is long {n}"
+     │               --------------------------------------- `byView` stores what it allocates into
+     │                                                       `into` here
+     │
+  42 │             byView(texts.mutableSpan(), n: 3)
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `b1`, which borrows it
+
+  11 │         item = $"temporary heap text that is long {n}"
+     │                --------------------------------------- `fill` stores what it allocates into
+     │                                                        `this` here
+     │
+  43 │             b1.fill(4)
+     │             ^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `b2`, which borrows it
+
+  28 │     into.fill(n)
+     │     ------------ `byDyn` stores what it allocates into `into` here
+     │
+  44 │             byDyn(b2, n: 5)
+     │             ^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

@@ -1,0 +1,424 @@
+// Release 0.5.9: which error values own their payload alone, for the release of error payloads (lowerdrop.byn).
+//
+// An error value copies (spec 036 R3), its payload does not: every copy names one block of storage. A payload may be
+// released at the end of one place only when no other place can still hold it. A miss here is a leak; a wrong "fresh" is a
+// use after free, so every rule fails closed. An expression is fresh when it makes its error, or calls a function every
+// returned and failed error of which is fresh (`ldComputeFreshErrors`). A local owns its error when each value it gets is
+// fresh and each use only reads it, returns it or fails with it, or copies it into a local that is itself only read
+// (`ldScanResults`). A `Result` whose value owns storage is unique and always released; when one of its type is made from an
+// error that is not fresh, or gives its error to a place that may outlive it, the release of that type leaves the errors
+// alone in the whole program (`Ctx.sharedErrors`).
+
+import semantics
+import emitter.ltree
+
+/// Whether a value of `type` is an error, or a `Result`, whose error payload may own storage.
+bool ldErrorType(Ctx c, for Type type) => ltree.resultErrorOwns(c, for: type) || ldResultErrorOwns(c, for: type)
+
+/// Whether `type` is a `Result` that owns its value and may hold an error whose payload owns storage.
+bool ldOwnedResult(Ctx c, for Type type) => ldResultErrorOwns(c, for: type) && ldOwnsHeap(c, for: type)
+
+/// `type` without its optionals.
+Type ldPresent(Ctx c, for Type type) {
+    var t = type
+    while semantics.kindOf(t) == .optional {
+        t = c.optionalTypes[i64(t & 0xFFFFFFFF)]
+    }
+    return t
+}
+
+/// Whether the errors function `fn` returns or fails with may own storage.
+bool ldGivesErrors(Ctx c, for FuncId fn) {
+    return true if ldErrorType(c, for: c.functions[fn].returnType)
+    for set in c.functions[fn].errorSets {
+        return true if ltree.resultErrorOwns(c, for: semantics.errorSetTypeOf(set))
+    }
+    return false
+}
+
+/// Whether every error the call `call` gives (as its value or its failure) is fresh. A call through a function value
+/// can reach any lambda or named function used as a value, so it asks that all of them are.
+bool ldFreshErrorCall(Ctx c, with in LCtx l, for BExpr call) {
+    return false if ltree.isLowered(call) || semantics.boundKind(call) != .call
+    let i = i64(call & 0xFFFFFFFF)
+    let fn = c.bCalls[i].function
+    return true if !ldGivesErrors(c, for: fn)
+    return l.freshIndirect if c.functions[fn].kind == .invoke
+    let iface = c.functions[fn].iface
+    return l.freshIndirect if iface >= 0 && c.interfaces[iface].closureFunction >= 0
+    if c.functions[fn].builtin == .taskJoin {
+        return false if c.keptJoins.contains(fn)
+        let spawned = semantics.t9SpawnedFunction(in c, for: c.bCalls[i].receiver)
+        return spawned >= 0 && l.freshErrors.contains(spawned)
+    }
+    // A builtin makes the error it fails with; one that gives an error as its value may read it from a place.
+    return !ldErrorType(c, for: c.functions[fn].returnType) if c.functions[fn].builtin != .none
+    return l.freshErrors.contains(fn)
+}
+
+/// Whether `e` gives a fresh error value, or none. `owned` names the locals that own their error where `e` is returned or
+/// failed with.
+bool ldFreshErrorIn(Ctx c, with in LCtx l, by in Map<LocalId, bool> owned, for BExpr e) {
+    let core = ldStrip(in c, for: e)
+    return false if core == -1 || ltree.isLowered(core)
+    let i = i64(core & 0xFFFFFFFF)
+    return true if !ldErrorType(c, for: ldPresent(c, for: semantics.exprType(in c, for: core)))
+    switch semantics.boundKind(core) {
+        case .errorVariant: return true
+        case .local: return owned.contains(c.bLocals[i].local)
+        case .call: return ldFreshErrorCall(c, with: in l, for: core)
+        case .tryExpr: return ldFreshErrorCall(c, with: in l, for: c.bTries[i].operand)
+        case .catchExpr:
+            return ldFreshErrorCall(c, with: in l, for: c.bCatches[i].operand)
+                && ldFreshErrorIn(c, with: in l, by: in owned, for: c.bCatches[i].handler)
+        case .conditional:
+            return ldFreshErrorIn(c, with: in l, by: in owned, for: c.bConditionals[i].whenTrue)
+                && ldFreshErrorIn(c, with: in l, by: in owned, for: c.bConditionals[i].whenFalse)
+        case .switchExpr:
+            for a in c.bSwitchExprs[i].arms {
+                return false if !ldFreshErrorIn(c, with: in l, by: in owned, for: a.value)
+            }
+            return true
+        default: return false
+    }
+}
+
+/// Spec 036 R3: whether `e` produces a fresh error value (not a copy of another local, field, or `r.err`).
+bool ldFreshError(Ctx c, with in LCtx l, for BExpr e) {
+    let none = Map<LocalId, bool>()
+    return ldFreshErrorIn(c, with: in l, by: in none, for: e)
+}
+
+// ── Locals ───────────────────────────────────────────────────────────────────
+
+/// A local that names the error of another: `let copy = source`, `let copy = source.err`, or a pattern of a `switch` or
+/// `is` over either.
+struct LdErrorCopy {
+    LocalId copy
+    LocalId source
+}
+
+struct LdResultScan {
+    public List<LocalId>      seen     = []
+    /// The locals that do not own their error alone.
+    public Map<LocalId, bool> bad      = []
+    /// The locals with a use that may keep their error; those that hand it on (`return`, `fail`, `move`) or get another
+    /// value; and of these, those whose first value may be gone while the function still runs.
+    public Map<LocalId, bool> kept     = []
+    public Map<LocalId, bool> handed   = []
+    public Map<LocalId, bool> replaced = []
+    public List<LdErrorCopy>  copies   = []
+    public bool               lambda   = false
+    /// The file of the function scanned: it keys the spawned calls (`t56Key`).
+    public semantics.FileId   file     = -1
+}
+
+/// The local whose error `e` reads: `x`, or `x.err`; else -1.
+LocalId ldErrorSource(Ctx c, for BExpr e) {
+    return -1 if e == -1 || ltree.isLowered(e)
+    var core = e
+    if semantics.boundKind(core) == .builtinCall && c.bBuiltinCalls[i64(core & 0xFFFFFFFF)].member == .resultError {
+        core = c.bBuiltinCalls[i64(core & 0xFFFFFFFF)].receiver
+    }
+    return semantics.boundKind(core) == .local ? c.bLocals[i64(core & 0xFFFFFFFF)].local : -1
+}
+
+/// Adds the error-typed locals the pattern `p` binds to the subject itself, not to a part of it.
+void ldErrorBinds(Ctx c, for BNode p, to ref List<LocalId> found) uses alloc {
+    return if p == -1
+    let i = i64(p & 0xFFFFFFFF)
+    var LocalId local = -1
+    switch semantics.boundKind(p) {
+        case .bindPattern: local = c.bBindPatterns[i].local
+        case .propertyPattern: local = c.bPropertyPatterns[i].designation
+        case .binaryPattern:
+            ldErrorBinds(c, for: c.bBinaryPatterns[i].left, to: ref found)
+            ldErrorBinds(c, for: c.bBinaryPatterns[i].right, to: ref found)
+        case .notPattern: ldErrorBinds(c, for: c.bNotPatterns[i].operand, to: ref found)
+        default: return
+    }
+    found.append(local) if local != -1 && ldErrorType(c, for: ldPresent(c, for: c.locals[local].type))
+}
+
+/// The subject of the `switch` or `is` `n`, else -1; the locals its patterns bind to the subject are added to `found`.
+BExpr ldErrorSubject(Ctx c, for BNode n, to ref List<LocalId> found) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .switchExpr:
+            for a in c.bSwitchExprs[i].arms {
+                ldErrorBinds(c, for: a.pattern, to: ref found)
+            }
+            return c.bSwitchExprs[i].value
+        case .switchStmt:
+            for section in c.bSwitches[i].sections {
+                ldErrorBinds(c, for: section.pattern, to: ref found)
+            }
+            return c.bSwitches[i].value
+        case .isExpr:
+            ldErrorBinds(c, for: c.bIses[i].pattern, to: ref found)
+            return c.bIses[i].value
+        default: return -1
+    }
+}
+
+/// Whether `n` is an argument the call `parent` only reads before it returns: a spawned call may outlive the value.
+bool ldReadArgument(ref Ctx c, by BNode parent, from semantics.FileId file, for BNode n) uses alloc {
+    return false if parent == -1 || semantics.boundKind(parent) != .call
+    return false if c.spawnCalls.length > 0
+        && c.spawnCalls.contains(t56Key(file, at: semantics.nodeSpan(in c, for: parent).start))
+    return ldPassedToRead(ref c, by: parent, for: n)
+}
+
+/// Whether the error-typed `n` under `parent` starts a copy the scan follows (`LdErrorCopy`).
+bool ldStartsCopy(Ctx c, by BNode parent, for BNode n) =>
+    parent != -1 && semantics.boundKind(parent) == .localDecl
+        && c.bLocalDecls[i64(parent & 0xFFFFFFFF)].initializer == n
+
+void ldScanResult(ref Ctx c, through in LCtx l, by ref LdResultScan s, at BNode n, with BNode parent, from BNode grand)
+        uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .lambda: s.lambda = true
+        case .conversion:
+            let to = ldPresent(c, for: c.bConversions[i].type)
+            let from = semantics.exprType(in c, for: c.bConversions[i].operand)
+            if ldOwnedResult(c, for: to) && ltree.resultErrorOwns(c, for: ldPresent(c, for: from))
+                    && !ldFreshError(c, with: in l, for: c.bConversions[i].operand) {
+                c.sharedErrors[to] = true
+            }
+        case .localDecl:
+            let local = c.bLocalDecls[i].local
+            if ldErrorType(c, for: c.locals[local].type) {
+                s.seen.append(local)
+                let value = c.bLocalDecls[i].initializer
+                s.bad[local] = true if value != -1 && !ldFreshError(c, with: in l, for: value)
+                let source = ldErrorSource(c, for: value)
+                s.copies.append(LdErrorCopy { copy: local, source: source }) if source != -1
+            }
+        case .switchExpr or .switchStmt or .isExpr:
+            var found = List<LocalId>()
+            let subject = ldErrorSubject(c, for: n, to: ref found)
+            for local in found {
+                let source = ldErrorSource(c, for: subject)
+                if source != -1 {
+                    s.copies.append(LdErrorCopy { copy: local, source: source })
+                } else {
+                    ldShareError(ref c, for: subject)
+                }
+            }
+        case .builtinCall:
+            // The error of a unique `Result`: a read, or a copy the end of the scan judges, else it is shared.
+            if c.bBuiltinCalls[i].member == .resultError && !ldErrorRead(c, by: parent, for: n)
+                    && !(ldStartsCopy(c, by: parent, for: n) && ldErrorSource(c, for: n) != -1) {
+                ldShareError(ref c, for: n)
+            }
+        case .local:
+            let local = c.bLocals[i].local
+            let type = c.locals[local].type
+            if ldErrorType(c, for: type) {
+                let whole = ltree.resultErrorOwns(c, for: type)
+                let passed = whole && ldReadArgument(ref c, by: parent, from: s.file, for: n)
+                let reads = whole ? passed || ldErrorReadOnly(c, by: parent, for: n)
+                    : ldResultReadOnly(c, by: parent, from: grand, for: n)
+                let copied = ldStartsCopy(c, by: parent, for: n)
+                    || (ldErrorSource(c, for: parent) == local && ldStartsCopy(c, by: grand, for: parent))
+                if !reads && !copied {
+                    s.kept[local] = true
+                    s.bad[local] = true
+                }
+                switch semantics.boundKind(parent) {
+                    case .returnStmt or .failStmt: s.handed[local] = true
+                    case .moveExpr:
+                        s.handed[local] = true
+                        s.replaced[local] = true
+                    case .assign:
+                        s.handed[local] = true
+                        s.replaced[local] = true
+                        let value = c.bAssigns[i64(parent & 0xFFFFFFFF)].value
+                        s.bad[local] = true if !ldFreshError(c, with: in l, for: value)
+                    default: break
+                }
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanResult(ref c, through: in l, by: ref s, at: child, with: n, from: parent)
+    }
+}
+
+/// Whether `parent` only reads the error `n`.
+bool ldErrorRead(Ctx c, by BNode parent, for BNode n) uses alloc {
+    return false if !ldCatchReadOnly(c, by: parent, for: n)
+    return !(semantics.boundKind(parent) is .switchExpr or .switchStmt) || !ldSwitchEscapes(c, at: parent)
+}
+
+/// Records that the error `e` reads (`r.err`) may outlive its `Result`, when that is a unique one.
+void ldShareError(ref Ctx c, for BExpr e) uses alloc {
+    return if ltree.isLowered(e) || semantics.boundKind(e) != .builtinCall
+    let i = i64(e & 0xFFFFFFFF)
+    return if c.bBuiltinCalls[i].member != .resultError
+    let type = ldPresent(c, for: semantics.exprType(in c, for: c.bBuiltinCalls[i].receiver))
+    c.sharedErrors[type] = true if ldOwnedResult(c, for: type)
+}
+
+/// Follows the copies the scan found, the last first: one that may keep its error, or whose source may give its own up
+/// while the copy is read, leaves the source owning nothing alone.
+void ldFollowCopies(ref Ctx c, by ref LdResultScan s) uses alloc {
+    var k = s.copies.length - 1
+    while k >= 0 {
+        let copy = s.copies[k].copy
+        let source = s.copies[k].source
+        k -= 1
+        let steady = !s.replaced.contains(source)
+            && !(c.locals[source].isParameter && c.locals[source].modifier is .refKeyword or .outKeyword)
+        continue if steady && !s.kept.contains(copy) && !s.handed.contains(copy)
+        s.bad[source] = true
+        s.kept[source] = true
+        let type = ldPresent(c, for: c.locals[source].type)
+        c.sharedErrors[type] = true if ldOwnedResult(c, for: type)
+    }
+}
+
+/// The pre-pass: the error and `Result` locals whose error payload may own storage and that own it alone; none in a
+/// function with a lambda.
+void ldScanResults(ref Ctx c, through ref LCtx l, for BNode body) uses alloc {
+    return if body == -1 || !l.errorsOwn
+    var s = LdResultScan { file: c.functions[l.fn].file }
+    ldScanResult(ref c, through: in l, by: ref s, at: body, with: -1, from: -1)
+    ldFollowCopies(ref c, by: ref s)
+    return if s.lambda
+    for local in s.seen {
+        l.resultLocals[local] = true if !s.bad.contains(local)
+    }
+}
+
+// ── Functions ────────────────────────────────────────────────────────────────
+
+/// Whether an error leaves function `fn` below `n` that is not fresh. `owned`: the locals that own their error, and the
+/// caught errors a handler may fail with again.
+bool ldSharesExit(ref Ctx c, with in LCtx l, by ref Map<LocalId, bool> owned, for FuncId fn, at BNode n) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .lambda: return false
+        case .returnStmt:
+            let value = c.bReturns[i].value
+            return true if value != -1 && !ldFreshErrorIn(c, with: in l, by: in owned, for: value)
+        case .failStmt:
+            return true if !ldFreshErrorIn(c, with: in l, by: in owned, for: c.bFails[i].error)
+        case .tryExpr:
+            return true if !ldFreshErrorCall(c, with: in l, for: c.bTries[i].operand)
+        case .catchExpr:
+            let fresh = ldFreshErrorCall(c, with: in l, for: c.bCatches[i].operand)
+            return true if !fresh && c.bCatches[i].variant != -1
+            if fresh && c.bCatches[i].binding != -1 {
+                var escapes = false
+                ldScanCatch(ref c, through: ref escapes, at: c.bCatches[i].handler, by: -1)
+                owned[c.bCatches[i].binding] = true if !escapes
+            }
+        case .switchExpr or .switchStmt or .isExpr:
+            // `catch switch { .held e => fail e }`: the pattern names the caught error itself.
+            var found = List<LocalId>()
+            let source = ldErrorSource(c, for: ldErrorSubject(c, for: n, to: ref found))
+            if source != -1 && !c.locals[source].isParameter && owned.contains(source) {
+                for local in found {
+                    owned[local] = true
+                }
+            }
+        case .call:
+            // A `scope` fails with the error of a task spawned in it.
+            let spawns = c.spawnCalls.length > 0
+                && c.spawnCalls.contains(t56Key(c.functions[fn].file, at: semantics.nodeSpan(in c, for: n).start))
+            return true if spawns && !ldFreshErrorCall(c, with: in l, for: n)
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        return true if ldSharesExit(ref c, with: in l, by: ref owned, for: fn, at: child)
+    }
+    return false
+}
+
+/// Whether every error function `fn` returns or fails with is fresh, given the functions already known to be.
+bool ldFreshErrorFn(ref Ctx c, with in LCtx l, for FuncId fn) uses alloc {
+    let body = c.functions[fn].body
+    var s = LdResultScan { file: c.functions[fn].file }
+    ldScanResult(ref c, through: in l, by: ref s, at: body, with: -1, from: -1)
+    ldFollowCopies(ref c, by: ref s)
+    var owned = Map<LocalId, bool>()
+    // A local a lambda captures is a child of the lambda, so the scan counts it as one that may keep its error.
+    for local in s.seen {
+        owned[local] = true if !s.bad.contains(local)
+    }
+    return !ldSharesExit(ref c, with: in l, by: ref owned, for: fn, at: body)
+}
+
+/// Computes `l.freshErrors` for the functions whose errors may own storage, the interface members every witness of which
+/// is fresh, and `l.freshIndirect`: every one starts fresh and loses it until nothing changes, so a function that calls
+/// itself is judged by its other exits.
+void ldComputeFreshErrors(ref Ctx c, to ref LCtx l) uses alloc {
+    l.freshErrors = Map<FuncId, bool>()
+    l.freshIndirect = true
+    l.errorsOwn = false
+    for s in 0..c.errorSets.length {
+        l.errorsOwn = true if ltree.resultErrorOwns(c, for: semantics.errorSetTypeOf(s))
+    }
+    return if !l.errorsOwn
+    var candidates = List<FuncId>()
+    // What a call through a function value can reach.
+    var indirect = List<FuncId>()
+    for k in 0..c.moduleOrder.length {
+        let m = c.moduleOrder[k]
+        for i in 0..c.modules[m].allFunctions.length {
+            let fn = c.modules[m].allFunctions[i]
+            continue if !ldGivesErrors(c, for: fn)
+                || semantics.functionIsGeneric(ref c, by: fn)
+                || !semantics.functionInBuild(in c, for: fn)
+            indirect.append(fn) if c.functions[fn].kind == .lambda
+            continue if c.functions[fn].body == -1
+                || c.functions[fn].kind is .testKeyword or .invoke
+                || c.functions[fn].builtin != .none
+                || c.functions[fn].iface != -1
+                || c.functions[fn].isAbstract
+                || semantics.isGenerator(in c, for: fn)
+            candidates.append(fn)
+            l.freshErrors[fn] = true
+        }
+    }
+    for r in c.bFunctionRefs {
+        indirect.append(r.function) if ldGivesErrors(c, for: r.function)
+    }
+    var members = List<FuncId>()
+    var witnesses = List<FuncId>()
+    for cid in 0..c.conformances.length {
+        let iface = c.conformances[cid].iface
+        continue if iface < 0 || c.interfaces[iface].closureFunction >= 0
+        for (member, witness) in c.conformances[cid].witnesses {
+            continue if !ldGivesErrors(c, for: member)
+            members.append(member)
+            witnesses.append(witness)
+            l.freshErrors[member] = true
+        }
+    }
+    var changed = true
+    while changed {
+        changed = false
+        for k in 0..members.length {
+            if l.freshErrors.contains(members[k]) && !l.freshErrors.contains(witnesses[k])
+                    && ldGivesErrors(c, for: witnesses[k]) {
+                let _ = l.freshErrors.remove(key: members[k])
+                changed = true
+            }
+        }
+        for fn in indirect {
+            if l.freshIndirect && !l.freshErrors.contains(fn) {
+                l.freshIndirect = false
+                changed = true
+            }
+        }
+        for fn in candidates {
+            if l.freshErrors.contains(fn) && !ldFreshErrorFn(ref c, with: in l, for: fn) {
+                let _ = l.freshErrors.remove(key: fn)
+                changed = true
+            }
+        }
+    }
+}

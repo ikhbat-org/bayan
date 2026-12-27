@@ -1,0 +1,137 @@
+// Stores that `diag/lambda-keeps-parameter`, `diag/interface-body-replaced`, `diag/dyn-ref-inside-value-keeps` and
+// `diag/callee-allocates-in-arena` have beside them, where what is stored lives long enough.
+interface ISink {
+    void put(ref this, string v)
+
+    void twice(ref this, string v) {
+        put(v)
+        put(v)
+    }
+
+    i64 count() => 0
+}
+
+struct Box : ISink {
+    string item
+    i64    puts = 0
+
+    void put(ref this, string v) {
+        item = v
+        puts += 1
+    }
+
+    i64 count() => puts
+}
+
+struct Lines {
+    List<i64> lengths = []
+
+    void add(ref this, i64 n) uses alloc {
+        let text = $"temporary text {n}"
+        lengths.append(text.length)
+    }
+}
+
+void byTuple((dyn ref ISink sink, i64 tag) p, with string v) {
+    p.sink.put(v)
+}
+
+void byFunctions(List<(string) -> void> fs, with string v) {
+    for f in fs {
+        f(v)
+    }
+}
+
+void run(() -> void f) {
+    f()
+}
+
+void fill(ref string into, i64 n) uses alloc {
+    into = $"text {n}"
+}
+
+// The callee's list keeps the allocator it was made with, and the text it makes is not kept.
+void inArena(ref Lines lines) uses alloc {
+    using let a = Arena()
+    provide allocator: a {
+        lines.add(10)
+        lines.add(200)
+    }
+}
+
+/// Lends text that ends with the call to a function value no function value of its type keeps.
+void lend((i64, string) -> void f) uses alloc {
+    using let a = Arena()
+    f(1, "text of the arena".copy(to: a))
+}
+
+/// Keeps what it is passed; every caller passes text that lives long enough.
+void keepLiterals() uses alloc, console {
+    var List<string> kept = ["", ""]
+    var List<i64> sizes = [0]
+    let k = kept.mutableSpan()
+    let n = sizes.mutableSpan()
+    let (string) -> void put = (v) => { k[0] = v }
+    put("kept literal")
+    let List<string> xs = ["item"]
+    let found = xs.any((v) => {
+        k[1] = v
+        return true
+    })
+    lend((i, v) => { n[0] = v.length + i })
+    print($"{kept[0]} {kept[1]} {sizes[0]} {found}")
+}
+
+void main() uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        stores()
+        keepLiterals()
+    }
+}
+
+void stores() uses alloc, console {
+    let t = "long lived"
+    var box = Box { item: "init" }
+    byTuple((sink: box, tag: 0), with: t)
+    {
+        let dyn ref ISink d = box
+        d.twice("literal")
+    }
+    print($"{box.item} {box.count()}")
+
+    var List<i64> totals = [0, 0]
+    var List<string> texts = ["init"]
+    {
+        let s = totals.mutableSpan()
+        let w = texts.mutableSpan()
+        let (string) -> void size = (v) => { s[0] = v.length }
+        byFunctions([size], with: "four")
+        run(() => { w[0] = t })
+        run(() => { w[0] = $"made {s[0]}" })
+    }
+    print($"{totals[0]} {texts[0]}")
+
+    var lines = Lines {}
+    inArena(ref lines)
+    print($"{lines.lengths[0]} {lines.lengths[1]}")
+
+    var last = ""
+    {
+        using let a = Arena()
+        provide allocator: a {
+            var inner = ""
+            fill(ref inner, n: 1)
+            print(inner)
+        }
+        fill(ref last, n: 2)
+    }
+    print(last)
+
+    var src = StrBuf()
+    src.append("viewed")
+    let List<string> views = [src.view]
+    let x = views[0]
+    print(x)
+    src.clear()
+}
