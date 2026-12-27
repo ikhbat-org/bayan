@@ -1,0 +1,57 @@
+// mode: debug
+// Leak shapes (release 0.5.9, spec 036 R3): a returned or failed error held in a local that the function only reads: by a
+// call that keeps nothing of it, or beside a lambda that does not capture it. Its caller releases the payload.
+// `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+union error Bad {
+    held(List<i64> items)
+    plain
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Bad makeErr(i64 n) => Bad.held(make(n))
+
+bool isPlain(Bad e) => e is .plain
+
+i64 total(Bad e) => e switch {
+    .held(let items) => items.length,
+    .plain => 0,
+}
+
+i64 apply((i64 -> i64) f, to i64 x) => f(x)
+
+Bad readFirst(i64 n) {
+    let e = makeErr(n)
+    print("plain") if isPlain(e) || total(e) != n
+    return e
+}
+
+Bad besideLambda(i64 n) {
+    let e = makeErr(n)
+    print("odd") if apply(x => x + n, to: 1) != n + 1
+    return e
+}
+
+i64 failsBesideLambda(i64 n) fails Bad {
+    let e = makeErr(n)
+    print("odd") if apply(x => x + n, to: 1) != n + 1 || isPlain(e)
+    fail e
+}
+
+void main() {
+    var i64 t = 0
+    for _ in 0..200 {
+        let a = readFirst(100)
+        t += total(a)
+        let b = besideLambda(100)
+        t += total(b)
+        t += failsBesideLambda(100) catch 1
+    }
+    print($"returned-errors {t}")
+}

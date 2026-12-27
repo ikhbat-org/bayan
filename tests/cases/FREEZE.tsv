@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	977
+cases	run	979
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -28082,7 +28082,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	719adf047842470781953a2af3dc79b18eba284c	tests/cases/emit/run-c.sha256
+file	b33680a120f62d7cb2f782839e2d572c477cbdd5	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49837,6 +49837,7 @@ file	3dfc1a669f4005cac4c889056af4a78379959fa6	tests/cases/run/error-equality-oth
 file	63ffa4c38572c617184a248d15746246160209d4	tests/cases/run/error-equality-payload.stdout
 file	4d57cfe5734463fd3127edad6f93b78bb29a54c5	tests/cases/run/error-new-qualified/main.stdout
 file	95cc3f523ab6a7a6d7c9ba985ffec98018b8a576	tests/cases/run/error-payload-drop.stdout
+file	0e542d38def4c75babcc7957f9b94aebc3607112	tests/cases/run/error-payload-shared.stdout
 file	ff8a7ecc423c69e80ba8938c7221f832c20d379e	tests/cases/run/errors-case-name.stdout
 file	5aae88e162ad6852c1da51f9744a49339be888ae	tests/cases/run/errors-catch-block-assign.stdout
 file	9451437a28dc02d3272ba39bcf4ddbfae79ae71c	tests/cases/run/errors-catch-block.stdout
@@ -50242,6 +50243,7 @@ file	a4fd279efd8249288cf255ad1c54cc2d5473e5e8	tests/cases/run/leak-shape-owned.s
 file	b8a6b6c1d8ddc9bdb7349a13068fe3f5e79718ac	tests/cases/run/leak-shape-read-text.stdout
 file	47d6b9a961b91d99db1c719020a62e38ad37d96b	tests/cases/run/leak-shape-region-args.stdout
 file	89aaa266be6caa668af6a06fe3332b08212d3978	tests/cases/run/leak-shape-result.stdout
+file	6f657054c10f3a20261439f8005c4e83fb3df695	tests/cases/run/leak-shape-returned-errors.stdout
 file	2cd1cfa2cfe0f845d31839e6c8500e55df8fad41	tests/cases/run/leak-shape-returned-map-loop.stdout
 file	9140210917a331c6ac1cc437e4a92f66e68620b7	tests/cases/run/leak-shape-scope-nested-locals.stdout
 file	ee5701ebd263e5d35148d42fe539b100625c51e8	tests/cases/run/leak-shape-send-kept.stdout

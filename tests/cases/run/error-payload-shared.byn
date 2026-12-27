@@ -1,0 +1,216 @@
+// Release 0.5.9: an error value copies while its payload does not, so a function that returns or fails with an error it
+// was lent (a parameter, a field, a list element, a caught error it also kept) gives the caller a second name for the same
+// storage. The release of the caller's copy freed it under the first: every line below read freed memory. `reuse` takes
+// the freed block again, so the read shows another number without a sanitizer too. The error stays allocated instead.
+
+union error Bad {
+    held(List<i64> items)
+    plain
+}
+
+struct Holder {
+    public Bad e
+
+    public Bad get() => this.e
+}
+
+interface ISource {
+    Bad give()
+    i64 check() fails Bad
+}
+
+struct Source : ISource {
+    public Bad e
+
+    public Bad give() => this.e
+
+    public i64 check() fails Bad {
+        fail this.e
+    }
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Bad makeErr(i64 n) => Bad.held(make(n))
+
+i64 sum(List<i64> items) {
+    var i64 n = 0
+    for x in items {
+        n += x
+    }
+    return n
+}
+
+i64 total(Bad e) => e switch {
+    .held(let items) => sum(items),
+    .plain => 0,
+}
+
+// Takes a block of the size the error's list held, and writes over it.
+i64 reuse() {
+    var xs = List<i64>()
+    for _ in 0..100 {
+        xs.append(9)
+    }
+    return xs.length
+}
+
+void show(string name, Bad e) {
+    let n = reuse()
+    print($"{name} {n} {total(e)}")
+}
+
+Bad pass(Bad e) => e
+Bad field(Holder h) => h.e
+Bad at(List<Bad> es) => es[0]
+Bad relay(Bad e) => pass(e)
+
+Bad pick(Bad? o) {
+    if let e = o {
+        return e
+    }
+    return makeErr(3)
+}
+
+Bad last(List<Bad> es) {
+    var e = makeErr(3)
+    for x in es {
+        e = x
+    }
+    return e
+}
+
+Bad keepAndReturn(ref Holder h) {
+    let e = makeErr(100)
+    h.e = e
+    return e
+}
+
+i64 check(Bad e) fails Bad {
+    fail e
+}
+
+i64 checkAgain(Bad e) fails Bad => try check(e)
+
+i64 lost() fails Bad {
+    fail makeErr(100)
+}
+
+i64 keepAndFail(ref Holder h) fails Bad {
+    return lost() catch switch {
+        .held e => {
+            h.e = e
+            fail e
+        },
+        .plain => 0,
+    }
+}
+
+i64 apply((i64 -> i64 fails Bad) f) => f(1) catch 3
+
+Result<i64, Bad> wrap(Bad e) => e
+
+Bad errorOf(Result<i64, Bad> r) => r.err
+
+Result<List<i64>, Bad> wrapList(Bad e) => pass(e)
+
+Result<List<i64>, Bad> refused(i64 n) => makeErr(n)
+
+Bad errorOfList() {
+    let r = refused(100)
+    return r.err
+}
+
+Bad replace(ref Bad e) {
+    let old = e
+    e = makeErr(7)
+    return old
+}
+
+bool given(dyn ref ISource s) => s.give() == Bad.plain
+
+i64 checkedBy(dyn ref ISource s) => s.check() catch 3
+
+void returned() {
+    let e = makeErr(100)
+    let h = Holder { e: makeErr(100) }
+    var es = List<Bad>()
+    es.append(makeErr(100))
+    if true {
+        let a = pass(e)
+        let b = field(h)
+        let c = at(es)
+        print($"{a == Bad.plain} {b == Bad.plain} {c == Bad.plain}")
+    }
+    show("parameter", e: e)
+    show("field", e: h.e)
+    show("element", e: es[0])
+    if true {
+        let a = relay(e)
+        let b = h.get()
+        let c = last(es)
+        print($"{a == Bad.plain} {b == Bad.plain} {c == Bad.plain}")
+    }
+    show("relayed", e: e)
+    show("method", e: h.e)
+    show("loop", e: es[0])
+    if true {
+        let a = pick(e)
+        print($"{a == Bad.plain} {pass(h.e) == Bad.plain}")
+    }
+    show("optional", e: e)
+    show("temporary", e: h.e)
+    if true {
+        var a = makeErr(3)
+        print($"{a == Bad.plain}")
+        a = pass(e)
+        print($"{a == Bad.plain}")
+    }
+    show("assigned", e: e)
+}
+
+void failed() {
+    let e = makeErr(100)
+    print($"{check(e) catch 1} {checkAgain(e) catch 2} {apply(_ => fail e)}")
+    show("failed", e: e)
+    var h = Holder { e: makeErr(3) }
+    print($"{keepAndFail(ref h) catch 4}")
+    show("kept and failed", e: h.e)
+    print($"{keepAndReturn(ref h) == Bad.plain}")
+    show("kept and returned", e: h.e)
+}
+
+void inResult() {
+    let e = makeErr(100)
+    if true {
+        let r = wrap(e)
+        let s = wrapList(e)
+        print($"{r.isOk} {s.isOk} {errorOf(r) == Bad.plain}")
+    }
+    show("in a result", e: e)
+    show("out of a result", e: errorOfList())
+    var old = makeErr(100)
+    let first = old
+    let same = replace(ref old)
+    show("replaced", e: first)
+    show("replaced copy", e: same)
+}
+
+void throughInterface() {
+    var s = Source { e: makeErr(100) }
+    print($"{given(s)} {checkedBy(s)}")
+    show("interface", e: s.e)
+}
+
+void main() {
+    returned()
+    failed()
+    inResult()
+    throughInterface()
+}

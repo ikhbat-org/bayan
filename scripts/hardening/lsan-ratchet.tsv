@@ -14,6 +14,8 @@
 # channel-try-send-list, fs-extended-attributes (in part), mutex-move-out, switch-not-null-let (in part), task-move-list. Text a function
 # returns on one path and a literal on another: errors-case-name, fs-extended-attributes, fs-info, fs-links, switch-not-null-let. A local
 # given to a builtin (Q1443): fs-entries-hidden-flag, fs-info, fs-links (its 1025 bytes are the viewed `StrBuf` of `longLink`, Q1380).
+# error-payload-shared (release 0.5.9): lists held by copied error values, left allocated because another name may hold them
+# (before, they were freed under it, a use after free); docs/memory-leaks.md, *Known gaps*, spec 036 R3.
 # skip memory-set-limit-off
 # skip memory-limit-env-over-baked_main
 arc-share-drop	16
@@ -57,6 +59,7 @@ compute-untrusted-arg	52
 debug-state-payload-return	96
 env-get	312
 error-payload-drop	64
+error-payload-shared	10400
 errors-case-name	16
 errors-except-narrowing	32
 errors-extensible-fallback	16

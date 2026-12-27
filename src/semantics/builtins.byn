@@ -1531,7 +1531,7 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
 }
 
 /// The `spawn`ed call behind the task `e` (`spawn f(…)`, a local initialized with one, or a `move` of either), or -1.
-FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
+public FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
     var at = e
     for _ in 0..64 {
         switch boundKind(at) {

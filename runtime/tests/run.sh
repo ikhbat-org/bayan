@@ -321,6 +321,15 @@ ok
 "
 fi
 
+# xattr-list.c: byn_fs_xattr_list leaves an empty list behind an error (a NUL in the path, a missing path).
+if build xattr-list; then
+    "$work/xattr-list.exe" >"$work/xattr-list.out" 2>"$work/xattr-list.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/xattr-list.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok xattr-list.c
+    else bad xattr-list.c "exit $rc: $out"; fi
+else bad xattr-list.c "build failed: $(cat "$work/xattr-list.build")"; fi
+
 # fs-size.c: the size of a 12345-byte file, and notFound (code 1) for a missing path.
 if build fs-size; then
     "$work/fs-size.exe" "$work/io/size.bin" >"$work/fsz.out" 2>"$work/fsz.err"

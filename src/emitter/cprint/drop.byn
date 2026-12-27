@@ -401,7 +401,7 @@ string ldResultReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses al
     return name if !helperReserve(ref cc, for: name, from: proto)
     var body = StrBuf()
     body.append("{\n")
-    if ltree.errorOwningVariants(c, for: error).length > 0 {
+    if ltree.errorOwningVariants(c, for: error).length > 0 && !c.sharedErrors.contains(type) {
         body.append($"    if (p->err.code) {ldErrorReleaseHelper(ref cc, from: ref c, for: error)}(&p->err);\n")
     }
     if ltree.ownsHeap(c, for: value) {
