@@ -15109,7 +15109,7 @@ file	a0dacbf686171b0f2330c05184a56e870f71ac90	tests/cases/diag/lambda-escapes-re
 file	41e01966b6d91b8f9f1ddf223daa457d340c17a7	tests/cases/diag/lambda-generic-inference.diag
 file	bb57ee3926efda35b094f376268f0b0786aefdb7	tests/cases/diag/lambda-into-ref-this-leaks.diag
 file	69ce6252de48523f7a1c814be15dd0700e1a1669	tests/cases/diag/lambda-keeps-capture.diag
-file	1d13f355c4266d1d5efbf2d63777e05a31c5da02	tests/cases/diag/lambda-keeps-parameter.diag
+file	9fb14fd8ec4ac0c8a1ce7fabe493ca5578760675	tests/cases/diag/lambda-keeps-parameter.diag
 file	32291712c794d858cecfa08bd6b181e834ebbc60	tests/cases/diag/lambda-member-not-lambda.diag
 file	2f1ad56a77b99678492a931d86cef48487b421ac	tests/cases/diag/lambda-modifier-mismatch.diag
 file	de0de1a400cb6e81865b12dd64410e15e66642c3	tests/cases/diag/lambda-move.diag
@@ -28081,7 +28081,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	087f8ce817df85c0b0100abd50a049cc455b5742	tests/cases/emit/run-c.sha256
+file	5f0ebf229a3c371e87a7d19747dbc7d55d21d308	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49648,7 +49648,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/blocking-deadlock-
 file	462de43a715f8454e115b3fc70941e74133af28a	tests/cases/run/blocking-deadlock-panic.stderr
 file	0c6bb8223572bbc535edb51ea595b3accc2b2f8c	tests/cases/run/blocking-deadlock-panic.stdout
 file	110ba266efa4a38d08dcc3e540d5a9d0242aede3	tests/cases/run/blocking-sleep.stdout
-file	11bd0ccb6e917359815864187a4e8120e5d7aca1	tests/cases/run/borrow-stores-kept-valid.stdout
+file	2f5c9d8476e44e0911626f2011aaac1fb89eaab3	tests/cases/run/borrow-stores-kept-valid.stdout
 file	038865bf6938c37e783f0c7edbdaddb34c2a8234	tests/cases/run/borrowed-result-escapes.stdout
 file	c64171f4db9c1dcc4979aa6881ce2fbcb54da036	tests/cases/run/builtin-list-operands.stdout
 file	fa8b8854ea2914b98e88378358319867ee2e23e8	tests/cases/run/c-ulong-complement.stdout
@@ -50007,7 +50007,7 @@ file	8e221cdd14f9782cf20dab4549e955b0fe8f80f0	tests/cases/run/for-iterable-item-
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/for-paren-single-variable.stdout
 file	f43325a0756864db78a1402a75e843aa22642ac6	tests/cases/run/for-paren-type.stdout
 file	41a5df0527931e4616041a36b6ff37c7e47cdbc4	tests/cases/run/for-temp-list-kept-items.stdout
-file	5b33c003044e5e6a024bd9d4da7871f7e81c2845	tests/cases/run/for-temp-map-released.stdout
+file	c5c97692bb12b6e7a10ebe8e47912be7e63ea729	tests/cases/run/for-temp-map-released.stdout
 file	9542bbca8c4524f5e5de49c3aa2ce149aa9f5752	tests/cases/run/for-try-var.stdout
 file	c0a56b1d6f1125238fde6c890e2d1d6f823423ed	tests/cases/run/for-try.stdout
 file	57908153a339d80eae701f1510ef5d03d016a5b1	tests/cases/run/for-user-break-defer.stdout
