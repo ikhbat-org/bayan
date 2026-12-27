@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	973
+cases	run	975
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50204,6 +50204,7 @@ file	956202f42fed802fcc896b7d6e0c0cc23b481f3a	tests/cases/run/lambda-named-funct
 file	a57b07e9df1624af5ea8d4dc04c425f07b5f0e1f	tests/cases/run/lambda-nested-function-types.stdout
 file	dc7ace3f51a1c664ff6faaae309e0e625446ea02	tests/cases/run/lambda-non-capturing.stdout
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/lambda-uses-provide.stdout
+file	51cbecbe48901a9370cfefc3237ada5af08d7fd0	tests/cases/run/leak-shape-borrowed-by-var.stdout
 file	6fb85804d12e7371a798fd0b4b4342a575b5de25	tests/cases/run/leak-shape-borrowed-result-live.stdout
 file	9e7d265d40ec74121c9f6daa858e2381aa704635	tests/cases/run/leak-shape-borrowed-result.stdout
 file	6bbea5361fcfa0aa577551d81ee3527cf7d09ee8	tests/cases/run/leak-shape-builtin-args.stdout
@@ -50226,6 +50227,7 @@ file	9b42cd41c50d82c3089a7e16f82032ecb315c9c1	tests/cases/run/leak-shape-lock-ma
 file	ee87183a7837a4d357a73c612e79176d0becbf62	tests/cases/run/leak-shape-map.stdout
 file	a44f2a5af5635ba76278e7323c1f9d3cecc614fb	tests/cases/run/leak-shape-moved-argument.stdout
 file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-moved-receiver.stdout
+file	fcb0e90c51cb6f223cffec4ca62c8646c51b7c15	tests/cases/run/leak-shape-narrowed-store.stdout
 file	332e7be285008f4c19e78cbdebe9473ad7a57710	tests/cases/run/leak-shape-owned-box.stdout
 file	0878813fe6b46fbdeeb10cf825872a4885b1f213	tests/cases/run/leak-shape-owned-param.stdout
 file	a4fd279efd8249288cf255ad1c54cc2d5473e5e8	tests/cases/run/leak-shape-owned.stdout
