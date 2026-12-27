@@ -10,7 +10,12 @@ struct Region {
     /// Q367 (e): reached only through a call of a plain function value (`body()`, `body(ref this)`): what its captures
     /// borrow, never its environment. A store records it as a `called` pair; a copy that drops it is conservative.
     bool   called   = false
+    /// For a region that is the storage of a list, an array or another place: that place's type; `regionNoStorage` for any
+    /// other. A value whose type cannot point into such storage does not carry the region on (`landing`).
+    Type   storage  = regionNoStorage
 }
+
+const Type regionNoStorage = -1
 
 /// C# `NoSource`.
 const i64 regionNoSource = -9223372036854775807
@@ -191,9 +196,9 @@ struct Regions {
 Borrow t25None() => Borrow { regions: [], owners: [] }
 
 /// C# `new Borrow([region], [])`.
-Borrow t25Region(i64 depth, as string name) {
+Borrow t25Region(i64 depth, as string name, for Type storage = regionNoStorage) {
     var regions = List<Region>()
-    regions.append(Region { depth: depth, name: name })
+    regions.append(Region { depth: depth, name: name, storage: storage })
     return Borrow { regions: move regions, owners: [] }
 }
 
@@ -1146,7 +1151,11 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             return t25WithoutOwners(operand)
         case .stackalloc:
             let span = c.bStackallocs[i].span
-            return t25Region(r.depth, as: $"the `stackalloc` buffer on line {lineOf(ref r, through: ref c, at: span)}")
+            return t25Region(
+                r.depth,
+                as: $"the `stackalloc` buffer on line {lineOf(ref r, through: ref c, at: span)}",
+                for: exprType(in c, for: e),
+            )
         case .collection:
             let elementExprs = copyIds(in c.bCollections[i].elements)
             let type = c.bCollections[i].type
@@ -1161,6 +1170,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                     let literal = t25Region(
                         r.depth,
                         as: $"the array literal on line {lineOf(ref r, through: ref c, at: span)}",
+                        for: type,
                     )
                     return unionBorrow(in elements, by: in literal)
                 case .list or .map:

@@ -134,6 +134,9 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1444 (rest):** a lambda that stores its `string` parameter through a captured `Span<string>` (`(v) => { s[0] = v }`) is
   accepted without a check that the text lives long enough. No program tried reads freed memory by it; the same store of a
   `Span` is refused (BYN3305).
+- **Q1444 (refused although correct):** `go(k, into: held.mutableSpan(), with: b.span)` with `dyn ref IKeep k`, where `go`
+  calls `k.keep(into, with: v)`, is an error (BYN3327). The method that runs is not known, so the compiler assumes it may
+  store the view in `k`. Take the concrete type, or call the method directly.
 - **A map a call returns, looped over directly:** `for (_, v) in counts() { … }` leaks the map (memory grows, no unsafe read).
   Bind it first: `let m = counts()`.
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it

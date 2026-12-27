@@ -5,9 +5,7 @@
 Borrow t37CopyBorrow(in Borrow b) {
     var regions = List<Region>()
     for x in b.regions {
-        regions.append(
-            Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called },
-        )
+        regions.append(x)
     }
     let owners = copyIds(in b.owners)
     if let lends = b.lends {
@@ -521,15 +519,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 } else {
                     var regions = List<Region>()
                     for x in lentArg.regions {
-                        regions.append(
-                            Region {
-                                depth: x.depth,
-                                name: x.name,
-                                source: x.source,
-                                isLambda: x.isLambda,
-                                called: x.called,
-                            },
-                        )
+                        regions.append(x)
                     }
                     let bare = Borrow { regions: move regions, owners: [] }
                     @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
@@ -1331,6 +1321,7 @@ Borrow lendBorrow(
                 Region {
                     depth: 1,
                     name: $"the temporary on line {lineOf(ref r, through: ref c, at: nodeSpan(in c, for: source))}",
+                    storage: exprType(in c, for: source),
                 },
             ],
             owners: [],
@@ -1349,10 +1340,11 @@ Borrow lendBorrow(
         }
         let depth = r.depthOf.tryGet(at: root) ?? 0
         if depth > 0 {
-            let region = Region { depth: depth, name: $"`{c.locals[root].name}`" }
-            if !t37HasRegion(in b.regions, for: in region) {
-                b.regions.append(region)
-            }
+            let name = $"`{c.locals[root].name}`"
+            t25AddRegion(
+                to: ref b.regions,
+                by: Region { depth: depth, name: name, storage: exprType(in c, for: source) },
+            )
         }
         @unobservable because "Q684: exprRegions, unionBorrow and lent are T25 stubs; add callBorrow and lendBorrow cases when T25 lands"
         return lent(in b, for: root, at: at)
@@ -1372,6 +1364,7 @@ Borrow lendBorrow(
             Region {
                 depth: r.depth,
                 name: $"the temporary on line {lineOf(ref r, through: ref c, at: nodeSpan(in c, for: source))}",
+                storage: exprType(in c, for: source),
             },
         ],
         owners: [],
@@ -1393,9 +1386,7 @@ Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, b
     var regions = List<Region>()
     // coverage-exempt: Q746
     for x in borrow.regions {
-        regions.append(
-            Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called },
-        )
+        regions.append(x)
     }
     if depth > 0 {
         let region = Region { depth: depth, name: $"arena `{c.locals[root].name}`" }
@@ -1687,6 +1678,7 @@ void t41MarkCalled(ref Regions r, through ref Ctx c, for BExpr e, by ref List<Re
                     source: x.source,
                     isLambda: x.isLambda,
                     called: true,
+                    storage: x.storage,
                 }
             }
         }
@@ -1734,9 +1726,7 @@ Borrow t41LentArgument(ref Regions r, with ref Ctx c, for BExpr argument, by Bor
     return lentArg if mayLend(ref c, for: exprType(c, for: argument), by: ref seen)
     var regions = List<Region>()
     for x in lentArg.regions {
-        regions.append(
-            Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called },
-        )
+        regions.append(x)
     }
     return Borrow { regions: move regions, owners: [] }
 }
@@ -1804,18 +1794,13 @@ void storeThrough(
     ref Regions r,
     with ref Ctx c,
     for BExpr view,
-    by Borrow value,
+    by Borrow stored,
     from Borrow? known,
     at TextSpan span,
     Related? note = null
 ) {
+    let value = landing(ref c, for: stored, as: storedItem(c, for: exprType(c, for: view)))
     return if value.regions.length == 0 && value.owners.length == 0
-    if value.writable.length > 0 && !holdsWritableView(ref c, for: storedItem(c, for: exprType(c, for: view))) {
-        var plain = t37CopyBorrow(value)
-        plain.writable = []
-        storeThrough(ref r, with: ref c, for: view, by: plain, from: known, at: span, note: note)
-        return
-    }
     // The place itself is known for `xs.mutableSpan()`, `xs[a..b]` and a list or array passed as a `Span<T>`.
     let source = viewSource(c, for: view)
     if source != -1 {
@@ -1939,6 +1924,119 @@ void storeThrough(
         at: span,
         note: note,
     )
+}
+
+/// What a value of type `t` keeps of `value` when it is read out of that or stored: a `string` copied out of a
+/// `List<string>` does not point into the list, only where the text is.
+Borrow landing(ref Ctx c, for Borrow value, as Type t) {
+    var kept = t37CopyBorrow(value)
+    kept.writable = [] if !holdsWritableView(ref c, for: t)
+    kept.regions = []
+    for x in value.regions {
+        kept.regions.append(x) if x.storage == regionNoStorage || pointsInto(ref c, for: t, by: x.storage)
+    }
+    kept.owners = []
+    for owner in value.owners {
+        kept.owners.append(owner) if pointsInto(ref c, for: t, by: c.locals[owner].type)
+    }
+    return move kept
+}
+
+/// Whether a value of type `t` can point into what a place of type `storage` holds. A view points at whole items, so the
+/// place must have one of the item's type in it. Any type not listed counts as one that can. A `storage` that is a span
+/// (a `stackalloc` buffer, an array literal) is its items too.
+bool pointsInto(ref Ctx c, for Type t, by Type storage) uses alloc {
+    return true if storage == regionNoStorage
+    var seen = List<Type>()
+    if kindOf(storage) == .span {
+        return true if pointsAt(ref c, for: t, by: c.spanTypes[typeIndex(storage)].element, with: ref seen)
+        seen = []
+    }
+    return pointsAt(ref c, for: t, by: storage, with: ref seen)
+}
+
+bool pointsAt(ref Ctx c, for Type t, by Type storage, with ref List<Type> seen) {
+    let i = typeIndex(t)
+    switch kindOf(t) {
+        case .primitive:
+            return t == prim(.cstr) || isString(t) && holdsText(ref c, for: storage)
+        case .textView: return holdsText(ref c, for: storage)
+        case .enumType: return false
+        case .span:
+            var inside = List<Type>()
+            return true if holdsItem(ref c, for: storage, by: c.spanTypes[i].element, with: ref inside)
+        default: {}
+    }
+    var parts = List<Type>()
+    return true if !partTypes(ref c, for: t, to: ref parts, with: ref seen)
+    for part in parts {
+        return true if pointsAt(ref c, for: part, by: storage, with: ref seen)
+    }
+    return false
+}
+
+/// Whether a `storage` can hold bytes of text itself, not only a `string` that points at them.
+bool holdsText(ref Ctx c, for Type storage) uses alloc {
+    for unit in [prim(.u8), prim(.i8), prim(.u16), prim(.char)] {
+        var seen = List<Type>()
+        return true if holdsItem(ref c, for: storage, by: unit, with: ref seen)
+    }
+    return false
+}
+
+/// Whether a place of type `storage` is or holds an `item`, at any depth. A type parameter may be any type. What a view in
+/// the place points at is another place, whose borrow the view carries itself.
+bool holdsItem(ref Ctx c, for Type storage, by Type item, with ref List<Type> seen) {
+    return true if storage == item || kindOf(item) == .typeParam
+    return false if kindOf(storage) is .span or .textView or .dynRef
+    var parts = List<Type>()
+    return true if !partTypes(ref c, for: storage, to: ref parts, with: ref seen)
+    for part in parts {
+        return true if holdsItem(ref c, for: part, by: item, with: ref seen)
+    }
+    return false
+}
+
+/// Appends to `parts` the types a `t` is made of (none when it was seen before); false when they are not known.
+bool partTypes(ref Ctx c, for Type t, to ref List<Type> parts, with ref List<Type> seen) {
+    return false if t == regionNoStorage
+    let i = typeIndex(t)
+    return true if t37HasId(seen, for: t)
+    seen.append(t)
+    switch kindOf(t) {
+        case .primitive: return t != prim(.cstr)
+        case .enumType or .unitType: return true
+        case .span: parts.append(c.spanTypes[i].element)
+        case .optional: parts.append(c.optionalTypes[i])
+        case .list: parts.append(c.listTypes[i])
+        case .untrusted: parts.append(c.untrustedTypes[i])
+        case .owned:
+            return false if isOwnedDyn(ref c, for: t)
+            parts.append(c.ownedTypes[i])
+        case .array: parts.append(c.arrayTypes[i].element)
+        case .map:
+            parts.append(c.mapTypes[i].key)
+            parts.append(c.mapTypes[i].value)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                parts.append(f.type)
+            }
+        case .structType:
+            return false if generatorStructIndex(in c, for: i) >= 0
+            for f in c.structs[i].fields {
+                parts.append(c.fields[f].type)
+            }
+            let states = statesOf(ref c, for: i)
+            parts.append(unionTypeOf(states)) if states != -1
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    parts.append(c.locals[f].type)
+                }
+            }
+        default: return false
+    }
+    return true
 }
 
 /// What a store through a value of type `t` stores: an item of a span, else something in `t`.
@@ -3932,13 +4030,13 @@ List<Region> t37Ordered(in List<Region> regions) {
             }
         }
         // `List` has no `insert`: append, then shift the tail up by one.
-        result.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called })
+        result.append(x)
         var j = result.length - 1
         while j > at {
             result[j] = result[j - 1]
             j -= 1
         }
-        result[at] = Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda, called: x.called }
+        result[at] = x
     }
     return result
 }

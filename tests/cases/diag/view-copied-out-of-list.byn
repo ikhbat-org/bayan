@@ -1,0 +1,50 @@
+// Q1444: an item copied from one list to another through a writable `Span` still points where it pointed. The list it was
+// read from may go; what the item points into may not.
+void copyViews(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<ReadOnlySpan<i64>> source) {
+    into[0] = source[0]
+}
+
+void copyText(Span<string> into, with ReadOnlySpan<string> source) {
+    into[0] = source[0]
+}
+
+void copyPart(Span<ReadOnlySpan<i64>> into, with (ReadOnlySpan<string> names, ReadOnlySpan<i64> counts) source) {
+    into[0] = source.counts
+}
+
+struct Row {
+    public string[2] names
+    public i64[2]    counts
+}
+
+void main() uses alloc, console {
+    let List<i64> first = [1]
+    var List<ReadOnlySpan<i64>> views = [first.span]
+    var List<string> texts = ["a"]
+    if first.length == 1 {
+        let List<i64> numbers = [2]
+        let List<ReadOnlySpan<i64>> inner = [numbers.span]
+        copyViews(views.mutableSpan(), with: inner.span)
+    }
+    if first.length == 1 {
+        var text = StrBuf()
+        text.append("built here")
+        let List<string> inner = [text.view]
+        copyText(texts.mutableSpan(), with: inner.span)
+    }
+    if first.length == 1 {
+        let arena = Arena()
+        let List<string> inner = ["made".copy(to: arena)]
+        let into = texts.mutableSpan()
+        into[0] = inner.span[0]
+    }
+    if first.length == 1 {
+        let row = Row { names: ["a", "b"], counts: [5, 6] }
+        copyPart(views.mutableSpan(), with: (row.names.span, row.counts.span))
+    }
+    var List<i64> changed = [3]
+    let List<ReadOnlySpan<i64>> middle = [changed.span]
+    copyViews(views.mutableSpan(), with: middle.span)
+    changed.append(4)
+    print($"{views[0][0]} {texts[0]}")
+}
