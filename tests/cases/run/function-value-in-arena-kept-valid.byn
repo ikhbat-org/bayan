@@ -46,6 +46,11 @@ void fill(ref List<string> xs) uses alloc {
     xs.append($"built text number {7}")
 }
 
+// Literal text: a list does not free the text it holds (Q1400), so built text would leak from a heap list.
+void fillLiteral(ref List<string> xs) uses alloc {
+    xs.append("built text number 7")
+}
+
 void each(ref List<string> xs, with (ref List<string>) -> void uses alloc f) uses alloc {
     f(ref xs)
 }
@@ -56,7 +61,7 @@ void main() uses alloc, console {
     var plain = Plain { n: 1 }
     var counted = Counted { n: 1 }
     var tag = "none"
-    each(ref xs, with: fill)
+    each(ref xs, with: fillLiteral)
     {
         using let a = Arena()
         let t = "text that is long enough".copy(to: a)
