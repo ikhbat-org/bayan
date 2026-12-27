@@ -62,15 +62,15 @@ int main(void) {
     check(byn_fs_win_file_kind(REPARSE, 0x80000026u) == BYN_FS_BLOCK_DEVICE, "info: WSL block device");
     check(byn_fs_win_file_kind(DEVICE, 0) == BYN_FS_OTHER, "info: device");
 
-    enum { ABSOLUTE = 0, RELATIVE = 1 };
+    enum { ABSOLUTE_ = 0, RELATIVE_ = 1 }; /* wingdi.h defines both names without the underscore */
     const uint32_t link = 0xA000000Cu, junction = 0xA0000003u;
-    check(target(link, RELATIVE, "..\\a\\b", 0, "..\\a\\b"), "link: relative");
-    check(target(link, ABSOLUTE, "\\??\\C:\\x", 0, "C:\\x"), "link: a drive");
-    check(target(link, ABSOLUTE, "\\??\\UNC\\server\\share", 0, "\\\\server\\share"), "link: a share");
+    check(target(link, RELATIVE_, "..\\a\\b", 0, "..\\a\\b"), "link: relative");
+    check(target(link, ABSOLUTE_, "\\??\\C:\\x", 0, "C:\\x"), "link: a drive");
+    check(target(link, ABSOLUTE_, "\\??\\UNC\\server\\share", 0, "\\\\server\\share"), "link: a share");
     check(target(junction, 0, "\\??\\C:\\folder", 0, "C:\\folder"), "junction: a drive");
     check(target(junction, 0, "\\??\\Volume{12}\\", 0, "\\\\?\\Volume{12}\\"), "junction: a volume");
-    check(target(link, RELATIVE, "", 0, ""), "link: empty");
-    check(target(link, RELATIVE, "abcdef", 26, NULL), "link: a name past the buffer");
+    check(target(link, RELATIVE_, "", 0, ""), "link: empty");
+    check(target(link, RELATIVE_, "abcdef", 26, NULL), "link: a name past the buffer");
     check(target(0x80000023u, 0, "abc", 0, NULL), "another reparse point");
 
     check(byn_fs_size_i64(0) == 0, "size 0");
