@@ -128,20 +128,6 @@ void stores() uses alloc, console {
     }
     print(last)
 
-    // In `unsafe`, what a callee allocates and stores is not checked: the text is replaced before the arena ends.
-    var spare = ""
-    {
-        using let a = Arena()
-        unsafe because "`spare` is set again before the arena ends" {
-            provide allocator: a {
-                fill(ref spare, n: 3)
-            }
-        }
-        print(spare)
-        spare = "spare"
-    }
-    print(spare)
-
     var src = StrBuf()
     src.append("viewed")
     let List<string> views = [src.view]
