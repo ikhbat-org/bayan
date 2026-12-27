@@ -123,7 +123,8 @@ test "bound t4: every record has a struct" {
     want.append("BErrdefer: span error body\n")
     want.append("BPanicDefer: span panic body\n")
     want.append("BSetOnPanic: span handler cleanup\n")
-    want.append("BContext: span allocator body\n")
+    // `isUnsafe` is not in the C#: Q1445.
+    want.append("BContext: span allocator body isUnsafe\n")
     want.append("BErrorStmt: span\n")
     want.append("BConstantPattern: span inputType value\n")
     want.append("BRelationalPattern: span inputType op value\n")

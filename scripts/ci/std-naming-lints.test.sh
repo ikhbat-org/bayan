@@ -46,7 +46,7 @@ done < <(find lib/std -type d | LC_ALL=C sort)
 # `BYN5912 ` and `BYN5903 ` lines in `== path lint-user`).
 t="$root/tmp/std-naming-lints-std-import"; rm -rf "$t"
 mkdir -p "$t/src" "$t/cases/stds/lint/lint" "$t/cases/stds/probe/probe" "$t/cases/lint" "$t/cases/lintuser"
-cp -R src/lexer src/parser src/semantics "$t/src/"
+cp -R src/lexer src/parser src/semantics src/package.byn "$t/src/"  # the package name: Q1445
 cat > "$t/src/semantics/main.byn" <<'EOF'
 import lexer
 import parser
