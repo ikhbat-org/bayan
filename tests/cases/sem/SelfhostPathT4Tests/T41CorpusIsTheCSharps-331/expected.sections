@@ -1,1 +1,5 @@
 == diags.run/positional-requires
+returns at
+returns requires
+store at -3 -4 128..143
+store requires -3 -4 0..68

@@ -3,3 +3,5 @@ BYN2025 13:42 `it` inside a lambda that already uses `it`; name one lambda
   help name the lambda's parameter: `x => …`
 BYN2025 18:35 `it` inside a lambda that already uses `it`; name one lambda
   help name the inner lambda's parameter: `x => …`
+returns requires
+store requires -3 -4 213..276

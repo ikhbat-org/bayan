@@ -1,1 +1,9 @@
 == diags.run/validation-error-partial
+returns attempt
+returns register
+returns requires
+returns requires
+store attempt -3 -4 584..585
+store register -3 -4 245..270
+store requires -3 -4 0..68
+store requires -3 -4 70..130

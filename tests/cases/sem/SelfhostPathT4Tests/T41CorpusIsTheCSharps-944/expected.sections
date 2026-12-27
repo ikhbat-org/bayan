@@ -5,3 +5,5 @@ BYN7104 8:26 `-1` violates `requires it >= 0` of `Range`
 BYN7104 9:13 `Range { low: 3, high: 1 }` violates `requires low <= high` of `Range`
   label fails the contract
   help pass a value that meets `requires low <= high`
+returns requires
+store requires -3 -4 0..92
