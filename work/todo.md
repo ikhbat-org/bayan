@@ -2167,3 +2167,14 @@ Review and session findings not scheduled yet, oldest first. Search this list, d
 - **0.6, fix Q1439 properly:** track writable views inside wrappers (optional, tuple, array, `List<Span>`) and `dyn ref`; tell read-only closure/interface values from views; let distinct elements (`rows[0]`, `rows[1]`) go to different tasks; apply the cross-thread rule through calls. Start from branch `keep/q1439-rule`. It will be a breaking change.
 - **Re-test Q1439 after the 0.5.9 release:** run its three accepted shapes (`docs/bayan-questions.md` Q1439) with the released `bayan`; each must be refused, then add them as `diag/` cases.
 - **0.6, leak:** `for (_, v) in counts() { … }`, where `counts()` returns a `Map`, never releases the map; the ownership verifier (`BAYAN_VERIFY_OWNERSHIP=1`, `--mode debug`) reports it. Binding the map first releases it. Found 2026-12-27 in `findTaskFields` (`src/semantics/region2.byn`), worked around there; fix it in `src/emitter/lowerdrop.byn`.
+
+## Harf asks (2026-12-27, checked by Harf on 0.5.8 and `fe38773824`; none blocks its first pass; none in 0.5.9)
+
+Order after 0.5.9: B4, B6, B1, B2, B3, B5. Harf's text has the repros and acceptance; B7 needs nothing (`Io.run` takes input).
+
+- **B4** (Q1403, Q1406): `Io.Hosted` and `Signals` (resize, shutdown, interrupt) on native Windows; both panic today. Harf owns the terminal backend.
+- **B6**: hosted `.compute` children run on the thread `Io.turn()` drives (`runtime/bayan-rt.c:13810`), freezing the UI. A compute pool for `Io.Hosted`, or cross-scheduler submission whose results wake the host.
+- **B1**: module-level `var Atomic<T>`/`Mutex<T>` (§4.2; 027 T263/T264), or cleanup registration with owned state, so `Process.cleanup` can read saved terminal state. No lock that a fatal signal could deadlock on.
+- **B2**: C variadic declarations and calls on the target ABI (today `...` is BYN1003). Test: `ioctl` terminal size on Darwin arm64 and Linux without the nine-argument workaround.
+- **B3**: public `Io.stdout.flush()` working with `Io.Hosted`, with a documented failure and backpressure policy.
+- **B5**: module-level `public const` (decision 037, Q520/Q1316) and `List.removeFirst()` with documented empty behavior.
