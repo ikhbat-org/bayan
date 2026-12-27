@@ -20,3 +20,6 @@ returns main$lambda10
 returns ordered
 returns render 0 1
 returns upper
+store render -3 -4 1292..1308
+store render 0 -4 1292..1308
+store render 1 -4 1292..1308

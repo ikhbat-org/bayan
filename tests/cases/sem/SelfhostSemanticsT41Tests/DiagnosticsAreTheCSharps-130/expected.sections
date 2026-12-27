@@ -7,3 +7,5 @@ BYN8103 9:44 `List<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is 
   help check the value, then clear the mark with `x.trustUnchecked() because "…"`
 BYN8103 10:44 `ReadOnlySpan<Untrusted<string>>` cannot be passed to `Io.runBatch`: it is `Untrusted`
   help check the value, then clear the mark with `x.trustUnchecked() because "…"`
+returns main
+store main -3 -4 311..343

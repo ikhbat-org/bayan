@@ -2,3 +2,6 @@
 BYN7107 5:52 a literal of `Order` can fail its `requires`; write `try Order { … }`
   help add `try` before the literal and handle the `ValidationError<Order>`
   fix 5:52-5:52 try 
+returns order
+returns requires
+store requires -3 -4 0..49
