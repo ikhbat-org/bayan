@@ -34,13 +34,13 @@ channel-try-send-list	41
 channel-union-payload	46
 child-combined-read	11
 child-directory-signals	1
-child-drop-cancel-parked	64
-child-drop-evented	128
-child-drop-kills	187
+child-drop-cancel-parked	66
+child-drop-evented	132
+child-drop-kills	192
 child-error-payload	29
 child-line-too-long	24
 child-readline-invalid-utf8	9
-child-signaled	6
+child-signaled	7
 child-sigpipe	1
 child-split-handles-after-wait	11
 child-stdin-closed	6
@@ -56,7 +56,6 @@ compute-first-failure	25
 compute-join-string	8909
 compute-under-blocking	19
 compute-untrusted-arg	52
-debug-state-payload-return	96
 env-get	312
 error-payload-drop	64
 error-payload-shared	10400
@@ -131,7 +130,7 @@ path-outlives-source	27
 path-relative	41
 ref-out-copy-only	17
 round2-names	17
-runtime/program	222
+runtime/program	22
 runtime/stand-in	88894
 scope-break-continue-try	64
 scope-join-inferred-fails	9
