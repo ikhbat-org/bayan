@@ -1,0 +1,161 @@
+// A `scope` fails with the error of a call spawned in it, joined or not, so that error is checked like one passed on by
+// `try`. So is the one `join()` fails with, also for a call that reads the caller's own memory through a `ref`.
+union error Bad {
+    text(string s)
+    plain
+}
+
+struct Named {
+    string name
+}
+
+void pass(string s) uses alloc fails Bad {
+    fail Bad.text(s)
+}
+
+void make(i64 n) uses alloc fails Bad {
+    fail Bad.text($"number {n}")
+}
+
+void byRef(ref Named r) uses alloc fails Bad {
+    fail Bad.text(r.name)
+}
+
+void unjoined(i64 n) uses alloc, suspend fails Bad {
+    scope {
+        spawn make(n)
+    }
+}
+
+void viaLocal(i64 n) uses alloc, suspend fails Bad {
+    let s = $"number {n}"
+    scope {
+        spawn pass(s)
+    }
+}
+
+void ofPool(i64 n) uses alloc, suspend fails Bad {
+    scope(workers: .compute) {
+        spawn make(n)
+    }
+}
+
+void around(i64 n) uses alloc, suspend fails Bad {
+    using let a = Arena()
+    provide allocator: a {
+        scope {
+            spawn make(n)
+        }
+    }
+}
+
+void within(i64 n) uses alloc, suspend fails Bad {
+    scope {
+        using let a = Arena()
+        provide allocator: a {
+            let t = spawn make(n)
+        }
+    }
+}
+
+void aroundPool(i64 n) uses alloc, suspend fails Bad {
+    using let a = Arena()
+    provide allocator: a {
+        scope(workers: .compute) {
+            spawn make(n)
+        }
+    }
+}
+
+void nested(i64 n) uses alloc, suspend fails Bad {
+    using let a = Arena()
+    var r = Named { name: "" }
+    provide allocator: a {
+        r.name = $"number {n}"
+    }
+    scope {
+        scope {
+            spawn byRef(ref r)
+        }
+    }
+}
+
+void joined(i64 n) uses alloc, suspend fails Bad {
+    using let a = Arena()
+    var r = Named { name: "" }
+    provide allocator: a {
+        r.name = $"number {n}"
+    }
+    scope(policy: .collectAll) {
+        let t = spawn byRef(ref r)
+        try t.join()
+    }
+}
+
+void collected(into ref List<Bad> sink) uses alloc, suspend {
+    using let a = Arena()
+    var r = Named { name: "" }
+    provide allocator: a {
+        r.name = $"number {sink.length}"
+    }
+    scope(policy: .collectAll) {
+        let t = spawn byRef(ref r)
+        let moved = move t
+        moved.join() catch switch {
+            Bad e => {
+                sink.append(e)
+            },
+        }
+    }
+}
+
+void collectedAtOnce(into ref List<Bad> sink) uses alloc, suspend {
+    using let a = Arena()
+    var r = Named { name: "" }
+    provide allocator: a {
+        r.name = $"number {sink.length}"
+    }
+    scope(policy: .collectAll) {
+        (spawn byRef(ref r)).join() catch switch {
+            Bad e => {
+                sink.append(e)
+            },
+        }
+    }
+}
+
+void byCaller(i64 n, into ref List<Bad> sink) uses alloc, suspend {
+    using let a = Arena()
+    provide allocator: a {
+        unjoined(n) catch switch {
+            Bad e => {
+                sink.append(e)
+            },
+        }
+    }
+}
+
+void main() uses alloc, console {
+    var List<Bad> sink = []
+    {
+        using let a = Arena()
+        provide allocator: a {
+            unjoined(1) catch switch {
+                Bad e => {
+                    sink.append(e)
+                },
+            }
+            viaLocal(2) catch switch {
+                Bad e => {
+                    sink.append(e)
+                },
+            }
+            ofPool(3) catch switch {
+                Bad e => {
+                    sink.append(e)
+                },
+            }
+        }
+    }
+    print($"{sink.length}")
+}

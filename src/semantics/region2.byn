@@ -461,7 +461,14 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             storeThrough(ref r, with: ref c, for: view, by: source, from: held, at: span, note: note)
         }
     }
+    if c.functions[fn].builtin == .taskJoin {
+        let spawned = t9SpawnedCall(c, for: recv)
+        failed = unionBorrow(failed, by: r.spawnErrors[spawned]) if spawned != -1 && r.spawnErrors.contains(spawned)
+    }
     r.failed = move failed
+    if r.scopes.length > 0 && c.spawnCalls.contains(declKey(r.source, at: span.start)) {
+        spawnFails(ref r, with: ref c, for: call, at: span)
+    }
     // A callee with a body borrows what its return summary names; a builtin what its table entry names; any other, every argument (rule 4).
     // A function value's environment is not one unless the result's type can hold a function value (a field, element or
     // closure box of one: `t41HoldsFunction`), since no function type can be returned (BYN9207); what its captures borrow
@@ -2566,6 +2573,30 @@ void checkFail(ref Regions r, with ref Ctx c, for Borrow value, at TextSpan span
         t25AddRegion(to: ref r.raised.regions, by: region) if region.depth <= 0
     }
     checkLeaves(ref r, with: ref c, for: value, at: span)
+}
+
+/// The error of the spawned `call`, right after its `callBorrow`. A child's payload is copied into the allocator it was
+/// spawned with, that of a `.compute` child into the `scope`'s; a child without an arena of its own (one with a `ref`
+/// argument, say) hands it on as it is, so it borrows what the callee's error borrows too. Unless the `scope` is
+/// `.collectAll`, the function fails with it, whether the task is joined or not.
+void spawnFails(ref Regions r, with ref Ctx c, for BExpr call, at TextSpan span) {
+    let fn = c.bCalls[boundIndex(call)].function
+    return if failureType(ref c, for: fn) is null
+    let around = r.scopes[r.scopes.length - 1]
+    var error = t37CopyBorrow(r.failed)
+    if !r.unsafeContext && r.contexts.length > 0 {
+        error = unionBorrow(error, by: r.contexts[r.contexts.length - 1])
+    }
+    var known = t37CopyBorrow(error)
+    if r.spawnErrors.contains(call) {
+        known = unionBorrow(known, by: r.spawnErrors[call])
+    }
+    r.spawnErrors[call] = move known
+    return if around.collects
+    if around.compute && around.memory != -1 {
+        error = unionBorrow(error, by: r.contexts[around.memory])
+    }
+    checkFail(ref r, with: ref c, for: error, at: span)
 }
 
 /// Reports BYN3306 when `value`, returned or failed with, borrows what the function frees.

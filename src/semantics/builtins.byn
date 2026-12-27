@@ -1531,14 +1531,14 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
 }
 
 /// The `spawn`ed call behind the task `e` (`spawn f(…)`, a local initialized with one, or a `move` of either), or -1.
-public FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
+public BExpr t9SpawnedCall(in Ctx c, for BExpr e) {
     var at = e
     for _ in 0..64 {
         switch boundKind(at) {
             case .conversion:
                 let n = c.bConversions[boundIndex(at)]
                 return -1 if n.kind != .identity || boundKind(n.operand) != .call
-                return c.bCalls[boundIndex(n.operand)].function
+                return n.operand
             case .moveExpr: at = c.bMoves[boundIndex(at)].operand
             case .local:
                 let id = c.bLocals[boundIndex(at)].local
@@ -1557,6 +1557,12 @@ public FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
         }
     }
     return -1
+}
+
+/// The function of that call, or -1.
+public FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
+    let call = t9SpawnedCall(in c, for: e)
+    return call == -1 ? -1 : c.bCalls[boundIndex(call)].function
 }
 
 /// Whether `receiver` still names its task after `join()` in function `fn`: a list element, a field, a loop variable, a

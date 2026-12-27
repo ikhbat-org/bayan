@@ -19,8 +19,9 @@ Checked at compile time:
 - **Borrows and regions.** A borrow cannot be stored anywhere that outlives its region, and a value cannot be changed
   structurally while a borrow into it is alive (spec §9.4 rules 3 and 5; BYN3305, BYN3306, BYN3323). Loans are tracked
   per root local, not per field, which rejects some correct programs (Q78). Since 0.5.9 the payload of an error counts
-  like that of a `union`: 0.5.8 accepted an error with text of an arena that outlived the arena. Also since 0.5.9 a writable view is exclusive
-  (BYN3327, Q1320), and changing a place that a name or a task still views is an error (BYN3323/3326/3324; Q1436).
+  like that of a `union`, also when a spawned call fails its `scope` with it: 0.5.8 accepted an error with text of an
+  arena that outlived the arena. Also since 0.5.9 a writable view is exclusive (BYN3327, Q1320), and changing a place
+  that a name or a task still views is an error (BYN3323/3326/3324; Q1436).
 - **Effects.** A function's effects are checked against its `uses` clause (spec §14; `docs/STATUS.md` row "effects").
   Only `alloc` can be provided by a handler today; the other effects are partial (`docs/STATUS.md`, "Effects").
 - **Typestate.** States declared in a `states` block are checked (spec §3.17; built, `docs/STATUS.md` row "typestate").
