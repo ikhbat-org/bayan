@@ -1,6 +1,7 @@
 // os: unix
 // Spec 027 T117, R10: a child killed by a signal fails `wait()` with `IoError.signaled(signal)` and two empty strings:
 // one that kills itself with `SIGKILL`, one the parent kills with `SIGTERM` while it sleeps.
+// The pid is printed 7 digits wide (Linux's widest), so the bytes lsan-ratchet.tsv allows do not depend on the pid.
 void report(string name, from i64 code) {
     print($"{name}: exit {code}")
 }
@@ -29,7 +30,7 @@ void main() {
         return
     }
     show("itself", from: move itself)
-    let sleeper = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
+    let sleeper = Io.start("sh", args: ["-c", "printf '%07d\\n' $$; exec sleep 30"]) catch {
         print("start failed")
         return
     }
