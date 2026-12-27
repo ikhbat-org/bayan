@@ -1,0 +1,98 @@
+// Release 0.5.9: a store through a narrowed optional releases the value it replaces: an item of a narrowed list, a
+// field, a tuple item, a map entry and a slot of a view, each reached through a local, a field, a `ref` or a span call.
+
+const i64 rounds = 2000
+
+interface IRead {
+    i64 first()
+}
+
+struct Numbers : IRead {
+    List<i64> xs
+
+    i64 first() => xs[0]
+}
+
+struct Nest {
+    List<List<i64>>?     rows  = null
+    Map<i64, List<i64>>? table = null
+    List<i64>?           flat  = null
+}
+
+struct Outer {
+    Nest? nest
+}
+
+void put(ref List<List<i64>>? into, move List<i64> v) {
+    if into is not null {
+        into[0] = move v
+    }
+}
+
+void putView(Span<List<i64>>? into, move List<i64> v) {
+    if into is not null {
+        into[0] = move v
+    }
+}
+
+Span<List<i64>> rowsOf(ref List<List<i64>> xs) => xs.mutableSpan()
+
+i64 next(ref i64 n) {
+    n += 1
+    return n
+}
+
+void main() {
+    var i64 sum = 0
+    var i64 calls = 0
+    for i in 0..rounds {
+        var List<List<i64>>? held = [[1, 2, 3], [4]]
+        if held is not null {
+            held[0] = [i, 5, 6]
+            held[next(ref calls) % 2] = [i + 1]
+            held[1] = held[0].copy()
+            held[0] = held[1].take()
+            sum += held[0][0]
+        }
+        put(ref held, v: [i])
+
+        var Numbers? box = Numbers { xs: [1, 2] }
+        if box is not null {
+            box.xs = [i, i]
+            sum += box.xs[1]
+        }
+
+        var Outer? o = Outer { nest: Nest { rows: [[1]], table: [1: [2]], flat: [3] } }
+        if o is not null && o.nest is not null {
+            if o.nest.rows is not null {
+                o.nest.rows[0] = [i]
+                sum += o.nest.rows[0][0]
+            }
+            if o.nest.table is not null {
+                o.nest.table[1] = [i]
+                o.nest.table[2] = [i]
+                sum += o.nest.table[2][0]
+            }
+            o.nest.flat = [i, i]
+            o.nest = Nest {}
+        }
+
+        var (List<i64> a, i64 b)? pair = ([1, 2], 3)
+        if pair is not null {
+            pair.a = [i]
+            sum += pair.a[0]
+        }
+
+        var List<Owned<dyn IRead>>? readers = [Owned(Numbers { xs: [1] })]
+        if readers is not null {
+            readers[0] = Owned(Numbers { xs: [i] })
+            sum += readers[0].first()
+        }
+
+        var List<List<i64>> plain = [[1], [2]]
+        putView(plain.mutableSpan(), v: [i])
+        rowsOf(ref plain)[1] = [i, i]
+        sum += plain[1][0]
+    }
+    print($"{sum} {calls}")
+}

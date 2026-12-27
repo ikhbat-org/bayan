@@ -3,8 +3,9 @@
 // killed and reaped, not left a zombie, before `join()` returns, so `kill -0` on its pid finds no process.
 // The two fibers run in either order, so only `main` prints on success, after both joins (PR #11 run 48341689592 printed
 // "second" first). A failure prints from its fiber, and its missing "started" line fails the case either way.
+// The pid is printed 7 digits wide (Linux's widest), so the bytes lsan-ratchet.tsv allows do not depend on the pid.
 string owner(string name) {
-    let child = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
+    let child = Io.start("sh", args: ["-c", "printf '%07d\\n' $$; exec sleep 30"]) catch {
         print($"{name}: start failed")
         return ""
     }

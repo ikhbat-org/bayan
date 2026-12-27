@@ -1,12 +1,20 @@
+// The paths hold the run's pid, so they are built in an arena: on the heap they would leak (Q1400), and lsan-ratchet.tsv would
+// have to allow more bytes for a longer pid.
 test "first" {
-    let p = Path.combine(Test.tempDir(), "a.txt")
-    Io.writeFile(p, "first".bytes) catch { panic("cannot write") }
-    print(Test.tempDir())
-    print(p)
+    using let a = Arena()
+    provide allocator: a {
+        let p = Path.combine(Test.tempDir(), "a.txt")
+        Io.writeFile(p, "first".bytes) catch { panic("cannot write") }
+        print(Test.tempDir())
+        print(p)
+    }
 }
 
 test "second" {
-    let p = Path.combine(Test.tempDir(), "a.txt")
-    assert(!Fs.fileExists(p))
-    print(Test.tempDir())
+    using let a = Arena()
+    provide allocator: a {
+        let p = Path.combine(Test.tempDir(), "a.txt")
+        assert(!Fs.fileExists(p))
+        print(Test.tempDir())
+    }
 }
