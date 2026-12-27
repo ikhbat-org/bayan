@@ -16,8 +16,8 @@ Diagnosed only:
 - `result-cache-nightly` (run 51863057237): every golden test passed in all four shards; shard 1 is red on three
   `UNDECLARED:` reads of `.git` (`.git`, `tmp/.git`, `tmp/result-record/.git`), reader not yet identified. Zig's directory on
   `PATH` also yields many `VOLATILE:` bar rows. The bayan part fails on `bound: build frees the frontend before the C compiler
-  starts`, which held 98 MB of its then 100 MB bound on wp1 (94 MB at de332f370); dev has since raised the bound to
-  120 MB (80dcdaf2de), so that failure should be gone, not rerun here.
+  starts`, which held 98 MB of its then 100 MB bound on wp1 (94 MB at de332f370). The build-memory fix (c06582783d) has since lowered
+  it to 49 MB and the bound to 70 MB; the nightly itself was not rerun here.
 - `bench-nightly`: `build_compiler` alloc_bytes against a 35.9 MB baseline: 36.3 MB (12-09), 43.7 (12-10), 46.9 (12-11), 54.4
   (12-14), 61.4 (12-23), 86.4 (12-24, `0d157fd04..de332f370`, alloc_calls 1570 -> 2101, check_s 7.5 -> 14.9), 91.1 (12-26). Source
   lines grew 43% over the period. `text_bytes` moved 1% in the 12-24 step, so that step is compile-time allocation, not code size.
