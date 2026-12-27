@@ -1,0 +1,82 @@
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `around` returns
+
+  47 │             spawn make(n)
+     │                   ^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `within` returns
+
+  56 │             let t = spawn make(n)
+     │                           ^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `aroundPool` returns
+
+  65 │             spawn make(n)
+     │                   ^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `nested` returns
+
+  78 │             spawn byRef(ref r)
+     │                   ^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `joined` returns
+
+  91 │         try t.join()
+     │         ^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3305: arena `a` does not live as long as `sink`, which borrows it
+
+  106 │                 sink.append(e)
+      │                             ^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `sink`, which borrows it
+
+  121 │                 sink.append(e)
+      │                             ^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `sink`, which borrows it
+
+  132 │                 sink.append(e)
+      │                             ^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `sink`, which borrows it
+
+  145 │                     sink.append(e)
+      │                                 ^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `sink`, which borrows it
+
+  150 │                     sink.append(e)
+      │                                 ^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `sink`, which borrows it
+
+  155 │                     sink.append(e)
+      │                                 ^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
