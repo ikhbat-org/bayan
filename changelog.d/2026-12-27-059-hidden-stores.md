@@ -8,4 +8,4 @@ section: Fixed
   - of text a function or method builds while its caller has `provide allocator: arena` in force, into what the caller passed by `ref`, as `ref this`, as a writable `Span` or as `dyn ref`.
 - A function that stores a view of one `ref` parameter in another can no longer be used as a function value (BYN3305), nor can a lambda do so: its type does not tell the callers.
 - To fill a longer-lived value under an arena on purpose, put the `provide` inside `unsafe because "…" { … }`: a callee's stores of what it allocates are not checked there.
-- `for (_, v) in counts() { … }` releases the map the call returned; it leaked.
+- `for (_, v) in counts() { … }` releases the storage of the map the call returned; it leaked. Text built for its keys still does (`docs/bayan-guarantees.md`).

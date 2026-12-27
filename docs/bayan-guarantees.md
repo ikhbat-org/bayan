@@ -142,6 +142,9 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1444 (refused although correct):** `go(k, into: held.mutableSpan(), with: b.span)` with `dyn ref IKeep k`, where `go`
   calls `k.keep(into, with: v)`, is an error (BYN3327). The method that runs is not known, so the compiler assumes it may
   store the view in `k`. Take the concrete type, or call the method directly.
+- **Text built for a map's key:** text built where it becomes a key (`m[$"key {i}"] = i`) is not freed with a map that a
+  call returned, whether the map is bound with `let` or looped over directly (memory grows, no unsafe read). The map's
+  own storage is freed. `run/for-temp-map-released` leaks 758 blocks by this and by text in its items.
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
   touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.
