@@ -78,8 +78,8 @@ void main() {
     let slots = a.mutableSpan()
     put(slots[0..], by: text(1))
     putPair((slots[1..], 0), by: $"built {text(2)}")
-    give((s) => { slots[2] = s }, by: text(3))
-    let (string -> void) sink = (s) => { slots[3] = s }
+    give((s) => { slots[2] = s.copy() }, by: text(3))
+    let (string -> void uses alloc) sink = (s) => { slots[3] = s.copy() }
     sink(text(4))
     fillPair((slots[4..], 0), by: 5)
     fillOptional(slots[5..], by: 6)

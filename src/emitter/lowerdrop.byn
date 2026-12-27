@@ -741,7 +741,8 @@ void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         l.tempCalls[core] = true
         return
     }
-    return if semantics.kindOf(type) != .list
+    // Release 0.5.9: a map's keys and values are read in place as a list's items are.
+    return if !(semantics.kindOf(type) is .list or .map)
     let blockKeep = ldBlockKeepsBorrows(ref c, through: in l)
     ldMarkTemporary(ref c, through: ref l, for: e, readOnly: false, blockRead: blockKeep)
 }

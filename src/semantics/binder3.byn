@@ -1409,7 +1409,10 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
     let body = contextBody(ref b, through: ref c, for: in s, by: ioExprs)
     return recordNodeSyntax(
         ref c,
-        for: addContext(ref c, from: BContext { span: s.span, allocator: allocator, body: body }),
+        for: addContext(
+            ref c,
+            from: BContext { span: s.span, allocator: allocator, body: body, isUnsafe: b.unsafeDepth > 0 },
+        ),
         as: .contextStmt,
         at: s.span,
     )

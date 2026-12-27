@@ -1,0 +1,51 @@
+// A lambda that stores its parameter where something it captured points, or a view of a `ref` parameter's own storage in
+// another parameter: what a parameter borrows is known to live for the call only.
+interface ISink {
+    void put(ref this, string v)
+}
+
+struct Box : ISink {
+    string item
+
+    void put(ref this, string v) {
+        item = v
+    }
+}
+
+struct Pair {
+    string text
+}
+
+void callWith((string) -> void f, with string v) {
+    f(v)
+}
+
+void keepView(ref string into, ref StrBuf b) {
+    into = b.view
+}
+
+void main() uses alloc {
+    var List<string> held = ["init"]
+    var box = Box { item: "init" }
+    {
+        let s = held.mutableSpan()
+        let (string) -> void put = (v) => { s[0] = v }
+        callWith(put, with: "a")
+        let ((string t, i64 n)) -> void tuple = (p) => { s[0] = p.t }
+        tuple((t: "b", n: 1))
+        let (Pair) -> void field = (p) => { s[0] = p.text }
+        field(Pair { text: "c" })
+    }
+    {
+        let dyn ref ISink d = box
+        let (string) -> void sink = (v) => { d.put(v) }
+        sink("d")
+    }
+    var r = "init"
+    var b = StrBuf()
+    b.append("text")
+    let (ref string, ref StrBuf) -> void own = (ref o, ref x) => { o = x.view }
+    own(ref r, ref b)
+    let (ref string, ref StrBuf) -> void named = keepView
+    named(ref r, ref b)
+}

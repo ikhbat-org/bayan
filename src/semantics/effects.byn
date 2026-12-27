@@ -97,9 +97,11 @@ void t42AnalyzeEffects(ref Ctx c) {
     var undone = false
     let mark = t42Mark(c)
     using let arena = Arena()
-    provide allocator: arena {
-        analyzeEffects(ref c)
-        undone = t42Undo(ref c, to: mark)
+    unsafe because "`t42Undo` takes back what the run left in `c` before the arena ends" {
+        provide allocator: arena {
+            analyzeEffects(ref c)
+            undone = t42Undo(ref c, to: mark)
+        }
     }
     if undone {
         analyzeEffects(ref c)

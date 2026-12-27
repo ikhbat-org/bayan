@@ -1386,6 +1386,8 @@ public struct BContext {
     public TextSpan span
     public BExpr    allocator
     public BStmt    body
+    /// It stands in an `unsafe because` block, where a callee's stores of what it allocates are not checked (spec §9.7).
+    public bool     isUnsafe = false
 }
 
 public struct BErrorStmt {

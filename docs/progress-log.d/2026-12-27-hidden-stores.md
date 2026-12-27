@@ -1,0 +1,4 @@
+- 2026-12-27, Q1444 (rest), release 0.5.9: every store the review found hidden from the borrow check was reproduced with AddressSanitizer and is refused: nested `dyn ref` and function values, interface methods with a default body, a lambda storing its parameter, items copied out of a list, stores through a call's result, and text a callee allocates under the caller's `provide`.
+- A function's summary has a source for what it allocates (`regionAmbient`). The compiler's own arena runs that undo their writes (`t42Undo`) stand in `unsafe because`.
+- Open: text a lambda allocates under its caller's arena and stores through a capture (`docs/bayan-guarantees.md`).
+- The reported leak in `writesThis` (a `for` over a list a call returns) did not reproduce: such lists are released, on an early `return` too. A map a call returns did leak; `ldMarkIterable` now holds it.

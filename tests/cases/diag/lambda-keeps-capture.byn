@@ -1,0 +1,15 @@
+// A lambda that stores one capture where another points: the store is taken to happen where the lambda is made.
+void run(() -> void f) {
+    f()
+}
+
+void main() uses alloc {
+    var List<string> held = ["init"]
+    let s = held.mutableSpan()
+    {
+        using let a = Arena()
+        let t = "temporary heap text that is long".copy(to: a)
+        run(() => { s[0] = t })
+    }
+    print(held[0])
+}

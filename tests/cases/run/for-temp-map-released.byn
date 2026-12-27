@@ -1,0 +1,72 @@
+// A `for` over a map a call returns releases the map after the loop, at a `break`, a `return` and a `continue`; what the
+// body keeps of its keys and values stays valid.
+struct Item {
+    string name
+    i64    size
+}
+
+Map<string, i64> counts(i64 n) uses alloc {
+    var m = Map<string, i64>()
+    for i in 0..n {
+        m[$"key {i}"] = i
+    }
+    return move m
+}
+
+Map<i64, Item> items(i64 n) uses alloc {
+    var m = Map<i64, Item>()
+    for i in 0..n {
+        m[i] = Item { name: $"item {i}", size: i + 1 }
+    }
+    return move m
+}
+
+i64 total(i64 n) uses alloc {
+    var i64 sum = 0
+    for (_, v) in counts(n) {
+        continue if v == 1
+        sum += v
+    }
+    return sum
+}
+
+i64 firstOver(i64 limit) uses alloc {
+    for (_, v) in counts(6) {
+        return v if v > limit
+    }
+    return -1
+}
+
+List<string> keysOf(i64 n) uses alloc {
+    var all = List<string>()
+    for (k, _) in counts(n) {
+        all.append(k)
+    }
+    return move all
+}
+
+i64 mostSize() uses alloc {
+    var i64 most = 0
+    for (_, item) in items(4) {
+        break if item.size == 4
+        most = item.size
+    }
+    return most
+}
+
+void main() uses alloc {
+    var i64 sum = 0
+    for _ in 0..50 {
+        sum += total(5)
+        sum += firstOver(2)
+        sum += mostSize()
+    }
+    print($"{sum}")
+    let keys = keysOf(5)
+    print($"{keys.length} {keys[4]}")
+    var names = List<string>()
+    for (_, item) in items(3) {
+        names.append(item.name)
+    }
+    print($"{names[2]}")
+}
