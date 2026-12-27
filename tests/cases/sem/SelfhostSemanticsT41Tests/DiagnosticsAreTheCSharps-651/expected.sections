@@ -2,6 +2,7 @@
 returns apply 0 1
 returns main$lambda2
 returns twice 0 1
-returns twice$lambda1 0
+returns twice$lambda1 0 1
 store apply 0 1 34..38
 store twice 1 0 77..109
+store twice$lambda1 1 0 93..100

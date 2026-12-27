@@ -8,5 +8,5 @@ BYN3323 8:5 `buf` is modified while `t` still borrows it
   related 7:25-7:25 `t` borrows `buf` here
   related 9:11-9:11 `t` is used again here
 returns get 0
-returns main$lambda1
-returns main$lambda2
+returns main$lambda1 0
+returns main$lambda2 0
