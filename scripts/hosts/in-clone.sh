@@ -26,7 +26,7 @@
 #   leakshapes [run/<case>...] scripts/hardening/sanitize.sh --leak-shapes [--also ...] with stage 1 (the leak-shape gate, release 0.5.8):
 #                             ASan + LSan over run/leak-shape-* and any extra run/<case> selectors, failing on any ASan report or leak
 #                             over allowance (leak-shape-gaps.tsv for leak-shape-*, lsan-ratchet.tsv or 0 for extra cases); prints
-#                             `leak-shapes: skipped ...` and passes where ASan/LSan cannot run; progress lines stream every 60 s
+#                             `leak-shapes: skipped ...` and passes off Linux; a compiler with no ASan fails it; progress lines stream every 60 s
 # After golden and regen, the tracked files they changed and the new ones are packed to ~/code/.hosts/<clone>-changes.tar
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
 set -u
