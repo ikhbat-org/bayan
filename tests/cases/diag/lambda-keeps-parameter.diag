@@ -1,0 +1,48 @@
+error BYN3305: the lambda's parameter does not live as long as `s`, which borrows it
+
+  32 │         let (string) -> void put = (v) => { s[0] = v }
+     │                                                    ^ what it borrows may be freed after this
+     │                                                      call
+     │
+  help: store a copy, or write a loop in place of the lambda
+
+error BYN3305: the lambda's parameter does not live as long as `s`, which borrows it
+
+  34 │         let ((string t, i64 n)) -> void tuple = (p) => { s[0] = p.t }
+     │                                                                 ^^^ what it borrows may be
+     │                                                                     freed after this call
+     │
+  help: store a copy, or write a loop in place of the lambda
+
+error BYN3305: the lambda's parameter does not live as long as `s`, which borrows it
+
+  36 │         let (Pair) -> void field = (p) => { s[0] = p.text }
+     │                                                    ^^^^^^ what it borrows may be freed after
+     │                                                           this call
+     │
+  help: store a copy, or write a loop in place of the lambda
+
+error BYN3305: the lambda's parameter does not live as long as `d`, which borrows it
+
+  41 │         let (string) -> void sink = (v) => { d.put(v) }
+     │                                              ^^^^^^^^ what it borrows may be freed after this
+     │                                                       call
+     │
+  help: store a copy, or write a loop in place of the lambda
+
+error BYN3305: the lambda's parameter does not live as long as `o`, which borrows it
+
+  47 │     let (ref string, ref StrBuf) -> void own = (ref o, ref x) => { o = x.view }
+     │                                                                        ^^^^^^ what it borrows
+     │                                                                               may be freed
+     │                                                                               after this call
+     │
+  help: store a copy, or write a loop in place of the lambda
+
+error BYN3305: `b` of `keepView` does not live as long as `into`, which borrows it
+
+  49 │     let (ref string, ref StrBuf) -> void named = keepView
+     │                                                  ^^^^^^^^ `keepView` stores a view of `b` in
+     │                                                           `into`
+     │
+  help: store a copy there, or call the function directly
