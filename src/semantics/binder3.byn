@@ -1411,7 +1411,12 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
         ref c,
         for: addContext(
             ref c,
-            from: BContext { span: s.span, allocator: allocator, body: body, isUnsafe: b.unsafeDepth > 0 },
+            from: BContext {
+                span: s.span,
+                allocator: allocator,
+                body: body,
+                isUnsafe: b.unsafeDepth > 0 && isCompilerPackage(c.packageName),
+            },
         ),
         as: .contextStmt,
         at: s.span,

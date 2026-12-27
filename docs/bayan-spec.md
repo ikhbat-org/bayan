@@ -1606,7 +1606,7 @@ Trees and graphs use typed indices first (§3.5; the idiom is in `docs/bayan-sty
 > Round 3 §31: typed indices cover trees with zero overhead, so handles wait for a demonstrated need.
 
 ### 9.7 Bounds and `unsafe`
-Bounds checks apply in **every** build mode; the compiler removes only those it proves redundant. Raw pointers, pointer arithmetic, `bitcast` on non-plain types and `extern` calls require `unsafe`, where region checks do not apply to raw pointers, nor, for a `provide` written there, to what a callee allocates and stores.
+Bounds checks apply in **every** build mode; the compiler removes only those it proves redundant. Raw pointers, pointer arithmetic, `bitcast` on non-plain types and `extern` calls require `unsafe`, where region checks do not apply to raw pointers. What a callee allocates under a `provide` written there, and stores, is checked as anywhere else (BYN3305, Q1445).
 
 ### 9.8 No GC tier
 There is no GC tier and no `Gc<T>` handle (revision 0019, round-4 batch 1).

@@ -139,6 +139,10 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1444 (refused although correct):** `go(k, into: held.mutableSpan(), with: b.span)` with `dyn ref IKeep k`, where `go`
   calls `k.keep(into, with: v)`, is an error (BYN3327). The method that runs is not known, so the compiler assumes it may
   store the view in `k`. Take the concrete type, or call the method directly.
+- **Q1444 (refused although correct), function values under an arena:** under `provide allocator: arena`, a call of a
+  function value counts as doing what any function used as a value, or any lambda, with the same parameter types does. So
+  `f(ref xs)` is an error (BYN3305) when one of those stores text it builds in its parameter, even if `f` is never that
+  one. Make the call outside the `provide`, call the function by its name, or give the parameters a type of their own.
 - **Text built for a map's key:** text built where it becomes a key (`m[$"key {i}"] = i`) is not freed with a map that a
   call returned, whether the map is bound with `let` or looped over directly (memory grows, no unsafe read): the map does
   not record which keys it owns, and a literal key must not be freed. The map's own storage is freed

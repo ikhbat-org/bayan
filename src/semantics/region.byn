@@ -452,60 +452,174 @@ T41Changed t42SummaryInArena(
 }
 
 /// Q745: each template's store and return summaries, one least fixpoint from none, recomputed in declaration order until no summary grows.
-/// Q1444: a lambda found to store through what it captured makes each function value of its type one a call stores into,
-/// so the summaries are taken again with it, until no such lambda is new.
+/// Q1444: a lambda found to store through what it captured, or a function value found to store what it allocates, makes
+/// each call of its type one that stores, so what read that list is summarised again, until nothing in it is new.
 void summarizeRegions(ref Ctx c) {
-    summarizeFunctions(ref c)
-    while findKeepingLambdas(ref c) {
-        summarizeFunctions(ref c)
+    collectAllocatingTypes(ref c)
+    var runs = SummaryRuns {}
+    summarizeFunctions(ref c, by: ref runs)
+    while findKeepingLambdas(ref c, by: ref runs) {
+        // The answers for function types may change with it.
+        c.storesThroughOf.clear()
+        runs.keepersAt = runs.next()
+        summarizeFunctions(ref c, by: ref runs)
     }
 }
 
-/// Adds to `c.keepingLambdas` the lambdas that store through what they captured and are not in it; whether it added any.
-bool findKeepingLambdas(ref Ctx c) {
+/// When each function was last summarised, and what that read. A summary depends on nothing else that changes while
+/// summaries are made, so a function is summarised again only after one of those changed.
+struct SummaryRuns {
+    i64                       tick      = 0
+    /// When `Ctx.keepingLambdas` last grew.
+    i64                       keepersAt = 0
+    Map<FuncId, i64>          ranAt     = []
+    Map<FuncId, i64>          changedAt = []
+    Map<FuncId, List<FuncId>> read      = []
+    /// Whether it read `Ctx.keepingLambdas`.
+    Map<FuncId, bool>         keepers   = []
+
+    i64 next(ref this) {
+        tick += 1
+        return tick
+    }
+
+    bool isStale(FuncId fn) {
+        return true if !ranAt.contains(fn)
+        let ran = ranAt[fn]
+        return true if keepers[fn] && keepersAt > ran
+        for callee in read[fn] {
+            return true if changedAt.contains(callee) && changedAt[callee] > ran
+        }
+        return false
+    }
+
+    void start(ref this, for FuncId fn, with ref Ctx c) {
+        ranAt[fn] = next()
+        c.summariesRead.clear()
+        c.keepersRead = false
+    }
+
+    void finish(ref this, for FuncId fn, with Ctx c) {
+        read[fn] = copyIds(c.summariesRead)
+        keepers[fn] = c.keepersRead
+    }
+}
+
+/// The summary run under way read `fn`'s summary, or that it has none yet.
+void readSummary(ref Ctx c, for FuncId fn) {
+    c.summariesRead.append(fn) if !t37HasId(c.summariesRead, for: fn)
+}
+
+/// Fills `c.allocatingTypes`.
+void collectAllocatingTypes(ref Ctx c) {
+    for i in 0..c.bLambdas.length {
+        addAllocatingType(ref c, for: c.bLambdas[i].lambda, as: c.bLambdas[i].functionType)
+    }
+    for i in 0..c.bFunctionRefs.length {
+        addAllocatingType(ref c, for: c.bFunctionRefs[i].function, as: c.bFunctionRefs[i].functionType)
+    }
+}
+
+void addAllocatingType(ref Ctx c, for FuncId fn, as Type type) {
+    let template = templateOf(ref c, for: fn) ?? fn
+    let allocates = fn >= c.allocates.length
+        || template >= c.allocates.length
+        || c.allocates[fn]
+        || c.allocates[template]
+    return if !allocates || kindOf(type) != .function || t37HasId(c.allocatingTypes, for: type)
+    c.allocatingTypes.append(type)
+}
+
+/// Adds to `c.keepingLambdas` the lambdas that store through what they captured, and the lambdas and functions used as
+/// values that store what they allocate into a parameter, that are not in it; whether it added any.
+bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
     var found = false
     for i in 0..c.bLambdas.length {
         let lambda = c.bLambdas[i].lambda
+        // A lambda may be summarised as a function too: this run is recorded apart.
+        let run = -2 - lambda
+        continue if !runs.isStale(run)
+        let file = c.functions[lambda].file
+        let parameters = copyIds(c.functions[lambda].parameters)
+        let first = parameters.length
+        runs.start(for: run, with: ref c)
         var stores = false
+        for p in parameters {
+            stores = stores || t41IsTarget(ref c, for: p)
+        }
         for captured in copyIds(c.functions[lambda].captures) {
             stores = stores || storesThrough(ref c, for: c.locals[captured].type)
         }
-        continue if !stores
+        var pairs = List<StorePair>()
+        if stores {
+            var none = Regions { fn: lambda, source: file, summary: true }
+            pairs = lambdaStores(ref none, with: ref c, for: lambda)
+        }
+        runs.finish(for: run, with: c)
         let type = c.bLambdas[i].functionType
-        var kept = KeepingLambda { type: type, site: null, file: c.functions[lambda].file }
-        let first = c.functions[lambda].parameters.length
-        var none = Regions { fn: lambda, source: c.functions[lambda].file, summary: true }
-        for pair in lambdaStores(ref none, with: ref c, for: lambda) {
-            continue if pair.target < first
+        var kept = KeepingLambda { type: type, site: null, file: file }
+        for pair in pairs {
+            if pair.target < first {
+                continue if pair.source != regionAmbient || pair.target < 0
+                let written = KeepingLambda { type: type, site: pair.site, file: file, written: pair.target }
+                found = addKeeper(ref c, by: written) || found
+                continue
+            }
             kept.arguments = kept.arguments || pair.source >= 0 && pair.source < first
             kept.ambient = kept.ambient || pair.source == regionAmbient
             kept.site = kept.site ?? pair.site
         }
-        continue if !kept.arguments && !kept.ambient
-        var known = false
-        for k in c.keepingLambdas {
-            known = known || k.type == type && k.arguments == kept.arguments && k.ambient == kept.ambient
+        if kept.arguments || kept.ambient {
+            found = addKeeper(ref c, by: kept) || found
         }
-        continue if known
-        c.keepingLambdas.append(kept)
-        found = true
+    }
+    for i in 0..c.bFunctionRefs.length {
+        let fn = c.bFunctionRefs[i].function
+        let template = templateOf(ref c, for: fn) ?? fn
+        continue if !c.storeSummaries.contains(template)
+        for pair in copyPairs(c.storeSummaries[template]) {
+            continue if pair.source != regionAmbient || pair.target < 0
+            let written = KeepingLambda {
+                type: c.bFunctionRefs[i].functionType,
+                site: pair.site,
+                file: c.functions[template].file,
+                written: pair.target,
+            }
+            found = addKeeper(ref c, by: written) || found
+        }
     }
     return found
 }
 
-/// Whether a call of a function value of type `t` may run the lambda `k`: one with the same parameters. A type parameter
-/// may be any type.
-bool runsLambda(ref Ctx c, for Type t, by KeepingLambda k) {
+/// Adds `k` to `c.keepingLambdas` unless one of its type that stores the same is in it.
+bool addKeeper(ref Ctx c, by KeepingLambda k) {
+    for x in c.keepingLambdas {
+        return false if x.type == k.type
+            && x.arguments == k.arguments
+            && x.ambient == k.ambient
+            && x.written == k.written
+    }
+    c.keepingLambdas.append(k)
+    return true
+}
+
+/// Whether a call of a function value of type `t` may run the lambda or function `k`: one with the same parameters.
+bool runsLambda(ref Ctx c, for Type t, by KeepingLambda k) => sameParameters(ref c, for: t, by: k.type)
+
+/// Whether the function types `t` and `own` take the same parameters. A type parameter may be any type.
+bool sameParameters(ref Ctx c, for Type t, by Type own) {
     let called = copyIds(c.functionTypes[typeIndex(t)].parameters)
-    let own = copyIds(c.functionTypes[typeIndex(k.type)].parameters)
-    return false if called.length != own.length
+    let owned = copyIds(c.functionTypes[typeIndex(own)].parameters)
+    return false if called.length != owned.length
     for i in 0..called.length {
-        return false if called[i] != own[i] && !occurs(ref c, by: called[i]) && !occurs(ref c, by: own[i])
+        return false if !sameOrOpen(ref c, for: called[i], by: owned[i])
     }
     return true
 }
 
-void summarizeFunctions(ref Ctx c) {
+bool sameOrOpen(ref Ctx c, for Type a, by Type b) => a == b || occurs(ref c, by: a) || occurs(ref c, by: b)
+
+void summarizeFunctions(ref Ctx c, by ref SummaryRuns runs) {
     var functions = List<FuncId>()
     for m in 0..c.modules.length {
         let fns = copyIds(c.modules[m].allFunctions)
@@ -520,6 +634,8 @@ void summarizeFunctions(ref Ctx c) {
     while changed {
         changed = false
         for fn in functions {
+            continue if !runs.isStale(fn)
+            runs.start(for: fn, with: ref c)
             var i64 known = 0
             if c.storeSummaries.contains(fn) {
                 known = c.storeSummaries[fn].length
@@ -546,6 +662,7 @@ void summarizeFunctions(ref Ctx c) {
                 returns.clear()
                 flags = t41SummaryRun(ref c, for: fn, by: known, from: returned, to: ref pairs, through: ref returns)
             }
+            runs.finish(for: fn, with: c)
             let pairsChanged = flags.pairs
             let returnsChanged = flags.returns
             if pairsChanged {
@@ -560,6 +677,7 @@ void summarizeFunctions(ref Ctx c) {
                 // (a release rule can fail closed on it).
                 c.returnSummaries[fn] = List<i64>()
             }
+            runs.changedAt[fn] = runs.next() if pairsChanged || returnsChanged
         }
     }
 }
@@ -1094,8 +1212,7 @@ Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
     let type = exprType(c, for: e)
     // Only a value that can hold a function value carries one: `f()` and `xs.sorted(by: f)` do not.
     if r.lentFunctions.length > 0 && result.regions.length > 0 {
-        var seenHolds = List<Type>()
-        if kindOf(type) != .function && !t41HoldsFunction(ref c, for: type, by: ref seenHolds) {
+        if kindOf(type) != .function && !typeHoldsFunction(ref c, for: type) {
             result.regions = t41WithoutLent(r, for: result.regions)
         }
     }

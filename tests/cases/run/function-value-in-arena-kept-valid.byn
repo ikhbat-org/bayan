@@ -1,0 +1,82 @@
+// Under `provide allocator: arena`: function values that allocate nothing, or fill what ends with the arena, and an
+// interface method with a default body whose bodies all keep nothing (Q1444).
+interface IShow {
+    void show(ref this, string s) uses console {
+        print(s)
+    }
+
+    string tag(string s) => "tag"
+}
+
+struct Plain : IShow {
+    i64 n
+}
+
+struct Counted : IShow {
+    i64 n
+
+    void show(ref this, string s) uses console {
+        print($"counted {s.length}")
+    }
+}
+
+void show(dyn ref IShow d, by string t) uses console {
+    d.show(t)
+}
+
+void both<T>(ref T d, by string t) where T : IShow uses console {
+    d.show(t)
+}
+
+void count(ref List<i64> xs) {
+    xs.append(7)
+}
+
+i64 twice(i64 x) => x * 2
+
+void apply(ref List<i64> xs, with (ref List<i64>) -> void f) {
+    f(ref xs)
+}
+
+void scale(ref List<i64> xs, with (i64) -> i64 f) {
+    xs[0] = f(xs[0])
+}
+
+void fill(ref List<string> xs) uses alloc {
+    xs.append($"built text number {7}")
+}
+
+void each(ref List<string> xs, with (ref List<string>) -> void uses alloc f) uses alloc {
+    f(ref xs)
+}
+
+void main() uses alloc, console {
+    var List<string> xs = ["first text"]
+    var List<i64> ns = [4]
+    var plain = Plain { n: 1 }
+    var counted = Counted { n: 1 }
+    var tag = "none"
+    each(ref xs, with: fill)
+    {
+        using let a = Arena()
+        let t = "text that is long enough".copy(to: a)
+        show(plain, by: t)
+        show(counted, by: t)
+        both(ref counted, by: t)
+        let dyn ref IShow d = plain
+        tag = d.tag(t)
+        provide allocator: a {
+            apply(ref ns, with: count)
+            scale(ref ns, with: twice)
+            scale(ref ns, with: (x) => {
+                let s = $"{x}"
+                return s.length
+            })
+            var List<string> inner = []
+            each(ref inner, with: fill)
+            print(inner[0])
+            print($"{xs.where((x) => x.length > 10).length}")
+        }
+    }
+    print($"{ns[0]} {ns[1]} {xs[1]} {tag}")
+}

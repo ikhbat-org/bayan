@@ -81,6 +81,14 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         continue if recv == -1
             || c.functions[fn].builtin == .none
             || kindOf(exprType(c, for: arguments[k])) != .function
+        // Or store what it allocates in the items.
+        if r.contexts.length > 0
+                && !r.unsafeContext
+                && writtenByCall(ref c, by: arguments[k]).length > 0
+                && storesThrough(ref c, for: exprType(c, for: recv)) {
+            let memory = t37CopyBorrow(r.contexts[r.contexts.length - 1])
+            storeThrough(ref r, with: ref c, for: recv, by: memory, from: t37CopyBorrow(receiver), at: span)
+        }
         continue if argumentKeeper(ref c, by: arguments[k]) is null
         let item = itemBorrow(ref c, for: receiver, as: spreadItem(c, for: exprType(c, for: recv)))
         storeThrough(ref r, with: ref c, for: arguments[k], by: item, from: t37CopyBorrow(args[k]), at: span)
@@ -330,6 +338,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // What the callee may store from one argument (or its receiver) into another, by its summary.
     let template = templateOf(ref c, for: fn) ?? fn
     let broad = isBroadCall(ref c, for: fn, by: recv)
+    let bodies = bodiesOf(ref c, for: fn, by: recv)
     let stores = t41Stores(ref c, for: fn, by: call)
     // A call through a plain function value (Q367 (e)).
     let calledValue = recv != -1 && c.functions[fn].kind == .invoke
@@ -393,8 +402,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 source.regions = t41WithoutEnvironments(r, for: source.regions)
                 t41MarkCalled(ref r, through: ref c, for: arguments[pair.source], by: ref source.regions)
             } else if pair.source < parameters.length && kindOf(c.locals[parameters[pair.source]].type) == .function {
-                var seenHolds = List<Type>()
-                if !t41HoldsFunction(ref c, for: exprType(c, for: target), by: ref seenHolds) {
+                if !typeHoldsFunction(ref c, for: exprType(c, for: target)) {
                     source.regions = t41WithoutEnvironments(r, for: source.regions)
                     t41MarkCalled(ref r, through: ref c, for: arguments[pair.source], by: ref source.regions)
                 } else if pair.called {
@@ -453,14 +461,15 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     var returned = List<i64>()
     if builtin != .none {
         named = t41BuiltinFresh(builtin)
-    } else if broad || c.functions[template].body == -1 {
+    } else if bodies.length == 0 {
         named = false
-    } else if c.returnSummaries.contains(template) {
-        returned = copyIds(c.returnSummaries[template])
+    }
+    for body in bodies {
+        readSummary(ref c, for: body)
+        t37UnionIds(ref returned, by: c.returnSummaries[body]) if named && c.returnSummaries.contains(body)
     }
     var result = Borrow { regions: [], owners: [] }
-    var seenResult = List<Type>()
-    let resultHolds = t41HoldsFunction(ref c, for: callType, by: ref seenResult)
+    let resultHolds = typeHoldsFunction(ref c, for: callType)
     if !named || t37HasId(returned, for: regionThis) {
         result = t37CopyBorrow(receiver)
         // A lambda may hand back a function it captured, so the result still carries what was lent (`checkReturn`).
@@ -587,17 +596,14 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     var seenList = List<Type>()
     var allocated = false
     if r.contexts.length > 0 && builtin == .none && !broad && c.functions[template].body != -1 {
-        var seenHeap = List<Type>()
         allocated = (fn >= c.allocates.length
             || c.allocates[fn]
             || t41PassesAllocating(ref c, for: fn, from: arguments))
-            && (containsList(ref c, for: callType, by: ref seenList)
-                || mayBorrow(ref c, for: callType, by: ref seenHeap))
+            && (containsList(ref c, for: callType, by: ref seenList) || t41MayHold(ref c, for: callType))
     } else if r.contexts.length > 0 && builtin == .none {
-        var seenHeap = List<Type>()
         allocated = containsList(ref c, for: callType, by: ref seenList)
             || t41BroadAllocates(ref c, for: fn, by: recv, from: arguments)
-            && mayBorrow(ref c, for: callType, by: ref seenHeap)
+            && t41MayHold(ref c, for: callType)
     } else if r.contexts.length > 0 {
         allocated = containsList(ref c, for: callType, by: ref seenList)
     }
@@ -891,7 +897,8 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
     let arguments = copyIds(c.bCalls[ci].arguments)
     let parameters = copyIds(c.functions[fn].parameters)
     var result = List<StorePair>()
-    if isBroadCall(ref c, for: fn, by: c.bCalls[ci].receiver) {
+    let bodies = bodiesOf(ref c, for: fn, by: c.bCalls[ci].receiver)
+    if bodies.length == 0 {
         var targets = List<i64>()
         var i64 i = 0
         // coverage-exempt: Q746
@@ -925,10 +932,27 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         addLends(ref c, for: fn, from: c.bCalls[ci].receiver, to: ref result)
         return result
     }
-    let template = templateOf(ref c, for: fn) ?? fn
-    return result if !c.storeSummaries.contains(template)
+    var pairs = List<StorePair>()
+    for body in bodies {
+        readSummary(ref c, for: body)
+        continue if !c.storeSummaries.contains(body)
+        for p in copyPairs(c.storeSummaries[body]) {
+            var known = false
+            for q in pairs {
+                known = known || p.source == q.source
+                    && p.target == q.target
+                    && p.called == q.called
+                    && p.lends == q.lends
+            }
+            continue if known
+            var pair = p
+            // The caller's diagnostic names the first body.
+            pair.site = null if body != bodies[0]
+            pairs.append(pair)
+        }
+    }
     // C# `OrderBy(Target).ThenBy(Source)`: stable, so each pair goes after every pair not ordered after it.
-    for p in c.storeSummaries[template] {
+    for p in pairs {
         var at = result.length
         for j in 0..result.length {
             if p.target < result[j].target || (p.target == result[j].target && p.source < result[j].source) {
@@ -1224,6 +1248,20 @@ bool t41FunctionAllocates(ref Ctx c, for Type type) {
     return false
 }
 
+/// Whether a call of a function value of `type` may allocate. The type of a parameter need not say that what is passed
+/// allocates (R16), so any function value of the program that could be passed there counts.
+bool functionMayAllocate(ref Ctx c, for Type type) {
+    return false if kindOf(type) != .function
+    return true if t41FunctionAllocates(ref c, for: type)
+    let result = c.functionTypes[typeIndex(type)].ret
+    for k in 0..c.allocatingTypes.length {
+        let passed = c.allocatingTypes[k]
+        return true if sameParameters(ref c, for: type, by: passed)
+            && sameOrOpen(ref c, for: result, by: c.functionTypes[typeIndex(passed)].ret)
+    }
+    return false
+}
+
 /// Whether an argument is a function value that may allocate: its effects are charged to the caller, not the callee (R16).
 /// A lambda or function passed by name is judged by its own body, since a pure parameter type does not stop it allocating.
 bool t41PassesAllocating(ref Ctx c, for FuncId fn, from List<BExpr> arguments) {
@@ -1240,6 +1278,7 @@ bool t41PassesAllocating(ref Ctx c, for FuncId fn, from List<BExpr> arguments) {
             passed = c.bFunctionRefs[boundIndex(value)].function
         }
         return true if passed >= 0 && (passed >= c.allocates.length || c.allocates[passed])
+        return true if passed == -1 && functionMayAllocate(ref c, for: exprType(c, for: arguments[j]))
         return true if t41FunctionAllocates(ref c, for: exprType(c, for: arguments[j]))
         return true if j < parameters.length && t41FunctionAllocates(ref c, for: c.locals[parameters[j]].type)
     }
@@ -1251,7 +1290,7 @@ bool t41PassesAllocating(ref Ctx c, for FuncId fn, from List<BExpr> arguments) {
 bool t41BroadAllocates(ref Ctx c, for FuncId fn, by BExpr recv, from List<BExpr> arguments) {
     return true if t41PassesAllocating(ref c, for: fn, from: arguments)
     if recv != -1 && kindOf(exprType(c, for: recv)) == .function {
-        return t41FunctionAllocates(ref c, for: exprType(c, for: recv))
+        return functionMayAllocate(ref c, for: exprType(c, for: recv))
     }
     // An interface method or `extern` function has no body for the effects pass to fill `allocates` from: assume it allocates.
     return true
@@ -1266,6 +1305,40 @@ bool isBroadCall(ref Ctx c, for FuncId fn, by BExpr recv) {
     return recv == -1 || !(kindOf(exprType(c, for: recv)) is .structType or .unionType or .enumType)
 }
 
+/// The templates of the bodies a call of `fn` on `recv` may run, `fn`'s own first; none when one of them is not known. A
+/// method an interface gives a body may run any body a type of the program gives it.
+List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
+    let method = templateOf(ref c, for: fn) ?? fn
+    return [] if t41IsBroad(c, for: fn) || c.functions[method].body == -1
+    var List<FuncId> bodies = [method]
+    return bodies if !isBroadCall(ref c, for: fn, by: recv)
+    for k in 0..c.conformances.length {
+        for declared in keysOf(c.conformances[k].witnesses) {
+            continue if declared != fn && (templateOf(ref c, for: declared) ?? declared) != method
+            let witness = c.conformances[k].witnesses[declared]
+            let body = templateOf(ref c, for: witness) ?? witness
+            return [] if c.functions[body].body == -1
+            bodies.append(body) if !t37HasId(bodies, for: body)
+        }
+    }
+    return bodies
+}
+
+/// Where a call of the function value `callee` may store what it allocates: parameters by index, `regionThis` for what
+/// it captured.
+List<i64> writtenByCall(ref Ctx c, by BExpr callee) {
+    var targets = List<i64>()
+    let type = calledType(c, by: callee)
+    c.keepersRead = true
+    for k in 0..c.keepingLambdas.length {
+        let keeper = c.keepingLambdas[k]
+        continue if !keeper.ambient && keeper.written == -1 || !runsLambda(ref c, for: type, by: keeper)
+        let target = keeper.ambient ? regionThis : keeper.written
+        targets.append(target) if !t37HasId(targets, for: target)
+    }
+    return targets
+}
+
 /// Adds the lending pairs of a call whose body is not known, which every argument going into every written one leaves
 /// out: a `ref` argument's own storage, viewed by the result or by another argument. An interface method lends what one
 /// of the program's implementations does. A function value may lend its result any `ref` argument; it stores none
@@ -1278,18 +1351,15 @@ void addLends(ref Ctx c, for FuncId fn, from BExpr recv, to ref List<StorePair> 
                 pairs.append(StorePair { source: k, target: regionResult, lends: true })
             }
         }
-        for k in 0..c.keepingLambdas.length {
-            if c.keepingLambdas[k].ambient && runsLambda(ref c, for: calledType(c, by: recv), by: c.keepingLambdas[k]) {
-                pairs.append(StorePair { source: regionAmbient, target: regionThis })
-                break
-            }
+        for target in writtenByCall(ref c, by: recv) {
+            pairs.append(StorePair { source: regionAmbient, target: target })
         }
         return
     }
     let method = templateOf(ref c, for: fn) ?? fn
     let iface = c.functions[method].iface
     return if iface == -1
-    addLendsOf(c, for: method, to: ref pairs)
+    addLendsOf(ref c, for: method, to: ref pairs)
     for k in 0..c.conformances.length {
         let other = c.conformances[k].iface
         continue if other != iface && c.interfaces[other].template != iface
@@ -1297,7 +1367,7 @@ void addLends(ref Ctx c, for FuncId fn, from BExpr recv, to ref List<StorePair> 
             continue if declared != fn && (templateOf(ref c, for: declared) ?? declared) != method
             let witness = c.conformances[k].witnesses[declared]
             let body = templateOf(ref c, for: witness) ?? witness
-            addLendsOf(c, for: body, to: ref pairs)
+            addLendsOf(ref c, for: body, to: ref pairs)
         }
     }
 }
@@ -1311,7 +1381,8 @@ List<FuncId> keysOf(Map<FuncId, FuncId> witnesses) {
 }
 
 /// Adds the lending pairs of `fn`'s own summary that `pairs` lacks. The caller's diagnostic names `declared`, not `fn`, so no site.
-void addLendsOf(Ctx c, for FuncId fn, to ref List<StorePair> pairs) {
+void addLendsOf(ref Ctx c, for FuncId fn, to ref List<StorePair> pairs) {
+    readSummary(ref c, for: fn)
     return if !c.storeSummaries.contains(fn)
     for p in c.storeSummaries[fn] {
         continue if !p.lends && p.source != regionAmbient
@@ -1762,8 +1833,7 @@ void t41StoreBorrow(
 bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to LocalId local, at TextSpan span) {
     let type = c.locals[local].type
     return false if kindOf(type) == .function
-    var seen = List<Type>()
-    return false if !t41HoldsFunction(ref c, for: type, by: ref seen)
+    return false if !typeHoldsFunction(ref c, for: type)
     for region in t37Ordered(in value.regions) {
         continue if !region.isLambda
         return true if t41FunctionKept(ref r, through: ref c, for: region, at: span)
@@ -1783,6 +1853,15 @@ bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to L
 
 /// Whether a value of `t` can hold a function value inside a struct, list, array, map, optional or tuple. Unions and
 /// channels are not walked: a function payload is rejected there already (BYN9207, BYN3221).
+/// `t41HoldsFunction`, its answers kept by type (`Ctx.holdsFunctionOf`).
+bool typeHoldsFunction(ref Ctx c, for Type t) {
+    if !c.holdsFunctionOf.contains(t) {
+        var seen = List<Type>()
+        c.holdsFunctionOf[t] = t41HoldsFunction(ref c, for: t, by: ref seen)
+    }
+    return c.holdsFunctionOf[t]
+}
+
 bool t41HoldsFunction(ref Ctx c, for Type t, by ref List<Type> seen) {
     let i = typeIndex(t)
     switch kindOf(t) {
@@ -1876,8 +1955,7 @@ void t41DropOwnEnvironment(ref Regions r, through ref Ctx c, for BExpr argument,
     for capture in captures {
         let root = rootLocal(ref c, for: capture)
         if root == -1 {
-            var seen = List<Type>()
-            return if t41HoldsFunction(ref c, for: exprType(c, for: capture), by: ref seen)
+            return if typeHoldsFunction(ref c, for: exprType(c, for: capture))
             continue
         }
         continue if !r.locals.contains(root)
@@ -2312,6 +2390,7 @@ Type calledType(Ctx c, by BExpr callee) {
 /// The first lambda a call of the function value `callee` may run that stores what it is passed; null for none.
 KeepingLambda? argumentKeeper(ref Ctx c, by BExpr callee) {
     let type = calledType(c, by: callee)
+    c.keepersRead = true
     for k in 0..c.keepingLambdas.length {
         return c.keepingLambdas[k] if c.keepingLambdas[k].arguments
             && runsLambda(ref c, for: type, by: c.keepingLambdas[k])
@@ -2322,9 +2401,22 @@ KeepingLambda? argumentKeeper(ref Ctx c, by BExpr callee) {
 /// Whether a value of `t` has a writable view of storage that can hold a borrow (a `Span<string>`, a writable `dyn ref`,
 /// a function that returns one), at any depth: storing through it reaches that storage.
 bool storesThrough(ref Ctx c, for Type t) uses alloc {
-    var seen = List<Type>()
-    return holdsView(ref c, for: t, by: ref seen, storing: true)
+    if !c.storesThroughOf.contains(t) {
+        let read = c.keepersRead
+        c.keepersRead = false
+        var seen = List<Type>()
+        let stores = holdsView(ref c, for: t, by: ref seen, storing: true)
+        c.storesThroughOf[t] = (stores ? storesYes : 0) + (c.keepersRead ? storesKeepers : 0)
+        c.keepersRead = read
+    }
+    let known = c.storesThroughOf[t]
+    c.keepersRead = c.keepersRead || known >= storesKeepers
+    return known % storesKeepers == storesYes
 }
+
+/// `Ctx.storesThroughOf`: the type stores through a view; the answer depends on `Ctx.keepingLambdas`.
+const i64 storesYes     = 1
+const i64 storesKeepers = 2
 
 void checkOutlives(
     ref Regions r,
@@ -2562,8 +2654,11 @@ BExpr viewSource(Ctx c, for BExpr e) {
 /// Whether a value of type `t` can hold a writable `Span<T>` or `dyn ref`, at any depth. What a function value captured or
 /// an interface hides is unknown, so they count.
 public bool holdsWritableView(ref Ctx c, for Type t) uses alloc {
-    var seen = List<Type>()
-    return holdsView(ref c, for: t, by: ref seen)
+    if !c.writableViewOf.contains(t) {
+        var seen = List<Type>()
+        c.writableViewOf[t] = holdsView(ref c, for: t, by: ref seen)
+    }
+    return c.writableViewOf[t]
 }
 
 /// `holdsWritableView`; with `storing`, only a writable `dyn ref` and a writable `Span<T>` whose items can hold a borrow count; with `freeing`, only a writable `Span<T>` whose items own storage counts, and nothing hidden does.
@@ -2579,7 +2674,10 @@ bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = fal
             types.append(c.dynRefTypes[i].function)
         case .function:
             return !freeing if !storing
+            c.keepersRead = true
             for k in 0..c.keepingLambdas.length {
+                // One that writes only its parameters reaches nothing the value itself holds.
+                continue if !c.keepingLambdas[k].arguments && !c.keepingLambdas[k].ambient
                 return true if runsLambda(ref c, for: t, by: c.keepingLambdas[k])
             }
             types.append(c.functionTypes[i].ret)

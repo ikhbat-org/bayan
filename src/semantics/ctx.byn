@@ -329,16 +329,18 @@ public struct HandleData {
 }
 
 /// The parts of a function type `(A, B) -> R uses net fails E`.
-/// A lambda that stores through what it captured (`Ctx.keepingLambdas`).
+/// What a function value of the program stores that its type does not say (`Ctx.keepingLambdas`).
 public struct KeepingLambda {
     public Type      type
     /// The first place it does so, in `file`.
     public TextSpan? site
     public FileId    file
-    /// It stores one of its parameters.
+    /// A lambda: it stores one of its parameters where something it captured points.
     public bool      arguments = false
-    /// It stores what it allocates from its caller's `context.allocator`.
+    /// A lambda: it stores what it allocates from its caller's `context.allocator` there.
     public bool      ambient   = false
+    /// A lambda or a function used as a value: the parameter it stores what it so allocates into; -1 for none.
+    public i64       written   = -1
 }
 
 public struct FunctionData {
@@ -907,9 +909,22 @@ public struct Ctx {
     public Map<FuncId, List<StorePair>> storeSummaries  = []
     /// C# `Compilation.ReturnSummaries`: for each template with a body, the parameters (or `this`, -1) its result may borrow.
     public Map<FuncId, List<i64>>       returnSummaries = []
-    /// Q1444: each lambda of the program that stores what it is passed, or what it allocates, where something it captured
-    /// points: a call of a function value of its type may do so (`summarizeRegions`).
+    /// Q1444: each lambda of the program that stores what it is passed where something it captured points, and each lambda
+    /// or function used as a value that stores what it allocates: a call of a function value of its type may do so
+    /// (`summarizeRegions`).
     public List<KeepingLambda>          keepingLambdas  = []
+    /// The types, each once, of the lambdas and of the functions used as values that use `alloc`: a parameter's type
+    /// need not say so (R16).
+    public List<Type>                   allocatingTypes = []
+    /// While a function is summarised: the functions whose summaries it read, and whether it read `keepingLambdas`. Its
+    /// summary changes only when one of them does.
+    public List<FuncId>                 summariesRead   = []
+    public bool                         keepersRead     = false
+    /// `storesThrough`'s answers by type (`storesYes`, `storesKeepers`), for the present `keepingLambdas`.
+    public Map<Type, i64>               storesThroughOf = []
+    /// `holdsWritableView`'s and `typeHoldsFunction`'s answers by type; a type's never changes.
+    public Map<Type, bool>              writableViewOf  = []
+    public Map<Type, bool>              holdsFunctionOf = []
     /// Whether each function uses `alloc`, declared or inferred, by FuncId: filled by `analyzeEffects` into a list
     /// allocated in `General` before its arena (only bools are written there), read by the regions (0.4.0 audit 05 #3).
     public List<bool>                   allocates       = []
