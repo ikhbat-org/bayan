@@ -1,5 +1,5 @@
-// A partial catch handles one error variant and passes the rest on: those propagated errors must not outlive the arena
-// or local storage they borrow from.
+// `catch (Set.variant)` handles one case and passes the others on, like `try`: they must not outlive the arena or the
+// local storage they borrow from.
 union error Bad {
     plain
 }
@@ -46,12 +46,50 @@ void escapesNested(i64 n) uses alloc fails Worse {
 }
 
 void escapesLocal(i64 n) uses alloc fails Worse {
-    let List<string> work = [$"number {n}"]
-    let _ = passThrough(work[0], by: n) catch (Bad.plain) 0
+    var text = StrBuf()
+    text.append($"number {n}")
+    let _ = passThrough(text.view, by: n) catch (Bad.plain) 0
+}
+
+union error Mixed {
+    text(string s)
+    more(string s)
+    plain
+}
+
+i64 mixed(i64 n) uses alloc fails Mixed {
+    fail Mixed.more($"number {n}") if n > 5
+    fail Mixed.text($"number {n}") if n > 0
+    fail Mixed.plain
+}
+
+void escapesSameSet(i64 n) uses alloc fails Mixed {
+    using let a = Arena()
+    provide allocator: a {
+        let _ = mixed(n) catch (Mixed.text) 0
+    }
+}
+
+void escapesJoin(i64 n) uses alloc, suspend fails Mixed {
+    using let a = Arena()
+    provide allocator: a {
+        scope(policy: .collectAll) {
+            let t = spawn mixed(n)
+            let _ = t.join() catch (Mixed.text) 0
+        }
+    }
 }
 
 void literalOk(i64 n) fails Worse {
     let _ = literalEither(n) catch (Bad.plain) 0
+}
+
+// Nothing passed on can hold memory of the arena.
+void handledOk(i64 n) uses alloc fails Bad {
+    using let a = Arena()
+    provide allocator: a {
+        let _ = either(n) catch (Worse.deep) 0
+    }
 }
 
 void main() uses alloc, console {

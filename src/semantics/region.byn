@@ -1511,7 +1511,8 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             let operand = exprRegions(ref r, through: ref c, for: c.bCatches[i].operand)
             let error = failedBorrow(r, with: c, for: c.bCatches[i].operand)
             if c.bCatches[i].variant != -1 {
-                checkFail(ref r, with: ref c, for: error, at: span)
+                let rest = uncaughtBorrow(ref c, for: error, from: c.bCatches[i].operand, by: c.bCatches[i].variant)
+                checkFail(ref r, with: ref c, for: rest, at: span)
             }
             if binding != -1 {
                 declareBorrow(ref r, through: ref c, for: binding, at: span.start)

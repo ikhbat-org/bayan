@@ -1422,6 +1422,24 @@ void addFailures(
 Borrow failedBorrow(in Regions r, with Ctx c, for BExpr operand) =>
     boundKind(operand) == .call ? t37CopyBorrow(r.failed) : Borrow { regions: [], owners: [] }
 
+/// What the errors of the call `operand` that `catch (Set.variant)` passes on keep of `error`: nothing when only the
+/// case it handles, `caught`, has a payload that could.
+Borrow uncaughtBorrow(ref Ctx c, for Borrow error, from BExpr operand, by VariantId caught) {
+    var rest = Borrow { regions: [], owners: [] }
+    return move rest if boundKind(operand) != .call
+    let fn = c.bCalls[boundIndex(operand)].function
+    for set in copyIds(c.functions[fn].errorSets) {
+        for v in copyIds(c.errorSets[set].variants) {
+            continue if v == caught || listContains(in c.functions[fn].excludedErrors, by: v)
+            for f in copyIds(c.errorVariants[v].fields) {
+                let type = c.locals[f].type
+                rest = unionBorrow(rest, by: landing(ref c, for: error, as: type)) if t41MayHold(ref c, for: type)
+            }
+        }
+    }
+    return move rest
+}
+
 /// Adds the lending pairs of a call whose body is not known, which every argument going into every written one leaves
 /// out: a `ref` argument's own storage, viewed by the result or by another argument. An interface method lends what one
 /// of the program's implementations does. A function value may lend its result any `ref` argument; it stores none
