@@ -49,7 +49,7 @@
 8:1 RawStringLiteral `"""`
 8:4 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   3 │ /* block
     │ ^^^^^^^^ block comment
@@ -61,7 +61,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │ ++++++++++
     │ 5 │  a
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ """
     │ ^^^ raw string starts here

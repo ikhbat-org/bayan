@@ -1,4 +1,4 @@
-// A `break` runs the `defer`s it leaves: a local one moves is moved after the loop (BYN2781).
+// A `break` runs the `defer`s it leaves: a local one moves is moved after the loop (BYN3203).
 void consume(move List<i64> xs) {
     print($"{xs.length}")
 }

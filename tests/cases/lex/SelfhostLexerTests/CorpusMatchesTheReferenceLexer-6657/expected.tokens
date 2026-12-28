@@ -30,34 +30,34 @@
 2:9 RawStringLiteral `"""never closed\r\n ���� fails try catch never noalloc nosuspend suspends async await\r\n let café = 1; `
 4:17 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE1)
+error BYN1004: source is not valid UTF-8 (byte 0xE1)
 
   1 │ a {f($"b {c}")} d�" $"{{literal}}" $"{Point { x = 1
     │                  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let c = """never closed
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   3 │  ���� fails try catch never noalloc nosuspend suspends async await
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   3 │  ���� fails try catch never noalloc nosuspend suspends async await
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ���� fails try catch never noalloc nosuspend suspends async await
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ���� fails try catch never noalloc nosuspend suspends async await
     │     ^

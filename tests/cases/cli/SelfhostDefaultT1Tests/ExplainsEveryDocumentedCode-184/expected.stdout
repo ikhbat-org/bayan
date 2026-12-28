@@ -1,4 +1,6 @@
-# BYN2405: unreachable code
+# BYN4901: unreachable code
+
+*BYN490x: lints, control flow, flow lints.*
 
 **Why.** Code after `return`, `break`, `continue`, a failure or a call that returns `never` cannot run; it is usually a mistake.
 

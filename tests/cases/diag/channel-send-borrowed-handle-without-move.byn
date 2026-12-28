@@ -1,4 +1,4 @@
-// BYN2308: a field and a borrowed parameter cannot be moved (BYN2782), so only the `move` parameter gets the `move`
+// BYN3206: a field and a borrowed parameter cannot be moved (BYN3204), so only the `move` parameter gets the `move`
 // fix-it.
 struct Reply {
     i64         id

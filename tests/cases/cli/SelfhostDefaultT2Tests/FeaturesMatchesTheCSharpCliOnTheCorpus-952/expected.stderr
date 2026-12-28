@@ -1,4 +1,4 @@
-error BYN6002: `undeclared` uses `clock` but does not declare it
+error BYN6003: `undeclared` uses `clock` but does not declare it
   --> <repo>/tests/cases/diag/time-now-needs-clock.byn:3:12
 
   3 │     return Instant.now().nanos

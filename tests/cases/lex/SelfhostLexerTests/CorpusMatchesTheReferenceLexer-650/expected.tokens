@@ -83,7 +83,7 @@
 3:103 StringLiteral `" a /* never closed`
 5:1 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ /* � */$"stray } here"
     │ ^^^^^^^ block comment
@@ -93,7 +93,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 2 │ $"stray } here"
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ /* � */$"stray } here"
     │    ^ invisible character that reorders how the text displays
@@ -103,7 +103,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ /* � */$"stray } here"
     │   │    -
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ /* � */$"stray } here"
     │                ^
@@ -111,19 +111,19 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ /* � */$"stray }} here"
     │   │                 +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ " $"open {x";
     │            ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" a /* never closed
     │                                                 ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" a /* never closed
     │                                                                                                       ^^^^^^^^^^^^^^^^^^^ string

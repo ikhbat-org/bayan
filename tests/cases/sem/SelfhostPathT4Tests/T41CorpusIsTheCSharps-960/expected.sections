@@ -1,4 +1,6 @@
 == diags.diag/validation-error-clash
-BYN3202 14:1 `ValidationError<Signup>` and `SignupError` both have a case `invalid`
+BYN4202 14:1 `ValidationError<Signup>` and `SignupError` both have a case `invalid`
   label two cases `invalid`
   help rename one case, or compose fewer sets
+returns requires
+store requires -3 -4 174..242

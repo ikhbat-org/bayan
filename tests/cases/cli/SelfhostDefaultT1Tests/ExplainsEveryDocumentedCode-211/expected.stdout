@@ -1,4 +1,6 @@
-# BYN2705: variant used without its payload
+# BYN2604: variant used without its payload
+
+*BYN260x: unions and enums, union variants.*
 
 **Why.** A variant with payload fields is constructed by calling it with a value for each field. The same holds for a `union error` case in `fail`.
 
@@ -21,3 +23,5 @@ void send() fails CarrierError { fail .timeout }
 ```
 
 **Fix.** Pass the payload: `Shape.circle(1)`, `fail .timeout(after: 30)`.
+
+Before 0.5.9, BYN2604 was PropagateFromInfallible, now BYN4303.

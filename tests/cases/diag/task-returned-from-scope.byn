@@ -1,5 +1,5 @@
-// Spec 027 R3, §9.4 rule 8: a `Task<T>` borrows its `scope`; it cannot be returned (BYN3003) or stored in a place
-// that outlives the scope body (BYN3002).
+// Spec 027 R3, §9.4 rule 8: a `Task<T>` borrows its `scope`; it cannot be returned (BYN3306) or stored in a place
+// that outlives the scope body (BYN3305).
 i32 work(i32 n) => n
 
 Task<i32> leak() {

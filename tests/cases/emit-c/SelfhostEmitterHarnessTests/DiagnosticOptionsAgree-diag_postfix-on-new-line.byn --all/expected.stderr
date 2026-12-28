@@ -1,4 +1,4 @@
-error BYN1042: a postfix `if` must be on the line of its statement
+error BYN1803: a postfix `if` must be on the line of its statement
   --> input.byn:5:9
 
   5 │         if done
@@ -10,4 +10,4 @@ error BYN1042: a postfix `if` must be on the line of its statement
     │   │ -------
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1042
+  explain: bayan explain BYN1803

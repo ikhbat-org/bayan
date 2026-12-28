@@ -1,4 +1,4 @@
-error BYN6002: `undeclaredFull` uses `alloc` but does not declare it
+error BYN6003: `undeclaredFull` uses `alloc` but does not declare it
   --> <repo>/tests/cases/diag/path-full-path-needs-alloc.byn:3:12
 
   3 │     return Path.fullPath(p)

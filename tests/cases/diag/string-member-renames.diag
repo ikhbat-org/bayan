@@ -1,4 +1,4 @@
-error BYN2230: `offset` is now `position`
+error BYN2801: `offset` is now `position`
 
   4 │     let _ = s.offset("b")
     │               ^^^^^^ the old name
@@ -7,7 +7,7 @@ error BYN2230: `offset` is now `position`
     │ 4 │     let _ = s.position("b")
     │   │               ++++++++
 
-error BYN2230: `toUtf16()` is now `utf16`
+error BYN2801: `toUtf16()` is now `utf16`
 
   5 │     let _ = s.toUtf16()
     │               ^^^^^^^ the old name
@@ -16,7 +16,7 @@ error BYN2230: `toUtf16()` is now `utf16`
     │ 5 │     let _ = s.utf16
     │   │               +++++
 
-warning BYN2311: `xs` is never reassigned; declare it with `let`
+warning BYN3901: `xs` is never reassigned; declare it with `let`
 
   6 │     var xs = List<i64>()
     │         ^^
@@ -25,7 +25,7 @@ warning BYN2311: `xs` is never reassigned; declare it with `let`
     │ 6 │     let xs = List<i64>()
     │   │     +++
 
-error BYN2230: `toList()` is now `copy()`
+error BYN2801: `toList()` is now `copy()`
 
   7 │     let _ = xs.toList()
     │                ^^^^^^ the old name
@@ -34,7 +34,7 @@ error BYN2230: `toList()` is now `copy()`
     │ 7 │     let _ = xs.copy()
     │   │                ++++
 
-error BYN2230: `toList()` is now `copy()`
+error BYN2801: `toList()` is now `copy()`
 
   8 │     let _ = xs.span.toList()
     │                     ^^^^^^ the old name
@@ -43,7 +43,7 @@ error BYN2230: `toList()` is now `copy()`
     │ 8 │     let _ = xs.span.copy()
     │   │                     ++++
 
-error BYN2230: `toList()` is now `span.copy()`
+error BYN2801: `toList()` is now `span.copy()`
 
   10 │     let _ = fixed.toList()
      │                   ^^^^^^ the old name

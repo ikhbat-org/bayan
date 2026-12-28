@@ -14,7 +14,7 @@
 1:64 CheckedKeyword `checked`
 3:3 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA1)
+error BYN1004: source is not valid UTF-8 (byte 0xA1)
 
   1 │ is an� or not with Do_ve ref out this null true false comptime checked
     │      ^

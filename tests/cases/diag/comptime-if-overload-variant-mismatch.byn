@@ -1,4 +1,4 @@
-// Spec 031 R6 (BYN2903): beside an everywhere overload `f(at:)`, the two `f(by:)` namesakes differ in access.
+// Spec 031 R6 (BYN0506): beside an everywhere overload `f(at:)`, the two `f(by:)` namesakes differ in access.
 void f(at i64 x) {}
 
 comptime if Target.os is .macos {

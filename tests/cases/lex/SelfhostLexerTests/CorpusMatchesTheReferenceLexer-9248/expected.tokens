@@ -46,7 +46,7 @@
 5:22 StringLiteral `"`
 6:2 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ �0x_
     │ ^ invisible character that reorders how the text displays
@@ -56,24 +56,24 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ �0x_
     │   │ -
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ �0x_
     │  ^^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBD)
+error BYN1004: source is not valid UTF-8 (byte 0xBD)
 
   2 │ fails try� catch nevernoalloc nosuspend suspends async await
     │          ^
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   3 │  $"a{}c{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}" '\u{110000}'
     │                                           ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ * int { x = 1 }}!" $""
     │                      ^ string ends at the end of the line

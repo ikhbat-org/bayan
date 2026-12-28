@@ -15,7 +15,7 @@
 5:15 InterpolatedStringEnd `"`
 8:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   3 │ �� let a = "open
     │ ^ invisible character that reorders how the text displays
@@ -25,7 +25,7 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 3 │ �� let a = "open
     │   │ -
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ �� let a = "open
     │  ^ invisible character that reorders how the text displays
@@ -35,14 +35,14 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ �� let a = "open
     │   │  -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ �� let a = "open
     │            ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   5 │ $"stray } h�re"
     │         ^
@@ -50,12 +50,12 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 5 │ $"stray }} h�re"
     │   │          +
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   5 │ $"stray } h�re"
     │            ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   6 │ // �x
     │    ^ invisible character that reorders how the text displays

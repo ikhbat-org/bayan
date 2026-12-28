@@ -1,34 +1,34 @@
-error BYN2002: unknown type `Token`
+error BYN2011: unknown type `Token`
   --> input.byn:10:11
 
   10 │ bool any((Token -> bool) p, i32 n) => true
      │           ^^^^^
 
-error BYN2002: unknown type `Token`
+error BYN2011: unknown type `Token`
   --> input.byn:11:21
 
   11 │ i32 indexWhere(Span<Token> items, by (Token -> bool) p) => 0
      │                     ^^^^^
 
-error BYN2002: unknown type `Token`
+error BYN2011: unknown type `Token`
   --> input.byn:11:39
 
   11 │ i32 indexWhere(Span<Token> items, by (Token -> bool) p) => 0
      │                                       ^^^^^
 
-error BYN2002: unknown type `Token`
+error BYN2011: unknown type `Token`
   --> input.byn:12:18
 
   12 │ void pull((() -> Token fails A, B) next, i32 limit) {
      │                  ^^^^^
 
-error BYN2002: unknown type `A`
+error BYN2011: unknown type `A`
   --> input.byn:12:30
 
   12 │ void pull((() -> Token fails A, B) next, i32 limit) {
      │                              ^
 
-error BYN2002: unknown type `B`
+error BYN2011: unknown type `B`
   --> input.byn:12:33
 
   12 │ void pull((() -> Token fails A, B) next, i32 limit) {
@@ -47,4 +47,4 @@ error BYN2001: `isBig` is not defined
      │                           ^^^^^
 
 ✗ build failed: 8 errors, 0 warnings
-  explain: bayan explain BYN2002
+  explain: bayan explain BYN2011

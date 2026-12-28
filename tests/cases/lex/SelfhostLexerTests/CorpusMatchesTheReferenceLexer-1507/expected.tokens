@@ -17,7 +17,7 @@
 4:3 RawStringLiteral `"""\n''\n struct unique union enum flags open extensible interface delegate extension derivation attribute\n`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """
     │   ^^^ raw string starts here

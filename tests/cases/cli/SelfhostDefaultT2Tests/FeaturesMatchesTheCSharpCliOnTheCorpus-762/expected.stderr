@@ -1,4 +1,4 @@
-error BYN6001: `nosuspend` is removed; a function without `uses` is already pure
+error BYN6801: `nosuspend` is removed; a function without `uses` is already pure
   --> <repo>/tests/cases/diag/nosuspend-removed.byn:1:15
 
   1 │ void a(i32 n) nosuspend {
@@ -8,7 +8,7 @@ error BYN6001: `nosuspend` is removed; a function without `uses` is already pure
     │ 1 │ void a(i32 n) nosuspend {
     │   │              ----------
 
-error BYN6001: `suspends` is removed; a function without `uses` is already pure
+error BYN6801: `suspends` is removed; a function without `uses` is already pure
   --> <repo>/tests/cases/diag/nosuspend-removed.byn:4:23
 
   4 │ void b(i32 n) uses io suspends {

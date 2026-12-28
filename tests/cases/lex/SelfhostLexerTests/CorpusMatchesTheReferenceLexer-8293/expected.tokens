@@ -100,7 +100,7 @@
 7:102 ContextKeyword `context`
 8:2 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 1__
     │  ^^
@@ -108,39 +108,39 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 1__
     │   │  --
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   5 │  �
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   5 │  �
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   5 │  �
     │   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   7 │ if else unless switch case default for in while d� break continue return yield def�er errdefer using context
     │                                                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBA)
+error BYN1004: source is not valid UTF-8 (byte 0xBA)
 
   7 │ if else unless switch case default for in while d� break continue return yield def�er errdefer using context
     │                                                                                   ^

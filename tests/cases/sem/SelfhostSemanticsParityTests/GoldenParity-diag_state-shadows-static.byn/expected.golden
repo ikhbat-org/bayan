@@ -1,4 +1,4 @@
-error BYN7008: state `.empty` has the same name as static member `Cart.empty`
+error BYN7007: state `.empty` has the same name as static member `Cart.empty`
 
   4 │         empty
     │         ^^^^^

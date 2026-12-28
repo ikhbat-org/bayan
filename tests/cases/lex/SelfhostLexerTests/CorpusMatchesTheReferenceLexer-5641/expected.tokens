@@ -7,17 +7,17 @@
 6:15 RawStringLiteral `"""\n  raw "quoted"\n'\u{110000}'\n `
 9:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xDE)
+error BYN1004: source is not valid UTF-8 (byte 0xDE)
 
   4 │ let effect =�2
     │             ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   6 │  \"q\" \\ \n" """
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  \"q\" \\ \n" """
     │               ^^^ raw string starts here

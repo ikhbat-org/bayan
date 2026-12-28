@@ -1,4 +1,4 @@
-error BYN2844: `file` is a `File`, which a generator cannot hold in v1
+error BYN9213: `file` is a `File`, which a generator cannot hold in v1
 
   4 │     let file = openOrPanic()
     │         ^^^^

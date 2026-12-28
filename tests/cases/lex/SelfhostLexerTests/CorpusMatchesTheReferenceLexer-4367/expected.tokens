@@ -20,24 +20,24 @@
 6:10 RawStringLiteral `"""never closed\n.. ..= : ? ?? ??= ?. => -> @ #\n+ - * / % +% -% *% +| -|  gs" "" "\u{48}i"\n`
 9:1 EndOfFile
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   1 │ ' '\n
     │    ^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   4 │ ﻿ ''
     │ ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   4 │ ﻿ ''
     │   ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  let c = """never closed
     │          ^^^ raw string starts here

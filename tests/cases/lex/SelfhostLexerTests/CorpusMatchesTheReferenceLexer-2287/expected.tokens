@@ -7,14 +7,14 @@
 1:14 RawStringLiteral `"""never closed\n( ) [ ] { }\n\nS\n////\u{1B} not a doc comment\nb\n */\n`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{ let> c = """never closed
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{ let> c = """never closed
     │              ^^^ raw string starts here

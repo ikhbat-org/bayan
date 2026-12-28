@@ -74,17 +74,17 @@
 2:91 InterpolatedStringEnd `"`
 2:93 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ nly required const let var embed exte��
     │                                      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ nly required const let var embed exte��
     │                                       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" 
     │          ^^ this string never ends

@@ -1,4 +1,4 @@
-// BYN1077: `bayan fix` refills each banner to column 80; the fixed copy prints the same.
+// BYN1901: `bayan fix` refills each banner to column 80; the fixed copy prints the same.
 
 // ── Short ────────────────────────────────────────────────────────────────────
 i32 one() => 1

@@ -14,7 +14,7 @@
 // default. A C# name that is a Bayan keyword gets the suffix `Keyword` (as `ParseCode.gotoKeyword`):
 // fields `defaultKeyword`, `failsKeyword`, `usesKeyword`, `becauseKeyword`, `returnKeyword`,
 // `usingKeyword`, `elseKeyword`, `tryKeyword`, `unlessKeyword`, and the enum members so marked below;
-// a list keeps a plural instead (BYN5104, Q1190): `Requires` is `requiresClauses`, `Except` `exceptNames`. `Modifiers` is a `u16` with one `modifier…` const per flag.
+// a list keeps a plural instead (BYN5911, Q1190): `Requires` is `requiresClauses`, `Except` `exceptNames`. `Modifiers` is a `u16` with one `modifier…` const per flag.
 //
 // Checklist, C# record → Bayan (T11 dump, T12 dump and spans walker):
 //   Node                   (no node of its own; every struct starts with `span`)
@@ -173,7 +173,7 @@ public struct CompilationUnit {
     public List<Decl>         members
     /// The `#:io` directive's choice, null without one (§13.1).
     public IoMode?            ioMode        = null
-    /// The span of every `#:io` directive, in source order (BYN1084).
+    /// The span of every `#:io` directive, in source order (BYN6303).
     public List<TextSpan>     ioDirectives  = []
     /// Spec 031 R2, R4: the target set of each member declared in an item-level `comptime if` branch, by its index in
     /// `members`; a member not listed is available on every target.
@@ -336,7 +336,7 @@ public struct FunctionDecl {
     public List<TextSpan>        receiverStates  = []
     /// Where a `ref this` would go: just after the `(`.
     public i64                   paramsStart     = 0
-    /// The `expects` clauses after the signature (and the `requires` input form, BYN1063).
+    /// The `expects` clauses after the signature (and the `requires` input form, BYN7812).
     public List<Expr>            requiresClauses = []
     public List<WhereClause>     where           = []
     public TextSpan?             becomes         = null
@@ -538,7 +538,7 @@ public struct TypeAliasDecl {
 }
 
 /// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`
-/// right-hand side is kept whole as the compound form (BYN2022 in the checker).
+/// right-hand side is kept whole as the compound form (BYN9200 in the checker).
 public struct UnitDecl {
     public TextSpan   span
     public Modifiers  modifiers
@@ -761,7 +761,7 @@ public struct FailStmt {
     public List<AttributeSyntax> attributes = []
 }
 
-/// `yield e` in a generator (spec 030 R3). `value` is `.none` only after the bare-`yield` error (BYN1090).
+/// `yield e` in a generator (spec 030 R3). `value` is `.none` only after the bare-`yield` error (BYN1208).
 public struct YieldStmt {
     public TextSpan span
     public Expr     value
@@ -944,7 +944,7 @@ public struct ShieldStmt {
     public List<AttributeSyntax> attributes = []
 }
 
-/// `unsafe because "…" { … }` (spec §4.4, §18); `becauseKeyword` is null when the reason is missing (BYN8001).
+/// `unsafe because "…" { … }` (spec §4.4, §18); `becauseKeyword` is null when the reason is missing (BYN8003).
 public struct UnsafeStmt {
     public TextSpan              span
     public BecauseClause?        becauseKeyword
@@ -1318,7 +1318,7 @@ public struct StackallocExpr {
     public Expr       count
 }
 
-/// `pattern T { … }`, a named pattern's value (BYN1046).
+/// `pattern T { … }`, a named pattern's value (BYN1404).
 public struct PatternExpr {
     public TextSpan span
     public Pattern  pattern

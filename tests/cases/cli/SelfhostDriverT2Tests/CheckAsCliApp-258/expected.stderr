@@ -1,4 +1,4 @@
-note BYN1072: an early exit in a block can be a postfix guard
+note BYN1911: an early exit in a block can be a postfix guard
   --> <repo>/tmp/t2/diag/style-severity-warning/main/main.byn:7:5
 
   7 │     if lines.isEmpty {

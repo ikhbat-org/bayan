@@ -3,7 +3,7 @@
 3:9 IntegerLiteral `2`
 4:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -13,7 +13,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ // �x
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ let � = 2
     │     ^

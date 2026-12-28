@@ -11,7 +11,7 @@
     doc `/// Doc li`
 5:11 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   3 │ /* block
     │ ^^^^^^^^ block comment

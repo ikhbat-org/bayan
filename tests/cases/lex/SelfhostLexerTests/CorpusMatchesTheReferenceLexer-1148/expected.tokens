@@ -12,42 +12,42 @@
 6:6 InterpolatedStringEnd `"`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ � = 1
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   1 │ � = 1
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   4 │ ����� 	
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   4 │ ����� 	
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����� 	
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����� 	
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����� 	
     │     ^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   5 │ ạ̇ 0xF_�
     │ ^^^ same letters, different encoding
@@ -56,7 +56,7 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 5 │ ạ̇ 0xF_�
     │   │ +
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ ạ̇ 0xF_�
     │        ^
@@ -64,7 +64,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ ạ̇ 0xF_�
     │   │        -
 
-error BYN0002: unexpected character `\u{1E}`
+error BYN1003: unexpected character `\u{1E}`
 
   5 │ ạ̇ 0xF_�
     │         ^

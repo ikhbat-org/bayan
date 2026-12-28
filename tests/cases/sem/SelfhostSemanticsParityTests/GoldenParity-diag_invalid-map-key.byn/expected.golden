@@ -1,4 +1,4 @@
-error BYN2760: `f64` cannot be a `Map` key
+error BYN2433: `f64` cannot be a `Map` key
 
   5 │ Map<f64, i64> byWeight() => Map<f64, i64>()
     │     ^^^
@@ -6,7 +6,7 @@ error BYN2760: `f64` cannot be a `Map` key
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key
 
-error BYN2760: `f64` cannot be a `Map` key
+error BYN2433: `f64` cannot be a `Map` key
 
   5 │ Map<f64, i64> byWeight() => Map<f64, i64>()
     │                                 ^^^
@@ -14,7 +14,7 @@ error BYN2760: `f64` cannot be a `Map` key
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key
 
-error BYN2760: `Planet` cannot be a `Map` key
+error BYN2433: `Planet` cannot be a `Map` key
 
   9 │     let planets = Map<Planet, i64>()
     │                       ^^^^^^
@@ -22,7 +22,7 @@ error BYN2760: `Planet` cannot be a `Map` key
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key
 
-error BYN2760: `string?` cannot be a `Map` key
+error BYN2433: `string?` cannot be a `Map` key
 
   10 │     let nested = Map<string?, i64>()
      │                      ^^^^^^^
@@ -30,7 +30,7 @@ error BYN2760: `string?` cannot be a `Map` key
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key
 
-error BYN2760: `List<i32>` cannot be a `Map` key
+error BYN2433: `List<i32>` cannot be a `Map` key
 
   11 │     let lists = Map<List<i32>, i64>()
      │                     ^^^^^^^^^
@@ -38,12 +38,12 @@ error BYN2760: `List<i32>` cannot be a `Map` key
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key
 
-error BYN2023: `Map` takes 2 type argument(s), not 1
+error BYN2703: `Map` takes 2 type argument(s), not 1
 
   12 │     let wrong = Map<string>()
      │                 ^^^^^^^^^^^
 
-error BYN2208: `==` cannot be applied to `Map<string, i64>` and `Map<string, i64>`
+error BYN2404: `==` cannot be applied to `Map<string, i64>` and `Map<string, i64>`
 
   18 │     if a == b { print("same") }
      │        ^^^^^^

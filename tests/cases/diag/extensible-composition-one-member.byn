@@ -1,4 +1,4 @@
-// Spec 026 R3, R6: a one-member composition marked `extensible` is named in BYN2412, not its closed member.
+// Spec 026 R3, R6: a one-member composition marked `extensible` is named in BYN4104, not its closed member.
 union error Closed {
     a
 }

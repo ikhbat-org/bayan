@@ -4,7 +4,7 @@
 1:5 InterpolatedStringEnd
 1:5 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{}
     │ ^^ this string never ends

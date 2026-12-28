@@ -1,4 +1,4 @@
-error BYN2104: `list` is immutable
+error BYN3100: `list` is immutable
   --> input.byn:10:1
 
   10 │ list[0].record()
@@ -8,7 +8,7 @@ error BYN2104: `list` is immutable
      │  9 │ var list = [Stat { hits: 0 }]
      │    │ +++
 
-error BYN2104: `stats` is immutable
+error BYN3100: `stats` is immutable
   --> input.byn:13:1
 
   13 │ stats["api"].record()
@@ -19,4 +19,4 @@ error BYN2104: `stats` is immutable
      │    │ +++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

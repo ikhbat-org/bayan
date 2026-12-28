@@ -1,4 +1,4 @@
-error BYN2881: `out` cannot cross the C boundary in a parameter of `fill`
+error BYN8404: `out` cannot cross the C boundary in a parameter of `fill`
 
   3 │ public void fill(out i64 x) {
     │                  ^^^^^^^^^

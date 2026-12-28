@@ -15,7 +15,7 @@ Check: tests
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`Io.randomU64()` carries the `random` effect, so `drawReciter` must declare `uses random`: without it the candidate does not compile (BYN6002), and a made-up name such as `rand` or `io` is BYN6003. The conversion is given in the prompt so that the task turns on the effect alone. The hidden input covers one reciter (always 0), the range over 200 draws from 7, and every place reached in 300 draws from 3 (a fair draw misses one with a chance under 1 in 10^52). The last test stores the function in a local of type `i64 -> i64 uses random`, so a clause with an extra effect fails the tests build with BYN6005; `bayan check` alone accepts it.
+`Io.randomU64()` carries the `random` effect, so `drawReciter` must declare `uses random`: without it the candidate does not compile (BYN6003), and a made-up name such as `rand` or `io` is BYN6001. The conversion is given in the prompt so that the task turns on the effect alone. The hidden input covers one reciter (always 0), the range over 200 draws from 7, and every place reached in 300 draws from 3 (a fair draw misses one with a chance under 1 in 10^52). The last test stores the function in a local of type `i64 -> i64 uses random`, so a clause with an extra effect fails the tests build with BYN6005; `bayan check` alone accepts it.
 
 ## Check command
 ```sh

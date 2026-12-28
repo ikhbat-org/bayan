@@ -31,7 +31,7 @@
 3:32 MinusMinus `--`
 5:1 EndOfFile
 
-error BYN0005: identifier `Åif` is not in Unicode normalization form C
+error BYN1043: identifier `Åif` is not in Unicode normalization form C
 
   1 │ Åif else unless switch case default for in while do break contiue return yield defer errdefer using context
     │ ^^^^ same letters, different encoding

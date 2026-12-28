@@ -23,34 +23,34 @@
 3:26 RawStringLiteral `"""\neerror set unit distinct type import as public private static readonly required const l�et var embed extern unsafe\n 0b__\n���� 0xFFs\n `
 7:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC7)
+error BYN1004: source is not valid UTF-8 (byte 0xC7)
 
   4 │ eerror set unit distinct type import as public private static readonly required const l�et var embed extern unsafe
     │                                                                                        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   6 │ ���� 0xFFs
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   6 │ ���� 0xFFs
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ ���� 0xFFs
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ ���� 0xFFs
     │    ^

@@ -1,4 +1,6 @@
-# BYN2012: circular constant
+# BYN2034: circular constant
+
+*BYN203x: lookup, scope, modules, cycles.*
 
 **Why.** Constants are evaluated at compile time; a cycle has no value.
 
@@ -10,3 +12,5 @@ const i64 b = a
 ```
 
 **Fix.** Break the cycle by giving one constant a literal value.
+
+Before 0.5.9, BYN2034 was CircularFieldDefault, now BYN2035.

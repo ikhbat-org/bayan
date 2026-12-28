@@ -5220,6 +5220,12 @@ uint32_t byn_io_read(byn_str path, uint8_t** ptr, int64_t* len, byn_alloc* alloc
     return 0;
 }
 
+/* The `n` bytes read into `p` as a text. An empty text has no owner to free its buffer, so it gets none. */
+static void byn_text_read(uint8_t* p, int64_t n, byn_str* out, byn_alloc* alloc) {
+    if (n == 0) byn_release(alloc, p), p = NULL;
+    if (out) *out = (byn_str){p, n};
+}
+
 uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc) {
     uint8_t* p;
     int64_t n;
@@ -5229,7 +5235,7 @@ uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc) {
         byn_release(alloc, p);
         return BYN_IO_INVALID_UTF8;
     }
-    if (out) *out = (byn_str){p, n};
+    byn_text_read(p, n, out, alloc);
     return 0;
 }
 
@@ -5298,7 +5304,7 @@ uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc) {
         byn_release(alloc, p);
         return BYN_IO_INVALID_UTF8;
     }
-    if (out) *out = (byn_str){p, n};
+    byn_text_read(p, n, out, alloc);
     return 0;
 }
 
@@ -6374,11 +6380,19 @@ static int byn_fs_entries_each(DIR* d, int dfd, byn_fs_listing* l) {
 
 #ifdef __APPLE__
 #define BYN_FS_BULK_BUFFER 65536
+/* Reads the `n` bytes at `*p` into `to` and steps over them; false when fewer are left before `stop`. */
+static bool byn_fs_bulk_take(const char** p, const char* stop, void* to, size_t n) {
+    if ((size_t)(stop - *p) < n) return false;
+    memcpy(to, *p, n);
+    *p += n;
+    return true;
+}
+
 /* Every entry of the open folder `dfd`, many per system call with getattrlistbulk, as byn_fs_entries_each gives them. The call
    answers for the folder's own record of a name, which for three kinds of entry is not what fstatat reads: a mount point (the
    covered folder, not the mounted one), a trigger that mounts when looked at, and a firmlink. Those, an entry whose attributes
    could not be read, and one the file system did not answer in full, are read with fstatat. 0 or an errno; ENOTSUP when the file
-   system has no such call. */
+   system has no such call, EIO when a record does not hold what it says it does. */
 static int byn_fs_entries_bulk(int dfd, byn_fs_listing* l) {
     /* From <sys/vnode.h> (VREG, VDIR, VLNK) and <sys/stat.h> (SF_FIRMLINK), which _POSIX_C_SOURCE hides. */
     enum { VNODE_FILE = 1, VNODE_DIRECTORY = 2, VNODE_LINK = 5 };
@@ -6394,49 +6408,43 @@ static int byn_fs_entries_bulk(int dfd, byn_fs_listing* l) {
         while (count < 0 && errno == EINTR);
         if (count < 0) e = errno;
         if (count <= 0) break;
-        const char* record = buffer;
+        const char *record = buffer, *end = buffer + BYN_FS_BULK_BUFFER;
         for (int i = 0; i < count && e == 0; i++) {
             /* The attributes asked for and returned follow each other in bit order, each on a 4-byte boundary. */
-            uint32_t length;
-            memcpy(&length, record, sizeof length);
-            const char* p = record + sizeof length;
-            byn_attr_set got;
-            memcpy(&got, p, sizeof got);
-            p += sizeof got;
-            uint32_t failed = 0;
-            if (got.common & BYN_ATTR_ERROR) {
-                memcpy(&failed, p, sizeof failed);
-                p += sizeof failed;
+            uint32_t length = 0;
+            const char* p = record;
+            byn_attr_set got = {0};
+            if (!byn_fs_bulk_take(&p, end, &length, sizeof length) || length < sizeof length + sizeof got
+                || length > (size_t)(end - record)) {
+                e = EIO;
+                break;
             }
+            const char* stop = record + length;
+            byn_fs_bulk_take(&p, stop, &got, sizeof got);
+            uint32_t failed = 0;
+            bool held = !(got.common & BYN_ATTR_ERROR) || byn_fs_bulk_take(&p, stop, &failed, sizeof failed);
             if (!(got.common & BYN_ATTR_NAME)) {
                 e = failed != 0 ? (int)failed : EIO;
                 break;
             }
             /* An attrreference_t: where the name's bytes are, from here, and their count with the NUL. */
-            struct { int32_t offset; uint32_t length; } at;
-            memcpy(&at, p, sizeof at);
-            const char* name = p + at.offset;
-            p += sizeof at;
+            struct { int32_t offset; uint32_t length; } at = {0, 0};
+            const char* base = p;
+            held = held && byn_fs_bulk_take(&p, stop, &at, sizeof at);
             uint32_t type = 0, flags = 0, mount = 0;
             struct timespec modified = {0, 0};
             off_t size = 0;
-            if (got.common & BYN_ATTR_OBJTYPE) {
-                memcpy(&type, p, sizeof type);
-                p += sizeof type;
+            if (got.common & BYN_ATTR_OBJTYPE) held = held && byn_fs_bulk_take(&p, stop, &type, sizeof type);
+            if (got.common & BYN_ATTR_MODTIME) held = held && byn_fs_bulk_take(&p, stop, &modified, sizeof modified);
+            if (got.common & BYN_ATTR_FLAGS) held = held && byn_fs_bulk_take(&p, stop, &flags, sizeof flags);
+            if (got.dir & BYN_ATTR_DIR_MOUNT) held = held && byn_fs_bulk_take(&p, stop, &mount, sizeof mount);
+            if (got.file & BYN_ATTR_FILE_LENGTH) held = held && byn_fs_bulk_take(&p, stop, &size, sizeof size);
+            if (!held || at.offset < 0 || at.offset >= stop - base || at.length > (size_t)(stop - base - at.offset)
+                || !memchr(base + at.offset, 0, at.length)) {
+                e = EIO;
+                break;
             }
-            if (got.common & BYN_ATTR_MODTIME) {
-                memcpy(&modified, p, sizeof modified);
-                p += sizeof modified;
-            }
-            if (got.common & BYN_ATTR_FLAGS) {
-                memcpy(&flags, p, sizeof flags);
-                p += sizeof flags;
-            }
-            if (got.dir & BYN_ATTR_DIR_MOUNT) {
-                memcpy(&mount, p, sizeof mount);
-                p += sizeof mount;
-            }
-            if (got.file & BYN_ATTR_FILE_LENGTH) memcpy(&size, p, sizeof size);
+            const char* name = base + at.offset;
             record += length;
             if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
             byn_fs_entry entry = {0};
@@ -6897,6 +6905,8 @@ uint32_t byn_fs_xattr_set(byn_str path, byn_str name, const uint8_t* ptr, int64_
 }
 
 uint32_t byn_fs_xattr_list(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc) {
+    *ptr = NULL;
+    *len = 0;
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
 #if defined(__APPLE__) || defined(__linux__)
     char* cpath = byn_cstr(path);
@@ -6922,8 +6932,6 @@ uint32_t byn_fs_xattr_list(byn_str path, byn_str** ptr, int64_t* len, byn_alloc*
     *len = n;
     return 0;
 #else
-    (void)ptr;
-    (void)len;
     (void)alloc;
     return BYN_IO_UNSUPPORTED;
 #endif
@@ -9401,7 +9409,7 @@ byn_time byn_time_now(void) {
 
 #define BYN_FIBER_STACK ((size_t)1 << 20)
 /* The main fiber's least stack, also when the thread's own size is unknown or unlimited: reserved, not committed, so a
-   deep recursion (the checker on a type that expands without end, BYN2745) reaches its own limit before the guard page. */
+   deep recursion (the checker on a type that expands without end, BYN2037) reaches its own limit before the guard page. */
 #define BYN_FIBER_MAIN_STACK ((size_t)64 << 20)
 
 #if defined(_WIN32)

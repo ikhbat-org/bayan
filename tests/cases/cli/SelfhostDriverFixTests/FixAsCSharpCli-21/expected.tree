@@ -1,5 +1,5 @@
 == main.byn
-// BYN1077: a banner comment fills with `─` to column 80; the fix refills it.
+// BYN1901: a banner comment fills with `─` to column 80; the fix refills it.
 
 // ── Short ────────────────────────────────────────────────────────────────────
 void a() {}

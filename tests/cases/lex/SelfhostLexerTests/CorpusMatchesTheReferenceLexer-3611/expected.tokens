@@ -23,7 +23,7 @@
 4:1 IntegerLiteral `0xF__`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │  0xF__
     │     ^^
@@ -31,7 +31,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │  0xF__
     │   │     --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 0xF__
     │    ^^

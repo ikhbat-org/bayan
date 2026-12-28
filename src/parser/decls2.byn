@@ -40,7 +40,7 @@ InterfaceDecl parseInterface(ref Parser p, at i64 start, by Modifiers modifiers)
 }
 
 /// A method (abstract when the line ends after its header), `T name`, `T name => e` or `type Name`;
-/// `T name { get }` is BYN1060. `.none` is the C# `null`.
+/// `T name { get }` is BYN1825. `.none` is the C# `null`.
 Decl parseInterfaceMember(ref Parser p) {
     let first = p.current()
     var doc = docOf(ref p, for: first)
@@ -205,7 +205,7 @@ Decl parseFieldOrProperty(
     }
     // Only a pointer that is the whole field type, or the whole type before `?`, is allowed; one nested deeper is not.
     // Q1379: a function field, or a fixed array of them, is a C function pointer whose types follow an `extern`
-    // callback parameter's (the binder checks them, BYN2888), so every pointer in it is allowed.
+    // callback parameter's (the binder checks them, BYN8433), so every pointer in it is allowed.
     var allowed = TextSpan { start: 0, length: 0 }
     let isProperty = p.kind() == .fatArrow || p.kind() == .openBrace
     if !isProperty && isCallbackFieldType(in type) {
@@ -292,7 +292,7 @@ bool isCallbackFieldType(in TypeSyntax type) {
     }
 }
 
-/// Ends the deferral `parseFieldOrProperty` began: the BYN1067 spans kept since `from` are reported, except the one
+/// Ends the deferral `parseFieldOrProperty` began: the BYN1113 spans kept since `from` are reported, except the one
 /// at `allowed` (the `T*` or `T*?` of a `@cLayout` field, spec §18, Q1365; a zero length allows none).
 void endPointerDeferral(ref Parser p, from i64 deferredAt, by bool outerDefer, for TextSpan allowed) {
     p.deferPointers = outerDefer
@@ -402,7 +402,7 @@ Decl parseErrorUnion(
 }
 
 /// `union error Name = A, B`, optionally narrowed by `except .a, .b`. The round-2 `error set Name = A | B`
-/// is the input form (BYN1029); its fix writes `union error` and `,` between the members.
+/// is the input form (BYN4803); its fix writes `union error` and `,` between the members.
 ErrorSetDecl parseErrorComposition(
     ref Parser p,
     at i64 start,
@@ -469,7 +469,7 @@ ErrorSetDecl parseErrorComposition(
     }
 }
 
-/// BYN1044 for a modifier word before the declaration kind (`unique struct`, `distinct type`, `error enum`,
+/// BYN1822 for a modifier word before the declaration kind (`unique struct`, `distinct type`, `error enum`,
 /// `error union`, `extensible union error`); the fix puts the kind first, keeping any words written between
 /// them. `kindStart` is where a two-word kind such as `union error` starts (its last word is `kind`).
 void reportKeywordOrder(ref Parser p, from Token modifier, to Token kind, as string canonical, at i64 kindStart = -1) {
@@ -497,8 +497,8 @@ void reportKeywordOrder(ref Parser p, from Token modifier, to Token kind, as str
 bool isWhiteSpace(u8 b) => b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 0x0B || b == 0x0C
 
 /// `enum Name { a b c }`, one member per line, or `enum Name(T x) { a(1) b(2) }`; members separated by
-/// `,` are the input form (BYN1053), and a `;` after the last is BYN1040. After the members come `static` functions
-/// and `const` constants (Q1370); any other declaration there is BYN1091.
+/// `,` are the input form (BYN1105), and a `;` after the last is BYN1801. After the members come `static` functions
+/// and `const` constants (Q1370); any other declaration there is BYN1107.
 EnumDecl parseEnum(ref Parser p, at i64 start, by Modifiers modifiers) {
     let _ = p.advance()
     let name = expectName(ref p, what: "an enum name")
@@ -554,7 +554,7 @@ EnumDecl parseEnum(ref Parser p, at i64 start, by Modifiers modifiers) {
 
 /// Whether the name at the cursor starts a declaration rather than a member: a type then a name on the same line,
 /// then `(`, `<`, `=>`, `=`, `{` or the end of the line (`string label() => …`, `i64 count`), so the member list ends
-/// there and BYN1091 names it. `b c }` stays a member followed by a stray name.
+/// there and BYN1107 names it. `b c }` stays a member followed by a stray name.
 bool atEnumBodyItem(ref Parser p) {
     let after = scanType(ref p, at: p.pos)
     return false if after <= 0 || !isName(p.kindAt(after)) || p.lexed.tokens[after].hasNewlineBefore
@@ -563,7 +563,7 @@ bool atEnumBodyItem(ref Parser p) {
 }
 
 /// Q1370: the items after an enum's members: `static` functions, and `const` constants with `public` or `private`.
-/// An instance function, property, field or constructor is BYN1091 and is dropped. Anything else ends the body, so
+/// An instance function, property, field or constructor is BYN1107 and is dropped. Anything else ends the body, so
 /// `expectClose` reports it as before.
 List<Decl> parseEnumStatics(ref Parser p, for TextSpan enumName) {
     var statics = List<Decl>()
@@ -631,7 +631,7 @@ void reportEnumBodyItem(ref Parser p, at TextSpan name, as string what) {
 }
 
 /// `union Name { circle(f32 r) rect(f32 w, f32 h) none }` or `union Mode { read = 1 write = 2 }`, one
-/// variant per line; variants separated by `,` are the input form (BYN1053), and a `;` after the last is BYN1040.
+/// variant per line; variants separated by `,` are the input form (BYN1105), and a `;` after the last is BYN1801.
 UnionDecl parseUnion(ref Parser p, at i64 start, by Modifiers modifiers) {
     let _ = p.advance()
     let name = expectName(ref p, what: "a union name")
@@ -674,7 +674,7 @@ UnionDecl parseUnion(ref Parser p, at i64 start, by Modifiers modifiers) {
     }
 }
 
-/// The `(T name, …)` payload of a union variant or a state, if written; a type without a name is BYN1064.
+/// The `(T name, …)` payload of a union variant or a state, if written; a type without a name is BYN1106.
 List<UnionField> parsePayload(ref Parser p, for TextSpan variant) {
     var fields = List<UnionField>()
     return fields if p.kind() != .openParen
@@ -723,7 +723,7 @@ bool nextCase(ref Parser p, to ref List<Token> commas) {
     return p.current().hasNewlineBefore
 }
 
-/// BYN1053 at the first `,` between cases; the fix puts each case on its own line and drops the commas.
+/// BYN1105 at the first `,` between cases; the fix puts each case on its own line and drops the commas.
 void reportCaseCommas(
     ref Parser p,
     for string typeName,
@@ -809,7 +809,7 @@ string withoutCommas(ref Parser p, from i64 start, until i64 end, by in List<Tok
     return $"{text.finish()}"
 }
 
-/// `type Name = T`, or `type distinct Name = T`; `distinct type` is the input form (BYN1044).
+/// `type Name = T`, or `type distinct Name = T`; `distinct type` is the input form (BYN1822).
 TypeAliasDecl parseTypeAlias(ref Parser p, at i64 start, by Modifiers modifiers) {
     let first = p.advance()
     let isDistinct = first.kind == .distinctKeyword || p.kind() == .distinctKeyword

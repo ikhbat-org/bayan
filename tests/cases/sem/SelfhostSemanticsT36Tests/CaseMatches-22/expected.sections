@@ -1,6 +1,6 @@
 == x-switch-move
-BYN2783 21:23 `items` borrows from what it was bound to and cannot be changed or moved |moving it would take the value out of what it borrows from|move or copy the value it was bound to instead|
-BYN2790 29:14 pattern `let x and let y` binds the same storage more than once in `switch move …` ||bind the whole value or its parts, not both|
+BYN3325 21:23 `items` borrows from what it was bound to and cannot be changed or moved |moving it would take the value out of what it borrows from|move or copy the value it was bound to instead|
+BYN3214 29:14 pattern `let x and let y` binds the same storage more than once in `switch move …` ||bind the whole value or its parts, not both|
 fn borrowed
 block 276..377
   switchStmt 282..375

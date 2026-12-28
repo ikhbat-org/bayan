@@ -1,4 +1,4 @@
-error BYN2017: `count` needs an instance
+error BYN2023: `count` needs an instance
   --> <repo>/tests/cases/diag/instance-member-without-this.byn:4:27
 
   4 │     static i64 twice() => count * 2

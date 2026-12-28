@@ -99,33 +99,33 @@
 5:11 IntegerLiteral `3`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"‏ let a = 1
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"‏ let a = 1
     │                ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"‏ let a = 1
     │                                                                    ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   4 │  ̈́
     │  ^

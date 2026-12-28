@@ -63,29 +63,29 @@
 7:2 RawStringLiteral `""" /* \u{202D} */ `
 7:14 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{x}"}"}"}"}"w = 3
     │                                        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{x}"}"}"}"}"w = 3
     │                                          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{x}"}"}"}"}"w = 3
     │                                                   ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   6 │  let � = 2
     │      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │  """ /* � */ 
     │  ^^^ raw string starts here

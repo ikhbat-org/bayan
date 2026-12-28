@@ -17,17 +17,17 @@
 3:33 MinusMinus `--`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ �� """ ere�"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ �� """ ere�"
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE1)
+error BYN1004: source is not valid UTF-8 (byte 0xE1)
 
   1 │ �� """ ere�"
     │           ^

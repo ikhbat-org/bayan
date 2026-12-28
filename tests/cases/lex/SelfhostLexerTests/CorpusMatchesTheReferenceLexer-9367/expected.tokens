@@ -9,7 +9,7 @@
 5:5 InterpolatedStringEnd `"`
 5:7 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "never closed
     │ ^^^^^^^^^^^^^ string ends at the end of the line

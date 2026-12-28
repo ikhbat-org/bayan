@@ -1,11 +1,11 @@
-error BYN2412: `Marked` is extensible, so this `catch switch` needs a fallback arm
+error BYN4104: `Marked` is extensible, so this `catch switch` needs a fallback arm
 
   21 │     return f(n) catch switch {
      │                       ^^^^^^ no `_ => …` arm
      │
   help: `Marked` may gain cases in a later version
 
-error BYN2412: `Marked` is extensible, so this `catch switch` needs a fallback arm
+error BYN4104: `Marked` is extensible, so this `catch switch` needs a fallback arm
 
   29 │     return f(n) catch switch {
      │                       ^^^^^^ no `_ => …` arm

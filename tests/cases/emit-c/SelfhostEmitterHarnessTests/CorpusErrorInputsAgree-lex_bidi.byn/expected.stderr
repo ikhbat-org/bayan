@@ -1,4 +1,4 @@
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
   --> input.byn:1:12
 
   1 │ // comment � hidden
@@ -9,7 +9,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ // comment � hidden
     │   │            -
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
   --> input.byn:2:6
 
   2 │ let x� = 1
@@ -21,4 +21,4 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │   │      -
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN0001
+  explain: bayan explain BYN1005

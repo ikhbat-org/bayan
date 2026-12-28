@@ -1,4 +1,4 @@
-error BYN2774: each `@cases` value must be a constant
+error BYN0304: each `@cases` value must be a constant
 
   7 │ @cases(limit, next(), 1 + 1, 2)
     │        ^^^^^ a `const` list must be the only argument of `@cases`
@@ -6,21 +6,21 @@ error BYN2774: each `@cases` value must be a constant
   help: declare `const T[N] name = [ … ]` in the test's file and write `@cases(name)`, or write each
         case as a literal
 
-error BYN2774: each `@cases` value must be a constant
+error BYN0304: each `@cases` value must be a constant
 
   7 │ @cases(limit, next(), 1 + 1, 2)
     │               ^^^^^^
     │
   help: write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
 
-error BYN2774: each `@cases` value must be a constant
+error BYN0304: each `@cases` value must be a constant
 
   7 │ @cases(limit, next(), 1 + 1, 2)
     │                       ^^^^^
     │
   help: write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
 
-error BYN2774: each `@cases` value must be a constant
+error BYN0304: each `@cases` value must be a constant
 
   12 │ @cases(discountCases)
      │        ^^^^^^^^^^^^^ `discountCases` is not a `const` list declared in this file

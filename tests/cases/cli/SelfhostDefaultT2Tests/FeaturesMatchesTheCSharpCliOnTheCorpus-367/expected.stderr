@@ -1,4 +1,4 @@
-error BYN2770: unknown attribute `allow`
+error BYN1501: unknown attribute `allow`
   --> <repo>/tests/cases/parse/because.byn:1:2
 
   1 │ @allow(unusedValue) because "the cache is warmed for its effect"
@@ -7,7 +7,7 @@ error BYN2770: unknown attribute `allow`
   help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
         `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
-error BYN1016: `@cases` is not allowed here
+error BYN1103: `@cases` is not allowed here
   --> <repo>/tests/cases/parse/because.byn:2:1
 
   2 │ @cases(1) because "x"

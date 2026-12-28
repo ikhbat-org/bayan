@@ -31,7 +31,7 @@
 3:38 StringLiteral `"‏ `
 3:41 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ "{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"‏ 
     │                                      ^^^ string ends at the end of the line

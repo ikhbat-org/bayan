@@ -56,29 +56,29 @@
 13:1 StringLiteral `"{`
 14:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │  0x
     │  ^^
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   5 │ 0b102
     │     ^
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   10 │ 0b102
      │     ^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   11 │ 0xFFs
      │     ^
      │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   13 │ "{
      │ ^^ string ends at the end of the line

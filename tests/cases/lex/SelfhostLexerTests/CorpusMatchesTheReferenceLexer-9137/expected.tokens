@@ -9,12 +9,12 @@
 8:1 CharLiteral `'\u{202E}'`
 8:5 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   4 │ Å 0xF__
     │ ^ same letters, different encoding
@@ -23,7 +23,7 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 4 │ Å 0xF__
     │   │ +
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ Å 0xF__
     │      ^^
@@ -31,32 +31,32 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ Å 0xF__
     │   │      --
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   6 │ �����
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   6 │ �����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ �����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ �����
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   6 │ �����
     │     ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   8 │ '�' 
     │  ^ invisible character that reorders how the text displays

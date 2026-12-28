@@ -24,36 +24,36 @@
 7:16 Greater `>`
 8:1 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   1 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   3 │ � $"x{ "{
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   3 │ � $"x{ "{
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   3 │ � $"x{ "{
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ � $"x{ "{
     │   ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ � $"x{ "{
     │        ^^ string ends at the end of the line

@@ -1,4 +1,4 @@
-error BYN1054: `try` covers `(one() + parse(s))`, which cannot fail
+error BYN4305: `try` covers `(one() + parse(s))`, which cannot fail
 
   17 │     return try (one() + parse(s))
      │                ^^^^^^^^^^^^^^^^^^ cannot fail
@@ -7,7 +7,7 @@ error BYN1054: `try` covers `(one() + parse(s))`, which cannot fail
      │ 17 │     return (one() + try parse(s))
      │    │            ++++++++++++
 
-error BYN1054: `try` covers `!isOpen(s)`, which cannot fail
+error BYN4305: `try` covers `!isOpen(s)`, which cannot fail
 
   21 │     return try !isOpen(s)
      │                ^^^^^^^^^^ cannot fail
@@ -16,7 +16,7 @@ error BYN1054: `try` covers `!isOpen(s)`, which cannot fail
      │ 21 │     return !try isOpen(s)
      │    │            +++++
 
-error BYN1054: `try` covers `twice(parse(s))`, which cannot fail
+error BYN4305: `try` covers `twice(parse(s))`, which cannot fail
 
   25 │     return try twice(parse(s))
      │                ^^^^^^^^^^^^^^^ cannot fail
@@ -25,7 +25,7 @@ error BYN1054: `try` covers `twice(parse(s))`, which cannot fail
      │ 25 │     return twice(try parse(s))
      │    │             +++++++++
 
-error BYN2602: `parse` can fail; handle the error or pass it on
+error BYN4300: `parse` can fail; handle the error or pass it on
 
   29 │     return try parse(s) + parse(s)
      │                           ^^^^^^^^

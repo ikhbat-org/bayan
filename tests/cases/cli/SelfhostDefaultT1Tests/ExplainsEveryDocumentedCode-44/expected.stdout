@@ -1,4 +1,6 @@
-# BYN1031: `T!E` return type
+# BYN4802: `T!E` return type
+
+*BYN480x: old spelling, control flow, failure forms.*
 
 **What.** A function declared `T!E name(…)` or `T!(A, B) name(…)`.
 

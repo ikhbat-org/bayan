@@ -1,4 +1,4 @@
-error BYN2229: module-level `const` array `names` must hold literal numbers, `bool`s, `rune`s or
+error BYN2317: module-level `const` array `names` must hold literal numbers, `bool`s, `rune`s or
 `string`s
   --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:4:31
 
@@ -8,7 +8,7 @@ error BYN2229: module-level `const` array `names` must hold literal numbers, `bo
   help: write `const T[N] names = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and
         only literals or constants inside
 
-error BYN2229: module-level `const` array `computed` must hold literal numbers, `bool`s, `rune`s or
+error BYN2317: module-level `const` array `computed` must hold literal numbers, `bool`s, `rune`s or
 `string`s
   --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:5:29
 
@@ -18,7 +18,7 @@ error BYN2229: module-level `const` array `computed` must hold literal numbers, 
   help: write `const T[N] computed = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and
         only literals or constants inside
 
-error BYN2229: module-level `const` array `list` must hold literal numbers, `bool`s, `rune`s or
+error BYN2317: module-level `const` array `list` must hold literal numbers, `bool`s, `rune`s or
 `string`s
   --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:6:7
 
@@ -28,11 +28,11 @@ error BYN2229: module-level `const` array `list` must hold literal numbers, `boo
   help: write `const T[N] list = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and only
         literals or constants inside
 
-error BYN2106: cannot modify this value
+error BYN3104: cannot modify this value
   --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:9:1
 
   9 │ table[0] = 5
     │ ^^^^^^^^ a `const` never changes
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2229
+  explain: bayan explain BYN2317

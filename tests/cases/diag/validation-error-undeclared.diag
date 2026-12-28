@@ -1,4 +1,4 @@
-error BYN2603: `ValidationError<Signup>` is not in the `fails` clause of `register`
+error BYN4203: `ValidationError<Signup>` is not in the `fails` clause of `register`
 
   13 │     let s = try Signup { name: name }
      │             ^^^^^^^^^^^^^^^^^^^^^^^^^

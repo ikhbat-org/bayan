@@ -7,7 +7,7 @@
 5:4 LessLessEquals `<<=`
 7:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -17,7 +17,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ // comment � hidden
     │   │            -
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   4 │ "a�b"let b = ` 2
     │              ^

@@ -4,7 +4,7 @@
 1:14 BecomeKeyword `become`
 2:2 EndOfFile
 
-error BYN0002: unexpected character `\u{11}`
+error BYN1003: unexpected character `\u{11}`
 
   1 │ mac�o select become
     │    ^

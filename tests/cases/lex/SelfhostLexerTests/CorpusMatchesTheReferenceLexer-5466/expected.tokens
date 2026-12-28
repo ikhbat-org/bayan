@@ -2,12 +2,12 @@
 1:5 CharLiteral `''`
 3:1 EndOfFile
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   1 │ { � ''
     │   ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ { � ''
     │     ^^

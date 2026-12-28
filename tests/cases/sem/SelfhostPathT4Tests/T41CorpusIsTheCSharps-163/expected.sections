@@ -1,9 +1,9 @@
 == diags.diag/type-parameter-arithmetic
-BYN2743 1:26 `+` cannot be applied to a value of type parameter `T`
+BYN2709 1:26 `+` cannot be applied to a value of type parameter `T`
   help use a `T` only to copy, compare with `==` and `!=`, pass, store, return and format; type parameters have no constraints
-BYN2743 2:21 `-` cannot be applied to a value of type parameter `T`
+BYN2709 2:21 `-` cannot be applied to a value of type parameter `T`
   help use a `T` only to copy, compare with `==` and `!=`, pass, store, return and format; type parameters have no constraints
-BYN2743 7:18 `*` cannot be applied to a value of type parameter `T`
+BYN2709 7:18 `*` cannot be applied to a value of type parameter `T`
   help use a `T` only to copy, compare with `==` and `!=`, pass, store, return and format; type parameters have no constraints
 returns add
 returns negate

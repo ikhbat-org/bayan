@@ -1,7 +1,7 @@
 // Diagnostics: the lexer's message table, the diagnostic record and the plain-text renderer. Ports
 // the lexer parts of `csharp/Bayan.Syntax/Diagnostics/{Diagnostic,DiagnosticCodes,DiagnosticRenderer}.cs`.
 
-/// The lexer's entries of the message table (BYN0001–BYN0016, then BYN1047), in code order.
+/// The lexer's entries of the message table (BYN1005–BYN1017, then BYN1804), in code order.
 enum DiagnosticCode {
     bidiControl
     unexpectedCharacter
@@ -22,9 +22,9 @@ enum DiagnosticCode {
     blockComment
 }
 
-/// `BYN0001` for the first code, and so on; `blockComment` is the parser-range BYN1047.
+/// `BYN1005` for the first code, and so on; `blockComment` is the parser-range BYN1804.
 string codeText(DiagnosticCode code) {
-    if code == .blockComment { return "BYN1047" }
+    if code == .blockComment { return "BYN1804" }
     let n = code.ordinal + 1
     return n < 10 ? $"BYN000{n}" : $"BYN00{n}"
 }
@@ -94,7 +94,7 @@ const wrapWidth: i64 = 100
 
 /// Renders a diagnostic as plain text (the format `DiagnosticRendererTests` fixes):
 ///
-///     error BYN2104: `total` is immutable
+///     error BYN3100: `total` is immutable
 ///
 ///       12 │     total += line.price;
 ///          │     ^^^^^ declared with `let` on line 9

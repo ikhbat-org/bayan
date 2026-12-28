@@ -1,4 +1,4 @@
-error BYN2761: `Tree` contains itself by value: Tree → Forest → Tree
+error BYN2036: `Tree` contains itself by value: Tree → Forest → Tree
   --> tmp/t26-tests/cli/diag_recursive-cycle.byn/recursive-cycle.byn:1:8
 
   1 │ struct Tree {
@@ -7,4 +7,4 @@ error BYN2761: `Tree` contains itself by value: Tree → Forest → Tree
   help: store the inner one as `Owned<Tree>` (or in a `List<Tree>`); a value cannot contain itself
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2761
+  explain: bayan explain BYN2036

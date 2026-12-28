@@ -1,4 +1,4 @@
-error BYN1094: `&&` in a `catch` fallback needs parentheses
+error BYN1304: `&&` in a `catch` fallback needs parentheses
 
   11 │     if ready() catch false && on { print("go") }
      │                      ^^^^^^^^^^^ all of this is the fallback
@@ -7,7 +7,7 @@ error BYN1094: `&&` in a `catch` fallback needs parentheses
      │ 11 │     if ready() catch (false && on) { print("go") }
      │    │                      +++++++++++++
 
-error BYN1094: `||` in a `catch` fallback needs parentheses
+error BYN1304: `||` in a `catch` fallback needs parentheses
 
   12 │     if ready() catch on || false { print("go") }
      │                      ^^^^^^^^^^^ all of this is the fallback
@@ -16,7 +16,7 @@ error BYN1094: `||` in a `catch` fallback needs parentheses
      │ 12 │     if ready() catch (on || false) { print("go") }
      │    │                      +++++++++++++
 
-error BYN1094: `==` in a `catch` fallback needs parentheses
+error BYN1304: `==` in a `catch` fallback needs parentheses
 
   13 │     assert count() catch 0 == 42
      │                          ^^^^^^^ all of this is the fallback
@@ -25,7 +25,7 @@ error BYN1094: `==` in a `catch` fallback needs parentheses
      │ 13 │     assert count() catch (0 == 42)
      │    │                          +++++++++
 
-error BYN1094: `<` in a `catch` fallback needs parentheses
+error BYN1304: `<` in a `catch` fallback needs parentheses
 
   14 │     assert count() catch 1 + 2 < 3
      │                          ^^^^^^^^^ all of this is the fallback

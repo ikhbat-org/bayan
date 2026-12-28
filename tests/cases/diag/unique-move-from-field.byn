@@ -1,4 +1,4 @@
-// Only a local or a `move` parameter can be moved (BYN2782).
+// Only a local or a `move` parameter can be moved (BYN3204).
 struct Bag {
     List<i64> items
 }

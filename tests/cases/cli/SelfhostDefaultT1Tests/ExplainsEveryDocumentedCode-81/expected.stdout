@@ -1,4 +1,6 @@
-# BYN1076: function body too long
+# BYN1913: function body too long
+
+*BYN191x: style lints, blocks.*
 
 A style lint (`functions.length`), **off by default**: reported by `bayan check` only, and only when `lints: ["functions.length": .suggestion]` (or `.warning`, `.error`) is set in `package.byn`. It has no machine fix.
 

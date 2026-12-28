@@ -24,24 +24,24 @@
 2:106 Identifier `ext`
 5:4 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   1 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0015: source is not valid UTF-8 (byte 0x83)
+error BYN1004: source is not valid UTF-8 (byte 0x83)
 
   2 │  i} else unless switch case default for in while do break continue return yield d�fer errdefer using con�ext
     │                                                                                  ^
 
-error BYN0002: unexpected character `\u{1A}`
+error BYN1003: unexpected character `\u{1A}`
 
   2 │  i} else unless switch case default for in while do break continue return yield d�fer errdefer using con�ext
     │                                                                                                         ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ /* //// not a doc comment
     │ ^^ comment starts here

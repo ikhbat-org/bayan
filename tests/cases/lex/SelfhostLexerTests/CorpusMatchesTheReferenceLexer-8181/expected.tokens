@@ -17,21 +17,21 @@
 2:64 CheckedKeyword `checked`
 11:1 EndOfFile
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   1 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{is ad or not with move ref out this null tue false comptime checked
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │ /* block
     │ ^^ comment starts here

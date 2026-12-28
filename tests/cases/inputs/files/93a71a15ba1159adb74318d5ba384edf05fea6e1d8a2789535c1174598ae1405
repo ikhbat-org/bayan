@@ -1,0 +1,4 @@
+error BYN2306: `List<i64>` cannot be formatted
+
+  2 │ print($"{xs}")
+    │          ^^

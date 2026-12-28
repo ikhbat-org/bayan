@@ -1,4 +1,6 @@
-# BYN7004: switch over states misses a state
+# BYN7005: switch over states misses a state
+
+*BYN700x: states and transitions, states.*
 
 **Message.** the switch does not handle state `.{0}`
 
@@ -29,3 +31,5 @@ void show(Order order) {
 ```
 
 **Fix.** Add a section for each missing state. In a statement `switch` the fix-it inserts an empty `case .s:` section after the last one.
+
+Before 0.5.9, BYN7005 was StateLiteralNeedsState, now BYN7006.

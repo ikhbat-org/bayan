@@ -1,4 +1,4 @@
-error BYN7005: `Words` has states; a literal must name one: `Words.drafted { … }`
+error BYN7006: `Words` has states; a literal must name one: `Words.drafted { … }`
 
   12 │     Words reversed => Words { text: text }
      │                       ^^^^^

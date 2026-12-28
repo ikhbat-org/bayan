@@ -1,4 +1,4 @@
-// BYN1073: a lambda argument that only reads a member of its parameter; the fix is `it`.
+// BYN1931: a lambda argument that only reads a member of its parameter; the fix is `it`.
 struct Customer {
     bool isActive
 }

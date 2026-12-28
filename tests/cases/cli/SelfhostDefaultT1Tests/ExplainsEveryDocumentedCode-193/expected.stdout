@@ -1,4 +1,6 @@
-# BYN2603: undeclared error
+# BYN4203: undeclared error
+
+*BYN420x: `fails` and error sets.*
 
 **Why.** A function's signature lists every error set it can fail with, so callers know what to handle.
 

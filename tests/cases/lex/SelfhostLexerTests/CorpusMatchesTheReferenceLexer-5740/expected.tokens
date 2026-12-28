@@ -79,12 +79,12 @@
 4:8 StringLiteral `"open`
 5:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" let law = 3
     │                                                      ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ et a = "open
     │        ^^^^^ string ends at the end of the line

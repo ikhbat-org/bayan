@@ -18,22 +18,22 @@
 9:16 InterpolatedStringEnd
 11:1 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ let a = $ 1
     │         ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   6 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   7 │ 1__
     │  ^^
@@ -41,7 +41,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 7 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   8 │ 0xF__
     │    ^^
@@ -49,7 +49,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 8 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ $"{} her a >> b
     │ ^^ this string never ends

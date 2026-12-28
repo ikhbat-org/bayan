@@ -1,4 +1,4 @@
-error BYN7005: `Words` has states; a literal must name one: `Words.drafted { … }`
+error BYN7006: `Words` has states; a literal must name one: `Words.drafted { … }`
   --> input.byn:12:23
 
   12 │     Words reversed => Words { text: text }
@@ -7,4 +7,4 @@ error BYN7005: `Words` has states; a literal must name one: `Words.drafted { …
   help: name the state the value starts in
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN7005
+  explain: bayan explain BYN7006

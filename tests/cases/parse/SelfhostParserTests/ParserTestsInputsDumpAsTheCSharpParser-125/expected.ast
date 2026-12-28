@@ -2,7 +2,7 @@ CompilationUnit
   Function f() -> void
     Block
 
-error BYN1043: `f(…)` is an input form; write `void f(…)`
+error BYN1821: `f(…)` is an input form; write `void f(…)`
 
   1 │ f() { }
     │ ^ no return type

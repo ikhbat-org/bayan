@@ -64,19 +64,19 @@
 10:1 Identifier `b`
 11:2 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ let a = $ 1
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  1e$"x{ $"{
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"a{b}c
     │ ^^ this string never ends

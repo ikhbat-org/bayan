@@ -22,12 +22,12 @@
 5:10 StringLiteral `"bad \q e�cape"`
 6:3 EndOfFile
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   2 │ ‏
     │ ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   3 │ 0 0xFF 0x_ff 0b /* � */
     │                 ^^^^^^^ block comment
@@ -36,7 +36,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 3 │ 0 0xFF 0x_ff 0b // �
     │   │                  +++
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   3 │ 0 0xFF 0x_ff 0b /* � */
     │                    ^ invisible character that reorders how the text displays
@@ -46,36 +46,36 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 3 │ 0 0xFF 0x_ff 0b /* � */
     │   │                    -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │ ed in strings" "" "\u{48}i"
     │                    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ ed in strings" "" "\u{48}i"
     │                           ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   5 │  let b = "bad \q e�cape"
     │               ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   5 │  let b = "bad \q e�cape"
     │                   ^
 
-error BYN0002: unexpected character `\u{1D}`
+error BYN1003: unexpected character `\u{1D}`
 
   6 │ ��
     │ ^
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   6 │ ��
     │  ^ invisible character that reorders how the text displays

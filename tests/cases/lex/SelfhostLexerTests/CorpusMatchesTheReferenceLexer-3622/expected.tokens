@@ -20,26 +20,26 @@
 4:32 MinusMinus `--`
 6:1 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ ' */
     │ ^^^^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ 0x/ ok � in comment
     │ ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │ 0x/ ok � in comment
     │        ^

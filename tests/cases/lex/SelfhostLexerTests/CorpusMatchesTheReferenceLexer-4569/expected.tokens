@@ -21,27 +21,27 @@
 5:19 Identifier `st`
 5:22 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ � � let b = "bad \q escape"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   3 │ � � let b = "bad \q escape"
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   3 │ � � let b = "bad \q escape"
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   3 │ � � let b = "bad \q escape"
     │    ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ � � let b = "bad \q escape"
     │                  ^^

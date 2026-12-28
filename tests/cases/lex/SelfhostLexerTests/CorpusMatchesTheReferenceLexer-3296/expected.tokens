@@ -36,19 +36,19 @@
 2:48 InterpolatedStringEnd `"`
 3:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ '{$"{x}"}"�}"}"}"}"}"}"}"}"}"}"}F}"}"}"}"}"}"}"
     │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   1 │ '{$"{x}"}"�}"}"}"}"}"}"}"}"}"}"}F}"}"}"}"}"}"}"
     │           ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{x}"}"}"
     │                              ^^ this string never ends

@@ -1,4 +1,4 @@
-// BYN5109 (`params.resultStruct`) is off by default: with no `lints` entry, none of these is reported.
+// BYN2931 (`params.resultStruct`) is off by default: with no `lints` entry, none of these is reported.
 struct StrBuf {
     string text
 

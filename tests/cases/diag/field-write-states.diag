@@ -1,4 +1,4 @@
-error BYN3216: `Order.total` can be written only by `Order`'s own methods or with `with`: `Order`
+error BYN3105: `Order.total` can be written only by `Order`'s own methods or with `with`: `Order`
 has states
 
   10 │     order.total = 0

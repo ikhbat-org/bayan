@@ -1,7 +1,7 @@
 /* `Fs.entries` on macOS (Q1425): the bulk read (getattrlistbulk) gives what one fstatat per name gives, over a folder made here
  * with each kind of entry and more names than one buffer holds, and over the system folders whose entries the bulk call answers
  * differently for (a mount point, a firmlink, a device); a file system that answers ENOTSUP is read one by one, and any other
- * error is the result. Both readers are private to the runtime, so this driver includes
+ * error is the result, as is a record that does not hold what it says it does. Both readers are private to the runtime, so this driver includes
  * bayan-rt.c and is built alone. Extra arguments are folders to compare as well. Prints "ok" (elsewhere than on macOS there is
  * one reader and nothing to compare), else one line per difference. */
 #ifdef __APPLE__
@@ -14,8 +14,36 @@
 #undef getattrlistbulk
 int getattrlistbulk(int dirfd, void* attrs, void* buf, size_t size, uint64_t options);
 static int refuse; /* the errno every bulk call fails with; 0 for the system's own answer */
+/* What is wrong with the first record of an answer: its length, the name's offset or length, or nothing. */
+static enum { WHOLE, LENGTH_ZERO, LENGTH_SHORT, LENGTH_LONG, OFFSET_BEFORE, OFFSET_PAST, NAME_LONG, NAME_OPEN, KINDS } wrong;
+static void spoil(char* record) {
+    uint32_t length;
+    byn_attr_set got;
+    int32_t offset;
+    uint32_t bytes;
+    memcpy(&length, record, sizeof length);
+    memcpy(&got, record + sizeof length, sizeof got);
+    char* at = record + sizeof length + sizeof got + (got.common & BYN_ATTR_ERROR ? sizeof(uint32_t) : 0);
+    memcpy(&offset, at, sizeof offset);
+    memcpy(&bytes, at + sizeof offset, sizeof bytes);
+    if (wrong == NAME_OPEN) at[offset + (int32_t)bytes - 1] = 'x';
+    if (wrong == LENGTH_ZERO) length = 0;
+    if (wrong == LENGTH_SHORT) length = 48;
+    if (wrong == LENGTH_LONG) length = UINT32_MAX;
+    if (wrong == OFFSET_BEFORE) offset = -100000;
+    if (wrong == OFFSET_PAST) offset = 1 << 20;
+    if (wrong == NAME_LONG) bytes = 1 << 20;
+    memcpy(record, &length, sizeof length);
+    memcpy(at, &offset, sizeof offset);
+    memcpy(at + sizeof offset, &bytes, sizeof bytes);
+}
+
 int entries_bulk(int dirfd, void* attrs, void* buf, size_t size, uint64_t options) {
-    if (refuse == 0) return getattrlistbulk(dirfd, attrs, buf, size, options);
+    if (refuse == 0) {
+        int count = getattrlistbulk(dirfd, attrs, buf, size, options);
+        if (count > 0 && wrong != WHOLE) spoil(buf);
+        return count;
+    }
     errno = refuse;
     return -1;
 }
@@ -98,6 +126,13 @@ int main(int argc, char** argv) {
     if (byn_fs_entries((byn_str){(const uint8_t*)dir, (int64_t)strlen(dir)}, &none, &zero, byn_context) != BYN_IO_OTHER)
         differ(dir, "", "an error of the bulk call is not the result");
     refuse = 0;
+    for (int k = WHOLE + 1; k < KINDS; k++) {
+        wrong = k;
+        snprintf(path, sizeof path, "a spoiled record (%d) is not an error", k);
+        if (byn_fs_entries((byn_str){(const uint8_t*)dir, (int64_t)strlen(dir)}, &none, &zero, byn_context) != BYN_IO_OTHER)
+            differ(dir, "", path);
+    }
+    wrong = WHOLE;
     compare("/", false);
     compare("/dev", true);
     compare("/System/Volumes", false);

@@ -78,7 +78,7 @@
 5:23 Equals `=`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -86,12 +86,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}" let actor = 1
     │                                                       ^^
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}" let actor = 1
     │                                                                                       ^^^^^ reserved
@@ -104,12 +104,12 @@ error BYN0012: `actor` is reserved and cannot be used as an identifier
     │
   help: choose another name
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   3 │ ﻿test assert property fuzz modl foreach new goto
     │ ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   5 │ teral}}" $"{Point { x =
     │       ^
@@ -117,7 +117,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 5 │ teral}}}" $"{Point { x =
     │   │        +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ teral}}" $"{Point { x =
     │          ^^ this string never ends

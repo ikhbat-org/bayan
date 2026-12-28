@@ -31,7 +31,7 @@ template: docs
 <h2 id="effects">Effects: uses</h2>
 <p>A public function declares what it does besides computing. <code>checksum</code> has no <code>uses</code> clause, so it is pure: no allocation, no I/O. <code>squares</code> allocates, and says so.</p>
 <example name="features-effects"/>
-<p>Omitting <code>uses alloc</code> is a compile error (BYN6002). Effects: <code>alloc suspend net fs clock random env process console</code>. Replacing a handler with <code>provide</code> is planned, so a network test needs no network: <code>provide net: FakeNet(…) { … }</code>. <code>provide allocator:</code> and <code>provide io:</code> work today.</p>
+<p>Omitting <code>uses alloc</code> is a compile error (BYN6003). Effects: <code>alloc suspend net fs clock random env process console</code>. Replacing a handler with <code>provide</code> is planned, so a network test needs no network: <code>provide net: FakeNet(…) { … }</code>. <code>provide allocator:</code> and <code>provide io:</code> work today.</p>
 
 <h2 id="units">Units</h2>
 <p>A unit is a number type with a literal suffix. The six time units (<code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>min</code>, <code>h</code>) and <code>Duration</code> come with the language; declare your own with <code>unit</code>.</p>
@@ -58,10 +58,10 @@ let whole = t.floor&lt;Seconds&gt;()   // going coarser names its rounding</code
 <p>Building such a type is fallible: it needs <code>try</code> or <code>catch</code>, and the error is <code>ValidationError&lt;Box&gt;</code>. Updates go through <code>with</code>, which checks again. Function preconditions are <code>expects</code>, which panics on a violation in every build mode.</p>
 
 <h2 id="because">@attr because "…"</h2>
-<p>Anywhere code bypasses a safety rule, a written reason is required. A missing <code>because</code> is a compile error (BYN8001). <code>bayan audit &lt;path&gt;</code> lists each bypass with its reason, and each <code>extern c</code> block.</p>
+<p>Anywhere code bypasses a safety rule, a written reason is required. A missing <code>because</code> is a compile error (BYN8003). <code>bayan audit &lt;path&gt;</code> lists each bypass with its reason, and each <code>extern c</code> block.</p>
 <table>
 <tr><th>Form</th><th>Today</th></tr>
-<tr><td><code>@allow(BYN5102) because "…"</code></td><td>Planned</td></tr>
+<tr><td><code>@allow(BYN5902) because "…"</code></td><td>Planned</td></tr>
 <tr><td><code>x.trustUnchecked() because "…"</code></td><td>Works</td></tr>
 <tr><td><code>unsafe because "…" { … }</code></td><td>Works: calls into C, <code>bitcast</code> (<a href="book-19-c.html">Talking to C</a>)</td></tr>
 </table>

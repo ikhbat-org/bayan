@@ -20,17 +20,17 @@
 1:103 ContextKeyword `context`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF6)
+error BYN1004: source is not valid UTF-8 (byte 0xF6)
 
   1 │ if else unless switch cas� defaul�t for in while do break contin�ue return yield defer errdefer using context
     │                          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8B)
+error BYN1004: source is not valid UTF-8 (byte 0x8B)
 
   1 │ if else unless switch cas� defaul�t for in while do break contin�ue return yield defer errdefer using context
     │                                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x86)
+error BYN1004: source is not valid UTF-8 (byte 0x86)
 
   1 │ if else unless switch cas� defaul�t for in while do break contin�ue return yield defer errdefer using context
     │                                                                 ^

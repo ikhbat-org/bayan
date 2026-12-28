@@ -1,4 +1,6 @@
-# BYN2201: string indexer
+# BYN2414: string indexer
+
+*BYN241x: operators, indexing, collections, indexing and ranges.*
 
 **Why.** A `string` is UTF-8. `s[i]` would have to pick between a byte, a code point and a grapheme, and either be wrong for some text or hide an O(n) scan. Bayan makes you choose.
 

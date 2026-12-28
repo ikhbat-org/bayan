@@ -6,7 +6,7 @@
 1:11 RawStringLiteral `"""never closed\n let c = \u{7} 3\n 각\ntest asser property fuzz model foreach new goto\n & && | || ^~ ! = == != < <= > >= << >> >>=\n\n$"{$%{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"`
 7:71 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ 1.let c = """never closed
     │           ^^^ raw string starts here

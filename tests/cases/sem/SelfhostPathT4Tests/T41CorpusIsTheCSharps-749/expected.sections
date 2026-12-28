@@ -1,7 +1,7 @@
 == diags.diag/unknown-attribute
-BYN2770 7:2 unknown attribute `inline`
+BYN1501 7:2 unknown attribute `inline`
   help use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`, `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
-BYN1016 10:1 `@exitCode` is not allowed here
+BYN1103 10:1 `@exitCode` is not allowed here
   help put `@exitCode` on an error enum variant
-BYN2770 2:6 unknown attribute `retry`
+BYN1501 2:6 unknown attribute `retry`
   help use `@exitCode(n)`; it is the only attribute an error variant takes

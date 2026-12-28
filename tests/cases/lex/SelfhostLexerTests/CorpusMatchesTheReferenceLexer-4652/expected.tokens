@@ -147,7 +147,7 @@
 7:77 InterpolatedStringEnd `"`
 8:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   4 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" � is and or not with move ref out this null true false comptime checked
     │                                                                              ^ invisible
@@ -161,19 +161,19 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 4 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" � is and or not with move ref out this null true false comptime checked
     │   │                                                                              -
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   5 │  ̈́struct unique union enum flags open extensible interface delegate extension derivation attribute
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{$"Z{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"
     │              ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   7 │ $"{$"Z{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"
     │                                         ^^

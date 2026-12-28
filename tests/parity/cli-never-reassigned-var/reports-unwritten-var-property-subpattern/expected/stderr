@@ -1,5 +1,5 @@
 == 1
-warning BYN2311: `v` is never reassigned; declare it with `let`
+warning BYN3901: `v` is never reassigned; declare it with `let`
   --> $WORK/lint.byn:28:23
 
   28 │     if (q is { x: var v }) { print($"{v}") }

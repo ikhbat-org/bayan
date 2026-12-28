@@ -81,7 +81,7 @@
 8:2 CharLiteral `''`
 9:2 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ et x� = 1
     │     ^ invisible character that reorders how the text displays
@@ -91,19 +91,19 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ et x� = 1
     │   │     -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{$"{$"{: $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"t café = 1
     │                   ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │  $"{$"{$"{: $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"t café = 1
     │                                                    ^^
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   2 │  $"{$"{$"{: $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"t café = 1
     │                                                                                     ^^^^^ same
@@ -115,26 +115,26 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 2 │  $"{$"{$"{: $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"t café = 1
     │   │                                                                                        +
 
-error BYN0002: unexpected character `\u{15}`
+error BYN1003: unexpected character `\u{15}`
 
   3 │ let caf�é = 2
     │        ^
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   5 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   7 │  let actor = 1
     │      ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   8 │  ''
     │  ^^

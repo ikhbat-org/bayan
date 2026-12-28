@@ -66,31 +66,31 @@
 9:51 NumericSuffix `f`
 10:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ let � = 2
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   7 │ 0b__
     │ ^^^^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   10 │ /* 
      │ ^^ comment starts here

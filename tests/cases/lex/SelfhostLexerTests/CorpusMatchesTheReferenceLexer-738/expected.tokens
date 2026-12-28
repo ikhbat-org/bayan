@@ -36,14 +36,14 @@
 2:2 CharLiteral `'\u{202E}`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"total {x}" $"a {f($"b {c})} d" ${{literal}}" $"{Point { x = 1 }}!" $""
     │              ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"total {x}" $"a {f($"b {c})} d" ${{literal}}" $"{Point { x = 1 }}!" $""
     │                             ^
@@ -51,12 +51,12 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"total {x}" $"a {f($"b {c})}} d" ${{literal}}" $"{Point { x = 1 }}!" $""
     │   │                              +
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"total {x}" $"a {f($"b {c})} d" ${{literal}}" $"{Point { x = 1 }}!" $""
     │                                  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"total {x}" $"a {f($"b {c})} d" ${{literal}}" $"{Point { x = 1 }}!" $""
     │                                                                        ^ string ends at the
@@ -64,14 +64,14 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  '�
     │  ^^
     │
   help: close it with `'`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │  '�
     │   ^ invisible character that reorders how the text displays

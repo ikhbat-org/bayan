@@ -62,7 +62,7 @@
 7:6 StringLiteral `"`
 7:7 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 1__
     │  ^^
@@ -70,7 +70,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 1__
     │   │  --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ " $"{"
     │      ^ string ends at the end of the line

@@ -44,7 +44,7 @@
 9:7 Identifier `hidde`
 9:13 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"stray } here"
     │         ^
@@ -52,36 +52,36 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray }} here"
     │   │          +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   3 │  $"{{"et b = ` 2
     │              ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   4 │ let c = � 3
     │         ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   5 │  0b__
     │  ^^^^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   9 │ � t � hidde 
     │     ^ invisible character that reorders how the text displays

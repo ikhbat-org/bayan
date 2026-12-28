@@ -1,14 +1,14 @@
 1:1 StringLiteral `" ( ) [ ] { }`
 11:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ " ( ) [ ] { }
     │ ^^^^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │  /* block
     │  ^^ comment starts here

@@ -1,4 +1,4 @@
-error BYN2003: `fileNme` is not a member of `Path`
+error BYN2021: `fileNme` is not a member of `Path`
 
   2 │ print(Path.fileNme("x"))
     │            ^^^^^^^

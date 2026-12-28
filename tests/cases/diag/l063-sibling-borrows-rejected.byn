@@ -1,7 +1,7 @@
 // Law=L063: Sibling borrows are exclusive
-// Spec 027 R2: while a child holds `ref` to a parent local, neither the parent nor a sibling may use it (BYN3220,
-// BYN3004 for a sibling write, BYN3006 for a move), and while a child holds a read-only borrow neither may mutate it
-// (BYN3004), until the child's task is joined or the scope ends. One function per row; each reports at the use.
+// Spec 027 R2: while a child holds `ref` to a parent local, neither the parent nor a sibling may use it (BYN6214,
+// BYN3323 for a sibling write, BYN3324 for a move), and while a child holds a read-only borrow neither may mutate it
+// (BYN3323), until the child's task is joined or the scope ends. One function per row; each reports at the use.
 struct Counter {
     i64 total = 0
 

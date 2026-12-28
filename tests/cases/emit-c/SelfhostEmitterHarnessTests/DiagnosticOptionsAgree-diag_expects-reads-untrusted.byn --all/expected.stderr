@@ -1,4 +1,4 @@
-error BYN8006: `expects` reads `name`, which is `Untrusted`; a violation would trap on outside data
+error BYN8104: `expects` reads `name`, which is `Untrusted`; a violation would trap on outside data
   --> input.byn:1:55
 
   1 │ i64 fit(Untrusted<string> name, by i64 limit) expects name.length <= limit {
@@ -7,4 +7,4 @@ error BYN8006: `expects` reads `name`, which is `Untrusted`; a violation would t
   help: validate `name` with a type that has `requires` before the call
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN8006
+  explain: bayan explain BYN8104

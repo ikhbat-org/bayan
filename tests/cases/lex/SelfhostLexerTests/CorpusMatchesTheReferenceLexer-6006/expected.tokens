@@ -14,130 +14,130 @@
 5:11 StringLiteral `";`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   1 │ ������
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   1 │ ������
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ������
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ������
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ ������
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ������
     │      ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ F600}' '\'' 'é '\\' '\0'
     │         ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │ F600}' '\'' 'é '\\' '\0'
     │          ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   2 │ F600}' '\'' 'é '\\' '\0'
     │             ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ F600}' '\'' 'é '\\' '\0'
     │                 ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ F600}' '\'' 'é '\\' '\0'
     │                  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ F600}' '\'' 'é '\\' '\0'
     │                      ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ F600}' '\'' 'é '\\' '\0'
     │                        ^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   3 │  ���� ����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   3 │  ���� ����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ���� ����
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ���� ����
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   3 │  ���� ����
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   3 │  ���� ����
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ���� ����
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ���� ����
     │          ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ 0x
     │ ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  $"open {x";
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  $"open {x";
     │           ^^ string ends at the end of the line

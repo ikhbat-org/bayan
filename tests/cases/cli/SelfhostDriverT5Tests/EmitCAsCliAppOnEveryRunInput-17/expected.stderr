@@ -1,4 +1,4 @@
-warning BYN2311: `s` is never reassigned; declare it with `let`
+warning BYN3901: `s` is never reassigned; declare it with `let`
   --> <repo>/tmp/t5/emit/run_collection-literals/collection-literals.byn:36:15
 
   36 │ var Span<i32> s = [1, 2, 3]

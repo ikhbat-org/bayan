@@ -1,2 +1,8 @@
 == diags.diag/validation-error-ambiguous-arm
-BYN2227 19:5 `.invalid` is ambiguous; it exists in `ValidationError<Signup>`, `ValidationError<Address>`
+BYN2622 19:5 `.invalid` is ambiguous; it exists in `ValidationError<Signup>`, `ValidationError<Address>`
+returns register
+returns requires
+returns requires
+store register -3 -4 374..399
+store requires -3 -4 110..178
+store requires -3 -4 180..240

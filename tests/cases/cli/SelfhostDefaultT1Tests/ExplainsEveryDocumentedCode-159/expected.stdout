@@ -1,4 +1,6 @@
-# BYN2225: not formattable
+# BYN2306: not formattable
+
+*BYN230x: types and conversions, mismatch.*
 
 **What.** An interpolation hole holds a value with no textual form.
 
@@ -28,3 +30,5 @@ struct Point {
 ```
 
 For a collection, format the elements in a loop, or a summary such as `xs.length`.
+
+Before 0.5.9, BYN2306 was ArgumentModifierMismatch, now BYN2507.

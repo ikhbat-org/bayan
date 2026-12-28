@@ -1,4 +1,4 @@
-error BYN2781: `xs` is used after it was moved
+error BYN3203: `xs` is used after it was moved
   --> input.byn:15:13
 
   15 │     consume(move xs)
@@ -6,7 +6,7 @@ error BYN2781: `xs` is used after it was moved
      │
   help: move `xs` before the `defer failing`, or move a `.copy()` of it instead
 
-error BYN2781: `ys` is used after it was moved
+error BYN3203: `ys` is used after it was moved
   --> input.byn:24:13
 
   24 │     consume(move ys)
@@ -14,7 +14,7 @@ error BYN2781: `ys` is used after it was moved
      │
   help: move `ys` before the `defer failing`, or move a `.copy()` of it instead
 
-error BYN2781: `zs` is used after it was moved
+error BYN3203: `zs` is used after it was moved
   --> input.byn:39:13
 
   39 │     consume(move zs)
@@ -23,4 +23,4 @@ error BYN2781: `zs` is used after it was moved
   help: move `zs` before the `defer failing`, or move a `.copy()` of it instead
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2781
+  explain: bayan explain BYN3203

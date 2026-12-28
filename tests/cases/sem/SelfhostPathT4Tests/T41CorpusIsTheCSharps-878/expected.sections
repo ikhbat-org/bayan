@@ -1,2 +1,5 @@
 == diags.run/errors-payload-binding
 returns held
+returns quote
+returns retry
+returns send

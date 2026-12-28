@@ -1,4 +1,4 @@
-error BYN2004: no module `lawh`
+error BYN2041: no module `lawh`
   --> src/app/main.byn:1:8
 
   1 │ import lawh

@@ -14,7 +14,7 @@
 1:63 CheckedKeyword `checked`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x92)
+error BYN1004: source is not valid UTF-8 (byte 0x92)
 
   1 │ is and or Kot with move ref out this null true false comptime checked�
     │                                                                      ^

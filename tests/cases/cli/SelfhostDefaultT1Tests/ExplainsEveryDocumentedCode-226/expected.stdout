@@ -1,4 +1,6 @@
-# BYN2742: wrong number of type arguments in a call
+# BYN2704: wrong number of type arguments in a call
+
+*BYN270x: generics and interfaces, type arguments.*
 
 **Why.** A generic function takes exactly as many type arguments as it declares type parameters; a function that is not generic takes none.
 
@@ -10,3 +12,5 @@ both<i64, string>(1, by: 2)
 ```
 
 **Fix.** Pass one type argument per type parameter, or leave them all out and let the arguments decide.
+
+Before 0.5.9, BYN2704 was PayloadNeedsPattern, now BYN2606.

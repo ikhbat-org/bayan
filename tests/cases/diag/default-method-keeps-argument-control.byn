@@ -1,0 +1,30 @@
+// Q1444, control: the same default method, with storage that lives as long as the receiver.
+interface IGrow {
+    void grow(ref this, to ref string t)
+
+    void twice(ref this, to ref string t) {
+        grow(to: ref t)
+    }
+}
+
+struct G : IGrow {
+    string s
+
+    void grow(ref this, to ref string t) {
+        t = s
+    }
+}
+
+void main() {
+    var g = G { s: "seed" }
+    var top = ""
+    g.twice(to: ref top)
+    print(top)
+    {
+        using let a = Arena()
+        var kept = "a long enough text to live on the heap".copy(to: a)
+        var h = G { s: kept }
+        h.twice(to: ref kept)
+        print(kept)
+    }
+}

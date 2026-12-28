@@ -1,4 +1,4 @@
-error BYN1054: `try` covers `num(1) switch {
+error BYN4305: `try` covers `num(1) switch {
     1 => 5,
     _ => 6,
 }`, which cannot fail
@@ -13,7 +13,7 @@ error BYN1054: `try` covers `num(1) switch {
      │ 37 │     _ => 6,
      │ 38 │ }
 
-error BYN1054: `try` covers `af(1).get(1) switch {
+error BYN4305: `try` covers `af(1).get(1) switch {
     1 => 5,
     _ => 6,
 }`, which cannot fail
@@ -28,7 +28,7 @@ error BYN1054: `try` covers `af(1).get(1) switch {
      │ 42 │     _ => 6,
      │ 43 │ }
 
-error BYN1054: `try` covers `addF(num(1)) switch {
+error BYN4305: `try` covers `addF(num(1)) switch {
     1 => 5,
     _ => 6,
 }`, which cannot fail
@@ -43,7 +43,7 @@ error BYN1054: `try` covers `addF(num(1)) switch {
      │ 47 │     _ => 6,
      │ 48 │ }
 
-error BYN2602: `num` can fail; handle the error or pass it on
+error BYN4300: `num` can fail; handle the error or pass it on
 
   45 │ i64 a3() fails E => try addF(num(1)) switch {
      │                              ^^^^^^
@@ -52,7 +52,7 @@ error BYN2602: `num` can fail; handle the error or pass it on
      │ 45 │ i64 a3() fails E => try addF(try num(1)) switch {
      │    │                              ++++
 
-error BYN1054: `try` covers `add(num(1)) switch {
+error BYN4305: `try` covers `add(num(1)) switch {
     1 => 5,
     _ => 6,
 }`, which cannot fail
@@ -67,7 +67,7 @@ error BYN1054: `try` covers `add(num(1)) switch {
      │ 52 │     _ => 6,
      │ 53 │ }
 
-error BYN1054: `try` covers `-num(1) switch {
+error BYN4305: `try` covers `-num(1) switch {
     1 => 5,
     _ => num(3),
 }`, which cannot fail
@@ -82,7 +82,7 @@ error BYN1054: `try` covers `-num(1) switch {
      │ 57 │     _ => num(3),
      │ 58 │ }
 
-error BYN2602: `num` can fail; handle the error or pass it on
+error BYN4300: `num` can fail; handle the error or pass it on
 
   57 │     _ => num(3),
      │          ^^^^^^
@@ -91,7 +91,7 @@ error BYN2602: `num` can fail; handle the error or pass it on
      │ 57 │     _ => try num(3),
      │    │          ++++
 
-error BYN1054: `try` covers `(num(1) switch {
+error BYN4305: `try` covers `(num(1) switch {
     1 => 5,
     _ => 6,
 } +num(2))`, which cannot fail
@@ -106,7 +106,7 @@ error BYN1054: `try` covers `(num(1) switch {
      │ 62 │     _ => 6,
      │ 63 │ } +num(2))
 
-error BYN2602: `num` can fail; handle the error or pass it on
+error BYN4300: `num` can fail; handle the error or pass it on
 
   63 │ } +num(2))
      │    ^^^^^^
@@ -115,7 +115,7 @@ error BYN2602: `num` can fail; handle the error or pass it on
      │ 63 │ } +try num(2))
      │    │    ++++
 
-error BYN1054: `try` covers `num(1) switch {
+error BYN4305: `try` covers `num(1) switch {
     1 => 5,
     _ => 6,
 } switch {
@@ -136,7 +136,7 @@ error BYN1054: `try` covers `num(1) switch {
      │ 70 │     _ => 2,
      │ 71 │ }
 
-error BYN2602: `af` can fail; handle the error or pass it on
+error BYN4300: `af` can fail; handle the error or pass it on
 
   73 │ i64 h() => af(1).v catch 0
      │            ^^^^^
@@ -144,12 +144,12 @@ error BYN2602: `af` can fail; handle the error or pass it on
   help: `catch` handles only the last step of the chain; handle this one on its own:
         `(af(1) catch …).v`
 
-error BYN2605: `catch` needs a call that can fail
+error BYN4304: `catch` needs a call that can fail
 
   73 │ i64 h() => af(1).v catch 0
      │            ^^^^^^^
 
-error BYN2602: `af` can fail; handle the error or pass it on
+error BYN4300: `af` can fail; handle the error or pass it on
 
   74 │ i64 h2() => af(1).get(0) catch 0
      │             ^^^^^
@@ -157,7 +157,7 @@ error BYN2602: `af` can fail; handle the error or pass it on
   help: `catch` handles only the last step of the chain; handle this one on its own:
         `(af(1) catch …).get(0)`
 
-error BYN2602: `af` can fail; handle the error or pass it on
+error BYN4300: `af` can fail; handle the error or pass it on
 
   75 │ i64 h3() fails E => af(1).get(0) catch 0
      │                     ^^^^^
@@ -165,12 +165,12 @@ error BYN2602: `af` can fail; handle the error or pass it on
   help: `catch` handles only the last step of the chain; handle this one on its own:
         `(af(1) catch …).get(0)`
 
-error BYN2605: `catch` needs a call that can fail
+error BYN4304: `catch` needs a call that can fail
 
   76 │ i64 h4() fails E => (af(1).v) catch 0
      │                     ^^^^^^^^^
 
-error BYN2602: `af` can fail; handle the error or pass it on
+error BYN4300: `af` can fail; handle the error or pass it on
 
   76 │ i64 h4() fails E => (af(1).v) catch 0
      │                      ^^^^^
@@ -178,12 +178,12 @@ error BYN2602: `af` can fail; handle the error or pass it on
   help: `catch` handles only the last step of the chain; handle this one on its own:
         `((af(1) catch …).v)`
 
-error BYN2605: `catch` needs a call that can fail
+error BYN4304: `catch` needs a call that can fail
 
   77 │ i64 h5() => add(num(1)) catch 0
      │             ^^^^^^^^^^^
 
-error BYN2602: `num` can fail; handle the error or pass it on
+error BYN4300: `num` can fail; handle the error or pass it on
 
   77 │ i64 h5() => add(num(1)) catch 0
      │                 ^^^^^^
@@ -192,7 +192,7 @@ error BYN2602: `num` can fail; handle the error or pass it on
      │ 77 │ i64 h5() => add(try num(1)) catch 0
      │    │                 ++++
 
-error BYN2602: `af` can fail; handle the error or pass it on
+error BYN4300: `af` can fail; handle the error or pass it on
 
   78 │ i64 h6() fails E => try (af(1).v catch 0)
      │                          ^^^^^
@@ -200,7 +200,7 @@ error BYN2602: `af` can fail; handle the error or pass it on
   help: `catch` handles only the last step of the chain; handle this one on its own:
         `(af(1) catch …).v`
 
-error BYN2605: `catch` needs a call that can fail
+error BYN4304: `catch` needs a call that can fail
 
   78 │ i64 h6() fails E => try (af(1).v catch 0)
      │                          ^^^^^^^

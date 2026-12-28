@@ -1,4 +1,4 @@
-error BYN2703: variant `rect` has 2 payload field(s), but the pattern lists 1
+error BYN2607: variant `rect` has 2 payload field(s), but the pattern lists 1
   --> input.byn:8:5
 
   8 │     .rect(let w) => w,
@@ -7,4 +7,4 @@ error BYN2703: variant `rect` has 2 payload field(s), but the pattern lists 1
   help: list every field: `.rect(let w, let h)`, or `_` to skip one
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2703
+  explain: bayan explain BYN2607

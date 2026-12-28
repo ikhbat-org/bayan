@@ -21,21 +21,21 @@
 2:9 RawStringLiteral `"""never closed\n\na >> b\n_'\u{D800}'\ne" "\u{202E} al�owe $"{{"\nlet aU = 1\n`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"~"
     │                                 ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let c = """never closed
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x9C)
+error BYN1004: source is not valid UTF-8 (byte 0x9C)
 
   6 │ e" "� al�owe $"{{"
     │         ^

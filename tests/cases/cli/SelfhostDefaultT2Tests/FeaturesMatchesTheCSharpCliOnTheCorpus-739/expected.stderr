@@ -1,4 +1,4 @@
-error BYN2781: `b` is used after it was moved
+error BYN3203: `b` is used after it was moved
   --> <repo>/tests/cases/diag/move-narrowed-use-after.byn:14:18
 
   14 │         print($"{b.length}")

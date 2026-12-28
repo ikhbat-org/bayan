@@ -8,7 +8,7 @@
 1:10 InterpolatedStringEnd
 1:10 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ M$"a{b}c 
     │  ^^ this string never ends

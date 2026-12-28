@@ -34,7 +34,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN1063: `requires` on a function is an input form; write `expects`
+error BYN7812: `requires` on a function is an input form; write `expects`
   --> solution.byn:3:9
 
   3 │         requires purses >= 1 && purses <= coins {
@@ -45,7 +45,7 @@ error BYN1063: `requires` on a function is an input form; write `expects`
     │   │         ++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1063
+  explain: bayan explain BYN7812
 ```
 
 Example input:

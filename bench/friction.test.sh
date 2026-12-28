@@ -29,8 +29,8 @@ unsafe void f() {}
 SRC
 printf '#!/bin/sh\nexit 0\n' > "$d/silent"
 printf '#!/bin/sh\necho boom >&2\nexit 134\n' > "$d/crash"
-printf '#!/bin/sh\necho "warning BYN5014: x"\necho "* checked bench-selfhost in 0.1s"\nexit 2\n' > "$d/exit2"
-printf '#!/bin/sh\necho "error BYN5001: x"\nexit 1\n' > "$d/exit1-no-summary"
+printf '#!/bin/sh\necho "warning BYN5921: x"\necho "* checked bench-selfhost in 0.1s"\nexit 2\n' > "$d/exit2"
+printf '#!/bin/sh\necho "error BYN5905: x"\nexit 1\n' > "$d/exit1-no-summary"
 # The real CLI prints `◆ checked` unless NO_COLOR and TERM=dumb ask for plain ASCII; this stub does the same.
 printf '#!/bin/sh\nif [ "$NO_COLOR" = 1 ] && [ "$TERM" = dumb ] && [ -z "$FORCE_COLOR" ]; then echo "* checked bench-selfhost in 0.1s"; else echo "\\033[32m◆ checked bench-selfhost in 0.1s"; fi\nexit 0\n' > "$d/styled"
 chmod +x "$d/silent" "$d/crash" "$d/exit2" "$d/exit1-no-summary" "$d/styled"
@@ -41,12 +41,12 @@ for s in silent crash exit2 exit1-no-summary; do
 done
 FORCE_COLOR=1 TERM=xterm-256color BAYAN_BIN="$d/styled" BENCH_TMP="$d/t" BENCH_RESULTS="$d/results-styled" FRICTION_SRC="$d/src" bash bench/friction.sh >/dev/null 2>&1
 check "colour and Unicode in the caller's environment are switched off for bayan" "$?" 0
-printf '#!/bin/sh\necho "error BYN5001: x"\necho "warning BYN5014: y"\necho\necho "x build failed: 1 error, 1 warning"\nexit 1\n' > "$d/errors"
+printf '#!/bin/sh\necho "error BYN5905: x"\necho "warning BYN5921: y"\necho\necho "x build failed: 1 error, 1 warning"\nexit 1\n' > "$d/errors"
 chmod +x "$d/errors"
 BAYAN_BIN="$d/errors" BENCH_TMP="$d/t" BENCH_RESULTS="$d/results-errors" FRICTION_SRC="$d/src" bash bench/friction.sh >/dev/null 2>&1
 check "check with error diagnostics exits 0" "$?" 0
-check "error diagnostics are counted" "$(grep '^BYN50xx_reported ' "$d"/results-errors/*-friction.txt)" "BYN50xx_reported (selfhost compiler package) 2 (BYN5001=1 BYN5014=1)"
-printf '#!/bin/sh\necho "warning BYN5014: x"\necho "* checked bench-selfhost in 0.1s"\nexit 0\n' > "$d/bayan"
+check "error diagnostics are counted" "$(grep '^BYN5xxx_reported ' "$d"/results-errors/*-friction.txt)" "BYN5xxx_reported (selfhost compiler package) 2 (BYN5905=1 BYN5921=1)"
+printf '#!/bin/sh\necho "warning BYN5921: x"\necho "* checked bench-selfhost in 0.1s"\nexit 0\n' > "$d/bayan"
 chmod +x "$d/bayan"
 out=$(BAYAN_BIN="$d/bayan" BENCH_TMP="$d/t" BENCH_RESULTS="$d/results" FRICTION_SRC="$d/src" bash bench/friction.sh 2>&1)
 check "run with a stub bayan exits 0" "$?" 0
@@ -56,7 +56,7 @@ check "unsafe count" "$(grep '^unsafe ' "$f")" "unsafe 2"
 check "@allow count" "$(grep '^@allow ' "$f")" "@allow 1"
 check "Unchecked count" "$(grep '^Unchecked_calls ' "$f")" "Unchecked_calls 1"
 check "@unformatted count" "$(grep '^@unformatted ' "$f")" "@unformatted 1"
-check "BYN50xx line" "$(grep '^BYN50xx_reported ' "$f")" "BYN50xx_reported (selfhost compiler package) 1 (BYN5014=1)"
+check "BYN5xxx line" "$(grep '^BYN5xxx_reported ' "$f")" "BYN5xxx_reported (selfhost compiler package) 1 (BYN5921=1)"
 printf '#!/bin/sh\n[ "$1" = --out ] && echo "%s/bayan"\n' "$PWD/$d" > "$d/okbuild"
 (unset BAYAN_BIN; BENCH_BUILD="$d/okbuild" BENCH_TMP="$d/t4" BENCH_RESULTS="$d/results4" FRICTION_SRC="$d/src" bash bench/friction.sh >/dev/null 2>&1)
 check "the bootstrap-built bayan is used" "$?" 0

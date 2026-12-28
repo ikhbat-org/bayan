@@ -3,7 +3,7 @@
 1:14 Identifier `becom`
 2:1 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   1 │ macro select becom
     │ ^^^^^ reserved for a future version of Bayan

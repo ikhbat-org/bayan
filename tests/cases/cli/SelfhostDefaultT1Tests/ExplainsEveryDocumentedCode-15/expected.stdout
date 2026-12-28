@@ -1,5 +1,9 @@
-# BYN0015: source is not valid UTF-8
+# BYN1004: source is not valid UTF-8
+
+*BYN100x: source text and tokens, characters and encoding.*
 
 **Why.** Bayan source files are UTF-8. An invalid byte sequence usually means the file was saved in another encoding (ISO-8859-1, Windows-1252, UTF-16).
 
 **Fix.** Re-save the file as UTF-8. The byte offset in the diagnostic shows the first bad byte on each line.
+
+Before 0.5.9, BYN1004 was ExpectedMember, now BYN1100.

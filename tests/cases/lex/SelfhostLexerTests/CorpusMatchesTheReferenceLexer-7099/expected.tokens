@@ -68,12 +68,12 @@
 8:37 CharLiteral `'\0'`
 9:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   1 │ // ok � in comment
     │       ^
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   3 │ é
     │ ^^ same letters, different encoding
@@ -82,31 +82,31 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 3 │ é
     │   │ +
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   4 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ $"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"
     │             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB1)
+error BYN1004: source is not valid UTF-8 (byte 0xB1)
 
   6 │ $"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"
     │              ^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   7 │ ạ̇
     │ ^^^ same letters, different encoding
@@ -115,7 +115,7 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 7 │ ạ̇
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   8 │ �'a' '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │ ^

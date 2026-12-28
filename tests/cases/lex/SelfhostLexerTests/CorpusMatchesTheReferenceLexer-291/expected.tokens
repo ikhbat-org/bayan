@@ -24,26 +24,26 @@
 6:18 CharLiteral `' `
 6:20 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   6 │ macro sele�ct bec' 
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0002: unexpected character `\u{3}`
+error BYN1003: unexpected character `\u{3}`
 
   6 │ macro sele�ct bec' 
     │           ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ macro sele�ct bec' 
     │                  ^^

@@ -1,4 +1,4 @@
-error BYN2320: a `requires` clause must be `bool`, got `i32`
+error BYN7103: the `expects` clause must be `bool`, got `i32`
   --> <repo>/tests/cases/diag/requires-not-bool.byn:1:25
 
   1 │ i32 half(i32 n) expects n {

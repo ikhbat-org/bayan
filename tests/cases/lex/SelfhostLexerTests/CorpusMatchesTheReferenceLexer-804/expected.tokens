@@ -7,41 +7,41 @@
 2:9 RawStringLiteral `"""never closed\r\n\r\n�' '\\' '\0'\r\n� 0b1ms\r\n�`
 6:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0xletcafé = 1
     │ ^^
 
-error BYN0011: unit suffix `letcafé` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `letcafé` is not allowed on a hexadecimal literal
 
   1 │ 0xletcafé = 1
     │   ^^^^^^^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  letc = """never closed
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xA9)
+error BYN1004: source is not valid UTF-8 (byte 0xA9)
 
   4 │ �' '\\' '\0'
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   5 │ � 0b1ms
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   5 │ � 0b1ms
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA2)
+error BYN1004: source is not valid UTF-8 (byte 0xA2)
 
   6 │ �
     │ ^

@@ -1,4 +1,4 @@
-error BYN2111: `Ratio` has a constructor; call it instead of using a struct literal
+error BYN2205: `Ratio` has a constructor; call it instead of using a struct literal
   --> input.byn:11:9
 
   11 │ let r = Ratio { num: 1, den: 0 }
@@ -7,4 +7,4 @@ error BYN2111: `Ratio` has a constructor; call it instead of using a struct lite
   help: call the constructor: `Ratio(num: …, den: …)`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2111
+  explain: bayan explain BYN2205

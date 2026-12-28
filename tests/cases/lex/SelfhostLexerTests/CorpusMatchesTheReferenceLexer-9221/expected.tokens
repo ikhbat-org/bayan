@@ -28,7 +28,7 @@
 5:10 Equals `=`
 6:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ '
     │ ^

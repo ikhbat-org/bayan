@@ -1,4 +1,4 @@
-// Spec 031 R9 (BYN2905, BYN2907): `@link(…, os:)` in a branch that never takes that OS is an error; one the branch already
+// Spec 031 R9 (BYN0507, BYN0902): `@link(…, os:)` in a branch that never takes that OS is an error; one the branch already
 // implies is redundant, and its fix deletes it. One that narrows the branch, or one outside any branch, is kept.
 comptime if Target.os is .macos {
     @link(framework: "AppKit", os: .macos)

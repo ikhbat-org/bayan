@@ -1,4 +1,4 @@
-error BYN2740: cannot infer type argument `T` of `none`
+error BYN2705: cannot infer type argument `T` of `none`
   --> <repo>/tmp/t2/diag/generic-cannot-infer/generic-cannot-infer.byn:4:9
 
   4 │ let a = none()
@@ -6,7 +6,7 @@ error BYN2740: cannot infer type argument `T` of `none`
     │
   help: pass an argument it can be read from, or write it out: `none<T>(…)`
 
-error BYN2740: cannot infer type argument `T` of `orDefault`
+error BYN2705: cannot infer type argument `T` of `orDefault`
   --> <repo>/tmp/t2/diag/generic-cannot-infer/generic-cannot-infer.byn:5:9
 
   5 │ let b = orDefault(null, by: null)
@@ -15,4 +15,4 @@ error BYN2740: cannot infer type argument `T` of `orDefault`
   help: pass an argument it can be read from, or write it out: `orDefault<T>(…)`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2740
+  explain: bayan explain BYN2705

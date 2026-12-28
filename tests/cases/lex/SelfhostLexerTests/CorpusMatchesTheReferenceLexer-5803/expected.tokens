@@ -10,7 +10,7 @@
 6:15 IntegerLiteral `2`
 7:2 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │  '\q'
     │   ^^

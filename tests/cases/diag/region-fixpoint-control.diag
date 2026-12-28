@@ -1,4 +1,4 @@
-error BYN3003: cannot return a borrow of `xs`, which is freed when `f` returns
+error BYN3306: cannot return a borrow of `xs`, which is freed when `f` returns
 
   5 │     return b
     │            ^

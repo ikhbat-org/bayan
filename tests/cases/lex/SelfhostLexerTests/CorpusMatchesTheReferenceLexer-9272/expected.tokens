@@ -51,32 +51,32 @@
 4:66 GotoKeyword `goto`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF7)
+error BYN1004: source is not valid UTF-8 (byte 0xF7)
 
   1 │ $"total {x}" $"a {f($"b {c}")} d" $"{{l�teral}}" $"{Point { x = 1 }}!" $""
     │                                        ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │ 0b__
     │ ^^^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   4 │ ase2 بيان με�τρητή �test assert prop�erty fuzz model foreach new goto
     │             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   4 │ ase2 بيان με�τρητή �test assert prop�erty fuzz model foreach new goto
     │                    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   4 │ ase2 بيان με�τρητή �test assert prop�erty fuzz model foreach new goto
     │                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA7)
+error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   4 │ ase2 بيان με�τρητή �test assert prop�erty fuzz model foreach new goto
     │                                     ^

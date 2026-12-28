@@ -1,4 +1,4 @@
-warning BYN2311: `xs` is never reassigned; declare it with `let`
+warning BYN3901: `xs` is never reassigned; declare it with `let`
 
   2 │     var xs = List<i64>()
     │         ^^
@@ -7,7 +7,7 @@ warning BYN2311: `xs` is never reassigned; declare it with `let`
     │ 2 │     let xs = List<i64>()
     │   │     +++
 
-error BYN2230: `add` is now `append`
+error BYN2801: `add` is now `append`
 
   3 │     xs.add(1)
     │        ^^^ the old name
@@ -16,7 +16,7 @@ error BYN2230: `add` is now `append`
     │ 3 │     xs.append(1)
     │   │         ++++
 
-error BYN2230: `asString()` is now `finish()`
+error BYN2801: `asString()` is now `finish()`
 
   6 │     print(sb.asString())
     │              ^^^^^^^^ the old name

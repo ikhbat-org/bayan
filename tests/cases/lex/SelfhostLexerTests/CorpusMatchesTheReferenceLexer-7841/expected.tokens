@@ -11,7 +11,7 @@
 4:11 IntegerLiteral `3`
 5:2 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │  $"stray> } here"
     │           ^
@@ -19,7 +19,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │  $"stray> }} here"
     │   │            +
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   4 │  et c = � 3
     │         ^

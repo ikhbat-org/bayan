@@ -59,26 +59,26 @@
 3:72 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"Z}"}"}"}"}"}"}"}"}"}"�"}"}"}"}"\nÅ\never closed\nb\n $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}" `
 8:52 EndOfFile
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   2 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"  """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xF1)
+error BYN1004: source is not valid UTF-8 (byte 0xF1)
 
   3 │ $"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"  """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │               ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"  """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │                                                                        ^^^ raw string starts
@@ -86,7 +86,7 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x8D)
+error BYN1004: source is not valid UTF-8 (byte 0x8D)
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"Z}"}"}"}"}"}"}"}"}"}"�"}"}"}"}"
     │                                                                                 ^

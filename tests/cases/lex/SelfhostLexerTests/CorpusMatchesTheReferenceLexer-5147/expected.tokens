@@ -45,12 +45,12 @@
 4:10 Identifier `S`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   1 │  {f($"b {c}")} d" $"{{literal}}" $"{Po�int { x = 1 }}
     │                                       ^
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   2 │ let actor = 1
     │     ^^^^^ reserved for a future version of Bayan

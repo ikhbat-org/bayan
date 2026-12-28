@@ -53,12 +53,12 @@
 6:68 IntegerLiteral `2`
 6:70 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBA)
+error BYN1004: source is not valid UTF-8 (byte 0xBA)
 
   6 │  s = $"{$"{$"{$"{$"{�"{$_{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{ x.y 2 
     │                     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  s = $"{$"{$"{$"{$"{�"{$_{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{ x.y 2 
     │                                                            ^^ this string never ends

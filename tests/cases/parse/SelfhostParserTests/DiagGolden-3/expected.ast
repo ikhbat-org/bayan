@@ -5,7 +5,7 @@ CompilationUnit
     Variant timeout doc `Too slow.`
   ErrorSet SignupError = EmailError, DbError
 
-error BYN1029: an error set is declared `union error SignupError = A, B`
+error BYN4803: an error set is declared `union error SignupError = A, B`
 
   11 │ error set SignupError = EmailError | DbError
      │ ^^^^^^^^^ the input form

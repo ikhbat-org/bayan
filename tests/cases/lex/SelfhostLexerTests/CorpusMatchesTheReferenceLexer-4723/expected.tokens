@@ -10,12 +10,12 @@
 1:48 Identifier `to`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBC)
+error BYN1004: source is not valid UTF-8 (byte 0xBC)
 
   1 │ test assert prope�ty fuzz model foreach new go�to
     │                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE4)
+error BYN1004: source is not valid UTF-8 (byte 0xE4)
 
   1 │ test assert prope�ty fuzz model foreach new go�to
     │                                               ^

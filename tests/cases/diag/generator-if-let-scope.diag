@@ -1,4 +1,4 @@
-error BYN2843: `s`, a `string`, may borrow, and a `yield` follows in its scope
+error BYN4715: `s`, a `string`, may borrow, and a `yield` follows in its scope
 
   6 │     if let s = maybe() {
     │            ^ a `yield` follows on line 7

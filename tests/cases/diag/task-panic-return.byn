@@ -1,5 +1,5 @@
 // Spec 027 R3: only a `spawn` makes a task, so `return panic("x")` in a function returning `Task<i32>` borrows no
-// `scope` and reports nothing; the spawned tasks returned after it still report BYN3003.
+// `scope` and reports nothing; the spawned tasks returned after it still report BYN3306.
 i32 work(i32 n) => n
 
 Task<i32> panics() {

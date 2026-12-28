@@ -1,4 +1,6 @@
-# BYN2408: label not on a loop
+# BYN4015: label not on a loop
+
+*BYN401x: returns and jumps, jumps and labels.*
 
 **Why.** Labels exist only for `break label;` and `continue label;`, which target loops and `switch` statements.
 

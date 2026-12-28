@@ -1,4 +1,4 @@
-error BYN8001: `@sendable` bypasses a safety rule and needs `because "…"`
+error BYN8003: `@sendable` bypasses a safety rule and needs `because "…"`
 
   3 │ @sendable because ""
     │ ^^^^^^^^^ bypasses a safety rule

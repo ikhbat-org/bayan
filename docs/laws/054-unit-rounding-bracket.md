@@ -48,4 +48,4 @@ Mutation: in src/semantics/calls2.byn after `m.returns = target` (line 737) a `.
 Restored by copying the saved original back and rebuilding.
 
 ## Revision (draft, 2026-12-01)
-Proposed by Neon (2026-11-29 review), drafted for the owner; not enacted. The earlier text held `floor <= rounded <= ceiling`, which an implementation returning `floor` for `rounded` satisfies, so ties away from zero went unproven; this text pins `rounded` exactly. The compile-time rejection of a `U` outside `x`'s family (BYN2244) is a guard, not a property, and is dropped from this law; its `diag/` case covers it.
+Proposed by Neon (2026-11-29 review), drafted for the owner; not enacted. The earlier text held `floor <= rounded <= ceiling`, which an implementation returning `floor` for `rounded` satisfies, so ties away from zero went unproven; this text pins `rounded` exactly. The compile-time rejection of a `U` outside `x`'s family (BYN2345) is a guard, not a property, and is dropped from this law; its `diag/` case covers it.

@@ -5,24 +5,24 @@
 3:1 IntegerLiteral `1__`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF9)
+error BYN1004: source is not valid UTF-8 (byte 0xF9)
 
   1 │ let�a = �"ojen
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC7)
+error BYN1004: source is not valid UTF-8 (byte 0xC7)
 
   1 │ let�a = �"ojen
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let�a = �"ojen
     │          ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 1__
     │  ^^
@@ -30,7 +30,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 1__
     │   │  --
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ �
     │ ^

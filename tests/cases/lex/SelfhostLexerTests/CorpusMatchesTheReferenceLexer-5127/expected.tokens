@@ -13,7 +13,7 @@
 1:88 AttributeKeyword `attribute`
 2:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCD)
+error BYN1004: source is not valid UTF-8 (byte 0xCD)
 
   1 │ struct unique union enum fla�s open extensible interface delegate extension derivation attribute
     │                             ^

@@ -1,4 +1,4 @@
-error BYN3002: `a` does not live as long as `last`, which borrows it
+error BYN3305: `a` does not live as long as `last`, which borrows it
 
   18 │         if let a = make(3) { tasks.append(spawn last(a)) }
      │                                                      ^ declared in a block that ends before

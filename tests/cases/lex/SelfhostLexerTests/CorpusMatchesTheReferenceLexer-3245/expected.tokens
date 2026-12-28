@@ -1,6 +1,6 @@
 6:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -10,14 +10,14 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ // �x
     │   │    -
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │ /* block
     │ ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ '�'"""$"a{b}c& && | || ^ ~ ! = == != < <= > >= �<< >> >>=
     │  ^ invisible character that reorders how the text displays
@@ -27,7 +27,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │ '�'"""$"a{b}c& && | || ^ ~ ! = == != < <= > >= �<< >> >>=
     │   │  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xEA)
+error BYN1004: source is not valid UTF-8 (byte 0xEA)
 
   4 │ '�'"""$"a{b}c& && | || ^ ~ ! = == != < <= > >= �<< >> >>=
     │                                                ^

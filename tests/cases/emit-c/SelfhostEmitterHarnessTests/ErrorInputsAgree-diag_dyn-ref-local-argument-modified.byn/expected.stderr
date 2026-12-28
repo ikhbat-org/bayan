@@ -1,4 +1,4 @@
-error BYN3004: `b` is modified while `s` still borrows it
+error BYN3323: `b` is modified while `s` still borrows it
   --> input.byn:16:10
 
   16 │     poke(r)
@@ -7,4 +7,4 @@ error BYN3004: `b` is modified while `s` still borrows it
   help: finish using `s` first, or copy what it needs before changing `b`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

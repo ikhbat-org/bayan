@@ -1,4 +1,4 @@
-error BYN2102: `unset5` is used before it is assigned
+error BYN3004: `unset5` is used before it is assigned
   --> tmp/semantics-corpus/parity/seeds/fault-UnassignedRead-005/main.byn:65:21
 
   65 │             total = unset5
@@ -7,4 +7,4 @@ error BYN2102: `unset5` is used before it is assigned
   help: assign it on every path before this, or give the declaration a value
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2102
+  explain: bayan explain BYN3004

@@ -3,7 +3,7 @@
 1:26 RawStringLiteral `"""\n\n$"{aar xs: List<List<i6\nvar xs: List<List<i64>>\n`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

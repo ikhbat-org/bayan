@@ -15,29 +15,29 @@
 2:65 Identifier `é`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{ /// Doc line two.
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xA7)
+error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   2 │  �ن μ� camelCase2 �يان�foo Bar _x camelCase23 بيان μετρητής x_1 é
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   2 │  �ن μ� camelCase2 �يان�foo Bar _x camelCase23 بيان μετρητής x_1 é
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD8)
+error BYN1004: source is not valid UTF-8 (byte 0xD8)
 
   2 │  �ن μ� camelCase2 �يان�foo Bar _x camelCase23 بيان μετρητής x_1 é
     │                   ^
 
-error BYN0002: unexpected character `\u{15}`
+error BYN1003: unexpected character `\u{15}`
 
   2 │  �ن μ� camelCase2 �يان�foo Bar _x camelCase23 بيان μετρητής x_1 é
     │                       ^

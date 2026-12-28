@@ -12,26 +12,26 @@
 3:9 RawStringLiteral `"""never} `
 3:19 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let a = "open
     │         ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ let b = "bad \q esca�pe"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xA3)
+error BYN1004: source is not valid UTF-8 (byte 0xA3)
 
   2 │ let b = "bad \q esca�pe"
     │                     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """never} 
     │         ^^^ raw string starts here

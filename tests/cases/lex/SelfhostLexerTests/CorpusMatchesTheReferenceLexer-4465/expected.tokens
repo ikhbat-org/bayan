@@ -106,46 +106,46 @@
 6:74 StringLiteral `"}"`
 6:77 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   1 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0015: source is not valid UTF-8 (byte 0xEC)
+error BYN1004: source is not valid UTF-8 (byte 0xEC)
 
   3 │ $"a{b}c$"{$"�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" �
     │             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   3 │ $"a{b}c$"{$"�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" �
     │                                                                        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   3 │ $"a{b}c$"{$"�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" �
     │                                                                         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   3 │ $"a{b}c$"{$"�$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" �
     │                                                                         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │ $"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"
     │                                    ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFA)
+error BYN1004: source is not valid UTF-8 (byte 0xFA)
 
   6 │ $"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"
     │                                             ^

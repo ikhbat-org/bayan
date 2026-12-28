@@ -1,9 +1,9 @@
-error BYN3103: `package.byn` has no `name`
+error BYN0104: `package.byn` has no `name`
 
   1 │ Package {
     │ ^^^^^^^
 
-error BYN3103: `package.byn` has no `version`
+error BYN0104: `package.byn` has no `version`
 
   1 │ Package {
     │ ^^^^^^^

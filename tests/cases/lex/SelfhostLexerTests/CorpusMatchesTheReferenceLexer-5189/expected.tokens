@@ -30,22 +30,22 @@
 5:10 StringLiteral `";`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   1 │ let a = �
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   3 │  & &&�| || ^ ~ ! = == != < <= > >= << >> >>=
     │      ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ $Iopen {x";
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $Iopen {x";
     │          ^^ string ends at the end of the line

@@ -1,4 +1,4 @@
-error BYN2003: `matches` is not a member of `string`
+error BYN2021: `matches` is not a member of `string`
   --> <repo>/tests/cases/diag/matches-after-v0-1.byn:4:16
 
   4 │     let ok = s.matches("a")

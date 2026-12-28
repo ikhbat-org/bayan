@@ -11,7 +11,7 @@ Pattern parsePattern(ref Parser p) {
     return pattern
 }
 
-/// A pattern inside another (a property's, an element's, a variant's): BYN1093 there gets advice that names no `if let` (#123).
+/// A pattern inside another (a property's, an element's, a variant's): BYN1844 there gets advice that names no `if let` (#123).
 Pattern parseInnerPattern(ref Parser p) {
     let outer = p.innerPattern
     p.innerPattern = true

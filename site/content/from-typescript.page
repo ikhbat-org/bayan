@@ -27,7 +27,7 @@ template: docs
 <tr><td>Nullable</td><td><code>string | null</code></td><td><code>string?</code></td></tr>
 <tr><td>Fallback</td><td><code>x ?? "none"</code></td><td><code>x ?? "none"</code></td></tr>
 <tr><td>Narrowing</td><td><code>if (x !== null) { … }</code></td><td><code>if x is not null { … }</code>, or <code>if let v = x { … }</code> to bind it</td></tr>
-<tr><td>Optional chaining</td><td><code>user?.name</code></td><td>planned (BYN2022 today)</td></tr>
+<tr><td>Optional chaining</td><td><code>user?.name</code></td><td>planned (BYN9200 today)</td></tr>
 <tr><td>Object type</td><td><code>interface User { name: string }</code></td><td><code>struct User { string name }</code></td></tr>
 <tr><td>Spread update</td><td><code>{ ...a, name: "maryam" }</code></td><td><code>a with { name: "maryam" }</code></td></tr>
 <tr><td>Default field</td><td><code>role = "guest"</code> in a class</td><td><code>Role role = .guest</code> in the struct</td></tr>
@@ -63,16 +63,16 @@ const a: User = { name: "aisha", role: "admin" };
 const b = { ...a, name: "maryam", email: "m@example.com" };</code></pre>
 <example name="guide-ts-struct"/>
 <p><code>email</code> is <code>string?</code>: <code>null</code> unless set, unreadable until checked, and narrowed by <code>if b.email is not null { … }</code>, as TypeScript does. Creating <code>b</code> leaves <code>a</code> unchanged; <code>with</code> copies, because every struct is a value.</p>
-<p>A struct literal must fill every field without a default; a missing field is BYN2109, not <code>undefined</code>.</p>
+<p>A struct literal must fill every field without a default; a missing field is BYN2203, not <code>undefined</code>.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `string`, found `null`
+<pre><span class="err">error BYN2300:</span> expected `string`, found `null`
   --&gt; nulls.byn:2:23
 
   2 │     let string name = null
     │                       ^^^^
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2202</pre>
+  explain: bayan explain BYN2300</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 
@@ -105,7 +105,7 @@ function render(r: Outcome): string {
 }</code></pre>
 <example name="guide-ts-errors"/>
 <p>No <code>instanceof</code> and no catch-all hiding which error you got; see <a href="errors.html">Errors</a>. A case's doc comment is the text <code>$"{e}"</code> prints.</p>
-<note><code>async</code> and <code>await</code> are not Bayan keywords (BYN1081 points to the replacement). A task starts with <code>spawn</code> inside a <code>scope</code> block, and <code>join()</code> waits for its result; the function is not declared <code>async</code>, and a task cannot outlive the block that started it. Tasks are fibers on one thread unless you ask for <code>scope(workers: .compute)</code>. See <a href="book-17-concurrency.html">Concurrency</a> and the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</note>
+<note><code>async</code> and <code>await</code> are not Bayan keywords (BYN6803 points to the replacement). A task starts with <code>spawn</code> inside a <code>scope</code> block, and <code>join()</code> waits for its result; the function is not declared <code>async</code>, and a task cannot outlive the block that started it. Tasks are fibers on one thread unless you ask for <code>scope(workers: .compute)</code>. See <a href="book-17-concurrency.html">Concurrency</a> and the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</note>
 
 <h2 id="functions">Functions and lambdas</h2>
 <p>Parameter types come first: <code>i32 add(i32 a, by i32 b)</code>. Each later parameter carries a particle label, written at the call from a fixed list (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code>); TypeScript uses an options object. A lambda takes its parameter types from the given function type, written without types.</p>
@@ -114,7 +114,7 @@ applyTwice(5, (n) =&gt; n * 3);</code></pre>
 <example name="guide-ts-fn"/>
 <p><code>it</code> is a one-parameter lambda's implicit parameter: <code>it * 3</code> is <code>x =&gt; x * 3</code>. A lambda must sit where its type is known; alone it has none, and the compiler says so:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2218:</span> `x =&gt; x + 1` needs a known type here
+<pre><span class="err">error BYN2364:</span> `x =&gt; x + 1` needs a known type here
   --&gt; arrow.byn:2:15
 
   2 │     let inc = x =&gt; x + 1
@@ -123,7 +123,7 @@ applyTwice(5, (n) =&gt; n * 3);</code></pre>
   help: write the function type it has, such as `let (i64 -&gt; i64) f = x =&gt; x`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2218</pre>
+  explain: bayan explain BYN2364</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p>Write the type: <code>let (i64 -&gt; i64) inc = x =&gt; x + 1</code>.</p>
@@ -135,14 +135,14 @@ const cheap = prices.filter((p) =&gt; p &lt; 10);
 const doubled = prices.map((p) =&gt; p * 2);
 const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
 <example name="guide-ts-loops"/>
-<note><code>events.where(it.isValid)</code> works and builds a new list; <code>select</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take <code>it</code> too. Planned: lazy queries and <code>sumBy</code> (BYN2003 today).</note>
+<note><code>events.where(it.isValid)</code> works and builds a new list; <code>select</code>, <code>first</code>, <code>any</code>, <code>count</code> and <code>sort(by:)</code> take <code>it</code> too. Planned: lazy queries and <code>sumBy</code> (BYN2021 today).</note>
 
 <h2 id="surprises">What will surprise you</h2>
 
 <h3 id="s-numbers">Numbers have a size</h3>
 <p>TypeScript has one <code>number</code>; Bayan has only sized types: <code>i32</code>, <code>i64</code>, <code>u8</code>, <code>f64</code> and so on. Integer division gives an integer (<code>7 / 2</code> is <code>3</code>), overflow panics, and lossy conversion is explicit: widening is implicit, but <code>i64</code> to <code>i32</code> needs <code>i32(a)</code>. <b>Why:</b> <code>number</code> hides a count from an id from a measurement, and has a 2<sup>53</sup> limit easy to hit.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `i32`, found `i64`
+<pre><span class="err">error BYN2300:</span> expected `i32`, found `i64`
   --&gt; narrow.byn:3:17
 
   3 │     let i32 b = a
@@ -153,12 +153,12 @@ const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
     │   │                 ++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2202</pre>
+  explain: bayan explain BYN2300</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 
 <h3 id="s-equality">== compares like with like</h3>
-<p>No <code>===</code>, no coercion: <code>1 == "1"</code> does not compile (BYN2208). A condition must be a <code>bool</code>; there is no truthiness, and <code>if n</code> on an integer is an error (BYN2202).</p>
+<p>No <code>===</code>, no coercion: <code>1 == "1"</code> does not compile (BYN2404). A condition must be a <code>bool</code>; there is no truthiness, and <code>if n</code> on an integer is an error (BYN2300).</p>
 
 <h3 id="s-null">Only one empty value</h3>
 <p>There is <code>null</code>, spelled <code>?</code> in the type, and no <code>undefined</code>: <code>xs[9]</code> and <code>m["x"]</code> panic, and <code>tryGet(at:)</code> returns the optional.</p>
@@ -166,7 +166,7 @@ const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
 <h3 id="s-copy">Objects are values, lists are owned</h3>
 <p>In TypeScript <code>const b = a</code> gives two names for one object. In Bayan a struct copies, and a <code>List</code> or <code>Map</code> that owns memory cannot be copied by accident:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
+<pre><span class="err">error BYN3223:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
   --&gt; copy.byn:3:13
 
   3 │     var b = a
@@ -178,7 +178,7 @@ const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
     │   │             +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2780</pre>
+  explain: bayan explain BYN3223</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p>Hand it over with <code>move a</code>, copy with <code>a.copy()</code>, or share with <code>ref</code>. <b>Why:</b> no garbage collector, so each list has one owner that frees it. See <a href="memory.html">Memory and ownership</a>.</p>
@@ -186,7 +186,7 @@ const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
 <h3 id="s-strings">Strings are UTF-8 bytes</h3>
 <p><code>length</code> counts bytes, not UTF-16 units; <code>runeCount</code> counts characters. Slice by byte offset, <code>s[0..5]</code>; a cut through a character panics. There is no <code>+</code> on strings:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2209:</span> strings cannot be joined with `+`; use interpolation
+<pre><span class="err">error BYN2805:</span> strings cannot be joined with `+`; use interpolation
   --&gt; concat.byn:3:11
 
   3 │     print(a + "y")
@@ -197,7 +197,7 @@ const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
     │   │           +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2209</pre>
+  explain: bayan explain BYN2805</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 

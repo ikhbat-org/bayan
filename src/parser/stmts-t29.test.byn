@@ -64,124 +64,124 @@ test "parser t29: rare statements and their fixes" {
               Block
                 Var x: i32 = 1
                 Assign (. (. x a) b) = 2
-            [BYN1043 11+5]
+            [BYN1821 11+5]
             == 1
             Function f() -> void
               Block
                 Var x: i32 = 1
                 Assign (index (index x 1) 2) = 2
-            [BYN1043 11+5]
+            [BYN1821 11+5]
             == 2
             Function f() -> void
               Block
                 Let x: i32 = 1
                 Expr (index x 1)
-            [BYN1043 11+5]
-            [BYN1001 25+1]
+            [BYN1821 11+5]
+            [BYN1000 25+1]
             == 3
             Function f() -> void
               Block
                 Var x: i32 = 1
                 Inc x
-            [BYN1043 11+5]
+            [BYN1821 11+5]
             == 4
             Function f() -> void
               Block
                 Var x: i32 = 1
                 Dec x
-            [BYN1043 11+5]
+            [BYN1821 11+5]
             == 5
             Function f() -> void
               Block
                 Var x: i32 = 1
                 Assign x >>= 1
-            [BYN1043 11+5]
+            [BYN1821 11+5]
             == 6
             Function f() -> void
               Block
                 Var x: i32 = 1
                 Expr (call g (ref x))
-            [BYN1043 11+5]
+            [BYN1821 11+5]
             == 7
             Function f() -> void
               Block
                 Let x: i32 = 1
                 Assign (. a x) = 2
                 Assign (?. a x) = 3
-            [BYN1043 11+5]
-            [BYN1011 29+3]
+            [BYN1821 11+5]
+            [BYN1204 29+3]
             == 8
             Function f() -> void
               Block
                 If x
                   Block
-            [BYN1017 14+5]
+            [BYN1811 14+5]
             == 9
             Function f() -> void
               Block
                 If x
                   Block
-            [BYN1017 14+5]
+            [BYN1811 14+5]
             == 10
             Function f() -> void
               Block
                 If x
                   Block
-            [BYN1017 13+3]
+            [BYN1811 13+3]
             == 11
             Function f() -> void
               Block
                 If x
                   Block
-            [BYN1001 17+1]
+            [BYN1000 17+1]
             == 12
             Function f() -> void
               Block
                 If x
                   Expr <error>
-            [BYN1017 14+3]
-            [BYN1002 18+1]
+            [BYN1811 14+3]
+            [BYN1300 18+1]
             == 13
             Function f() -> void
               Block
                 While x
                   Expr <error>
-            [BYN1017 17+3]
-            [BYN1002 21+1]
+            [BYN1811 17+3]
+            [BYN1300 21+1]
             == 14
             Function f() -> void
               Block
                 If x
                   Expr <error>
-            [BYN1017 14+3]
-            [BYN1002 18+1]
-            [BYN1001 20+1]
+            [BYN1811 14+3]
+            [BYN1300 18+1]
+            [BYN1000 20+1]
             == 15
             Function f() -> void
               Block
                 If x
                   Expr (call f)
-            [BYN1017 15+3]
-            [BYN1018 21+3]
+            [BYN1811 15+3]
+            [BYN1205 21+3]
             == 16
             Function f() -> void
               Block
                 If x
                   If y
                     Expr (call f)
-            [BYN1017 14+3]
-            [BYN1017 21+3]
-            [BYN1018 25+3]
-            [BYN1018 18+10]
+            [BYN1811 14+3]
+            [BYN1811 21+3]
+            [BYN1205 25+3]
+            [BYN1205 18+10]
             == 17
             Function f() -> void
               Block
                 If x
                   If y
                     Empty
-            [BYN1017 14+3]
-            [BYN1001 23+1]
-            [BYN1018 18+6]
+            [BYN1811 14+3]
+            [BYN1000 23+1]
+            [BYN1205 18+6]
             == 18
             Function f() -> void
               Block
@@ -189,60 +189,60 @@ test "parser t29: rare statements and their fixes" {
                   Expr (call f)
                 Else
                   Expr (call g)
-            [BYN1017 14+3]
-            [BYN1005 21+0]
-            [BYN1018 18+3]
-            [BYN1018 27+3]
+            [BYN1811 14+3]
+            [BYN1206 21+0]
+            [BYN1205 18+3]
+            [BYN1205 27+3]
             == 19
             Function f() -> void
               Block
                 If x
                   Empty
                 Expr (call f)
-            [BYN1017 14+3]
-            [BYN1040 17+1]
+            [BYN1811 14+3]
+            [BYN1801 17+1]
             == 20
             Function f() -> void
               Block
                 If (paren x)
                   Block
-            [BYN1001 18+2]
+            [BYN1000 18+2]
             == 21
             Function f() -> void
               Block
                 If (catch (paren x) <error>)
                   Block
-            [BYN1002 24+1]
+            [BYN1300 24+1]
             == 22
             Function f() -> void
               Block
                 If (paren x)
                   Block
-            [BYN1001 18+4]
+            [BYN1000 18+4]
             == 23
             Function f() -> void
               Block
                 If (is (paren x) <error>)
                   Block
-            [BYN1002 21+1]
+            [BYN1300 21+1]
             == 24
             Function f() -> void
               Block
                 If (in (paren x) <error>)
                   Block
-            [BYN1002 21+1]
+            [BYN1300 21+1]
             == 25
             Function f() -> void
               Block
                 Expr <error>
-            [BYN1002 11+1]
+            [BYN1300 11+1]
             == 26
             Function f() -> void
               Block
                 Attribute @a
                 Expr <error>
-            [BYN1069 11+2]
-            [BYN1002 14+1]
+            [BYN1503 11+2]
+            [BYN1300 14+1]
             == 27
             Function f() -> void
               Block
@@ -254,25 +254,25 @@ test "parser t29: rare statements and their fixes" {
                 DoWhile x
                   Block
                 Expr (call f)
-            [BYN1017 24+3]
+            [BYN1811 24+3]
             == 29
             Function f() -> void
               Block
                 Become .a
                 Expr (paren 1)
-            [BYN1012 21+3]
+            [BYN1203 21+3]
             == 30
             Function f() -> void
               Block
                 Assert x
                 Expr <error>
-            [BYN1002 20+5]
+            [BYN1300 20+5]
             == 31
             Function f() -> void
               Block
                 Expr int
                 Assign x = 1
-            [BYN1012 11+3]
+            [BYN1203 11+3]
             == 32
             Function f() -> void
               Block
@@ -283,7 +283,7 @@ test "parser t29: rare statements and their fixes" {
               Block
                 If never
                   Block
-            [BYN1001 20+1]
+            [BYN1000 20+1]
             == 34
             Function f() -> void
               Block
@@ -294,7 +294,7 @@ test "parser t29: rare statements and their fixes" {
               Block
                 Unless x
                   Block
-            [BYN1033 18+5]
+            [BYN1217 18+5]
             == 36
             Function f() -> void
               Block
@@ -305,17 +305,17 @@ test "parser t29: rare statements and their fixes" {
               Block
                 Unless x
                   Expr (call f)
-            [BYN1017 18+3]
-            [BYN1005 25+0]
-            [BYN1018 22+3]
-            [BYN1006 26+4]
+            [BYN1811 18+3]
+            [BYN1206 25+0]
+            [BYN1205 22+3]
+            [BYN1213 26+4]
             == 38
             Function f() -> void
               Block
                 Unless x
                   Block
-            [BYN1017 18+3]
-            [BYN1006 26+4]
+            [BYN1811 18+3]
+            [BYN1213 26+4]
             == 39
             Function f() -> void
               Block
@@ -323,46 +323,46 @@ test "parser t29: rare statements and their fixes" {
                   Block
                     Assign a = 1
                 Assign b = 2
-            [BYN1017 14+3]
+            [BYN1811 14+3]
             == 40
             Function f() -> void
               Block
                 If x
                   Assign (paren a) = (struct _ (b <error>))
-            [BYN1017 14+3]
-            [BYN1001 28+1]
-            [BYN1018 18+11]
+            [BYN1811 14+3]
+            [BYN1000 28+1]
+            [BYN1205 18+11]
             == 41
             Function f() -> void
               Block
                 If a
                   Block
                     Expr b
-            [BYN1001 17+1]
-            [BYN1012 19+1]
+            [BYN1000 17+1]
+            [BYN1203 19+1]
             == void f() {
                 if (x)
             Function f() -> void
               Block
                 If x
                   Expr <error>
-            [BYN1017 18+3]
-            [BYN1002 21+0]
+            [BYN1811 18+3]
+            [BYN1300 21+0]
             == void f() {
                 @a
             Function f() -> void
               Block
                 Attribute @a
                 <error>
-            [BYN1069 15+2]
-            [BYN1001 17+0]
+            [BYN1503 15+2]
+            [BYN1000 17+0]
             == void f() {
                 if (x
             Function f() -> void
               Block
                 If x
                   Expr <error>
-            [BYN1001 20+0]
+            [BYN1000 20+0]
             true true true true true true false 
             """
     assert sb.finish() == expected
@@ -389,7 +389,7 @@ test "parser t29: the statement helpers on their rare inputs" {
               Block
                 For Let x: i32 in xs
                   Block
-            [BYN1019 15+13]
+            [BYN1812 15+13]
             (a)) x 4
             (a { b 2
             ((a) 4

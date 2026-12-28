@@ -1,4 +1,4 @@
-error BYN2849: the value of the generator `countdown` would contain itself
+error BYN4708: the value of the generator `countdown` would contain itself
 
   4 │         for m in countdown(n - 1) {
     │                  ^^^^^^^^^^^^^^^^ this holds a `Seq<i32> (from countdown)`

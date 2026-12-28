@@ -57,36 +57,36 @@
 4:3 InterpolatedStringEnd
 4:3 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}."}"}"}"$"{a ‏ comment
     │                      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}."}"}"}"$"{a ‏ comment
     │                                                              ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}."}"}"}"$"{a ‏ comment
     │                                                                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   2 │ �lt effect = 2
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   2 │ �lt effect = 2
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   2 │ �lt effect = 2
     │  ^

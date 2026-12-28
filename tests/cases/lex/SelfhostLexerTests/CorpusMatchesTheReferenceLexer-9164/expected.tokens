@@ -11,7 +11,7 @@
 1:28 Equals `=`
 2:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   1 │ �{{literal}}" $"{Point { x =
     │ ^ invisible character that reorders how the text displays

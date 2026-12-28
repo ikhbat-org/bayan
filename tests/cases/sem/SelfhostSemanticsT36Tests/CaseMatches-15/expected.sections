@@ -1,5 +1,5 @@
 == x-tuple
-BYN2411 12:9 3 names cannot match `(i64, bool)` ||name one loop variable, or iterate over pairs such as a map's entries|
+BYN4103 12:9 3 names cannot match `(i64, bool)` ||name one loop variable, or iterate over pairs such as a map's entries|
 fn take
 block 17..20
 fn takeBool

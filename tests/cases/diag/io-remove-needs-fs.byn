@@ -1,4 +1,4 @@
-// `Io.remove` reads and writes the file system, so a public function calling it declares `fs` (BYN6002).
+// `Io.remove` reads and writes the file system, so a public function calling it declares `fs` (BYN6003).
 public void undeclaredRemove(string p) fails IoError {
     try Io.remove(p)
 }

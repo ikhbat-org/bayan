@@ -1,4 +1,4 @@
-// Revision 0011: `ValidationError` takes its type argument; without `T` there is no `T.Field` (BYN2023).
+// Revision 0011: `ValidationError` takes its type argument; without `T` there is no `T.Field` (BYN2703).
 struct Order {
     i64 quantity requires it > 0
 }

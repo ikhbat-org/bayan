@@ -1,4 +1,4 @@
-error BYN2242: no unit has the symbol `m`
+error BYN2344: no unit has the symbol `m`
 
   2 │     let t = 5m
     │              ^

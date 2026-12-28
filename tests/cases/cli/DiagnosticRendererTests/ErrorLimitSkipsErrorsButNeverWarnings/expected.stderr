@@ -1,124 +1,124 @@
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:2:18
 
   2 │     let i32 e0 = "a"
     │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:3:18
 
   3 │     let i32 e1 = "a"
     │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:4:18
 
   4 │     let i32 e2 = "a"
     │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:5:18
 
   5 │     let i32 e3 = "a"
     │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:6:18
 
   6 │     let i32 e4 = "a"
     │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:7:18
 
   7 │     let i32 e5 = "a"
     │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:8:18
 
   8 │     let i32 e6 = "a"
     │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:9:18
 
   9 │     let i32 e7 = "a"
     │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:10:18
 
   10 │     let i32 e8 = "a"
      │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:11:18
 
   11 │     let i32 e9 = "a"
      │                  ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:12:19
 
   12 │     let i32 e10 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:13:19
 
   13 │     let i32 e11 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:14:19
 
   14 │     let i32 e12 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:15:19
 
   15 │     let i32 e13 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:16:19
 
   16 │     let i32 e14 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:17:19
 
   17 │     let i32 e15 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:18:19
 
   18 │     let i32 e16 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:19:19
 
   19 │     let i32 e17 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:20:19
 
   20 │     let i32 e18 = "a"
      │                   ^^^
 
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:21:19
 
   21 │     let i32 e19 = "a"
      │                   ^^^
 
-warning BYN2311: `w0` is never reassigned; declare it with `let`
+warning BYN3901: `w0` is never reassigned; declare it with `let`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:27:13
 
   27 │     var i32 w0 = 1
@@ -128,7 +128,7 @@ warning BYN2311: `w0` is never reassigned; declare it with `let`
      │ 27 │     let i32 w0 = 1
      │    │     +++
 
-warning BYN2311: `w1` is never reassigned; declare it with `let`
+warning BYN3901: `w1` is never reassigned; declare it with `let`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:29:13
 
   29 │     var i32 w1 = 1
@@ -138,7 +138,7 @@ warning BYN2311: `w1` is never reassigned; declare it with `let`
      │ 29 │     let i32 w1 = 1
      │    │     +++
 
-warning BYN2311: `w2` is never reassigned; declare it with `let`
+warning BYN3901: `w2` is never reassigned; declare it with `let`
   --> <repo>/tmp/t27-diag/ErrorLimitSkipsErrorsButNeverWarnings/input.byn:31:13
 
   31 │     var i32 w2 = 1
@@ -150,4 +150,4 @@ warning BYN2311: `w2` is never reassigned; declare it with `let`
 … and 5 more errors (use --all to show them)
 
 ✗ build failed: 25 errors, 3 warnings
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

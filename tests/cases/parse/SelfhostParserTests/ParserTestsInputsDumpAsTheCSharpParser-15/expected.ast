@@ -3,7 +3,7 @@ CompilationUnit
     Member a
     Member b
 
-error BYN1053: `E` separates its cases with commas; write one per line, without commas
+error BYN1105: `E` separates its cases with commas; write one per line, without commas
 
   2 │     a,
     │      ^ the first `,`

@@ -1,4 +1,4 @@
-error BYN2003: `fileExist` is not a member of `Fs`
+error BYN2021: `fileExist` is not a member of `Fs`
   --> <repo>/tmp/t2/diag/fs-unknown-member/fs-unknown-member.byn:2:16
 
   2 │ let found = Fs.fileExist("a.txt")
@@ -7,4 +7,4 @@ error BYN2003: `fileExist` is not a member of `Fs`
   help: did you mean `fileExists`?
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2003
+  explain: bayan explain BYN2021

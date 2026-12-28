@@ -1,4 +1,4 @@
-error BYN2246: `if let` needs a `T?` value, got `string`
+error BYN2327: `if let` needs a `T?` value, got `string`
 
   3 │ if let name = host() {
     │               ^^^^^^

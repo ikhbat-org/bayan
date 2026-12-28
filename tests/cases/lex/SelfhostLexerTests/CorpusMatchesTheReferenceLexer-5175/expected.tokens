@@ -67,19 +67,19 @@
 3:76 StringLiteral `"open`
 5:1 EndOfFile
 
-error BYN0002: unexpected character `\u{13}`
+error BYN1003: unexpected character `\u{13}`
 
   1 │ is nd or not with move ref out this null true� false comptime checked
     │                                              ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" let a = "open
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" let a = "open
     │                                                                            ^^^^^ string ends

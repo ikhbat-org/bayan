@@ -1,4 +1,6 @@
-# BYN2823: member where a lambda is expected
+# BYN2515: member where a lambda is expected
+
+*BYN251x: calls and function values, function values and lambdas.*
 
 **Why.** A leading `.name` picks a member of the expected type, such as an enum member or an error variant. A function type has no such members, and `.name` never stands for a lambda that reads the member of its parameter.
 

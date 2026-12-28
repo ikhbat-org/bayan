@@ -8,7 +8,7 @@
 4:7 StringLiteral `"quoted `
 4:15 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   raw "quoted 
     │       ^^^^^^^^ string ends at the end of the line

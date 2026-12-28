@@ -1,7 +1,7 @@
 1:1 IntegerLiteral `0xF__`
 2:3 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 0xF__
     │    ^^
@@ -9,7 +9,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 0xF__
     │   │    --
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   2 │  �
     │  ^

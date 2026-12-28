@@ -1,4 +1,4 @@
-// Spec 031 R6 (BYN2903): one name in disjoint branches must have one signature; overlapping branches are BYN2006.
+// Spec 031 R6 (BYN0506): one name in disjoint branches must have one signature; overlapping branches are BYN2002.
 comptime if Target.os is .macos {
     void openWindow(string title) uses console {
         print(title)

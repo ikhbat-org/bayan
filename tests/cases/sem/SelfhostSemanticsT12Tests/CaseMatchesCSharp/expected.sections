@@ -1,8 +1,8 @@
 == states
-diag BYN2006 12:34 `payment` is declared twice | already declared on line 12 | 
-diag BYN2002 12:43 unknown type `Missing` |  | 
-diag BYN2701 13:9 union `Order` already has a variant `draft` | already declared on line 11 | 
-diag BYN2009 14:9 `Shipped` must be camelCase |  | rename it `shipped`; only types are PascalCase
+diag BYN2002 12:34 `payment` is declared twice | already declared on line 12 | 
+diag BYN2011 12:43 unknown type `Missing` |  | 
+diag BYN2602 13:9 union `Order` already has a variant `draft` | already declared on line 11 | 
+diag BYN5204 14:9 `Shipped` must be camelCase |  | rename it `shipped`; only types are PascalCase
 states Cart
   variant empty tag=0 at=4:9 ()
   variant full tag=1 at=5:9 (items:List<i64>@5:24#0)

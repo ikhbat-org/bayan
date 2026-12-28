@@ -566,7 +566,7 @@ string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<stri
     var body = StrBuf()
     body.append("    byn_alloc* parent = byn_context;\n    byn_arena* arena = byn_arena_new();\n")
     body.append("    byn_context = byn_arena_alloc(arena);\n")
-    // The result has one owner (BYN2780), so a list or map the child was given, on `byn_general`, passes on.
+    // The result has one owner (BYN3223), so a list or map the child was given, on `byn_general`, passes on.
     let relocated = keep ? t68Move(ref cc, from: ref c, for: returnType, as: "r", to: "parent", by: .allocator) : ""
     if value {
         body.append($"    {cType(ref cc, from: ref c, for: returnType)} r;\n")
@@ -724,7 +724,7 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
 // points into it too. The parent relocates the result at `join()`, and a payload where the scope or the join reads it,
 // into its own allocator (`byn_context`), then the arena is freed (`byn_task_release`, `byn_scope_release_arena`).
 // A `List` or `Map` buffer on `byn_general` is not copied either way: the argument and the result have one owner
-// (BYN2780), so the buffer passes to the child and back (`t68Move`). The arena's end does not free such a buffer, so a
+// (BYN3223), so the buffer passes to the child and back (`t68Move`). The arena's end does not free such a buffer, so a
 // result nobody joins is released: by the child when the spawn keeps no task, or a cancel ends it, else through
 // `byn_task.drop`.
 
@@ -936,7 +936,7 @@ string t235TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
 
 // ── `provide io: Io.Evented(workers:, compute:, blocking:)` (spec 027 P1, P9; T266) ──────────────────────────────
 
-/// The helper that traps when a size of `Io.Evented` is below 1, with BYN6011's message.
+/// The helper that traps when a size of `Io.Evented` is below 1, with BYN6205's message.
 string t266Check(ref CCtx cc) uses alloc => helper(
     ref cc,
     for: "bynh_io_evented",

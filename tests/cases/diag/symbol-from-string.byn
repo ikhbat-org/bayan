@@ -1,4 +1,4 @@
-// Only a string literal converts to `Symbol`; any other `string` is interned with `Symbol.intern` (BYN2832).
+// Only a string literal converts to `Symbol`; any other `string` is interned with `Symbol.intern` (BYN2435).
 void keep<T>(T value) {
 }
 

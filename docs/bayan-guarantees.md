@@ -15,17 +15,19 @@ program that compiles has these.
 Checked at compile time:
 
 - **Ownership.** A `unique` value moves with `move` and is disposed of exactly once; using a moved value is an error
-  (spec §9.3; BYN2780, BYN2781).
+  (spec §9.3; BYN3223, BYN3203).
 - **Borrows and regions.** A borrow cannot be stored anywhere that outlives its region, and a value cannot be changed
-  structurally while a borrow into it is alive (spec §9.4 rules 3 and 5; BYN3002, BYN3003, BYN3004). Loans are tracked
-  per root local, not per field, which rejects some correct programs (Q78). Since 0.5.9 a writable view is exclusive
-  (BYN3008, Q1320), and changing a place that a name or a task still views is an error (BYN3004/3005/3006; Q1436).
+  structurally while a borrow into it is alive (spec §9.4 rules 3 and 5; BYN3305, BYN3306, BYN3323). Loans are tracked
+  per root local, not per field, which rejects some correct programs (Q78). Since 0.5.9 the payload of an error counts
+  like that of a `union`, also when a spawned call fails its `scope` with it: 0.5.8 accepted an error with text of an
+  arena that outlived the arena. Also since 0.5.9 a writable view is exclusive (BYN3327, Q1320), and changing a place
+  that a name or a task still views is an error (BYN3323/3326/3324; Q1436).
 - **Effects.** A function's effects are checked against its `uses` clause (spec §14; `docs/STATUS.md` row "effects").
   Only `alloc` can be provided by a handler today; the other effects are partial (`docs/STATUS.md`, "Effects").
 - **Typestate.** States declared in a `states` block are checked (spec §3.17; built, `docs/STATUS.md` row "typestate").
-- **Bypasses are written down.** Every bypass of a safety rule needs `because "…"` (spec §4.4; BYN8001):
+- **Bypasses are written down.** Every bypass of a safety rule needs `because "…"` (spec §4.4; BYN8003):
   `@allow(X)`, `xUnchecked()`, `trustUnchecked()`, `unsafe because "…" { … }`. `bayan audit` lists them (spec §19.3).
-- **Untrusted input.** `Untrusted<T>` cannot reach `Io.run` or `Io.runBatch` without `trust(…)` (Q60, BYN2786).
+- **Untrusted input.** `Untrusted<T>` cannot reach `Io.run` or `Io.runBatch` without `trust(…)` (Q60, BYN8103).
 
 Checked at run time, in every build mode:
 
@@ -52,7 +54,8 @@ A panic aborts the process; no scope catches it, and only `defer panicking` hand
   parameter that only borrows (Q1437).
 - **The ownership verifier.** After lowering, `ldVerifyFunction` checks that every expression making an owning value is
   moved, returned, bound, stored or held by a cleanup, and stops the build with an internal error otherwise (Q1412).
-  It is off by default and on in test blocks and golden runs (landing 62); its allowlist holds only known gaps and may
+  It is off by default and on in golden runs, which set `BAYAN_VERIFY_OWNERSHIP=1`; `bayan test` on test blocks runs it
+  only with that variable set. Its allowlist holds only known gaps and may
   only shrink (Q1412). On its first golden run it found 6 classes of real leaks and 4 blind spots of its own
   (`docs/handoffs/digests/2026-12-20-0430-night-7-verifier.md`).
 - **What still leaks by design today:**
@@ -105,7 +108,7 @@ A bug in any of these can break every guarantee above.
   a `Result` or an error payload (Q1413).
 - **Concurrency.** Phase 1 runs all fibers on one worker thread (spec §13). In phase 2, only channels, `.compute`
   scopes and `Arc<T>` cross threads, and what crosses is checked by the derived `ISendable`/`IShareable` properties
-  (spec §13.9; BYN6017, BYN6018). `@sendable because "…"` overrides the derivation. Module storage shared between
+  (spec §13.9; BYN6403, BYN6404). `@sendable because "…"` overrides the derivation. Module storage shared between
   workers, `@threadLocal`, the watchdog and the deadlock detector are not built (`docs/STATUS.md` row "scope / spawn").
 
 ## Known holes
@@ -114,9 +117,9 @@ Open questions where a check is missing or weaker than the spec, by number:
 
 - **Q66:** the debug owner table does not track storage inside optionals, unions, arrays or collection elements.
 - **Q1381 (2):** a store through a `ref` parameter, `ref this` or a mutable span is not relocated out of a fiber's
-  arena; BYN6025 rejects the heap-holding cases ASan caught, and the general fix is open.
+  arena; BYN6416 rejects the heap-holding cases ASan caught, and the general fix is open.
 - **Q1381 (3):** an `Atomic<T>` reached through a copied loop or pattern binding lost updates; the writes are rejected
-  (BYN2780) until locals holding one are bound by address.
+  (BYN3223) until locals holding one are bound by address.
 - **Q1399:** a temporary borrowed by a result that is stored or returned directly, or passed to `extern`, leaks.
 - **Q1400:** non-fresh string results and strings in containers leak (spec 033).
 - **Q1380 / spec 036 R1:** a viewed `StrBuf` block is never freed.
@@ -124,11 +127,32 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Q1438:** built strings of a `List<string>` that is cleared, replaced or lent to tasks leak.
 - **Q1440:** a new list passed straight to a task (`spawn rl([[1]])`) leaks when the `spawn` is in a loop or another block inside
   the `scope`, or the task may keep the list or return a borrow; directly in the `scope` it is freed.
+- **Q1443:** text from a builtin (`Io.readText`, `Path.combine`) held by a local, or from a function that can fail, leaks (spec 033).
 - **Q1439, data race:** `xs[0]` read while a task writes `xs` through a writable view, and two tasks with writable views of the
   same plain items, are accepted, as in 0.5.8. **Across two threads too:** beside a plain task that writes `xs` through a
   writable view, a `.compute` child in a nested scope, or in a function a sibling task calls, may read `xs` (or `h.xs`) with no
-  diagnostic. A store into what a task reads (`h.xs[0] = 4`) is BYN3004.
-- **Q1412:** the ownership verifier is off by default outside tests and golden runs; its allowlist holds known gaps.
+  diagnostic. A store into what a task reads (`h.xs[0] = 4`) is BYN3323.
+- **Q1412:** the ownership verifier is off by default outside golden runs, test blocks included; its allowlist holds known gaps.
+- **Q1444 (refused although correct), lambdas:** when the program has a lambda that stores what it is passed, or text it
+  builds, through what it captured (`(v) => { s[0] = v }`), a call of any function value with the same parameter types may
+  run it. So a function that passes such a value text of its own arena or buffer is an error (BYN3305), even when its
+  callers never pass it that lambda. Store `v.copy()` in the lambda. A lambda that stores a view it is passed in a list of
+  views (`Span<ReadOnlySpan<i64>>`), or a view of one `ref` parameter in another, is an error itself.
+- **Q1444 (refused although correct):** `go(k, into: held.mutableSpan(), with: b.span)` with `dyn ref IKeep k`, where `go`
+  calls `k.keep(into, with: v)`, is an error (BYN3327). The method that runs is not known, so the compiler assumes it may
+  store the view in `k`. Take the concrete type, or call the method directly.
+- **Q1444 (refused although correct), function values under an arena:** under `provide allocator: arena`, a call of a
+  function value counts as doing what any function used as a value, or any lambda, with the same parameter types does. So
+  `f(ref xs)` is an error (BYN3305) when one of those stores text it builds in its parameter, even if `f` is never that
+  one. Make the call outside the `provide`, call the function by its name, or give the parameters a type of their own.
+- **Errors of a function value (refused although correct):** the error of a failing function value or `extern` function
+  counts as borrowing every argument that can hold what the error does, and, when the callee may allocate, the allocator
+  in force. So `try f(text)` with `text` of a local arena is an error (BYN3306) even if `f` fails only with literals.
+  Call the function by its name, or catch the error and fail with a new one.
+- **Text built for a map's key:** text built where it becomes a key (`m[$"key {i}"] = i`) is not freed with a map that a
+  call returned, whether the map is bound with `let` or looped over directly (memory grows, no unsafe read): the map does
+  not record which keys it owns, and a literal key must not be freed. The map's own storage is freed
+  (`run/for-temp-map-released`).
 - **Q1402:** `wake()` of an `Io.Hosted` host runs on the runtime's helper thread with nothing checked about what it
   touches, so a `wake()` that writes state the host thread reads is a data race; keep it to posting a wakeup.
 - **Q1413 (rest):** releasing a value nested through an `Owned<dyn I>`, a `Result` or an error payload can overflow the stack.
@@ -141,8 +165,8 @@ Open questions where a check is missing or weaker than the spec, by number:
 - **Golden cases** (`tests/cases/<kind>/`), by file count: `diag` 3,358
   (each diagnostic has one), `emit-c` 33,867, `sem` 31,286, `run` 2,299 (each runtime feature has one), `parse` 3,168,
   `manifest` 86, `cli` 28,543, `lex` 50,276, `programs` 19, `typed` 36. The ported compiler's expected lines came from the C# compiler, never typed by hand (AGENTS.md).
-- **Bayān test blocks:** `test` blocks in `.byn` sources, run by `bayan test`; they turn the ownership verifier on
-  (Q1412).
+- **Bayān test blocks:** `test` blocks in `.byn` sources, run by `bayan test`; the ownership verifier runs on
+  them only with `BAYAN_VERIFY_OWNERSHIP=1` (Q1412).
 - **CLI parity:** `scripts/parity/run.sh` per `tests/parity/cli-*` (`scripts/test.sh` header).
 - **Script tests:** the `*.test.sh` beside each script.
 - **Runtime C tests:** `runtime/tests/`, 141 files, with `runtime/tests/runtime-version.c` tracking each runtime version.

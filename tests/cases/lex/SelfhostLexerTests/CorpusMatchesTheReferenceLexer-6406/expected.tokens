@@ -5,7 +5,7 @@
 3:23 RawStringLiteral `"""\n  0 42 1_000_00 0xFF0x_ff 0b1010 0B11 5s 250ms 4-KiB 1u 0xFFu 0b1ul 7l\n `
 5:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -15,12 +15,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ // �x
     │   │    -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ xt" "esc \"q\" \\ \n" """
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ xt" "esc \"q\" \\ \n" """
     │                       ^^^ raw string starts here

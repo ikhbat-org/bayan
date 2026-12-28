@@ -1,4 +1,4 @@
-error BYN2104: `steps` is immutable
+error BYN3100: `steps` is immutable
   --> input.byn:18:14
 
   18 │     for n in steps {
@@ -9,4 +9,4 @@ error BYN2104: `steps` is immutable
      │    │     +++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

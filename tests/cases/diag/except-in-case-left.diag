@@ -1,4 +1,4 @@
-error BYN1051: `except` is not allowed in a `case` pattern
+error BYN1413: `except` is not allowed in a `case` pattern
 
   3 │         case .square except .circle: return s
     │                      ^^^^^^ not allowed here

@@ -15,24 +15,24 @@
 5:2 NumericSuffix `e`
 5:4 EndOfFile
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   1 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   3 │ $"{{" �foo Bar _x camelCase2 بيان μετρητής x_1 é
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   3 │ $"{{" �foo Bar _x camelCase2 بيان μετρητής x_1 é
     │        ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │  �}
     │  ^ invisible character that reorders how the text displays

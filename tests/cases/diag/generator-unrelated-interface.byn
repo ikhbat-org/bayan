@@ -1,4 +1,4 @@
-// Spec 030 R1: an effectful generator fails an unrelated bound the ordinary way; BYN6016 is for `IEnumerator` alone.
+// Spec 030 R1: an effectful generator fails an unrelated bound the ordinary way; BYN6007 is for `IEnumerator` alone.
 interface IFoo {
     void bar()
 }

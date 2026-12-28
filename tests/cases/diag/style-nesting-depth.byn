@@ -1,4 +1,4 @@
-// BYN1075: more than 4 block levels inside a function. Four levels are quiet.
+// BYN1912: more than 4 block levels inside a function. Four levels are quiet.
 void main() {
     let n = 1
     if n > 0 {

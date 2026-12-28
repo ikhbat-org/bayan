@@ -111,12 +111,12 @@
 6:148 CharLiteral `' `
 6:150 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" // �x
     │                                                 ^^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" // �x
     │                                                                    ^ invisible character that
@@ -128,7 +128,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" // �x
     │   │                                                                    -
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   3 │ � = 1
     │ ^ invisible character that reorders how the text displays
@@ -138,7 +138,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 3 │ � = 1
     │   │ -
 
-error BYN0005: identifier `caé` is not in Unicode normalization form C
+error BYN1043: identifier `caé` is not in Unicode normalization form C
 
   4 │  let caé = 1
     │      ^^^^ same letters, different encoding
@@ -147,19 +147,19 @@ error BYN0005: identifier `caé` is not in Unicode normalization form C
     │ 4 │  let caé = 1
     │   │        +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{x}"}"}"}"}"}"}"}"}" ' 
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ $"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{x}"}"}"}"}"}"}"}"}" ' 
     │                                                                                                                     ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{x}"}"}"}"}"}"}"}"}" ' 
     │                                                                                                                                                    ^^

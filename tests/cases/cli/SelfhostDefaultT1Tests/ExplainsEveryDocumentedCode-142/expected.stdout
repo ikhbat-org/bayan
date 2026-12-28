@@ -1,4 +1,6 @@
-# BYN2208: bad binary operands
+# BYN2404: bad binary operands
+
+*BYN240x: operators, indexing, collections, operators.*
 
 **Why.** Arithmetic needs two numbers of compatible types; mixing signed and unsigned, or numbers and `bool`, needs an explicit cast so the intended type is visible.
 
@@ -11,3 +13,5 @@ let c = a + b
 ```
 
 **Fix.** Cast one operand so both have the same type.
+
+Before 0.5.9, BYN2404 was NeverReturns, now BYN4006.

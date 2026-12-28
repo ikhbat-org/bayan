@@ -16,12 +16,12 @@
 3:2 NumericSuffix `e`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �is and or not with move ref out this null true false comptime checked
     │ ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │ 1e /* $"stray } here"
     │    ^^ comment starts here

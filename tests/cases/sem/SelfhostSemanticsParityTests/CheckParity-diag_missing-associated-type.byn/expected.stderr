@@ -1,4 +1,4 @@
-error BYN2803: `Digits` does not bind `type Item` of `IIndexable`
+error BYN2716: `Digits` does not bind `type Item` of `IIndexable`
   --> tmp/t26-tests/cli/diag_missing-associated-type.byn/missing-associated-type.byn:1:17
 
   1 │ struct Digits : IIndexable {
@@ -7,4 +7,4 @@ error BYN2803: `Digits` does not bind `type Item` of `IIndexable`
   help: add `type Item = …` to `Digits`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2803
+  explain: bayan explain BYN2716

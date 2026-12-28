@@ -78,7 +78,7 @@
 1:110 InterpolatedStringEnd `"`
 2:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{t"{$"{$"{$"{$"{$"H{$"{$"{$"{$"{$"{$"{#"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                ^^

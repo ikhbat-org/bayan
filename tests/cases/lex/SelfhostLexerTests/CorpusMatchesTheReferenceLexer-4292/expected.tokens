@@ -8,14 +8,14 @@
 5:5 NumericSuffix `ms`
 6:2 EndOfFile
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   1 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │  // �x
     │     ^ invisible character that reorders how the text displays
@@ -25,14 +25,14 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │  // �x
     │   │     -
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   4 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   5 │  0b1ms
     │     ^^

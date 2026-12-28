@@ -1,4 +1,4 @@
-error BYN2014: the program has no entry point
+error BYN0203: the program has no entry point
 
   1 │ // The receiver is not the object: `amount` is, so `fee` needs a particle (BYN5006).
     │ ^

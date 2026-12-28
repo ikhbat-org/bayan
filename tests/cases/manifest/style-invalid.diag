@@ -1,34 +1,34 @@
-error BYN3102: `style.indent` must be a positive integer, e.g. `4`
+error BYN0105: `style.indent` must be a positive integer, e.g. `4`
 
   5 │         indent: "4",
     │                 ^^^
 
-error BYN3102: `style.braces` must be removed: there is no brace knob, `{` always ends the line
+error BYN0105: `style.braces` must be removed: there is no brace knob, `{` always ends the line
 
   6 │         braces: .nextLine,
     │                 ^^^^^^^^^
 
-error BYN3102: `style.maxLine` must be removed: use `style.width`
+error BYN0105: `style.maxLine` must be removed: use `style.width`
 
   7 │         maxLine: 100,
     │                  ^^^
 
-error BYN3102: `style.width` must be a positive integer, e.g. `120`
+error BYN0105: `style.width` must be a positive integer, e.g. `120`
 
   8 │         width: 0,
     │                ^
 
-error BYN3102: `style.align` must be `.runs` or `.none`
+error BYN0105: `style.align` must be `.runs` or `.none`
 
   9 │         align: .left,
     │                ^^^^^
 
-error BYN3102: `style.trailingCommas` must be `.multiline` or `.never`, not `true` or `false`
+error BYN0105: `style.trailingCommas` must be `.multiline` or `.never`, not `true` or `false`
 
   10 │         trailingCommas: true,
      │                         ^^^^
 
-error BYN3102: `style.lints` must be a known lint name: `guards.postfix`, `lambdas.it`,
+error BYN0105: `style.lints` must be a known lint name: `guards.postfix`, `lambdas.it`,
 `nesting.depth`, `functions.length`, `conditions.named`, `sections.banner`, `conditions.patterns`,
 `literals.empty`, `optionals.bind`, `imports.qualified`, `particles.through`, `params.resultStruct`,
 `particles.ownName`
@@ -36,22 +36,22 @@ error BYN3102: `style.lints` must be a known lint name: `guards.postfix`, `lambd
   11 │         lints: ["guards.prefix": .warning, "lambdas.it": .loud],
      │                 ^^^^^^^^^^^^^^^
 
-error BYN3102: `style.lints` must be `.none`, `.suggestion`, `.warning` or `.error` for `lambdas.it`
+error BYN0105: `style.lints` must be `.none`, `.suggestion`, `.warning` or `.error` for `lambdas.it`
 
   11 │         lints: ["guards.prefix": .warning, "lambdas.it": .loud],
      │                                                          ^^^^^
 
-error BYN3102: `style.booleans` must be `.symbols` or `.words`
+error BYN0105: `style.booleans` must be `.symbols` or `.words`
 
   12 │         booleans: .both,
      │                   ^^^^^
 
-error BYN3102: `style.primitives` must be `.sized` or `.csharp`
+error BYN0105: `style.primitives` must be `.sized` or `.csharp`
 
   13 │         primitives: .int,
      │                     ^^^^
 
-error BYN3101: `tabs` is not a field of `Style`
+error BYN0103: `tabs` is not a field of `Style`
 
   14 │         tabs: true,
      │         ^^^^

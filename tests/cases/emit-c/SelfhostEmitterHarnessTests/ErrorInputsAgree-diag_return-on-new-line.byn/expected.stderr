@@ -1,4 +1,4 @@
-error BYN1042: `return` takes its value on the same line
+error BYN1803: `return` takes its value on the same line
   --> input.byn:3:9
 
   3 │         x + 1
@@ -9,7 +9,7 @@ error BYN1042: `return` takes its value on the same line
     │ 3 │         x + 1
     │   │ -------
 
-error BYN1042: `break` takes its value on the same line
+error BYN1803: `break` takes its value on the same line
   --> input.byn:10:17
 
   10 │                 outer
@@ -21,4 +21,4 @@ error BYN1042: `break` takes its value on the same line
      │    │ ---------------
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1042
+  explain: bayan explain BYN1803

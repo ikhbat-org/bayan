@@ -56,7 +56,7 @@
 7:4 InterpolationStart `{`
 7:6 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ �let law = 3
     │ ^ invisible character that reorders how the text displays
@@ -66,7 +66,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ �let law = 3
     │   │ -
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -76,7 +76,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 5 │ // �x
     │   │    -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │  $"{ 
     │  ^^ this string never ends

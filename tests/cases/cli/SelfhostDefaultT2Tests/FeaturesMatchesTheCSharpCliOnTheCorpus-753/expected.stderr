@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `ParseError`
+error BYN4100: `switch` does not handle every `ParseError`
   --> <repo>/tests/cases/diag/non-exhaustive-catch.byn:13:26
 
   13 │ let n = parse("x") catch switch {

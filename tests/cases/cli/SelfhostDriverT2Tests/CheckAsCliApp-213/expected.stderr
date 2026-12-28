@@ -1,4 +1,4 @@
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:10:28
 
   10 │     if (find(xs, at: 3) is { } k) {
@@ -6,7 +6,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:19:28
 
   19 │     if (find(xs, at: 3) is { } k) {
@@ -14,7 +14,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:27:14
 
   27 │     if (p is { } k) {
@@ -22,7 +22,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:35:18
 
   35 │     if (found is { } k) { return k }
@@ -30,7 +30,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:42:31
 
   42 │     while (find(xs, at: i) is { } k) {
@@ -38,7 +38,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:52:36
 
   52 │         if (find(xs, at: v + 1) is { } k) {
@@ -46,7 +46,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:64:28
 
   64 │     if (find(xs, at: 2) is { } k) { total = k }
@@ -54,7 +54,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:69:34
 
   69 │     if (ok && find(xs, at: 2) is { } k) { return k }
@@ -62,7 +62,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/tmp/t2/diag/style-optionals-bind/style-optionals-bind.byn:76:18
 
   76 │     if (found is { } k) { return k }
@@ -71,4 +71,4 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 ✗ build failed: 9 errors, 0 warnings
-  explain: bayan explain BYN1093
+  explain: bayan explain BYN1844

@@ -77,12 +77,12 @@
 2:1 Identifier `a`
 3:2 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │ a /* never closed
     │   ^^ comment starts here

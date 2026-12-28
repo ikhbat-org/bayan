@@ -47,19 +47,19 @@
 9:34 Hash `#`
 11:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ 0x
     │ ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ "text" u16"wid
     │        ^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   8 │ ̈́
     │ ^

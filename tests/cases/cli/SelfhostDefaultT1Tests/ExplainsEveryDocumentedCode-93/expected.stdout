@@ -1,4 +1,6 @@
-# BYN2008: type casing
+# BYN5203: type casing
+
+*BYN520x: casing.*
 
 **Why.** Casing carries meaning (spec §5.1): types are PascalCase, values and functions camelCase. Acronyms are capitalized like words (`HttpClient`, not `HTTPClient`).
 

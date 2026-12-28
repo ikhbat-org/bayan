@@ -1,4 +1,4 @@
-// Q1320: writes to a list with a live writable view, and a writable view taken while another borrow is live (BYN3004).
+// Q1320: writes to a list with a live writable view, and a writable view taken while another borrow is live (BYN3323).
 struct Table {
     List<List<i64>> rows = []
 

@@ -1,4 +1,6 @@
-# BYN2783: a borrowed binding cannot be changed or moved
+# BYN3325: a borrowed binding cannot be changed or moved
+
+*BYN332x: borrows and captures, change while borrowed.*
 
 **Why.** A `for` loop variable and a `switch` or `is` pattern binding of a unique type borrow from the value they were bound to: they name storage that the list, union or other subject still owns. This holds for `var` bindings too. Changing the binding (a mutating member call, an assignment to it or to its fields) or moving it would change or take storage behind the owner's back.
 

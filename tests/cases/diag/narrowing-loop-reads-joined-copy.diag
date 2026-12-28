@@ -1,4 +1,4 @@
-error BYN2202: expected `List<string>`, found `List<string>?`
+error BYN2300: expected `List<string>`, found `List<string>?`
 
   30 │             for _ in it {}
      │                      -- `moveNext` takes `ref this` here, which ends the narrowing before the
@@ -9,7 +9,7 @@ error BYN2202: expected `List<string>`, found `List<string>?`
      │
   help: check it again inside the loop; the value may be absent when the loop repeats
 
-error BYN2202: expected `List<string>`, found `List<string>?`
+error BYN2300: expected `List<string>`, found `List<string>?`
 
   50 │             for _ in it {}
      │                      -- `moveNext` takes `ref this` here, which ends the narrowing before the

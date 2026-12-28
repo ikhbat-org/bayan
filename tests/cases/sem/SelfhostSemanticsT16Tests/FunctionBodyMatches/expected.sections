@@ -31,10 +31,10 @@ local n 9 0 i32 using true keyword - const -
 local l 10 1 List<i32> using true keyword - const -
 local ar 11 1 Arena using true keyword - const -
 local ke 12 2 i32 using false keyword - const -
-BYN2219 13:21 a `const` must be a compile-time constant |||
-BYN2101 14:9 `let u` needs a value ||give it a value, or declare it with `var` and assign it on every path before use|
-BYN2101 15:11 `const v` needs a value |||
-BYN2217 16:9 cannot infer the type of `w` ||write the type: `var i64 w`|
-BYN2226 18:15 `using` needs a value that owns memory, not `i32` ||use `using` only for values that own memory: `Arena` and `List<T>`|
+BYN2316 13:21 a `const` must be a compile-time constant |||
+BYN3003 14:9 `let u` needs a value ||give it a value, or declare it with `var` and assign it on every path before use|
+BYN3003 15:11 `const v` needs a value |||
+BYN2363 16:9 cannot infer the type of `w` ||write the type: `var i64 w`|
+BYN3226 18:15 `using` needs a value that owns memory, not `i32` ||use `using` only for values that own memory: `Arena` and `List<T>`|
 BYN2001 21:21 `zz` is not defined |||
 handled -

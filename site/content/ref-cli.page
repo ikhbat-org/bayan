@@ -29,7 +29,7 @@ template: docs
 <ul>
 <li>a <strong>project directory</strong>: one with a <code>package.byn</code>. Inside a project the path can be left out.</li>
 <li>a <strong>script</strong>: a file whose first line starts with <code>#!</code>. It compiles alone.</li>
-<li>a <strong>file or directory of <code>.byn</code> files</strong>. A directory is one module: all its files compile together, so two files that both have top-level statements are an error (<a href="ref-diagnostics.html#byn2015">BYN2015</a>).</li>
+<li>a <strong>file or directory of <code>.byn</code> files</strong>. A directory is one module: all its files compile together, so two files that both have top-level statements are an error (<a href="ref-diagnostics.html#byn0204">BYN0204</a>).</li>
 </ul>
 
 <h2 id="projects">Projects</h2>
@@ -78,12 +78,12 @@ created app `local/my-app` in `my-app`
         mode: .safe,
     },
 }</code></pre>
-<p>It is data only. Putting code in it is an error (<a href="ref-diagnostics.html#byn3100">BYN3100</a>).</p>
+<p>It is data only. Putting code in it is an error (<a href="ref-diagnostics.html#byn0100">BYN0100</a>).</p>
 
 <h2 id="build-commands">Building and running</h2>
 
 <h3 id="check"><code>bayan check &lt;path&gt;</code></h3>
-<p>Parses and checks the program and prints its diagnostics. It builds nothing. It exits 0 when there are no errors and 1 when there are. <code>--allow-holes</code> exits 0 when typed holes (BYN2249) are the only errors, and <code>--count-lint &lt;name&gt;</code> prints how often a style lint fires, even one that is off.</p>
+<p>Parses and checks the program and prints its diagnostics. It builds nothing. It exits 0 when there are no errors and 1 when there are. <code>--allow-holes</code> exits 0 when typed holes (BYN2365) are the only errors, and <code>--count-lint &lt;name&gt;</code> prints how often a style lint fires, even one that is off.</p>
 <pre><code>$ bayan check
 ◆ checked my-app in 0.00s</code></pre>
 
@@ -122,7 +122,7 @@ created app `local/my-app` in `my-app`
 </table>
 <pre><code>$ bayan cc -c glue.m -o glue.o
 $ bayan build --link-object glue.o</code></pre>
-<p>The compiler is <code>BAYAN_CC</code>, else <code>zig cc</code>, else <code>cc</code>, <code>clang</code> or <code>gcc</code> on <code>PATH</code>. When none of them can build for the target, <code>bayan cc</code> and <code>bayan build</code> both report <a href="ref-diagnostics.html#BYN4004">BYN4004</a> and exit 4.</p>
+<p>The compiler is <code>BAYAN_CC</code>, else <code>zig cc</code>, else <code>cc</code>, <code>clang</code> or <code>gcc</code> on <code>PATH</code>. When none of them can build for the target, <code>bayan cc</code> and <code>bayan build</code> both report <a href="ref-diagnostics.html#BYN9106">BYN9106</a> and exit 4.</p>
 
 <h3 id="run"><code>bayan run &lt;path&gt; [-- args]</code></h3>
 <p>Builds the program and runs it. Everything after <code>--</code> goes to the program as its arguments. <code>--mode</code> and <code>--cpu</code> work as for <code>build</code>. A script can also run as <code>bayan script.byn</code>, which is what makes <code>#!/usr/bin/env bayan</code> work.</p>
@@ -171,7 +171,7 @@ running 1 test in 1 module
 
 <h3 id="dist"><code>bayan dist [&lt;dir&gt;]</code></h3>
 <pre><code>bayan dist [dir] [--target t|all] [--mode m] [--cpu baseline|native] [--force] [--allow-dirty]</code></pre>
-<p>Builds release binaries for the targets listed in the manifest's <code>dist.targets</code>, or for <code>--target</code> (<code>all</code> means every target but <code>wasm32</code>, which it skips with a note; <code>bayan dist --target all</code> builds the native targets and prints the note for <code>wasm32</code>, while <code>bayan dist --target wasm32</code> fails with BYN4001), into <code>dist/&lt;version&gt;/&lt;target&gt;/</code>. It also writes:</p>
+<p>Builds release binaries for the targets listed in the manifest's <code>dist.targets</code>, or for <code>--target</code> (<code>all</code> means every target but <code>wasm32</code>, which it skips with a note; <code>bayan dist --target all</code> builds the native targets and prints the note for <code>wasm32</code>, while <code>bayan dist --target wasm32</code> fails with BYN9003), into <code>dist/&lt;version&gt;/&lt;target&gt;/</code>. It also writes:</p>
 <ul>
 <li><code>SHA256SUMS</code>, in <code>sha256sum</code> format.</li>
 <li><code>BUILDINFO.json</code>: package, version, compiler, mode, targets, cpu, source commit and whether the tree was dirty, and a hash of the inputs. It holds no timestamps, so the same inputs give the same file.</li>
@@ -202,11 +202,11 @@ running 1 test in 1 module
 <tr><th>Flag or variable</th><th>Meaning</th></tr>
 <tr><td><code>--dep &lt;name&gt;=&lt;path&gt;</code></td><td>Read that dependency, transitive ones included, from the absolute <code>path</code>. Repeatable. Naming a package the build does not reach is an error. Also on <code>dist</code> and <code>deps</code>.</td></tr>
 <tr><td><code>BAYAN_DEPS</code></td><td><code>name=path</code> entries separated by <code>;</code>, absolute paths. Weaker than <code>--dep</code>; an entry that matches nothing is ignored.</td></tr>
-<tr><td><code>package.local.byn</code></td><td><code>LocalPackage { deps: ["local/greetings": "../work"] }</code> beside the package's <code>package.byn</code>: the weakest override. Inside a git work tree git must ignore it (BYN2871).</td></tr>
+<tr><td><code>package.local.byn</code></td><td><code>LocalPackage { deps: ["local/greetings": "../work"] }</code> beside the package's <code>package.byn</code>: the weakest override. Inside a git work tree git must ignore it (BYN0443).</td></tr>
 <tr><td><code>--dep-unpinned &lt;name&gt;</code></td><td>Skip that dependency's <code>rev</code> check, with one warning per build. Repeatable. A name with no <code>rev</code> is a usage error.</td></tr>
 <tr><td><code>BAYAN_DEPS_UNPINNED</code></td><td>Names separated by <code>;</code>, as <code>--dep-unpinned</code>; an unknown name is ignored.</td></tr>
 </table>
-<p>A <code>rev</code> is checked with git on every build: the dependency's checkout must be at that tag or full sha (BYN2868), with no changed, untracked or ignored file in its <code>package.byn</code> or <code>src/</code> (BYN2869). A <code>rev</code> git does not know is BYN2867, and a dependency outside a git work tree, or no git on <code>PATH</code>, is BYN2870. <code>build</code>, <code>test</code> and <code>dist</code> print the resolved commit on stderr, one line per pinned dependency (<code>bayan: dep local/greetings at cc20e47… (v0.1.0)</code>); <code>run</code> prints it only when it compiles.</p>
+<p>A <code>rev</code> is checked with git on every build: the dependency's checkout must be at that tag or full sha (BYN0433), with no changed, untracked or ignored file in its <code>package.byn</code> or <code>src/</code> (BYN0434). A <code>rev</code> git does not know is BYN0431, and a dependency outside a git work tree, or no git on <code>PATH</code>, is BYN0435. <code>build</code>, <code>test</code> and <code>dist</code> print the resolved commit on stderr, one line per pinned dependency (<code>bayan: dep local/greetings at cc20e47… (v0.1.0)</code>); <code>run</code> prints it only when it compiles.</p>
 
 <h3 id="deps-command"><code>bayan deps [&lt;path&gt;]</code></h3>
 <p>Prints each dependency of the package, transitive ones included, once, as a <code>name path rev</code> line (<code>-</code> without a <code>rev</code>), for setup scripts. A dependency whose directory is not there yet is listed and not followed, so the command can run again after each clone. It takes <code>--dep</code>.</p>
@@ -216,7 +216,7 @@ local/greetings ../greetings v0.1.0</code></pre>
 <h2 id="source-tools">Source tools</h2>
 
 <h3 id="format"><code>bayan format &lt;path&gt;</code></h3>
-<p>Rewrites the input forms in a <code>.byn</code> file, or in every <code>.byn</code> file of a directory, into canonical syntax. An input form is an alternate spelling, such as a trailing <code>;</code>, that the compiler rejects with a machine-applicable fix. <code>format</code> applies those fixes, and also rewrites booleans and primitive type names to the <code>style</code> set in <code>package.byn</code>. <code>--check</code> writes nothing: it lists each file that would change and exits 1 if any would. <code>--input-forms</code> rewrites only the declarations written in the wrong order (BYN1043).</p>
+<p>Rewrites the input forms in a <code>.byn</code> file, or in every <code>.byn</code> file of a directory, into canonical syntax. An input form is an alternate spelling, such as a trailing <code>;</code>, that the compiler rejects with a machine-applicable fix. <code>format</code> applies those fixes, and also rewrites booleans and primitive type names to the <code>style</code> set in <code>package.byn</code>. <code>--check</code> writes nothing: it lists each file that would change and exits 1 if any would. <code>--input-forms</code> rewrites only the declarations written in the wrong order (BYN1821).</p>
 <pre><code>$ cat f.byn
 let a = 1;
 print($"{a}")
@@ -236,7 +236,7 @@ print($"{a}")</code></pre>
 <p>Lists every place the program turns off a safety check: each <code>because</code> bypass, each <code>unsafe</code> and <code>extern</code> declaration, with the reason written next to it. A project with none prints <code>0 bypasses in .</code>. <code>--sendable</code> instead lists whether each public type may move to another thread.</p>
 
 <h3 id="explain"><code>bayan explain &lt;code&gt;</code></h3>
-<p>Prints the long explanation of a diagnostic: why it exists, an example, how to fix it. It works offline. An unknown code exits 2. <a href="ref-diagnostics.html">The diagnostics index</a> lists every code.</p>
+<p>Prints the long explanation of a diagnostic: why it exists, an example, how to fix it. It works offline. An unknown code exits 2. For a number from before 0.5.9 it names the code that replaced it (<a href="ref-old-codes.html">old and new codes</a>). <a href="ref-diagnostics.html">The diagnostics index</a> lists every code and says how to <a href="ref-diagnostics.html#codes">read one</a>.</p>
 <pre><code>$ bayan explain BYN2001
 # BYN2001: undefined name
 

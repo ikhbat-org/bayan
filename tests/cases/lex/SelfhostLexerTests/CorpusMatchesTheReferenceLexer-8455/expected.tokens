@@ -54,19 +54,19 @@
 3:75 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in< strings" "" "\u{48}i"\n\n\u{FEFF}\n`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"   """ c"text" u16"wide" "� allowed in< strings" "" "\u{48}i"
     │                            ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"   """ c"text" u16"wide" "� allowed in< strings" "" "\u{48}i"
     │                                                 ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"   """ c"text" u16"wide" "� allowed in< strings" "" "\u{48}i"
     │                                                                           ^^^ raw string

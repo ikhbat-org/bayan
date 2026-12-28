@@ -1,4 +1,4 @@
-error BYN2812: `where` names `U`, which is not a type parameter
+error BYN2721: `where` names `U`, which is not a type parameter
   --> <repo>/tests/cases/diag/where-unknown-parameter.byn:5:30
 
   5 │ void touch<T>(ref T a) where U : IShape { }
@@ -6,7 +6,7 @@ error BYN2812: `where` names `U`, which is not a type parameter
     │
   help: name one of `T`
 
-error BYN2812: `where` names `T`, which is not a type parameter
+error BYN2721: `where` names `T`, which is not a type parameter
   --> <repo>/tests/cases/diag/where-unknown-parameter.byn:7:21
 
   7 │ struct Canvas where T : IShape {

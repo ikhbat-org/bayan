@@ -32,7 +32,7 @@
 8:25 StringLiteral `"`
 9:2 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"stray} here"
     │        ^
@@ -40,22 +40,22 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray}} here"
     │   │         +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   3 │ �
     │ ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │  0x
     │  ^^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   8 │  in strings" "" "\u{48}i"
     │                  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │  in strings" "" "\u{48}i"
     │                         ^ string ends at the end of the line

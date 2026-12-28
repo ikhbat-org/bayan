@@ -1,4 +1,6 @@
-# BYN2810: `static` interface member
+# BYN9204: `static` interface member
+
+*BYN920x: not supported yet.*
 
 **What.** An interface member is declared `static`.
 

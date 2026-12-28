@@ -1,4 +1,4 @@
-error BYN6002: `undeclared` uses `fs` but does not declare it
+error BYN6003: `undeclared` uses `fs` but does not declare it
   --> tmp/t26-tests/cli/diag_fs-set-modified-needs-fs.byn/fs-set-modified-needs-fs.byn:3:9
 
   3 │     try Fs.setModified(p, to: Instant.fromNanos(0))
@@ -9,4 +9,4 @@ error BYN6002: `undeclared` uses `fs` but does not declare it
     │   │                                 ++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN6002
+  explain: bayan explain BYN6003

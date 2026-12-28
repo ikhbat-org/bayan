@@ -4,7 +4,7 @@
 1:5 Identifier `bc`
 1:7 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{bc
     │ ^^ this string never ends

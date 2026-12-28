@@ -33,19 +33,19 @@
 6:1 Identifier `_`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "{$"{$"{$"{$"{$"{$"{$"{$l}}" $"{Point { x = 1 }}!" $""
     │                  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ "{$"{$"{$"{$"{$"{$"{$"{$l}}" $"{Point { x = 1 }}!" $""
     │                        ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ "{$"{$"{$"{$"{$"{$"{$"{$l}}" $"{Point { x = 1 }}!" $""
     │                           ^

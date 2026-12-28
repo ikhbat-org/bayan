@@ -1,4 +1,4 @@
-// A call that failed did not assign its `out` argument: a local moved before it is still moved after `catch {}` (BYN2781).
+// A call that failed did not assign its `out` argument: a local moved before it is still moved after `catch {}` (BYN3203).
 union error E {
     bad
 }

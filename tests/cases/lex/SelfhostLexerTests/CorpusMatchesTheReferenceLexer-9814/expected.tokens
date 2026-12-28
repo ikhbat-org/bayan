@@ -88,17 +88,17 @@
 4:23 StringLiteral `"`
 6:2 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}2"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │ 1estrings" "" "\u{48}i"
     │                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ 1estrings" "" "\u{48}i"
     │                       ^ string ends at the end of the line

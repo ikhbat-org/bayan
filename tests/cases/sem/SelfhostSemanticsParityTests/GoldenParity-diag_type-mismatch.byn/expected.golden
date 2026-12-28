@@ -1,4 +1,4 @@
-error BYN2202: expected `i32`, found `i64`
+error BYN2300: expected `i32`, found `i64`
 
   2 │ let i32 small = big
     │                 ^^^
@@ -7,7 +7,7 @@ error BYN2202: expected `i32`, found `i64`
     │ 2 │ let i32 small = i32(big)
     │   │                 ++++++++
 
-error BYN2202: expected `bool`, found `i32`
+error BYN2300: expected `bool`, found `i32`
 
   3 │ let bool flag = 1
     │                 ^

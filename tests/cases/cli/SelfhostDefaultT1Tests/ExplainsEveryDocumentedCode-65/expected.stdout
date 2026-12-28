@@ -1,4 +1,6 @@
-# BYN1058: `params` or `T...` for a variadic parameter
+# BYN1826: `params` or `T...` for a variadic parameter
+
+*BYN182x: old or foreign spelling, syntax, declarations.*
 
 **Why.** A variadic parameter is written `rest ReadOnlySpan<T> name`: the caller's extra arguments arrive as a read-only span. C#'s `params T[]` and C's `T...` are input forms.
 

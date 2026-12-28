@@ -1,5 +1,5 @@
 == main.byn
-// BYN1080: an optional bound with `is { } k` where `let`, `while let` or `is not null` says it plainly.
+// BYN1923: an optional bound with `is { } k` where `let`, `while let` or `is not null` says it plainly.
 i32? find(List<i32> xs, at i32 v) {
     for x in xs {
         return x if x == v

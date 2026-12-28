@@ -1,4 +1,6 @@
-# BYN2805: interface listed twice
+# BYN2712: interface listed twice
+
+*BYN271x: generics and interfaces, conformance.*
 
 **What.** A struct lists the same interface more than once after `:`.
 
@@ -25,3 +27,5 @@ struct Square : IShape {
     i64 area() => side * side
 }
 ```
+
+Before 0.5.9, BYN2712 was WildcardOnLocalUnion, now BYN4902.

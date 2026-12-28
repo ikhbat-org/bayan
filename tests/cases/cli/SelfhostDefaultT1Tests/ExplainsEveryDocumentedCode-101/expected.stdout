@@ -1,4 +1,6 @@
-# BYN2017: instance member without an instance
+# BYN2023: instance member without an instance
+
+*BYN202x: lookup, scope, modules, members, `this`, visibility.*
 
 **Why.** Fields, properties and non-static methods belong to a value. Static methods have no `this`.
 
@@ -12,3 +14,5 @@ struct Counter {
 ```
 
 **Fix.** Make the method an instance method, or pass the value as a parameter.
+
+Before 0.5.9, BYN2023 was WrongTypeArgumentCount, now BYN2703.

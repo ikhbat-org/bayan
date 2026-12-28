@@ -51,39 +51,39 @@
 1:75 InterpolatedStringEnd `"`
 2:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"l{$"{$"{$"{$"{$�"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"� /* block
     │                      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"l{$"{$"{$"{$"{$�"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"� /* block
     │                         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC7)
+error BYN1004: source is not valid UTF-8 (byte 0xC7)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"l{$"{$"{$"{$"{$�"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"� /* block
     │                          ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"l{$"{$"{$"{$"{$�"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"� /* block
     │                                            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x93)
+error BYN1004: source is not valid UTF-8 (byte 0x93)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"l{$"{$"{$"{$"{$�"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"� /* block
     │                                             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"l{$"{$"{$"{$"{$�"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"� /* block
     │                                                                            ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$�{$"l{$"{$"{$"{$"{$�"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"� /* block
     │                                                                              ^^ comment starts

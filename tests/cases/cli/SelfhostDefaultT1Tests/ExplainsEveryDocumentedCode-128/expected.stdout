@@ -1,4 +1,6 @@
-# BYN2111: struct literal bypasses a constructor
+# BYN2205: struct literal bypasses a constructor
+
+*BYN220x: structs and construction, struct literals and construction.*
 
 **Why.** A constructor establishes invariants; a struct literal from outside the struct would skip them.
 
@@ -19,3 +21,5 @@ let r = Ratio { num: 1, den: 0 }
 ```
 
 **Fix.** Call the constructor: `Ratio(1, 2)`.
+
+Before 0.5.9, BYN2205 was DivisionByZero, now BYN2315.

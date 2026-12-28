@@ -177,6 +177,23 @@ void ldScanReads(ref Ctx c, through ref LdReadScan s, at BNode n, for semantics.
     s.path.remove(at: s.path.length - 1)
 }
 
+/// Tracks what the patterns of the `is` or `switch` `parent` over `subject` bind; a plain copy holds no view.
+void ldTrackBinds(ref Ctx c, to ref LdReadScan s, at BNode parent, from BNode subject) uses alloc {
+    for child in semantics.children(in c, for: parent) {
+        continue if child == subject
+        let i = i64(child & 0xFFFFFFFF)
+        var LocalId local = -1
+        switch semantics.boundKind(child) {
+            case .bindPattern: local = c.bBindPatterns[i].local
+            case .propertyPattern: local = c.bPropertyPatterns[i].designation
+            case .unionPattern: local = c.bUnionPatterns[i].designation
+            default: break
+        }
+        s.tracked[local] = true if local != -1 && !ldDetached(ref c, for: c.locals[local].type)
+        ldTrackBinds(ref c, to: ref s, at: child, from: subject)
+    }
+}
+
 /// Whether the use of a tracked value at `s.path[at]` only reads it: a part of it that is a plain value, a part whose own
 /// use reads, an item of a `for`, or a use `ldTextRead` or `ldBorrowReadOnly` allows.
 bool ldUseReads(ref Ctx c, through ref LdReadScan s, at i64 at) uses alloc {
@@ -192,7 +209,16 @@ bool ldUseReads(ref Ctx c, through ref LdReadScan s, at i64 at) uses alloc {
         case .conversion: part = c.bConversions[i].operand == n
         case .builtinCall:
             return true if c.bBuiltinCalls[i].member == .stringJoined && c.bBuiltinCalls[i].receiver == n
+            // An error's case name is static text.
+            return true if c.bBuiltinCalls[i].member == .errorName
             part = c.bBuiltinCalls[i].member == .ownedValue && c.bBuiltinCalls[i].receiver == n
+        case .errorField: part = c.bErrorFields[i].receiver == n
+        case .isExpr or .switchExpr or .switchStmt:
+            // What a pattern binds of an error is held to the same rule.
+            return false if !(semantics.kindOf(semantics.exprType(in c, for: n)) is .errorSet or .errorUnion)
+            return false if semantics.children(in c, for: parent)[0] != n
+            ldTrackBinds(ref c, to: ref s, at: parent, from: n)
+            return true
         case .forStmt:
             let item = c.bFors[i].variable
             return false if c.bFors[i].iterable != n

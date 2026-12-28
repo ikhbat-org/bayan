@@ -1,5 +1,5 @@
 // Closures task 6 (Q1396): a `dyn F` passed where a plain `F` is expected lends the callee a trampoline over the
-// closure's place; a callee whose result or `ref` parameter could keep a function value cannot take one yet (BYN2022).
+// closure's place; a callee whose result or `ref` parameter could keep a function value cannot take one yet (BYN9200).
 struct Holder {
     (i64 -> i64) f
 }

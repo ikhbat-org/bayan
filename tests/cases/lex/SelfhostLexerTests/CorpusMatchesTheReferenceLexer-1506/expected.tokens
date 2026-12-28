@@ -10,7 +10,7 @@
 6:12 IntegerLiteral `1`
 7:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ � 0b102
     │ ^ invisible character that reorders how the text displays
@@ -20,26 +20,26 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ � 0b102
     │   │ -
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   1 │ � 0b102
     │       ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ 110000}'
     │        ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   6 │ let actor= 1
     │     ^^^^^ reserved for a future version of Bayan

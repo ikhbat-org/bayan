@@ -22,12 +22,12 @@
 2:11 IntegerLiteral `3`
 3:1 EndOfFile
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   1 │ �rror set unit distinct type import as public private static readonly required const let var embed extern unsafe
     │ ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │ let c = � 3
     │         ^

@@ -1,0 +1,27 @@
+// A map a call returns, looped over directly, is released after the loop, at a `break` and at a `return`.
+Map<i64, i64> counts(i64 n) uses alloc {
+    var m = Map<i64, i64>()
+    for i in 0..n {
+        m[i] = i * 2
+    }
+    return move m
+}
+
+i64 firstOver(i64 limit) uses alloc {
+    for (_, v) in counts(6) {
+        return v if v > limit
+    }
+    return -1
+}
+
+void main() uses alloc {
+    var i64 sum = 0
+    for i in 0..20 {
+        for (k, v) in counts(4) {
+            break if k == 3
+            sum += v
+        }
+        sum += firstOver(i)
+    }
+    print($"{sum}")
+}

@@ -1,6 +1,6 @@
-// Spec §18 (owner 2026-12-13, decision 2b (a)): `p.value` outside `unsafe` is BYN8007; a `T*?` must be narrowed
-// first; a `readonly T*` is read-only (BYN2106); the value written must be the pointee's type; `c_void*` and a
-// `bool*` have no `.value` (BYN2003; `u8*`, `i32*`, `f64*` do, Q1397).
+// Spec §18 (owner 2026-12-13, decision 2b (a)): `p.value` outside `unsafe` is BYN8005; a `T*?` must be narrowed
+// first; a `readonly T*` is read-only (BYN3104); the value written must be the pointee's type; `c_void*` and a
+// `bool*` have no `.value` (BYN2021; `u8*`, `i32*`, `f64*` do, Q1397).
 @cLayout
 struct Range {
     c_size location

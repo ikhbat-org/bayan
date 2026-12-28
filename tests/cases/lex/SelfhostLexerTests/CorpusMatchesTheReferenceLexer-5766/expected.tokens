@@ -69,14 +69,14 @@
 5:80 InterpolatedStringEnd `"`
 5:82 EndOfFile
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   1 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │  '�'\u{1F600}
     │   ^ invisible character that reorders how the text displays
@@ -86,29 +86,29 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 2 │  '�'\u{1F600}
     │   │   -
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │  '�'\u{1F600}
     │     ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ let a = $ 1
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}~}"}"}"}"}"}"}"}"}"}"}" 
     │          ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}~}"}"}"}"}"}"}"}"}"}"}" 
     │                                                 ^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}~}"}"}"}"}"}"}"}"}"}"}" 
     │                                                           ^

@@ -42,31 +42,31 @@
 5:1 StringLiteral `"et actor = 1`
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"total {x}" $"
     │              ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │                                                           ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   4 │ {‏0x_
     │  ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ {‏0x_
     │   ^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ "et actor = 1
     │ ^^^^^^^^^^^^^ string ends at the end of the line

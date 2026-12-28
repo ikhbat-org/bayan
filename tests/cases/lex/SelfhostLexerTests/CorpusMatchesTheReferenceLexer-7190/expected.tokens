@@ -3,14 +3,14 @@
 1:4 StringLiteral `" lt effect = 2`
 2:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{" lt effect = 2
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{" lt effect = 2
     │    ^^^^^^^^^^^^^^^ string ends at the end of the line

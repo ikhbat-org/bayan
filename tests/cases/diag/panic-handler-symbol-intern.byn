@@ -1,4 +1,4 @@
-// `Symbol.intern` allocates, so a panic handler cannot call it (BYN2612).
+// `Symbol.intern` allocates, so a panic handler cannot call it (BYN4604).
 void onCrash(Panic p) {
     let s = Symbol.intern(p.message)
 }

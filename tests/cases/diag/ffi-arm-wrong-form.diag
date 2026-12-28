@@ -1,4 +1,4 @@
-error BYN2896: `arm` cannot apply to `ScopedKey<ITick>`: only an `UnregisterKey` is armed with an
+error BYN8437: `arm` cannot apply to `ScopedKey<ITick>`: only an `UnregisterKey` is armed with an
 unregister function
 
   21 │     let a = scoped.arm(1, unregister: detach)
@@ -6,7 +6,7 @@ unregister function
      │
   help: keep the `Reserved` until the C call returns; a `ScopedKey` is never armed
 
-error BYN2896: `permanent()` cannot apply to `UnregisterKey<ITick>`: only a `PermanentKey` is made
+error BYN8437: `permanent()` cannot apply to `UnregisterKey<ITick>`: only a `PermanentKey` is made
 permanent
 
   23 │     unregister.permanent()
@@ -14,7 +14,7 @@ permanent
      │
   help: call `reserved.arm(value, unregister: f)` with the C unregister function
 
-error BYN2896: `arm` cannot apply to `PermanentKey<ITick>`: only an `UnregisterKey` is armed with an
+error BYN8437: `arm` cannot apply to `PermanentKey<ITick>`: only an `UnregisterKey` is armed with an
 unregister function
 
   25 │     let b = permanent.arm(1, unregister: detach)
@@ -22,7 +22,7 @@ unregister function
      │
   help: call `reserved.permanent()`; a `PermanentKey` has no unregister
 
-error BYN2896: `arm` cannot apply to `UnregisterKey<ITick>`: `List<i64>` is `unique`, and the
+error BYN8437: `arm` cannot apply to `UnregisterKey<ITick>`: `List<i64>` is `unique`, and the
 unregister value is a plain value
 
   29 │     let c = owned.arm(ids, unregister: detachAll)
@@ -30,7 +30,7 @@ unregister value is a plain value
      │
   help: pass the C handle or id the unregister function needs, not a value that owns storage
 
-error BYN3223: the unregister lambda captures, so `Registration` cannot store it
+error BYN3315: the unregister lambda captures, so `Registration` cannot store it
 
   32 │     let d = captured.arm(1, unregister: (id) => detach(id + offset))
      │                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^

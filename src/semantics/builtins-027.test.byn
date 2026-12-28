@@ -96,9 +96,9 @@ test "builtins 027: a wrong argument, `join` on a non-`Task` and an unknown `Fib
         """
     let c = t29s1Compile(text)
     let diags = t29s1Diags(in c)
-    assert diags.contains("BYN2202 expected `i32`, found `string`")
-    assert diags.contains("BYN2003 `join` is not a member of `i64`")
-    assert diags.contains("BYN2003 `nap` is not a member of `Fiber`")
+    assert diags.contains("BYN2300 expected `i32`, found `string`")
+    assert diags.contains("BYN2021 `join` is not a member of `i64`")
+    assert diags.contains("BYN2021 `nap` is not a member of `Fiber`")
 }
 
 test "builtins 027: the members fail and use what the plan says" {
@@ -114,7 +114,7 @@ test "builtins 027: the members fail and use what the plan says" {
         """
     let c = t29s1Compile(text)
     let diags = t29s1Diags(in c)
-    assert diags.contains("BYN2602 `wait` can fail")
+    assert diags.contains("BYN4300 `wait` can fail")
     assert diags.contains("uses `suspend`, beyond the bound `pure`")
     assert diags.contains("uses `alloc`, beyond the bound `pure`")
 }
@@ -290,12 +290,12 @@ test "builtins 027 phase 2: a wrong argument to each type is refused" {
         """
     let c = t29s1Compile(text)
     let diags = t29s1Diags(in c)
-    assert diags.contains("BYN2202 expected `i64`, found `string`")
-    assert diags.contains("BYN6022 `Atomic<f64>` holds `bool` or an integer type")
-    assert diags.contains("BYN6022 `Atomic<string>` holds `bool` or an integer type")
-    assert diags.contains("BYN2003 `add` is not a member of `Atomic<bool>`")
-    assert diags.contains("BYN2106 cannot modify this value")
-    assert diags.contains("BYN2023 `Mutex` takes 1 type argument(s), not 2")
+    assert diags.contains("BYN2300 expected `i64`, found `string`")
+    assert diags.contains("BYN6415 `Atomic<f64>` holds `bool` or an integer type")
+    assert diags.contains("BYN6415 `Atomic<string>` holds `bool` or an integer type")
+    assert diags.contains("BYN2021 `add` is not a member of `Atomic<bool>`")
+    assert diags.contains("BYN3104 cannot modify this value")
+    assert diags.contains("BYN2703 `Mutex` takes 1 type argument(s), not 2")
 }
 
 test "builtins 027 phase 2: each `Io.Evented` size binds as an `i64` or a `WorkerCount`" {
@@ -333,8 +333,8 @@ test "builtins 027 phase 2: an `Io.Evented` size of another type is refused" {
         """
     let c = t29s1Compile(text)
     let diags = t29s1Diags(in c)
-    assert diags.contains("BYN2202 expected `i64`, found `string`")
-    assert diags.contains("BYN2202 expected `i64`, found `f64`")
-    assert diags.contains("BYN2202 expected `i64`, found `bool`")
+    assert diags.contains("BYN2300 expected `i64`, found `string`")
+    assert diags.contains("BYN2300 expected `i64`, found `f64`")
+    assert diags.contains("BYN2300 expected `i64`, found `bool`")
     assert diags.contains("`many`")
 }

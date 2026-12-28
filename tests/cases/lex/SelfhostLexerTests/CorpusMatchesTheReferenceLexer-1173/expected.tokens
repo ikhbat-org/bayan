@@ -49,7 +49,7 @@
 5:38 Identifier `fa`
 6:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │  $"stray } here"
     │          ^
@@ -57,12 +57,12 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │  $"stray }} here"
     │   │           +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   5 │ �� t with move ref out this nll true fa
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ �� t with move ref out this nll true fa
     │  ^

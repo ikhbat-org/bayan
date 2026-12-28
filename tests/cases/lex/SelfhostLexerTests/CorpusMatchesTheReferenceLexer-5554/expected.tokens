@@ -6,22 +6,22 @@
 1:15 StringLiteral `" $`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   1 │ ��8�{literal}}" $
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   1 │ ��8�{literal}}" $
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ��8�{literal}}" $
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ ��8�{literal}}" $
     │               ^^^ string ends at the end of the line

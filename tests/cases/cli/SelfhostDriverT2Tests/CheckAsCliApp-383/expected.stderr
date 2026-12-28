@@ -1,4 +1,4 @@
-error BYN2603: `b.Err` is not in the `fails` clause of `both`
+error BYN4203: `b.Err` is not in the `fails` clause of `both`
   --> <repo>/tmp/t2/diag/error-set-same-name/main/main.byn:6:5
 
   6 │     try b.fb()
@@ -6,7 +6,7 @@ error BYN2603: `b.Err` is not in the `fails` clause of `both`
     │
   help: add it to the signature: `fails a.Err, b.Err`
 
-error BYN2410: `switch` does not handle every `a.Err | b.Err`
+error BYN4100: `switch` does not handle every `a.Err | b.Err`
   --> <repo>/tmp/t2/diag/error-set-same-name/main/main.byn:16:18
 
   16 │     two(1) catch switch {
@@ -15,4 +15,4 @@ error BYN2410: `switch` does not handle every `a.Err | b.Err`
   help: add the missing arms, or `_ => …` for the rest
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2603
+  explain: bayan explain BYN4203

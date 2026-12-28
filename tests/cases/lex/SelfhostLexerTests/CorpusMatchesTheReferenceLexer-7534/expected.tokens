@@ -82,19 +82,19 @@
 3:9 RawStringLiteral `"""never closed\n st let var embedrextern unsafe\nif else un 1__\n\ntest assert property fuzz model foreach new goto\n\nnever closed\n "a\u{2067}b" `
 10:8 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}"}"}"
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}"}"}"
     │                                                         ^^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}"}"}"
     │                                                                                                       ^
@@ -102,19 +102,19 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}}}"}"}"
     │   │                                                                                                        +
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │  \q escape"
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  \q escape"
     │           ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """never closed
     │         ^^^ raw string starts here

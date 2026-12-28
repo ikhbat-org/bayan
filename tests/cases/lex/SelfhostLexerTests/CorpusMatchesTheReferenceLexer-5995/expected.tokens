@@ -23,12 +23,12 @@
 2:12 IntegerLiteral `3`
 4:1 EndOfFile
 
-error BYN0002: unexpected character `\u{10}`
+error BYN1003: unexpected character `\u{10}`
 
   1 │ if else unless switch case default for in while do br�eak continue return yield defer errdefer using context
     │                                                      ^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   3 │ ﻿
     │ ^

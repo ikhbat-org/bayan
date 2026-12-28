@@ -1,4 +1,4 @@
-error BYN1093: `is { } value` is not Bayān; bind the optional with `if let value = …`
+error BYN1844: `is { } value` is not Bayān; bind the optional with `if let value = …`
   --> <repo>/tests/cases/diag/valid-types.byn:27:14
 
   27 │ if (maybe is { } value) {

@@ -1,4 +1,6 @@
-# BYN5103: line join not indented
+# BYN1902: line join not indented
+
+*BYN190x: style lints, layout.*
 
 A lint: it never blocks a build. `bayan format` applies its fix.
 

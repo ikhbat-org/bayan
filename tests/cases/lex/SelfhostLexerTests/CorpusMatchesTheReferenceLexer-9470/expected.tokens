@@ -51,7 +51,7 @@
 5:50 StringLiteral `"{ // line comment`
 6:2 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   3 │ /*	
     │ ^^^ block comment
@@ -61,21 +61,21 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +
     │ 4 │ macro select become
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   4 │ */macro select become
     │   ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x"{ // line comment
     │                                              ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x"{ // line comment
     │                                                  ^^^^^^^^^^^^^^^^^^ string ends at the end of

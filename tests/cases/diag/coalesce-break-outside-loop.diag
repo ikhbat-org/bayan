@@ -1,4 +1,4 @@
-error BYN2406: `break` outside a loop
+error BYN4013: `break` outside a loop
 
   3 │ let v = find(1) ?? break
     │                    ^^^^^

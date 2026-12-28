@@ -23,8 +23,8 @@ block 12..110
       local 102..103 : bool p
 local p 0 0 bool using false keyword 24..27 const -
 local t 1 0 i32 using false keyword - const -
-BYN3201 6:5 the value of this `p` is unused |value dropped|assign it with `let _ = …`, or remove the expression|
-BYN3201 7:5 the value of this `p` is unused |value dropped|assign it with `let _ = …`, or remove the expression|
-BYN3201 8:5 the value of this `p` is unused |value dropped|assign it with `let _ = …`, or remove the expression|
-BYN2202 9:10 expected `bool`, found `i32` |||
-BYN3201 9:5 the value of this `p` is unused |value dropped|assign it with `let _ = …`, or remove the expression|
+BYN3403 6:5 the value of this `p` is unused |value dropped|assign it with `let _ = …`, or remove the expression|
+BYN3403 7:5 the value of this `p` is unused |value dropped|assign it with `let _ = …`, or remove the expression|
+BYN3403 8:5 the value of this `p` is unused |value dropped|assign it with `let _ = …`, or remove the expression|
+BYN2300 9:10 expected `bool`, found `i32` |||
+BYN3403 9:5 the value of this `p` is unused |value dropped|assign it with `let _ = …`, or remove the expression|

@@ -2,7 +2,7 @@
 // changes end them.
 
 /// Q1380 leftovers: records each binding of `pattern` that borrows its subject `subject` and holds `List` or `Map`
-/// storage as a share of the place it views: a loan on itself, which a change of that place breaks (BYN3004), since the
+/// storage as a share of the place it views: a loan on itself, which a change of that place breaks (BYN3323), since the
 /// change may free the storage: an assignment over it, over a place containing it or over a part of it, a member that
 /// changes it, or a call that may do any of these (Q1436). A change of another place does not break it. A view taken of
 /// the binding (`xs.span`) is a loan on the binding, so the same changes break it.
@@ -246,7 +246,7 @@ void t25FieldChanges(ref Regions r, with ref Ctx c, for BExpr place, by List<Fie
 
 /// Q1436: `call` changes its argument `at` (its receiver for -1), and `r.mutations` from `from` on name the bindings that
 /// view what it changes. Reports each other argument, and the receiver, that gives the callee one of these views or that
-/// is read in place while the callee frees its storage (BYN3005): the callee may read it after the change.
+/// is read in place while the callee frees its storage (BYN3326): the callee may read it after the change.
 void t25SameCall(
     ref Regions r,
     with ref Ctx c,

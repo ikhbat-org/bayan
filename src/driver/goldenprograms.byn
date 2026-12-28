@@ -138,11 +138,11 @@ string goldenProgramHash(string path, through ref string failure) uses alloc, fs
     }
 }
 
-/// `text` with each statement `<receiver>.append(<call>(ref <root>, ...))` whose `<receiver>` is rooted at `<root>`, which BYN3004 rejects
+/// `text` with each statement `<receiver>.append(<call>(ref <root>, ...))` whose `<receiver>` is rooted at `<root>`, which BYN3323 rejects
 /// (Q1321 (a)), split into `let <fresh> = <call>(ref <root>, ...)` and `<receiver>.append(<fresh>)` at its indentation; the frozen
 /// inputs/files keep their bytes. `<fresh>` takes a prefix `text` does not hold.
 string goldenProgramSplitAppends(string text) uses alloc {
-    var prefix = "byn3004Arg"
+    var prefix = "byn3323Arg"
     while text.contains(prefix) {
         prefix = $"{prefix}_"
     }
@@ -290,13 +290,16 @@ test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is spli
     let one = "void f() {\n    c.structs[s].fields.append(newField(ref c, by: FieldSymbol { name: \"a)\" }))\n"
     let other = "    d.items.append(newField(ref c, by: 1))\n"
     let lines = "\tc.fns[f].ps.append(newLocal(ref c, by: LocalSymbol {\n\t\tname: \"n\",\n\t}))\n}\n"
-    let oneSplit = "void f() {\n    let byn3004Arg0 = newField(ref c, by: FieldSymbol { name: \"a)\" })\n    c.structs[s].fields.append(byn3004Arg0)\n"
-    let linesSplit = "\tlet byn3004Arg1 = newLocal(ref c, by: LocalSymbol {\n\t\tname: \"n\",\n\t})\n\tc.fns[f].ps.append(byn3004Arg1)\n}\n"
+    let oneSplit = "void f() {\n    let byn3323Arg0 = newField(ref c, by: FieldSymbol { name: \"a)\" })\n    c.structs[s].fields.append(byn3323Arg0)\n"
+    let linesSplit = "\tlet byn3323Arg1 = newLocal(ref c, by: LocalSymbol {\n\t\tname: \"n\",\n\t})\n\tc.fns[f].ps.append(byn3323Arg1)\n}\n"
     assert(goldenProgramSplitAppends($"{one}{other}{lines}") == $"{oneSplit}{other}{linesSplit}")
     assert(goldenProgramSplitAppends(
-        "let byn3004Arg = 1\nc.x.append(g(ref c))\n",
-    ).contains("let byn3004Arg_0 = g(ref c)\nc.x.append(byn3004Arg_0)\n"))
+        "let byn3323Arg = 1\nc.x.append(g(ref c))\n",
+    ).contains("let byn3323Arg_0 = g(ref c)\nc.x.append(byn3323Arg_0)\n"))
 }
+
+/// The manifest a generated program is built with.
+const string goldenProgramManifest = "Package {\n    name: \"local/bayan\",\n    version: \"0.0.1\",\n    edition: 2027,\n    kind: .app,\n}\n"
 
 /// The program of package `pkg` (spec 019 export runners, "Shared programs"): src/<pkg> and the packages it imports, its `main.byn` kept
 /// (`main` empty), dropped (`-`) or replaced by the file `main`, and the file `add` added as src/<`addAs`>; the build target is src/<pkg>, or
@@ -416,6 +419,10 @@ string goldenProgram(
                 failure = $"cannot write the {pkg} main.byn"
             }
         }
+        // the compiler's sources keep the compiler's package name, which its arena runs need (Q1445)
+        Io.writeFile(Path.combine(staged, "package.byn"), goldenProgramManifest.bytes) catch {
+            failure = "cannot write the program's package.byn"
+        }
         if addAs != "" {
             let to = Path.combine(staged, addAs)
             Io.createDirectory(Path.directoryName(to) ?? staged) catch {}
@@ -453,7 +460,15 @@ string goldenProgram(
         if let shared = goldenSharedCache() {
             buildEnv["BAYAN_CACHE"] = Path.combine(shared, "cache")
         }
-        let o = goldenChild(exe, by: in args, at: stage, from: in none, through: ref reason, deadline: deadline, env: buildEnv)
+        let o = goldenChild(
+            exe,
+            by: in args,
+            at: stage,
+            from: in none,
+            through: ref reason,
+            deadline: deadline,
+            env: buildEnv,
+        )
         let late = reason != "" && Io.monotonicNanos() >= deadline
         if reason != "" && !late {
             // not kept: a driver that cannot start may start the next time
@@ -2114,11 +2129,11 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures, throug
     }
 }
 
-/// SelfhostParserTests.cs:651 `PostfixOnNewLineMessage`, the one message of `--codes` the C# descriptor (BYN1042) words otherwise.
+/// SelfhostParserTests.cs:651 `PostfixOnNewLineMessage`, the one message of `--codes` the C# descriptor (BYN1803) words otherwise.
 const string goldenProgramPostfixMessage = "a postfix `{0}` must be on the line of its statement"
 
 /// SelfhostParserTests.cs:632-649 `CodesMatchDiagnosticCodes`: `--codes` exits 0 and prints 70 `<code>\t<message>` lines, each a code
-/// of `expected.codes` with its message (BYN1042 may print `goldenProgramPostfixMessage`); the first difference is added.
+/// of `expected.codes` with its message (BYN1803 may print `goldenProgramPostfixMessage`); the first difference is added.
 void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> failures) uses alloc, fs {
     let path = Path.combine(dir, "expected.codes")
     unless Fs.fileExists(path) {
@@ -2137,13 +2152,13 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
     }
     var got = List<string>()
     for line in goldenLines(goldenLf(o.stdout)) {
-        // BYN1081 (spec 027 D6), BYN1082–BYN1084 (R12), BYN1086–BYN1087 (plan 028 `if let`), BYN1089 (spawn takes a call) and
-        // BYN1090 (spec 030 R3), BYN1091 (Q1370 enum statics), BYN1092 (spec 031 comptime if placement), BYN1093 (#123) and BYN1094 (Q1314) came
+        // BYN6803 (spec 027 D6), BYN6301, BYN6303, BYN6804 (R12), BYN1218, BYN1233 (plan 028 `if let`), BYN1207 (spawn takes a call) and
+        // BYN1208 (spec 030 R3), BYN1107 (Q1370 enum statics), BYN0508 (spec 031 comptime if placement), BYN1844 (#123) and BYN1304 (Q1314) came
         // after the C# reference, so they have no descriptor to match
-        let post = line.startsWith("BYN1081\t") || line.startsWith("BYN1082\t") || line.startsWith("BYN1083\t")
-            || line.startsWith("BYN1084\t") || line.startsWith("BYN1086\t") || line.startsWith("BYN1087\t")
-            || line.startsWith("BYN1089\t") || line.startsWith("BYN1090\t") || line.startsWith("BYN1091\t")
-            || line.startsWith("BYN1092\t") || line.startsWith("BYN1093\t") || line.startsWith("BYN1094\t")
+        let post = line.startsWith("BYN6803\t") || line.startsWith("BYN6804\t") || line.startsWith("BYN6301\t")
+            || line.startsWith("BYN6303\t") || line.startsWith("BYN1233\t") || line.startsWith("BYN1218\t")
+            || line.startsWith("BYN1207\t") || line.startsWith("BYN1208\t") || line.startsWith("BYN1107\t")
+            || line.startsWith("BYN0508\t") || line.startsWith("BYN1844\t") || line.startsWith("BYN1304\t")
         if line.length > 0 && !post {
             got.append(line)
         }
@@ -2165,7 +2180,7 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
         for w in want {
             if w.startsWith($"{code}\t") {
                 found = true
-                same = w == line || code == "BYN1042" && line[tab + 1..line.length] == goldenProgramPostfixMessage
+                same = w == line || code == "BYN1803" && line[tab + 1..line.length] == goldenProgramPostfixMessage
             }
         }
         if !found {
@@ -2837,7 +2852,7 @@ test "an emit-c T9 or T10 sections case checks the exit code only (SelfhostEmitt
     for f in ["input.byn", "", "expected.sections", "== expr\nx\n"] {
         files.append(f)
     }
-    let body = "cat 'STDOUT'\necho 'warning BYN2311' >&2"
+    let body = "cat 'STDOUT'\necho 'warning BYN3901' >&2"
     let t9 = goldenProgramsFake(
         "exit-only",
         for: "emit-c",
@@ -2864,7 +2879,7 @@ test "an emit-c T9 or T10 sections case checks the exit code only (SelfhostEmitt
     )
     assert(t9 == "")
     assert(t10 == "")
-    assert(t6.contains("generated main exited 0:\nwarning BYN2311"))
+    assert(t6.contains("generated main exited 0:\nwarning BYN3901"))
 }
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
@@ -2884,7 +2899,7 @@ test "an emit-c T11 or T3 sections case, and T2's corpus and warnings cases, che
         "exit-only-t11",
         for: "emit-c",
         at: "SelfhostEmitterT11Tests",
-        as: "cat 'STDOUT'\necho 'warning BYN2311' >&2",
+        as: "cat 'STDOUT'\necho 'warning BYN3901' >&2",
         from: "== expr\nx\n",
         by: ref files,
     )
@@ -3100,7 +3115,7 @@ test "a lex case runs bayan-lex on its input (SelfhostLexerTests.cs:113-121), a 
     deleteWorkDir(root)
     let dir = Path.combine(root, "cases/lex/SelfhostLexerTests/LexGolden-19")
     goldenWrite(dir, for: "input.byn", as: "a /* never closed\nb\n")
-    let tokens = "1:1 Identifier `a`\n3:1 EndOfFile\n\nerror BYN0004: unterminated block comment\n\n  1 │ a /* never closed\n    │   ^^ comment starts here\n    │\n  help: close it with `*/`\n"
+    let tokens = "1:1 Identifier `a`\n3:1 EndOfFile\n\nerror BYN1006: unterminated block comment\n\n  1 │ a /* never closed\n    │   ^^ comment starts here\n    │\n  help: close it with `*/`\n"
     goldenWrite(dir, for: "expected.tokens", as: tokens)
     var failure = ""
     let exe = goldenExe(through: ref failure)

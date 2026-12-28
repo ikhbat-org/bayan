@@ -8,7 +8,7 @@
 8:3 CharLiteral `'x�`
 8:6 EndOfFile
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -18,31 +18,31 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ let a = $ 1
     │         ^
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   3 │  '\u{110000}'
     │   ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ �
     │ ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   8 │ � 'x�
     │   ^^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC2)
+error BYN1004: source is not valid UTF-8 (byte 0xC2)
 
   8 │ � 'x�
     │     ^

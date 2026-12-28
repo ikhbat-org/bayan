@@ -98,7 +98,7 @@ bool isHeader(string t) uses alloc {
 List<Mutant> mutants(List<string> ls) uses alloc {
     var found = List<Mutant>()
 
-    // use-after-move (BYN2781, diag/unique-use-after-move): a line holding `move <x>` outside a string literal, with `x` an
+    // use-after-move (BYN3203, diag/unique-use-after-move): a line holding `move <x>` outside a string literal, with `x` an
     // identifier followed by the line's end or `)`, `,`, `}`, `]` (not `move T x`, a parameter), the line not a `return`,
     // `defer`, `=>` or comment line and not ending in `{`, `(`, `,`, `[`; `let _ = <x>` is inserted after it.
     for i in 0..ls.length {
@@ -124,11 +124,11 @@ List<Mutant> mutants(List<string> ls) uses alloc {
             while e < t.length && t.bytes[e] == ' ' { e += 1 }
             if e < t.length && t.bytes[e] != ')' && t.bytes[e] != ',' && t.bytes[e] != '}' && t.bytes[e] != ']' { continue }
             let text = joined(withLine(ls, at: i + 1, by: $"{indentOf(ls[i])}let _ = {x}"))
-            found.append(Mutant { kind: "use-after-move", code: "BYN2781", text: text })
+            found.append(Mutant { kind: "use-after-move", code: "BYN3203", text: text })
         }
     }
 
-    // borrow-escape (BYN3003, diag/borrow-returned): a function header (isHeader) returning `string` (`[public ]string <name>`,
+    // borrow-escape (BYN3306, diag/borrow-returned): a function header (isHeader) returning `string` (`[public ]string <name>`,
     // not `string?`); its body gets, as first lines, a `stackalloc` buffer local, a StrBuf on it and
     // `return mutantSb.finish()`, so the returned value borrows a local freed when the function returns.
     for i in 0..ls.length {
@@ -139,10 +139,10 @@ List<Mutant> mutants(List<string> ls) uses alloc {
         let ind = $"{indentOf(ls[i])}    "
         let buf = $"{ind}let mutantBuf = stackalloc u8[16]\n{ind}var mutantSb = StrBuf(mutantBuf)\n"
         let body = $"{buf}{ind}mutantSb.append(\"m\")\n{ind}return mutantSb.finish()"
-        found.append(Mutant { kind: "borrow-escape", code: "BYN3003", text: joined(withLine(ls, at: i + 1, by: body)) })
+        found.append(Mutant { kind: "borrow-escape", code: "BYN3306", text: joined(withLine(ls, at: i + 1, by: body)) })
     }
 
-    // write-while-borrowed (BYN3004, diag/mutated-while-borrowed): a `let|var <v> = <x>.span` line gets
+    // write-while-borrowed (BYN3323, diag/mutated-while-borrowed): a `let|var <v> = <x>.span` line gets
     // `let _ = <x>.removeLast()` and `let _ = <v>.length` after it; a `using var <a> = Arena()` line followed by a
     // `let|var <n> = ….copy(to: <a>)` line gets `<a>.reset()` and `let _ = <n>` after the first such line.
     for i in 0..ls.length {
@@ -154,7 +154,7 @@ List<Mutant> mutants(List<string> ls) uses alloc {
         if !isIdent(x) { continue }
         let ind = indentOf(ls[i])
         let text = joined(withLine(ls, at: i + 1, by: $"{ind}let _ = {x}.removeLast()\n{ind}let _ = {v}.length"))
-        found.append(Mutant { kind: "write-while-borrowed", code: "BYN3004", text: text })
+        found.append(Mutant { kind: "write-while-borrowed", code: "BYN3323", text: text })
     }
     for i in 0..ls.length {
         let t = ls[i].trimmed()
@@ -168,15 +168,15 @@ List<Mutant> mutants(List<string> ls) uses alloc {
             if !isIdent(n) || !u[4 + n.length..].startsWith(" = ") { continue }
             let ind = indentOf(ls[k])
             let text = joined(withLine(ls, at: k + 1, by: $"{ind}{a}.reset()\n{ind}let _ = {n}"))
-            found.append(Mutant { kind: "write-while-borrowed", code: "BYN3004", text: text })
+            found.append(Mutant { kind: "write-while-borrowed", code: "BYN3323", text: text })
             break
         }
     }
 
-    // effect-outside-uses (BYN6002, diag/effect-not-declared): a function header (isHeader) that declares its effects and
+    // effect-outside-uses (BYN6003, diag/effect-not-declared): a function header (isHeader) that declares its effects and
     // not `console`: `public` without `uses` (pure, spec §14) or a `uses` clause without `console`; `print("mutant")`, a
     // call of a function that uses `console`, is inserted as the first line of its body. `main` is left out: the entry
-    // function is exempt from BYN6002 (spec §14).
+    // function is exempt from BYN6003 (spec §14).
     for i in 0..ls.length {
         let t = ls[i].trimmed()
         if !isHeader(t) || t.contains(" main(") { continue }
@@ -184,12 +184,12 @@ List<Mutant> mutants(List<string> ls) uses alloc {
         if at < 0 && !t.startsWith("public ") { continue }
         if at >= 0 && t[at..].contains("console") { continue }
         let text = joined(withLine(ls, at: i + 1, by: $"{indentOf(ls[i])}    print(\"mutant\")"))
-        found.append(Mutant { kind: "effect-outside-uses", code: "BYN6002", text: text })
+        found.append(Mutant { kind: "effect-outside-uses", code: "BYN6003", text: text })
     }
 
-    // untrusted-to-trusted (BYN2202, diag/untrusted-no-implicit; BYN2786, diag/run-untrusted): a one-line
+    // untrusted-to-trusted (BYN2300, diag/untrusted-no-implicit; BYN8103, diag/run-untrusted): a one-line
     // `let|var Untrusted<T> <x> = …` gets `let T mutantTrusted = <x>` after it; each `.trustUnchecked() because "…"`
-    // is removed, leaving the `Untrusted` value where the trusted one was (BYN2786 on a line calling `Io.run`).
+    // is removed, leaving the `Untrusted` value where the trusted one was (BYN8103 on a line calling `Io.run`).
     for i in 0..ls.length {
         let t = ls[i].trimmed()
         if !(t.startsWith("let ") || t.startsWith("var ")) { continue }
@@ -206,7 +206,7 @@ List<Mutant> mutants(List<string> ls) uses alloc {
         let x = identAt(rest[e + 1..])
         if !isIdent(x) || !rest[e + 1 + x.length..].startsWith(" = ") { continue }
         let text = joined(withLine(ls, at: i + 1, by: $"{indentOf(ls[i])}let {rest[10..e - 1]} mutantTrusted = {x}"))
-        found.append(Mutant { kind: "untrusted-to-trusted", code: "BYN2202", text: text })
+        found.append(Mutant { kind: "untrusted-to-trusted", code: "BYN2300", text: text })
     }
     for i in 0..ls.length {
         var from = 0
@@ -219,7 +219,7 @@ List<Mutant> mutants(List<string> ls) uses alloc {
             if q < 0 { break }
             var edited = List<string>()
             for k in 0..ls.length { edited.append(k == i ? $"{line[0..p]}{line[q + 1..]}" : $"{ls[k]}") }
-            let code = line.contains("Io.run") ? "BYN2786" : "BYN2202"
+            let code = line.contains("Io.run") ? "BYN8103" : "BYN2300"
             found.append(Mutant { kind: "untrusted-to-trusted", code: code, text: joined(edited) })
         }
     }

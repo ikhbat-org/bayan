@@ -1,4 +1,4 @@
-warning BYN2311: `box` is never reassigned; declare it with `let`
+warning BYN3901: `box` is never reassigned; declare it with `let`
 
   6 │     var box = Box { guests: ["a"] }
     │         ^^^
@@ -7,7 +7,7 @@ warning BYN2311: `box` is never reassigned; declare it with `let`
     │ 6 │     let box = Box { guests: ["a"] }
     │   │     +++
 
-error BYN2740: cannot infer type argument `U` of `touch`
+error BYN2705: cannot infer type argument `U` of `touch`
 
   8 │         touch(ref box, by: box.guests) // `ref box` ends the narrowing of box.guests before the second argument reads it
     │         ^^^^^

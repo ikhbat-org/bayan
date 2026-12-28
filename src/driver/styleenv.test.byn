@@ -133,7 +133,7 @@ test "style env: the palette is the one the environment names" (string vars, str
     goldenWrite(
         dir,
         for: "main.byn",
-        as: "@allow(BYN2230) because \"kept for the C ABI\"\nvoid toHex() {\n}\n\nunsafe void poke() {\n}\n",
+        as: "@allow(BYN2801) because \"kept for the C ABI\"\nvoid toHex() {\n}\n\nunsafe void poke() {\n}\n",
     )
     let string? none = null
     var Map<string, string?> env = []

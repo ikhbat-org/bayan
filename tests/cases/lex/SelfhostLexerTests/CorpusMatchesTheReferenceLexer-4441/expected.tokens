@@ -1,6 +1,6 @@
 6:10 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │ /* /�//
     │ ^^^^^^^ block comment
@@ -17,17 +17,17 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 6 │ // /�* � 
     │   │ ++++++++
 
-error BYN0015: source is not valid UTF-8 (byte 0xE0)
+error BYN1004: source is not valid UTF-8 (byte 0xE0)
 
   2 │ /* /�//
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB8)
+error BYN1004: source is not valid UTF-8 (byte 0xB8)
 
   6 │ /�* � */ 
     │  ^
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   6 │ /�* � */ 
     │     ^ invisible character that reorders how the text displays

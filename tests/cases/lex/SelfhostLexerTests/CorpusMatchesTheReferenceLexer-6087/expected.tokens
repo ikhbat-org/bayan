@@ -23,12 +23,12 @@
 6:27 LessLessEquals `<<=`
 7:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │  0x_
     │  ^^^
 
-error BYN0005: identifier `ÅÅ` is not in Unicode normalization form C
+error BYN1043: identifier `ÅÅ` is not in Unicode normalization form C
 
   4 │ ÅÅ
     │ ^^^^ same letters, different encoding
@@ -37,12 +37,12 @@ error BYN0005: identifier `ÅÅ` is not in Unicode normalization form C
     │ 4 │ ÅÅ
     │   │ ++
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   6 │ � += -= *= /= %= &= |= ^= <<=
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   6 │ � += -= *= /= %= &= |= ^= <<=
     │  ^

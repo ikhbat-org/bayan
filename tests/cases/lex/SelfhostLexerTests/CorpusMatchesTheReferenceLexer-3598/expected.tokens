@@ -14,32 +14,32 @@
 2:57 AwaitKeyword `await`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8B)
+error BYN1004: source is not valid UTF-8 (byte 0x8B)
 
   2 │  fails try catch nver noalloc nosuspe�nd suspends async�await
     │                                      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD0)
+error BYN1004: source is not valid UTF-8 (byte 0xD0)
 
   2 │  fails try catch nver noalloc nosuspe�nd suspends async�await
     │                                                        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   3 │  ����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   3 │  ����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ����
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ����
     │     ^

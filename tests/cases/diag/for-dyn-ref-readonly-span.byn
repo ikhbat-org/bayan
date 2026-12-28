@@ -1,4 +1,4 @@
-// A writable `for dyn ref` over a `ReadOnlySpan` would write elements the span may not change (BYN2106).
+// A writable `for dyn ref` over a `ReadOnlySpan` would write elements the span may not change (BYN3104).
 interface IThing {
     i64 get()
     void bump(ref this)

@@ -1,4 +1,4 @@
-// A move in one branch makes the local unusable after the branches join (BYN2781).
+// A move in one branch makes the local unusable after the branches join (BYN3203).
 void consume(move List<i64> xs) {
     print($"{xs.length}")
 }

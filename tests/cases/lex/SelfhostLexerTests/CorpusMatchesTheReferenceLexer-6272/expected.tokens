@@ -1,7 +1,7 @@
 2:2 CharLiteral `' `
 2:4 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  ' 
     │  ^^

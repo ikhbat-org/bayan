@@ -67,14 +67,14 @@
 3:1 CharLiteral `'ab'`
 4:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   3 │ 'ab'
     │ ^^^^

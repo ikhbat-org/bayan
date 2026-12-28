@@ -10,14 +10,14 @@
 7:1 RawStringLiteral `"""et café = 1\nlet café = 2A\n W""`
 9:5 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"a{b}c
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1__
     │  ^^
@@ -25,7 +25,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 0xF__
     │    ^^
@@ -33,7 +33,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ """et café = 1
     │ ^^^ raw string starts here

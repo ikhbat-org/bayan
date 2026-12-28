@@ -60,14 +60,14 @@
 12:4 InterpolatedStringEnd
 12:4 EndOfFile
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   3 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   5 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -77,7 +77,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 5 │ let x� = 1
     │   │      -
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   7 │ �
     │ ^ invisible character that reorders how the text displays
@@ -87,19 +87,19 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 7 │ �
     │   │ -
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   8 │ ‏
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ $"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{<"{$"z$"{$"{x}"}"}"}"
     │                                    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ $"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{<"{$"z$"{$"{x}"}"}"}"
     │                                       ^^ this string never ends

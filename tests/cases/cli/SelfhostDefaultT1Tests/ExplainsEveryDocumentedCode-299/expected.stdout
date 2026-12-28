@@ -1,4 +1,6 @@
-# BYN3219: not a mutation operator
+# BYN2401: not a mutation operator
+
+*BYN240x: operators, indexing, collections, operators.*
 
 **Message.** "`{0}` is not a mutation operator"
 
@@ -18,3 +20,5 @@ i32 f(i32 x) {
 ```
 
 **Fix.** Use one of the listed operators, or drop the argument to cover every operator in the statement.
+
+Before 0.5.9, BYN2401 was MissingReturn, now BYN4003.

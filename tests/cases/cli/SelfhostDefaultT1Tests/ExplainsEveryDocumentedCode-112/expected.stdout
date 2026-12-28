@@ -1,4 +1,6 @@
-# BYN2028: `let` shadows a local of the same type
+# BYN2911: `let` shadows a local of the same type
+
+*BYN291x: lints, names and types, shadowing.*
 
 **What.** A `let` redeclares a local in the same scope, and the new value has the same type as the old one (warning).
 

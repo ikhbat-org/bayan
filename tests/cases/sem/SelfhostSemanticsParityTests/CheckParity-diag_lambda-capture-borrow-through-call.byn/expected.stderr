@@ -1,4 +1,4 @@
-error BYN3004: `buf` is modified while `t` still borrows it
+error BYN3323: `buf` is modified while `t` still borrows it
   --> tmp/t26-tests/cli/diag_lambda-capture-borrow-through-call.byn/lambda-capture-borrow-through-call.byn:8:5
 
   8 │     buf.clear()
@@ -6,7 +6,7 @@ error BYN3004: `buf` is modified while `t` still borrows it
     │
   help: finish using `t` first, or copy what it needs before changing `buf`
 
-error BYN3002: arena `arena` does not live as long as `kept`, which borrows it
+error BYN3305: arena `arena` does not live as long as `kept`, which borrows it
   --> tmp/t26-tests/cli/diag_lambda-capture-borrow-through-call.byn/lambda-capture-borrow-through-call.byn:14:16
 
   14 │         kept = get(() => name)
@@ -16,4 +16,4 @@ error BYN3002: arena `arena` does not live as long as `kept`, which borrows it
         enough
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

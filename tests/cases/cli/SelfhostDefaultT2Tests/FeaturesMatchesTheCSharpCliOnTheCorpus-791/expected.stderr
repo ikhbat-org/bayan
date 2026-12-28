@@ -1,4 +1,4 @@
-error BYN1053: `Shape` separates its cases with commas; write one per line, without commas
+error BYN1105: `Shape` separates its cases with commas; write one per line, without commas
   --> <repo>/tests/cases/diag/one-line-cases.byn:1:28
 
   1 │ union Shape { circle(f64 r), square(f64 side) }
@@ -12,7 +12,7 @@ error BYN1053: `Shape` separates its cases with commas; write one per line, with
     │   │ ++++++++++++++++++++
     │ 4 │ }
 
-error BYN1053: `Color` separates its cases with commas; write one per line, without commas
+error BYN1105: `Color` separates its cases with commas; write one per line, without commas
   --> <repo>/tests/cases/diag/one-line-cases.byn:4:8
 
   4 │     red,
@@ -27,7 +27,7 @@ error BYN1053: `Color` separates its cases with commas; write one per line, with
     │   │ ++++++++
     │ 7 │ }
 
-error BYN1053: `ParseError` separates its cases with commas; write one per line, without commas
+error BYN1105: `ParseError` separates its cases with commas; write one per line, without commas
   --> <repo>/tests/cases/diag/one-line-cases.byn:9:31
 
    9 │ union error ParseError { empty, tooLong }
@@ -41,7 +41,7 @@ error BYN1053: `ParseError` separates its cases with commas; write one per line,
      │    │ +++++++++++
      │ 12 │ }
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
   --> <repo>/tests/cases/diag/one-line-cases.byn:11:14
 
   11 │ union Size { /* small */ s, m /* medium */, l }
@@ -52,7 +52,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
      │    │               +++++++
      │ 12 │  s, m /* medium */, l }
 
-error BYN1053: `Size` separates its cases with commas; write one per line, without commas
+error BYN1105: `Size` separates its cases with commas; write one per line, without commas
   --> <repo>/tests/cases/diag/one-line-cases.byn:11:27
 
   11 │ union Size { /* small */ s, m /* medium */, l }
@@ -68,7 +68,7 @@ error BYN1053: `Size` separates its cases with commas; write one per line, witho
      │    │ +++++
      │ 15 │ }
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
   --> <repo>/tests/cases/diag/one-line-cases.byn:11:31
 
   11 │ union Size { /* small */ s, m /* medium */, l }

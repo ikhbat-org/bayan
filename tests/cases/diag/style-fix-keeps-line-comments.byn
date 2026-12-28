@@ -1,4 +1,4 @@
-// BYN1072, BYN1073 and the typed BYN1078 with a `//` comment in the span the fix would replace: the lint stays, with no fix, and
+// BYN1911, BYN1931 and the typed BYN1922 with a `//` comment in the span the fix would replace: the lint stays, with no fix, and
 // `bayan fix` leaves the file.
 struct Customer {
     bool isActive

@@ -6,10 +6,10 @@ template: docs
 <p>What a file can declare, who can see it, and the attributes and <code>because</code> clauses that go with a declaration. Each rule comes with a program or the compiler's real error.</p>
 
 <h2 id="modules">Modules</h2>
-<p>A directory is a module. Every <code>.byn</code> file in it shares one namespace, so no import line is needed. A project builds from the directory holding <code>package.byn</code>. Two files with top-level statements in one directory are two entry points (BYN2015). <code>bayan check</code> reads the whole directory, not one file.</p>
+<p>A directory is a module. Every <code>.byn</code> file in it shares one namespace, so no import line is needed. A project builds from the directory holding <code>package.byn</code>. Two files with top-level statements in one directory are two entry points (BYN0204). <code>bayan check</code> reads the whole directory, not one file.</p>
 
 <h2 id="imports">Imports</h2>
-<p><code>import a.b</code> names a module (a directory), never a single declaration; <code>import a.b.T</code> is BYN2004. An import applies to the file that writes it.</p>
+<p><code>import a.b</code> names a module (a directory), never a single declaration; <code>import a.b.T</code> is BYN2041. An import applies to the file that writes it.</p>
 <div class="tablewrap">
 <table>
 <tr><th>Written</th><th>Types</th><th>Functions and constants</th></tr>
@@ -60,9 +60,9 @@ template: docs
 </g>
 </svg>
 <ul>
-  <li>A name two plain imports both export is an error (BYN2035) only where it is written bare; the error lists each qualified spelling. <code>bayan fix</code> does not choose.</li>
+  <li>A name two plain imports both export is an error (BYN2012) only where it is written bare; the error lists each qualified spelling. <code>bayan fix</code> does not choose.</li>
   <li>A bare use counts as a use of its import.</li>
-  <li>The lint <code>imports.qualified</code> (BYN1085, off by default, set in <code>package.byn</code> <code>style.lints</code>) reports each bare imported type; <code>bayan fix</code> rewrites it to the qualified form.</li>
+  <li>The lint <code>imports.qualified</code> (BYN1941, off by default, set in <code>package.byn</code> <code>style.lints</code>) reports each bare imported type; <code>bayan fix</code> rewrites it to the qualified form.</li>
 </ul>
 
 <h2 id="module-items">What may appear at the top level</h2>
@@ -70,7 +70,7 @@ template: docs
   <li>Declarations: functions, structs, unions, enums, interfaces, error sets and type aliases.</li>
   <li>A <code>const</code> with a compile-time value, visible to every function in the module.</li>
   <li>Statements. A file with top-level statements is a script and runs from the first line; its <code>let</code> and <code>var</code> are script locals, unreadable from a function in the same file (BYN2001). A shared value goes in a <code>const</code>.</li>
-  <li>A program has one entry point: either a <code>main</code> function or top-level statements, not both (BYN2013).</li>
+  <li>A program has one entry point: either a <code>main</code> function or top-level statements, not both (BYN0202).</li>
 </ul>
 <example name="ref-declarations-const"/>
 <pre><code class="byn">let limit = 10
@@ -101,7 +101,7 @@ print($"{clampTo(25)}")</code></pre>
     <tr><td><code>public</code></td><td>Other packages.</td></tr>
   </tbody>
 </table></div>
-<p>The modifier comes first on a field, member or top-level declaration. Reading, writing or naming a <code>private</code> field outside its type is BYN2005, including a struct literal that sets it, so give a private field a default.</p>
+<p>The modifier comes first on a field, member or top-level declaration. Reading, writing or naming a <code>private</code> field outside its type is BYN2028, including a struct literal that sets it, so give a private field a default.</p>
 <example name="ref-declarations-visibility"/>
 <pre><code class="byn">struct Account {
     private i32 cents = 0
@@ -113,21 +113,21 @@ var a = Account { name: "x" }
 a.deposit(5)
 print($"{a.cents}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2005:</span> `cents` is not visible here
+<pre><span class="err">error BYN2028:</span> `cents` is not visible here
   --&gt; private-field.byn:9:12
 
 <span class="gut">  9 │</span> print($"{a.cents}")
 <span class="gut">    │</span>            <span class="hl">^^^^^ `private` to `Account`</span></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<p>Naming rules (BYN51xx) apply to <code>public</code> declarations only. See <a href="ref-naming.html#scope">Naming</a>.</p>
+<p>Naming lints (BYN59xx) apply to <code>public</code> declarations only. See <a href="ref-naming.html#scope">Naming</a>.</p>
 
 <h2 id="positional">@positional</h2>
 <p><code>@positional</code> gives a struct a constructor taking every field in declaration order: <code>Point(3, 4)</code> means <code>Point { x: 3, y: 4 }</code>. With a <code>requires</code> rule the call can fail like the literal. It takes no arguments and cannot go on a struct with a <code>states</code> block.</p>
 <example name="ref-declarations-positional"/>
 
 <h2 id="sealed">@sealed</h2>
-<p><code>@sealed</code>: only the struct's own <code>ref this</code> methods and <code>with</code> may write its fields; a direct write from outside is BYN3216. A struct with a <code>requires</code> rule or a <code>states</code> block gets the same protection without the attribute. It takes no arguments.</p>
+<p><code>@sealed</code>: only the struct's own <code>ref this</code> methods and <code>with</code> may write its fields; a direct write from outside is BYN3105. A struct with a <code>requires</code> rule or a <code>states</code> block gets the same protection without the attribute. It takes no arguments.</p>
 <example name="ref-declarations-sealed"/>
 <pre><code class="byn">@sealed
 struct Meter {
@@ -137,7 +137,7 @@ struct Meter {
 var m = Meter { n: 1 }
 m.n = 5</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN3216:</span> `Meter.n` can be written only by `Meter`'s own methods or with `with`: `Meter` is
+<pre><span class="err">error BYN3105:</span> `Meter.n` can be written only by `Meter`'s own methods or with `with`: `Meter` is
 `@sealed`
   --&gt; sealed-write.byn:7:1
 
@@ -155,19 +155,19 @@ m.n = 5</code></pre>
     <tr><td><code>@name</code></td><td>camelCase after <code>@</code>, as in <code>@positional</code>, <code>@sealed</code>, <code>@exitCode(3)</code> and <code>@cases(…)</code>; on the line above its declaration.</td></tr>
     <tr><td><code>@name(args)</code></td><td>Arguments must be compile-time constants.</td></tr>
     <tr><td><code>@exitCode(n)</code></td><td>On an error case, sets the process exit code when that error ends the program.</td></tr>
-    <tr><td><code>@cases(…)</code>, <code>@pairwise</code>, <code>@nightly</code>, <code>@serial</code></td><td>Tests, in <a href="book-12-testing.html">Testing</a>. <code>@pairwise</code>, <code>@nightly</code> and <code>@serial</code> go only on a test block and take no arguments (BYN2837).</td></tr>
+    <tr><td><code>@cases(…)</code>, <code>@pairwise</code>, <code>@nightly</code>, <code>@serial</code></td><td>Tests, in <a href="book-12-testing.html">Testing</a>. <code>@pairwise</code>, <code>@nightly</code> and <code>@serial</code> go only on a test block and take no arguments (BYN0324).</td></tr>
     <tr><td><code>@cLayout</code>, <code>@cName</code>, <code>@link</code>, <code>@exportC</code>, <code>@blocking</code></td><td>C interop, in <a href="#extern">extern c</a>.</td></tr>
-    <tr><td>An unknown attribute</td><td>BYN2770; the help lists the known ones.</td></tr>
+    <tr><td>An unknown attribute</td><td>BYN1501; the help lists the known ones.</td></tr>
     <tr><td><code>@discardable</code></td><td>On a <code>ref this</code> method that cannot fail and returns a struct of plain values, such as an id: a caller may leave out the result.</td></tr>
-    <tr><td>An attribute on a statement</td><td>BYN1069, except <code>@unobservable</code> in tests.</td></tr>
-    <tr><td>A line starting with <code>[</code></td><td>A collection literal, not an attribute; <code>[Name(args)]</code> is rejected (BYN1045).</td></tr>
+    <tr><td>An attribute on a statement</td><td>BYN1503, except <code>@unobservable</code> in tests.</td></tr>
+    <tr><td>A line starting with <code>[</code></td><td>A collection literal, not an attribute; <code>[Name(args)]</code> is rejected (BYN1823).</td></tr>
   </tbody>
 </table></div>
 <p>Ordinary attributes take no <code>because</code>.</p>
 <pre><code class="byn">@noEquality
 struct A { i32 x }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2770:</span> unknown attribute `noEquality`
+<pre><span class="err">error BYN1501:</span> unknown attribute `noEquality`
   --&gt; unknown-attr.byn:1:2
 
 <span class="gut">  1 │</span> @noEquality
@@ -180,7 +180,7 @@ struct A { i32 x }</code></pre>
 <pre><code class="byn">@sealed
 print("x")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1069:</span> attribute `@sealed` is not allowed before a statement
+<pre><span class="err">error BYN1503:</span> attribute `@sealed` is not allowed before a statement
   --&gt; stmt-attr.byn:1:1
 
 <span class="gut">  1 │</span> @sealed
@@ -192,12 +192,12 @@ print("x")</code></pre>
 <note>Planned: <code>@derive(Json, Row, …)</code> and the <code>derivation</code> declaration (equality, hashing, <code>Json</code>, <code>Builder</code> and the rest), <code>@noEquality</code>, <code>@noDefault</code>, <code>@threadLocal</code> and user-written attributes (<code>struct attribute Route { string path }</code>); each is an unknown attribute today. Equality and hashing already work for every struct whose fields support them.</note>
 
 <h2 id="because">Purpose clauses: because</h2>
-<p>Code that bypasses a safety rule must say why in a string after <code>because</code>; leaving it out is BYN8001. Each bypass is a place to look in review, and the reason is recorded in the source.</p>
+<p>Code that bypasses a safety rule must say why in a string after <code>because</code>; leaving it out is BYN8003. Each bypass is a place to look in review, and the reason is recorded in the source.</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Bypass</th><th scope="col">What it allows</th></tr></thead>
   <tbody>
     <tr><td><code>x.trustUnchecked() because "…"</code></td><td><code>Untrusted&lt;T&gt;</code> becomes a <code>T</code> without validating it.</td></tr>
-    <tr><td><code>@allow(BYN5102) because "…"</code></td><td>One lint is silenced.</td></tr>
+    <tr><td><code>@allow(BYN5902) because "…"</code></td><td>One lint is silenced.</td></tr>
     <tr><td><code>@json(expose) because "…"</code></td><td>A <code>Secret</code> field is written out.</td></tr>
     <tr><td><code>unsafe because "…" { … }</code></td><td>An unsafe operation is allowed.</td></tr>
   </tbody>
@@ -207,7 +207,7 @@ print("x")</code></pre>
 let s = raw.trustUnchecked()
 print(s)</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN8001:</span> `trustUnchecked()` bypasses a safety rule and needs `because "…"`
+<pre><span class="err">error BYN8003:</span> `trustUnchecked()` bypasses a safety rule and needs `because "…"`
   --&gt; trust-nobecause.byn:2:9
 
 <span class="gut">  2 │</span> let s = raw.trustUnchecked()
@@ -216,13 +216,13 @@ print(s)</code></pre>
   help: explain the bypass in a `because` clause</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<pre><code class="byn">@allow(BYN5102) because "the name matches the C API"
+<pre><code class="byn">@allow(BYN5902) because "the name matches the C API"
 public struct P { bool ok }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2770:</span> unknown attribute `allow`
+<pre><span class="err">error BYN1501:</span> unknown attribute `allow`
   --&gt; allow-planned.byn:1:2
 
-<span class="gut">  1 │</span> @allow(BYN5102) because "the name matches the C API"
+<span class="gut">  1 │</span> @allow(BYN5902) because "the name matches the C API"
 <span class="gut">    │</span>  <span class="hl">^^^^^</span>
 <span class="gut">    │</span>
   help: the attributes are `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
@@ -257,14 +257,14 @@ c_int settle(c_int x) =&gt; x</code></pre>
     <tr><td><code>struct Name</code> in the block</td><td>An opaque C type, used only behind a pointer.</td></tr>
     <tr><td><code>T name</code> in the block</td><td>A C constant (declared without <code>const</code> in the generated C).</td></tr>
     <tr><td><code>@link("m")</code></td><td>On the block: link the library. <code>@link(framework: "AppKit")</code> links a macOS framework and is refused for another target.</td></tr>
-    <tr><td><code>@link("m", os: .linux)</code></td><td>Link only when building for that OS (<code>.linux</code>, <code>.macos</code>, <code>.windows</code>, <code>.wasi</code>), ignored otherwise. One string literal, then <code>os:</code>; any other shape is BYN1016.</td></tr>
-    <tr><td><code>@cName("sym")</code></td><td>On a function in the block: the C symbol it calls, so two signatures can share one. A C identifier (BYN2884), once per function (BYN2885); without its argument BYN2301.</td></tr>
+    <tr><td><code>@link("m", os: .linux)</code></td><td>Link only when building for that OS (<code>.linux</code>, <code>.macos</code>, <code>.windows</code>, <code>.wasi</code>), ignored otherwise. One string literal, then <code>os:</code>; any other shape is BYN1103.</td></tr>
+    <tr><td><code>@cName("sym")</code></td><td>On a function in the block: the C symbol it calls, so two signatures can share one. A C identifier (BYN8423), once per function (BYN8422); without its argument BYN2503.</td></tr>
     <tr><td><code>@cLayout</code></td><td>On a struct: C field order, sizes and padding; passed and returned by value or behind a pointer.</td></tr>
-    <tr><td><code>@exportC("sym")</code></td><td>On a Bayan function: exported to C under that symbol; its signature uses C types. Without its argument BYN2301.</td></tr>
+    <tr><td><code>@exportC("sym")</code></td><td>On a Bayan function: exported to C under that symbol; its signature uses C types. Without its argument BYN2503.</td></tr>
     <tr><td><code>@blocking</code></td><td>On a function in the block: the call may block its thread.</td></tr>
   </tbody>
 </table></div>
-<p>The diagnostics for these forms are BYN2880–BYN2889 and BYN8007; <code>bayan explain</code> prints each one's page.</p>
+<p>The diagnostics for these forms are BYN8403–BYN8424, BYN8433, BYN8434 and BYN8005; <code>bayan explain</code> prints each one's page.</p>
 
 <h2 id="extensions">Extensions</h2>
 <p>An extension adds members to a type you did not write; it cannot add fields. Resolution happens at build time, and the type's own member wins.</p>
@@ -281,11 +281,11 @@ extension static Duration {
     public bool isBlank =&gt; trim().isEmpty
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2022:</span> `extension` declarations is not supported in v0.1
+<pre><span class="err">error BYN9200:</span> `extension` declarations is not supported in v0.1
   --&gt; ext-planned.byn:1:11
 
 <span class="gut">  1 │</span> extension string {
 <span class="gut">    │</span>           <span class="hl">^^^^^^</span></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: <code>extension</code> declarations are not in the compiler yet (BYN2022, shown above).</note>
+<note>Planned: <code>extension</code> declarations are not in the compiler yet (BYN9200, shown above).</note>

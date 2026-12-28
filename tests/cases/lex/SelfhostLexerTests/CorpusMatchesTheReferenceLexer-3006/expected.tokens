@@ -28,41 +28,41 @@
 7:5 StringLiteral `"`
 8:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x 'ab'
     │ ^^
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ 0x 'ab'
     │    ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\ \n faails try catch never noalloc nosuspend suspends async await
     │ ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\ \n faails try catch never noalloc nosuspend suspends async await
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ \\ \n faails try catch never noalloc nosuspend suspends async await
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │  $"{"
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │  $"{"
     │     ^ string ends at the end of the line

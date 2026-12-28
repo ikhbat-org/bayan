@@ -20,7 +20,7 @@
 4:1 IntegerLiteral `0x`
 5:4 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │ ^^^ same letters, different encoding
@@ -29,17 +29,17 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   │ ++
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   2 │ � + - * / % +% -% *% +| -| *| ++ --
     │ ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ 0x
     │ ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   5 │  � 
     │  ^

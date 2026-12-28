@@ -1,4 +1,4 @@
-error BYN2240: a unit suffix needs an integer literal
+error BYN2343: a unit suffix needs an integer literal
 
   2 │     let t = 1.5ns
     │             ^^^^^

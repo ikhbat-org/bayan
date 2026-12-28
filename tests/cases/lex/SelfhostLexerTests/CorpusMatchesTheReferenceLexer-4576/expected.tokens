@@ -6,12 +6,12 @@
 3:9 RawStringLiteral `"""never closed\n\n`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBC)
+error BYN1004: source is not valid UTF-8 (byte 0xBC)
 
   3 │ �et c = """never closed
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ �et c = """never closed
     │         ^^^ raw string starts here

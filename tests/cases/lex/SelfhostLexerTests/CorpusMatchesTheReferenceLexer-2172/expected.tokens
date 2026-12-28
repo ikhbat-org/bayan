@@ -9,32 +9,32 @@
 3:8 StringLiteral `"`
 3:9 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �� hidden
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAE)
+error BYN1004: source is not valid UTF-8 (byte 0xAE)
 
   1 │ �� hidden
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x99)
+error BYN1004: source is not valid UTF-8 (byte 0x99)
 
   2 │ l�et x� =1
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   2 │ l�et x� =1
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA7)
+error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   2 │ l�et x� =1
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ n stri "
     │        ^ string ends at the end of the line

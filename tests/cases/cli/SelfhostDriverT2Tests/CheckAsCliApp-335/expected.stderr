@@ -1,4 +1,4 @@
-error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
   --> <repo>/tmp/t2/diag/ref-out-escape-lambda-loop/ref-out-escape-lambda-loop.byn:2:9
 
   2 │     g = f
@@ -7,4 +7,4 @@ error BYN3227: `f` is a plain function value, borrowed for the call, and cannot 
   help: write `move dyn` before the function type of `f`, and keep that
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3227
+  explain: bayan explain BYN3318

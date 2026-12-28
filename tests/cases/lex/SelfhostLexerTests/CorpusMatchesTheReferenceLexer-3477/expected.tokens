@@ -22,7 +22,7 @@
     doc `/// Doc line one.\n///D`
 12:5 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │ /* block
     │ ^^^^^^^^ block comment
@@ -34,14 +34,14 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │ ++++++++++
     │ 4 │  a
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ literal}}" $"{Point { x = 1 }}!" $""
     │                                    ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
    9 │ /* block
      │ ^^^^^^^^ block comment

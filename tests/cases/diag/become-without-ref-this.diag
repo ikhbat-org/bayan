@@ -1,4 +1,4 @@
-error BYN7010: `push` declares `becomes .open` but takes `this is .shut`; a transition needs
+error BYN7018: `push` declares `becomes .open` but takes `this is .shut`; a transition needs
 `ref this`
 
   7 │     void push(this is .shut) becomes .open {
@@ -8,7 +8,7 @@ error BYN7010: `push` declares `becomes .open` but takes `this is .shut`; a tran
     │ 7 │     void push(ref this is .shut) becomes .open {
     │   │               ++++
 
-error BYN2022: `become` in a static method is not supported in v0.1
+error BYN9200: `become` in a static method is not supported in v0.1
 
   11 │         become .shut
      │         ^^^^^^

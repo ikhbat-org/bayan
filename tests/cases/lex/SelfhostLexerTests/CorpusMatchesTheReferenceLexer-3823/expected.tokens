@@ -69,21 +69,21 @@
 9:25 LessLessEquals `<<=`
 11:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$
     │                                           ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   8 │  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$
     │                                              ^

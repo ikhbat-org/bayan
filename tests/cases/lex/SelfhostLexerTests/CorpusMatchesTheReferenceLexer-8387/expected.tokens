@@ -26,7 +26,7 @@
 5:55 AwaitKeyword `await`
 7:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{ 50ms 4KiB 1u 0FFu 0b1ul 7l
     │ ^^ this string never ends

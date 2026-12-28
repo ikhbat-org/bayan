@@ -1,4 +1,4 @@
-error BYN2801: `Wrong` does not provide `moveNext` required by `IEnumerator`
+error BYN2714: `Wrong` does not provide `moveNext` required by `IEnumerator`
   --> input.byn:21:16
 
   21 │ struct Wrong : IEnumerator, IIndexable {
@@ -9,7 +9,7 @@ error BYN2801: `Wrong` does not provide `moveNext` required by `IEnumerator`
      │    │ +++++++++++++++++++++++++++++++++++++++++++++++
      │ 24 │ }
 
-error BYN2801: `Wrong` does not provide `current` required by `IEnumerator`
+error BYN2714: `Wrong` does not provide `current` required by `IEnumerator`
   --> input.byn:21:16
 
   21 │ struct Wrong : IEnumerator, IIndexable {
@@ -20,7 +20,7 @@ error BYN2801: `Wrong` does not provide `current` required by `IEnumerator`
      │    │ ++++++++++++++++++++++++++++++++++
      │ 24 │ }
 
-error BYN2801: `Wrong` does not provide `count` required by `IIndexable`
+error BYN2714: `Wrong` does not provide `count` required by `IIndexable`
   --> input.byn:21:29
 
   21 │ struct Wrong : IEnumerator, IIndexable {
@@ -31,7 +31,7 @@ error BYN2801: `Wrong` does not provide `count` required by `IIndexable`
      │    │ ++++++++++++++++++++++++++++++
      │ 24 │ }
 
-error BYN2801: `Wrong` does not provide `get` required by `IIndexable`
+error BYN2714: `Wrong` does not provide `get` required by `IIndexable`
   --> input.byn:21:29
 
   21 │ struct Wrong : IEnumerator, IIndexable {
@@ -43,4 +43,4 @@ error BYN2801: `Wrong` does not provide `get` required by `IIndexable`
      │ 24 │ }
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2801
+  explain: bayan explain BYN2714

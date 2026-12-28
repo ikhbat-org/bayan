@@ -86,24 +86,24 @@
 6:12 IntegerLiteral `1`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"x}	"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   5 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"x}	"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                       ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{$"{$"{$"{$"{$"x}	"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                           ^^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │  let a = $ 1
     │          ^

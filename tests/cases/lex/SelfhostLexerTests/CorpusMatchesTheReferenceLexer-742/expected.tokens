@@ -48,7 +48,7 @@
     doc `/// Doc line one.`
 4:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ int { x = 1 }}!"6$""
     │                    ^ string ends at the end of the line

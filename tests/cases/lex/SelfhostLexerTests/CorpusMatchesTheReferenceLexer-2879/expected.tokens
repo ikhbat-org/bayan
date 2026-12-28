@@ -78,46 +78,46 @@
 3:91 CharLiteral `'\u`
 3:94 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF2)
+error BYN1004: source is not valid UTF-8 (byte 0xF2)
 
   2 │  fails try catch�never noalloc nosuspend suspends async await
     │                 ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   3 │  �$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" '\u
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  �$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" '\u
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xAB)
+error BYN1004: source is not valid UTF-8 (byte 0xAB)
 
   3 │  �$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" '\u
     │                          ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │  �$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" '\u
     │                                     ^
 
-error BYN0002: unexpected character `\u{14}`
+error BYN1003: unexpected character `\u{14}`
 
   3 │  �$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" '\u
     │                                      ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │  �$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" '\u
     │                                                                                           ^^^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\u`
+error BYN1014: invalid escape sequence `\u`
 
   3 │  �$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" '\u
     │                                                                                            ^^

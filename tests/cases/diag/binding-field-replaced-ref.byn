@@ -1,5 +1,5 @@
 // Q1436: the same as binding-field-replaced-method.byn for a `ref` parameter or a local: a free function, a function
-// value or a writable `dyn ref` that gets the struct by `ref` may replace the field the binding views (BYN3004).
+// value or a writable `dyn ref` that gets the struct by `ref` may replace the field the binding views (BYN3323).
 interface IClear {
     void clear(ref this)
 }

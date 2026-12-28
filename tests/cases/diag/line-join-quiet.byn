@@ -1,4 +1,4 @@
-// Continuations indented deeper than their statement are quiet, and so are `catch` right after `}` and a struct-level `requires` at a field's indentation (BYN5103).
+// Continuations indented deeper than their statement are quiet, and so are `catch` right after `}` and a struct-level `requires` at a field's indentation (BYN1902).
 union error ParseError {
     empty
 }

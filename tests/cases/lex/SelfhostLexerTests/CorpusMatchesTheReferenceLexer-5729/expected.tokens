@@ -18,12 +18,12 @@
 1:107 Identifier `unsaf`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xEE)
+error BYN1004: source is not valid UTF-8 (byte 0xEE)
 
   1 │ error set unit distinct type import as public private static readonly required const let var embed extern unsaf�
     │                                                                                                                ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays

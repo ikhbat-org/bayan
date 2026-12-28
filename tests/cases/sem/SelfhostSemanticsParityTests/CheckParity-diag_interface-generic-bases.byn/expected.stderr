@@ -1,4 +1,4 @@
-error BYN2801: `S` does not provide `rank` required by `IOrder<i64>`
+error BYN2714: `S` does not provide `rank` required by `IOrder<i64>`
   --> tmp/t26-tests/cli/diag_interface-generic-bases.byn/interface-generic-bases.byn:5:12
 
   5 │ struct S : IOrder<i64>, IOrder<string> {
@@ -9,7 +9,7 @@ error BYN2801: `S` does not provide `rank` required by `IOrder<i64>`
     │   │ +++++++++++++++++++++++++++++++++++
     │ 8 │ }
 
-error BYN2801: `S` does not provide `rank` required by `IOrder<string>`
+error BYN2714: `S` does not provide `rank` required by `IOrder<string>`
   --> tmp/t26-tests/cli/diag_interface-generic-bases.byn/interface-generic-bases.byn:5:25
 
   5 │ struct S : IOrder<i64>, IOrder<string> {
@@ -21,4 +21,4 @@ error BYN2801: `S` does not provide `rank` required by `IOrder<string>`
     │ 8 │ }
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2801
+  explain: bayan explain BYN2714

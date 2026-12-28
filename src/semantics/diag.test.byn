@@ -304,7 +304,7 @@ test "diag t2: hand-built lists render like the C# renderer" {
     )
     c4.diagnostics.append(
         Diag {
-            code: "BYN2002",
+            code: "BYN2011",
             file: -1,
             span: TextSpan { start: 3, length: 2 },
             message: "unknown type `y`",
@@ -330,7 +330,7 @@ test "diag t2: hand-built lists render like the C# renderer" {
         error BYN2001: `a` is not defined and this message is long enough that it must wrap onto the second
         and third lines so that the first line's narrower width is compared against the rest width
 
-        warning BYN2002: unknown type `y`
+        warning BYN2011: unknown type `y`
 
         """
     assert t2Render(c4, by: true, until: 2147483647) == expected4
@@ -350,7 +350,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     c1.diagnostics.append(
         Diag {
-            code: "BYN5011",
+            code: "BYN7901",
             file: 0,
             span: TextSpan { start: 47, length: 7 },
             message: "this `expects` reads only `n`; a type with `requires` checks it once",
@@ -362,7 +362,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     c1.diagnostics.append(
         Diag {
-            code: "BYN6002",
+            code: "BYN6003",
             file: 0,
             span: TextSpan { start: 75, length: 12 },
             message: "`log` uses `console` but does not declare it",
@@ -376,7 +376,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     let case1Limit0 = """
         omitted 1
-        warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it once
+        warning BYN7901: this `expects` reads only `n`; a type with `requires` checks it once
 
           4 │ public void log(i64 n) expects n > 0 fails E {
             │                        ^^^^^^^
@@ -387,14 +387,14 @@ test "diag t2: the error limit caps errors, not warnings" {
     assert t2Render(c1, by: false, until: 0) == case1Limit0
     let case1Limit1 = """
         omitted 0
-        warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it once
+        warning BYN7901: this `expects` reads only `n`; a type with `requires` checks it once
 
           4 │ public void log(i64 n) expects n > 0 fails E {
             │                        ^^^^^^^
             │
           help: declare a type with `requires` for `n`
 
-        error BYN6002: `log` uses `console` but does not declare it
+        error BYN6003: `log` uses `console` but does not declare it
 
           5 │     print("log")
             │     ^^^^^^^^^^^^ uses `console`
@@ -407,14 +407,14 @@ test "diag t2: the error limit caps errors, not warnings" {
     assert t2Render(c1, by: false, until: 1) == case1Limit1
     let case1Limit2 = """
         omitted 0
-        warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it once
+        warning BYN7901: this `expects` reads only `n`; a type with `requires` checks it once
 
           4 │ public void log(i64 n) expects n > 0 fails E {
             │                        ^^^^^^^
             │
           help: declare a type with `requires` for `n`
 
-        error BYN6002: `log` uses `console` but does not declare it
+        error BYN6003: `log` uses `console` but does not declare it
 
           5 │     print("log")
             │     ^^^^^^^^^^^^ uses `console`
@@ -427,14 +427,14 @@ test "diag t2: the error limit caps errors, not warnings" {
     assert t2Render(c1, by: false, until: 2) == case1Limit2
     let case1LimitMax = """
         omitted 0
-        warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it once
+        warning BYN7901: this `expects` reads only `n`; a type with `requires` checks it once
 
           4 │ public void log(i64 n) expects n > 0 fails E {
             │                        ^^^^^^^
             │
           help: declare a type with `requires` for `n`
 
-        error BYN6002: `log` uses `console` but does not declare it
+        error BYN6003: `log` uses `console` but does not declare it
 
           5 │     print("log")
             │     ^^^^^^^^^^^^ uses `console`
@@ -480,7 +480,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     c2.diagnostics.append(
         Diag {
-            code: "BYN2791",
+            code: "BYN3215",
             file: 0,
             span: TextSpan { start: 293, length: 1 },
             message: "`x` is mutated in the guard of `switch move …`; a guard that fails gives the value back",
@@ -492,7 +492,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     c2.diagnostics.append(
         Diag {
-            code: "BYN2104",
+            code: "BYN3100",
             file: 0,
             span: TextSpan { start: 546, length: 1 },
             message: "`k` is immutable",
@@ -506,7 +506,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     c2.diagnostics.append(
         Diag {
-            code: "BYN2791",
+            code: "BYN3215",
             file: 0,
             span: TextSpan { start: 293, length: 1 },
             message: "`x` is mutated in the guard of `switch move …`; a guard that fails gives the value back",
@@ -518,7 +518,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     c2.diagnostics.append(
         Diag {
-            code: "BYN2311",
+            code: "BYN3901",
             file: 0,
             span: TextSpan { start: 528, length: 1 },
             message: "`v` is never reassigned; declare it with `let`",
@@ -532,7 +532,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     let case2Limit0 = """
         omitted 5
-        warning BYN2311: `v` is never reassigned; declare it with `let`
+        warning BYN3901: `v` is never reassigned; declare it with `let`
 
           32 │     var v = 5
              │         ^
@@ -552,7 +552,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │
           help: keep one unlabeled parameter, the object
 
-        warning BYN2311: `v` is never reassigned; declare it with `let`
+        warning BYN3901: `v` is never reassigned; declare it with `let`
 
           32 │     var v = 5
              │         ^
@@ -579,7 +579,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │
           help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
 
-        warning BYN2311: `v` is never reassigned; declare it with `let`
+        warning BYN3901: `v` is never reassigned; declare it with `let`
 
           32 │     var v = 5
              │         ^
@@ -606,7 +606,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │
           help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
 
-        error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+        error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
         back
 
           17 │         case .full(var x) when x.grow() > 5:
@@ -614,7 +614,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │
           help: read it in the guard and change it in the arm's body
 
-        error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+        error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
         back
 
           17 │         case .full(var x) when x.grow() > 5:
@@ -622,7 +622,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │
           help: read it in the guard and change it in the arm's body
 
-        warning BYN2311: `v` is never reassigned; declare it with `let`
+        warning BYN3901: `v` is never reassigned; declare it with `let`
 
           32 │     var v = 5
              │         ^
@@ -631,7 +631,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │ 32 │     let v = 5
              │    │     +++
 
-        error BYN2104: `k` is immutable
+        error BYN3100: `k` is immutable
 
           33 │     let _ = k.grow()
              │             ^ `grow` modifies it; declared with `let` on line 31
@@ -653,7 +653,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     c3.diagnostics.append(
         Diag {
-            code: "BYN5001",
+            code: "BYN5905",
             file: 0,
             span: TextSpan { start: 258, length: 8 },
             message: "`reground` changes `this`; name it `regrind`",
@@ -664,7 +664,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     c3.diagnostics.append(
         Diag {
-            code: "BYN5014",
+            code: "BYN5921",
             file: 0,
             span: TextSpan { start: 313, length: 3 },
             message: "`kyc` is not a known verb, noun or adjective",
@@ -676,7 +676,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     )
     let case3Limit0 = """
         omitted 1
-        warning BYN5014: `kyc` is not a known verb, noun or adjective
+        warning BYN5921: `kyc` is not a known verb, noun or adjective
           --> main.byn:17:9
 
           17 │     i64 kycLevel => 0
@@ -689,7 +689,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     assert t2Render(c3, by: true, until: 0) == case3Limit0
     let case3Limit1 = """
         omitted 0
-        error BYN5001: `reground` changes `this`; name it `regrind`
+        error BYN5905: `reground` changes `this`; name it `regrind`
           --> main.byn:13:10
 
           13 │     void reground(ref this) {
@@ -697,7 +697,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │
           help: name the member that changes `this` with the plain verb, and keep `-ed` for the copy or view
 
-        warning BYN5014: `kyc` is not a known verb, noun or adjective
+        warning BYN5921: `kyc` is not a known verb, noun or adjective
           --> main.byn:17:9
 
           17 │     i64 kycLevel => 0
@@ -710,7 +710,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     assert t2Render(c3, by: true, until: 1) == case3Limit1
     let case3Limit2 = """
         omitted 0
-        error BYN5001: `reground` changes `this`; name it `regrind`
+        error BYN5905: `reground` changes `this`; name it `regrind`
           --> main.byn:13:10
 
           13 │     void reground(ref this) {
@@ -718,7 +718,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │
           help: name the member that changes `this` with the plain verb, and keep `-ed` for the copy or view
 
-        warning BYN5014: `kyc` is not a known verb, noun or adjective
+        warning BYN5921: `kyc` is not a known verb, noun or adjective
           --> main.byn:17:9
 
           17 │     i64 kycLevel => 0
@@ -731,7 +731,7 @@ test "diag t2: the error limit caps errors, not warnings" {
     assert t2Render(c3, by: true, until: 2) == case3Limit2
     let case3LimitMax = """
         omitted 0
-        error BYN5001: `reground` changes `this`; name it `regrind`
+        error BYN5905: `reground` changes `this`; name it `regrind`
           --> main.byn:13:10
 
           13 │     void reground(ref this) {
@@ -739,7 +739,7 @@ test "diag t2: the error limit caps errors, not warnings" {
              │
           help: name the member that changes `this` with the plain verb, and keep `-ed` for the copy or view
 
-        warning BYN5014: `kyc` is not a known verb, noun or adjective
+        warning BYN5921: `kyc` is not a known verb, noun or adjective
           --> main.byn:17:9
 
           17 │     i64 kycLevel => 0
@@ -780,7 +780,7 @@ test "diag t2: removeRepeats keeps the first of each group" {
     )
     c.diagnostics.append(
         Diag {
-            code: "BYN2002",
+            code: "BYN2011",
             file: 0,
             span: TextSpan { start: 0, length: 3 },
             message: "`a` is not defined",
@@ -861,7 +861,7 @@ test "diag t2: removeRepeats keeps the first of each group" {
     )
     let expected = """
         BYN2001|0|0|3|`a` is not defined
-        BYN2002|0|0|3|`a` is not defined
+        BYN2011|0|0|3|`a` is not defined
         BYN2001|1|0|3|`a` is not defined
         BYN2001|0|0|4|`a` is not defined
         BYN2001|0|1|2|`a` is not defined
@@ -916,7 +916,7 @@ test "diag t2: report builds the diag" {
             │
           help: declare it first
 
-        warning BYN2405: unreachable code
+        warning BYN4901: unreachable code
           --> r.byn:1:5
 
           1 │ let total = 0
@@ -965,346 +965,346 @@ test "diag t2: a report goes to the innermost bag" {
         }
         sb.append("\n")
     }
-    assert sb.finish() == "top BYN2001 BYN2007 BYN2010\nbag0 -1 BYN2002 BYN2005\nbag1 0 BYN2003\n"
+    assert sb.finish() == "top BYN2001 BYN2003 BYN2043\nbag0 -1 BYN2011 BYN2028\nbag1 0 BYN2021\n"
 }
 
 // SelfhostSemanticsT2Tests.cs:680 `FormatMatchesStringFormat`, driver at :259-265; expected lines are
 // `d.Format("a0", "a1", "a2", "a3", "a4")` for each descriptor of `SemanticTable()` (:448).
 test "diag t2: format matches string.Format" {
     var want = StrBuf()
-    want.append("BYN1016\t`a0` is not allowed here\n")
-    want.append("BYN1054\t`try` covers `a0`, which cannot fail\n")
-    want.append("BYN1056\t`return .a0` returns an error; write `fail .a0`\n")
+    want.append("BYN1103\t`a0` is not allowed here\n")
+    want.append("BYN4305\t`try` covers `a0`, which cannot fail\n")
+    want.append("BYN4801\t`return .a0` returns an error; write `fail .a0`\n")
     want.append("BYN2001\t`a0` is not defined\n")
-    want.append("BYN2002\tunknown type `a0`\n")
-    want.append("BYN2003\t`a0` is not a member of `a1`\n")
-    want.append("BYN2004\tno module `a0`\n")
-    want.append("BYN2005\t`a0` is not visible here\n")
-    want.append("BYN2006\t`a0` is declared twice\n")
-    want.append("BYN2007\t`a0` is already a local here\n")
-    want.append("BYN2008\ttype name `a0` must be PascalCase\n")
-    want.append("BYN2009\t`a0` must be camelCase\n")
-    want.append("BYN2010\timport cycle: a0\n")
-    want.append("BYN2011\ttype alias `a0` refers to itself\n")
-    want.append("BYN2012\tconstant `a0` depends on itself\n")
-    want.append("BYN2013\tthe program has two entry points\n")
-    want.append("BYN2014\tthe program has no entry point\n")
-    want.append("BYN2015\ttop-level statements are allowed only in the entry module\n")
-    want.append("BYN2017\t`a0` needs an instance\n")
-    want.append("BYN2018\t`this` is only available inside instance methods\n")
-    want.append("BYN2019\t`a0` is a a1, not a value\n")
-    want.append("BYN2020\tno enclosing loop is labeled `a0`\n")
-    want.append("BYN2021\t`a0` has no parameter `a1`\n")
-    want.append("BYN2022\ta0 is not supported in v0.1\n")
-    want.append("BYN2023\t`a0` takes a1 type argument(s), not a2\n")
-    want.append("BYN2024\t`a0?` is already optional\n")
-    want.append("BYN2025\t`void` is not a value type\n")
+    want.append("BYN2011\tunknown type `a0`\n")
+    want.append("BYN2021\t`a0` is not a member of `a1`\n")
+    want.append("BYN2041\tno module `a0`\n")
+    want.append("BYN2028\t`a0` is not visible here\n")
+    want.append("BYN2002\t`a0` is declared twice\n")
+    want.append("BYN2003\t`a0` is already a local here\n")
+    want.append("BYN5203\ttype name `a0` must be PascalCase\n")
+    want.append("BYN5204\t`a0` must be camelCase\n")
+    want.append("BYN2043\timport cycle: a0\n")
+    want.append("BYN2033\ttype alias `a0` refers to itself\n")
+    want.append("BYN2034\tconstant `a0` depends on itself\n")
+    want.append("BYN0202\tthe program has two entry points\n")
+    want.append("BYN0203\tthe program has no entry point\n")
+    want.append("BYN0204\ttop-level statements are allowed only in the entry module\n")
+    want.append("BYN2023\t`a0` needs an instance\n")
+    want.append("BYN2024\t`this` is only available inside instance methods\n")
+    want.append("BYN2004\t`a0` is a a1, not a value\n")
+    want.append("BYN4011\tno enclosing loop is labeled `a0`\n")
+    want.append("BYN2501\t`a0` has no parameter `a1`\n")
+    want.append("BYN9200\ta0 is not supported in v0.1\n")
+    want.append("BYN2703\t`a0` takes a1 type argument(s), not a2\n")
+    want.append("BYN2323\t`a0?` is already optional\n")
+    want.append("BYN2305\t`void` is not a value type\n")
     want.append("BYN2026\ta declaration cannot be the whole body of a statement\n")
-    want.append("BYN2027\tcompare with `is null` / `is not null`, not `==`\n")
-    want.append("BYN2028\t`a0` shadows an earlier `a0` of the same type `a1`\n")
-    want.append("BYN2029\t`it` inside a lambda that already uses `it`; name one lambda\n")
-    want.append("BYN2031\tBayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`\n")
-    want.append("BYN2032\tno std module `a0`\n")
-    want.append("BYN2033\tstd module `a0` imports `a1`, which is not a std module\n")
-    want.append("BYN2034\tthe default of field `a0` depends on itself\n")
-    want.append("BYN2035\t`a0` is exported by a1\n")
-    want.append("BYN2101\t`a0 a1` needs a value\n")
-    want.append("BYN2102\t`a0` is used before it is assigned\n")
-    want.append("BYN2103\t`out` parameter `a0` is not assigned on every path\n")
-    want.append("BYN2104\t`a0` is immutable\n")
-    want.append("BYN2105\tfield `a0` is readonly\n")
-    want.append("BYN2106\tcannot modify this value\n")
-    want.append("BYN2107\tproperty `a0` modifies the value\n")
-    want.append("BYN2108\trequired field `a0` has a default value\n")
-    want.append("BYN2109\t`a0` needs a value for `a1`\n")
-    want.append("BYN2110\tfield `a0` is set twice\n")
-    want.append("BYN2111\t`a0` has a constructor; call it instead of using a struct literal\n")
-    want.append("BYN2836\t`a0` has only static members and is never constructed\n")
-    want.append("BYN2112\t`a0` has no constructor\n")
+    want.append("BYN2804\tcompare with `is null` / `is not null`, not `==`\n")
+    want.append("BYN2911\t`a0` shadows an earlier `a0` of the same type `a1`\n")
+    want.append("BYN2025\t`it` inside a lambda that already uses `it`; name one lambda\n")
+    want.append("BYN2802\tBayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`\n")
+    want.append("BYN2051\tno std module `a0`\n")
+    want.append("BYN2053\tstd module `a0` imports `a1`, which is not a std module\n")
+    want.append("BYN2035\tthe default of field `a0` depends on itself\n")
+    want.append("BYN2012\t`a0` is exported by a1\n")
+    want.append("BYN3003\t`a0 a1` needs a value\n")
+    want.append("BYN3004\t`a0` is used before it is assigned\n")
+    want.append("BYN3005\t`out` parameter `a0` is not assigned on every path\n")
+    want.append("BYN3100\t`a0` is immutable\n")
+    want.append("BYN3103\tfield `a0` is readonly\n")
+    want.append("BYN3104\tcannot modify this value\n")
+    want.append("BYN3114\tproperty `a0` modifies the value\n")
+    want.append("BYN2204\trequired field `a0` has a default value\n")
+    want.append("BYN2203\t`a0` needs a value for `a1`\n")
+    want.append("BYN2202\tfield `a0` is set twice\n")
+    want.append("BYN2205\t`a0` has a constructor; call it instead of using a struct literal\n")
+    want.append("BYN2208\t`a0` has only static members and is never constructed\n")
+    want.append("BYN2206\t`a0` has no constructor\n")
     want.append("BYN2113\tstruct `a0` contains itself\n")
-    want.append("BYN2114\t`a0` is not a struct\n")
-    want.append("BYN2115\t`a0` modifies `this` but is not declared `ref this`\n")
-    want.append("BYN2116\toperators cannot take `ref this`\n")
-    want.append("BYN2117\t`ref this` must be the first parameter\n")
-    want.append("BYN2201\ta `string` cannot be indexed\n")
-    want.append("BYN2202\texpected `a1`, found `a0`\n")
-    want.append("BYN2203\ta0 does not fit in a1\n")
-    want.append("BYN2204\tconstant arithmetic overflows `a0`\n")
-    want.append("BYN2205\tdivision by zero\n")
-    want.append("BYN2206\tcannot convert `a0` to `a1`\n")
-    want.append("BYN2207\t`a0` cannot be applied to `a1`\n")
-    want.append("BYN2208\t`a0` cannot be applied to `a1` and `a2`\n")
-    want.append("BYN2208\t`a0` cannot be applied to `a1`\n")
-    want.append("BYN2209\tstrings cannot be joined with `+`; use interpolation\n")
-    want.append("BYN2210\t`??` needs an optional value on the left, found `a0`\n")
-    want.append("BYN2211\t`a0` is not a member of `a1`; the value may be null\n")
-    want.append("BYN2212\t`a0` cannot be indexed\n")
-    want.append("BYN2213\tindex a0 is out of range for `a1`\n")
-    want.append("BYN2214\t`^` is only allowed inside an index or slice\n")
-    want.append("BYN2215\ta range needs both ends here\n")
-    want.append("BYN2216\tbranches have different types: `a0` and `a1`\n")
-    want.append("BYN2217\tcannot infer the type of `a0`\n")
-    want.append("BYN2218\t`a0` needs a known type here\n")
-    want.append("BYN2219\ta0 must be a compile-time constant\n")
-    want.append("BYN2220\t`a0` cannot be called\n")
-    want.append("BYN2221\t`a0` cannot be iterated\n")
-    want.append("BYN2222\t`a0` needs exactly its length in elements, found a1\n")
-    want.append("BYN2223\ttuple element `a0` is named `a1` in the target type\n")
+    want.append("BYN2207\t`a0` is not a struct\n")
+    want.append("BYN3113\t`a0` modifies `this` but is not declared `ref this`\n")
+    want.append("BYN3116\toperators cannot take `ref this`\n")
+    want.append("BYN3115\t`ref this` must be the first parameter\n")
+    want.append("BYN2414\ta `string` cannot be indexed\n")
+    want.append("BYN2300\texpected `a1`, found `a0`\n")
+    want.append("BYN2313\ta0 does not fit in a1\n")
+    want.append("BYN2314\tconstant arithmetic overflows `a0`\n")
+    want.append("BYN2315\tdivision by zero\n")
+    want.append("BYN2304\tcannot convert `a0` to `a1`\n")
+    want.append("BYN2403\t`a0` cannot be applied to `a1`\n")
+    want.append("BYN2404\t`a0` cannot be applied to `a1` and `a2`\n")
+    want.append("BYN2404\t`a0` cannot be applied to `a1`\n")
+    want.append("BYN2805\tstrings cannot be joined with `+`; use interpolation\n")
+    want.append("BYN2324\t`??` needs an optional value on the left, found `a0`\n")
+    want.append("BYN2325\t`a0` is not a member of `a1`; the value may be null\n")
+    want.append("BYN2413\t`a0` cannot be indexed\n")
+    want.append("BYN2415\tindex a0 is out of range for `a1`\n")
+    want.append("BYN2416\t`^` is only allowed inside an index or slice\n")
+    want.append("BYN2417\ta range needs both ends here\n")
+    want.append("BYN2303\tbranches have different types: `a0` and `a1`\n")
+    want.append("BYN2363\tcannot infer the type of `a0`\n")
+    want.append("BYN2364\t`a0` needs a known type here\n")
+    want.append("BYN2316\ta0 must be a compile-time constant\n")
+    want.append("BYN2513\t`a0` cannot be called\n")
+    want.append("BYN2423\t`a0` cannot be iterated\n")
+    want.append("BYN2424\t`a0` needs exactly its length in elements, found a1\n")
+    want.append("BYN2425\ttuple element `a0` is named `a1` in the target type\n")
     want.append("BYN2224\tan interpolated string must be passed directly to an output\n")
-    want.append("BYN2225\t`a0` cannot be formatted\n")
-    want.append("BYN2226\t`using` needs a value that owns memory, not `a0`\n")
-    want.append("BYN2227\t`.a0` is ambiguous; it exists in `a1`\n")
-    want.append("BYN2228\t`a0` is not a variant of `a1`\n")
-    want.append("BYN2229\tmodule-level `const` array `a0` must hold literal numbers, `bool`s, `rune`s or `string`s\n")
-    want.append("BYN2230\t`a0` is now `a1`\n")
-    want.append("BYN2234\t`while let` needs a `T?` value, got `a0`\n")
-    want.append("BYN2235\t`..a0` spreads a `a1`, which is not a sequence\n")
-    want.append("BYN2236\ta map literal needs `key: value` in every element\n")
-    want.append("BYN2237\tunit `a0` needs an integer storage type, not `a1`\n")
-    want.append("BYN2238\tunit `a0`: a1\n")
-    want.append("BYN2239\tno unit has the symbol `a0`\n")
-    want.append("BYN2240\ta unit suffix needs an integer literal\n")
-    want.append("BYN2241\t`a0` and `a1` both use the symbol `a2`\n")
-    want.append("BYN2242\tno unit has the symbol `m`\n")
-    want.append("BYN2243\t`d` is not a suffix\n")
-    want.append("BYN2244\t`a0` is not a coarser unit in the family of `a1`\n")
-    want.append("BYN2246\t`if let` needs a `T?` value, got `a0`\n")
+    want.append("BYN2306\t`a0` cannot be formatted\n")
+    want.append("BYN3226\t`using` needs a value that owns memory, not `a0`\n")
+    want.append("BYN2622\t`.a0` is ambiguous; it exists in `a1`\n")
+    want.append("BYN2621\t`a0` is not a variant of `a1`\n")
+    want.append("BYN2317\tmodule-level `const` array `a0` must hold literal numbers, `bool`s, `rune`s or `string`s\n")
+    want.append("BYN2801\t`a0` is now `a1`\n")
+    want.append("BYN2326\t`while let` needs a `T?` value, got `a0`\n")
+    want.append("BYN2426\t`..a0` spreads a `a1`, which is not a sequence\n")
+    want.append("BYN2427\ta map literal needs `key: value` in every element\n")
+    want.append("BYN2333\tunit `a0` needs an integer storage type, not `a1`\n")
+    want.append("BYN2334\tunit `a0`: a1\n")
+    want.append("BYN2331\tno unit has the symbol `a0`\n")
+    want.append("BYN2343\ta unit suffix needs an integer literal\n")
+    want.append("BYN2332\t`a0` and `a1` both use the symbol `a2`\n")
+    want.append("BYN2344\tno unit has the symbol `m`\n")
+    want.append("BYN2803\t`d` is not a suffix\n")
+    want.append("BYN2345\t`a0` is not a coarser unit in the family of `a1`\n")
+    want.append("BYN2327\t`if let` needs a `T?` value, got `a0`\n")
     want.append("BYN2247\t`a0` here is `a1?.a0`, which empties the optional, not `a1.a0`\n")
-    want.append("BYN2248\t`a0` always holds a value here, so a1\n")
-    want.append("BYN2249\ta typed hole: expected `a0`\n")
-    want.append("BYN2742\t`a0` takes no type arguments\n")
-    want.append("BYN2301\tmissing argument `a0` for `a1`\n")
-    want.append("BYN2302\t`a0` takes a1 argument(s)\n")
-    want.append("BYN2303\t`a0` is passed twice\n")
-    want.append("BYN2304\ta positional argument cannot follow a named one\n")
-    want.append("BYN2305\targument for `a0` must be named\n")
-    want.append("BYN2306\targument for `a0` must be passed as a1\n")
+    want.append("BYN2921\t`a0` always holds a value here, so a1\n")
+    want.append("BYN2365\ta typed hole: expected `a0`\n")
+    want.append("BYN2704\t`a0` takes no type arguments\n")
+    want.append("BYN2503\tmissing argument `a0` for `a1`\n")
+    want.append("BYN2504\t`a0` takes a1 argument(s)\n")
+    want.append("BYN2502\t`a0` is passed twice\n")
+    want.append("BYN2505\ta positional argument cannot follow a named one\n")
+    want.append("BYN2506\targument for `a0` must be named\n")
+    want.append("BYN2507\targument for `a0` must be passed as a1\n")
     want.append("BYN2307\tretired: particles replace the same-type naming rule\n")
-    want.append("BYN2308\tsending a value of type `a0` that holds a unique handle requires `move`\n")
-    want.append("BYN2310\t`a0` is never written through; use `ReadOnlySpan<a1>`\n")
-    want.append("BYN2311\t`a0` is never reassigned; declare it with `let`\n")
-    want.append("BYN2320\ta `requires` clause must be `bool`, got `a0`\n")
-    want.append("BYN2321\t`a0` violates `a3 a1` of `a2`\n")
+    want.append("BYN3206\tsending a value of type `a0` that holds a unique handle requires `move`\n")
+    want.append("BYN3902\t`a0` is never written through; use `ReadOnlySpan<a1>`\n")
+    want.append("BYN3901\t`a0` is never reassigned; declare it with `let`\n")
+    want.append("BYN7103\tthe `a1` clause must be `bool`, got `a0`\n")
+    want.append("BYN7104\t`a0` violates `a3 a1` of `a2`\n")
     want.append("BYN2322\tretired: `requires` is checked at construction\n")
-    want.append("BYN2401\t`a0` must return `a1` on every path\n")
-    want.append("BYN2402\tthis function returns `a0`; `return` needs a value\n")
-    want.append("BYN2403\t`a0` returns nothing, but `return` has a value\n")
-    want.append("BYN2404\t`a0` returns `never` but can reach its end\n")
-    want.append("BYN2405\tunreachable code\n")
-    want.append("BYN2406\t`a0` outside a loop\n")
-    want.append("BYN2407\t`continue a0` refers to a `switch`, not a loop\n")
-    want.append("BYN2408\tlabel `a0` must be on a loop or `switch`\n")
-    want.append("BYN2409\t`switch` has more than one `default` section\n")
-    want.append("BYN2410\t`switch` does not handle every `a0`\n")
-    want.append("BYN2411\ta0 cannot match `a1`\n")
-    want.append("BYN2412\t`a0` is extensible, so this `a1` needs a fallback arm\n")
-    want.append("BYN2601\t`try` is not allowed in `defer`\n")
-    want.append("BYN2602\t`a0` can fail; handle the error or pass it on\n")
-    want.append("BYN2603\t`a0` is not in the `fails` clause of `a1`\n")
-    want.append("BYN2604\t`a0` cannot fail, so it cannot pass on `a1`\n")
-    want.append("BYN2605\t`a0` needs a call that can fail\n")
-    want.append("BYN2606\t`defer failing` in a function that cannot fail\n")
-    want.append("BYN2607\tpublic function `a0` must list its errors\n")
-    want.append("BYN2608\t`a0` is not an error enum\n")
-    want.append("BYN2609\terror enum `a0` has no variants\n")
-    want.append("BYN2610\t`a0` cannot leave a `defer`, `defer failing` or `defer canceling` body\n")
+    want.append("BYN4003\t`a0` must return `a1` on every path\n")
+    want.append("BYN4004\tthis function returns `a0`; `return` needs a value\n")
+    want.append("BYN4005\t`a0` returns nothing, but `return` has a value\n")
+    want.append("BYN4006\t`a0` returns `never` but can reach its end\n")
+    want.append("BYN4901\tunreachable code\n")
+    want.append("BYN4013\t`a0` outside a loop\n")
+    want.append("BYN4014\t`continue a0` refers to a `switch`, not a loop\n")
+    want.append("BYN4015\tlabel `a0` must be on a loop or `switch`\n")
+    want.append("BYN4102\t`switch` has more than one `default` section\n")
+    want.append("BYN4100\t`switch` does not handle every `a0`\n")
+    want.append("BYN4103\ta0 cannot match `a1`\n")
+    want.append("BYN4104\t`a0` is extensible, so this `a1` needs a fallback arm\n")
+    want.append("BYN4503\t`try` is not allowed in `defer`\n")
+    want.append("BYN4300\t`a0` can fail; handle the error or pass it on\n")
+    want.append("BYN4203\t`a0` is not in the `fails` clause of `a1`\n")
+    want.append("BYN4303\t`a0` cannot fail, so it cannot pass on `a1`\n")
+    want.append("BYN4304\t`a0` needs a call that can fail\n")
+    want.append("BYN4505\t`defer failing` in a function that cannot fail\n")
+    want.append("BYN4204\tpublic function `a0` must list its errors\n")
+    want.append("BYN4205\t`a0` is not an error enum\n")
+    want.append("BYN4206\terror enum `a0` has no variants\n")
+    want.append("BYN4504\t`a0` cannot leave a `defer`, `defer failing` or `defer canceling` body\n")
     want.append(
-        "BYN2611\tthis `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic\n",
+        "BYN4403\tthis `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic\n",
     )
-    want.append("BYN2612\ta0 is not allowed in a panic handler\n")
-    want.append("BYN2613\ta panic handler reads only `let` bindings and parameters\n")
-    want.append("BYN2614\t`Panic.handler` may be set only as the first statement of `main`\n")
-    want.append("BYN2615\ta panic handler reads `a0`, which is moved after the handler is registered\n")
-    want.append("BYN2700\t`a0` is not a variant of union `a1`\n")
-    want.append("BYN2701\tunion `a0` already has a variant `a1`\n")
-    want.append("BYN2702\tunion `a0` has no variants\n")
-    want.append("BYN2703\tvariant `a0` has a1 payload field(s), but the pattern lists a2\n")
-    want.append("BYN2704\tthe payload of a `a0` is read with a pattern, not `.a1`\n")
-    want.append("BYN2705\tvariant `a0` carries a payload\n")
-    want.append("BYN2706\tvariant `a0` has no payload\n")
+    want.append("BYN4604\ta0 is not allowed in a panic handler\n")
+    want.append("BYN4605\ta panic handler reads only `let` bindings and parameters\n")
+    want.append("BYN4603\t`Panic.handler` may be set only as the first statement of `main`\n")
+    want.append("BYN4606\ta panic handler reads `a0`, which is moved after the handler is registered\n")
+    want.append("BYN2601\t`a0` is not a variant of union `a1`\n")
+    want.append("BYN2602\tunion `a0` already has a variant `a1`\n")
+    want.append("BYN2603\tunion `a0` has no variants\n")
+    want.append("BYN2607\tvariant `a0` has a1 payload field(s), but the pattern lists a2\n")
+    want.append("BYN2606\tthe payload of a `a0` is read with a pattern, not `.a1`\n")
+    want.append("BYN2604\tvariant `a0` carries a payload\n")
+    want.append("BYN2605\tvariant `a0` has no payload\n")
     want.append("BYN2707\tunion `a0` contains itself\n")
-    want.append("BYN2708\ta union payload cannot hold a borrowed `a0`\n")
-    want.append("BYN2709\ta case value must be an integer constant\n")
-    want.append("BYN2710\t`a0` carries data and cannot have a value\n")
-    want.append("BYN2711\t`a0` and `a1` share the value a2\n")
-    want.append("BYN2712\t`_` hides future cases of `a0`, declared in this package\n")
-    want.append("BYN2720\t`a0` is not a member of `a1`\n")
-    want.append("BYN2721\tenum `a0` already has a member `a1`\n")
-    want.append("BYN2722\tenum `a0` has no members\n")
-    want.append("BYN2723\targument `a0` of `a1` must be a compile-time constant\n")
-    want.append("BYN2724\tenum parameter `a0` must be a number, `bool`, `rune`, `string` or a plain enum\n")
-    want.append("BYN2740\tcannot infer type argument `a0` of `a1`\n")
-    want.append("BYN2741\ttype argument `a0` of `a1` is inferred as both `a2` and `a3`\n")
-    want.append("BYN2742\t`a0` takes a1 type argument(s), not a2\n")
-    want.append("BYN2743\t`a0` cannot be applied to a value of type parameter `a1`\n")
-    want.append("BYN2744\t`a0` is not a member of type parameter `a1`\n")
-    want.append("BYN2760\t`a0` cannot be a `Map` key\n")
-    want.append("BYN2761\t`a0` contains itself by value: a1\n")
+    want.append("BYN3304\ta union payload cannot hold a borrowed `a0`\n")
+    want.append("BYN2613\ta case value must be an integer constant\n")
+    want.append("BYN2614\t`a0` carries data and cannot have a value\n")
+    want.append("BYN2612\t`a0` and `a1` share the value a2\n")
+    want.append("BYN4902\t`_` hides future cases of `a0`, declared in this package\n")
+    want.append("BYN2631\t`a0` is not a member of `a1`\n")
+    want.append("BYN2632\tenum `a0` already has a member `a1`\n")
+    want.append("BYN2633\tenum `a0` has no members\n")
+    want.append("BYN2634\targument `a0` of `a1` must be a compile-time constant\n")
+    want.append("BYN2635\tenum parameter `a0` must be a number, `bool`, `rune`, `string` or a plain enum\n")
+    want.append("BYN2705\tcannot infer type argument `a0` of `a1`\n")
+    want.append("BYN2706\ttype argument `a0` of `a1` is inferred as both `a2` and `a3`\n")
+    want.append("BYN2704\t`a0` takes a1 type argument(s), not a2\n")
+    want.append("BYN2709\t`a0` cannot be applied to a value of type parameter `a1`\n")
+    want.append("BYN2708\t`a0` is not a member of type parameter `a1`\n")
+    want.append("BYN2433\t`a0` cannot be a `Map` key\n")
+    want.append("BYN2036\t`a0` contains itself by value: a1\n")
     want.append("BYN2762\ta `a0` cannot be copied\n")
-    want.append("BYN2770\tunknown attribute `a0`\n")
-    want.append("BYN2771\t`main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`\n")
-    want.append("BYN2786\t`a0` cannot be passed to `a1`: it is `Untrusted`\n")
-    want.append("BYN2787\t`trust` needs a reason: a non-empty string literal\n")
-    want.append("BYN2788\t`take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `a0`\n")
-    want.append("BYN2789\t`switch move …` needs a local or a `move` parameter, not a0\n")
-    want.append("BYN2790\tpattern `a0` binds the same storage more than once in `switch move …`\n")
-    want.append("BYN2791\t`a0` is mutated in the guard of `switch move …`; a guard that fails gives the value back\n")
-    want.append("BYN2772\t`@exitCode` needs one integer constant from 1 to 255\n")
-    want.append("BYN2775\t`assert` needs a `bool`, got `a0`\n")
-    want.append("BYN2773\t`@cases` gives a0 values but the test takes a1 parameters\n")
-    want.append("BYN2774\teach `@cases` value must be a constant\n")
-    want.append("BYN2780\timplicit copy of a unique value: a0\n")
-    want.append("BYN2781\t`a0` is used after it was moved\n")
-    want.append("BYN2782\tcannot move out of a0\n")
-    want.append("BYN2783\t`a0` borrows from what it was bound to and cannot be changed or moved\n")
-    want.append("BYN2784\ta `a0` holding `a1` cannot be copied: the copy would share its storage\n")
-    want.append("BYN2785\t`slot` needs a default value, and `a0` has none\n")
-    want.append("BYN2800\t`a0` must start with `I` and an uppercase letter\n")
-    want.append("BYN2801\t`a0` does not provide `a1` required by `a2`\n")
-    want.append("BYN2802\t`a0.a1` is `a2` but `a3` requires `a4`\n")
-    want.append("BYN2803\t`a0` does not bind `type a1` of `a2`\n")
-    want.append("BYN2804\t`a0` is not an interface\n")
-    want.append("BYN2805\t`a0` lists `a1` twice\n")
-    want.append("BYN2806\t`a0` has no member `a1` in its constraints (a2)\n")
-    want.append("BYN2807\t`a0` does not conform to `a1`: missing `a2`\n")
-    want.append("BYN2808\t`a0` cannot be used with `dyn`: `a1` a2\n")
-    want.append("BYN2809\t`dyn a0` is not supported yet\n")
-    want.append("BYN2810\t`static` interface members are not supported yet\n")
-    want.append("BYN2811\t`extension a0 : a1` is not supported yet\n")
-    want.append("BYN2812\t`where` names `a0`, which is not a type parameter\n")
-    want.append("BYN2813\t`a0` takes `ref this`, but the receiver is `dyn ref readonly a1`\n")
-    want.append("BYN2814\t`a0.a1` must match `a2.a1`, which a3 `ref this`\n")
-    want.append("BYN2815\t`a0` is a1; only structs can conform yet\n")
-    want.append("BYN2816\t`a0` is an interface, not a type\n")
-    want.append("BYN2820\tthis lambda takes a0 parameter(s) but `a1` takes a2\n")
-    want.append("BYN2821\t`a0` cannot be captured: a1\n")
-    want.append("BYN2822\ta function type is not supported as a0 yet\n")
-    want.append("BYN2823\t`.a0` is a member, not a lambda\n")
-    want.append("BYN2824\t`a0` cannot be used as a value: a1\n")
-    want.append("BYN2830\t`HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order\n")
-    want.append("BYN2831\t`a0` cannot be a `Map` key: a1 `a2` is a `a3`\n")
-    want.append("BYN2832\ta `string` value is not a `Symbol`; only a string literal converts\n")
-    want.append("BYN2853\tthe lambda parameter `a0` must be written a1, as `a2` declares it\n")
-    want.append("BYN3001\ta struct field cannot hold a borrowed `a0`\n")
-    want.append("BYN3002\ta0 does not live as long as `a1`, which borrows it\n")
-    want.append("BYN3003\tcannot return a borrow of a0, which is freed when `a1` returns\n")
-    want.append("BYN3004\t`a0` is modified while a1 still borrows it\n")
-    want.append("BYN3008\t`a0` is used while a1 holds a writable view of it\n")
-    want.append("BYN3005\t`a0` is passed by `ref` and again in the same call\n")
-    want.append("BYN3006\t`a0` is moved while a1 still borrows it\n")
-    want.append("BYN3201\tthe value of this `a0` is unused\n")
-    want.append("BYN3202\t`a0` and `a1` both have a case `a2`\n")
-    want.append("BYN3203\t`a0` has no unit; `a1` needs a unit literal\n")
-    want.append("BYN3204\t`a0` is not a `a1`\n")
-    want.append("BYN3205\t`a0` to `a1` loses precision\n")
-    want.append("BYN3206\t`at .a0` names no field of `a1`\n")
-    want.append("BYN3207\ta literal of `a0` can fail its `requires`; write `try a0 { … }`\n")
+    want.append("BYN1501\tunknown attribute `a0`\n")
+    want.append("BYN0205\t`main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`\n")
+    want.append("BYN8103\t`a0` cannot be passed to `a1`: it is `Untrusted`\n")
+    want.append("BYN8004\t`trust` needs a reason: a non-empty string literal\n")
+    want.append("BYN3205\t`take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `a0`\n")
+    want.append("BYN3213\t`switch move …` needs a local or a `move` parameter, not a0\n")
+    want.append("BYN3214\tpattern `a0` binds the same storage more than once in `switch move …`\n")
+    want.append("BYN3215\t`a0` is mutated in the guard of `switch move …`; a guard that fails gives the value back\n")
+    want.append("BYN0206\t`@exitCode` needs one integer constant from 1 to 255\n")
+    want.append("BYN0323\t`assert` needs a `bool`, got `a0`\n")
+    want.append("BYN0303\t`@cases` gives a0 values but the test takes a1 parameters\n")
+    want.append("BYN0304\teach `@cases` value must be a constant\n")
+    want.append("BYN3223\timplicit copy of a unique value: a0\n")
+    want.append("BYN3203\t`a0` is used after it was moved\n")
+    want.append("BYN3204\tcannot move out of a0\n")
+    want.append("BYN3325\t`a0` borrows from what it was bound to and cannot be changed or moved\n")
+    want.append("BYN3224\ta `a0` holding `a1` cannot be copied: the copy would share its storage\n")
+    want.append("BYN2436\t`slot` needs a default value, and `a0` has none\n")
+    want.append("BYN5205\t`a0` must start with `I` and an uppercase letter\n")
+    want.append("BYN2714\t`a0` does not provide `a1` required by `a2`\n")
+    want.append("BYN2715\t`a0.a1` is `a2` but `a3` requires `a4`\n")
+    want.append("BYN2716\t`a0` does not bind `type a1` of `a2`\n")
+    want.append("BYN2713\t`a0` is not an interface\n")
+    want.append("BYN2712\t`a0` lists `a1` twice\n")
+    want.append("BYN2723\t`a0` has no member `a1` in its constraints (a2)\n")
+    want.append("BYN2724\t`a0` does not conform to `a1`: missing `a2`\n")
+    want.append("BYN2733\t`a0` cannot be used with `dyn`: `a1` a2\n")
+    want.append("BYN9203\t`dyn a0` is not supported yet\n")
+    want.append("BYN9204\t`static` interface members are not supported yet\n")
+    want.append("BYN9205\t`extension a0 : a1` is not supported yet\n")
+    want.append("BYN2721\t`where` names `a0`, which is not a type parameter\n")
+    want.append("BYN2734\t`a0` takes `ref this`, but the receiver is `dyn ref readonly a1`\n")
+    want.append("BYN2717\t`a0.a1` must match `a2.a1`, which a3 `ref this`\n")
+    want.append("BYN9206\t`a0` is a1; only structs can conform yet\n")
+    want.append("BYN2013\t`a0` is an interface, not a type\n")
+    want.append("BYN2514\tthis lambda takes a0 parameter(s) but `a1` takes a2\n")
+    want.append("BYN3313\t`a0` cannot be captured: a1\n")
+    want.append("BYN9207\ta function type is not supported as a0 yet\n")
+    want.append("BYN2515\t`.a0` is a member, not a lambda\n")
+    want.append("BYN2516\t`a0` cannot be used as a value: a1\n")
+    want.append("BYN9208\t`HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order\n")
+    want.append("BYN2434\t`a0` cannot be a `Map` key: a1 `a2` is a `a3`\n")
+    want.append("BYN2435\ta `string` value is not a `Symbol`; only a string literal converts\n")
+    want.append("BYN2517\tthe lambda parameter `a0` must be written a1, as `a2` declares it\n")
+    want.append("BYN3303\ta struct field cannot hold a borrowed `a0`\n")
+    want.append("BYN3305\ta0 does not live as long as `a1`, which borrows it\n")
+    want.append("BYN3306\tcannot return a borrow of a0, which is freed when `a1` returns\n")
+    want.append("BYN3323\t`a0` is modified while a1 still borrows it\n")
+    want.append("BYN3327\t`a0` is used while a1 holds a writable view of it\n")
+    want.append("BYN3326\t`a0` is passed by `ref` and again in the same call\n")
+    want.append("BYN3324\t`a0` is moved while a1 still borrows it\n")
+    want.append("BYN3403\tthe value of this `a0` is unused\n")
+    want.append("BYN4202\t`a0` and `a1` both have a case `a2`\n")
+    want.append("BYN2346\t`a0` has no unit; `a1` needs a unit literal\n")
+    want.append("BYN2353\t`a0` is not a `a1`\n")
+    want.append("BYN2347\t`a0` to `a1` loses precision\n")
+    want.append("BYN7105\t`at .a0` names no field of `a1`\n")
+    want.append("BYN7107\ta literal of `a0` can fail its `requires`; write `try a0 { … }`\n")
     want.append(
-        "BYN3208\tfields of `a0` cannot be assigned one at a time; its `requires` are checked at construction\n",
+        "BYN7108\tfields of `a0` cannot be assigned one at a time; its `requires` are checked at construction\n",
     )
-    want.append("BYN3209\ta `unique` type cannot be `const`\n")
-    want.append("BYN3213\t`a0` and `a1` both accept `a2`\n")
-    want.append("BYN3214\t`a0` is borrowed for the call and cannot be stored\n")
-    want.append("BYN3215\t`a0` is overloaded; give the reference a function type\n")
-    want.append("BYN3216\t`a0.a1` can be written only by `a0`'s own methods or with `with`: `a0` a2\n")
-    want.append("BYN3217\t`a0` holds a reference and cannot be a channel item\n")
-    want.append("BYN3218\tthis `requires` reads `it` and other fields\n")
-    want.append("BYN3219\t`a0` is not a mutation operator\n")
-    want.append("BYN3220\t`a0` is used while the task `a1` holds `ref` to it\n")
+    want.append("BYN3225\ta `unique` type cannot be `const`\n")
+    want.append("BYN2523\t`a0` and `a1` both accept `a2`\n")
+    want.append("BYN3307\t`a0` is borrowed for the call and cannot be stored\n")
+    want.append("BYN2524\t`a0` is overloaded; give the reference a function type\n")
+    want.append("BYN3105\t`a0.a1` can be written only by `a0`'s own methods or with `with`: `a0` a2\n")
+    want.append("BYN6213\t`a0` holds a reference and cannot be a channel item\n")
+    want.append("BYN7106\tthis `requires` reads `it` and other fields\n")
+    want.append("BYN2401\t`a0` is not a mutation operator\n")
+    want.append("BYN6214\t`a0` is used while the task `a1` holds `ref` to it\n")
     want.append("BYN3221\t`a0` cannot be moved between fibers and cannot be a channel item\n")
-    want.append("BYN3222\t`a0` names both a function in this module and the imported module `a1`\n")
-    want.append("BYN3223\ta0 captures, so `a1` cannot store it\n")
-    want.append("BYN3227\t`a0` is a plain function value, borrowed for the call, and cannot be kept\n")
-    want.append("BYN3100\t`package.byn` is data only: expected a0\n")
-    want.append("BYN3101\t`a0` is not a field of `a1`\n")
-    want.append("BYN3102\t`a0` must be a1\n")
-    want.append("BYN3103\t`package.byn` has no `a0`\n")
-    want.append("BYN3104\t`package.byn` uses `field: value`\n")
+    want.append("BYN2005\t`a0` names both a function in this module and the imported module `a1`\n")
+    want.append("BYN3315\ta0 captures, so `a1` cannot store it\n")
+    want.append("BYN3318\t`a0` is a plain function value, borrowed for the call, and cannot be kept\n")
+    want.append("BYN0100\t`package.byn` is data only: expected a0\n")
+    want.append("BYN0103\t`a0` is not a field of `a1`\n")
+    want.append("BYN0105\t`a0` must be a1\n")
+    want.append("BYN0104\t`package.byn` has no `a0`\n")
+    want.append("BYN0801\t`package.byn` uses `field: value`\n")
     want.append(
-        "BYN4001\tinternal compiler error: the C compiler rejected the generated C; this is a bug in the Bayan compiler\n",
+        "BYN9003\tinternal compiler error: the C compiler rejected the generated C; this is a bug in the Bayan compiler\n",
     )
     want.append(
-        "BYN4002\tinternal compiler error: a bound error expression reached lowering with no error reported; this is a bug in the Bayan compiler\n",
+        "BYN9004\tinternal compiler error: a bound error expression reached lowering with no error reported; this is a bug in the Bayan compiler\n",
     )
-    want.append("BYN4003\ttarget `a0` has no monotonic clock that counts suspend time\n")
-    want.append("BYN4004\tno usable C compiler for a0\n")
-    want.append("BYN5001\t`a0` changes `this`; name it `a1`\n")
-    want.append("BYN5002\t`a0` reads as state but modifies `this`\n")
-    want.append("BYN5003\t`trya0` must return `a1?` or `bool`; it is derived from `a2() fails`\n")
+    want.append("BYN9103\ttarget `a0` has no monotonic clock that counts suspend time\n")
+    want.append("BYN9106\tno usable C compiler for a0\n")
+    want.append("BYN5905\t`a0` changes `this`; name it `a1`\n")
+    want.append("BYN5003\t`a0` reads as state but modifies `this`\n")
+    want.append("BYN5005\t`trya0` must return `a1?` or `bool`; it is derived from `a2() fails`\n")
     want.append("BYN5004\t`a0` has a1 unlabeled parameters; give each but one a particle\n")
-    want.append("BYN5005\t`a0` is passed without its a2 `a1:`\n")
+    want.append("BYN5104\t`a0` is passed without its a2 `a1:`\n")
     want.append("BYN5006\t`a0` is a required parameter besides the object and needs a particle\n")
-    want.append("BYN5007\t`Log.a0` names a level, not the act; write `log(…, as: .a0)`\n")
-    want.append("BYN5008\t`a0` is not a particle\n")
-    want.append("BYN5009\t`a0` is a particle; name the member with a verb or a noun\n")
-    want.append("BYN5009\t`a0` spells a conversion with `a1`; write `a2`\n")
-    want.append("BYN5011\tthis `expects` reads only `a0`; a type with `requires` checks it once\n")
-    want.append("BYN5013\t`a0` uses the particle `a1` twice\n")
-    want.append("BYN5014\t`a0` is not a known verb, noun or adjective\n")
-    want.append("BYN5101\t`a0` is a noun on a `ref this` member; name the action\n")
-    want.append("BYN5102\t`a0` is a `bool` state; prefix with `is`, `has` or `can`\n")
-    want.append("BYN5103\ta line starting with `a0` joins the statement above; indent it deeper\n")
-    want.append("BYN1072\tan early exit in a block can be a postfix guard\n")
-    want.append("BYN1073\t`a0 => a0.…` reads one member and can use `it`\n")
-    want.append("BYN1074\tthis condition wraps; name it with a `let`\n")
-    want.append("BYN1075\tblocks nested more than 4 deep; flatten them with early exits\n")
-    want.append("BYN1076\tthis function body is a0 lines; split it into named steps\n")
-    want.append("BYN1077\ta banner comment ends at column a0; fill it with `─` to column a1\n")
-    want.append("BYN1078\t`a0` is tested against constants a1 times; write one pattern\n")
-    want.append("BYN1079\tthe type is known from the target; write `a0`\n")
-    want.append("BYN1080\t`a0 is { } a1` binds an optional with a pattern; a2\n")
-    want.append("BYN1085\t`a0` is a type of `a1`; write `a2`\n")
-    want.append("BYN5104\t`a0` holds a collection; name it with a plural, `a1`\n")
-    want.append("BYN5104\t`a0` holds one `a1`; name it with a singular noun\n")
-    want.append("BYN5105\t`a0` counts items; name it `a1`\n")
-    want.append("BYN5106\t`a0` is named for the act `a1` but has no `a1` member\n")
-    want.append("BYN5107\t`a0` is a tool; `a1` must not change `this`\n")
-    want.append("BYN6001\t`a0` is removed; a function without `uses` is already pure\n")
-    want.append("BYN6002\t`a0` uses `a1` but does not declare it\n")
-    want.append("BYN6003\t`a0` is not an effect\n")
+    want.append("BYN5013\t`Log.a0` names a level, not the act; write `log(…, as: .a0)`\n")
+    want.append("BYN5101\t`a0` is not a particle\n")
+    want.append("BYN5014\t`a0` is a particle; name the member with a verb or a noun\n")
+    want.append("BYN5014\t`a0` spells a conversion with `a1`; write `a2`\n")
+    want.append("BYN7901\tthis `expects` reads only `a0`; a type with `requires` checks it once\n")
+    want.append("BYN5102\t`a0` uses the particle `a1` twice\n")
+    want.append("BYN5921\t`a0` is not a known verb, noun or adjective\n")
+    want.append("BYN5901\t`a0` is a noun on a `ref this` member; name the action\n")
+    want.append("BYN5902\t`a0` is a `bool` state; prefix with `is`, `has` or `can`\n")
+    want.append("BYN1902\ta line starting with `a0` joins the statement above; indent it deeper\n")
+    want.append("BYN1911\tan early exit in a block can be a postfix guard\n")
+    want.append("BYN1931\t`a0 => a0.…` reads one member and can use `it`\n")
+    want.append("BYN1921\tthis condition wraps; name it with a `let`\n")
+    want.append("BYN1912\tblocks nested more than 4 deep; flatten them with early exits\n")
+    want.append("BYN1913\tthis function body is a0 lines; split it into named steps\n")
+    want.append("BYN1901\ta banner comment ends at column a0; fill it with `─` to column a1\n")
+    want.append("BYN1922\t`a0` is tested against constants a1 times; write one pattern\n")
+    want.append("BYN1932\tthe type is known from the target; write `a0`\n")
+    want.append("BYN1923\t`a0 is { } a1` binds an optional with a pattern; a2\n")
+    want.append("BYN1941\t`a0` is a type of `a1`; write `a2`\n")
+    want.append("BYN5911\t`a0` holds a collection; name it with a plural, `a1`\n")
+    want.append("BYN5911\t`a0` holds one `a1`; name it with a singular noun\n")
+    want.append("BYN5912\t`a0` counts items; name it `a1`\n")
+    want.append("BYN5903\t`a0` is named for the act `a1` but has no `a1` member\n")
+    want.append("BYN5904\t`a0` is a tool; `a1` must not change `this`\n")
+    want.append("BYN6801\t`a0` is removed; a function without `uses` is already pure\n")
+    want.append("BYN6003\t`a0` uses `a1` but does not declare it\n")
+    want.append("BYN6001\t`a0` is not an effect\n")
     want.append("BYN6004\t`a0` uses `a1`, which package `a2` does not declare in `capabilities`\n")
     want.append("BYN6005\t`a0` uses `a1`, beyond the bound `a2` declared by `a3`\n")
-    want.append("BYN6006\t`context (…) { }` is now `provide … { }`\n")
+    want.append("BYN6802\t`context (…) { }` is now `provide … { }`\n")
     want.append(
-        "BYN6007\t`a0` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
+        "BYN6101\t`a0` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
-    want.append("BYN6008\t`a0` must be pure, but this uses `a1`\n")
-    want.append("BYN6009\t`spawn` is allowed only inside a `scope` block\n")
-    want.append("BYN6010\t`a0` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n")
-    want.append("BYN6011\t`a0` must be at least 1\n")
-    want.append("BYN6012\t`a0` suspends, and `wasm32` has no fibers\n")
+    want.append("BYN7203\t`a0` must be pure, but this uses `a1`\n")
+    want.append("BYN6203\t`spawn` is allowed only inside a `scope` block\n")
+    want.append("BYN6204\t`a0` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n")
+    want.append("BYN6205\t`a0` must be at least 1\n")
+    want.append("BYN9104\t`a0` suspends, and `wasm32` has no fibers\n")
     want.append("BYN6013\tphase 1 runs one worker; write `Io.Evented(workers: 1)`\n")
-    want.append("BYN6015\t`defer failing (a0)` in `a1` runs on failure only, not when `a1` is canceled\n")
-    want.append("BYN6017\t`a0` can't move to another thread: `a1` is `a2`\n")
-    want.append("BYN6018\t`a0` can't be read from another thread: `a1` is `a2`\n")
-    want.append("BYN6019\t`a0` is marked `@sendable`, but `a1` is `a2`\n")
-    want.append("BYN6022\t`Atomic<a0>` holds `bool` or an integer type\n")
-    want.append("BYN6024\ta `.compute` child cannot take `ref a0`\n")
-    want.append("BYN6020\tthe `Mutex` guard `a0` is held across `a1`, which suspends\n")
-    want.append("BYN6025\t`a0` is in a lock's content and holds heap data, so it cannot be a1\n")
-    want.append("BYN7001\t`a0` needs `a1` to be `.a2`, but it is `a3`\n")
-    want.append("BYN7002\t`a0` is a payload of `.a1`; `a2` is not known to be `.a1`\n")
-    want.append("BYN7003\t`become` needs `becomes .a0` on `a1`\n")
-    want.append("BYN7003\t`become .a0` is not declared; `a1` becomes `.a2`\n")
-    want.append("BYN7003\t`a0` calls `a1`, which changes the state; declare `becomes` on `a0`\n")
-    want.append("BYN7004\tthe switch does not handle state `.a0`\n")
-    want.append("BYN7005\t`a0` has states; a literal must name one: `a0.a1 { … }`\n")
-    want.append("BYN7006\t`a0 is .a1` is an input form; write `a2`\n")
-    want.append("BYN7007\t`a0` has no state `.a1`\n")
-    want.append("BYN7008\tstate `.a0` has the same name as static member `a1.a0`\n")
-    want.append("BYN7009\t`a0` declares `becomes .a1` but returns here without `become`\n")
-    want.append("BYN7010\t`a0` declares `becomes .a1` but takes `a2`; a transition needs `ref this`\n")
+    want.append("BYN4904\t`defer failing (a0)` in `a1` runs on failure only, not when `a1` is canceled\n")
+    want.append("BYN6403\t`a0` can't move to another thread: `a1` is `a2`\n")
+    want.append("BYN6404\t`a0` can't be read from another thread: `a1` is `a2`\n")
+    want.append("BYN6405\t`a0` is marked `@sendable`, but `a1` is `a2`\n")
+    want.append("BYN6415\t`Atomic<a0>` holds `bool` or an integer type\n")
+    want.append("BYN6206\ta `.compute` child cannot take `ref a0`\n")
+    want.append("BYN6413\tthe `Mutex` guard `a0` is held across `a1`, which suspends\n")
+    want.append("BYN6416\t`a0` is in a lock's content and holds heap data, so it cannot be a1\n")
+    want.append("BYN7003\t`a0` needs `a1` to be `.a2`, but it is `a3`\n")
+    want.append("BYN7004\t`a0` is a payload of `.a1`; `a2` is not known to be `.a1`\n")
+    want.append("BYN7016\t`become` needs `becomes .a0` on `a1`\n")
+    want.append("BYN7016\t`become .a0` is not declared; `a1` becomes `.a2`\n")
+    want.append("BYN7016\t`a0` calls `a1`, which changes the state; declare `becomes` on `a0`\n")
+    want.append("BYN7005\tthe switch does not handle state `.a0`\n")
+    want.append("BYN7006\t`a0` has states; a literal must name one: `a0.a1 { … }`\n")
+    want.append("BYN7801\t`a0 is .a1` is an input form; write `a2`\n")
+    want.append("BYN7001\t`a0` has no state `.a1`\n")
+    want.append("BYN7007\tstate `.a0` has the same name as static member `a1.a0`\n")
+    want.append("BYN7017\t`a0` declares `becomes .a1` but returns here without `become`\n")
+    want.append("BYN7018\t`a0` declares `becomes .a1` but takes `a2`; a transition needs `ref this`\n")
     want.append(
-        "BYN7011\t`a0` changes the state of `a1`, a `ref` parameter; a state changes in place only through `ref this`\n",
+        "BYN7013\t`a0` changes the state of `a1`, a `ref` parameter; a state changes in place only through `ref this`\n",
     )
-    want.append("BYN7012\t`a0` would change state here; a state changes only through `become`\n")
-    want.append("BYN8001\t`a0` bypasses a safety rule and needs `because \"…\"`\n")
-    want.append("BYN8006\t`expects` reads `a0`, which is `Untrusted`; a violation would trap on outside data\n")
+    want.append("BYN7014\t`a0` would change state here; a state changes only through `become`\n")
+    want.append("BYN8003\t`a0` bypasses a safety rule and needs `because \"…\"`\n")
+    want.append("BYN8104\t`expects` reads `a0`, which is `Untrusted`; a violation would trap on outside data\n")
     var got = StrBuf()
     let args = (a0: "a0", a1: "a1", a2: "a2", a3: "a3", a4: "a4")
     for code in allSemaCodes() {
-        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8),
-        // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2876 (§20 `property`, `fuzz` and `Test.skip`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031), BYN3224 (plan 034), BYN3105–BYN3106 (plan 036), BYN3225 (the std `File`) and BYN2897–BYN2899 and BYN2908–BYN2909 (closures, design 2026-12-10), the `Process.cleanup` BYN2614 (design 2026-12-19) and BYN3226 (`where T : struct`), and BYN6026 (Q1442), with no `DiagnosticCodes.cs` descriptor to match.
+        // codes.byn:157: BYN2037 is Bayan only (L023, Decision 2026-11-19), as are BYN2027 (spec 029 N1), BYN0324 (spec 029 R8),
+        // BYN4703–BYN4716, BYN9213–BYN9215 (spec 030), BYN0305, BYN0313 (§20 `@pairwise`), BYN0306, BYN0314, BYN0315, BYN0325 (§20 `property`, `fuzz` and `Test.skip`), BYN0401–BYN0443 (spec §19.2 path dependencies), the FFI codes (§18) BYN0503–BYN0507, BYN0901, BYN0902, BYN9105 (spec 031), BYN3903 (plan 034), BYN0106, BYN0107 (plan 036), BYN6215 (the std `File`) and BYN2735, BYN2806, BYN3316 and BYN2518, BYN3317 (closures, design 2026-12-10), the `Process.cleanup` BYN4603 (design 2026-12-19) and BYN2725 (`where T : struct`), and BYN6207 (Q1442), with no `DiagnosticCodes.cs` descriptor to match.
         if code != .endlessInstantiation
                 && code != .internalBuiltin
                 && code != .misplacedSerial
@@ -1340,346 +1340,346 @@ test "diag t2: format matches string.Format" {
 // for each descriptor of `SemanticTable()` (:458), read from the v0.3.2 C# (csharp/ unchanged since) by a scratch program in tmp/, not kept.
 test "diag t2: the code table matches DiagnosticCodes" {
     var want = StrBuf()
-    want.append("BYN1016\t0\t`{0}` is not allowed here\n")
-    want.append("BYN1054\t0\t`try` covers `{0}`, which cannot fail\n")
-    want.append("BYN1056\t0\t`return .{0}` returns an error; write `fail .{0}`\n")
+    want.append("BYN1103\t0\t`{0}` is not allowed here\n")
+    want.append("BYN4305\t0\t`try` covers `{0}`, which cannot fail\n")
+    want.append("BYN4801\t0\t`return .{0}` returns an error; write `fail .{0}`\n")
     want.append("BYN2001\t0\t`{0}` is not defined\n")
-    want.append("BYN2002\t0\tunknown type `{0}`\n")
-    want.append("BYN2003\t0\t`{0}` is not a member of `{1}`\n")
-    want.append("BYN2004\t0\tno module `{0}`\n")
-    want.append("BYN2005\t0\t`{0}` is not visible here\n")
-    want.append("BYN2006\t0\t`{0}` is declared twice\n")
-    want.append("BYN2007\t0\t`{0}` is already a local here\n")
-    want.append("BYN2008\t0\ttype name `{0}` must be PascalCase\n")
-    want.append("BYN2009\t0\t`{0}` must be camelCase\n")
-    want.append("BYN2010\t0\timport cycle: {0}\n")
-    want.append("BYN2011\t0\ttype alias `{0}` refers to itself\n")
-    want.append("BYN2012\t0\tconstant `{0}` depends on itself\n")
-    want.append("BYN2013\t0\tthe program has two entry points\n")
-    want.append("BYN2014\t0\tthe program has no entry point\n")
-    want.append("BYN2015\t0\ttop-level statements are allowed only in the entry module\n")
-    want.append("BYN2017\t0\t`{0}` needs an instance\n")
-    want.append("BYN2018\t0\t`this` is only available inside instance methods\n")
-    want.append("BYN2019\t0\t`{0}` is a {1}, not a value\n")
-    want.append("BYN2020\t0\tno enclosing loop is labeled `{0}`\n")
-    want.append("BYN2021\t0\t`{0}` has no parameter `{1}`\n")
-    want.append("BYN2022\t0\t{0} is not supported in v0.1\n")
-    want.append("BYN2023\t0\t`{0}` takes {1} type argument(s), not {2}\n")
-    want.append("BYN2024\t0\t`{0}?` is already optional\n")
-    want.append("BYN2025\t0\t`void` is not a value type\n")
+    want.append("BYN2011\t0\tunknown type `{0}`\n")
+    want.append("BYN2021\t0\t`{0}` is not a member of `{1}`\n")
+    want.append("BYN2041\t0\tno module `{0}`\n")
+    want.append("BYN2028\t0\t`{0}` is not visible here\n")
+    want.append("BYN2002\t0\t`{0}` is declared twice\n")
+    want.append("BYN2003\t0\t`{0}` is already a local here\n")
+    want.append("BYN5203\t0\ttype name `{0}` must be PascalCase\n")
+    want.append("BYN5204\t0\t`{0}` must be camelCase\n")
+    want.append("BYN2043\t0\timport cycle: {0}\n")
+    want.append("BYN2033\t0\ttype alias `{0}` refers to itself\n")
+    want.append("BYN2034\t0\tconstant `{0}` depends on itself\n")
+    want.append("BYN0202\t0\tthe program has two entry points\n")
+    want.append("BYN0203\t0\tthe program has no entry point\n")
+    want.append("BYN0204\t0\ttop-level statements are allowed only in the entry module\n")
+    want.append("BYN2023\t0\t`{0}` needs an instance\n")
+    want.append("BYN2024\t0\t`this` is only available inside instance methods\n")
+    want.append("BYN2004\t0\t`{0}` is a {1}, not a value\n")
+    want.append("BYN4011\t0\tno enclosing loop is labeled `{0}`\n")
+    want.append("BYN2501\t0\t`{0}` has no parameter `{1}`\n")
+    want.append("BYN9200\t0\t{0} is not supported in v0.1\n")
+    want.append("BYN2703\t0\t`{0}` takes {1} type argument(s), not {2}\n")
+    want.append("BYN2323\t0\t`{0}?` is already optional\n")
+    want.append("BYN2305\t0\t`void` is not a value type\n")
     want.append("BYN2026\t0\ta declaration cannot be the whole body of a statement\n")
-    want.append("BYN2027\t0\tcompare with `is null` / `is not null`, not `==`\n")
-    want.append("BYN2028\t1\t`{0}` shadows an earlier `{0}` of the same type `{1}`\n")
-    want.append("BYN2029\t0\t`it` inside a lambda that already uses `it`; name one lambda\n")
+    want.append("BYN2804\t0\tcompare with `is null` / `is not null`, not `==`\n")
+    want.append("BYN2911\t1\t`{0}` shadows an earlier `{0}` of the same type `{1}`\n")
+    want.append("BYN2025\t0\t`it` inside a lambda that already uses `it`; name one lambda\n")
     want.append(
-        "BYN2031\t0\tBayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`\n",
+        "BYN2802\t0\tBayan has no `toString()`; a type shows itself through `formatInto(ref StrBuf)`\n",
     )
-    want.append("BYN2032\t0\tno std module `{0}`\n")
-    want.append("BYN2033\t0\tstd module `{0}` imports `{1}`, which is not a std module\n")
-    want.append("BYN2034\t0\tthe default of field `{0}` depends on itself\n")
-    want.append("BYN2035\t0\t`{0}` is exported by {1}\n")
-    want.append("BYN2101\t0\t`{0} {1}` needs a value\n")
-    want.append("BYN2102\t0\t`{0}` is used before it is assigned\n")
-    want.append("BYN2103\t0\t`out` parameter `{0}` is not assigned on every path\n")
-    want.append("BYN2104\t0\t`{0}` is immutable\n")
-    want.append("BYN2105\t0\tfield `{0}` is readonly\n")
-    want.append("BYN2106\t0\tcannot modify this value\n")
-    want.append("BYN2107\t0\tproperty `{0}` modifies the value\n")
-    want.append("BYN2108\t0\trequired field `{0}` has a default value\n")
-    want.append("BYN2109\t0\t`{0}` needs a value for `{1}`\n")
-    want.append("BYN2110\t0\tfield `{0}` is set twice\n")
-    want.append("BYN2111\t0\t`{0}` has a constructor; call it instead of using a struct literal\n")
-    want.append("BYN2836\t0\t`{0}` has only static members and is never constructed\n")
-    want.append("BYN2112\t0\t`{0}` has no constructor\n")
+    want.append("BYN2051\t0\tno std module `{0}`\n")
+    want.append("BYN2053\t0\tstd module `{0}` imports `{1}`, which is not a std module\n")
+    want.append("BYN2035\t0\tthe default of field `{0}` depends on itself\n")
+    want.append("BYN2012\t0\t`{0}` is exported by {1}\n")
+    want.append("BYN3003\t0\t`{0} {1}` needs a value\n")
+    want.append("BYN3004\t0\t`{0}` is used before it is assigned\n")
+    want.append("BYN3005\t0\t`out` parameter `{0}` is not assigned on every path\n")
+    want.append("BYN3100\t0\t`{0}` is immutable\n")
+    want.append("BYN3103\t0\tfield `{0}` is readonly\n")
+    want.append("BYN3104\t0\tcannot modify this value\n")
+    want.append("BYN3114\t0\tproperty `{0}` modifies the value\n")
+    want.append("BYN2204\t0\trequired field `{0}` has a default value\n")
+    want.append("BYN2203\t0\t`{0}` needs a value for `{1}`\n")
+    want.append("BYN2202\t0\tfield `{0}` is set twice\n")
+    want.append("BYN2205\t0\t`{0}` has a constructor; call it instead of using a struct literal\n")
+    want.append("BYN2208\t0\t`{0}` has only static members and is never constructed\n")
+    want.append("BYN2206\t0\t`{0}` has no constructor\n")
     want.append("BYN2113\t0\tstruct `{0}` contains itself\n")
-    want.append("BYN2114\t0\t`{0}` is not a struct\n")
-    want.append("BYN2115\t0\t`{0}` modifies `this` but is not declared `ref this`\n")
-    want.append("BYN2116\t0\toperators cannot take `ref this`\n")
-    want.append("BYN2117\t0\t`ref this` must be the first parameter\n")
-    want.append("BYN2201\t0\ta `string` cannot be indexed\n")
-    want.append("BYN2202\t0\texpected `{1}`, found `{0}`\n")
-    want.append("BYN2203\t0\t{0} does not fit in {1}\n")
-    want.append("BYN2204\t0\tconstant arithmetic overflows `{0}`\n")
-    want.append("BYN2205\t0\tdivision by zero\n")
-    want.append("BYN2206\t0\tcannot convert `{0}` to `{1}`\n")
-    want.append("BYN2207\t0\t`{0}` cannot be applied to `{1}`\n")
-    want.append("BYN2208\t0\t`{0}` cannot be applied to `{1}` and `{2}`\n")
-    want.append("BYN2208\t0\t`{0}` cannot be applied to `{1}`\n")
-    want.append("BYN2209\t0\tstrings cannot be joined with `+`; use interpolation\n")
-    want.append("BYN2210\t0\t`??` needs an optional value on the left, found `{0}`\n")
-    want.append("BYN2211\t0\t`{0}` is not a member of `{1}`; the value may be null\n")
-    want.append("BYN2212\t0\t`{0}` cannot be indexed\n")
-    want.append("BYN2213\t0\tindex {0} is out of range for `{1}`\n")
-    want.append("BYN2214\t0\t`^` is only allowed inside an index or slice\n")
-    want.append("BYN2215\t0\ta range needs both ends here\n")
-    want.append("BYN2216\t0\tbranches have different types: `{0}` and `{1}`\n")
-    want.append("BYN2217\t0\tcannot infer the type of `{0}`\n")
-    want.append("BYN2218\t0\t`{0}` needs a known type here\n")
-    want.append("BYN2219\t0\t{0} must be a compile-time constant\n")
-    want.append("BYN2220\t0\t`{0}` cannot be called\n")
-    want.append("BYN2221\t0\t`{0}` cannot be iterated\n")
-    want.append("BYN2222\t0\t`{0}` needs exactly its length in elements, found {1}\n")
-    want.append("BYN2223\t0\ttuple element `{0}` is named `{1}` in the target type\n")
+    want.append("BYN2207\t0\t`{0}` is not a struct\n")
+    want.append("BYN3113\t0\t`{0}` modifies `this` but is not declared `ref this`\n")
+    want.append("BYN3116\t0\toperators cannot take `ref this`\n")
+    want.append("BYN3115\t0\t`ref this` must be the first parameter\n")
+    want.append("BYN2414\t0\ta `string` cannot be indexed\n")
+    want.append("BYN2300\t0\texpected `{1}`, found `{0}`\n")
+    want.append("BYN2313\t0\t{0} does not fit in {1}\n")
+    want.append("BYN2314\t0\tconstant arithmetic overflows `{0}`\n")
+    want.append("BYN2315\t0\tdivision by zero\n")
+    want.append("BYN2304\t0\tcannot convert `{0}` to `{1}`\n")
+    want.append("BYN2403\t0\t`{0}` cannot be applied to `{1}`\n")
+    want.append("BYN2404\t0\t`{0}` cannot be applied to `{1}` and `{2}`\n")
+    want.append("BYN2404\t0\t`{0}` cannot be applied to `{1}`\n")
+    want.append("BYN2805\t0\tstrings cannot be joined with `+`; use interpolation\n")
+    want.append("BYN2324\t0\t`??` needs an optional value on the left, found `{0}`\n")
+    want.append("BYN2325\t0\t`{0}` is not a member of `{1}`; the value may be null\n")
+    want.append("BYN2413\t0\t`{0}` cannot be indexed\n")
+    want.append("BYN2415\t0\tindex {0} is out of range for `{1}`\n")
+    want.append("BYN2416\t0\t`^` is only allowed inside an index or slice\n")
+    want.append("BYN2417\t0\ta range needs both ends here\n")
+    want.append("BYN2303\t0\tbranches have different types: `{0}` and `{1}`\n")
+    want.append("BYN2363\t0\tcannot infer the type of `{0}`\n")
+    want.append("BYN2364\t0\t`{0}` needs a known type here\n")
+    want.append("BYN2316\t0\t{0} must be a compile-time constant\n")
+    want.append("BYN2513\t0\t`{0}` cannot be called\n")
+    want.append("BYN2423\t0\t`{0}` cannot be iterated\n")
+    want.append("BYN2424\t0\t`{0}` needs exactly its length in elements, found {1}\n")
+    want.append("BYN2425\t0\ttuple element `{0}` is named `{1}` in the target type\n")
     want.append("BYN2224\t0\tan interpolated string must be passed directly to an output\n")
-    want.append("BYN2225\t0\t`{0}` cannot be formatted\n")
-    want.append("BYN2226\t0\t`using` needs a value that owns memory, not `{0}`\n")
-    want.append("BYN2227\t0\t`.{0}` is ambiguous; it exists in `{1}`\n")
-    want.append("BYN2228\t0\t`{0}` is not a variant of `{1}`\n")
+    want.append("BYN2306\t0\t`{0}` cannot be formatted\n")
+    want.append("BYN3226\t0\t`using` needs a value that owns memory, not `{0}`\n")
+    want.append("BYN2622\t0\t`.{0}` is ambiguous; it exists in `{1}`\n")
+    want.append("BYN2621\t0\t`{0}` is not a variant of `{1}`\n")
     want.append(
-        "BYN2229\t0\tmodule-level `const` array `{0}` must hold literal numbers, `bool`s, `rune`s or `string`s\n",
+        "BYN2317\t0\tmodule-level `const` array `{0}` must hold literal numbers, `bool`s, `rune`s or `string`s\n",
     )
-    want.append("BYN2230\t0\t`{0}` is now `{1}`\n")
-    want.append("BYN2234\t0\t`while let` needs a `T?` value, got `{0}`\n")
-    want.append("BYN2235\t0\t`..{0}` spreads a `{1}`, which is not a sequence\n")
-    want.append("BYN2236\t0\ta map literal needs `key: value` in every element\n")
-    want.append("BYN2237\t0\tunit `{0}` needs an integer storage type, not `{1}`\n")
-    want.append("BYN2238\t0\tunit `{0}`: {1}\n")
-    want.append("BYN2239\t0\tno unit has the symbol `{0}`\n")
-    want.append("BYN2240\t0\ta unit suffix needs an integer literal\n")
-    want.append("BYN2241\t0\t`{0}` and `{1}` both use the symbol `{2}`\n")
-    want.append("BYN2242\t0\tno unit has the symbol `m`\n")
-    want.append("BYN2243\t0\t`d` is not a suffix\n")
-    want.append("BYN2244\t0\t`{0}` is not a coarser unit in the family of `{1}`\n")
-    want.append("BYN2246\t0\t`if let` needs a `T?` value, got `{0}`\n")
+    want.append("BYN2801\t0\t`{0}` is now `{1}`\n")
+    want.append("BYN2326\t0\t`while let` needs a `T?` value, got `{0}`\n")
+    want.append("BYN2426\t0\t`..{0}` spreads a `{1}`, which is not a sequence\n")
+    want.append("BYN2427\t0\ta map literal needs `key: value` in every element\n")
+    want.append("BYN2333\t0\tunit `{0}` needs an integer storage type, not `{1}`\n")
+    want.append("BYN2334\t0\tunit `{0}`: {1}\n")
+    want.append("BYN2331\t0\tno unit has the symbol `{0}`\n")
+    want.append("BYN2343\t0\ta unit suffix needs an integer literal\n")
+    want.append("BYN2332\t0\t`{0}` and `{1}` both use the symbol `{2}`\n")
+    want.append("BYN2344\t0\tno unit has the symbol `m`\n")
+    want.append("BYN2803\t0\t`d` is not a suffix\n")
+    want.append("BYN2345\t0\t`{0}` is not a coarser unit in the family of `{1}`\n")
+    want.append("BYN2327\t0\t`if let` needs a `T?` value, got `{0}`\n")
     want.append("BYN2247\t1\t`{0}` here is `{1}?.{0}`, which empties the optional, not `{1}.{0}`\n")
-    want.append("BYN2248\t1\t`{0}` always holds a value here, so {1}\n")
-    want.append("BYN2249\t0\ta typed hole: expected `{0}`\n")
-    want.append("BYN2742\t0\t`{0}` takes no type arguments\n")
-    want.append("BYN2301\t0\tmissing argument `{0}` for `{1}`\n")
-    want.append("BYN2302\t0\t`{0}` takes {1} argument(s)\n")
-    want.append("BYN2303\t0\t`{0}` is passed twice\n")
-    want.append("BYN2304\t0\ta positional argument cannot follow a named one\n")
-    want.append("BYN2305\t0\targument for `{0}` must be named\n")
-    want.append("BYN2306\t0\targument for `{0}` must be passed as {1}\n")
+    want.append("BYN2921\t1\t`{0}` always holds a value here, so {1}\n")
+    want.append("BYN2365\t0\ta typed hole: expected `{0}`\n")
+    want.append("BYN2704\t0\t`{0}` takes no type arguments\n")
+    want.append("BYN2503\t0\tmissing argument `{0}` for `{1}`\n")
+    want.append("BYN2504\t0\t`{0}` takes {1} argument(s)\n")
+    want.append("BYN2502\t0\t`{0}` is passed twice\n")
+    want.append("BYN2505\t0\ta positional argument cannot follow a named one\n")
+    want.append("BYN2506\t0\targument for `{0}` must be named\n")
+    want.append("BYN2507\t0\targument for `{0}` must be passed as {1}\n")
     want.append("BYN2307\t0\tretired: particles replace the same-type naming rule\n")
-    want.append("BYN2308\t0\tsending a value of type `{0}` that holds a unique handle requires `move`\n")
-    want.append("BYN2310\t1\t`{0}` is never written through; use `ReadOnlySpan<{1}>`\n")
-    want.append("BYN2311\t1\t`{0}` is never reassigned; declare it with `let`\n")
-    want.append("BYN2320\t0\ta `requires` clause must be `bool`, got `{0}`\n")
-    want.append("BYN2321\t0\t`{0}` violates `{3} {1}` of `{2}`\n")
+    want.append("BYN3206\t0\tsending a value of type `{0}` that holds a unique handle requires `move`\n")
+    want.append("BYN3902\t1\t`{0}` is never written through; use `ReadOnlySpan<{1}>`\n")
+    want.append("BYN3901\t1\t`{0}` is never reassigned; declare it with `let`\n")
+    want.append("BYN7103\t0\tthe `{1}` clause must be `bool`, got `{0}`\n")
+    want.append("BYN7104\t0\t`{0}` violates `{3} {1}` of `{2}`\n")
     want.append("BYN2322\t0\tretired: `requires` is checked at construction\n")
-    want.append("BYN2401\t0\t`{0}` must return `{1}` on every path\n")
-    want.append("BYN2402\t0\tthis function returns `{0}`; `return` needs a value\n")
-    want.append("BYN2403\t0\t`{0}` returns nothing, but `return` has a value\n")
-    want.append("BYN2404\t0\t`{0}` returns `never` but can reach its end\n")
-    want.append("BYN2405\t1\tunreachable code\n")
-    want.append("BYN2406\t0\t`{0}` outside a loop\n")
-    want.append("BYN2407\t0\t`continue {0}` refers to a `switch`, not a loop\n")
-    want.append("BYN2408\t0\tlabel `{0}` must be on a loop or `switch`\n")
-    want.append("BYN2409\t0\t`switch` has more than one `default` section\n")
-    want.append("BYN2410\t0\t`switch` does not handle every `{0}`\n")
-    want.append("BYN2411\t0\t{0} cannot match `{1}`\n")
-    want.append("BYN2412\t0\t`{0}` is extensible, so this `{1}` needs a fallback arm\n")
-    want.append("BYN2601\t0\t`try` is not allowed in `defer`\n")
-    want.append("BYN2602\t0\t`{0}` can fail; handle the error or pass it on\n")
-    want.append("BYN2603\t0\t`{0}` is not in the `fails` clause of `{1}`\n")
-    want.append("BYN2604\t0\t`{0}` cannot fail, so it cannot pass on `{1}`\n")
-    want.append("BYN2605\t0\t`{0}` needs a call that can fail\n")
-    want.append("BYN2606\t0\t`defer failing` in a function that cannot fail\n")
-    want.append("BYN2607\t0\tpublic function `{0}` must list its errors\n")
-    want.append("BYN2608\t0\t`{0}` is not an error enum\n")
-    want.append("BYN2609\t0\terror enum `{0}` has no variants\n")
-    want.append("BYN2610\t0\t`{0}` cannot leave a `defer`, `defer failing` or `defer canceling` body\n")
+    want.append("BYN4003\t0\t`{0}` must return `{1}` on every path\n")
+    want.append("BYN4004\t0\tthis function returns `{0}`; `return` needs a value\n")
+    want.append("BYN4005\t0\t`{0}` returns nothing, but `return` has a value\n")
+    want.append("BYN4006\t0\t`{0}` returns `never` but can reach its end\n")
+    want.append("BYN4901\t1\tunreachable code\n")
+    want.append("BYN4013\t0\t`{0}` outside a loop\n")
+    want.append("BYN4014\t0\t`continue {0}` refers to a `switch`, not a loop\n")
+    want.append("BYN4015\t0\tlabel `{0}` must be on a loop or `switch`\n")
+    want.append("BYN4102\t0\t`switch` has more than one `default` section\n")
+    want.append("BYN4100\t0\t`switch` does not handle every `{0}`\n")
+    want.append("BYN4103\t0\t{0} cannot match `{1}`\n")
+    want.append("BYN4104\t0\t`{0}` is extensible, so this `{1}` needs a fallback arm\n")
+    want.append("BYN4503\t0\t`try` is not allowed in `defer`\n")
+    want.append("BYN4300\t0\t`{0}` can fail; handle the error or pass it on\n")
+    want.append("BYN4203\t0\t`{0}` is not in the `fails` clause of `{1}`\n")
+    want.append("BYN4303\t0\t`{0}` cannot fail, so it cannot pass on `{1}`\n")
+    want.append("BYN4304\t0\t`{0}` needs a call that can fail\n")
+    want.append("BYN4505\t0\t`defer failing` in a function that cannot fail\n")
+    want.append("BYN4204\t0\tpublic function `{0}` must list its errors\n")
+    want.append("BYN4205\t0\t`{0}` is not an error enum\n")
+    want.append("BYN4206\t0\terror enum `{0}` has no variants\n")
+    want.append("BYN4504\t0\t`{0}` cannot leave a `defer`, `defer failing` or `defer canceling` body\n")
     want.append(
-        "BYN2611\t0\tthis `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic\n",
+        "BYN4403\t0\tthis `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic\n",
     )
-    want.append("BYN2612\t0\t{0} is not allowed in a panic handler\n")
-    want.append("BYN2613\t0\ta panic handler reads only `let` bindings and parameters\n")
-    want.append("BYN2614\t0\t`Panic.handler` may be set only as the first statement of `main`\n")
-    want.append("BYN2615\t0\ta panic handler reads `{0}`, which is moved after the handler is registered\n")
-    want.append("BYN2700\t0\t`{0}` is not a variant of union `{1}`\n")
-    want.append("BYN2701\t0\tunion `{0}` already has a variant `{1}`\n")
-    want.append("BYN2702\t0\tunion `{0}` has no variants\n")
-    want.append("BYN2703\t0\tvariant `{0}` has {1} payload field(s), but the pattern lists {2}\n")
-    want.append("BYN2704\t0\tthe payload of a `{0}` is read with a pattern, not `.{1}`\n")
-    want.append("BYN2705\t0\tvariant `{0}` carries a payload\n")
-    want.append("BYN2706\t0\tvariant `{0}` has no payload\n")
+    want.append("BYN4604\t0\t{0} is not allowed in a panic handler\n")
+    want.append("BYN4605\t0\ta panic handler reads only `let` bindings and parameters\n")
+    want.append("BYN4603\t0\t`Panic.handler` may be set only as the first statement of `main`\n")
+    want.append("BYN4606\t0\ta panic handler reads `{0}`, which is moved after the handler is registered\n")
+    want.append("BYN2601\t0\t`{0}` is not a variant of union `{1}`\n")
+    want.append("BYN2602\t0\tunion `{0}` already has a variant `{1}`\n")
+    want.append("BYN2603\t0\tunion `{0}` has no variants\n")
+    want.append("BYN2607\t0\tvariant `{0}` has {1} payload field(s), but the pattern lists {2}\n")
+    want.append("BYN2606\t0\tthe payload of a `{0}` is read with a pattern, not `.{1}`\n")
+    want.append("BYN2604\t0\tvariant `{0}` carries a payload\n")
+    want.append("BYN2605\t0\tvariant `{0}` has no payload\n")
     want.append("BYN2707\t0\tunion `{0}` contains itself\n")
-    want.append("BYN2708\t0\ta union payload cannot hold a borrowed `{0}`\n")
-    want.append("BYN2709\t0\ta case value must be an integer constant\n")
-    want.append("BYN2710\t0\t`{0}` carries data and cannot have a value\n")
-    want.append("BYN2711\t0\t`{0}` and `{1}` share the value {2}\n")
-    want.append("BYN2712\t1\t`_` hides future cases of `{0}`, declared in this package\n")
-    want.append("BYN2720\t0\t`{0}` is not a member of `{1}`\n")
-    want.append("BYN2721\t0\tenum `{0}` already has a member `{1}`\n")
-    want.append("BYN2722\t0\tenum `{0}` has no members\n")
-    want.append("BYN2723\t0\targument `{0}` of `{1}` must be a compile-time constant\n")
-    want.append("BYN2724\t0\tenum parameter `{0}` must be a number, `bool`, `rune`, `string` or a plain enum\n")
-    want.append("BYN2740\t0\tcannot infer type argument `{0}` of `{1}`\n")
-    want.append("BYN2741\t0\ttype argument `{0}` of `{1}` is inferred as both `{2}` and `{3}`\n")
-    want.append("BYN2742\t0\t`{0}` takes {1} type argument(s), not {2}\n")
-    want.append("BYN2743\t0\t`{0}` cannot be applied to a value of type parameter `{1}`\n")
-    want.append("BYN2744\t0\t`{0}` is not a member of type parameter `{1}`\n")
-    want.append("BYN2760\t0\t`{0}` cannot be a `Map` key\n")
-    want.append("BYN2761\t0\t`{0}` contains itself by value: {1}\n")
+    want.append("BYN3304\t0\ta union payload cannot hold a borrowed `{0}`\n")
+    want.append("BYN2613\t0\ta case value must be an integer constant\n")
+    want.append("BYN2614\t0\t`{0}` carries data and cannot have a value\n")
+    want.append("BYN2612\t0\t`{0}` and `{1}` share the value {2}\n")
+    want.append("BYN4902\t1\t`_` hides future cases of `{0}`, declared in this package\n")
+    want.append("BYN2631\t0\t`{0}` is not a member of `{1}`\n")
+    want.append("BYN2632\t0\tenum `{0}` already has a member `{1}`\n")
+    want.append("BYN2633\t0\tenum `{0}` has no members\n")
+    want.append("BYN2634\t0\targument `{0}` of `{1}` must be a compile-time constant\n")
+    want.append("BYN2635\t0\tenum parameter `{0}` must be a number, `bool`, `rune`, `string` or a plain enum\n")
+    want.append("BYN2705\t0\tcannot infer type argument `{0}` of `{1}`\n")
+    want.append("BYN2706\t0\ttype argument `{0}` of `{1}` is inferred as both `{2}` and `{3}`\n")
+    want.append("BYN2704\t0\t`{0}` takes {1} type argument(s), not {2}\n")
+    want.append("BYN2709\t0\t`{0}` cannot be applied to a value of type parameter `{1}`\n")
+    want.append("BYN2708\t0\t`{0}` is not a member of type parameter `{1}`\n")
+    want.append("BYN2433\t0\t`{0}` cannot be a `Map` key\n")
+    want.append("BYN2036\t0\t`{0}` contains itself by value: {1}\n")
     want.append("BYN2762\t0\ta `{0}` cannot be copied\n")
-    want.append("BYN2770\t0\tunknown attribute `{0}`\n")
-    want.append("BYN2771\t0\t`main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`\n")
-    want.append("BYN2786\t0\t`{0}` cannot be passed to `{1}`: it is `Untrusted`\n")
-    want.append("BYN2787\t0\t`trust` needs a reason: a non-empty string literal\n")
-    want.append("BYN2788\t0\t`take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `{0}`\n")
-    want.append("BYN2789\t0\t`switch move …` needs a local or a `move` parameter, not {0}\n")
-    want.append("BYN2790\t0\tpattern `{0}` binds the same storage more than once in `switch move …`\n")
+    want.append("BYN1501\t0\tunknown attribute `{0}`\n")
+    want.append("BYN0205\t0\t`main` must return `void` or `i32` and take nothing or `ReadOnlySpan<string> args`\n")
+    want.append("BYN8103\t0\t`{0}` cannot be passed to `{1}`: it is `Untrusted`\n")
+    want.append("BYN8004\t0\t`trust` needs a reason: a non-empty string literal\n")
+    want.append("BYN3205\t0\t`take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `{0}`\n")
+    want.append("BYN3213\t0\t`switch move …` needs a local or a `move` parameter, not {0}\n")
+    want.append("BYN3214\t0\tpattern `{0}` binds the same storage more than once in `switch move …`\n")
     want.append(
-        "BYN2791\t0\t`{0}` is mutated in the guard of `switch move …`; a guard that fails gives the value back\n",
+        "BYN3215\t0\t`{0}` is mutated in the guard of `switch move …`; a guard that fails gives the value back\n",
     )
-    want.append("BYN2772\t0\t`@exitCode` needs one integer constant from 1 to 255\n")
-    want.append("BYN2775\t0\t`assert` needs a `bool`, got `{0}`\n")
-    want.append("BYN2773\t0\t`@cases` gives {0} values but the test takes {1} parameters\n")
-    want.append("BYN2774\t0\teach `@cases` value must be a constant\n")
-    want.append("BYN2780\t0\timplicit copy of a unique value: {0}\n")
-    want.append("BYN2781\t0\t`{0}` is used after it was moved\n")
-    want.append("BYN2782\t0\tcannot move out of {0}\n")
-    want.append("BYN2783\t0\t`{0}` borrows from what it was bound to and cannot be changed or moved\n")
-    want.append("BYN2784\t0\ta `{0}` holding `{1}` cannot be copied: the copy would share its storage\n")
-    want.append("BYN2785\t0\t`slot` needs a default value, and `{0}` has none\n")
-    want.append("BYN2800\t0\t`{0}` must start with `I` and an uppercase letter\n")
-    want.append("BYN2801\t0\t`{0}` does not provide `{1}` required by `{2}`\n")
-    want.append("BYN2802\t0\t`{0}.{1}` is `{2}` but `{3}` requires `{4}`\n")
-    want.append("BYN2803\t0\t`{0}` does not bind `type {1}` of `{2}`\n")
-    want.append("BYN2804\t0\t`{0}` is not an interface\n")
-    want.append("BYN2805\t0\t`{0}` lists `{1}` twice\n")
-    want.append("BYN2806\t0\t`{0}` has no member `{1}` in its constraints ({2})\n")
-    want.append("BYN2807\t0\t`{0}` does not conform to `{1}`: missing `{2}`\n")
-    want.append("BYN2808\t0\t`{0}` cannot be used with `dyn`: `{1}` {2}\n")
-    want.append("BYN2809\t0\t`dyn {0}` is not supported yet\n")
-    want.append("BYN2810\t0\t`static` interface members are not supported yet\n")
-    want.append("BYN2811\t0\t`extension {0} : {1}` is not supported yet\n")
-    want.append("BYN2812\t0\t`where` names `{0}`, which is not a type parameter\n")
-    want.append("BYN2813\t0\t`{0}` takes `ref this`, but the receiver is `dyn ref readonly {1}`\n")
-    want.append("BYN2814\t0\t`{0}.{1}` must match `{2}.{1}`, which {3} `ref this`\n")
-    want.append("BYN2815\t0\t`{0}` is {1}; only structs can conform yet\n")
-    want.append("BYN2816\t0\t`{0}` is an interface, not a type\n")
-    want.append("BYN2820\t0\tthis lambda takes {0} parameter(s) but `{1}` takes {2}\n")
-    want.append("BYN2821\t0\t`{0}` cannot be captured: {1}\n")
-    want.append("BYN2822\t0\ta function type is not supported as {0} yet\n")
-    want.append("BYN2823\t0\t`.{0}` is a member, not a lambda\n")
-    want.append("BYN2824\t0\t`{0}` cannot be used as a value: {1}\n")
-    want.append("BYN2830\t0\t`HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order\n")
-    want.append("BYN2831\t0\t`{0}` cannot be a `Map` key: {1} `{2}` is a `{3}`\n")
-    want.append("BYN2832\t0\ta `string` value is not a `Symbol`; only a string literal converts\n")
-    want.append("BYN2853\t0\tthe lambda parameter `{0}` must be written {1}, as `{2}` declares it\n")
-    want.append("BYN3001\t0\ta struct field cannot hold a borrowed `{0}`\n")
-    want.append("BYN3002\t0\t{0} does not live as long as `{1}`, which borrows it\n")
-    want.append("BYN3003\t0\tcannot return a borrow of {0}, which is freed when `{1}` returns\n")
-    want.append("BYN3004\t0\t`{0}` is modified while {1} still borrows it\n")
-    want.append("BYN3008\t0\t`{0}` is used while {1} holds a writable view of it\n")
-    want.append("BYN3005\t0\t`{0}` is passed by `ref` and again in the same call\n")
-    want.append("BYN3006\t0\t`{0}` is moved while {1} still borrows it\n")
-    want.append("BYN3201\t0\tthe value of this `{0}` is unused\n")
-    want.append("BYN3202\t0\t`{0}` and `{1}` both have a case `{2}`\n")
-    want.append("BYN3203\t0\t`{0}` has no unit; `{1}` needs a unit literal\n")
-    want.append("BYN3204\t0\t`{0}` is not a `{1}`\n")
-    want.append("BYN3205\t0\t`{0}` to `{1}` loses precision\n")
-    want.append("BYN3206\t0\t`at .{0}` names no field of `{1}`\n")
-    want.append("BYN3207\t0\ta literal of `{0}` can fail its `requires`; write `try {0} {{ … }}`\n")
+    want.append("BYN0206\t0\t`@exitCode` needs one integer constant from 1 to 255\n")
+    want.append("BYN0323\t0\t`assert` needs a `bool`, got `{0}`\n")
+    want.append("BYN0303\t0\t`@cases` gives {0} values but the test takes {1} parameters\n")
+    want.append("BYN0304\t0\teach `@cases` value must be a constant\n")
+    want.append("BYN3223\t0\timplicit copy of a unique value: {0}\n")
+    want.append("BYN3203\t0\t`{0}` is used after it was moved\n")
+    want.append("BYN3204\t0\tcannot move out of {0}\n")
+    want.append("BYN3325\t0\t`{0}` borrows from what it was bound to and cannot be changed or moved\n")
+    want.append("BYN3224\t0\ta `{0}` holding `{1}` cannot be copied: the copy would share its storage\n")
+    want.append("BYN2436\t0\t`slot` needs a default value, and `{0}` has none\n")
+    want.append("BYN5205\t0\t`{0}` must start with `I` and an uppercase letter\n")
+    want.append("BYN2714\t0\t`{0}` does not provide `{1}` required by `{2}`\n")
+    want.append("BYN2715\t0\t`{0}.{1}` is `{2}` but `{3}` requires `{4}`\n")
+    want.append("BYN2716\t0\t`{0}` does not bind `type {1}` of `{2}`\n")
+    want.append("BYN2713\t0\t`{0}` is not an interface\n")
+    want.append("BYN2712\t0\t`{0}` lists `{1}` twice\n")
+    want.append("BYN2723\t0\t`{0}` has no member `{1}` in its constraints ({2})\n")
+    want.append("BYN2724\t0\t`{0}` does not conform to `{1}`: missing `{2}`\n")
+    want.append("BYN2733\t0\t`{0}` cannot be used with `dyn`: `{1}` {2}\n")
+    want.append("BYN9203\t0\t`dyn {0}` is not supported yet\n")
+    want.append("BYN9204\t0\t`static` interface members are not supported yet\n")
+    want.append("BYN9205\t0\t`extension {0} : {1}` is not supported yet\n")
+    want.append("BYN2721\t0\t`where` names `{0}`, which is not a type parameter\n")
+    want.append("BYN2734\t0\t`{0}` takes `ref this`, but the receiver is `dyn ref readonly {1}`\n")
+    want.append("BYN2717\t0\t`{0}.{1}` must match `{2}.{1}`, which {3} `ref this`\n")
+    want.append("BYN9206\t0\t`{0}` is {1}; only structs can conform yet\n")
+    want.append("BYN2013\t0\t`{0}` is an interface, not a type\n")
+    want.append("BYN2514\t0\tthis lambda takes {0} parameter(s) but `{1}` takes {2}\n")
+    want.append("BYN3313\t0\t`{0}` cannot be captured: {1}\n")
+    want.append("BYN9207\t0\ta function type is not supported as {0} yet\n")
+    want.append("BYN2515\t0\t`.{0}` is a member, not a lambda\n")
+    want.append("BYN2516\t0\t`{0}` cannot be used as a value: {1}\n")
+    want.append("BYN9208\t0\t`HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order\n")
+    want.append("BYN2434\t0\t`{0}` cannot be a `Map` key: {1} `{2}` is a `{3}`\n")
+    want.append("BYN2435\t0\ta `string` value is not a `Symbol`; only a string literal converts\n")
+    want.append("BYN2517\t0\tthe lambda parameter `{0}` must be written {1}, as `{2}` declares it\n")
+    want.append("BYN3303\t0\ta struct field cannot hold a borrowed `{0}`\n")
+    want.append("BYN3305\t0\t{0} does not live as long as `{1}`, which borrows it\n")
+    want.append("BYN3306\t0\tcannot return a borrow of {0}, which is freed when `{1}` returns\n")
+    want.append("BYN3323\t0\t`{0}` is modified while {1} still borrows it\n")
+    want.append("BYN3327\t0\t`{0}` is used while {1} holds a writable view of it\n")
+    want.append("BYN3326\t0\t`{0}` is passed by `ref` and again in the same call\n")
+    want.append("BYN3324\t0\t`{0}` is moved while {1} still borrows it\n")
+    want.append("BYN3403\t0\tthe value of this `{0}` is unused\n")
+    want.append("BYN4202\t0\t`{0}` and `{1}` both have a case `{2}`\n")
+    want.append("BYN2346\t0\t`{0}` has no unit; `{1}` needs a unit literal\n")
+    want.append("BYN2353\t0\t`{0}` is not a `{1}`\n")
+    want.append("BYN2347\t0\t`{0}` to `{1}` loses precision\n")
+    want.append("BYN7105\t0\t`at .{0}` names no field of `{1}`\n")
+    want.append("BYN7107\t0\ta literal of `{0}` can fail its `requires`; write `try {0} {{ … }}`\n")
     want.append(
-        "BYN3208\t0\tfields of `{0}` cannot be assigned one at a time; its `requires` are checked at construction\n",
+        "BYN7108\t0\tfields of `{0}` cannot be assigned one at a time; its `requires` are checked at construction\n",
     )
-    want.append("BYN3209\t0\ta `unique` type cannot be `const`\n")
-    want.append("BYN3213\t0\t`{0}` and `{1}` both accept `{2}`\n")
-    want.append("BYN3214\t0\t`{0}` is borrowed for the call and cannot be stored\n")
-    want.append("BYN3215\t0\t`{0}` is overloaded; give the reference a function type\n")
-    want.append("BYN3216\t0\t`{0}.{1}` can be written only by `{0}`'s own methods or with `with`: `{0}` {2}\n")
-    want.append("BYN3217\t0\t`{0}` holds a reference and cannot be a channel item\n")
-    want.append("BYN3218\t0\tthis `requires` reads `it` and other fields\n")
-    want.append("BYN3219\t0\t`{0}` is not a mutation operator\n")
-    want.append("BYN3220\t0\t`{0}` is used while the task `{1}` holds `ref` to it\n")
+    want.append("BYN3225\t0\ta `unique` type cannot be `const`\n")
+    want.append("BYN2523\t0\t`{0}` and `{1}` both accept `{2}`\n")
+    want.append("BYN3307\t0\t`{0}` is borrowed for the call and cannot be stored\n")
+    want.append("BYN2524\t0\t`{0}` is overloaded; give the reference a function type\n")
+    want.append("BYN3105\t0\t`{0}.{1}` can be written only by `{0}`'s own methods or with `with`: `{0}` {2}\n")
+    want.append("BYN6213\t0\t`{0}` holds a reference and cannot be a channel item\n")
+    want.append("BYN7106\t0\tthis `requires` reads `it` and other fields\n")
+    want.append("BYN2401\t0\t`{0}` is not a mutation operator\n")
+    want.append("BYN6214\t0\t`{0}` is used while the task `{1}` holds `ref` to it\n")
     want.append("BYN3221\t0\t`{0}` cannot be moved between fibers and cannot be a channel item\n")
-    want.append("BYN3222\t0\t`{0}` names both a function in this module and the imported module `{1}`\n")
-    want.append("BYN3223\t0\t{0} captures, so `{1}` cannot store it\n")
-    want.append("BYN3227\t0\t`{0}` is a plain function value, borrowed for the call, and cannot be kept\n")
-    want.append("BYN3100\t0\t`package.byn` is data only: expected {0}\n")
-    want.append("BYN3101\t0\t`{0}` is not a field of `{1}`\n")
-    want.append("BYN3102\t0\t`{0}` must be {1}\n")
-    want.append("BYN3103\t0\t`package.byn` has no `{0}`\n")
-    want.append("BYN3104\t0\t`package.byn` uses `field: value`\n")
+    want.append("BYN2005\t0\t`{0}` names both a function in this module and the imported module `{1}`\n")
+    want.append("BYN3315\t0\t{0} captures, so `{1}` cannot store it\n")
+    want.append("BYN3318\t0\t`{0}` is a plain function value, borrowed for the call, and cannot be kept\n")
+    want.append("BYN0100\t0\t`package.byn` is data only: expected {0}\n")
+    want.append("BYN0103\t0\t`{0}` is not a field of `{1}`\n")
+    want.append("BYN0105\t0\t`{0}` must be {1}\n")
+    want.append("BYN0104\t0\t`package.byn` has no `{0}`\n")
+    want.append("BYN0801\t0\t`package.byn` uses `field: value`\n")
     want.append(
-        "BYN4001\t0\tinternal compiler error: the C compiler rejected the generated C; this is a bug in the Bayan compiler\n",
+        "BYN9003\t0\tinternal compiler error: the C compiler rejected the generated C; this is a bug in the Bayan compiler\n",
     )
     want.append(
-        "BYN4002\t0\tinternal compiler error: a bound error expression reached lowering with no error reported; this is a bug in the Bayan compiler\n",
+        "BYN9004\t0\tinternal compiler error: a bound error expression reached lowering with no error reported; this is a bug in the Bayan compiler\n",
     )
-    want.append("BYN4003\t0\ttarget `{0}` has no monotonic clock that counts suspend time\n")
-    want.append("BYN4004\t0\tno usable C compiler for {0}\n")
-    want.append("BYN5001\t1\t`{0}` changes `this`; name it `{1}`\n")
-    want.append("BYN5002\t0\t`{0}` reads as state but modifies `this`\n")
-    want.append("BYN5003\t0\t`try{0}` must return `{1}?` or `bool`; it is derived from `{2}() fails`\n")
+    want.append("BYN9103\t0\ttarget `{0}` has no monotonic clock that counts suspend time\n")
+    want.append("BYN9106\t0\tno usable C compiler for {0}\n")
+    want.append("BYN5905\t1\t`{0}` changes `this`; name it `{1}`\n")
+    want.append("BYN5003\t0\t`{0}` reads as state but modifies `this`\n")
+    want.append("BYN5005\t0\t`try{0}` must return `{1}?` or `bool`; it is derived from `{2}() fails`\n")
     want.append("BYN5004\t0\t`{0}` has {1} unlabeled parameters; give each but one a particle\n")
-    want.append("BYN5005\t0\t`{0}` is passed without its {2} `{1}:`\n")
+    want.append("BYN5104\t0\t`{0}` is passed without its {2} `{1}:`\n")
     want.append("BYN5006\t0\t`{0}` is a required parameter besides the object and needs a particle\n")
-    want.append("BYN5007\t0\t`Log.{0}` names a level, not the act; write `log(…, as: .{0})`\n")
-    want.append("BYN5008\t0\t`{0}` is not a particle\n")
-    want.append("BYN5009\t0\t`{0}` is a particle; name the member with a verb or a noun\n")
-    want.append("BYN5009\t0\t`{0}` spells a conversion with `{1}`; write `{2}`\n")
-    want.append("BYN5011\t1\tthis `expects` reads only `{0}`; a type with `requires` checks it once\n")
-    want.append("BYN5013\t0\t`{0}` uses the particle `{1}` twice\n")
-    want.append("BYN5014\t1\t`{0}` is not a known verb, noun or adjective\n")
-    want.append("BYN5101\t1\t`{0}` is a noun on a `ref this` member; name the action\n")
-    want.append("BYN5102\t1\t`{0}` is a `bool` state; prefix with `is`, `has` or `can`\n")
-    want.append("BYN5103\t1\ta line starting with `{0}` joins the statement above; indent it deeper\n")
-    want.append("BYN1072\t0\tan early exit in a block can be a postfix guard\n")
-    want.append("BYN1073\t0\t`{0} => {0}.…` reads one member and can use `it`\n")
-    want.append("BYN1074\t0\tthis condition wraps; name it with a `let`\n")
-    want.append("BYN1075\t0\tblocks nested more than 4 deep; flatten them with early exits\n")
-    want.append("BYN1076\t0\tthis function body is {0} lines; split it into named steps\n")
-    want.append("BYN1077\t0\ta banner comment ends at column {0}; fill it with `─` to column {1}\n")
-    want.append("BYN1078\t0\t`{0}` is tested against constants {1} times; write one pattern\n")
-    want.append("BYN1079\t0\tthe type is known from the target; write `{0}`\n")
-    want.append("BYN1080\t0\t`{0} is {{ }} {1}` binds an optional with a pattern; {2}\n")
-    want.append("BYN1085\t0\t`{0}` is a type of `{1}`; write `{2}`\n")
-    want.append("BYN5104\t1\t`{0}` holds a collection; name it with a plural, `{1}`\n")
-    want.append("BYN5104\t1\t`{0}` holds one `{1}`; name it with a singular noun\n")
-    want.append("BYN5105\t1\t`{0}` counts items; name it `{1}`\n")
-    want.append("BYN5106\t1\t`{0}` is named for the act `{1}` but has no `{1}` member\n")
-    want.append("BYN5107\t1\t`{0}` is a tool; `{1}` must not change `this`\n")
-    want.append("BYN6001\t0\t`{0}` is removed; a function without `uses` is already pure\n")
-    want.append("BYN6002\t0\t`{0}` uses `{1}` but does not declare it\n")
-    want.append("BYN6003\t0\t`{0}` is not an effect\n")
+    want.append("BYN5013\t0\t`Log.{0}` names a level, not the act; write `log(…, as: .{0})`\n")
+    want.append("BYN5101\t0\t`{0}` is not a particle\n")
+    want.append("BYN5014\t0\t`{0}` is a particle; name the member with a verb or a noun\n")
+    want.append("BYN5014\t0\t`{0}` spells a conversion with `{1}`; write `{2}`\n")
+    want.append("BYN7901\t1\tthis `expects` reads only `{0}`; a type with `requires` checks it once\n")
+    want.append("BYN5102\t0\t`{0}` uses the particle `{1}` twice\n")
+    want.append("BYN5921\t1\t`{0}` is not a known verb, noun or adjective\n")
+    want.append("BYN5901\t1\t`{0}` is a noun on a `ref this` member; name the action\n")
+    want.append("BYN5902\t1\t`{0}` is a `bool` state; prefix with `is`, `has` or `can`\n")
+    want.append("BYN1902\t1\ta line starting with `{0}` joins the statement above; indent it deeper\n")
+    want.append("BYN1911\t0\tan early exit in a block can be a postfix guard\n")
+    want.append("BYN1931\t0\t`{0} => {0}.…` reads one member and can use `it`\n")
+    want.append("BYN1921\t0\tthis condition wraps; name it with a `let`\n")
+    want.append("BYN1912\t0\tblocks nested more than 4 deep; flatten them with early exits\n")
+    want.append("BYN1913\t0\tthis function body is {0} lines; split it into named steps\n")
+    want.append("BYN1901\t0\ta banner comment ends at column {0}; fill it with `─` to column {1}\n")
+    want.append("BYN1922\t0\t`{0}` is tested against constants {1} times; write one pattern\n")
+    want.append("BYN1932\t0\tthe type is known from the target; write `{0}`\n")
+    want.append("BYN1923\t0\t`{0} is {{ }} {1}` binds an optional with a pattern; {2}\n")
+    want.append("BYN1941\t0\t`{0}` is a type of `{1}`; write `{2}`\n")
+    want.append("BYN5911\t1\t`{0}` holds a collection; name it with a plural, `{1}`\n")
+    want.append("BYN5911\t1\t`{0}` holds one `{1}`; name it with a singular noun\n")
+    want.append("BYN5912\t1\t`{0}` counts items; name it `{1}`\n")
+    want.append("BYN5903\t1\t`{0}` is named for the act `{1}` but has no `{1}` member\n")
+    want.append("BYN5904\t1\t`{0}` is a tool; `{1}` must not change `this`\n")
+    want.append("BYN6801\t0\t`{0}` is removed; a function without `uses` is already pure\n")
+    want.append("BYN6003\t0\t`{0}` uses `{1}` but does not declare it\n")
+    want.append("BYN6001\t0\t`{0}` is not an effect\n")
     want.append("BYN6004\t0\t`{0}` uses `{1}`, which package `{2}` does not declare in `capabilities`\n")
     want.append("BYN6005\t0\t`{0}` uses `{1}`, beyond the bound `{2}` declared by `{3}`\n")
-    want.append("BYN6006\t0\t`context (…) {{ }}` is now `provide … {{ }}`\n")
+    want.append("BYN6802\t0\t`context (…) {{ }}` is now `provide … {{ }}`\n")
     want.append(
-        "BYN6007\t0\t`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
+        "BYN6101\t0\t`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
-    want.append("BYN6008\t0\t`{0}` must be pure, but this uses `{1}`\n")
-    want.append("BYN6009\t0\t`spawn` is allowed only inside a `scope` block\n")
+    want.append("BYN7203\t0\t`{0}` must be pure, but this uses `{1}`\n")
+    want.append("BYN6203\t0\t`spawn` is allowed only inside a `scope` block\n")
     want.append(
-        "BYN6010\t0\t`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n",
+        "BYN6204\t0\t`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n",
     )
-    want.append("BYN6011\t0\t`{0}` must be at least 1\n")
-    want.append("BYN6012\t0\t`{0}` suspends, and `wasm32` has no fibers\n")
+    want.append("BYN6205\t0\t`{0}` must be at least 1\n")
+    want.append("BYN9104\t0\t`{0}` suspends, and `wasm32` has no fibers\n")
     want.append("BYN6013\t0\tphase 1 runs one worker; write `Io.Evented(workers: 1)`\n")
-    want.append("BYN6015\t1\t`defer failing ({0})` in `{1}` runs on failure only, not when `{1}` is canceled\n")
-    want.append("BYN6017\t0\t`{0}` can't move to another thread: `{1}` is `{2}`\n")
-    want.append("BYN6018\t0\t`{0}` can't be read from another thread: `{1}` is `{2}`\n")
-    want.append("BYN6019\t0\t`{0}` is marked `@sendable`, but `{1}` is `{2}`\n")
-    want.append("BYN6022\t0\t`Atomic<{0}>` holds `bool` or an integer type\n")
-    want.append("BYN6024\t0\ta `.compute` child cannot take `ref {0}`\n")
-    want.append("BYN6020\t0\tthe `Mutex` guard `{0}` is held across `{1}`, which suspends\n")
-    want.append("BYN6025\t0\t`{0}` is in a lock's content and holds heap data, so it cannot be {1}\n")
-    want.append("BYN7001\t0\t`{0}` needs `{1}` to be `.{2}`, but it is `{3}`\n")
-    want.append("BYN7002\t0\t`{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`\n")
-    want.append("BYN7003\t0\t`become` needs `becomes .{0}` on `{1}`\n")
-    want.append("BYN7003\t0\t`become .{0}` is not declared; `{1}` becomes `.{2}`\n")
-    want.append("BYN7003\t0\t`{0}` calls `{1}`, which changes the state; declare `becomes` on `{0}`\n")
-    want.append("BYN7004\t0\tthe switch does not handle state `.{0}`\n")
-    want.append("BYN7005\t0\t`{0}` has states; a literal must name one: `{0}.{1} {{ … }}`\n")
-    want.append("BYN7006\t0\t`{0} is .{1}` is an input form; write `{2}`\n")
-    want.append("BYN7007\t0\t`{0}` has no state `.{1}`\n")
-    want.append("BYN7008\t0\tstate `.{0}` has the same name as static member `{1}.{0}`\n")
-    want.append("BYN7009\t0\t`{0}` declares `becomes .{1}` but returns here without `become`\n")
-    want.append("BYN7010\t0\t`{0}` declares `becomes .{1}` but takes `{2}`; a transition needs `ref this`\n")
+    want.append("BYN4904\t1\t`defer failing ({0})` in `{1}` runs on failure only, not when `{1}` is canceled\n")
+    want.append("BYN6403\t0\t`{0}` can't move to another thread: `{1}` is `{2}`\n")
+    want.append("BYN6404\t0\t`{0}` can't be read from another thread: `{1}` is `{2}`\n")
+    want.append("BYN6405\t0\t`{0}` is marked `@sendable`, but `{1}` is `{2}`\n")
+    want.append("BYN6415\t0\t`Atomic<{0}>` holds `bool` or an integer type\n")
+    want.append("BYN6206\t0\ta `.compute` child cannot take `ref {0}`\n")
+    want.append("BYN6413\t0\tthe `Mutex` guard `{0}` is held across `{1}`, which suspends\n")
+    want.append("BYN6416\t0\t`{0}` is in a lock's content and holds heap data, so it cannot be {1}\n")
+    want.append("BYN7003\t0\t`{0}` needs `{1}` to be `.{2}`, but it is `{3}`\n")
+    want.append("BYN7004\t0\t`{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`\n")
+    want.append("BYN7016\t0\t`become` needs `becomes .{0}` on `{1}`\n")
+    want.append("BYN7016\t0\t`become .{0}` is not declared; `{1}` becomes `.{2}`\n")
+    want.append("BYN7016\t0\t`{0}` calls `{1}`, which changes the state; declare `becomes` on `{0}`\n")
+    want.append("BYN7005\t0\tthe switch does not handle state `.{0}`\n")
+    want.append("BYN7006\t0\t`{0}` has states; a literal must name one: `{0}.{1} {{ … }}`\n")
+    want.append("BYN7801\t0\t`{0} is .{1}` is an input form; write `{2}`\n")
+    want.append("BYN7001\t0\t`{0}` has no state `.{1}`\n")
+    want.append("BYN7007\t0\tstate `.{0}` has the same name as static member `{1}.{0}`\n")
+    want.append("BYN7017\t0\t`{0}` declares `becomes .{1}` but returns here without `become`\n")
+    want.append("BYN7018\t0\t`{0}` declares `becomes .{1}` but takes `{2}`; a transition needs `ref this`\n")
     want.append(
-        "BYN7011\t0\t`{0}` changes the state of `{1}`, a `ref` parameter; a state changes in place only through `ref this`\n",
+        "BYN7013\t0\t`{0}` changes the state of `{1}`, a `ref` parameter; a state changes in place only through `ref this`\n",
     )
-    want.append("BYN7012\t0\t`{0}` would change state here; a state changes only through `become`\n")
-    want.append("BYN8001\t0\t`{0}` bypasses a safety rule and needs `because \"…\"`\n")
-    want.append("BYN8006\t0\t`expects` reads `{0}`, which is `Untrusted`; a violation would trap on outside data\n")
+    want.append("BYN7014\t0\t`{0}` would change state here; a state changes only through `become`\n")
+    want.append("BYN8003\t0\t`{0}` bypasses a safety rule and needs `because \"…\"`\n")
+    want.append("BYN8104\t0\t`expects` reads `{0}`, which is `Untrusted`; a violation would trap on outside data\n")
     var got = StrBuf()
     for code in allSemaCodes() {
-        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8),
-        // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2876 (§20 `property`, `fuzz` and `Test.skip`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031), BYN3224 (plan 034), BYN3105–BYN3106 (plan 036), BYN3225 (the std `File`) and BYN2897–BYN2899 and BYN2908–BYN2909 (closures, design 2026-12-10), the `Process.cleanup` BYN2614 (design 2026-12-19) and BYN3226 (`where T : struct`), and BYN6026 (Q1442), with no `DiagnosticCodes.cs` descriptor to match.
+        // codes.byn:157: BYN2037 is Bayan only (L023, Decision 2026-11-19), as are BYN2027 (spec 029 N1), BYN0324 (spec 029 R8),
+        // BYN4703–BYN4716, BYN9213–BYN9215 (spec 030), BYN0305, BYN0313 (§20 `@pairwise`), BYN0306, BYN0314, BYN0315, BYN0325 (§20 `property`, `fuzz` and `Test.skip`), BYN0401–BYN0443 (spec §19.2 path dependencies), the FFI codes (§18) BYN0503–BYN0507, BYN0901, BYN0902, BYN9105 (spec 031), BYN3903 (plan 034), BYN0106, BYN0107 (plan 036), BYN6215 (the std `File`) and BYN2735, BYN2806, BYN3316 and BYN2518, BYN3317 (closures, design 2026-12-10), the `Process.cleanup` BYN4603 (design 2026-12-19) and BYN2725 (`where T : struct`), and BYN6207 (Q1442), with no `DiagnosticCodes.cs` descriptor to match.
         if code != .endlessInstantiation
                 && code != .internalBuiltin
                 && code != .misplacedSerial

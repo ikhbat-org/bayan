@@ -1,4 +1,4 @@
-error BYN3004: `items` is modified while `s` still borrows it
+error BYN3323: `items` is modified while `s` still borrows it
   --> <repo>/tests/cases/diag/dyn-ref-this-argument-modified.byn:13:14
 
   13 │         poke(this)

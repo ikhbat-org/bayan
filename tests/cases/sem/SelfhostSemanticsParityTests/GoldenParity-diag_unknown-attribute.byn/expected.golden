@@ -1,11 +1,11 @@
-error BYN2770: unknown attribute `retry`
+error BYN1501: unknown attribute `retry`
 
   2 │     @retry(3)
     │      ^^^^^
     │
   help: use `@exitCode(n)`; it is the only attribute an error variant takes
 
-error BYN2770: unknown attribute `inline`
+error BYN1501: unknown attribute `inline`
 
   7 │ @inline
     │  ^^^^^^
@@ -13,7 +13,7 @@ error BYN2770: unknown attribute `inline`
   help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
         `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
-error BYN1016: `@exitCode` is not allowed here
+error BYN1103: `@exitCode` is not allowed here
 
   10 │ @exitCode(2)
      │ ^^^^^^^^^^^^

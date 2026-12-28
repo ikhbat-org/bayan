@@ -1,11 +1,11 @@
-error BYN2603: `.missing` is not in the `fails` clause of `f`
+error BYN4203: `.missing` is not in the `fails` clause of `f`
 
   6 │     fail .missing if s.isEmpty
     │          ^^^^^^^^
     │
   help: name a case of `ParseError`
 
-error BYN2602: `f` can fail; handle the error or pass it on
+error BYN4300: `f` can fail; handle the error or pass it on
 
   10 │ print($"{f("x")}")
      │          ^^^^^^

@@ -44,7 +44,7 @@ void main() uses console {
     print($"{search("a", "b")}")
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN5005:</span> `name` is passed without its label `name:`
+<pre><span class="err">error BYN5104:</span> `name` is passed without its label `name:`
   <span class="gut">--&gt;</span> two-params.byn:6:26
 
 <span class="gut">  6 │</span>     print($"{search("a", <span class="hl">"b"</span>)}")
@@ -55,7 +55,7 @@ void main() uses console {
 <span class="gut">    │   │</span>                          <span class="add">++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN5005</span></pre>
+<span class="gut">  explain: bayan explain BYN5104</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>two-params.byn</code>.</figcaption>
     </figure>
 <p>The final program picks particles that say what each argument is: <code>search(string text, by Options opts, as string name, to bool showName)</code>; a call reads <code>search(text, by: opts, as: path, to: true)</code>.</p>
@@ -130,7 +130,7 @@ test "search counts matching lines" {
 <ol type="a"><li>0</li><li>1</li><li>2</li></ol></summary>
 <p>b: 0 is a match, 2 is for usage errors and unreadable files; no match is not an error.</p></details>
 <details class="quiz"><summary>3. Why does <code>search("a", "b")</code> not compile for <code>search(string text, string name)</code>?</summary>
-  <p><code>name</code> is not the object, so the call must label it (BYN5005): <code>search("a", name: "b")</code>. A particle in the declaration, such as <code>as string name</code>, makes the label <code>as:</code>.</p>
+  <p><code>name</code> is not the object, so the call must label it (BYN5104): <code>search("a", name: "b")</code>. A particle in the declaration, such as <code>as string name</code>, makes the label <code>as:</code>.</p>
 </details>
 <details class="quiz"><summary>4. The package builds locally but BYN6004 appears when you add <code>Io.readText</code>. What is missing?</summary>
 <p><code>capabilities: [.fs]</code> in <code>package.byn</code>: the functions say <code>uses fs</code>; the package has not allowed it.</p></details>

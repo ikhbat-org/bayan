@@ -1,4 +1,6 @@
-# BYN2020: unknown label
+# BYN4011: unknown label
+
+*BYN401x: returns and jumps, jumps and labels.*
 
 **Why.** `break label;` and `continue label;` leave the enclosing loop with that label.
 

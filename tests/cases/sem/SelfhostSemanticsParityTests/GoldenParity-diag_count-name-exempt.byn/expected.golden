@@ -1,4 +1,4 @@
-error BYN2770: unknown attribute `json`
+error BYN1501: unknown attribute `json`
 
   3 │     @json(name: "numLines")
     │      ^^^^

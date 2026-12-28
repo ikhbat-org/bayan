@@ -27,7 +27,7 @@ template: docs
     return i64.tryParse(text) ?? fail .notNumber
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2603:</span> `.negative` is not in the `fails` clause of `parseQty`
+<pre><span class="err">error BYN4203:</span> `.negative` is not in the `fails` clause of `parseQty`
 <span class="gut">  --&gt;</span> f2.byn:8:10
 
 <span class="gut">  8 │</span>     fail .negative if text.length &gt; 3
@@ -36,7 +36,7 @@ template: docs
 <span class="gut">  help:</span> name a case of `ParseError`
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2603</span></pre>
+<span class="gut">  explain: bayan explain BYN4203</span></pre>
 </figure>
 <p>A function with no <code>fails</code> clause cannot fail at all.</p>
 <pre><code class="byn">i64 twice(i64 n) {
@@ -44,7 +44,7 @@ template: docs
     return n * 2
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2604:</span> `twice` cannot fail, so it cannot pass on `.empty`
+<pre><span class="err">error BYN4303:</span> `twice` cannot fail, so it cannot pass on `.empty`
 <span class="gut">  --&gt;</span> g1.byn:6:10
 
 <span class="gut">  6 │</span>     fail .empty if n == 0
@@ -53,7 +53,7 @@ template: docs
 <span class="gut">  help:</span> declare the error in a `fails` clause, or handle it here
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2604</span></pre>
+<span class="gut">  explain: bayan explain BYN4303</span></pre>
 </figure>
 
 <h2 id="handle">Handling a failure with <code>catch</code></h2>
@@ -63,7 +63,7 @@ template: docs
     print($"{n}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2602:</span> `parseQty` can fail; handle the error or pass it on
+<pre><span class="err">error BYN4300:</span> `parseQty` can fail; handle the error or pass it on
 <span class="gut">  --&gt;</span> f1.byn:12:13
 
 <span class="gut">  12 │</span>     let n = parseQty("12")
@@ -74,7 +74,7 @@ template: docs
 <span class="gut">     │    │</span>             <span class="add">++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2602</span></pre>
+<span class="gut">  explain: bayan explain BYN4300</span></pre>
 </figure>
 <p>The help line names both options; <code>catch</code> handles it here, in three forms: a fallback value (<code>f() catch 0</code>), a block (<code>f() catch { … }</code>), or a <code>switch</code> on the error (<code>f() catch switch { … }</code>, below).</p>
 <p>When <code>f()</code> returns a value, a <code>catch</code> block has none to give back, so it must leave with <code>return</code>, <code>break</code>, <code>continue</code> or a panic; the compiler stops a block that falls through.</p>
@@ -85,7 +85,7 @@ template: docs
     print($"{n}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2611:</span> this `catch` block can complete normally; end it with `return`, `break`, `continue`
+<pre><span class="err">error BYN4403:</span> this `catch` block can complete normally; end it with `return`, `break`, `continue`
 or a panic
 <span class="gut">  --&gt;</span> f5.byn:14:5
 
@@ -95,7 +95,7 @@ or a panic
 <span class="gut">  help:</span> leave the block instead of falling through; `parseQty` returns a value
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2611</span></pre>
+<span class="gut">  explain: bayan explain BYN4403</span></pre>
 </figure>
 <p>A <code>void</code> call can use a block that ends normally.</p>
 
@@ -108,7 +108,7 @@ or a panic
     return try parseQty(text)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2604:</span> `twice` cannot fail, so it cannot pass on `ParseError`
+<pre><span class="err">error BYN4303:</span> `twice` cannot fail, so it cannot pass on `ParseError`
 <span class="gut">  --&gt;</span> h2.byn:11:12
 
 <span class="gut">  11 │</span>     return try parseQty(text) 
@@ -117,7 +117,7 @@ or a panic
 <span class="gut">  help:</span> handle the error with `catch`, or declare `fails ParseError`
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2604</span></pre>
+<span class="gut">  explain: bayan explain BYN4303</span></pre>
 </figure>
 
 <h3 id="try-reach">What <code>try</code> covers</h3>
@@ -128,7 +128,7 @@ bool soldOut(string text) fails ParseError {
     return try !inStock(text)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1054:</span> `try` covers `!inStock(text)`, which cannot fail
+<pre><span class="err">error BYN4305:</span> `try` covers `!inStock(text)`, which cannot fail
 <span class="gut">  --&gt;</span> f6.byn:12:16
 
 <span class="gut">  12 │</span>     return try !inStock(text)
@@ -139,7 +139,7 @@ bool soldOut(string text) fails ParseError {
 <span class="gut">     │    │</span>            <span class="add">+++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN1054</span></pre>
+<span class="gut">  explain: bayan explain BYN4305</span></pre>
 </figure>
 
 <h2 id="switch">Choosing by error with <code>catch switch</code></h2>
@@ -151,7 +151,7 @@ bool soldOut(string text) fails ParseError {
     .empty =&gt; 0,
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2410:</span> `switch` does not handle every `ParseError`
+<pre><span class="err">error BYN4100:</span> `switch` does not handle every `ParseError`
 <span class="gut">  --&gt;</span> f4.byn:12:34
 
 <span class="gut">  12 │</span>     let n = parseQty("12") catch switch {
@@ -160,7 +160,7 @@ bool soldOut(string text) fails ParseError {
 <span class="gut">  help:</span> add the missing arms, or `_ =&gt; …` for the rest
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2410</span></pre>
+<span class="gut">  explain: bayan explain BYN4100</span></pre>
 </figure>
 
 <h2 id="compose">Combining and narrowing error sets</h2>
@@ -184,7 +184,7 @@ union error Other {
 
 union error Both = ParseError, Other</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN3202:</span> `ParseError` and `Other` both have a case `empty`
+<pre><span class="err">error BYN4202:</span> `ParseError` and `Other` both have a case `empty`
 <span class="gut">  --&gt;</span> h3.byn:9:1
 
 <span class="gut">  9 │</span> union error Both = ParseError, Other
@@ -193,7 +193,7 @@ union error Both = ParseError, Other</code></pre>
 <span class="gut">  help:</span> rename one case, or compose fewer sets
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN3202</span></pre>
+<span class="gut">  explain: bayan explain BYN4202</span></pre>
 </figure>
 <p>Cases are namespaced by set (<code>ParseError.empty</code> is not <code>Other.empty</code>); a bare <code>.empty</code> matching two sets is an error.</p>
 
@@ -203,14 +203,14 @@ union error Both = ParseError, Other</code></pre>
     return 1
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2607:</span> public function `parseQty` must list its errors
+<pre><span class="err">error BYN4204:</span> public function `parseQty` must list its errors
 <span class="gut">  --&gt;</span> h4.byn:1:34
 
 <span class="gut">  1 │</span> public i64 parseQty(string text) fails {
 <span class="gut">    │</span>                                  <span class="hl">^^^^^</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2607</span></pre>
+<span class="gut">  explain: bayan explain BYN4204</span></pre>
 </figure>
 <p>A private function may write a bare <code>fails</code> and let the compiler infer the set; inside it, name the set when failing (<code>fail ParseError.empty</code>), since the dot has no clause. The editor hints the inferred set.</p>
 
@@ -239,21 +239,21 @@ union error Both = ParseError, Other</code></pre>
     print(line)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2022:</span> this expression is not supported in v0.1
+<pre><span class="err">error BYN9200:</span> this expression is not supported in v0.1
 <span class="gut">  --&gt;</span> i2.byn:3:14
 
 <span class="gut">  3 │</span>     for w in words except null {
 <span class="gut">    │</span>              <span class="hl">^^^^^^^^^^^^</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2022</span></pre>
+<span class="gut">  explain: bayan explain BYN9200</span></pre>
 </figure>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>What does <code>book-08-fail</code> print for the input <code>"twelve"</code>?</summary>
 <p><code>-2</code> is the third <code>catch</code> fallback: <code>i64.tryParse("twelve")</code> is <code>null</code>, so <code>?? fail .notNumber</code> fails; <code>12</code> answers <code>"12"</code> and <code>-1</code> the empty string.</p></details>
 <details class="quiz"><summary>A function calls <code>try parse(text)</code> but has no <code>fails</code> clause. What happens?</summary>
-<p>It does not compile (BYN2604): the function cannot pass the error on because it says it cannot fail. Add a <code>fails</code> clause or <code>catch</code> it; it does not panic at run time, and no public <code>fails</code> is inferred.</p></details>
+<p>It does not compile (BYN4303): the function cannot pass the error on because it says it cannot fail. Add a <code>fails</code> clause or <code>catch</code> it; it does not panic at run time, and no public <code>fails</code> is inferred.</p></details>
 <details class="quiz"><summary>In <code>book-08-try</code>, the call <code>lineTotal("-3", by: 250) catch { … }</code> prints a message and then <code>return</code>s. Why does the program not print a total after it?</summary>
 <p>The block ends with <code>return</code>, which leaves <code>main</code>; the last <code>print</code> is after it. A block that fell through would be refused: no value for <code>bad</code>.</p></details>
 <details class="quiz"><summary>What exit code does <code>book-08-main</code> give, and where does the text <code>Some orders were rejected.</code> go?</summary>

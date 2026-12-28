@@ -1,5 +1,5 @@
 // A `for` over a temporary list whose items own storage: the list is released after the loop, and what the body keeps
-// (a string item, a string field of a struct item) stays valid. Keeping a unique item itself is refused (BYN2780).
+// (a string item, a string field of a struct item) stays valid. Keeping a unique item itself is refused (BYN3223).
 struct Item {
     string name
     List<string> tags

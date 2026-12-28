@@ -1,4 +1,4 @@
-error BYN6002: `undeclared` uses `alloc` but does not declare it
+error BYN6003: `undeclared` uses `alloc` but does not declare it
   --> tmp/t26-tests/cli/diag_symbol-intern-needs-alloc.byn/symbol-intern-needs-alloc.byn:3:12
 
   3 │     return Symbol.intern(text)
@@ -9,4 +9,4 @@ error BYN6002: `undeclared` uses `alloc` but does not declare it
     │   │                                      +++++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN6002
+  explain: bayan explain BYN6003

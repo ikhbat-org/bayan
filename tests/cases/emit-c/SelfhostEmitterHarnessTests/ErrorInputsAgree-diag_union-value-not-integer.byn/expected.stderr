@@ -1,4 +1,4 @@
-error BYN2709: a case value must be an integer constant
+error BYN2613: a case value must be an integer constant
   --> input.byn:2:12
 
   2 │     read = 1.5
@@ -6,7 +6,7 @@ error BYN2709: a case value must be an integer constant
     │
   help: write the value as an integer literal, or remove it
 
-error BYN2709: a case value must be an integer constant
+error BYN2613: a case value must be an integer constant
   --> input.byn:3:13
 
   3 │     write = "w"
@@ -14,7 +14,7 @@ error BYN2709: a case value must be an integer constant
     │
   help: write the value as an integer literal, or remove it
 
-error BYN2709: a case value must be an integer constant
+error BYN2613: a case value must be an integer constant
   --> input.byn:4:11
 
   4 │     big = 3000000000
@@ -23,4 +23,4 @@ error BYN2709: a case value must be an integer constant
   help: write the value as an integer literal, or remove it
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2709
+  explain: bayan explain BYN2613

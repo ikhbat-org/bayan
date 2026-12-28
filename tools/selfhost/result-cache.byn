@@ -3691,6 +3691,15 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         }
         return
     }
+    if rest.startsWith("???(") {
+        // strace could not name the call at all (`???()  = ?`, a process that ended while it was being read): as for the
+        // resumed form below, what it read cannot be judged, so the part is barred (R11)
+        judge.nCalls += 1
+        print("unresolved ???()") if judge.echo
+        return unless judge.verify
+        traceFail(ref judge, at: "UNRESOLVED", for: "???()", as: "a ???() line: strace could not name the call, so what it read cannot be judged", by: "")
+        return
+    }
     if rest.startsWith("<... ") && state.forkers.contains(pid) {
         let _ = state.forkers.remove(pid)
     }
@@ -3797,13 +3806,13 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
                 let rest = $"{text[from..text.length]}"
                 if skip % 2 == 0 {
                     // emptied here, not in `rehome`: a call passing `state` (which borrows both arenas) and a
-                    // `ref` arena is BYN3005
+                    // `ref` arena is BYN3326
                     even.reset()
                     rehome(ref state, to: even)
                     carry = rest.copy(to: even)
                 } else {
                     // emptied here, not in `rehome`: a call passing `state` (which borrows both arenas) and a
-                    // `ref` arena is BYN3005
+                    // `ref` arena is BYN3326
                     odd.reset()
                     rehome(ref state, to: odd)
                     carry = rest.copy(to: odd)
@@ -6824,6 +6833,17 @@ test "verify bars a part whose trace holds a <... ??? resumed> line, which strac
     assert(lines.length == 2)
     assert(lines[0] == "UNRESOLVED: golden <... ??? resumed>")
     assert(lines[1] == "bar\tgolden\ta <... ??? resumed> line: strace could not name the call it resumed, so what it read cannot be judged")
+}
+
+test "verify bars a part whose trace holds a ???() line, a call strace could not name (R11)" {
+    let t = traceFixture("t13a-unnamed-call", as: "4242  openat(AT_FDCWD, \"tests/cases/lex/a.byn\", O_RDONLY) = 3\n4242  ???()                             = ?\n")
+    let v = verifyAt(t, at: ".")
+    let lines = outLines(v.text)
+    print(v.text)
+    assert(v.code == 1)
+    assert(lines.length == 2)
+    assert(lines[0] == "UNRESOLVED: golden ???()")
+    assert(lines[1] == "bar\tgolden\ta ???() line: strace could not name the call, so what it read cannot be judged")
 }
 
 test "verify reads a resumed wait4 in its status-struct form as a wait4 return, with or without its unfinished head (T13a)" {

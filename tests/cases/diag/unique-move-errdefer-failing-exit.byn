@@ -1,4 +1,4 @@
-// An `errdefer` runs at a failing exit: a `try` reached with `xs` moved is a use after move (BYN2781).
+// An `errdefer` runs at a failing exit: a `try` reached with `xs` moved is a use after move (BYN3203).
 union error E {
     bad
 }

@@ -1,4 +1,4 @@
-// `move (tx with { … })` moves a fresh value, not a local (BYN2782).
+// `move (tx with { … })` moves a fresh value, not a local (BYN3204).
 struct Ledger {
     string label
     List<i64> items

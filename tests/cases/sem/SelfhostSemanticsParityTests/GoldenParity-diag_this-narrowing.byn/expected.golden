@@ -1,18 +1,18 @@
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
 
   30 │     i64 unchecked() => payment
      │                        ^^^^^^^
      │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
 
   35 │         return payment
      │                ^^^^^^^
      │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7003: `again` calls `reset`, which changes the state; declare `becomes` on `again`
+error BYN7016: `again` calls `reset`, which changes the state; declare `becomes` on `again`
 
   61 │             reset()
      │             ^^^^^^^
@@ -21,49 +21,49 @@ error BYN7003: `again` calls `reset`, which changes the state; declare `becomes`
      │ 59 │     void again(ref this) becomes .draft {
      │    │                         +++++++++++++++
 
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
 
   62 │             print($"{payment}")
      │                      ^^^^^^^
      │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
 
   70 │         print($"{payment}")
      │                  ^^^^^^^
      │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7001: `onlyPaid` needs `this` to be `.paid`, but it is `Order`
+error BYN7003: `onlyPaid` needs `this` to be `.paid`, but it is `Order`
 
   71 │         print($"{onlyPaid()}")
      │                  ^^^^^^^^
      │
   help: check the state with `is` or `switch` first
 
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
 
   78 │         print($"{payment}")
      │                  ^^^^^^^
      │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7001: `onlyPaid` needs `this` to be `.paid`, but it is `Order`
+error BYN7003: `onlyPaid` needs `this` to be `.paid`, but it is `Order`
 
   79 │         print($"{onlyPaid()}")
      │                  ^^^^^^^^
      │
   help: check the state with `is` or `switch` first
 
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
 
   85 │             print($"{payment}")
      │                      ^^^^^^^
      │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7010: `total` declares `becomes .draft` but takes `move this is .paid`; a transition needs
+error BYN7018: `total` declares `becomes .draft` but takes `move this is .paid`; a transition needs
 `ref this`
 
   91 │     i64 total(move this is .paid) becomes .draft {
@@ -73,21 +73,21 @@ error BYN7010: `total` declares `becomes .draft` but takes `move this is .paid`;
      │ 91 │     i64 total(ref this is .paid) becomes .draft {
      │    │               +++
 
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
 
   99 │             sum += payment
      │                    ^^^^^^^
      │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7001: `onlyPaid` needs `this` to be `.paid`, but it is `Order`
+error BYN7003: `onlyPaid` needs `this` to be `.paid`, but it is `Order`
 
   100 │             sum += onlyPaid()
       │                    ^^^^^^^^
       │
   help: check the state with `is` or `switch` first
 
-error BYN7003: `erase` calls `reset`, which changes the state; declare `becomes` on `erase`
+error BYN7016: `erase` calls `reset`, which changes the state; declare `becomes` on `erase`
 
   117 │         reset()
       │         ^^^^^^^
@@ -96,28 +96,28 @@ error BYN7003: `erase` calls `reset`, which changes the state; declare `becomes`
       │ 116 │     void erase(ref this) becomes .draft {
       │     │                         +++++++++++++++
 
-error BYN7003: `eraseTo` calls `reset`, which changes the state; declare `becomes` on `eraseTo`
+error BYN7016: `eraseTo` calls `reset`, which changes the state; declare `becomes` on `eraseTo`
 
   120 │         reset()
       │         ^^^^^^^
       │
   help: add `becomes .draft` to the signature of `eraseTo`
 
-error BYN7009: `handleCharge` declares `becomes .paid` but returns here without `become`
+error BYN7017: `handleCharge` declares `becomes .paid` but returns here without `become`
 
   134 │     }
       │     ^
       │
   help: add `become .paid(…)` before returning, or fail
 
-error BYN7002: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
+error BYN7004: `payment` is a payload of `.paid`; `this` is not known to be `.paid`
 
   147 │                 print($"{payment}")
       │                          ^^^^^^^
       │
   help: match `.paid` with `is` or `switch` before reading `payment`
 
-error BYN7012: `o` would change state here; a state changes only through `become`
+error BYN7014: `o` would change state here; a state changes only through `become`
 
   155 │     o = Order.draft { id: o.id }
       │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^

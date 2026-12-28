@@ -100,19 +100,19 @@
 6:100 ContextKeyword `context`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ let � = 2
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ fail $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"let actor = 1
     │                                 ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   5 │ fail $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"let actor = 1
     │                                                                       ^^^^^ reserved for a

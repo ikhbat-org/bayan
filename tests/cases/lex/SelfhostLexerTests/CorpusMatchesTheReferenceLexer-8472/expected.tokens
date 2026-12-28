@@ -19,21 +19,21 @@
 8:10 RawStringLiteral `"""never closed\n`
 9:1 EndOfFile
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   1 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   6 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   7 │  // �x
     │     ^ invisible character that reorders how the text displays
@@ -43,7 +43,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 7 │  // �x
     │   │     -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │  let c = """never closed
     │          ^^^ raw string starts here

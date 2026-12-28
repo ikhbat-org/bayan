@@ -22,14 +22,14 @@
 3:2 Identifier `a`
 7:2 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │  a /* never0clo�sed
     │    ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC2)
+error BYN1004: source is not valid UTF-8 (byte 0xC2)
 
   3 │  a /* never0clo�sed
     │                ^

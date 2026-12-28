@@ -1,4 +1,6 @@
-# BYN2601: `try` is not allowed in `defer`
+# BYN4503: `try` is not allowed in `defer`
+
+*BYN450x: `defer`.*
 
 **Why.** Cleanup runs while the function is already returning, possibly because of another error. A failure there would have to replace or drop the first error, so cleanup must not fail. This covers `defer` and `defer failing`.
 

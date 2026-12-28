@@ -1,4 +1,4 @@
-error BYN2802: `Box.count` is `i32 count` but `ICount` requires `i64 count { get }`
+error BYN2715: `Box.count` is `i32 count` but `ICount` requires `i64 count { get }`
   --> tmp/t26-tests/cli/diag_interface-field-type-mismatch.byn/interface-field-type-mismatch.byn:6:9
 
   6 │     i32 count
@@ -7,4 +7,4 @@ error BYN2802: `Box.count` is `i32 count` but `ICount` requires `i64 count { get
   help: change the field's type to `i64`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2802
+  explain: bayan explain BYN2715

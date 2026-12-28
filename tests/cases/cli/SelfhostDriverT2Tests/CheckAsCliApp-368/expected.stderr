@@ -1,4 +1,4 @@
-error BYN2774: each `@cases` value must be a constant
+error BYN0304: each `@cases` value must be a constant
   --> <repo>/tmp/t2/diag/cases-not-constant/cases-not-constant.byn:7:8
 
   7 │ @cases(limit, next(), 1 + 1, 2)
@@ -7,7 +7,7 @@ error BYN2774: each `@cases` value must be a constant
   help: declare `const T[N] name = [ … ]` in the test's file and write `@cases(name)`, or write each
         case as a literal
 
-error BYN2774: each `@cases` value must be a constant
+error BYN0304: each `@cases` value must be a constant
   --> <repo>/tmp/t2/diag/cases-not-constant/cases-not-constant.byn:7:15
 
   7 │ @cases(limit, next(), 1 + 1, 2)
@@ -15,7 +15,7 @@ error BYN2774: each `@cases` value must be a constant
     │
   help: write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
 
-error BYN2774: each `@cases` value must be a constant
+error BYN0304: each `@cases` value must be a constant
   --> <repo>/tmp/t2/diag/cases-not-constant/cases-not-constant.byn:7:23
 
   7 │ @cases(limit, next(), 1 + 1, 2)
@@ -23,7 +23,7 @@ error BYN2774: each `@cases` value must be a constant
     │
   help: write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
 
-error BYN2774: each `@cases` value must be a constant
+error BYN0304: each `@cases` value must be a constant
   --> <repo>/tmp/t2/diag/cases-not-constant/cases-not-constant.byn:12:8
 
   12 │ @cases(discountCases)
@@ -33,4 +33,4 @@ error BYN2774: each `@cases` value must be a constant
         case as a literal
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2774
+  explain: bayan explain BYN0304

@@ -6,7 +6,7 @@ CompilationUnit
           <error>
           Break
 
-error BYN1010: `goto` does not exist in Bayan
+error BYN1814: `goto` does not exist in Bayan
 
   4 │             goto case 2
     │             ^^^^ `goto case` does not exist

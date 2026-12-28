@@ -1,11 +1,11 @@
-error BYN2885: `@cName("llabs")` is a second `@cName` on one function
+error BYN8422: `@cName("llabs")` is a second `@cName` on one function
 
   4 │     @cName("llabs")
     │     ^^^^^^^^^^^^^^^
     │
   help: keep one `@cName`; a function binds one C symbol
 
-error BYN2885: `@cName("abs")` is a second `@cName` on one function
+error BYN8422: `@cName("abs")` is a second `@cName` on one function
 
   6 │     @cName("abs") @cName("abs")
     │                   ^^^^^^^^^^^^^

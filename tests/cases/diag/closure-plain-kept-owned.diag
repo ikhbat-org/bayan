@@ -1,18 +1,18 @@
-error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   19 │ dyn (i64 -> i64) wrap((i64 -> i64) f) => move n => f(n)
      │                                               ^^^^^^^^^
      │
   help: write `move dyn` before the function type of `f`, and keep that
 
-error BYN3227: `f` is a plain function value, borrowed for the call, and cannot be kept
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
 
   21 │ Owned<Holder> box((i64 -> i64) f) => Owned(Holder { f: f })
      │                                      ^^^^^^^^^^^^^^^^^^^^^^
      │
   help: write `move dyn` before the function type of `f`, and keep that
 
-error BYN3003: cannot return a borrow of `c`, which is freed when `makeDangling` returns
+error BYN3306: cannot return a borrow of `c`, which is freed when `makeDangling` returns
 
   29 │     return wrap(c)
      │            ^^^^^^^

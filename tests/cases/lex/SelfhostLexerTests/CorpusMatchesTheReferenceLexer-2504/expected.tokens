@@ -49,7 +49,7 @@
 8:16 Identifier `a`
 9:2 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ oo Bar _x camelCase2 بيان μετρητή /* � */ & && | || ^ ~ ! = == != < <= > >= << >> >>=
     │                                   ^^^^^^^ block comment
@@ -59,7 +59,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │                                    +++
     │ 2 │  & && | || ^ ~ ! = == != < <= > >= << >> >>=
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ oo Bar _x camelCase2 بيان μετρητή /* � */ & && | || ^ ~ ! = == != < <= > >= << >> >>=
     │                                      ^ invisible character that reorders how the text displays
@@ -69,36 +69,36 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ oo Bar _x camelCase2 بيان μετρητή /* � */ & && | || ^ ~ ! = == != < <= > >= << >> >>=
     │   │                                      -
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   5 │ 'a3 '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │ ^^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ 'a3 '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │      ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ 'a3 '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │           ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ 'a3 '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │                       ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   5 │ 'a3 '\n' '\u{1F600}' '\'' 'é' '\\' '\0'
     │                        ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   7 │ 1__
     │  ^^

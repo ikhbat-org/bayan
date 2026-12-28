@@ -138,7 +138,7 @@ void checkConformances(ref Ctx c) {
     c.pendingConstraints.clear()
 }
 
-/// Conformance.cs:56 Conform: BYN2780, 2801-2803 and 2814 for each base of `s`.
+/// Conformance.cs:56 Conform: BYN3223, 2714-2716 and 2717 for each base of `s`.
 void conform(ref Ctx c, for StructId s) {
     let file = c.structs[s].file
     let sName = c.structs[s].name
@@ -741,7 +741,7 @@ bool t14Same(Type a, as Type b) => isError(a) || isError(b) || a == b
 string t14SignatureText(ref Ctx c, for in FunctionSymbol f, from FuncId decl) =>
     t14SignatureWith(ref c, for: f, from: decl, at: f.isMutating ? "ref this" : "", by: "")
 
-/// A BYN2802 receiver mismatch shows the receiver as declared (`ref this is .ajar`, `move this`) and `becomes`, which
+/// A BYN2715 receiver mismatch shows the receiver as declared (`ref this is .ajar`, `move this`) and `becomes`, which
 /// `t14SignatureText` leaves out; without them the two signatures in the message read the same.
 string t14ReceiverSignatureText(ref Ctx c, for FuncId fn, as FunctionSymbol view) {
     let decl = t22DeclFacts(ref c, for: fn)

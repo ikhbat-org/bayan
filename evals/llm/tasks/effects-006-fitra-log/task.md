@@ -15,7 +15,7 @@ Check: tests
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-Logging is ambient (spec section 14): `log` is allowed in a function with no `uses` clause and never allocates, even with an interpolated message, so `fitraOwed` declares no effect. A candidate that treats the log as console output and declares `uses console` (or `alloc` for the message) fails the tests build twice: a hidden public function with no `uses` clause calls it (BYN6002), and the last test stores it in a local of type `(List<i64>, i64) -> i64` (BYN6005). `uses log` is not an effect name (BYN6003). A candidate that uses `print` instead of `log` needs `console` and fails the same way. The hidden input covers several households, households of 0 people among others, all households empty, and no households. The text of the log message is not checked.
+Logging is ambient (spec section 14): `log` is allowed in a function with no `uses` clause and never allocates, even with an interpolated message, so `fitraOwed` declares no effect. A candidate that treats the log as console output and declares `uses console` (or `alloc` for the message) fails the tests build twice: a hidden public function with no `uses` clause calls it (BYN6003), and the last test stores it in a local of type `(List<i64>, i64) -> i64` (BYN6005). `uses log` is not an effect name (BYN6001). A candidate that uses `print` instead of `log` needs `console` and fails the same way. The hidden input covers several households, households of 0 people among others, all households empty, and no households. The text of the log message is not checked.
 
 ## Check command
 ```sh

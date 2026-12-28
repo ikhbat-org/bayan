@@ -5,27 +5,27 @@
 3:2 CharLiteral `''`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC8)
+error BYN1004: source is not valid UTF-8 (byte 0xC8)
 
   1 │ h new g�to
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9D)
+error BYN1004: source is not valid UTF-8 (byte 0x9D)
 
   2 │ // ���x
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ // ���x
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAE)
+error BYN1004: source is not valid UTF-8 (byte 0xAE)
 
   2 │ // ���x
     │      ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │  ''
     │  ^^

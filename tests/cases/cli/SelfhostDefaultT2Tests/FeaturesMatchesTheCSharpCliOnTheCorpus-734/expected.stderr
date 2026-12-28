@@ -1,4 +1,4 @@
-error BYN2101: `let total` needs a value
+error BYN3003: `let total` needs a value
   --> <repo>/tests/cases/diag/missing-initializer.byn:1:5
 
   1 │ let total

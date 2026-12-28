@@ -1,18 +1,18 @@
-error BYN2816: `IShape` is an interface, not a type
+error BYN2013: `IShape` is an interface, not a type
 
   5 │ void show(IShape s) {
     │           ^^^^^^ an interface
     │
   help: write `dyn ref IShape` or add a `where` constraint
 
-error BYN2816: `IShape` is an interface, not a type
+error BYN2013: `IShape` is an interface, not a type
 
   6 │     let IShape t = s
     │         ^^^^^^ an interface
     │
   help: write `dyn ref IShape` or add a `where` constraint
 
-error BYN2816: `IShape` is an interface, not a type
+error BYN2013: `IShape` is an interface, not a type
 
   10 │     let List<IShape> shapes = []
      │              ^^^^^^ an interface

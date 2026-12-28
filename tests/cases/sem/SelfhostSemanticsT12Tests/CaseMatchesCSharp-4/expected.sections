@@ -1,18 +1,18 @@
 == errors
-diag BYN2006 3:5 `a` is declared twice | already declared on line 2 | 
-diag BYN1016 4:5 `@cases` is not allowed here |  | put `@cases(...)` on a test that takes parameters
-diag BYN2770 5:6 unknown attribute `foo` |  | use `@exitCode(n)`; it is the only attribute an error variant takes
-diag BYN1016 6:18 `@exitCode` is not allowed here |  | remove the repeated attribute
-diag BYN1016 7:18 `@cases` is not allowed here |  | put `@cases(...)` on a test that takes parameters
-diag BYN2770 7:29 unknown attribute `bar` |  | use `@exitCode(n)`; it is the only attribute an error variant takes
-diag BYN2009 8:5 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase
-diag BYN2609 11:13 error enum `E2` has no variants |  | 
-diag BYN3202 20:1 `A1` and `B1` both have a case `shared` | two cases `shared` | rename one case, or compose fewer sets
-diag BYN2002 23:18 unknown type `Missing` |  | 
-diag BYN3202 24:1 `A1` and `B1` both have a case `shared` | two cases `shared` | rename one case, or compose fewer sets
-diag BYN2006 9:21 `x` is declared twice | already declared on line 9 | 
-diag BYN2002 9:24 unknown type `Missing` |  | 
-diag BYN2009 9:39 `Z` must be camelCase |  | rename it `z`; only types are PascalCase
+diag BYN2002 3:5 `a` is declared twice | already declared on line 2 | 
+diag BYN1103 4:5 `@cases` is not allowed here |  | put `@cases(...)` on a test that takes parameters
+diag BYN1501 5:6 unknown attribute `foo` |  | use `@exitCode(n)`; it is the only attribute an error variant takes
+diag BYN1103 6:18 `@exitCode` is not allowed here |  | remove the repeated attribute
+diag BYN1103 7:18 `@cases` is not allowed here |  | put `@cases(...)` on a test that takes parameters
+diag BYN1501 7:29 unknown attribute `bar` |  | use `@exitCode(n)`; it is the only attribute an error variant takes
+diag BYN5204 8:5 `Bad` must be camelCase |  | rename it `bad`; only types are PascalCase
+diag BYN4206 11:13 error enum `E2` has no variants |  | 
+diag BYN4202 20:1 `A1` and `B1` both have a case `shared` | two cases `shared` | rename one case, or compose fewer sets
+diag BYN2011 23:18 unknown type `Missing` |  | 
+diag BYN4202 24:1 `A1` and `B1` both have a case `shared` | two cases `shared` | rename one case, or compose fewer sets
+diag BYN2002 9:21 `x` is declared twice | already declared on line 9 | 
+diag BYN2011 9:24 unknown type `Missing` |  | 
+diag BYN5204 9:39 `Z` must be camelCase |  | rename it `z`; only types are PascalCase
 set E1
   variant a code=1 at=2:5 ()
   variant b code=2 at=4:15 ()

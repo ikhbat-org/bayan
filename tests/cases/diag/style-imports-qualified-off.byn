@@ -1,4 +1,4 @@
-// BYN1085 is off by default: a bare imported type is quiet without a package.
+// BYN1941 is off by default: a bare imported type is quiet without a package.
 import std.regex
 
 bool whole(Regex pattern, for string text) uses alloc => pattern.matches(text)

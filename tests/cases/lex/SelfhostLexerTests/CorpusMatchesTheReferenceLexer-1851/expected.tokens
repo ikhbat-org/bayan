@@ -11,31 +11,31 @@
 3:17 InterpolatedStringEnd `"`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"� 0 42 1_000_000 0xFF 0x_ff 0b010 0B11 5s 250ms 4KiB 1u 0xFu 0b�1ul 7l
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"� 0 42 1_000_000 0xFF 0x_ff 0b010 0B11 5s 250ms 4KiB 1u 0xFu 0b�1ul 7l
     │       ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ $"{$"{$"� 0 42 1_000_000 0xFF 0x_ff 0b010 0B11 5s 250ms 4KiB 1u 0xFu 0b�1ul 7l
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9A)
+error BYN1004: source is not valid UTF-8 (byte 0x9A)
 
   1 │ $"{$"{$"� 0 42 1_000_000 0xFF 0x_ff 0b010 0B11 5s 250ms 4KiB 1u 0xFu 0b�1ul 7l
     │                                                                        ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ { $"stray } here"
     │           ^
@@ -43,27 +43,27 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ { $"stray }} here"
     │   │            +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   5 │ ��� ��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ ��� ��
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ ��� ��
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   5 │ ��� ��
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │ ��� ��
     │      ^

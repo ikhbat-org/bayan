@@ -1,4 +1,4 @@
-// A swapped pair is a particle mismatch (BYN5005); BYN2307 is retired.
+// A swapped pair is a particle mismatch (BYN5104); BYN2307 is retired.
 i64 width(i64 start, until i64 end) => end - start
 
 let i64 start = 2

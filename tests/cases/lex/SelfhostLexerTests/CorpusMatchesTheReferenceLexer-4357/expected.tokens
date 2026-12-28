@@ -87,7 +87,7 @@
 6:2 NumericSuffix `b`
 8:1 EndOfFile
 
-error BYN0005: identifier `각let` is not in Unicode normalization form C
+error BYN1043: identifier `각let` is not in Unicode normalization form C
 
   1 │ 각let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}:"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │ ^^^^^^ same letters, different encoding
@@ -96,19 +96,19 @@ error BYN0005: identifier `각let` is not in Unicode normalization form C
     │ 1 │ 각let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}:"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │   │ +
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ 각let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}:"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                            ^^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   5 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   7 │ /* block
     │ ^^ comment starts here

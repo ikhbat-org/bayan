@@ -33,7 +33,7 @@ Usage: bayan <command> [options]
   format           Rewrite `.byn` files into their canonical form
   fix              Apply every style lint's fix
   audit            List every `because` bypass and `unsafe` or `extern`
-  explain          Explain a diagnostic, e.g. `bayan explain BYN0003`
+  explain          Explain a diagnostic, e.g. `bayan explain BYN1013`
   doctor           Check the C compiler, zig, git and the build cache
   clean            Remove out/, and dist/ or the build cache
   dist             Build release binaries into dist/<version>/
@@ -202,7 +202,7 @@ Usage: bayan check [<path>] [options]
 Report diagnostics for a program (a file or directory).
 
 Options:
-  --allow-holes        exit 0 when typed holes (BYN2249) are the only errors
+  --allow-holes        exit 0 when typed holes (BYN2365) are the only errors
   --count-lint <name>  print how often a style lint fires, even one that is off
 """
         case "types":
@@ -275,7 +275,7 @@ them, and booleans and primitives to `style` in `package.byn`.
 
 Options:
   --check              list the files, don't write them
-  --input-forms        rewrite only the BYN1043 input forms, nothing else
+  --input-forms        rewrite only the BYN1821 input forms, nothing else
 """
         case "fix":
             body = """
@@ -299,7 +299,7 @@ public type may move to another thread, and the first part that keeps it.
             body = """
 Usage: bayan explain <code>
 
-Explain a diagnostic, e.g. `bayan explain BYN0003`.
+Explain a diagnostic, e.g. `bayan explain BYN1013`.
 """
         case "cc":
             body = """
@@ -329,7 +329,7 @@ is set, so `bayan clean --cache` covers it. Link an object with
 
 Exit codes:
   the C compiler's own; 2 usage errors; 4 no C compiler that can build
-  for the target, or one that cannot be started (BYN4004)
+  for the target, or one that cannot be started (BYN9106)
 """
         case "doctor":
             body = """

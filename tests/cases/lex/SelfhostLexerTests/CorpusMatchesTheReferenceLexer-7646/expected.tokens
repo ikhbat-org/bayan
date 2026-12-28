@@ -3,7 +3,7 @@
 1:9 RawStringLiteral `"""`
 1:12 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "x{ $"{ """
     │         ^^^ raw string starts here

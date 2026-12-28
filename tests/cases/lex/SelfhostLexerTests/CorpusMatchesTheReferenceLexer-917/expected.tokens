@@ -69,7 +69,7 @@
 4:84 InterpolatedStringEnd `"`
 5:1 EndOfFile
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   1 │ Å
     │ ^ same letters, different encoding
@@ -78,12 +78,12 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 1 │ Å
     │   │ +
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   2 │ 0b102
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  $"{a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │            ^^ this string never ends

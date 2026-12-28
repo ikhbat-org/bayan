@@ -69,17 +69,17 @@
 1:99 OpenBrace `{`
 2:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{x}"}�}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" {
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE5)
+error BYN1004: source is not valid UTF-8 (byte 0xE5)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{x}"}�}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" {
     │                                                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC7)
+error BYN1004: source is not valid UTF-8 (byte 0xC7)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{$"{x}"}�}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" {
     │                                                                 ^

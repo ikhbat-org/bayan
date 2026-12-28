@@ -1,8 +1,8 @@
 // T24: OwnershipAnalysis.cs and the three lints.
 //
 // Ownership of unique values (spec §3.11, §9.3), run once every body is bound: an existing unique value may not be
-// stored without `move` or `copy` (BYN2780), and a moved local may not be used on any path until it is assigned again
-// (BYN2781). The C# `Dictionary<LocalSymbol, TextSpan>` and `HashSet` fields are `List`s searched in order; a
+// stored without `move` or `copy` (BYN3223), and a moved local may not be used on any path until it is assigned again
+// (BYN3203). The C# `Dictionary<LocalSymbol, TextSpan>` and `HashSet` fields are `List`s searched in order; a
 // `JumpTarget` is its `Ctx.jumpTargets` index and a bound node its handle, which are their identities.
 
 import parser
@@ -373,7 +373,7 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
             var kept = t24BodyMoves(a.cleanups[last].moves, by: end)
             a.cleanups[last].moves = move kept
             return move state
-        // A panic handler runs in place of the scope's cleanups, not at its exit: registered only so a later move of what it reads is BYN2615.
+        // A panic handler runs in place of the scope's cleanups, not at its exit: registered only so a later move of what it reads is BYN4606.
         case .panicDefer:
             let body = c.bPanicDefers[i].body
             let _ = t24Statement(ref a, through: ref c, for: body, by: t24Clone(in state))
@@ -746,7 +746,7 @@ OwnState t24Default(ref Ownership a, through ref Ctx c, for BExpr e, by move Own
         let captures = copyIds(in c.bLambdas[boundIndex(e)].captures)
         let moved = t24ClosureMoved(in c, for: e)
         // Closures task 4 (rule *Mutable captures*, Q1334): a plain `var` moves into the closure too, so a later read
-        // is BYN2781; a unique one was marked by its `move` above.
+        // is BYN3203; a unique one was marked by its `move` above.
         for l in moved {
             if !isUnique(ref c, for: c.locals[l].type) {
                 t24Set(ref state.moved, for: l, at: c.bLambdas[boundIndex(e)].span)
@@ -776,7 +776,7 @@ List<LocalId> t24ClosureMoved(in Ctx c, for BExpr e) {
 
 /// Q1229: `fail error`. A local or `move` parameter in the payload of `fail .variant(…)` goes out of scope with the
 /// failure, so it moves before the cleanups run, as a returned one does; any other unique payload is a store
-/// (BYN2780).
+/// (BYN3223).
 OwnState t24Fail(ref Ownership a, through ref Ctx c, for BExpr error, by move OwnState start) {
     var state = move start
     let core = t24StripConversions(in c, for: error)
@@ -837,7 +837,7 @@ List<BExpr> t24StoredOperands(in Ctx c, for BExpr e) {
     return r
 }
 
-// ── Implicit copies (BYN2780) ────────────────────────────────────────────────
+// ── Implicit copies (BYN3223) ────────────────────────────────────────────────
 
 /// `value` is stored somewhere new: it must not be an existing unique value.
 void t24CheckStore(ref Ownership a, through ref Ctx c, for BExpr value, bool captured = false) {
@@ -946,7 +946,7 @@ bool t24IsSelfWith(in Ctx c, for BExpr value, by LocalId local) {
     }
 }
 
-/// A `move this` member called on part of a value, or on a borrowed one, would end a value its owner still holds (BYN2782,
+/// A `move this` member called on part of a value, or on a borrowed one, would end a value its owner still holds (BYN3204,
 /// as `move` of the same place; Q1420). A builtin such as `close` empties the place it is called on, so it may end a field,
 /// tuple item or list element of something that can be written; a map entry or an `Owned` value is read as a copy.
 /// A `move this` method may give up the whole of `this`.
@@ -1006,7 +1006,7 @@ public bool t24IsCapture(Ctx c, by FuncId fn, for BExpr e) {
 bool t24IsCaptured(Ownership a, through Ctx c, for BExpr e) => t24IsCapture(c, by: a.fn, for: e)
 
 /// The closure being analyzed gives its capture `e` away, by `move`, by returning it, or by the `move this` method
-/// `member`: its next call, and its release, would find a value that was ended (BYN2782).
+/// `member`: its next call, and its release, would find a value that was ended (BYN3204).
 void t24CheckCaptured(ref Ownership a, with ref Ctx c, for BExpr e, by FuncId member = -1) {
     let local = c.bLocals[boundIndex(e)].local
     let type = c.locals[local].type
@@ -1102,7 +1102,7 @@ BExpr t24StripConversions(in Ctx c, for BExpr e) =>
 
 // ── NeverReassignedVarLint.cs ────────────────────────────────────────────────
 
-/// BYN2311: a `var` local or pattern binding that is never assigned or mutated through should be a `let`.
+/// BYN3901: a `var` local or pattern binding that is never assigned or mutated through should be a `let`.
 void lintNeverReassignedVar(ref Ctx c, for FuncId fn) {
     let file = c.functions[fn].file
     let body = c.functions[fn].body
@@ -1132,7 +1132,7 @@ void lintNeverReassignedVar(ref Ctx c, for FuncId fn) {
     }
 }
 
-// ── BYN3224 (plan 034) ───────────────────────────────────────────────────────
+// ── BYN3903 (plan 034) ───────────────────────────────────────────────────────
 
 /// The text of a place (`s`, `this.text`, `p.text`), or "" when `e` (conversions aside) is not a local, `this` or a field
 /// chain over one. `root` is set to the local a chain starts at, or -1 for `this`.
@@ -1162,7 +1162,7 @@ bool stringRebuiltHas(in List<i64> items, for i64 x) {
     return false
 }
 
-/// BYN3224: inside a `for` or `while`, `text = $"{text}…"` copies all of `text` on every pass. Does not fire when the loop
+/// BYN3903: inside a `for` or `while`, `text = $"{text}…"` copies all of `text` on every pass. Does not fire when the loop
 /// also declares the local the place starts at.
 void lintStringRebuiltInLoop(ref Ctx c, for FuncId fn) {
     let file = c.functions[fn].file
@@ -1223,7 +1223,7 @@ struct T24NamedParam {
     TextSpan last  = TextSpan { start: 0, length: 0 }
 }
 
-/// BYN2310: a `Span<T>` parameter that the function only reads should be a `ReadOnlySpan<T>`.
+/// BYN3902: a `Span<T>` parameter that the function only reads should be a `ReadOnlySpan<T>`.
 void lintSpanParameter(ref Ctx c, for FuncId fn) {
     let file = c.functions[fn].file
     let body = c.functions[fn].body
@@ -1410,7 +1410,7 @@ List<T24NamedParam> t24FromSyntax(in Ctx c, for FuncId fn, from in List<parser.P
 // ── PanicHandlerCheck.cs ─────────────────────────────────────────────────────
 
 /// Panic handlers can't recover: a `defer panicking` body and the function `Panic.onPanic` names may not assign or
-/// allocate (BYN2612) and read only `let` bindings and parameters (BYN2613).
+/// allocate (BYN4604) and read only `let` bindings and parameters (BYN4605).
 void checkPanicHandler(ref Ctx c, for FuncId fn) {
     let file = c.functions[fn].file
     let body = c.functions[fn].body
@@ -1426,7 +1426,7 @@ void checkPanicHandler(ref Ctx c, for FuncId fn) {
 }
 
 /// `Process.cleanup` may run in a signal handler or past the memory limit: its function may not `alloc` or `suspend`,
-/// whether declared or inferred (BYN2612, at its name).
+/// whether declared or inferred (BYN4604, at its name).
 void t24CheckCleanupEffects(ref Ctx c, for FuncId fn) {
     var restricted = List<string>()
     if fn < c.allocates.length && c.allocates[fn] {

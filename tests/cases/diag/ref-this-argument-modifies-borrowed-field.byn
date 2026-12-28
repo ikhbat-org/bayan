@@ -1,4 +1,4 @@
-// Passing `ref this` hands the callee the whole receiver: it may change every field, so a live span into a field conflicts (BYN3004).
+// Passing `ref this` hands the callee the whole receiver: it may change every field, so a live span into a field conflicts (BYN3323).
 struct B {
     List<i64> items
 

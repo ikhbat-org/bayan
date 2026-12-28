@@ -13,17 +13,17 @@
 6:8 InterpolationStart `{`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD8)
+error BYN1004: source is not valid UTF-8 (byte 0xD8)
 
   4 │ let a = �$ 1
     │         ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ let a = �$ 1
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"x{ $"{
     │      ^^ this string never ends

@@ -1,4 +1,4 @@
-error BYN2230: `removeRange` is now `remove(from:until:)`
+error BYN2801: `removeRange` is now `remove(from:until:)`
   --> <repo>/tests/cases/diag/renamed-call-shape.byn:4:8
 
   4 │     xs.removeRange(0, 1)
@@ -8,7 +8,7 @@ error BYN2230: `removeRange` is now `remove(from:until:)`
     │ 4 │     xs.remove(from: 0, until: 1)
     │   │              ++++++++++++++++
 
-error BYN2230: `replaceRange` is now `replace(at:by:)`
+error BYN2801: `replaceRange` is now `replace(at:by:)`
   --> <repo>/tests/cases/diag/renamed-call-shape.byn:5:8
 
   5 │     xs.replaceRange(0..1, xs.span)
@@ -18,7 +18,7 @@ error BYN2230: `replaceRange` is now `replace(at:by:)`
     │ 5 │     xs.replace(at: 0..1, by: xs.span)
     │   │               ++++++++++++++
 
-error BYN2230: `getOr` is now `tryGet(at:) ??`
+error BYN2801: `getOr` is now `tryGet(at:) ??`
   --> <repo>/tests/cases/diag/renamed-call-shape.byn:8:20
 
   8 │     let p = prices.getOr("tea", 0)
@@ -28,7 +28,7 @@ error BYN2230: `getOr` is now `tryGet(at:) ??`
     │ 8 │     let p = (prices.tryGet(at: "tea") ?? 0)
     │   │             ++++++++++++++++++++++++++++
 
-error BYN2230: `asSpan()` is now `span`
+error BYN2801: `asSpan()` is now `span`
   --> <repo>/tests/cases/diag/renamed-call-shape.byn:9:16
 
   9 │     let s = xs.asSpan()
@@ -38,7 +38,7 @@ error BYN2230: `asSpan()` is now `span`
     │ 9 │     let s = xs.span
     │   │                ++++
 
-error BYN2230: `toHex()` is now `string(x, as: .hex)`
+error BYN2801: `toHex()` is now `string(x, as: .hex)`
   --> <repo>/tests/cases/diag/renamed-call-shape.byn:11:16
 
   11 │     print($"{n.toHex()} {p} {s.length}")

@@ -48,11 +48,11 @@ test "flow t29: loops and unreachable statements" {
     let c = t29s2bCompile(text)
     let expected = """
         BYN2001 `nope` is not defined
-        BYN2405 unreachable code
-        BYN2405 unreachable code
-        BYN2405 unreachable code
-        BYN2604 `main` cannot fail, so it cannot pass on `CarrierError`
-        BYN2401 `main` must return `i32` on every path
+        BYN4901 unreachable code
+        BYN4901 unreachable code
+        BYN4901 unreachable code
+        BYN4303 `main` cannot fail, so it cannot pass on `CarrierError`
+        BYN4003 `main` must return `i32` on every path
 
         """
     assert t29s2bDiags(in c) == expected

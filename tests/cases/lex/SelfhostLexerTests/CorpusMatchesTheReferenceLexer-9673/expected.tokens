@@ -71,24 +71,24 @@
 7:9 StringLiteral `"bad \q escape"`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ �struct unique union enum flags open extensible interface delegate extension derivation attribute
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   1 │ �struct unique union enum flags open extensible interface delegate extension derivation attribute
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" <i64>>
     │                   ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   7 │ let b = "bad \q escape"
     │              ^^

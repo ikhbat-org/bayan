@@ -6,26 +6,26 @@
 2:7 Identifier `a`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{a a /* never�close�
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │  $"{a a /* never�close�
     │         ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0x92)
+error BYN1004: source is not valid UTF-8 (byte 0x92)
 
   2 │  $"{a a /* never�close�
     │                 ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAB)
+error BYN1004: source is not valid UTF-8 (byte 0xAB)
 
   2 │  $"{a a /* never�close�
     │                       ^

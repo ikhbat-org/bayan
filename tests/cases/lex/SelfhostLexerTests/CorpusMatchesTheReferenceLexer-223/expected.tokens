@@ -6,12 +6,12 @@
 3:11 IntegerLiteral `2`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBF)
+error BYN1004: source is not valid UTF-8 (byte 0xBF)
 
   1 │ 0�
     │  ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 1__
     │  ^^
@@ -19,12 +19,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 1__
     │   │  --
 
-error BYN0015: source is not valid UTF-8 (byte 0x8E)
+error BYN1004: source is not valid UTF-8 (byte 0x8E)
 
   3 │ le� b = ` 2
     │   ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   3 │ le� b = ` 2
     │         ^

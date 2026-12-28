@@ -21,26 +21,26 @@
 4:11 IntegerLiteral `3`
 5:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{b}c
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character `\u{19}`
+error BYN1003: unexpected character `\u{19}`
 
   2 │ c >>= 1�
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"x{ $"{ 0x_
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ $"x{ $"{ 0x_
     │          ^^^

@@ -6,9 +6,9 @@ file tmp/t11-cases/stmts/a.byn source
 import m m
 file tmp/t11-cases/stmts/b.byn source
 file tmp/t11-cases/stmts/c.test.byn test
-diag BYN2015 m/m.byn 1:1 top-level statements are allowed only in the entry module |  | 
-diag BYN2015 tmp/t11-cases/stmts/b.byn 1:1 top-level statements are allowed only in the entry module |  | keep top-level statements in one file of the entry module
-diag BYN2015 tmp/t11-cases/stmts/c.test.byn 1:1 top-level statements are allowed only in the entry module |  | 
+diag BYN0204 m/m.byn 1:1 top-level statements are allowed only in the entry module |  | 
+diag BYN0204 tmp/t11-cases/stmts/b.byn 1:1 top-level statements are allowed only in the entry module |  | keep top-level statements in one file of the entry module
+diag BYN0204 tmp/t11-cases/stmts/c.test.byn 1:1 top-level statements are allowed only in the entry module |  | 
 decls m
 const c
 structs

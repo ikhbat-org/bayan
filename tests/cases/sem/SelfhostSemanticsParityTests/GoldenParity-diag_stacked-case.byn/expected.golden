@@ -1,4 +1,4 @@
-error BYN1014: stacked `case` labels
+error BYN1403: stacked `case` labels
 
   4 │         case .sun:
     │         ^^^^ a second label for the same statements

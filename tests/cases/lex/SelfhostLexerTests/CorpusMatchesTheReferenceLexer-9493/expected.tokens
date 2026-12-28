@@ -26,27 +26,27 @@
 2:103 ContextKeyword `context`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ �( ) [ ] { }
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ �( ) [ ] { }
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ �( ) [ ] { }
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8D)
+error BYN1004: source is not valid UTF-8 (byte 0x8D)
 
   2 │  if else u�nless sitch case default for in while do break co\ntinue return yield defer errdefer using context
     │           ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │  if else u�nless sitch case default for in while do break co\ntinue return yield defer errdefer using context
     │                                                             ^

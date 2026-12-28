@@ -7,7 +7,7 @@
 2:4 CharLiteral `''`
 4:1 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │ a >''
     │    ^^

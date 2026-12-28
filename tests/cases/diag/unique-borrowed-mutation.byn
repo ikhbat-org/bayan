@@ -1,4 +1,4 @@
-// A loop or pattern binding of a unique type borrows from its subject, even with `var` (BYN2783).
+// A loop or pattern binding of a unique type borrows from its subject, even with `var` (BYN3325).
 union Slot {
     empty
     full(List<i64> items)

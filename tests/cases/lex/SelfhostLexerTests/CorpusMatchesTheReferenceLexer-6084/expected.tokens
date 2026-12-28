@@ -35,12 +35,12 @@
 5:1 IntegerLiteral `0x_`
 6:2 EndOfFile
 
-error BYN0002: unexpected character `\u{B}`
+error BYN1003: unexpected character `\u{B}`
 
   3 │ ue0 42 �_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │        ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0x_
     │ ^^^

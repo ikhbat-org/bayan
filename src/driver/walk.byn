@@ -128,7 +128,7 @@ List<string> bynFiles(
 }
 
 /// The C# `(Manifest Manifest, string Dir)`: the directory of a `package.byn` and what `Format.Run` reads of its manifest. A `Manifest` holds
-/// lists and so cannot be copied into the cache for each directory below the one found (BYN2780): `booleans` and `primitives` are its styles,
+/// lists and so cannot be copied into the cache for each directory below the one found (BYN3223): `booleans` and `primitives` are its styles,
 /// `hasErrors` is `Manifest.HasErrors`, `report` is `DiagnosticRenderer.RenderAll(manifest.Diagnostics, includePath: true)` when it is set,
 /// and `indent`, `width`, `align` and `trailingCommas` are its layout knobs.
 struct T6Found {

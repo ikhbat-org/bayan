@@ -24,7 +24,7 @@
 # missing, no program ran, a report holds `LeakSanitizer has encountered a fatal error`, or a ratchet row is not `<key>\t<bytes>`.
 # Without a complete run (--only, or a failure) a row with no report is not printed as lower.
 # The parsing and the comparison are in lsan-lib.sh, which sanitize.test.sh sources.
-# --leak-shapes [--also <file>] (release 0.5.8; Linux only, elsewhere `leak-shapes: skipped`, also when $HARDEN_CC cannot link an ASan program):
+# --leak-shapes [--also <file>] (release 0.5.8; Linux only, elsewhere `leak-shapes: skipped`, exit 0; on Linux a $HARDEN_CC that cannot build and run an ASan program fails, exit 1):
 # builds and runs the leak-shape group (golden cases run/leak-shape-*, no runtime tests) under ASan + LSan, failing on any
 # ASan report or any leaked byte not matching scripts/hardening/leak-shape-gaps.tsv ($HARDEN_LEAK_SHAPE_GAPS): a case with no
 # row must leak 0 bytes, a row (a documented known gap, docs/memory-leaks.md) must match exactly (more or less fails).
@@ -83,9 +83,12 @@ if [ $shapes = 1 ]; then
     # on `AddressSanitizer:DEADLYSIGNAL` for 26 min and wrote 17.6 GB of log (2026-12-19)
     pre=(); setarch_bin=${HARDEN_SETARCH:-setarch}
     "$setarch_bin" "$(uname -m)" -R true 2>/dev/null && pre=("$setarch_bin" "$(uname -m)" -R)
-    if ! ${HARDEN_CC:-cc} -fsanitize=address -o "$probe/p" "$probe/p.c" >/dev/null 2>&1 \
-        || ! (ulimit -f 20000; timeout 30 "${pre[@]}" "$probe/p" > /dev/null 2>&1); then
-        rm -rf "$probe"; echo "leak-shapes: skipped (${HARDEN_CC:-cc} cannot build or run an ASan program)"; exit 0
+    if ! ${HARDEN_CC:-cc} -fsanitize=address -o "$probe/p" "$probe/p.c" >"$probe/log" 2>&1 \
+        || ! (ulimit -f 20000; timeout 30 "${pre[@]}" "$probe/p" >>"$probe/log" 2>&1); then
+        # a failure, not a skip: the release and landing gates read only the exit code, and would pass with nothing run
+        echo "leak-shapes: FAILED (${HARDEN_CC:-cc} cannot build or run an ASan program; nothing was checked)"
+        head -c 2000 "$probe/log" | sed 's/^/  /'
+        rm -rf "$probe"; exit 1
     fi
     rm -rf "$probe"
     modes=" lsan"; only="run/leak-shape-"; only_args=(--only "run/leak-shape-")
@@ -234,6 +237,8 @@ for m in $modes; do
         lsan)
             if [ "$(uname -s)" != Linux ]; then echo "lsan: skipped (LeakSanitizer needs Linux)"; continue; fi
             lname=lsan; [ $shapes = 0 ] || lname=leak-shapes
+            # run/env-get leaks the bytes of PATH; WSL appends the Windows one (2.4 KB on wp1), which grows with each install there
+            PATH=$(lsan_path "$PATH")
             cell $lname "-fsanitize=address" "" ASAN_OPTIONS detect_leaks=1:detect_stack_use_after_return=0:abort_on_error=0 LSAN_OPTIONS=exitcode=0:use_stacks=0:use_registers=0 ;;
     esac
 done

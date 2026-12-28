@@ -14,7 +14,7 @@
 3:9 RawStringLiteral `"""never closed\n$"total {x}" $"a {f($"b {c}")} d" $"{{litera�l}}" $"{Point { x = 1 }}!" $""\n  raw "quoted"\n`
 6:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ � foo Bar _x camelCase2 بيان μετρητής x_1 é
     │ ^ invisible character that reorders how the text displays
@@ -24,34 +24,34 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ � foo Bar _x camelCase2 بيان μετρητής x_1 é
     │   │ -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ let a = $ 1
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   3 │  ���  = """never closed
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   3 │  ���  = """never closed
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ���  = """never closed
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  ���  = """never closed
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x9C)
+error BYN1004: source is not valid UTF-8 (byte 0x9C)
 
   4 │ $"total {x}" $"a {f($"b {c}")} d" $"{{litera�l}}" $"{Point { x = 1 }}!" $""
     │                                             ^

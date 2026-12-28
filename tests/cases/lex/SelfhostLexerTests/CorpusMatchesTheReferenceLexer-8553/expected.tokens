@@ -10,22 +10,22 @@
 6:1 IntegerLiteral `0xF__`
 7:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ 0x�
     │ ^^
 
-error BYN0002: unexpected character `\u{8}`
+error BYN1003: unexpected character `\u{8}`
 
   3 │ 0x�
     │   ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   4 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 1__
     │  ^^
@@ -33,7 +33,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 0xF__
     │    ^^

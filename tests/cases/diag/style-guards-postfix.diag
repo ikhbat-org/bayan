@@ -1,4 +1,4 @@
-note BYN1072: an early exit in a block can be a postfix guard
+note BYN1911: an early exit in a block can be a postfix guard
 
   7 │     if lines.isEmpty {
     │     ^^^^^^^^^^^^^^^^^ an early exit in a block
@@ -7,7 +7,7 @@ note BYN1072: an early exit in a block can be a postfix guard
     │ 7 │     fail .empty if lines.isEmpty
     │   │     ++++++++++++++++++++++++++++
 
-note BYN1072: an early exit in a block can be a postfix guard
+note BYN1911: an early exit in a block can be a postfix guard
 
   17 │         if n == 2 {
      │         ^^^^^^^^^^ an early exit in a block

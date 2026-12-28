@@ -13,26 +13,26 @@
 8:8 IntegerLiteral `1`
 9:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "
     │ ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ 0x ist< /// Doc line one.
     │ ^^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │  macro select become
     │  ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0015: source is not valid UTF-8 (byte 0x8A)
+error BYN1004: source is not valid UTF-8 (byte 0x8A)
 
   6 │  /// not a �oc comment
     │            ^

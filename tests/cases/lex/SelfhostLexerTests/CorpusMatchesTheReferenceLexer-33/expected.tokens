@@ -13,24 +13,24 @@
 4:10 IntegerLiteral `2`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"a{b} /* � */.1_
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   3 │ ﻿
     │ ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   4 │ ̈́let � = 2
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │ ̈́let � = 2
     │      ^

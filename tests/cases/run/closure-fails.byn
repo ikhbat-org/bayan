@@ -1,5 +1,5 @@
 // Closures task 8 (design 2026-12-10): a closure type may name `fails`; `invoke` fails the same way, so a call needs
-// `try` or `catch` (BYN2602).
+// `try` or `catch` (BYN4300).
 union error ParseError {
     empty
 }

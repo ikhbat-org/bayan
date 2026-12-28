@@ -92,7 +92,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN2109: `Table` needs a value for `chairs`
+error BYN2203: `Table` needs a value for `chairs`
   --> solution.byn:27:12
 
   27 │     return Table { host: host, guests: guests }
@@ -100,7 +100,7 @@ error BYN2109: `Table` needs a value for `chairs`
      │
   help: set it: `Table { chairs: … }`
 
-error BYN2109: `Hall` needs a value for `tables`, `used`
+error BYN2203: `Hall` needs a value for `tables`, `used`
   --> solution.byn:32:12
 
   32 │     return Hall { capacity: capacity }
@@ -108,7 +108,7 @@ error BYN2109: `Hall` needs a value for `tables`, `used`
      │
   help: set them: `Hall { tables: …, used: … }`
 
-error BYN2109: `Summary` needs a value for `free`
+error BYN2203: `Summary` needs a value for `free`
   --> solution.byn:49:12
 
   49 │     return Summary { tables: hall.tables.length, guests: guests }
@@ -117,7 +117,7 @@ error BYN2109: `Summary` needs a value for `free`
   help: set it: `Summary { free: … }`
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2109
+  explain: bayan explain BYN2203
 ```
 
 Example input:

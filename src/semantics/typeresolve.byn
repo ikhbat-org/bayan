@@ -47,7 +47,7 @@ TextSpan t8TypeSpan(in parser.TypeSyntax t) {
 
 /// Only the `sem/` golden programs (`tests/cases/inputs/files`) call this; the compiler copies what it needs instead.
 /// Swaps `put` into `c.files[f].unit.members[i]` and returns what was there, so a declaration can be
-/// read while `c` is passed by `ref` (BYN3005); a nested alias of the same file still finds its own.
+/// read while `c` is passed by `ref` (BYN3326); a nested alias of the same file still finds its own.
 parser.Decl t8TakeDecl(ref Ctx c, from FileId f, at i64 i, by move parser.Decl put) {
     var members = c.files[f].unit.members.take()
     var tail = List<parser.Decl>()
@@ -608,7 +608,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return internHandle(ref c, by: callback, for: item)
         }
         // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
-        // Without `T` there is no `T.Field`, so the bare name is BYN2023 (revision 0011).
+        // Without `T` there is no `T.Field`, so the bare name is BYN2703 (revision 0011).
         if text == "ValidationError" {
             if n.args.length != 1 {
                 report(
@@ -627,7 +627,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return t8BuiltinUnion(in c, for: "Rule")
         }
-        // `Violation<T>` only for a struct with `requires`; any other `T` falls through to BYN2002.
+        // `Violation<T>` only for a struct with `requires`; any other `T` falls through to BYN2011.
         if text == "Violation" && n.args.length == 1 {
             let of = resolve(ref c, through: in r, for: in n.args[0])
             if kindOf(of) == .structType && c.structs[typeIndex(of)].fieldEnum >= 0 {
@@ -785,7 +785,7 @@ Type resolveMap(ref Ctx c, through in TypeResolver r, for in parser.NamedType n)
     return internMap(ref c, by: key, to: value)
 }
 
-/// The C# `CheckKey` closure of `ResolveNamed` (Q556): BYN2814/BYN2209-style key diagnostics; false when `key` is not a key.
+/// The C# `CheckKey` closure of `ResolveNamed` (Q556): BYN2717/BYN2805-style key diagnostics; false when `key` is not a key.
 bool t8CheckKey(ref Ctx c, for Type key, from FileId f, at TextSpan span) {
     return true if isValidKey(ref c, by: key)
     let shown = typeDisplay(ref c, by: key)
@@ -825,7 +825,7 @@ string t8JoinPath(in Ctx c, from FileId f, for in List<TextSpan> path) {
     return $"{sb.finish()}"
 }
 
-/// The state type `T.s` or `T is .a or .b` of `owner`; a state it does not declare is BYN7007.
+/// The state type `T.s` or `T is .a or .b` of `owner`; a state it does not declare is BYN7001.
 Type resolveStates(ref Ctx c, through in TypeResolver r, for Type owner, by in List<TextSpan> names) {
     return owner if isError(owner)
     var UnionId states = -1
@@ -1040,7 +1040,7 @@ public List<string> bareImportsOf(Ctx c, from FileId file, by string name) uses 
 }
 
 /// The type `text` at `name` names through the plain imports of `file` when exactly one of them exports it (plan 027), with
-/// its BYN1085; null for none or several, which the type resolver reports.
+/// its BYN1941; null for none or several, which the type resolver reports.
 public Type? bareImportedType(ref Binder b, through ref Ctx c, at TextSpan name, by string text) uses alloc {
     let hits = bareImportsOf(c, from: b.file, by: text)
     return null if hits.length != 1
@@ -1052,7 +1052,7 @@ public Type? bareImportedType(ref Binder b, through ref Ctx c, at TextSpan name,
 
 /// Whether the single plain import exporting `text` has an alias that a local, parameter, member of `this`, module constant
 /// or module type also names at the binder's position (the names `bindName` tries before an import alias); `alias.T` then
-/// reads that name, so the qualified spelling is not writable and BYN1085 is withheld.
+/// reads that name, so the qualified spelling is not writable and BYN1941 is withheld.
 public bool bareAliasShadowed(ref Binder b, through ref Ctx c, by string text) uses alloc {
     let hits = bareImportsOf(c, from: b.file, by: text)
     return false if hits.length != 1
@@ -1063,12 +1063,12 @@ public bool bareAliasShadowed(ref Binder b, through ref Ctx c, by string text) u
     return c.modules[m].constants.contains(alias) || c.modules[m].types.contains(alias)
 }
 
-/// BYN1085 (`imports.qualified`, opt-in): a bare imported type, with the fix to the qualified spelling. Once per span; a
+/// BYN1941 (`imports.qualified`, opt-in): a bare imported type, with the fix to the qualified spelling. Once per span; a
 /// std file has none.
 void t8LintBareImport(ref Ctx c, from FileId file, at TextSpan name, by string text, as string alias) {
     return if c.quiet || c.bareLintOff || c.modules[c.files[file].module].directory.startsWith("<std>/")
     for d in c.styleLints {
-        return if d.code == "BYN1085" && d.file == file && d.span.start == name.start
+        return if d.code == "BYN1941" && d.file == file && d.span.start == name.start
     }
     let qualified = $"{alias}.{text}"
     let module = c.modules[c.files[file].imports[alias]].name
@@ -1280,7 +1280,7 @@ void t8AddEffect(
     }
 }
 
-/// The effects a function type's `uses` names, the module's `effect` aliases expanded; BYN6003 for an
+/// The effects a function type's `uses` names, the module's `effect` aliases expanded; BYN6001 for an
 /// unknown name (one inside an alias is reported by the effect analysis).
 List<string> effectsOf(ref Ctx c, through in TypeResolver r, for in parser.UsesClause clause) {
     var aliases = List<T8EffectAlias>()

@@ -9,17 +9,17 @@
     doc `///`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ // �k � in �omment
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   1 │ // �k � in �omment
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE5)
+error BYN1004: source is not valid UTF-8 (byte 0xE5)
 
   1 │ // �k � in �omment
     │            ^

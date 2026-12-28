@@ -15,33 +15,33 @@
 8:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in s \nlet x\u{2067} = 1\n + - * / % +% -% *% +| -| *| ++ --\n\n'\q'�\n\n`
 14:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x9C)
+error BYN1004: source is not valid UTF-8 (byte 0x9C)
 
   1 │ /// Doc line� two.
     │             ^
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   3 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │   """ c"text" u16"wide" "� allowed in s 
     │   ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xF5)
+error BYN1004: source is not valid UTF-8 (byte 0xF5)
 
   12 │ '\q'�
      │     ^

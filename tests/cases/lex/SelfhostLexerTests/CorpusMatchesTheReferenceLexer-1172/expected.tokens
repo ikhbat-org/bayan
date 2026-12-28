@@ -27,7 +27,7 @@
 5:11 IntegerLiteral `2`
 12:1 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   3 │  /* � */let aw = 3
     │  ^^^^^^^ block comment
@@ -38,7 +38,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 4 │  let aw = 3
     │   │ +
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   3 │  /* � */let aw = 3
     │     ^ invisible character that reorders how the text displays
@@ -48,12 +48,12 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 3 │  /* � */let aw = 3
     │   │     -
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   5 │ let b = ` 2
     │         ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   9 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -63,7 +63,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 9 │ // comment � hidden
     │   │            -
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   11 │ /*
      │ ^^ comment starts here

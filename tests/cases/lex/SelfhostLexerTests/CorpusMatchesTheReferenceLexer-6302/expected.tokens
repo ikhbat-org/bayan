@@ -9,26 +9,26 @@
 3:10 RawStringLiteral `"""never c�losed\n`
 4:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ glet b = "bad \q escape"
     │               ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xAD)
+error BYN1004: source is not valid UTF-8 (byte 0xAD)
 
   3 │ let c �= """never c�losed
     │       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c �= """never c�losed
     │          ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   3 │ let c �= """never c�losed
     │                    ^

@@ -1,4 +1,0 @@
-error BYN2212: `i32` cannot be indexed
-
-  2 │ let d = n[0]
-    │         ^

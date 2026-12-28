@@ -10,7 +10,7 @@
 5:1 Identifier `_`
 6:1 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ ''Y
     │ ^^

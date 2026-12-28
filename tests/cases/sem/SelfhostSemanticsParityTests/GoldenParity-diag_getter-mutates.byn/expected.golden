@@ -1,4 +1,4 @@
-error BYN2107: property `latest` modifies the value
+error BYN3114: property `latest` modifies the value
 
   5 │     i64 latest => record()
     │                   ^^^^^^

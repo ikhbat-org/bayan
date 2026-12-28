@@ -1,4 +1,4 @@
-error BYN2781: `a` is used after it was moved
+error BYN3203: `a` is used after it was moved
   --> <repo>/tests/cases/diag/unique-move-in-branch.byn:13:14
 
   13 │     print($"{a.length}")

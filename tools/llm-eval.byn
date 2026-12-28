@@ -265,12 +265,12 @@ bool namesSolution(string stderr) {
     return false
 }
 
-/// Whether every error of the text diagnostics `text` is BYN2014, no entry point, and there is one.
+/// Whether every error of the text diagnostics `text` is BYN0203, no entry point, and there is one.
 bool onlyNoEntry(string text) {
     var any = false
     for line in text.parts(by: "\n") {
         continue if !line.startsWith("error ")
-        return false if !line.startsWith("error BYN2014:")
+        return false if !line.startsWith("error BYN0203:")
         any = true
     }
     return any

@@ -362,7 +362,7 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                     at: syntaxOfCall(ref c, from: in call),
                 )
             }
-            // `Uptime(x)` wraps nothing: BYN2206 for every `x` (spec 028 D-U6).
+            // `Uptime(x)` wraps nothing: BYN2304 for every `x` (spec 028 D-U6).
             return t21BindConversion(
                 ref b,
                 through: ref c,
@@ -794,7 +794,7 @@ BExpr bindTrust(ref Binder b, through ref Ctx c, for in parser.CallExpr call) {
 }
 
 /// BinderCalls.cs:780 BindTrustUnchecked: `x.trustUnchecked() because "…"`: `Untrusted<T>` to `T`, the canonical form of
-/// `trust` (BYN1062); a missing or empty reason is BYN8001 (`bindCall`, the parser).
+/// `trust` (BYN8801); a missing or empty reason is BYN8003 (`bindCall`, the parser).
 BExpr bindTrustUnchecked(ref Binder b, through ref Ctx c, for in parser.CallExpr call, by in parser.MemberExpr callee) {
     let value = bindExpr(ref b, through: ref c, for: in callee.target)
     let vt = exprType(in c, for: value)
@@ -1039,7 +1039,7 @@ BExpr bindBuiltinMethodCall(
 }
 
 /// The unit `U` of `t.floor<U>()`, `t.ceiling<U>()` or `t.rounded<U>()` when it is strictly coarser than `t`'s unit
-/// `from` (spec 028 D-U5); otherwise BYN2023 for a missing type argument or BYN2244 with the reason, and an error type.
+/// `from` (spec 028 D-U5); otherwise BYN2703 for a missing type argument or BYN2345 with the reason, and an error type.
 Type unitRoundingTarget(ref Binder b, through ref Ctx c, for in parser.CallExpr call, from Type from, by string name) {
     var target = errorType()
     switch call.callee {
@@ -1112,7 +1112,7 @@ BExpr recordMoveSyntax(ref Ctx c, for BExpr n, at i64 syntax, by TextSpan span) 
 /// `bindMove` that records `syntax` as the C# `Syntax` of the nodes it builds (Q849).
 BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr operand, from i64 syntax) {
     return operand if isError(exprType(in c, for: operand))
-    // Moving a local ends the narrowing of each field path rooted at it (spec §7.2); a later read of the local itself is BYN2781.
+    // Moving a local ends the narrowing of each field path rooted at it (spec §7.2); a later read of the local itself is BYN3203.
     if boundKind(operand) == .local {
         let l = c.bLocals[boundIndex(operand)].local
         for i in 0..b.nonNullPaths.length {
@@ -1420,7 +1420,7 @@ BExpr t21Checked(
 }
 
 /// BinderCalls.cs:986 CheckConstant (J38): a literal whose fields are all constants is checked now; 1 when every rule
-/// holds, 0 after reporting each broken one (BYN2321), -1 when a rule is left to run time. A struct rule reading a field
+/// holds, 0 after reporting each broken one (BYN7104), -1 when a rule is left to run time. A struct rule reading a field
 /// whose own rule failed is skipped (J43). A private helper of the range (Q621).
 i64 checkConstant(ref Binder b, through ref Ctx c, at TextSpan span, by BExpr literal, for i64 ci) {
     let li = boundIndex(literal)

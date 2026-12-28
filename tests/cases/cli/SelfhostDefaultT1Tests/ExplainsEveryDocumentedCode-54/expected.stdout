@@ -1,6 +1,8 @@
-# BYN1047: block comment
+# BYN1804: block comment
 
-**Why.** Bayan has one comment form, `//` to the end of the line (and `///` for documentation), so a comment never hides code across lines and never nests. `/* */` is an input form. An unclosed `/*` is BYN0004.
+*BYN180x: old or foreign spelling, syntax, layout.*
+
+**Why.** Bayan has one comment form, `//` to the end of the line (and `///` for documentation), so a comment never hides code across lines and never nests. `/* */` is an input form. An unclosed `/*` is BYN1006.
 
 **Example.**
 

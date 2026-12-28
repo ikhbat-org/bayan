@@ -1,4 +1,4 @@
-error BYN1001: expected a named optional parameter after `rest`, found `i32 extra`
+error BYN1000: expected a named optional parameter after `rest`, found `i32 extra`
   --> <repo>/tmp/t2/diag/rest-named-after/rest-named-after.byn:1:37
 
   1 │ void sum(rest ReadOnlySpan<i32> xs, i32 extra) {
@@ -6,7 +6,7 @@ error BYN1001: expected a named optional parameter after `rest`, found `i32 extr
     │
   help: give it a default value, or move it before the `rest` parameter
 
-error BYN1001: expected a named optional parameter after `rest`, found `rest ReadOnlySpan<i32> ys`
+error BYN1000: expected a named optional parameter after `rest`, found `rest ReadOnlySpan<i32> ys`
   --> <repo>/tmp/t2/diag/rest-named-after/rest-named-after.byn:4:38
 
   4 │ void both(rest ReadOnlySpan<i32> xs, rest ReadOnlySpan<i32> ys) {
@@ -15,4 +15,4 @@ error BYN1001: expected a named optional parameter after `rest`, found `rest Rea
   help: keep one `rest` parameter
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1001
+  explain: bayan explain BYN1000

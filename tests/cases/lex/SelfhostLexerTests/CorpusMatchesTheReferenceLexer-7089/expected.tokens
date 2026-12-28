@@ -21,19 +21,19 @@
 5:10 StringLiteral `"bad \q escape"`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA5)
+error BYN1004: source is not valid UTF-8 (byte 0xA5)
 
   4 │ let a� = "open
     │      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ let a� = "open
     │          ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   5 │  let b = "bad \q escape"
     │               ^^

@@ -10,7 +10,7 @@
 13:1 RawStringLiteral `""" let b = ` 2\n `
 14:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -20,14 +20,14 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │ // comment � hidden
     │   │            -
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   12 │ �
      │ ^ invisible character that reorders how the text displays
@@ -37,7 +37,7 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
      │ 12 │ �
      │    │ -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   13 │ """ let b = ` 2
      │ ^^^ raw string starts here

@@ -29,7 +29,7 @@
 5:38 CloseBrace `}`
 6:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -39,17 +39,17 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │  a = $ 1
     │      ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   3 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   4 │ let c = � E
     │         ^

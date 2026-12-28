@@ -1,4 +1,4 @@
-error BYN6018: `Feed` can't be read from another thread: `Feed.updates` is `Receiver<i64>`
+error BYN6404: `Feed` can't be read from another thread: `Feed.updates` is `Receiver<i64>`
 
   11 │     let all = Arc(move feed)
      │               ^^^^^^^^^^^^^^ every `Arc<Feed>` handle reads it from its own thread

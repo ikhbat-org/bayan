@@ -1,0 +1,34 @@
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `escapes` returns
+
+  35 │         let _ = either(n) catch (Bad.plain) 0
+     │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `escapesNested` returns
+
+  43 │             let _ = either(n) catch (Bad.plain) 0
+     │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `text`, which is freed when `escapesLocal` returns
+
+  51 │     let _ = passThrough(text.view, by: n) catch (Bad.plain) 0
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `escapesSameSet` returns
+
+  69 │         let _ = mixed(n) catch (Mixed.text) 0
+     │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `a`, which is freed when `escapesJoin` returns
+
+  78 │             let _ = t.join() catch (Mixed.text) 0
+     │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

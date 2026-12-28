@@ -1,10 +1,10 @@
-error BYN3102: `bundle.id` must be letters, digits and `-` in parts joined by `.`, e.g.
+error BYN0105: `bundle.id` must be letters, digits and `-` in parts joined by `.`, e.g.
 `"org.example.tally"`
 
   4 │     bundle: Bundle { id: "org.example.my_app", name: "Tally" },
     │                          ^^^^^^^^^^^^^^^^^^^^
 
-error BYN3101: `name` is not a field of `Bundle`
+error BYN0103: `name` is not a field of `Bundle`
 
   4 │     bundle: Bundle { id: "org.example.my_app", name: "Tally" },
     │                                                ^^^^

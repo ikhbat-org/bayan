@@ -1,4 +1,6 @@
-# BYN1020: `errdefer`
+# BYN4805: `errdefer`
+
+*BYN480x: old spelling, control flow, failure forms.*
 
 **What.** The keyword `errdefer`.
 

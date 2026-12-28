@@ -107,7 +107,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN6002: `newLedger` uses `alloc` but does not declare it
+error BYN6003: `newLedger` uses `alloc` but does not declare it
   --> solution.byn:32:72
 
   32 │ public Ledger newLedger(i64 nisab) => Ledger { nisab: nisab, holdings: List<Holding>() }
@@ -118,7 +118,7 @@ error BYN6002: `newLedger` uses `alloc` but does not declare it
      │ 32 │ public Ledger newLedger(i64 nisab) uses alloc => Ledger { nisab: nisab, holdings: List<Holding>() }
      │    │                                   +++++++++++
 
-error BYN6002: `record` uses `alloc` but does not declare it
+error BYN6003: `record` uses `alloc` but does not declare it
   --> solution.byn:41:9
 
   41 │         ledger.holdings.append(Holding { owner: owner, wealth: 0, debts: 0 })
@@ -128,7 +128,7 @@ error BYN6002: `record` uses `alloc` but does not declare it
      │ 35 │ public void record(ref Ledger ledger, for string owner, as Kind kind, by i64 amount) uses alloc {
      │    │                                                                                     +++++++++++
 
-error BYN6002: `readLedger` uses `console` but does not declare it
+error BYN6003: `readLedger` uses `console` but does not declare it
   --> solution.byn:55:16
 
   55 │     let read = Io.stdin.readAll()
@@ -138,7 +138,7 @@ error BYN6002: `readLedger` uses `console` but does not declare it
      │ 54 │ public Ledger? readLedger() uses alloc, console {
      │    │                            ++++++++++++++++++++
 
-error BYN6002: `readLedger` uses `alloc` but does not declare it
+error BYN6003: `readLedger` uses `alloc` but does not declare it
   --> solution.byn:55:16
 
   55 │     let read = Io.stdin.readAll()
@@ -148,7 +148,7 @@ error BYN6002: `readLedger` uses `alloc` but does not declare it
      │ 54 │ public Ledger? readLedger() uses alloc, console {
      │    │                            ++++++++++++++++++++
 
-error BYN6002: `report` uses `console` but does not declare it
+error BYN6003: `report` uses `console` but does not declare it
   --> solution.byn:85:13
 
   85 │             print($"{holding.owner}: below nisab")
@@ -159,7 +159,7 @@ error BYN6002: `report` uses `console` but does not declare it
      │    │                                  +++++++++++++
 
 ✗ build failed: 5 errors, 0 warnings
-  explain: bayan explain BYN6002
+  explain: bayan explain BYN6003
 ```
 
 Example input:

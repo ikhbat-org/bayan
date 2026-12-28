@@ -1,4 +1,4 @@
-error BYN2102: `n` is used before it is assigned
+error BYN3004: `n` is used before it is assigned
 
   4 │     defer canceling print($"{n}")
     │                              ^ declared without a value on line 3

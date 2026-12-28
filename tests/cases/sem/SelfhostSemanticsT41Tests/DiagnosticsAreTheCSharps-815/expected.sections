@@ -1,3 +1,9 @@
 == diags.diag/validation-error-undeclared
-BYN2603 13:13 `ValidationError<Signup>` is not in the `fails` clause of `register`
+BYN4203 13:13 `ValidationError<Signup>` is not in the `fails` clause of `register`
   help add it to the signature: `fails ValidationError<Address>, ValidationError<Signup>`
+returns register
+returns requires
+returns requires
+store register -3 -4 328..353
+store requires -3 -4 108..176
+store requires -3 -4 178..238

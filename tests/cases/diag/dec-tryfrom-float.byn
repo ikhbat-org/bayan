@@ -1,3 +1,3 @@
-// Spec §6.2: `tryFrom` from `dec` is for the Bayān integer types only; a float target is BYN2206.
+// Spec §6.2: `tryFrom` from `dec` is for the Bayān integer types only; a float target is BYN2304.
 let a = f64.tryFrom(1.5dec)
 let b = f32.tryFrom(2dec)

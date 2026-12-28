@@ -1,4 +1,4 @@
-error BYN3219: `bogus` is not a mutation operator
+error BYN2401: `bogus` is not a mutation operator
 
   2 │     @unobservable(bogus) because "x is clamped by the caller"
     │                   ^^^^^ not an operator

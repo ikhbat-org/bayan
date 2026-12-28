@@ -9,7 +9,7 @@
 5:27 NumericSuffix `u0x_`
 7:1 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ /* � */
     │ ^^^^^^^ block comment
@@ -18,7 +18,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 1 │ // �
     │   │  +++
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ /* � */
     │    ^ invisible character that reorders how the text displays
@@ -28,14 +28,14 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ /* � */
     │   │    -
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0005: identifier `é0x` is not in Unicode normalization form C
+error BYN1043: identifier `é0x` is not in Unicode normalization form C
 
   4 │ é0x
     │ ^^^^ same letters, different encoding
@@ -44,7 +44,7 @@ error BYN0005: identifier `é0x` is not in Unicode normalization form C
     │ 4 │ é0x
     │   │ +
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ allowed in strings" "" "\8u0x_
     │                         ^

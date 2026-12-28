@@ -1,4 +1,10 @@
 == diags.diag/validation-error-missing-arm
-BYN2410 18:25 `switch` does not handle every `ValidationError<Signup> | ValidationError<Address>`
+BYN4100 18:25 `switch` does not handle every `ValidationError<Signup> | ValidationError<Address>`
   label not covered: ValidationError<Address>
   help add the missing arms, or `_ => …` for the rest
+returns register
+returns requires
+returns requires
+store register -3 -4 378..403
+store requires -3 -4 114..182
+store requires -3 -4 184..244

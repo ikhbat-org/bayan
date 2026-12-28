@@ -1,4 +1,4 @@
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
 
   2 │ let greeting = "Hello, " + name
     │                ^^^^^^^^^^^^^^^^
@@ -7,7 +7,7 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │ 2 │ let greeting = $"Hello, {name}"
     │   │                ++++++++++++++++
 
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
 
   3 │ let path = "/usr" + "/lib"
     │            ^^^^^^^^^^^^^^^
@@ -16,7 +16,7 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │ 3 │ let path = "/usr" + "/lib"
     │   │                 -----
 
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
 
   4 │ let shout = $"{name}!" + name
     │             ^^^^^^^^^^^^^^^^^
@@ -25,7 +25,7 @@ error BYN2209: strings cannot be joined with `+`; use interpolation
     │ 4 │ let shout = $"{name}!{name}"
     │   │                      +++++++
 
-error BYN2209: strings cannot be joined with `+`; use interpolation
+error BYN2805: strings cannot be joined with `+`; use interpolation
 
   6 │ log += name
     │ ^^^^^^^^^^^

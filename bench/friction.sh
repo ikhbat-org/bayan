@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bench/friction.sh: counts in src/**/*.byn of `unsafe`, `@allow`, calls to `...Unchecked` members and
-# `@unformatted` (occurrences on lines that are not comment-only), and of the BYN50xx diagnostics the bayan
+# `@unformatted` (occurrences on lines that are not comment-only), and of the BYN5xxx diagnostics the bayan
 # compiler reports on the self-hosted sources (each carries a fix). Writes bench/results/<commit>-friction.txt.
 # Feeds the round-4 reevaluation of particles and naming rules. Not a CI gate.
 #
@@ -74,8 +74,8 @@ esac || {
     echo "bench/friction.sh: bayan check did not complete (exit $status), see $W/check.log" >&2
     exit 1
 }
-codes=$(grep -o -E '^(warning|error|note|info) BYN50[0-9][0-9]' "$W/check.log" | sed 's/^[a-z]* //' | sort | uniq -c | awk '{ printf "%s%s=%s", sep, $2, $1; sep = " " }')
-total=$(grep -c -E '^(warning|error|note|info) BYN50[0-9][0-9]' "$W/check.log")
+codes=$(grep -o -E '^(warning|error|note|info) BYN5[0-9][0-9][0-9]' "$W/check.log" | sed 's/^[a-z]* //' | sort | uniq -c | awk '{ printf "%s%s=%s", sep, $2, $1; sep = " " }')
+total=$(grep -c -E '^(warning|error|note|info) BYN5[0-9][0-9][0-9]' "$W/check.log")
 
 {
     echo "bayan friction $commit (counts in $src/**/*.byn)"
@@ -83,5 +83,5 @@ total=$(grep -c -E '^(warning|error|note|info) BYN50[0-9][0-9]' "$W/check.log")
     echo "@allow $(count '@allow\b')"
     echo "Unchecked_calls $(count '\.[A-Za-z0-9_]*Unchecked[[:space:]]*\(')"
     echo "@unformatted $(count '@unformatted\b')"
-    echo "BYN50xx_reported (selfhost compiler package) $total${codes:+ ($codes)}"
+    echo "BYN5xxx_reported (selfhost compiler package) $total${codes:+ ($codes)}"
 } | tee "$results/$commit-friction.txt"

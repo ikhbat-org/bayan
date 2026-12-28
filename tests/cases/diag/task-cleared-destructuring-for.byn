@@ -1,4 +1,4 @@
-// Spec 027 R3: without the `t = null`, a destructuring loop still stores the task past its scope, BYN3002.
+// Spec 027 R3: without the `t = null`, a destructuring loop still stores the task past its scope, BYN3305.
 i32 work(i32 n) => n
 
 void f() {

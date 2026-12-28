@@ -14,7 +14,7 @@
 2:31 Minus `-`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA4)
+error BYN1004: source is not valid UTF-8 (byte 0xA4)
 
   2 │ + - * /[% +% -% *% +| -| *| ++-�
     │                                ^

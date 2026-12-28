@@ -1,4 +1,6 @@
-# BYN8001: a safety bypass without `because`
+# BYN8003: a safety bypass without `because`
+
+*BYN800x: `because`, `trust`, `unsafe`.*
 
 **Why.** Some constructs switch off a check the compiler would otherwise make: `@allow`, `@json(expose)`, a call to a member ending in `Unchecked`, and `unsafe`. Each one names its reason in a `because "…"` clause on its line, so a reviewer and `bayan audit` can see why (spec §4.4). An empty reason is rejected too.
 
@@ -30,4 +32,6 @@ c_int magnitude(c_int x) {
 }
 ```
 
-There is no automatic fix: the reason is human text. This version reports calls to a member ending in `Unchecked` and `unsafe { … }` blocks without a reason, and any empty reason. `@allow` and `@json` are not accepted yet: with or without a reason they are unknown attributes (BYN2770).
+There is no automatic fix: the reason is human text. This version reports calls to a member ending in `Unchecked` and `unsafe { … }` blocks without a reason, and any empty reason. `@allow` and `@json` are not accepted yet: with or without a reason they are unknown attributes (BYN1501).
+
+Before 0.5.9, BYN8003 was SinkNeedsType, now BYN8105.

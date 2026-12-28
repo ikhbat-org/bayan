@@ -4,7 +4,7 @@ CompilationUnit
   Function int() -> void
     Block
 
-error BYN0012: `int` is reserved and cannot be used as an identifier
+error BYN1044: `int` is reserved and cannot be used as an identifier
 
   2 │ void int() {}
     │      ^^^ a C# primitive type name

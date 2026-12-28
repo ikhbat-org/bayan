@@ -12,7 +12,7 @@
 5:1 IntegerLiteral `0x`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 1__
     │  ^^
@@ -20,21 +20,21 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 1__
     │   │  --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ �$"a{b}c'\u{D800}'
     │  ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   3 │ �$"a{b}c'\u{D800}'
     │          ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0x
     │ ^^

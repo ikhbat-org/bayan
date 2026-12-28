@@ -1,4 +1,4 @@
-error BYN3004: `rows` is modified while the `for` loop still borrows it
+error BYN3323: `rows` is modified while the `for` loop still borrows it
 
   11 │         rows[0].clicked(1)
      │         ^^^^^^^^^^^^^^^^^^ the loop over `rows` is still running

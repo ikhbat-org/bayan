@@ -1,7 +1,7 @@
 == diags.diag/generic-cannot-infer
-BYN2740 4:9 cannot infer type argument `T` of `none`
+BYN2705 4:9 cannot infer type argument `T` of `none`
   help pass an argument it can be read from, or write it out: `none<T>(…)`
-BYN2740 5:9 cannot infer type argument `T` of `orDefault`
+BYN2705 5:9 cannot infer type argument `T` of `orDefault`
   help pass an argument it can be read from, or write it out: `orDefault<T>(…)`
 returns none
 returns orDefault 0 1

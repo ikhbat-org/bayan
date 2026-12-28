@@ -20,31 +20,31 @@
 5:2 IntegerLiteral `1__`
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   4 │ */ foo Bar _x camelCase2 بيان μετϬ�ητής x�1 éx
     │                                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB3)
+error BYN1004: source is not valid UTF-8 (byte 0xB3)
 
   4 │ */ foo Bar _x camelCase2 بيان μετϬ�ητής x�1 éx
     │                                          ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │  1__
     │   ^^

@@ -16,7 +16,7 @@ struct Square : IShape {
 }</code></pre>
 <p>The promise is checked at the struct, not at its use: leave out <code>area</code> and the compiler says what to add.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2801:</span> `Square` does not provide `area` required by `IShape`
+<pre><span class="err">error BYN2714:</span> `Square` does not provide `area` required by `IShape`
 <span class="gut">  --&gt;</span> n8.byn:5:17
 
 <span class="gut">  5 │</span> struct Square : IShape {
@@ -28,7 +28,7 @@ struct Square : IShape {
 <span class="gut">    │</span> 8 │ }
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2801</span></pre>
+<span class="gut">  explain: bayan explain BYN2714</span></pre>
 </figure>
 <p>Conformance is explicit: a struct with an <code>area</code> method does not follow <code>IShape</code> until it says so.</p>
 
@@ -51,7 +51,7 @@ struct Square : IShape {
 </table>
 <pre><code class="byn">i64 measure&lt;T&gt;(T shape) where T : IShape =&gt; shape.grow()</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2806:</span> `T` has no member `grow` in its constraints (`IShape`)
+<pre><span class="err">error BYN2723:</span> `T` has no member `grow` in its constraints (`IShape`)
 <span class="gut">  --&gt;</span> n3.byn:12:51
 
 <span class="gut">  12 │</span> i64 measure&lt;T&gt;(T shape) where T : IShape =&gt; shape.grow()
@@ -60,10 +60,10 @@ struct Square : IShape {
 <span class="gut">  help:</span> add an interface declaring `grow` to the `where` clause
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2806</span></pre>
+<span class="gut">  explain: bayan explain BYN2723</span></pre>
 </figure>
 <figure class="diag">
-<pre><span class="err">error BYN2807:</span> `Square` does not conform to `IShape`: missing `area`
+<pre><span class="err">error BYN2724:</span> `Square` does not conform to `IShape`: missing `area`
 <span class="gut">  --&gt;</span> n2.byn:10:14
 
 <span class="gut">  10 │</span>     print($"{measure(Square { side: 2 })}")
@@ -72,14 +72,14 @@ struct Square : IShape {
 <span class="gut">  help:</span> add `: IShape` to `Square` and provide `area`
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2807</span></pre>
+<span class="gut">  explain: bayan explain BYN2724</span></pre>
 </figure>
 
 <h3 id="unique">Generic code and unique values</h3>
 <p>A type parameter may stand for a non-copyable type such as a <code>List</code> from <a href="book-07-collections.html">chapter 7</a>, so generic code may not copy a <code>T</code> unless you say how.</p>
 <pre><code class="byn">T firstOf&lt;T&gt;(ReadOnlySpan&lt;T&gt; xs) =&gt; xs[0]</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: type parameter `T` may stand for a unique type
+<pre><span class="err">error BYN3223:</span> implicit copy of a unique value: type parameter `T` may stand for a unique type
 <span class="gut">  --&gt;</span> n6.byn:1:37
 
 <span class="gut">  1 │</span> T firstOf&lt;T&gt;(ReadOnlySpan&lt;T&gt; xs) =&gt; xs[0]
@@ -88,14 +88,14 @@ struct Square : IShape {
 <span class="gut">  help:</span> pass it by `ref` to share it instead
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2780</span></pre>
+<span class="gut">  explain: bayan explain BYN3223</span></pre>
 </figure>
 <p>That is why <code>larger</code> takes its arguments with <code>move</code>: it hands one back, so it must own it.</p>
 
 <h2 id="dyn">Interfaces as parameter types</h2>
 <p>An interface name cannot go where a type goes.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2816:</span> `IShape` is an interface, not a type
+<pre><span class="err">error BYN2013:</span> `IShape` is an interface, not a type
 <span class="gut">  --&gt;</span> n4.byn:4:13
 
 <span class="gut">  4 │</span> i64 measure(IShape shape) =&gt; shape.area()
@@ -104,7 +104,7 @@ struct Square : IShape {
 <span class="gut">  help:</span> write `dyn ref IShape` or add a `where` constraint
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2816</span></pre>
+<span class="gut">  explain: bayan explain BYN2013</span></pre>
 </figure>
 <p>Two ways out: a <code>where</code> constraint, or <code>dyn</code>, one compiled function that accepts any conformer and finds its method at run time.</p>
 <table>
@@ -116,7 +116,7 @@ struct Square : IShape {
 <p><code>report</code> works on a <code>Square</code> and a <code>Rect</code>. <code>tick</code> calls <code>bump</code> twice: <code>Clicks</code> adds 1 each time, <code>Steps</code> adds 10, giving <code>2</code> and <code>20</code>.</p>
 <p>The receiver keeps its mode: a method taking <code>ref this</code> cannot be called through <code>dyn ref readonly</code>.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2813:</span> `bump` takes `ref this`, but the receiver is `dyn ref readonly ICounter`
+<pre><span class="err">error BYN2734:</span> `bump` takes `ref this`, but the receiver is `dyn ref readonly ICounter`
 <span class="gut">  --&gt;</span> n7.byn:12:7
 
 <span class="gut">  12 │</span>     c.bump()
@@ -125,12 +125,12 @@ struct Square : IShape {
 <span class="gut">  help:</span> take `dyn ref ICounter`
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2813</span></pre>
+<span class="gut">  explain: bayan explain BYN2734</span></pre>
 </figure>
 <p>Prefer a constraint, resolved at compile time; use <code>dyn</code> when one function must handle values of different types in one body.</p>
 <p>A list of different shapes is unavailable: the type argument is still an interface name.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2816:</span> `IShape` is an interface, not a type
+<pre><span class="err">error BYN2013:</span> `IShape` is an interface, not a type
 <span class="gut">  --&gt;</span> n5.byn:9:14
 
 <span class="gut">  9 │</span>     let List&lt;IShape&gt; shapes = []
@@ -139,7 +139,7 @@ struct Square : IShape {
 <span class="gut">  help:</span> write `dyn ref IShape` or add a `where` constraint
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2816</span></pre>
+<span class="gut">  explain: bayan explain BYN2013</span></pre>
 </figure>
 
 <h2 id="generic-types">Generic structs and unions</h2>
@@ -177,11 +177,11 @@ type Predicate&lt;T&gt; = T -&gt; bool</code></pre>
 <details class="quiz"><summary>Why does <code>book-09-interface</code> print <code>shape with area 10</code> for the <code>Rect</code>?</summary>
 <p><code>Rect</code> provides no <code>name</code>, so the default <code>"shape"</code> applies; <code>describe</code> is default too, and leaving a defaulted member out is not an error. The 10 comes from <code>w * h</code> with 2 and 5.</p></details>
 <details class="quiz"><summary>You write <code>i64 measure(IShape shape)</code>. What does the compiler say, and what are your options?</summary>
-<p>BYN2816: an interface is not a type. Write <code>measure&lt;T&gt;(T shape) where T : IShape</code> for a compile-time copy per type, or <code>measure(dyn ref readonly IShape shape)</code> for one function that finds the method at run time.</p></details>
+<p>BYN2013: an interface is not a type. Write <code>measure&lt;T&gt;(T shape) where T : IShape</code> for a compile-time copy per type, or <code>measure(dyn ref readonly IShape shape)</code> for one function that finds the method at run time.</p></details>
 <details class="quiz"><summary>What does <code>book-09-dyn</code> print on its last line, and why not <code>2 2</code>?</summary>
 <p><code>2 20</code>. <code>tick</code> calls <code>bump</code> twice on each value: <code>Clicks.bump</code> adds 1, <code>Steps.bump</code> adds 10, and the call reaches the real type's method. Both change in place: <code>tick</code> takes <code>dyn ref</code>, not a copy.</p></details>
 <details class="quiz"><summary>A <code>Square</code> has an <code>area</code> method but its declaration is <code>struct Square</code>, with no <code>: IShape</code>. Can you pass it to <code>show&lt;T&gt;(T) where T : IShape</code>?</summary>
-<p>No: conformance is explicit, so the call is refused (BYN2807) with help to add <code>: IShape</code>; the right methods alone are not enough.</p></details>
+<p>No: conformance is explicit, so the call is refused (BYN2724) with help to add <code>: IShape</code>; the right methods alone are not enough.</p></details>
 <details class="quiz"><summary>In <code>book-09-types</code>, why does <code>let Option&lt;i64&gt; b = .nothing</code> need the type written out?</summary>
 <p><code>.nothing</code> has no payload, so nothing says what <code>T</code> is; the leading dot also needs an expected type to look <code>nothing</code> up in, and the annotation gives both. <code>wrap("hi")</code> infers from its string argument.</p></details>
 

@@ -28,19 +28,19 @@
 7:1 Identifier `a`
 9:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ 0b__
     │ ^^^^
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   2 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   7 │ a /* never closed
     │   ^^ comment starts here

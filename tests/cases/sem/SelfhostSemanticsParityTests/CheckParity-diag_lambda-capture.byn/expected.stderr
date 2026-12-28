@@ -1,4 +1,4 @@
-error BYN2821: `total` cannot be captured: it is a `ref` parameter
+error BYN3313: `total` cannot be captured: it is a `ref` parameter
   --> tmp/t26-tests/cli/diag_lambda-capture.byn/lambda-capture.byn:8:43
 
   8 │ i64 bump(ref i64 total) => apply(x => x + total)
@@ -6,7 +6,7 @@ error BYN2821: `total` cannot be captured: it is a `ref` parameter
     │
   help: pass it as a plain parameter
 
-error BYN2821: `this` cannot be captured: a lambda does not capture `this`
+error BYN3313: `this` cannot be captured: a lambda does not capture `this`
   --> tmp/t26-tests/cli/diag_lambda-capture.byn/lambda-capture.byn:14:32
 
   14 │         let a = apply(x => x * this.count)
@@ -14,7 +14,7 @@ error BYN2821: `this` cannot be captured: a lambda does not capture `this`
      │
   help: copy the fields you need into `let` values first
 
-error BYN2821: `count` cannot be captured: it is read through `this`, which a lambda does not
+error BYN3313: `count` cannot be captured: it is read through `this`, which a lambda does not
 capture
   --> tmp/t26-tests/cli/diag_lambda-capture.byn/lambda-capture.byn:15:32
 
@@ -23,7 +23,7 @@ capture
      │
   help: copy the fields you need into `let` values first
 
-error BYN2821: `step` cannot be captured: it is a `var`
+error BYN3313: `step` cannot be captured: it is a `var`
   --> tmp/t26-tests/cli/diag_lambda-capture.byn/lambda-capture.byn:25:28
 
   25 │     let a = apply(x => x + step)
@@ -31,7 +31,7 @@ error BYN2821: `step` cannot be captured: it is a `var`
      │
   help: copy it into a `let` first
 
-error BYN2821: `r` cannot be captured: it is a `var`
+error BYN3313: `r` cannot be captured: it is a `var`
   --> tmp/t26-tests/cli/diag_lambda-capture.byn/lambda-capture.byn:30:37
 
   30 │             print($"{apply(x => x + r)}")
@@ -40,4 +40,4 @@ error BYN2821: `r` cannot be captured: it is a `var`
   help: copy it into a `let` first
 
 ✗ build failed: 5 errors, 0 warnings
-  explain: bayan explain BYN2821
+  explain: bayan explain BYN3313

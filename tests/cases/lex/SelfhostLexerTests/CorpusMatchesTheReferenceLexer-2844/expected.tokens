@@ -29,17 +29,17 @@
 3:59 OpenBrace `{`
 3:61 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x
     │ ^^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   3 │ otal {x}"' $"a {f�($"b {c}")} d" $"{{literal�}}" $"{Point { 
     │                  ^
 
-error BYN0002: unexpected character `\u{7F}`
+error BYN1003: unexpected character `\u{7F}`
 
   3 │ otal {x}"' $"a {f�($"b {c}")} d" $"{{literal�}}" $"{Point { 
     │                                             ^

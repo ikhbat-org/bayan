@@ -5,7 +5,7 @@ CompilationUnit
     Block
       Let empty = (pattern (props Line (qty: 0)))
 
-error BYN1046: `pattern` is allowed only after `=` in a `const`
+error BYN1404: `pattern` is allowed only after `=` in a `const`
 
   6 │     let empty = pattern Line { qty: 0 }
     │                 ^^^^^^^ `pattern` outside a `const`

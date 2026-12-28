@@ -1,4 +1,4 @@
-// Spec 031 R4 (BYN2904): a branch whose target set is empty is a warning, and it is still checked.
+// Spec 031 R4 (BYN0901): a branch whose target set is empty is a warning, and it is still checked.
 comptime if Target.os is .wasi and Target.arch is .x64 {
     void a() {}
 }

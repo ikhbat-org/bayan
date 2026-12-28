@@ -4,7 +4,7 @@ CompilationUnit
   Let sum = (cast i32 (paren (+ wide 1)))
   Expr (call print (interp narrow " " sum))
 
-error BYN1057: `(u8)x` is an input form; write `u8(x)`
+error BYN1842: `(u8)x` is an input form; write `u8(x)`
 
   3 │ let narrow = (u8)wide
     │              ^^^^ a cast
@@ -13,7 +13,7 @@ error BYN1057: `(u8)x` is an input form; write `u8(x)`
     │ 3 │ let narrow = u8(wide)
     │   │              ++++++++
 
-error BYN1057: `(i32)x` is an input form; write `i32(x)`
+error BYN1842: `(i32)x` is an input form; write `i32(x)`
 
   4 │ let sum = (i32)(wide + 1)
     │           ^^^^^ a cast

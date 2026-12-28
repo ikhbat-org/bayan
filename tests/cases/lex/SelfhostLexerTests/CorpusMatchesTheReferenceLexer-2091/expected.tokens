@@ -70,14 +70,14 @@
 2:108 UnsafeKeyword `unsafe`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"//// not a doc comment
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `\u{3}`
+error BYN1003: unexpected character `\u{3}`
 
   2 │  error set unit di�stinct type import as public private static readonly required const let var embed etern unsafe
     │                   ^

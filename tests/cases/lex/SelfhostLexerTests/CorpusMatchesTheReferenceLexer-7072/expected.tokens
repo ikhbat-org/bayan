@@ -42,17 +42,17 @@
 2:73 CharLiteral `'ab'`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ ��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ��
     │  ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │ "a�b"/* � */ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"}"}"}"}" 'ab'
     │      ^^^^^^^ block comment
@@ -62,7 +62,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │       +++
     │ 3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"}"}"}"}" 'ab'
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   2 │ "a�b"/* � */ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"}"}"}"}" 'ab'
     │         ^ invisible character that reorders how the text displays
@@ -72,19 +72,19 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 2 │ "a�b"/* � */ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"}"}"}"}" 'ab'
     │   │         -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ "a�b"/* � */ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"}"}"}"}" 'ab'
     │                                               ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ "a�b"/* � */ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"}"}"}"}" 'ab'
     │                                                     ^
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   2 │ "a�b"/* � */ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"}"}"}"}" 'ab'
     │                                                                         ^^^^

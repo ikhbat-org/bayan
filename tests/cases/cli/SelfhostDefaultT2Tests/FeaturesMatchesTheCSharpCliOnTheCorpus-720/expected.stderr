@@ -1,4 +1,4 @@
-error BYN2831: `Weight` cannot be a `Map` key: field `grams` is a `f64`
+error BYN2434: `Weight` cannot be a `Map` key: field `grams` is a `f64`
   --> <repo>/tests/cases/diag/map-key-struct-instantiation.byn:3:17
 
   3 │ struct Holder { Box<Weight> b }

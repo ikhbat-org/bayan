@@ -1,4 +1,4 @@
-error BYN3004: `b` is modified while `s` still borrows it
+error BYN3323: `b` is modified while `s` still borrows it
   --> <repo>/tests/cases/diag/dyn-ref-local-receiver-modified.byn:15:5
 
   15 │     r.reset()

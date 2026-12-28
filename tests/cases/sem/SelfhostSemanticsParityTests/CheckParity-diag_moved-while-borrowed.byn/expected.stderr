@@ -1,4 +1,4 @@
-error BYN3006: `s` is moved while `d` still borrows it
+error BYN3324: `s` is moved while `d` still borrows it
   --> tmp/t26-tests/cli/diag_moved-while-borrowed.byn/moved-while-borrowed.byn:30:13
 
   30 │     var t = move s
@@ -6,7 +6,7 @@ error BYN3006: `s` is moved while `d` still borrows it
      │
   help: finish using `d` first, or copy what it needs before moving `s`
 
-error BYN3006: `s` is moved while `d` still borrows it
+error BYN3324: `s` is moved while `d` still borrows it
   --> tmp/t26-tests/cli/diag_moved-while-borrowed.byn/moved-while-borrowed.byn:38:10
 
   38 │     keep(move s)
@@ -14,7 +14,7 @@ error BYN3006: `s` is moved while `d` still borrows it
      │
   help: finish using `d` first, or copy what it needs before moving `s`
 
-error BYN3006: `s` is moved while `sp` still borrows it
+error BYN3324: `s` is moved while `sp` still borrows it
   --> tmp/t26-tests/cli/diag_moved-while-borrowed.byn/moved-while-borrowed.byn:45:13
 
   45 │     var t = move s
@@ -22,7 +22,7 @@ error BYN3006: `s` is moved while `sp` still borrows it
      │
   help: finish using `sp` first, or copy what it needs before moving `s`
 
-error BYN2104: `none` is immutable
+error BYN3100: `none` is immutable
   --> tmp/t26-tests/cli/diag_moved-while-borrowed.byn/moved-while-borrowed.byn:56:44
 
   56 │     let Span<i64> sp = items(ref slot, by: none)
@@ -33,7 +33,7 @@ error BYN2104: `none` is immutable
      │ 55 │     var i64[1] none = [0]
      │    │     +++
 
-error BYN3006: `slot` is moved while `sp` still borrows it
+error BYN3324: `slot` is moved while `sp` still borrows it
   --> tmp/t26-tests/cli/diag_moved-while-borrowed.byn/moved-while-borrowed.byn:57:12
 
   57 │     switch move slot {
@@ -41,7 +41,7 @@ error BYN3006: `slot` is moved while `sp` still borrows it
      │
   help: finish using `sp` first, or copy what it needs before moving `slot`
 
-error BYN3006: `xs` is moved while `sp` still borrows it
+error BYN3324: `xs` is moved while `sp` still borrows it
   --> tmp/t26-tests/cli/diag_moved-while-borrowed.byn/moved-while-borrowed.byn:69:14
 
   69 │     var ys = xs.take()
@@ -50,4 +50,4 @@ error BYN3006: `xs` is moved while `sp` still borrows it
   help: finish using `sp` first, or copy what it needs before moving `xs`
 
 ✗ build failed: 6 errors, 0 warnings
-  explain: bayan explain BYN3006
+  explain: bayan explain BYN3324

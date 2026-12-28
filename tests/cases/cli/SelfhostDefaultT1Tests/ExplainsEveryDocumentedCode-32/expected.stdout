@@ -1,4 +1,6 @@
-# BYN1016: modifier not allowed here
+# BYN1103: modifier not allowed here
+
+*BYN110x: declarations, members and clauses.*
 
 **Message.** "`{0}` is not allowed here"
 

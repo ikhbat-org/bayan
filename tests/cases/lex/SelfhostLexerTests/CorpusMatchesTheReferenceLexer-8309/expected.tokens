@@ -28,32 +28,32 @@
 5:51 NumericSuffix `f`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   1 │ // ok � in come�nt
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF9)
+error BYN1004: source is not valid UTF-8 (byte 0xF9)
 
   1 │ // ok � in come�nt
     │                ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ é' '\\' '\0'
     │     ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ é' '\\' '\0'
     │      ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │ é' '\\' '\0'
     │          ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ é' '\\' '\0'
     │            ^

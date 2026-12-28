@@ -4,7 +4,7 @@
 3:7 StringLiteral `"a\u{2067}b"`
 3:13 EndOfFile
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   2 │ '\u{D800}'
     │  ^^^^^^^^

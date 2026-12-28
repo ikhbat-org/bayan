@@ -26,12 +26,12 @@
 9:2 Slash `/`
 9:4 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   5 │ ạ̇
     │ ^^^ same letters, different encoding
@@ -40,14 +40,14 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 5 │ ạ̇
     │   │ +
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   6 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ "{
     │ ^^ string ends at the end of the line

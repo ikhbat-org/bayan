@@ -1,4 +1,4 @@
-error BYN1041: `else` must follow `}` on the same line
+error BYN1802: `else` must follow `}` on the same line
   --> <repo>/tests/cases/diag/else-on-new-line.byn:5:5
 
   5 │     else {

@@ -39,6 +39,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         }
     }
     ldComputeFreshText(ref c, to: ref l)
+    ldComputeFreshErrors(ref c, to: ref l)
     var functions = List<LoweredFunction>()
     var tests = List<TestId>()
     var testFunctions = List<LoweredFunction>()
@@ -95,7 +96,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     let body = c.functions[fn].body
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
-    ldScanResults(c, through: ref l, for: body)
+    ldScanResults(ref c, through: ref l, for: body)
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
     ldNoteParameterDrops(c, through: ref l, at: bodySpan)
     ldScanOwnedText(c, through: ref l, for: body)
@@ -340,7 +341,7 @@ BExpr orExpr(ref Ctx c, through in LCtx l, for BExpr a, by BExpr b) uses alloc {
 
 /// Lowerer.cs:152 `Local`.
 BExpr localExpr(ref Ctx c, at TextSpan span, for LocalId local) uses alloc {
-    // `semantics.addLocal` (bound.byn:1211) resolves to binder.byn:260's private `addLocal` here (BYN2005), so this is
+    // `semantics.addLocal` (bound.byn:1211) resolves to binder.byn:260's private `addLocal` here (BYN2028), so this is
     // its body (Q763).
     c.bLocals.append(BLocal { span: span, local: local, type: c.locals[local].type })
     return semantics.makeBound(.local, at: c.bLocals.length - 1)
@@ -466,7 +467,11 @@ bool isLvalue(in Ctx c, through in LCtx l, for BExpr e) {
                 through: in l,
                 for: l.tree.optionalValues[ltree.lIndexOf(e)].optional,
             )
-            case .unionField: return isLvalue(in c, through: in l, for: l.tree.unionFields[ltree.lIndexOf(e)].unionValue)
+            case .unionField: return isLvalue(
+                in c,
+                through: in l,
+                for: l.tree.unionFields[ltree.lIndexOf(e)].unionValue,
+            )
             default: return false
         }
     }
@@ -722,13 +727,17 @@ bool operands(
         }
         readsWritten.append(written && !store)
     }
+    // The same for storage reached through a view, where the later operand names no place it changes (`s[0]` before
+    // `set(s)`, or before a call of a lambda that captured `s`): the value read is stored, whatever its type.
+    let viewed = viewOrder(ref c, with: in l, for: in values, from: in pres)
     for i in 0..n {
         let type = t2Type(in c, through: in l, for: values[i])
         let scalar = plainValue(ref c, for: type, at: 0)
         let read = scalar ? rootLocal(c, through: l, for: values[i]) : -1
         let writesThis = i + 1 < n && anyNode(in c, through: in l, for: values[i], by: .writesThis)
-        var moved = false
+        var moved = viewed[i] == .writes
         for j in i + 1..n {
+            break if moved
             if anyNode(in c, through: in l, for: values[j], by: .readsLocalMovedBy(values[i]))
                     || anyNode(in c, through: in l, for: values[j], by: .readsLocalWrittenBy(values[i]))
                     || writesThis && anyNode(in c, through: in l, for: values[j], by: .readsThis)
@@ -757,15 +766,68 @@ bool operands(
         let lvalue = i < lvalues.length && lvalues[i]
         // coverage-exempt: Q774
         let scalar = readsWritten[i] && plainValue(ref c, for: t2Type(in c, through: in l, for: values[i]), at: 0)
+            || viewed[i] == .reads && !store && !ldOwnsHeap(c, for: t2Type(in c, through: in l, for: values[i]))
+        let reads = readsWritten[i] || viewed[i] == .reads && !store
         if (i < barrier && !isTrivial(in c, through: in l, for: values[i]) || movedFirst[i] || scalar) && !lvalue
                 // coverage-exempt: Q1286 a value `isTrivial` passes is never void here (also Q774, the marker above)
                 && !isVoidExpr(values[i]) {
             values[i] = spill(ref c, through: ref l, for: values[i])
-        } else if movedFirst[i] && lvalue || readsWritten[i] {
-            values[i] = hoistLvalue(ref c, through: ref l, for: values[i], reads: readsWritten[i], slots: !store)
+        } else if movedFirst[i] && lvalue || reads {
+            values[i] = hoistLvalue(ref c, through: ref l, for: values[i], reads: reads, slots: !store)
         }
     }
     return true
+}
+
+/// What an operand does with storage behind a view that another operand after it needs done first.
+enum T2ViewUse {
+    none
+    /// It reads an item, and a later operand can change it.
+    reads
+    /// It can change an item, and a later operand reads one.
+    writes
+}
+
+/// For each operand of `values`, each lowered with the statements `pres` first: what it does through a view before a later
+/// one. Which view a call changes is not known, so every item read through one counts.
+List<T2ViewUse> viewOrder(
+    ref Ctx c,
+    with in LCtx l,
+    for in List<BExpr> values,
+    from in List<List<BStmt>> pres
+) uses alloc {
+    let n = values.length
+    // Most operand lists read no item through a view, and stop here.
+    var reads = List<bool>()
+    var any = false
+    for i in 0..n {
+        reads.append(anyNode(in c, through: in l, for: values[i], by: .readsView))
+        any = any || reads[i]
+        for s in pres[i] {
+            any = any || anyNode(in c, through: in l, for: s, by: .readsView)
+        }
+    }
+    var order = List<T2ViewUse>()
+    for i in 0..n {
+        order.append(.none)
+        // Two operands that both change items get their order as effects.
+        let writes = any && i + 1 < n && changesView(ref c, with: in l, for: values[i])
+        continue if !(writes || reads[i])
+        for j in i + 1..n {
+            var laterReads = reads[j]
+            var laterWrites = reads[i] && changesView(ref c, with: in l, for: values[j])
+            for s in pres[j] {
+                laterReads = laterReads || writes && anyNode(in c, through: in l, for: s, by: .readsView)
+                laterWrites = laterWrites || reads[i] && changesView(ref c, with: in l, for: s)
+            }
+            if writes && laterReads {
+                order[i] = .writes
+                break
+            }
+            order[i] = .reads if laterWrites
+        }
+    }
+    return move order
 }
 
 /// `operands` for a call's arguments or a struct literal's fields (`ops[first..]`, in declared order) within `span`: they
@@ -949,6 +1011,8 @@ union T2AnyTest {
     writesThis
     /// A read of `this` (`readsLocalWrittenBy` for `this`, `Operands`).
     readsThis
+    /// An item of a `Span<T>`, `s[i]` (`viewOrder`).
+    readsView
 }
 
 bool t2Passes(in Ctx c, through in LCtx l, for semantics.BNode x, by T2AnyTest probe) uses alloc {
@@ -972,8 +1036,44 @@ bool t2Passes(in Ctx c, through in LCtx l, for semantics.BNode x, by T2AnyTest p
             return semantics.boundKind(x) == .becomeStmt || writesRoot(c, through: l, for: x, by: -1)
         case .readsThis:
             return semantics.boundKind(x) == .thisRef
+        case .readsView:
+            return semantics.boundKind(x) == .index
+                && semantics.kindOf(semantics.exprType(in c, for: c.bIndexes[i].target)) == .span
     }
 }
+
+/// Whether evaluating `node` can change an item another view of the same storage reads: it calls a function that is given
+/// a writable view (an argument, its receiver, or what a lambda captured), or changes such an item itself.
+bool changesView(ref Ctx c, with in LCtx l, for semantics.BNode node) uses alloc {
+    var next = List<semantics.BNode>()
+    next.append(node)
+    while next.length > 0 {
+        let x = next.removeLast()
+        for child in t2Inside(in c, with: in l, for: x) {
+            next.append(child)
+        }
+        continue if ltree.isLowered(x)
+        let i = i64(x & 0xFFFFFFFF)
+        switch semantics.boundKind(x) {
+            case .call:
+                let receiver = c.bCalls[i].receiver
+                return true if receiver != -1 && holdsView(ref c, with: in l, for: receiver)
+                for k in 0..c.bCalls[i].arguments.length {
+                    return true if holdsView(ref c, with: in l, for: c.bCalls[i].arguments[k])
+                }
+            case .builtinCall:
+                return true if changesReceiver(c.bBuiltinCalls[i].member)
+                    && anyNode(in c, through: in l, for: c.bBuiltinCalls[i].receiver, by: .readsView)
+            case .assign:
+                return true if anyNode(in c, through: in l, for: c.bAssigns[i].target, by: .readsView)
+            default: break
+        }
+    }
+    return false
+}
+
+bool holdsView(ref Ctx c, with in LCtx l, for BExpr e) uses alloc =>
+    semantics.holdsWritableView(ref c, for: t2Type(in c, through: in l, for: e))
 
 /// Whether the call, builtin call or assignment `x` changes `local` (-1: `this`): through its `ref this` receiver, a
 /// `ref`/`out` argument, a writable `dyn ref` made of a place, a builtin that changes its receiver, or its target (L072).
@@ -996,9 +1096,7 @@ bool writesRoot(in Ctx c, through in LCtx l, for semantics.BNode x, by LocalId l
             }
             return false
         case .builtinCall:
-            let member = c.bBuiltinCalls[i].member
-            return (t5Mutating(member) && !(member is .arrayAsSpan or .listMutableSpan or .arrayMutableSpan)
-                || member is .listTake or .mapTake or .strBufTake or .optionalTake)
+            return changesReceiver(c.bBuiltinCalls[i].member)
                 && isWrittenRoot(c, through: l, for: c.bBuiltinCalls[i].receiver, by: local)
         case .assign:
             return isWrittenRoot(c, through: l, for: c.bAssigns[i].target, by: local)
@@ -1006,6 +1104,11 @@ bool writesRoot(in Ctx c, through in LCtx l, for semantics.BNode x, by LocalId l
             return false
     }
 }
+
+/// Whether the builtin `member` changes its receiver; one that only gives a writable view of it does not.
+bool changesReceiver(semantics.BuiltinMember member) =>
+    t5Mutating(member) && !(member is .arrayAsSpan or .listMutableSpan or .arrayMutableSpan)
+    || member is .listTake or .mapTake or .strBufTake or .optionalTake
 
 /// Whether writing the place `e` changes `local` (-1: `this`): `rootPlace`, and on through an element `xs[i]`, a map
 /// slot, an `Owned` value and a `dyn ref` made of a place, whose change is one of the list, map, owner or place.
@@ -1063,32 +1166,38 @@ bool isThisRoot(Ctx c, through LCtx l, for BExpr e) {
 /// Lowerer.cs:275 `Any`: whether `node` or a node inside it passes `test`.
 bool anyNode(in Ctx c, through in LCtx l, for semantics.BNode node, by T2AnyTest probe) uses alloc {
     return true if t2Passes(in c, through: in l, for: node, by: probe)
-    if ltree.isLowered(node) {
-        let i = ltree.lIndexOf(node)
-        switch ltree.lKindOf(node) {
-            case .optionalHas: return anyNode(in c, through: in l, for: l.tree.optionalHass[i].optional, by: probe)
-            case .optionalValue: return anyNode(in c, through: in l, for: l.tree.optionalValues[i].optional, by: probe)
-            case .unionTag: return anyNode(in c, through: in l, for: l.tree.unionTags[i].unionValue, by: probe)
-            case .unionField: return anyNode(in c, through: in l, for: l.tree.unionFields[i].unionValue, by: probe)
-            case .errorCode: return anyNode(in c, through: in l, for: l.tree.errorCodes[i].error, by: probe)
-            case .errorField: return anyNode(in c, through: in l, for: l.tree.errorFields[i].error, by: probe)
-            case .assignExpr:
-                return anyNode(in c, through: in l, for: l.tree.assignExprs[i].target, by: probe)
-                    || anyNode(in c, through: in l, for: l.tree.assignExprs[i].value, by: probe)
-            case .sequence:
-                for e in l.tree.sequences[i].effects {
-                    return true if anyNode(in c, through: in l, for: e, by: probe)
-                }
-                return anyNode(in c, through: in l, for: l.tree.sequences[i].value, by: probe)
-            case .failingCall: return anyNode(in c, through: in l, for: l.tree.failingCalls[i].call, by: probe)
-            default: return false
-        }
-    }
-    return false if semantics.boundKind(node) == .local
-    for x in t2Children(in c, for: node) {
+    for x in t2Inside(in c, with: in l, for: node) {
         return true if anyNode(in c, through: in l, for: x, by: probe)
     }
     return false
+}
+
+/// The nodes directly inside `node`, lowered or bound, that `anyNode` goes on to.
+List<semantics.BNode> t2Inside(in Ctx c, with in LCtx l, for semantics.BNode node) uses alloc {
+    unless ltree.isLowered(node) {
+        return semantics.boundKind(node) == .local ? List<semantics.BNode>() : t2Children(in c, for: node)
+    }
+    let i = ltree.lIndexOf(node)
+    var inside = List<semantics.BNode>()
+    switch ltree.lKindOf(node) {
+        case .optionalHas: inside.append(l.tree.optionalHass[i].optional)
+        case .optionalValue: inside.append(l.tree.optionalValues[i].optional)
+        case .unionTag: inside.append(l.tree.unionTags[i].unionValue)
+        case .unionField: inside.append(l.tree.unionFields[i].unionValue)
+        case .errorCode: inside.append(l.tree.errorCodes[i].error)
+        case .errorField: inside.append(l.tree.errorFields[i].error)
+        case .assignExpr:
+            inside.append(l.tree.assignExprs[i].target)
+            inside.append(l.tree.assignExprs[i].value)
+        case .sequence:
+            for e in l.tree.sequences[i].effects {
+                inside.append(e)
+            }
+            inside.append(l.tree.sequences[i].value)
+        case .failingCall: inside.append(l.tree.failingCalls[i].call)
+        default: break
+    }
+    return move inside
 }
 
 /// Lowerer.cs:291 `Moves`: whether `node` moves local `local`.

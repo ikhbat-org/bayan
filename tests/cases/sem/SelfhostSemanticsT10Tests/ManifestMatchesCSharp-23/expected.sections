@@ -1,6 +1,6 @@
 == case unreadable
 errors 1
-error BYN3100: `package.byn` is data only: expected a string, an integer, `true`, `false`, `.name`,
+error BYN0100: `package.byn` is data only: expected a string, an integer, `true`, `false`, `.name`,
 `[…]` or `Type { … }`
   1 │ 
     │ ^

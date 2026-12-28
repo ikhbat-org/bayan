@@ -7,7 +7,7 @@
 3:11 IntegerLiteral `3`
 5:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   1 │ �  raw "quoted"
     │ ^ invisible character that reorders how the text displays
@@ -17,7 +17,7 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 1 │ �  raw "quoted"
     │   │ -
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │  0xF__
     │     ^^
@@ -25,7 +25,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │  0xF__
     │   │     --
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   3 │ let c = � 3
     │         ^

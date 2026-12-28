@@ -1,4 +1,4 @@
-// GrammarDictionaryTests (spec 019 T27): `grammar` in `package.byn` as `manifestParse` reads it, and the one verb list R15 and BYN5014
+// GrammarDictionaryTests (spec 019 T27): `grammar` in `package.byn` as `manifestParse` reads it, and the one verb list R15 and BYN5921
 // share. The checks themselves are the `diag/` goldens (`unknown-word`, `grammar-dictionary`). The C# `Lexicon.FunctionWords` has no
 // counterpart here, so the lowercase check reads the five lists `buildLexicon` fills.
 
@@ -106,9 +106,9 @@ test "grammar dictionary: word classes are lowercase words" {
 }
 
 // HelpLanguageTests (R15, guide §7): every help text starts with an imperative verb, the checker's (`lexiconVerbs`), so R15 and
-// BYN5014 agree on what a verb is. The C# regexes are matched by hand.
+// BYN5921 agree on what a verb is. The C# regexes are matched by hand.
 
-/// `Allowed`: helps that may start otherwise ("did you mean `" a question; "`" BYN7001's fixed text names the property first).
+/// `Allowed`: helps that may start otherwise ("did you mean `" a question; "`" BYN7003's fixed text names the property first).
 List<string> helpAllowed() => ["did you mean `", "`"]
 
 /// `StartsWithVerb`: the help's first word, up to ` `, `,`, `;` or `:`, is a verb, or the help starts with an allowed prefix.

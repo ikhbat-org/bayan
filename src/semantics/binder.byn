@@ -484,7 +484,7 @@ List<BStmt> t15BindRequires(ref Binder b, through ref Ctx c, for in parser.Funct
                     through: ref c,
                     for: .requiresNotBool,
                     at: span,
-                    by: (typeDisplay(ref c, by: type), "", "", "", ""),
+                    by: (typeDisplay(ref c, by: type), "expects", "", "", ""),
                     help: "write a condition the arguments must meet, such as `count > 0`",
                 )
             }
@@ -535,8 +535,8 @@ List<BStmt> t15BindRequires(ref Binder b, through ref Ctx c, for in parser.Funct
     return checks
 }
 
-/// An `expects` clause that reads an `Untrusted` parameter would trap on outside data (BYN8006); one that reads
-/// a single parameter and nothing else belongs on that parameter's type as a `requires` (BYN5011).
+/// An `expects` clause that reads an `Untrusted` parameter would trap on outside data (BYN8104); one that reads
+/// a single parameter and nothing else belongs on that parameter's type as a `requires` (BYN7901).
 void t15CheckExpects(ref Binder b, through ref Ctx c, for TextSpan clause, by BExpr condition) {
     let nodes = descendants(in c, for: condition)
     var reads = List<BExpr>()
@@ -792,7 +792,7 @@ void t28AddRule(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, a
                 through: ref c,
                 for: .requiresNotBool,
                 at: parser.exprSpan(in r.condition),
-                by: (typeDisplay(ref c, by: type), "", "", "", ""),
+                by: (typeDisplay(ref c, by: type), "requires", "", "", ""),
                 help: "write a condition the value must meet, such as `it > 0`",
             )
         }
@@ -1527,7 +1527,7 @@ BExpr bindFieldDefault(ref Binder b, through ref Ctx c, for FieldId f) {
     }
 }
 
-/// The arguments of each member of a data enum, matched like call arguments; each must be a constant (BYN2723).
+/// The arguments of each member of a data enum, matched like call arguments; each must be a constant (BYN2634).
 /// The C# parameters are new locals (Q619).
 void bindEnumArguments(ref Binder b, through ref Ctx c, for EnumId e) {
     t15CaptureTypes(ref b, through: ref c)
@@ -1695,7 +1695,7 @@ void t15BindConstant(ref Binder b, through ref Ctx c, for ConstId k, by in parse
     c.consts[k].bound = value
 }
 
-/// A module-level `const T[N]` whose elements are literal numbers, `bool`s, `char`s or `string`s becomes static data (BYN2229 otherwise).
+/// A module-level `const T[N]` whose elements are literal numbers, `bool`s, `char`s or `string`s becomes static data (BYN2317 otherwise).
 void t15BindStaticArray(ref Binder b, through ref Ctx c, for ConstId k, by in parser.LocalDecl decl, as BExpr value) {
     c.consts[k].bound = value
     return if isError(exprType(in c, for: value))
@@ -1793,8 +1793,8 @@ struct T7ScaledUnit {
 }
 
 /// Declares module `m`'s units (spec 028 R1–R3) in two passes. Pass 1 records each header and symbol, checks a base
-/// unit's storage (BYN2237) and a scaled unit's factor; pass 2 resolves each scaled unit's right-hand symbol depth-first
-/// with an on-stack mark and multiplies the factors (BYN2238). A unit that fails keeps the error type as its storage.
+/// unit's storage (BYN2333) and a scaled unit's factor; pass 2 resolves each scaled unit's right-hand symbol depth-first
+/// with an on-stack mark and multiplies the factors (BYN2334). A unit that fails keeps the error type as its storage.
 void declareUnits(ref Ctx c, for ModId m) {
     var scaled = List<T7ScaledUnit>()
     for f in copyIds(in c.modules[m].files) {
@@ -1811,7 +1811,7 @@ void declareUnits(ref Ctx c, for ModId m) {
     }
 }
 
-/// Pass 1 for one declaration: its entry, type name and casing (BYN2008); a compound right-hand side is BYN2022.
+/// Pass 1 for one declaration: its entry, type name and casing (BYN5203); a compound right-hand side is BYN9200.
 void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref List<T7ScaledUnit> scaled) {
     let name = t15Text(in c, from: file, at: u.name)
     var symbol = ""
@@ -1901,7 +1901,7 @@ void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref Li
 
 /// Pass 2 for scaled unit `i`: finds the unit its right-hand symbol names, resolves that one first when it is a scaled
 /// unit of this module still waiting, then takes its family and storage and multiplies the scales. `stack` holds the
-/// units on the search path (state 1); meeting one of them again is a cycle, BYN2238 at each declaration on it.
+/// units on the search path (state 1); meeting one of them again is a cycle, BYN2334 at each declaration on it.
 void t7ResolveScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref List<i64> stack) {
     return if scaled[i].state != 0
     scaled[i].state = 1
@@ -1979,7 +1979,7 @@ void t7FollowScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref
 }
 
 /// What already holds `symbol` (normalized) at a unit declaration in `file` (spec 028 R4, R5): a built-in suffix
-/// (`u`, `l`, `ul`, `f`, `dec`), a `core` unit, or a unit of the same module. Empty when the symbol is free (BYN2241).
+/// (`u`, `l`, `ul`, `f`, `dec`), a `core` unit, or a unit of the same module. Empty when the symbol is free (BYN2332).
 string t7SymbolOwner(ref Ctx c, from FileId file, for string symbol) {
     if symbol is "u" or "l" or "ul" or "f" or "dec" {
         return $"the built-in suffix `{symbol}`"

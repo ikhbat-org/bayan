@@ -32,7 +32,7 @@
 4:11 IntegerLiteral `1`
 5:3 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ let a = $ 1
     │         ^

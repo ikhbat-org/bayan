@@ -3,12 +3,12 @@
 3:2 StringLiteral `"{ `
 3:5 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ �"{ 
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ �"{ 
     │  ^^^ string ends at the end of the line

@@ -1,4 +1,4 @@
-error BYN2804: `i64` is not an interface
+error BYN2713: `i64` is not an interface
   --> <repo>/tests/cases/diag/input-csharp-type-name-dyn.byn:1:16
 
   1 │ void g(dyn ref long x) {}

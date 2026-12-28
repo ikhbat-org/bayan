@@ -64,24 +64,24 @@
     doc `/// Doc line two.`
 4:4 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$�{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"u}"}"}"}"}"}"}"
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"{$"{$"{$"{$"{$�{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"u}"}"}"}"}"}"}"
     │                ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAF)
+error BYN1004: source is not valid UTF-8 (byte 0xAF)
 
   1 │ $"{$"{$"{$"{$"{$�{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"u}"}"}"}"}"}"}"
     │                 ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │  � 
     │  ^

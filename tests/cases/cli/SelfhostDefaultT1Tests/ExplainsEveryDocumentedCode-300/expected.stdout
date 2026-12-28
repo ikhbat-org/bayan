@@ -1,4 +1,6 @@
-# BYN4001: internal compiler error, the C compiler rejected the generated C
+# BYN9003: internal compiler error, the C compiler rejected the generated C
+
+*BYN900x: internal errors.*
 
 **What.** `bayan build`, `run`, `test` or `dist` produced C that the C compiler (zig cc, `$BAYAN_CC` or `cc`) refused. The C compiler's own messages follow the error.
 

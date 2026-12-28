@@ -58,7 +58,7 @@
 10:10 IntegerLiteral `1`
 11:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -68,7 +68,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   6 │ t x� = 1
     │    ^ invisible character that reorders how the text displays
@@ -78,12 +78,12 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 6 │ t x� = 1
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   9 │  � omment � hidden
     │  ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   9 │  � omment � hidden
     │           ^ invisible character that reorders how the text displays
@@ -93,7 +93,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 9 │  � omment � hidden
     │   │           -
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   10 │ let x� = 1
      │      ^ invisible character that reorders how the text displays

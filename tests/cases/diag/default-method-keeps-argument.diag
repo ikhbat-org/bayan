@@ -1,0 +1,10 @@
+error BYN3305: arena `a` does not live as long as `g`, which borrows it
+
+   6 │         grow(to: ref t)
+     │         --------------- `twice` stores `t` into `this` here
+     │
+  23 │         g.twice(to: ref kept)
+     │         ^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

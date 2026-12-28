@@ -1,4 +1,4 @@
-error BYN2025: `void` is not a value type
+error BYN2305: `void` is not a value type
   --> <repo>/tests/cases/diag/void-value.byn:1:5
 
   1 │ var void nothing

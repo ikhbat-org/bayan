@@ -1,0 +1,167 @@
+// A function value may allocate where its type does not say so: what it stores through a `ref` or writable parameter, or
+// returns to a callee that stores it, lives in the arena the caller provides (Q1444).
+struct Box {
+    string item
+
+    void fill(ref this) uses alloc {
+        item = $"built text number {7}"
+    }
+
+    void set(ref this, by(string) -> string f) {
+        item = f(item)
+    }
+
+    void each(ref this, with (ref string) -> void f) {
+        f(ref item)
+    }
+}
+
+struct Holder {
+    (ref List<string>) -> void uses alloc run
+}
+
+interface IDo {
+    void go(ref this, with (ref string) -> void f)
+}
+
+struct Doer : IDo {
+    string item
+
+    void go(ref this, with (ref string) -> void f) {
+        f(ref item)
+    }
+}
+
+void fill(ref List<string> xs) uses alloc {
+    xs.append($"built text number {7}")
+}
+
+void fillView(Span<string> xs) uses alloc {
+    xs[0] = $"built text number {7}"
+}
+
+void fillOut(out string s) uses alloc {
+    s = $"built text number {7}"
+}
+
+string made() uses alloc => $"built text number {7}"
+
+void helper(ref Box b) uses alloc {
+    b.fill()
+}
+
+void apply(ref List<string> xs, with (ref List<string>) -> void uses alloc f) uses alloc {
+    f(ref xs)
+}
+
+void applyBox((ref Box) -> void uses alloc f, to ref Box b) uses alloc {
+    f(ref b)
+}
+
+void applyView(Span<string> xs, with (Span<string>) -> void uses alloc f) uses alloc {
+    f(xs)
+}
+
+void applyOut(out string s, with (out string) -> void uses alloc f) uses alloc {
+    f(out s)
+}
+
+void put(ref List<string> xs, with () -> string f) {
+    xs.append(f())
+}
+
+T same<T>(() -> T f) => f()
+
+void putSame(ref List<string> xs, with () -> string f) {
+    xs.append(same(f))
+}
+
+void putAny<T>(ref List<T> xs, with () -> T f) {
+    xs.append(f())
+}
+
+void nested(ref List<string> xs) uses alloc {
+    apply(ref xs, with: fill)
+}
+
+void doIt(dyn ref IDo d) uses alloc {
+    d.go(with: (ref s) => { s = $"built text number {7}" })
+}
+
+void stores() uses alloc, console {
+    var List<string> direct = ["init"]
+    var List<string> passed = ["init"]
+    var List<string> byLambda = ["init"]
+    var List<string> byNested = ["init"]
+    var List<string> byField = ["init"]
+    var List<string> byView = ["init"]
+    var box = Box { item: "init" }
+    var text = "init"
+    let holder = Holder { run: fill }
+    let List<(ref List<string>) -> void uses alloc> all = [nested]
+    {
+        using let a = Arena()
+        provide allocator: a {
+            let (ref List<string>) -> void uses alloc f = fill
+            f(ref direct)
+            apply(ref passed, with: fill)
+            apply(ref byLambda, with: (ref ys) => { ys.append($"built text number {7}") })
+            all[0](ref byNested)
+            holder.run(ref byField)
+            applyView(byView.mutableSpan(), with: fillView)
+            applyBox(helper, to: ref box)
+            applyOut(out text, with: fillOut)
+        }
+    }
+    print($"{direct[0]} {passed[0]} {byLambda[0]} {byNested[0]} {byField[0]} {byView[0]} {box.item} {text}")
+}
+
+void results() uses alloc, console {
+    var List<string> named = ["init"]
+    var List<string> byLambda = ["init"]
+    var List<string> forwarded = ["init"]
+    var List<string> generic = ["init"]
+    var box = Box { item: "init" }
+    var each = Box { item: "init" }
+    var doer = Doer { item: "init" }
+    var List<string> items = ["init"]
+    let List<Span<string>> spans = [items.mutableSpan()]
+    {
+        using let a = Arena()
+        provide allocator: a {
+            put(ref named, with: made)
+            put(ref byLambda, with: () => $"built text number {7}")
+            putSame(ref forwarded, with: made)
+            putAny(ref generic, with: made)
+            box.set(by: (t) => $"{t} built text number {7}")
+            each.each(with: (ref s) => { s = $"built text number {7}" })
+            doIt(doer)
+            let hit = spans.any((s) => {
+                s[0] = $"built text number {7}"
+                return false
+            })
+            print($"{hit}")
+        }
+    }
+    print($"{named[0]} {byLambda[0]} {forwarded[0]} {generic[0]} {box.item} {each.item} {doer.item} {items[0]}")
+}
+
+// `unsafe because` does not turn the check off (Q1445).
+void inUnsafe() uses alloc, console {
+    var List<string> xs = ["init"]
+    {
+        using let a = Arena()
+        unsafe because "the list is not read after the arena ends" {
+            provide allocator: a {
+                fill(ref xs)
+            }
+        }
+    }
+    print($"{xs.length}")
+}
+
+void main() uses alloc, console {
+    stores()
+    results()
+    inUnsafe()
+}

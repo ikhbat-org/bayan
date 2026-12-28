@@ -1,0 +1,20 @@
+struct Data {
+    public List<i64> xs
+
+    void finish(move this) {
+        print($"{xs.length}")
+    }
+
+    void close(move this) {
+        let s = xs.span
+        this.finish()
+        print($"{s[0]}")
+    }
+}
+
+void main() {
+    let d = Data { xs: [1] }
+    let s = d.xs.span
+    d.finish()
+    print($"{s[0]}")
+}

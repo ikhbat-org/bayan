@@ -14,7 +14,7 @@
 7:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n `
 8:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -24,32 +24,32 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0015: source is not valid UTF-8 (byte 0xA3)
+error BYN1004: source is not valid UTF-8 (byte 0xA3)
 
   2 │ a�̇afé = 2
     │  ^
 
-error BYN0002: unexpected character `̇`
+error BYN1003: unexpected character `̇`
 
   2 │ a�̇afé = 2
     │   ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   4 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   5 │ let c = � 3
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   6 │ �
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

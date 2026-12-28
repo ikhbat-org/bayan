@@ -1,5 +1,5 @@
 == diags.diag/lambda-effects
-BYN6002 15:5 `quiet` uses `console` but does not declare it
+BYN6003 15:5 `quiet` uses `console` but does not declare it
   label uses `console`
   help add `console` to the `uses` clause, or remove the call
   fix 14:32-14:32  uses console

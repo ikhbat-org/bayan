@@ -1,5 +1,5 @@
-// Spec §18: a method's signature is not an exported one even under `@exportC` (BYN2892), so a pointer in it is
-// refused as it is anywhere outside `extern` (BYN1067).
+// Spec §18: a method's signature is not an exported one even under `@exportC` (BYN8444), so a pointer in it is
+// refused as it is anywhere outside `extern` (BYN1113).
 struct Counter {
     i64 n
 

@@ -27,14 +27,14 @@
 9:4 NumericSuffix `ms`
 11:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ 0'
     │  ^
     │
   help: close it with `'`
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   9 │ 0b1ms
     │    ^^

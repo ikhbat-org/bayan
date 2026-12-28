@@ -1,4 +1,4 @@
-error BYN3203: `5` has no unit; `Milliseconds` needs a unit literal
+error BYN2346: `5` has no unit; `Milliseconds` needs a unit literal
   --> tmp/t26-tests/cli/diag_millis-bare-literal.byn/millis-bare-literal.byn:3:26
 
   3 │     let Milliseconds t = 5
@@ -9,4 +9,4 @@ error BYN3203: `5` has no unit; `Milliseconds` needs a unit literal
     │   │                           ++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3203
+  explain: bayan explain BYN2346

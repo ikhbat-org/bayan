@@ -1,3 +1,4 @@
 == diags.run/io-run-missing
 returns describe
 returns exitOf
+store exitOf -3 -4 187..217

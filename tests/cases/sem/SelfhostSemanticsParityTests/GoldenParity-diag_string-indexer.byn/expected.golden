@@ -1,4 +1,4 @@
-error BYN2201: a `string` cannot be indexed
+error BYN2414: a `string` cannot be indexed
 
   2 │ let first = name[0]
     │                 ^^^ strings have no indexer

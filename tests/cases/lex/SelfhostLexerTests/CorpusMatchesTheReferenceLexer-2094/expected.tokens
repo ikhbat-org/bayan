@@ -42,7 +42,7 @@
 7:42 GreaterEquals `>=`
 8:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   2 │  � '1_
     │  ^ invisible character that reorders how the text displays
@@ -52,7 +52,7 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 2 │  � '1_
     │   │  -
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  � '1_
     │    ^^^

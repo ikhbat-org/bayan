@@ -6,7 +6,7 @@
 6:7 InterpolatedStringEnd `"`
 6:10 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ "a�b" /* block
     │       ^^^^^^^^ block comment
@@ -20,24 +20,24 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │ ++++++++++
     │ 4 │  a
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   4 │  '\u{D800}'
     │   ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   5 │ // o� � in comment
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC1)
+error BYN1004: source is not valid UTF-8 (byte 0xC1)
 
   6 │  $"�{{" �
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   6 │  $"�{{" �
     │         ^

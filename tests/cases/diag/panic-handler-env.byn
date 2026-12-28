@@ -1,4 +1,4 @@
-// `Env.get` allocates, so a panic handler cannot call it (BYN2612).
+// `Env.get` allocates, so a panic handler cannot call it (BYN4604).
 void onCrash(Panic p) {
     let home = Env.get("HOME")
 }

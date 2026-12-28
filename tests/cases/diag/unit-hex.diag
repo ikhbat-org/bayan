@@ -1,4 +1,4 @@
-error BYN0011: unit suffix `ms` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `ms` is not allowed on a hexadecimal literal
 
   2 │     let t = 0x10ms
     │                 ^^

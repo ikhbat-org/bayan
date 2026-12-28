@@ -1,5 +1,5 @@
 // Spec §18.1 rule 2: a key type appears only in an `extern` signature and as a trampoline's parameter, so a union
-// payload and a written type argument, of a generic struct or of a generic function, are BYN2894 too. A key that reaches
+// payload and a written type argument, of a generic struct or of a generic function, are BYN8435 too. A key that reaches
 // a type argument by inference (`same(key)`) is not written, and is allowed.
 interface IView {
     i64 frames()

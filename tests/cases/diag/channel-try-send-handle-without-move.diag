@@ -1,4 +1,4 @@
-error BYN2308: sending a value of type `Sender<i64>` that holds a unique handle requires `move`
+error BYN3206: sending a value of type `Sender<i64>` that holds a unique handle requires `move`
 
   9 │                     let back = try tx.trySend(itx)
     │                                               ^^^

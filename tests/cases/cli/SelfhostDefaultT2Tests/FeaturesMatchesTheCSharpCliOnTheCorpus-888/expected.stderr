@@ -1,4 +1,4 @@
-error BYN3206: `at .top` names no field of `Range`
+error BYN7105: `at .top` names no field of `Range`
   --> <repo>/tests/cases/diag/rule-target-not-field.byn:4:30
 
   4 │     requires low <= high at .top

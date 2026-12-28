@@ -15,7 +15,7 @@ Check: tests
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-A public function that calls `print` must declare `uses console`: without it the candidate does not compile (BYN6002). The text of the line is not checked, because the test runner captures console output and the prompt states only that the line names the donor and the amount. The last test stores the function in a local of type `(string, i64) -> void uses console`, so a clause with an extra effect such as `alloc` fails the tests build with BYN6005; `bayan check` alone accepts it.
+A public function that calls `print` must declare `uses console`: without it the candidate does not compile (BYN6003). The text of the line is not checked, because the test runner captures console output and the prompt states only that the line names the donor and the amount. The last test stores the function in a local of type `(string, i64) -> void uses console`, so a clause with an extra effect such as `alloc` fails the tests build with BYN6005; `bayan check` alone accepts it.
 
 ## Check command
 ```sh

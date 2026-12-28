@@ -1,4 +1,4 @@
-error BYN3207: a literal of `Order` can fail its `requires`; write `try Order { … }`
+error BYN7107: a literal of `Order` can fail its `requires`; write `try Order { … }`
   --> tmp/t26-tests/cli/diag_literal-needs-try.byn/literal-needs-try.byn:5:52
 
   5 │ Order order(i64 n) fails ValidationError<Order> => Order { quantity: n }
@@ -9,4 +9,4 @@ error BYN3207: a literal of `Order` can fail its `requires`; write `try Order { 
     │   │                                                    ++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3207
+  explain: bayan explain BYN7107

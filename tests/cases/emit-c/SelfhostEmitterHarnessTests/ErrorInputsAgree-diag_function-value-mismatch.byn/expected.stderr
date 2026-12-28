@@ -1,4 +1,4 @@
-error BYN2202: expected `i64 -> bool`, found `bool isChecked(i64) fails LexError`
+error BYN2300: expected `i64 -> bool`, found `bool isChecked(i64) fails LexError`
   --> input.byn:34:18
 
   34 │     let a = keep(isChecked)
@@ -6,7 +6,7 @@ error BYN2202: expected `i64 -> bool`, found `bool isChecked(i64) fails LexError
      │
   help: pass a function of type `i64 -> bool`
 
-error BYN2202: expected `i64 -> bool fails LexError`, found `bool isBig(i64)`
+error BYN2300: expected `i64 -> bool fails LexError`, found `bool isBig(i64)`
   --> input.byn:35:25
 
   35 │     let b = keepChecked(isBig)
@@ -14,7 +14,7 @@ error BYN2202: expected `i64 -> bool fails LexError`, found `bool isBig(i64)`
      │
   help: pass a function of type `i64 -> bool fails LexError`
 
-error BYN2202: expected `i64 -> bool fails ReadError`, found `bool isChecked(i64) fails LexError`
+error BYN2300: expected `i64 -> bool fails ReadError`, found `bool isChecked(i64) fails LexError`
   --> input.byn:36:22
 
   36 │     let c = keepRead(isChecked)
@@ -22,7 +22,7 @@ error BYN2202: expected `i64 -> bool fails ReadError`, found `bool isChecked(i64
      │
   help: pass a function of type `i64 -> bool fails ReadError`
 
-error BYN2202: expected `i64 -> i64`, found `bool isBig(i64)`
+error BYN2300: expected `i64 -> i64`, found `bool isBig(i64)`
   --> input.byn:37:26
 
   37 │     let (i64 -> i64) d = isBig
@@ -30,7 +30,7 @@ error BYN2202: expected `i64 -> i64`, found `bool isBig(i64)`
      │
   help: pass a function of type `i64 -> i64`
 
-error BYN2202: expected `i64 -> bool fails LexError`, found `bool isInferred(i64) fails`
+error BYN2300: expected `i64 -> bool fails LexError`, found `bool isInferred(i64) fails`
   --> input.byn:38:25
 
   38 │     let e = keepChecked(isInferred)
@@ -38,7 +38,7 @@ error BYN2202: expected `i64 -> bool fails LexError`, found `bool isInferred(i64
      │
   help: declare the error sets of `isInferred`: `fails LexError`
 
-error BYN2202: expected `i64 -> void`, found `void bump(ref i64)`
+error BYN2300: expected `i64 -> void`, found `void bump(ref i64)`
   --> input.byn:39:22
 
   39 │     let f = keepVoid(bump)
@@ -47,4 +47,4 @@ error BYN2202: expected `i64 -> void`, found `void bump(ref i64)`
   help: pass a function of type `i64 -> void`
 
 ✗ build failed: 6 errors, 0 warnings
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

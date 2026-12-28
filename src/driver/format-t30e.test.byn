@@ -31,8 +31,8 @@ test "format t30e: CheckPackageReadsTheRootsLints" {
     }
     let o = f30eRun(args)
     assert(o.exitCode != 0)
-    print(o.stderr) unless o.stderr.contains("error BYN1072")
-    assert(o.stderr.contains("error BYN1072"))
+    print(o.stderr) unless o.stderr.contains("error BYN1911")
+    assert(o.stderr.contains("error BYN1911"))
 }
 
 // FormatTests.cs:217 `ACSharpPrimitivesProjectFormatsAndBuilds`

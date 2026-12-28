@@ -1,2 +1,2 @@
 == diags.diag/jump-outside-loop
-BYN2406 1:1 `break` outside a loop
+BYN4013 1:1 `break` outside a loop

@@ -1,4 +1,4 @@
-error BYN2014: the program has no entry point
+error BYN0203: the program has no entry point
 
   1 │ // Spec §18: an `@exportC` function's C caller fixes its signature, so its unlabeled parameters are exempt from the
     │ ^

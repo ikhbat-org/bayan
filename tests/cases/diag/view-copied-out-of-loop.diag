@@ -1,0 +1,13 @@
+error BYN3323: `a` is modified while `x` still borrows it
+
+  7 │     a.clear()
+    │     ^^^^^^^^^ `x` is used again on line 8
+    │
+  help: finish using `x` first, or copy what it needs before changing `a`
+
+error BYN3323: `src` is modified while `views` still borrows it
+
+  15 │     src.append(4)
+     │     ^^^^^^^^^^^^^ `views` is used again on line 16
+     │
+  help: finish using `views` first, or copy what it needs before changing `src`

@@ -1,4 +1,4 @@
-error BYN2117: `ref this` must be the first parameter
+error BYN3115: `ref this` must be the first parameter
 
   4 │     void add(i64 by, ref this) {
     │                      ^^^^^^^^ after other parameters

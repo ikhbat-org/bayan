@@ -43,7 +43,7 @@
 5:55 Greater `>`
 7:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ $"{}"1__
     │       ^^
@@ -51,24 +51,24 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ $"{}"1__
     │   │       --
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   3 │ � let b = "bSd \q escape"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   3 │ � let b = "bSd \q escape"
     │  ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ � let b = "bSd \q escape"
     │                ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │  �  .. ..= :? ?? ??= ?. => -> @ #
     │  ^

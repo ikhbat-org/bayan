@@ -1,4 +1,4 @@
-error BYN1028: `delegate` is not Bayan; write a function type `type F = (A -> B) -> bool`
+error BYN1824: `delegate` is not Bayan; write a function type `type F = (A -> B) -> bool`
   --> <repo>/tests/cases/parse/lambdas-recovery.byn:1:1
 
   1 │ delegate bool F(A -> B f)
@@ -8,7 +8,7 @@ error BYN1028: `delegate` is not Bayan; write a function type `type F = (A -> B)
     │ 1 │ type F = (A -> B) -> bool
     │   │ +++++++++++++++++++++++++
 
-error BYN1028: `delegate` is not Bayan; write a function type `type G = ((A, B) -> C) -> bool`
+error BYN1824: `delegate` is not Bayan; write a function type `type G = ((A, B) -> C) -> bool`
   --> <repo>/tests/cases/parse/lambdas-recovery.byn:3:1
 
   3 │ delegate bool G((A, B) -> C f)
@@ -18,7 +18,7 @@ error BYN1028: `delegate` is not Bayan; write a function type `type G = ((A, B) 
     │ 3 │ type G = ((A, B) -> C) -> bool
     │   │ ++++++++++++++++++++++++++++++
 
-error BYN1001: expected a lambda parameter name, found `,`
+error BYN1000: expected a lambda parameter name, found `,`
   --> <repo>/tests/cases/parse/lambdas-recovery.byn:8:14
 
   8 │     let f = (, a) => 1
@@ -26,7 +26,7 @@ error BYN1001: expected a lambda parameter name, found `,`
     │
   help: write the parameter's name
 
-error BYN1001: expected a lambda parameter name, found `a`
+error BYN1000: expected a lambda parameter name, found `a`
   --> <repo>/tests/cases/parse/lambdas-recovery.byn:9:14
 
   9 │     let g = (a] => 1
@@ -35,13 +35,13 @@ error BYN1001: expected a lambda parameter name, found `a`
   help: write the parameter's name only; a lambda takes its parameter types from the function type
         it is passed to
 
-error BYN1001: expected `)`, found `]`
+error BYN1000: expected `)`, found `]`
   --> <repo>/tests/cases/parse/lambdas-recovery.byn:9:15
 
   9 │     let g = (a] => 1
     │               ^
 
-error BYN1001: expected a lambda parameter name, found `,`
+error BYN1000: expected a lambda parameter name, found `,`
   --> <repo>/tests/cases/parse/lambdas-recovery.byn:10:16
 
   10 │     let h = (a,,b) => 1

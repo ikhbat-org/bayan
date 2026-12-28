@@ -9,12 +9,12 @@
 8:2 RawStringLiteral `"""'\q'\n`
 9:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xAF)
+error BYN1004: source is not valid UTF-8 (byte 0xAF)
 
   7 │ b�
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │ &"""'\q'
     │  ^^^ raw string starts here

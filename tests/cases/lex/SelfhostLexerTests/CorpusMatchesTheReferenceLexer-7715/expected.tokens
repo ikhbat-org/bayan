@@ -53,40 +53,40 @@
 6:1 CharLiteral `'x`
 8:1 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ u{D800}''\u{110000}'
     │        ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   1 │ u{D800}''\u{110000}'
     │          ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ u{D800}''\u{110000}'
     │                    ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ {110000}'
     │         ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ 'x
     │ ^^

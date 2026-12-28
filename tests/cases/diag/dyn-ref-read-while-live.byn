@@ -1,4 +1,4 @@
-// Q1320: a writable `dyn ref` is a writable view of the value behind it (BYN3008).
+// Q1320: a writable `dyn ref` is a writable view of the value behind it (BYN3327).
 interface ICounter {
     void bump(ref this)
     i64 count()

@@ -1,4 +1,4 @@
-// `Instant.now` reads the wall clock, so a public function calling it declares `clock` (BYN6002).
+// `Instant.now` reads the wall clock, so a public function calling it declares `clock` (BYN6003).
 public i64 undeclared() {
     return Instant.now().nanos
 }

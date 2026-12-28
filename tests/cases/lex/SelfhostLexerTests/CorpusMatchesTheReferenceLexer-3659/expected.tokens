@@ -53,7 +53,7 @@
 6:2 Slash `/`
 6:3 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  'x
     │  ^^

@@ -36,14 +36,14 @@
 6:1 IntegerLiteral `0xF__`
 8:1 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   1 │ macro select Abecome
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   4 │ � �
     │ ^ invisible character that reorders how the text displays
@@ -53,17 +53,17 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 4 │ � �
     │   │ -
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   4 │ � �
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   4 │ � �
     │    ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 0xF__
     │    ^^

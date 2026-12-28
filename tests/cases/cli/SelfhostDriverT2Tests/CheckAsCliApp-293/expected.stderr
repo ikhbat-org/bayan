@@ -1,4 +1,4 @@
-warning BYN5014: `kyc` is not a known verb, noun or adjective
+warning BYN5921: `kyc` is not a known verb, noun or adjective
   --> <repo>/tmp/t2/diag/grammar-dictionary/main/main.byn:17:9
 
   17 │     i64 kycLevel => 0

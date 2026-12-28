@@ -38,6 +38,7 @@ docs_fixture() {
   printf '# Changelog\n\n## [Unreleased]\n\n### Added\n- a new thing\n\n## [1.2.2] - 2026-01-01\n\n- old\n' > "$r/CHANGELOG.md"
   mkdir -p "$r/src/lexer" "$r/src/parser" "$r/src/semantics" "$r/scripts/docs/data"
   : > "$r/src/lexer/diagnostics.byn"; : > "$r/src/parser/codes.byn"
+  cp "$root/scripts/docs/data/diagnostic-groups.tsv" "$r/scripts/docs/data/"
   cat > "$r/src/semantics/codes.byn" <<'EOF'
 enum SemaCode {
     alpha
@@ -49,12 +50,12 @@ enum SemaCode {
 }
 
 string codeText(SemaCode code) => code switch {
-    .alpha       => "BYN0001",
-    .secondForm  => "BYN0001",
-    .retiredBeta => "BYN1002",
-    .gamma       => "BYN2003",
-    .delta       => "BYN3004",
-    .old         => "BYN3005",
+    .alpha       => "BYN1005",
+    .secondForm  => "BYN1005",
+    .retiredBeta => "BYN1300",
+    .gamma       => "BYN2021",
+    .delta       => "BYN3323",
+    .old         => "BYN3326",
 }
 
 string messageFormat(SemaCode code) => code switch {
@@ -71,12 +72,12 @@ bool isWarning(SemaCode code) => code switch {
     _ => false,
 }
 EOF
-  printf '# BYN0001: alpha\n' > "$r/docs/diagnostics/BYN0001.md"
+  printf '# BYN1005: alpha\n' > "$r/docs/diagnostics/BYN1005.md"
   cat > "$r/docs/diagnostics-allocated.txt" <<'EOF'
 # hand-kept
-plan BYN2233 UnlikelyOnErrorReturn Warning: redundant.
-reserved BYN8004 - a layer-2 sink
-retired BYN3005 Old retired in its page only
+plan BYN4903 UnlikelyOnErrorReturn Warning: redundant.
+reserved BYN8106 - a layer-2 sink
+retired BYN3326 Old retired in its page only
 EOF
   cat > "$r/src/lexer/tokens.byn" <<'EOF'
 public enum TokenKind {
@@ -122,9 +123,9 @@ List<string> names(ref Ctx c, for Type t) {
 }
 EOF
   { printf 'kind\tf1\tf2\tf3\n'
-    printf 'retired\tBYN1002\tmerged into BYN0001. Never reuse it.\n'
-    printf 'reserved\tBYN3004\tno fibers yet.\n'
-    printf 'round4\tBYN1070\tNegatedIsInput\t`!(x is .s)`. // target: 19xx input form\n'
+    printf 'retired\tBYN1300\tmerged into BYN1005. Never reuse it.\n'
+    printf 'reserved\tBYN3323\tno fibers yet.\n'
+    printf 'round4\tBYN1813\tNegatedIsInput\t`!(x is .s)`. // target: 19xx input form\n'
     printf 'kw\tactor\t6\nkw\terror\t5\nkw\tstruct\t5\n'
     printf 'mem\tIoInput\treadAllBytes\t21\nmem\tList\tappend\t15\nmem\tList<string>\tjoined\t13\nmem\tSpan<string>\tjoined\t13\n'
     printf 'mem\tUtf16\tcopy\t12\nmem\trune\tcopy\t16\nmem\tstring\tlength\t5\nmem\tstring\tutf16\t6\n'

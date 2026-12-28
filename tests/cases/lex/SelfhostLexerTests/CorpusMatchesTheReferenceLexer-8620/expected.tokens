@@ -10,14 +10,14 @@
 1:45 GotoKeyword `goto`
 9:1 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │  /* block
     │  ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   7 │ ‏ � let c = """never closed
     │   ^

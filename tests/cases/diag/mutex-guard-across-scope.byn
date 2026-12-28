@@ -1,5 +1,5 @@
 // Spec 027 P15 (T243, T244): the end of a `scope` waits for its children, and a `spawn` in a `scope(limit:)` waits for
-// a free slot, so a guard from outside the scope alive there is BYN6020. A guard taken and released inside the scope
+// a free slot, so a guard from outside the scope alive there is BYN6413. A guard taken and released inside the scope
 // body is accepted, and so is a plain `spawn`, which does not suspend the parent.
 void work() uses suspend {
     Fiber.yieldNow()

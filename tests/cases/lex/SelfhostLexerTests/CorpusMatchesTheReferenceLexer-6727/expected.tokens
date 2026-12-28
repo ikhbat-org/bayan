@@ -67,31 +67,31 @@
 2:141 StringLiteral `"}"`
 2:145 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let a = "open
     │         ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{o"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{�$"{$"{$"{$"{$"{x}"}"}" 
     │                                               ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{o"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{�$"{$"{$"{$"{$"{x}"}"}" 
     │                                                  ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE1)
+error BYN1004: source is not valid UTF-8 (byte 0xE1)
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{o"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{�$"{$"{$"{$"{$"{x}"}"}" 
     │                                                                                                    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA8)
+error BYN1004: source is not valid UTF-8 (byte 0xA8)
 
   2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}" $"{$"{$"{$"{o"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{$"{�$"{$"{$"{$"{$"{x}"}"}" 
     │                                                                                                                         ^

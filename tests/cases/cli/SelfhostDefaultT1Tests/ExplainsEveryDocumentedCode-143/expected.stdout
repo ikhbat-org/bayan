@@ -1,4 +1,6 @@
-# BYN2209: string concatenation
+# BYN2805: string concatenation
+
+*BYN280x: old or foreign spelling, names and types, names and operators.*
 
 **What.** `+` (or `+=`) with `string` operands. Strings cannot be joined with `+`, not even constants.
 
@@ -20,3 +22,5 @@ let path = "/usr/lib"
 ```
 
 To build text in a loop, append to a `StrBuf`: `buf.append($"{a}{b}")`.
+
+Before 0.5.9, BYN2805 was DuplicateConformance, now BYN2712.

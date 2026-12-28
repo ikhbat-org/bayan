@@ -6,7 +6,7 @@
 2:8 Identifier `S`
 5:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"stray } here"
     │         ^
@@ -14,12 +14,12 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 1 │ $"stray }} here"
     │   │          +
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │ // ok� in c�mment
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFA)
+error BYN1004: source is not valid UTF-8 (byte 0xFA)
 
   3 │ // ok� in c�mment
     │            ^

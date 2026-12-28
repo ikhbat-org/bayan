@@ -3,7 +3,7 @@
 2:4 Amp `&`
 3:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^
@@ -11,7 +11,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1__
     │   │  --
 
-error BYN0015: source is not valid UTF-8 (byte 0xF7)
+error BYN1004: source is not valid UTF-8 (byte 0xF7)
 
   2 │  1�&
     │   ^

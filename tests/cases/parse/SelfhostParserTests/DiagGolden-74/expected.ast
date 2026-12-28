@@ -8,7 +8,7 @@ CompilationUnit
           Block
             Expr (call print "s")
 
-error BYN1043: `let a: bool` is an input form; write `let bool a`
+error BYN1821: `let a: bool` is an input form; write `let bool a`
 
   2 │     let a: bool = true
     │         ^^^^^^^ name before type
@@ -17,7 +17,7 @@ error BYN1043: `let a: bool` is an input form; write `let bool a`
     │ 2 │     let bool a = true
     │   │         ++++++
 
-error BYN1043: `let b: bool` is an input form; write `let bool b`
+error BYN1821: `let b: bool` is an input form; write `let bool b`
 
   3 │     let b: bool = false
     │         ^^^^^^^ name before type
@@ -26,7 +26,7 @@ error BYN1043: `let b: bool` is an input form; write `let bool b`
     │ 3 │     let bool b = false
     │   │          +++++
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   4 │     if (a) unless b { print("s") } else { print("t") }
     │        ^^^ not needed
@@ -35,14 +35,14 @@ error BYN1017: parentheses around a condition are an input form
     │ 4 │     if a { unless b { print("s") } else { print("t") } }
     │   │        +++++++++++++++++++++++++++++++++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
 
   4 │     if (a) unless b { print("s") } else { print("t") }
     │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ a single statement
     │
   help: wrap the statement in `{ }`
 
-error BYN1006: `unless` cannot have an `else` branch
+error BYN1213: `unless` cannot have an `else` branch
 
   4 │     if (a) unless b { print("s") } else { print("t") }
     │                                    ^^^^ `else` after `unless`

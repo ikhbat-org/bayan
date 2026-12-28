@@ -1,5 +1,5 @@
 // Spec 036 R2: a `move Arena` parameter is the callee's own and is freed when it returns, so a list made in it cannot
-// be returned (BYN3003). A plain or `ref` arena parameter is the caller's, and its memory may be returned.
+// be returned (BYN3306). A plain or `ref` arena parameter is the caller's, and its memory may be returned.
 List<i64> make(move Arena a) uses alloc {
     provide alloc: a {
         var xs = List<i64>()

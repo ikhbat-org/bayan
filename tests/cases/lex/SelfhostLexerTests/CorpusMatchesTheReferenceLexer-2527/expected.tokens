@@ -4,12 +4,12 @@
 7:1 Identifier `각`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA6)
+error BYN1004: source is not valid UTF-8 (byte 0xA6)
 
   1 │ // ��9
     │    ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ // ��9
     │     ^ invisible character that reorders how the text displays
@@ -19,12 +19,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ // ��9
     │   │     -
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │ // ok � in comment
     │       ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │ '�'
     │  ^ invisible character that reorders how the text displays
@@ -34,12 +34,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 5 │ '�'
     │   │  -
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   6 │ ̈́
     │ ^
 
-error BYN0005: identifier `각` is not in Unicode normalization form C
+error BYN1043: identifier `각` is not in Unicode normalization form C
 
   7 │ 각
     │ ^^^ same letters, different encoding

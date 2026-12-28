@@ -27,19 +27,19 @@
 4:3 RawStringLiteral `""" c"text" u16"wid�e" " /*2\n0xFFs $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"x́́$"open {x";\n`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  ra�w "quoted"
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ c"text" u16"wid�e" " /*2
     │   ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xCC)
+error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
   4 │   """ c"text" u16"wid�e" " /*2
     │                      ^

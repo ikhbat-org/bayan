@@ -1,4 +1,4 @@
-error BYN2804: `Point` is not an interface
+error BYN2713: `Point` is not an interface
   --> <repo>/tmp/t2/diag/not-an-interface/not-an-interface.byn:5:17
 
   5 │ struct Circle : Point {
@@ -6,7 +6,7 @@ error BYN2804: `Point` is not an interface
     │
   help: list an `interface` here
 
-error BYN2804: `Point` is not an interface
+error BYN2713: `Point` is not an interface
   --> <repo>/tmp/t2/diag/not-an-interface/not-an-interface.byn:9:34
 
   9 │ void touch<T>(ref T a) where T : Point { }
@@ -15,4 +15,4 @@ error BYN2804: `Point` is not an interface
   help: list an `interface` here
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2804
+  explain: bayan explain BYN2713

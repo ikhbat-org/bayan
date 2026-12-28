@@ -1,4 +1,4 @@
-error BYN2102: `hi` is used before it is assigned
+error BYN3004: `hi` is used before it is assigned
   --> <repo>/tests/cases/diag/in-range-unassigned.byn:3:19
 
   3 │ print($"{n in 0..=hi}")

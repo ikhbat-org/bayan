@@ -1,4 +1,4 @@
-error BYN2711: `read` and `write` share the value 1
+error BYN2612: `read` and `write` share the value 1
   --> <repo>/tmp/t2/diag/duplicate-union-value/duplicate-union-value.byn:3:13
 
   3 │     write = 1
@@ -6,7 +6,7 @@ error BYN2711: `read` and `write` share the value 1
     │
   help: give each case its own value
 
-error BYN2711: `mid` and `high` share the value 2
+error BYN2612: `mid` and `high` share the value 2
   --> <repo>/tmp/t2/diag/duplicate-union-value/duplicate-union-value.byn:9:12
 
   9 │     high = 2
@@ -14,7 +14,7 @@ error BYN2711: `mid` and `high` share the value 2
     │
   help: give each case its own value
 
-error BYN2711: `two` and `next` share the value 2
+error BYN2612: `two` and `next` share the value 2
   --> <repo>/tmp/t2/diag/duplicate-union-value/duplicate-union-value.byn:15:5
 
   15 │     next
@@ -23,4 +23,4 @@ error BYN2711: `two` and `next` share the value 2
   help: give each case its own value
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2711
+  explain: bayan explain BYN2612

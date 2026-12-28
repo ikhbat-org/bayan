@@ -3,17 +3,17 @@
 1:8 Identifier `ck`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x92)
+error BYN1004: source is not valid UTF-8 (byte 0x92)
 
   1 │ ��* bl�ck
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE6)
+error BYN1004: source is not valid UTF-8 (byte 0xE6)
 
   1 │ ��* bl�ck
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF3)
+error BYN1004: source is not valid UTF-8 (byte 0xF3)
 
   1 │ ��* bl�ck
     │       ^

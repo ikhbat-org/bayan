@@ -15,17 +15,17 @@ Ctx ioCompile(List<string> files) uses alloc, clock, fs {
     return create(from: move sources, at: ".", by: CompilationOptions {})
 }
 
-/// Each BYN1084 as `path: label`, one per line.
+/// Each BYN6303 as `path: label`, one per line.
 string ioMisplaced(Ctx c) uses alloc {
     var sb = StrBuf()
     for d in c.diagnostics {
-        continue if d.code != "BYN1084"
+        continue if d.code != "BYN6303"
         sb.append($"{c.files[d.file].displayPath}: {d.label}\n")
     }
     return sb.finish()
 }
 
-test "compile 027: #:io in a helper file of the entry module is BYN1084" {
+test "compile 027: #:io in a helper file of the entry module is BYN6303" {
     var files = List<string>()
     files.append("main.byn")
     files.append("print(1)\n")
@@ -43,7 +43,7 @@ test "compile 027: a helper sorting before the entry file does not take its #:io
     assert ioMisplaced(ioCompile(files)) == "aux.byn: not in the entry file\n"
 }
 
-test "compile 027: one #:io in the entry file is accepted, a second is BYN1084" {
+test "compile 027: one #:io in the entry file is accepted, a second is BYN6303" {
     var one = List<string>()
     one.append("main.byn")
     one.append("#:io blocking\n\nprint(1)\n")

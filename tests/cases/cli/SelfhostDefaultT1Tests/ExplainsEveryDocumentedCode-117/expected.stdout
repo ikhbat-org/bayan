@@ -1,4 +1,6 @@
-# BYN2034: circular field default
+# BYN2035: circular field default
+
+*BYN203x: lookup, scope, modules, cycles.*
 
 **Why.** A field default is bound once, and a struct literal copies it. A default that builds a struct whose own default builds the first again has no end.
 
@@ -10,3 +12,5 @@ struct B { Owned<A>? a = Owned(A {}) }
 ```
 
 **Fix.** Give one of the fields a default that does not build the other struct, such as `null`, or make it `required`.
+
+Before 0.5.9, BYN2035 was AmbiguousImportedType, now BYN2012.

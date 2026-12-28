@@ -30,14 +30,14 @@
 5:51 NumericSuffix `f`
 6:2 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ et a = $ 1
     │        ^

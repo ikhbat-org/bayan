@@ -18,21 +18,21 @@
 6:8 StringLiteral `"quoted"`
 7:7 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   3 │  let café = 1�( ) [ ] { }
     │      ^^^^^ same letters, different encoding
@@ -41,27 +41,27 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 3 │  let café = 1�( ) [ ] { }
     │   │         +
 
-error BYN0015: source is not valid UTF-8 (byte 0xF7)
+error BYN1004: source is not valid UTF-8 (byte 0xF7)
 
   3 │  let café = 1�( ) [ ] { }
     │               ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   7 │  ���� 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   7 │  ���� 
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   7 │  ���� 
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   7 │  ���� 
     │     ^

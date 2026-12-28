@@ -3,14 +3,14 @@
 3:2 Identifier `t`
 3:4 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `\u{1A}`
+error BYN1003: unexpected character `\u{1A}`
 
   3 │ �t 
     │ ^

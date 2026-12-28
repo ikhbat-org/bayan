@@ -801,7 +801,7 @@ static inline uint32_t byn_to_char_u(uint64_t v, const char* file, int line) {
 BYN_INT_TYPES(BYN_DEF_ARITH)
 
 /* Spec §18: a conversion into a C integer type (`c_long(n)`) checks the range the C type has on this target; C types
-   take no arithmetic (BYN2883), so only the casts. `char`'s signedness is the target's. */
+   take no arithmetic (BYN8405), so only the casts. `char`'s signedness is the target's. */
 #define BYN_DEF_CCAST(N, T, S) \
     static inline T byn_cast_##N##_i(int64_t v, const char* f, int l) { \
         T r = (T)v; if (BYN_UNLIKELY((int64_t)r != v || (r < (T)1) != (v < 1))) bayan_trap_range(f, l); return r; } \
@@ -1209,7 +1209,7 @@ typedef struct byn_child_pipe byn_child_pipe;
 /* std.process's `ChildStream` (stdout 0, stderr 1), the stream a `Child.read(to:)` chunk came from (027 T121). */
 typedef int32_t byn_builtin_ChildStream;
 /* `Io.start(program, args:, directory:, env:)`: byn_io_run_with's refusals and lookup (no shell, `.bat`/`.cmd`
- * refused on Windows, PATH and cwd as Io.run finds them; the emitter rejects `Untrusted<T>` arguments, BYN2786). The
+ * refused on Windows, PATH and cwd as Io.run finds them; the emitter rejects `Untrusted<T>` arguments, BYN8103). The
  * child leads a new process group (POSIX; a Job object on Windows), starts with every signal at SIG_DFL (SIGCHLD
  * included) and an empty signal mask on both the posix_spawn and the fork (`directory:`) path, and gets three pipes
  * whose parent ends are close-on-exec and non-blocking. Returns 0 with *out set, an IoError code, or

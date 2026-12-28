@@ -5,14 +5,14 @@
 4:1 RawStringLiteral `""" += -= *= /= %= &= |= ^= <<=\n // line cmment\n /* blockw\n\n`
 8:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{b
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ """ += -= *= /= %= &= |= ^= <<=
     │ ^^^ raw string starts here

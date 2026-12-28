@@ -1,4 +1,4 @@
-error BYN2412: `Marked` is extensible, so this `switch` needs a fallback arm
+error BYN4104: `Marked` is extensible, so this `switch` needs a fallback arm
 
   17 │         switch e {
      │                ^ no `_ => …` arm

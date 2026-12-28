@@ -1,4 +1,4 @@
-error BYN2202: expected `i32`, found `string`
+error BYN2300: expected `i32`, found `string`
   --> <repo>/tmp/t5/self/broken/broken.byn:2:17
 
   2 │     let i32 x = "no"
@@ -15,4 +15,4 @@ error BYN2001: `y` is not defined
     │   │           +
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

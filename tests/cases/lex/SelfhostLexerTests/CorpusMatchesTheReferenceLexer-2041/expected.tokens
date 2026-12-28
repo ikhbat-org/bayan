@@ -6,12 +6,12 @@
 4:1 Identifier `b`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFD)
+error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
   1 │   raw "quoted��"
     │              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDD)
+error BYN1004: source is not valid UTF-8 (byte 0xDD)
 
   1 │   raw "quoted��"
     │               ^

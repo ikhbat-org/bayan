@@ -1,4 +1,4 @@
-error BYN8006: `expects` reads `name`, which is `Untrusted`; a violation would trap on outside data
+error BYN8104: `expects` reads `name`, which is `Untrusted`; a violation would trap on outside data
 
   1 │ i64 fit(Untrusted<string> name, by i64 limit) expects name.length <= limit {
     │                                                       ^^^^

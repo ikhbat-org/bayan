@@ -8,7 +8,7 @@
 4:4 StringLiteral `"`
 6:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   1 │ �// line comment
     │ ^ invisible character that reorders how the text displays
@@ -18,31 +18,31 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 1 │ �// line comment
     │   │ -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{"
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{"
     │    ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   5 │ // ok � in co�men�
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB7)
+error BYN1004: source is not valid UTF-8 (byte 0xB7)
 
   5 │ // ok � in co�men�
     │              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF2)
+error BYN1004: source is not valid UTF-8 (byte 0xF2)
 
   5 │ // ok � in co�men�
     │                  ^

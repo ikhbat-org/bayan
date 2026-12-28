@@ -1,0 +1,27 @@
+false false false
+parameter 100 4950
+field 100 4950
+element 100 4950
+false false false
+relayed 100 4950
+method 100 4950
+loop 100 4950
+false false
+optional 100 4950
+temporary 100 4950
+false
+false
+assigned 100 4950
+1 2 3
+failed 100 4950
+4
+kept and failed 100 4950
+false
+kept and returned 100 4950
+false false false
+in a result 100 4950
+out of a result 100 4950
+replaced 100 4950
+replaced copy 100 4950
+false 3
+interface 100 4950

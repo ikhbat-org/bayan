@@ -1,4 +1,4 @@
-// Spec 027 P15 (T243, T244), L064: a `Mutex` guard still alive at a suspend point is BYN6020. The first function is
+// Spec 027 P15 (T243, T244), L064: a `Mutex` guard still alive at a suspend point is BYN6413. The first function is
 // L064's counterexample in the spelling the owner chose (Needs decision 9 (a)): `Mutex(move value)` and `g.unlock()`.
 // The second is the accepted form: the lock is released before the fiber suspends. A guard that a branch may leave
 // alive counts as alive.

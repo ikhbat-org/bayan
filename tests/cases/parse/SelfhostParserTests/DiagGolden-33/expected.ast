@@ -31,7 +31,7 @@ CompilationUnit
       Unless (! x)
         Expr (call print "f")
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   3 │     while (x == 0) x = 1
     │           ^^^^^^^^ not needed
@@ -40,14 +40,14 @@ error BYN1017: parentheses around a condition are an input form
     │ 3 │     while x == 0 { x = 1 }
     │   │           ++++++++++++++++
 
-error BYN1018: the body of `while` must be a block
+error BYN1205: the body of `while` must be a block
 
   3 │     while (x == 0) x = 1
     │                    ^^^^^ a single statement
     │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   4 │     if (x > 2) print("big")
     │        ^^^^^^^ not needed
@@ -58,21 +58,21 @@ error BYN1017: parentheses around a condition are an input form
     │ 5 │     else { print("small") }
     │   │ +++++++++++++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
 
   4 │     if (x > 2) print("big")
     │                ^^^^^^^^^^^^ a single statement
     │
   help: wrap the statement in `{ }`
 
-error BYN1018: the body of `else` must be a block
+error BYN1205: the body of `else` must be a block
 
   5 │     else print("small")
     │          ^^^^^^^^^^^^^^ a single statement
     │
   help: wrap the statement in `{ }`
 
-error BYN1007: `unless` with a negated condition is a double negative
+error BYN1214: `unless` with a negated condition is a double negative
 
   6 │     unless (!(x > 0)) print("none")
     │     ^^^^^^^^^^^^^^^^^ `unless` already negates
@@ -81,14 +81,14 @@ error BYN1007: `unless` with a negated condition is a double negative
     │ 6 │     if (x > 0) { print("none") }
     │   │     ++++++++++++++++++++++++++++
 
-error BYN1018: the body of `unless` must be a block
+error BYN1205: the body of `unless` must be a block
 
   6 │     unless (!(x > 0)) print("none")
     │                       ^^^^^^^^^^^^^ a single statement
     │
   help: wrap the statement in `{ }`
 
-error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
+error BYN1812: `for (let x in xs)` is an input form; write `for x in xs`
 
   7 │     for (let a in args) print(a)
     │         ^^^^^^^^^^^^^^^ the input form
@@ -97,14 +97,14 @@ error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
     │ 7 │     for a in args { print(a) }
     │   │         ++++++++++++++++++++++
 
-error BYN1018: the body of `for` must be a block
+error BYN1205: the body of `for` must be a block
 
   7 │     for (let a in args) print(a)
     │                         ^^^^^^^^ a single statement
     │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   8 │     if (!(x > 5)) print("small")
     │        ^^^^^^^^^^ not needed
@@ -113,14 +113,14 @@ error BYN1017: parentheses around a condition are an input form
     │ 8 │     if !(x > 5) { print("small") }
     │   │        +++++++++++++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
 
   8 │     if (!(x > 5)) print("small")
     │                   ^^^^^^^^^^^^^^ a single statement
     │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   12 │     if (x) {
      │        ^^^ not needed
@@ -133,14 +133,14 @@ error BYN1017: parentheses around a condition are an input form
      │ 14 │     } else { print("b") }
      │    │ +++++++++++++++++++++++++
 
-error BYN1018: the body of `else` must be a block
+error BYN1205: the body of `else` must be a block
 
   14 │     } else print("b")
      │            ^^^^^^^^^^ a single statement
      │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   15 │     if (x) print("c")
      │        ^^^ not needed
@@ -149,14 +149,14 @@ error BYN1017: parentheses around a condition are an input form
      │ 15 │     if x { print("c") }
      │    │        ++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
 
   15 │     if (x) print("c")
      │            ^^^^^^^^^^ a single statement
      │
   help: wrap the statement in `{ }`
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   16 │     else if (x) print("d")
      │             ^^^ not needed
@@ -167,28 +167,28 @@ error BYN1017: parentheses around a condition are an input form
      │ 17 │     else { print("e") }
      │    │ +++++++++++++++++++++++
 
-error BYN1018: the body of `if` must be a block
+error BYN1205: the body of `if` must be a block
 
   16 │     else if (x) print("d")
      │                 ^^^^^^^^^^ a single statement
      │
   help: wrap the statement in `{ }`
 
-error BYN1018: the body of `else` must be a block
+error BYN1205: the body of `else` must be a block
 
   17 │     else print("e")
      │          ^^^^^^^^^^ a single statement
      │
   help: wrap the statement in `{ }`
 
-error BYN1007: `unless` with a negated condition is a double negative
+error BYN1214: `unless` with a negated condition is a double negative
 
   18 │     unless (!x) print("f")
      │     ^^^^^^^^^^^ `unless` already negates
      │
   help: use `if` with the condition as written
 
-error BYN1018: the body of `unless` must be a block
+error BYN1205: the body of `unless` must be a block
 
   18 │     unless (!x) print("f")
      │                 ^^^^^^^^^^ a single statement
@@ -197,7 +197,7 @@ error BYN1018: the body of `unless` must be a block
      │ 18 │     unless (!x) { print("f") }
      │    │                 ++++++++++++++
 
-error BYN1006: `unless` cannot have an `else` branch
+error BYN1213: `unless` cannot have an `else` branch
 
   19 │     else print("g")
      │     ^^^^ `else` after `unless`

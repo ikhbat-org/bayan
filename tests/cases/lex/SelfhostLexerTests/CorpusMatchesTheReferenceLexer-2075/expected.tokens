@@ -96,17 +96,17 @@
 3:21 Identifier `é`
 5:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ "$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"// comme�nt � hidden
     │                                                     ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE3)
+error BYN1004: source is not valid UTF-8 (byte 0xE3)
 
   1 │ "$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"// comme�nt � hidden
     │                                                                                                                ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ "$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"// comme�nt � hidden
     │                                                                                                                    ^ invisible
@@ -123,7 +123,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ "$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"// comme�nt � hidden
     │   │                                                                                                                    -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"x{ $"{is and or not with move ref out t_is null true false comptime checked
     │       ^^ this string never ends

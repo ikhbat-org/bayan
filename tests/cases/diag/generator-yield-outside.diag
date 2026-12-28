@@ -1,4 +1,4 @@
-error BYN2839: `yield` in `first`, which does not return `Seq<T>`
+error BYN4713: `yield` in `first`, which does not return `Seq<T>`
 
   2 │     yield limit
     │     ^^^^^ this makes the function a generator

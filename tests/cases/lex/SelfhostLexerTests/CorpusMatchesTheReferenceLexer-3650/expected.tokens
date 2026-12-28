@@ -6,7 +6,7 @@
     doc `/// $"{{"`
 3:10 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   1 │ ''
     │ ^^

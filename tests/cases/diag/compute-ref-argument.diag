@@ -1,4 +1,4 @@
-error BYN6024: a `.compute` child cannot take `ref total`
+error BYN6206: a `.compute` child cannot take `ref total`
 
   18 │         spawn bump(ref total)
      │                        ^^^^^ a `.compute` worker would write this fiber's value from another
@@ -6,7 +6,7 @@ error BYN6024: a `.compute` child cannot take `ref total`
      │
   help: move the value into the child and return the new one from it
 
-error BYN6024: a `.compute` child cannot take `ref count`
+error BYN6206: a `.compute` child cannot take `ref count`
 
   19 │         spawn fill(out other)
      │                        ^^^^^ a `.compute` worker would write this fiber's value from another

@@ -6,7 +6,7 @@ template: docs
 <p class="lede">A program does several things at once by starting <em>tasks</em> inside a <code>scope</code> block. The block does not end until every task it started has ended, so a task never outlives the code that started it.</p>
 
 <h2 id="spawn">Start tasks in a scope</h2>
-<p><code>spawn f(…)</code> starts a call as a task and returns a handle; <code>join()</code> waits for its result. <code>spawn</code> is valid only inside a <code>scope</code> block (BYN6009):</p>
+<p><code>spawn f(…)</code> starts a call as a task and returns a handle; <code>join()</code> waits for its result. <code>spawn</code> is valid only inside a <code>scope</code> block (BYN6203):</p>
 <example name="book-17-spawn"/>
 <p>The soup finishes first although it was started second: while one task waits in <code>Fiber.sleep</code>, the other runs. Tasks are <em>fibers</em>: by default all of them run on one thread, and a fiber hands the thread over only where it waits. Those places are <em>suspend points</em>: <code>join</code>, the end of a <code>scope</code>, channel <code>send</code> and <code>receive</code>, <code>Fiber.sleep(for:)</code>, <code>Fiber.yieldNow()</code>, <code>Fiber.checkCanceled()</code>, and reads and writes of child processes and standard input.</p>
 <p>A function that reaches a suspend point has the <code>suspend</code> effect (<a href="book-14-effects.html">chapter 14</a>). A private function infers it, as above; a <code>public</code> one declares it in its <code>uses</code> clause. Any function can call one: there is no special keyword at the call.</p>
@@ -48,7 +48,7 @@ void main() {
     }
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN3220:</span> `table` is used while the task `addGuests` holds `ref` to it
+<pre><span class="err">error BYN6214:</span> `table` is used while the task `addGuests` holds `ref` to it
 <span class="gut">  --&gt;</span> task-borrow.byn:11:18
 
 <span class="gut">  11 │</span>         print($"{table.length}")
@@ -57,15 +57,15 @@ void main() {
 <span class="gut">  help: finish with the task first by ending its `scope`, or give the task its own copy</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN3220</span></pre>
+<span class="gut">  explain: bayan explain BYN6214</span></pre>
 <figcaption>Real output from the compiler.</figcaption>
 </figure>
-<p>Read the local after the <code>scope</code>, or after <code>join()</code>. A task that only reads a local may share it with others, but then nobody may change it (BYN3004).</p>
+<p>Read the local after the <code>scope</code>, or after <code>join()</code>. A task that only reads a local may share it with others, but then nobody may change it (BYN3323).</p>
 
 <h2 id="channels">Send values through a channel</h2>
 <p><code>Channel&lt;T&gt;.open(capacity: n)</code> returns a sender and a receiver. <code>send</code> waits while the channel is full; <code>receive()</code> waits while it is empty and returns <code>null</code> once every sender is gone and the buffer is drained, so <code>while let</code> reads to the end:</p>
 <example name="book-17-channel"/>
-<p>Dropping the sender, here when <code>announce</code> returns, closes the channel. <code>send</code> fails with <code>ChannelError.closed</code> once the receiver is gone. <code>sender.share()</code> makes another sender for the same channel, so several tasks can send. Sending a handle you own, such as a <code>Sender</code> held in a variable, needs <code>move</code> (BYN2308); a temporary such as <code>tx.share()</code> does not. <code>sender.trySend(value)</code> never waits: it returns <code>null</code> when the value is queued, and gives the value back when the channel is full.</p>
+<p>Dropping the sender, here when <code>announce</code> returns, closes the channel. <code>send</code> fails with <code>ChannelError.closed</code> once the receiver is gone. <code>sender.share()</code> makes another sender for the same channel, so several tasks can send. Sending a handle you own, such as a <code>Sender</code> held in a variable, needs <code>move</code> (BYN3206); a temporary such as <code>tx.share()</code> does not. <code>sender.trySend(value)</code> never waits: it returns <code>null</code> when the value is queued, and gives the value back when the channel is full.</p>
 
 <h2 id="processes">Child processes and input</h2>
 <p><code>Io.start(program, args: …)</code> starts a child process and returns a <code>Child</code>. Its stdout and stderr readers and its stdin writer can each go to a task of its own, and a read waits without holding up the other tasks. <code>Io.stdin.read(to:)</code> and <code>Io.stdin.readLine(max:)</code> do the same for standard input. Everything they return is <code>Untrusted</code> until you check it (<a href="book-14-effects.html">chapter 14</a>). Dropping a running <code>Child</code> kills it. The <a href="cookbook-processes.html">processes cookbook</a> has recipes.</p>
@@ -74,14 +74,14 @@ void main() {
 <h2 id="workers">Use every core</h2>
 <p>By default a scope's tasks are fibers on one thread. <code>scope(workers: .compute)</code> runs each child on the compute pool instead, so two tasks can compute at the same moment:</p>
 <example name="book-17-workers"/>
-<p>Each child runs in an arena of its own. Its arguments are <code>move</code>d in (or read-only borrows of data that is safe to read from several threads), and its result is copied back into the parent's allocator at <code>join()</code>. Only values marked safe to cross threads can go: numbers, strings, structs and lists made of them, channels' senders, <code>Arc</code>, <code>Mutex</code> and <code>Atomic</code>. A borrow such as a <code>Span&lt;T&gt;</code> cannot (BYN6017, BYN6018), and <code>ref</code> is not allowed (BYN6024). The pool and the I/O workers are sized by <code>workers:</code> in <code>package.byn</code> (<code>.perCore</code> by default) or by <code>provide io: Io.Evented(workers:, compute:, blocking:)</code>.</p>
+<p>Each child runs in an arena of its own. Its arguments are <code>move</code>d in (or read-only borrows of data that is safe to read from several threads), and its result is copied back into the parent's allocator at <code>join()</code>. Only values marked safe to cross threads can go: numbers, strings, structs and lists made of them, channels' senders, <code>Arc</code>, <code>Mutex</code> and <code>Atomic</code>. A borrow such as a <code>Span&lt;T&gt;</code> cannot (BYN6403, BYN6404), and <code>ref</code> is not allowed (BYN6206). The pool and the I/O workers are sized by <code>workers:</code> in <code>package.byn</code> (<code>.perCore</code> by default) or by <code>provide io: Io.Evented(workers:, compute:, blocking:)</code>.</p>
 <p>To share state, put it in an <code>Arc</code>, which counts its handles (<code>share()</code> makes one more), around a <code>Mutex</code>, which hands out one guard at a time:</p>
 <example name="book-17-shared"/>
-<p>The guard is released when its block ends, or early with <code>guard.unlock()</code>. A <code>Mutex</code> guard may not be alive at a suspend point (BYN6020), because it would block every fiber of its worker; use <code>AsyncMutex</code>, which parks the fiber instead, when you must wait while holding the lock. <code>Atomic&lt;T&gt;</code> holds a <code>bool</code> or an integer and offers <code>load</code>, <code>store</code>, <code>add</code>, <code>exchange</code> and <code>compareExchange</code> without a lock.</p>
+<p>The guard is released when its block ends, or early with <code>guard.unlock()</code>. A <code>Mutex</code> guard may not be alive at a suspend point (BYN6413), because it would block every fiber of its worker; use <code>AsyncMutex</code>, which parks the fiber instead, when you must wait while holding the lock. <code>Atomic&lt;T&gt;</code> holds a <code>bool</code> or an integer and offers <code>load</code>, <code>store</code>, <code>add</code>, <code>exchange</code> and <code>compareExchange</code> without a lock.</p>
 <p>Under <code>Io.Blocking</code> a <code>.compute</code> scope runs its children one after another on the calling thread.</p>
 
 <h2 id="limits">What is not built yet</h2>
-<note>Planned: not in the compiler yet. Sockets, <code>@threadLocal</code> data, module-level shared state between workers, and the debug watchdog that reports a stuck fiber or a deadlock. A program that suspends cannot target <code>wasm32</code> (BYN6012). <code>async</code> and <code>await</code> are not keywords of Bayan: the compiler points to <code>scope { spawn … }</code> and <code>join()</code>.</note>
+<note>Planned: not in the compiler yet. Sockets, <code>@threadLocal</code> data, module-level shared state between workers, and the debug watchdog that reports a stuck fiber or a deadlock. A program that suspends cannot target <code>wasm32</code> (BYN9104). <code>async</code> and <code>await</code> are not keywords of Bayan: the compiler points to <code>scope { spawn … }</code> and <code>join()</code>.</note>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>1. In the first example, why does <code>soup ready</code> print before <code>dates ready</code>?
@@ -90,7 +90,7 @@ void main() {
 <details class="quiz"><summary>2. One task fails while a sibling is still sleeping. What happens to the sibling?</summary>
 <p>It is canceled at its suspend point, runs its <code>defer</code> statements, and the scope fails with the first error. In the kitchen example the pie never prints.</p></details>
 <details class="quiz"><summary>3. You spawn a task with <code>ref table</code> and print <code>table.length</code> in the same scope. Does it compile?</summary>
-<p>No: BYN3220, the task holds <code>ref</code> to <code>table</code>. Read it after the scope ends.</p></details>
+<p>No: BYN6214, the task holds <code>ref</code> to <code>table</code>. Read it after the scope ends.</p></details>
 <details class="quiz"><summary>4. How does a <code>while let guest = rx.receive()</code> loop end?</summary>
 <p><code>receive()</code> returns <code>null</code> once every sender is closed or dropped and the buffered items are read.</p></details>
 

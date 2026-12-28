@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Ledger` is unique because field `items` is a
+error BYN3223: implicit copy of a unique value: `Ledger` is unique because field `items` is a
 `List<i64>`
   --> <repo>/tmp/l006/implicit-copy-struct-with-a-list-field/main.byn:15:13
 
@@ -10,4 +10,4 @@ error BYN2780: implicit copy of a unique value: `Ledger` is unique because field
      │    │             +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2780
+  explain: bayan explain BYN3223

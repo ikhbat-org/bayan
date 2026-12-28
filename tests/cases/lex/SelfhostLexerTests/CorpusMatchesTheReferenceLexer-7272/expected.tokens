@@ -39,7 +39,7 @@
 7:23 Greater `>`
 8:6 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   2 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -49,7 +49,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 2 │ let x� = 1
     │   │      -
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ '�'1__
     │  ^ invisible character that reorders how the text displays
@@ -59,7 +59,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 4 │ '�'1__
     │   │  -
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ '�'1__
     │     ^^
@@ -67,17 +67,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ '�'1__
     │   │     --
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   8 │  � � 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   8 │  � � 
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   8 │  � � 
     │     ^

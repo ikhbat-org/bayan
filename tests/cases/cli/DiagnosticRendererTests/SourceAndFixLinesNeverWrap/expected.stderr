@@ -1,4 +1,4 @@
-warning BYN2311: `aVeryLongNameThatKeepsGoingAndGoing` is never reassigned; declare it with `let`
+warning BYN3901: `aVeryLongNameThatKeepsGoingAndGoing` is never reassigned; declare it with `let`
   --> <repo>/tmp/t27-diag/SourceAndFixLinesNeverWrap/input.byn:2:13
 
   2 │     var i64 aVeryLongNameThatKeepsGoingAndGoing = 1000000 + 2000000 + 3000000 + 4000000 + 5000000 + 6000000 + 7000000

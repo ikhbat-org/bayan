@@ -51,7 +51,7 @@
 8:10 InterpolatedStringEnd `"`
 9:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ � 
     │ ^ invisible character that reorders how the text displays
@@ -61,31 +61,31 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ � 
     │   │ -
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   3 │ let b = ` 2
     │         ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   5 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   7 │ $"{$"{$"{$x"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{$"{$"{$x"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{
     │                                            ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   7 │ $"{$"{$"{$x"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{
     │                                                        ^^

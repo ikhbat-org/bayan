@@ -1,6 +1,6 @@
 == diags.diag/try-covers-more
-BYN2605 17:16 `try` needs a call that can fail
+BYN4304 17:16 `try` needs a call that can fail
   fix 17:12-17:16 
-BYN2602 17:24 `parse` can fail; handle the error or pass it on
+BYN4300 17:24 `parse` can fail; handle the error or pass it on
   help propagate the error with `try`, or handle it with `catch`
   fix 17:24-17:24 try 

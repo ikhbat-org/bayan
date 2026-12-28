@@ -1,4 +1,4 @@
-error BYN2723: argument `bytes` of `Size.large` must be a compile-time constant
+error BYN2634: argument `bytes` of `Size.large` must be a compile-time constant
   --> input.byn:5:11
 
   5 │     large(twice(512))
@@ -7,4 +7,4 @@ error BYN2723: argument `bytes` of `Size.large` must be a compile-time constant
   help: use literals and `const`s only; enum data is static
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2723
+  explain: bayan explain BYN2634

@@ -15,33 +15,33 @@
 5:1 CharLiteral `'ab'`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"x{ $"{ ̈́
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   3 │ $"x{ $"{ ̈́
     │          ^
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   4 │ 'a' '\n' '\u{1F60�0}' '\'' 'é' '\\' '\0'
     │          ^^^^^^^^^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0006: invalid escape sequence `\u{1F60`
+error BYN1014: invalid escape sequence `\u{1F60`
 
   4 │ 'a' '\n' '\u{1F60�0}' '\'' 'é' '\\' '\0'
     │           ^^^^^^^
     │
   help: write `\u{` followed by 1–6 hex digits and `}`
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   5 │ 'ab'
     │ ^^^^

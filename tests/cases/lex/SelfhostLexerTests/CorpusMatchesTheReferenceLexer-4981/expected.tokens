@@ -3,7 +3,7 @@
     doc `/// Doc lin one.`
 3:1 EndOfFile
 
-error BYN0002: unexpected character `\u{2}`
+error BYN1003: unexpected character `\u{2}`
 
   1 │  >� b
     │   ^

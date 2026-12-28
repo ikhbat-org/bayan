@@ -1,4 +1,4 @@
-error BYN1014: stacked `case` labels
+error BYN1403: stacked `case` labels
   --> <repo>/tests/cases/diag/stacked-case.byn:4:9
 
   4 │         case .sun:

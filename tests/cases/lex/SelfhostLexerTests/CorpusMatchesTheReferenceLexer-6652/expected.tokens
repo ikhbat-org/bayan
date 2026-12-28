@@ -4,7 +4,7 @@
 1:9 RawStringLiteral `"""never closed\n\nÅ+ - * / % +% -% *% +|[-| *| ++ --\n$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}\u{1C}}"}"}"}"}"}"}"}"}"}"}"\n`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let c = """never closed
     │         ^^^ raw string starts here

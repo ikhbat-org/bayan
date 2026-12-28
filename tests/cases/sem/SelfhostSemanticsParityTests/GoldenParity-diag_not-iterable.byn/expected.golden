@@ -1,4 +1,4 @@
-error BYN2221: `i32` cannot be iterated
+error BYN2423: `i32` cannot be iterated
 
   1 │ for x in 5 {
     │          ^

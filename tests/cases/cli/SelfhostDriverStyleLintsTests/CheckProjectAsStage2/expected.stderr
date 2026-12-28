@@ -1,4 +1,4 @@
-error BYN1072: an early exit in a block can be a postfix guard
+error BYN1911: an early exit in a block can be a postfix guard
   --> src/app/main.byn:7:5
 
   7 │     if lines.isEmpty {
@@ -9,4 +9,4 @@ error BYN1072: an early exit in a block can be a postfix guard
     │   │     ++++++++++++++++++++++++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1072
+  explain: bayan explain BYN1911

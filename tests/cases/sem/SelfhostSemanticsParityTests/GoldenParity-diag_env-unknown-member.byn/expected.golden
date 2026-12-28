@@ -1,4 +1,4 @@
-error BYN2003: `gett` is not a member of `Env`
+error BYN2021: `gett` is not a member of `Env`
 
   2 │ print(Env.gett("HOME") ?? "")
     │           ^^^^

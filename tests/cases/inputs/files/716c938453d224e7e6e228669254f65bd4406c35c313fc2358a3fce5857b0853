@@ -1,0 +1,20 @@
+error BYN9200: generic methods is not supported in v0.1
+
+  4 │     T echo<T>(move T value) => move value
+    │            ^
+    │
+  help: declare a generic free function, or make the struct generic
+
+error BYN2002: `T` is declared twice
+
+  7 │ T id<T, T>(move T x) => move x
+    │         ^ already declared on line 7
+
+error BYN5203: type name `item` must be PascalCase
+
+  8 │ struct Bag<item> {
+    │            ^^^^
+    │
+  help: rename it `Item`
+    │ 8 │ struct Bag<Item> {
+    │   │            +

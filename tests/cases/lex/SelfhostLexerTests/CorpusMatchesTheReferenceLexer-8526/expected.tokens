@@ -11,7 +11,7 @@
 4:30 RawStringLiteral `"""\né/// Doc line two.\n Å `
 6:5 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ ment � hidden
     │      ^ invisible character that reorders how the text displays
@@ -21,7 +21,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ ment � hidden
     │   │      -
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   2 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -31,7 +31,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 2 │ let x� = 1
     │   │      -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ let "text" "esc \"q\" \\ \n" """
     │                              ^^^ raw string starts here

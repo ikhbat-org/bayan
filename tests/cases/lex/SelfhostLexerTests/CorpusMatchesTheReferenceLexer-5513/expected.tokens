@@ -77,29 +77,29 @@
 10:14 IntegerLiteral `2`
 11:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA9)
+error BYN1004: source is not valid UTF-8 (byte 0xA9)
 
   1 │ � = 2
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"�}"}"}"}"}�"}"}"}"}" 1_
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xFC)
+error BYN1004: source is not valid UTF-8 (byte 0xFC)
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"�}"}"}"}"}�"}"}"}"}" 1_
     │                                                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA6)
+error BYN1004: source is not valid UTF-8 (byte 0xA6)
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"�}"}"}"}"}�"}"}"}"}" 1_
     │                                                            ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"�}"}"}"}"}�"}"}"}"}" 1_
     │                                                                        ^
@@ -107,12 +107,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"�}"}"}"}"}�"}"}"}"}" 1_
     │   │                                                                        -
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   6 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   8 │ let c = � 3
     │         ^

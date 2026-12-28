@@ -1,4 +1,6 @@
-# BYN2103: `out` parameter not assigned
+# BYN3005: `out` parameter not assigned
+
+*BYN300x: initialization.*
 
 **Why.** The caller reads an `out` argument after the call, so the function must assign it before returning normally.
 
@@ -9,3 +11,5 @@ bool parse(string s, at out i64 value) { return false }
 ```
 
 **Fix.** Assign the parameter before each `return` and before the end of the body.
+
+Before 0.5.9, BYN3005 was RefAndValue, now BYN3326.

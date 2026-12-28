@@ -1,5 +1,5 @@
 == 1
-warning BYN2311: `s` is never reassigned; declare it with `let`
+warning BYN3901: `s` is never reassigned; declare it with `let`
   --> $WORK/d/main.byn:2:9
 
   2 │     var s = "abc"

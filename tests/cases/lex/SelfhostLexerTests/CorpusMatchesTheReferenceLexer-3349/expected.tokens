@@ -34,12 +34,12 @@
 3:2 Identifier `ạ̇`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD3)
+error BYN1004: source is not valid UTF-8 (byte 0xD3)
 
   1 │ } 3.14 1e5 2.e-3 6E+2 1.50dec 1.�.2 1..=3 5e x.y 2.5f
     │                                 ^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   3 │  ạ̇
     │  ^^^ same letters, different encoding

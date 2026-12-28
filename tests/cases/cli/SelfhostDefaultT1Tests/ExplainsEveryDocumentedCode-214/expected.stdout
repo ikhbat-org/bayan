@@ -1,4 +1,6 @@
-# BYN2708: borrowed union payload
+# BYN3304: borrowed union payload
+
+*BYN330x: borrows and captures, borrows that escape.*
 
 **Why.** A union payload is stored by value; a span would borrow memory the union may outlive.
 

@@ -7,7 +7,7 @@
 1:38 Identifier `é`
 1:42 EndOfFile
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   1 │ test assert p9roperty fuzz model for é 	
     │                                      ^^ same letters, different encoding

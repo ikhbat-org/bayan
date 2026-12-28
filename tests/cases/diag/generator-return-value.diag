@@ -1,4 +1,4 @@
-error BYN2841: `return` with a value in the generator `once`
+error BYN4705: `return` with a value in the generator `once`
 
   3 │     return n
     │            ^ a generator returns no value

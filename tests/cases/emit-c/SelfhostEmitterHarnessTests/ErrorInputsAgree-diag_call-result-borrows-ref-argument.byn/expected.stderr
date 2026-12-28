@@ -1,4 +1,4 @@
-error BYN3004: `l` is modified while `r` still borrows it
+error BYN3323: `l` is modified while `r` still borrows it
   --> input.byn:20:5
 
   20 │     l.append(C { n: 2 })
@@ -6,7 +6,7 @@ error BYN3004: `l` is modified while `r` still borrows it
      │
   help: finish using `r` first, or copy what it needs before changing `l`
 
-error BYN3004: `l` is modified while `s` still borrows it
+error BYN3323: `l` is modified while `s` still borrows it
   --> input.byn:23:5
 
   23 │     l.append(C { n: 3 })
@@ -15,4 +15,4 @@ error BYN3004: `l` is modified while `s` still borrows it
   help: finish using `s` first, or copy what it needs before changing `l`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

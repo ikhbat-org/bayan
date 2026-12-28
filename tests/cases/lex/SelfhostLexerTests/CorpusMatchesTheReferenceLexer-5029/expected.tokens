@@ -7,17 +7,17 @@
 1:16 CloseBrace `}`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCC)
+error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
   1 │ a�ͣ̇ ( ) [ ] { }
     │  ^
 
-error BYN0002: unexpected character `ͣ`
+error BYN1003: unexpected character `ͣ`
 
   1 │ a�ͣ̇ ( ) [ ] { }
     │   ^
 
-error BYN0002: unexpected character `̇`
+error BYN1003: unexpected character `̇`
 
   1 │ a�ͣ̇ ( ) [ ] { }
     │    ^

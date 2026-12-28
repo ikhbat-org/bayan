@@ -1,5 +1,5 @@
 == 1
-warning BYN2311: `v` is never reassigned; declare it with `let`
+warning BYN3901: `v` is never reassigned; declare it with `let`
   --> $WORK/lint.byn:27:31
 
   27 │     let r = u switch { .b(var v) => v, _ => 0 }
@@ -9,7 +9,7 @@ warning BYN2311: `v` is never reassigned; declare it with `let`
      │ 27 │     let r = u switch { .b(let v) => v, _ => 0 }
      │    │                           +++
 
-warning BYN2712: `_` hides future cases of `U`, declared in this package
+warning BYN4902: `_` hides future cases of `U`, declared in this package
   --> $WORK/lint.byn:27:40
 
   27 │     let r = u switch { .b(var v) => v, _ => 0 }

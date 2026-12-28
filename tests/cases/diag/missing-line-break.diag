@@ -1,4 +1,4 @@
-error BYN1005: expected a line break after the statement
+error BYN1206: expected a line break after the statement
 
   1 │ let a = 1 let b = 2
     │          ^ found keyword `let`

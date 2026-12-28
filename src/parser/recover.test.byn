@@ -96,9 +96,9 @@ test "parser t3: recovery and line structure" {
         $"tables {isParticle("until")} {isParticle("of")} {isItName("it")} {isCSharpPrimitive("nuint")} {isCSharpPrimitive("u8")} {isStatementKeyword(.distinctKeyword)} {isContextualKeyword(.effectKeyword)}\n",
     )
     let expected = """
-            missing line break [BYN1005 3+0 expected a line break after the statement fix 3+1 "`\n  `"]
-            semicolon before y [BYN1040 4+1 `;` is an input form; a statement ends at the newline fix 3+3 "`\n  `"]
-            semicolon at line end [BYN1040 2+1 `;` is an input form; a statement ends at the newline fix 1+2 "``"] pos 2
+            missing line break [BYN1206 3+0 expected a line break after the statement fix 3+1 "`\n  `"]
+            semicolon before y [BYN1801 4+1 `;` is an input form; a statement ends at the newline fix 3+3 "`\n  `"]
+            semicolon at line end [BYN1801 2+1 `;` is an input form; a statement ends at the newline fix 1+2 "``"] pos 2
             synchronize stops at 7 identifier
             synchronize past ; at 2
             no new error stays at 1
@@ -109,16 +109,16 @@ test "parser t3: recovery and line structure" {
             group false continues true true where true
             inGroup true false
             stopsHere false
-            unreport count 1 of 2 syntaxErrors 1 lastErrorAt 4 [ 0+3 parentheses around a condition are an input form] [BYN1001 4+1 expected x, found y]
-            names true false 0+5 missing 5+0 [BYN1001 5+0 expected a name, found end of file]
+            unreport count 1 of 2 syntaxErrors 1 lastErrorAt 4 [ 0+3 parentheses around a condition are an input form] [BYN1000 4+1 expected x, found y]
+            names true false 0+5 missing 5+0 [BYN1000 5+0 expected a name, found end of file]
             tables true false true true false true true
 
             """
     assert sb.finish() == expected
 }
 
-// Spec 027 D6: a report at `async` or `await` is BYN1081; another reserved word keeps the lexer's BYN0012.
-test "parser: async and await report BYN1081" {
+// Spec 027 D6: a report at `async` or `await` is BYN6803; another reserved word keeps the lexer's BYN1044.
+test "parser: async and await report BYN6803" {
     var a = t3ParserOf("let async = 1")
     let _ = parseStatement(ref a)
     var b = t3ParserOf("await f()")
@@ -127,9 +127,9 @@ test "parser: async and await report BYN1081" {
     let _ = parseStatement(ref c)
     assert t3Diags(
         ref a,
-    ) == " [BYN1081 4+5 `async` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
+    ) == " [BYN6803 4+5 `async` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
     assert t3Diags(
         ref b,
-    ) == " [BYN1081 0+5 `await` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
-    assert t3Diags(ref c) == " [BYN0012 4+5 `actor` is reserved and cannot be used as an identifier]"
+    ) == " [BYN6803 0+5 `await` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
+    assert t3Diags(ref c) == " [BYN1044 4+5 `actor` is reserved and cannot be used as an identifier]"
 }

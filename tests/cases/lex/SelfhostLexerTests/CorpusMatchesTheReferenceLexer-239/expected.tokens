@@ -6,14 +6,14 @@
 1:10 CharLiteral `'x`
 2:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"x{ $"{ 'x
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ $"x{ $"{ 'x
     │          ^^
