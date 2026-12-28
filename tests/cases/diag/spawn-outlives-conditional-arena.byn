@@ -1,0 +1,21 @@
+// A spawned task under `provide allocator: (cond ? arenaA : arenaB)` may allocate from either branch;
+// even when `arenaA` outlives the `scope`, `arenaB` dying early must still be rejected (Q1444).
+string worker() uses alloc, suspend {
+    return $"hi-{1}"
+}
+
+void run(bool cond) uses alloc, suspend {
+    using let arenaA = Arena()
+    scope {
+        {
+            using let arenaB = Arena()
+            provide allocator: cond ? arenaA : arenaB {
+                let _ = spawn worker()
+            }
+        }
+    }
+}
+
+void main() uses alloc, suspend {
+    run(cond: true)
+}

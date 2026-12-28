@@ -1,0 +1,28 @@
+// In a library package, an interface method declared `fails Bad` without `uses alloc` cannot
+// allocate its error payload from an enclosing arena, while one with `uses alloc` can (Q1444).
+public union error Bad {
+    text(string s)
+}
+
+public interface ISource {
+    void ping() fails Bad
+    void parse() uses alloc fails Bad
+}
+
+public void checkNoAlloc(dyn ref readonly ISource r, ref Bad? saved) uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        r.ping() catch switch {
+            Bad err => { saved = err }
+        }
+    }
+}
+
+public void checkAlloc(dyn ref readonly ISource r, ref Bad? saved) uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        r.parse() catch switch {
+            Bad err => { saved = err }
+        }
+    }
+}

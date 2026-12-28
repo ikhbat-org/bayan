@@ -1,0 +1,41 @@
+// A no-op `Callbacks.call` lambda inside an arena is allowed even when an unrelated callback
+// with the same signature writes arena allocations to its handler elsewhere (Q1444).
+interface IHandler {
+    void save(ref this, string s)
+    string current()
+}
+
+struct Sink : IHandler {
+    string saved
+
+    void save(ref this, string s) {
+        saved = s
+    }
+
+    string current() => saved
+}
+
+void unrelatedWriter(PermanentKey<IHandler> key) uses alloc {
+    let _ = Callbacks.call(key, else: i64(0), h => {
+        h.save($"saved-{1}")
+        return 0
+    })
+}
+
+void main() uses alloc, console {
+    let Reserved<PermanentKey<IHandler>> reserved = Callbacks.reserve(Owned(Sink { saved: "init" }))
+    let key = reserved.key
+    reserved.permanent()
+    unrelatedWriter(key)
+    var i64 len = 0
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            len = Callbacks.call(key, else: i64(0), h => {
+                let tmp = $"arena-{2}"
+                return tmp.length
+            })
+        }
+    }
+    print($"{len}")
+}
