@@ -365,7 +365,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         // function value captured.
         var BExpr view = -1
         if pair.target == regionThis {
-            view = recv if calledValue && storesThrough(ref c, for: exprType(c, for: recv))
+            view = recv if recv != -1 && storesThrough(ref c, for: exprType(c, for: recv))
                 || mutating && t37WritableDynRef(c, for: exprType(c, for: recv))
         } else if !toError && pair.target < arguments.length {
             let argument = target != -1 ? target : arguments[pair.target]
@@ -2275,7 +2275,7 @@ void storeThrough(
     var recorded = false
     if r.summary {
         for region in held.regions {
-            var isTarget = region.source == regionThis && c.functions[r.fn].isMutating
+            var isTarget = region.source == regionThis && t41ThisTarget(ref c, for: r.fn)
             for (_, index) in r.targets {
                 isTarget = isTarget || index == region.source
             }
@@ -2319,7 +2319,7 @@ void storeThrough(
         for index in every {
             t41Record(ref r, through: ref c, for: index, by: value, at: span)
         }
-        t41Record(ref r, through: ref c, for: regionThis, by: value, at: span) if c.functions[r.fn].isMutating
+        t41Record(ref r, through: ref c, for: regionThis, by: value, at: span) if t41ThisTarget(ref c, for: r.fn)
         return
     }
     return if !r.reporting
