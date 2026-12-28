@@ -4,11 +4,16 @@
 
 ## Handoff
 
-2026-12-28 night. Owner's instruction: work unattended until done; fix CI, use-after-free, leaks and anything else found; coordinate with Neon; document everything; commit only through worker branches or `land-direct`; leave nothing uncommitted. `main`, tags and force pushes stay the owner's.
+2026-12-28 night, for the next worker. **Owner: hold 0.5.9 until the lambda/arena use-after-free is closed; use Neon, "whatever you have to"** (answer in `work/digest/2026-12-28-059-blockers-fixed.md`). Unattended; fix what you find; `main`, tags, force pushes stay the owner's.
 
-State: `dev` pushed at c04fb53600 with the consumer blockers fixed (dyn-call store summaries, postfix-`if` borrow order, temporary-view leak, `Time` help). Digest: `work/digest/2026-12-28-059-blockers-fixed.md`. Gates passed on 4f2dca4fea: leak shapes, Fil-C (copy `tmp/ci/filc-gate.sh` into the wp1 clone first). Running: full suite wp1 and wlt1, CI 52323959714.
+**1. The hole.** A lambda stores text it builds through a capture while the caller provides the arena. Source of the claim: `~/.pi/workers/jobs/lead-l6eh/result-1.md`, before its later rounds (Q1444, function values under an arena). On c04fb53600 it is **not reproduced**: value param, function-value call, nested lambda, lambda calling a function, method, block-scoped arena all give BYN3305 (`tmp/lambda-arena-probe.py`, run from `tmp/ci/e/lam/` with `tmp/bayan-time`; its local-fn-value and interface cases are mistyped). `docs/bayan-guarantees.md` lists no such hole.
+Next: have Neon hunt for an accepted form (interface/`dyn`/generic dispatch, function values in fields and lists, `spawn`, returned or `ref` captures, lambdas across packages), ASan each. Found: fix with a `diag/` case. None: add the direct form as a `diag/` case, tell the owner it was already closed.
 
-Left before the cut: those three results; frozen re-export; check-time re-measure; the unverified Dalil `file-ops.byn:164` error and the `parentPath` borrow (false positive?); then `ship.sh gates` and `cut`.
+**2. Gates.** `dev` is c04fb53600 on origin, plus local docs commits (not pushed). Passed on 4f2dca4fea: leak shapes, Fil-C (needs `tmp/ci/filc-gate.sh` copied into the wp1 clone). Running when handed off, check the `result ... rc=` line: `tmp/hosts/wlt1-suite-4f2dca4fea.log`, `tmp/hosts/wp1-suite-c04fb53600.log`; CI run 52323959714 (`gh run view`). A dead local job can leave a remote run holding the clone's lock.
+
+**3. Then.** Frozen re-export; check-time re-measure (was 7.9 s, seen 8.0-8.3); Lawh `examples/`, `demo/` on a copy; Dalil `file-ops.byn:164` and the `ops.parentPath` borrow (false positive?), `~/.pi/neon/state/reports/ask-202612281322-kzn7.md`; `ship.sh gates`, `cut`; stop before `main`.
+
+Traps: Neon via `deno run -A tmp/neon-skip12.ts code|ask ...` (think2 signed out); `lead-gpt`/`reviewer-gpt` refuse memory-safety work; golden files in their own commit naming a sha or Q###; `land-direct` often hits a short-lived `.git/index.lock` (wait, run the printed commands); `src/` changes need `scripts/dev.sh regen-bootstrap`.
 
 ### Queue (in order)
 
