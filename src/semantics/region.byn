@@ -168,8 +168,9 @@ struct Regions {
     List<Borrow>                 contexts          = []
     /// Local roots of each enclosing `provide allocator:` on `contexts`, for drop-order checks.
     List<List<LocalId>>          contextRoots      = []
-    /// Local holding a callback key (`let key = reserved.key`) mapped to its `Reserved<K>` local.
-    Map<LocalId, LocalId>        keyReserved       = []
+    /// Local holding a callback key (`let key = reserved.key`) mapped to every possible `Reserved<K>` local it may
+    /// hold (`-1` means an unknown/external owner, forcing a program-long check).
+    Map<LocalId, List<LocalId>>  keyReserved       = []
     List<(i64, i64)>             reported          = []
     List<RestTail>               restTails         = []
     /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
@@ -1077,7 +1078,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let body = c.bContexts[i].body
             r.contexts.append(allocatedFrom(ref r, through: ref c, for: c.bContexts[i].allocator))
             var roots = List<LocalId>()
-            allocatorRoots(ref r, through: ref c, for: c.bContexts[i].allocator, to: ref roots, at: 0)
+            let _ = allocatorRoots(ref r, through: ref c, for: c.bContexts[i].allocator, to: ref roots)
             r.contextRoots.append(move roots)
             let outer = r.unsafeContext
             r.unsafeContext = c.bContexts[i].isUnsafe

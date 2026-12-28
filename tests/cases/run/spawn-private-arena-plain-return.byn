@@ -1,0 +1,24 @@
+// A spawned worker that gets its own child arena (`t68OwnArena`) and returns a plain `i64` never
+// allocates from or relocates into the provided parent arena (Q1444).
+i64 worker() uses alloc, suspend {
+    let s = $"hi-{1}"
+    return s.length
+}
+
+void main() uses alloc, suspend, console {
+    using let arenaA = Arena()
+    var i64 total = 0
+    scope {
+        var Task<i64>? task = null
+        {
+            using let arenaB = Arena()
+            provide allocator: arenaB {
+                task = spawn worker()
+            }
+        }
+        if let pending = task {
+            total = pending.join()
+        }
+    }
+    print($"{total}")
+}
