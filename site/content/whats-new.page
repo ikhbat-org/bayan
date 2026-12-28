@@ -1,15 +1,15 @@
-title: What's new in 0.5.8
+title: What's new in 0.5.9
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.8 is the current release, a prerelease. This page covers 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.8/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.9 is the current release, a prerelease. This page covers 0.5.9, 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.9/CHANGELOG.md">CHANGELOG</a>.</p>
 
 <h2 id="codes-059">Codes you can read (0.5.9)</h2>
 <p>Every diagnostic code has a new number whose digits have a meaning: <code>BYN2300</code> is a mistake about what a thing is (2), its type (23). See <a href="ref-diagnostics.html#codes">Reading a code</a>. The numbers change this once; <a href="ref-old-codes.html">Old and new diagnostic codes</a> has the table, and <code>bayan explain</code> accepts an old number and gives the new one. A script that looks for a code in the compiler's output, and an <code>@allow(BYN…)</code>, need the new number. Replace all numbers in one pass: many old numbers now name another diagnostic.</p>
 
 <h2 id="moving-059">Moving from 0.5.8 to 0.5.9</h2>
-<p>0.5.9 is not released yet. These changes can stop code that 0.5.8 accepted. The codes are the new ones (<a href="ref-old-codes.html">old and new codes</a>); <code>bayan explain BYNnnnn</code> describes each.</p>
+<p>0.5.9 closes memory-safety holes in views and borrows. These changes can stop code that 0.5.8 accepted. The codes are the new ones (<a href="ref-old-codes.html">old and new codes</a>); <code>bayan explain BYNnnnn</code> describes each.</p>
 <h3 id="m-instant"><code>Time</code> is now <code>Instant</code> (BYN2001)</h3>
 <p>The moment type is <code>Instant</code>, with no alias. <code>Time</code> is kept for a time of day.</p>
 <pre><code>// before
@@ -549,14 +549,147 @@ bayan cc app.byn
 # after
 bayan cc -c glue.m -o glue.o
 bayan build app.byn --link-object glue.o</code></pre>
+<h3 id="m-errarena">An error cannot carry arena memory out (BYN3305, BYN3306)</h3>
+<p>The borrow check now follows what the payload of an error borrows. 0.5.8 accepted an error with text built in an arena, and the text could be read after the arena was freed. Storing such an error in something that outlives the arena is BYN3305; failing with it, passing it on with <code>try</code> or returning it in a <code>Result</code> out of the arena's block is BYN3306. The check covers spawned calls and the cases a partial <code>catch</code> passes on. Copy the text with <code>.copy(to: …)</code> into an allocator that lives long enough.</p>
+<pre><code>// before
+union error Bad {
+    text(string s)
+}
+
+void main() {
+    var List&lt;Bad&gt; seen = []
+    {
+        using let a = Arena()
+        provide allocator: a {
+            seen.append(Bad.text($"item {7}"))
+        }
+    }
+    print($"{seen.length}")
+}</code></pre>
+<pre><code>// after
+union error Bad {
+    text(string s)
+}
+
+void main() {
+    using let outer = Arena()
+    var List&lt;Bad&gt; seen = []
+    {
+        using let a = Arena()
+        provide allocator: a {
+            seen.append(Bad.text($"item {7}".copy(to: outer)))
+        }
+    }
+    print($"{seen.length}")
+}</code></pre>
+<p>An error that borrows nothing from the arena may leave it, such as a literal, a number or a case without a payload. The error of a function value or <code>extern</code> function counts as borrowing what it could hold, so some correct programs are refused: call the function by its name, or catch the error and fail with a new one.</p>
+<h3 id="m-stores">A store the compiler did not see (BYN3305, BYN3323, BYN3327)</h3>
+<p>Stores through writable views, <code>dyn ref</code> and function values are now checked: what is stored must live as long as where it is kept, and may not change while it is used. Keep the source alive as long as the list, or store a copy.</p>
+<pre><code>// before
+void keep(Span&lt;ReadOnlySpan&lt;i64&gt;&gt; into, with ReadOnlySpan&lt;i64&gt; v) {
+    into[0] = v
+}
+
+void main() {
+    var List&lt;i64&gt; empty = []
+    var List&lt;ReadOnlySpan&lt;i64&gt;&gt; views = [empty.span]
+    {
+        var List&lt;i64&gt; xs = [1, 2]
+        keep(views.mutableSpan(), with: xs.span)
+    }
+    print($"{views[0].length}")
+}</code></pre>
+<pre><code>// after
+void keep(Span&lt;ReadOnlySpan&lt;i64&gt;&gt; into, with ReadOnlySpan&lt;i64&gt; v) {
+    into[0] = v
+}
+
+void main() {
+    var List&lt;i64&gt; empty = []
+    var List&lt;i64&gt; xs = [1, 2]
+    var List&lt;ReadOnlySpan&lt;i64&gt;&gt; views = [empty.span]
+    keep(views.mutableSpan(), with: xs.span)
+    print($"{views[0].length}")
+}</code></pre>
+<p>Also refused: a lambda that stores its own <code>Span</code> parameter through a captured <code>Span</code>; a function or lambda that stores a view of one <code>ref</code> parameter in another, used as a function value; and, under <code>provide allocator: arena</code>, text a callee or function value builds and stores where it outlives the arena. <code>unsafe because</code> does not turn off the check on what a callee allocates and stores. Some correct programs are refused too, because any function value or lambda with the same parameter types counts; the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.9/docs/bayan-guarantees.md">guarantees</a> list those cases and how to write them.</p>
+<h3 id="m-holds">A task or a returned view keeps what <code>this</code> lends (BYN3323, BYN3324, BYN6214)</h3>
+<p>A task that holds <code>this</code>, a field of it or a map entry of it keeps that storage until it ends. A field may not change while a view returned by a method on <code>this</code> borrows it, and a <code>move this</code> method may not be called while a view borrows the receiver.</p>
+<pre><code>// before
+void bump(ref List&lt;i64&gt; xs) uses alloc {
+    xs.append(1)
+}
+
+struct Totals {
+    List&lt;i64&gt; nums = [0]
+
+    void run(ref this) uses alloc, suspend {
+        scope {
+            spawn bump(ref nums)
+            nums.append(2)
+        }
+    }
+}</code></pre>
+<pre><code>// after
+void bump(ref List&lt;i64&gt; xs) uses alloc {
+    xs.append(1)
+}
+
+struct Totals {
+    List&lt;i64&gt; nums = [0]
+
+    void run(ref this) uses alloc, suspend {
+        scope {
+            spawn bump(ref nums)
+        }
+        nums.append(2)
+    }
+}</code></pre>
 <h3 id="m-behavior">Behavior that changes without a code change</h3>
 <ul>
 <li><code>\s</code> in <code>std.regex</code> matches every Unicode space, U+00A0, U+3000 and the vertical tab included.</li>
 <li>On macOS <code>Fs.entries</code> sets <code>hidden</code> for files with the Finder's hidden flag, not only dot files.</li>
 <li><code>bayan test --only</code> that would run nothing fails (exit 2); add <code>--nightly</code> for <code>@nightly</code> tests.</li>
+<li>An item read through a <code>Span</code> is read before a later argument or operand changes it; before, the C compiler chose the order.</li>
 <li>Joining a task a second time through a list, a field or a loop variable panics; before, it read freed memory.</li>
 <li>New warnings: <code>through</code> on a value that does not end a range (BYN5931), a suggested particle for names such as <code>source</code> and <code>via</code> (BYN5932). BYN5905 is now a warning, on public members only.</li>
 </ul>
+
+<h2 id="safety-059">Memory safety and leaks (0.5.9)</h2>
+<p>A value with a live writable view, a field that is replaced while something views it and what a task views are now protected, and the newly refused cases, which could read freed memory or race, are listed above with what to change. Not every data race is refused: reading an item such as <code>xs[0]</code> while a task writes <code>xs</code> through a writable view, and two tasks with writable views of the same plain items, are still accepted, as in 0.5.8, and so is a <code>.compute</code> child in a nested scope, or in a function a sibling task calls, reading a list that a task writes through a writable view. Fewer borrows are refused by mistake: two tasks may read the same struct, a task that views one field leaves the other fields free, and a change in one arm of an <code>if</code> or <code>switch</code> no longer ends a borrow that only a sibling arm uses.</p>
+<p>A list or map now moves between tasks without copying its storage (<code>send(move xs)</code> and <code>receive()</code>, a <code>move</code> argument of a <code>spawn</code> with <code>workers: .compute</code>, a result that <code>join()</code> returns). An error whose payload owns storage is no longer freed twice when a function hands back one it was lent; 0.5.8 has that bug too, and such an error now stays allocated. More is freed: values replaced through a narrowed optional, what <code>if let</code> and <code>while let</code> bind from a call, arguments a call only borrows, and subjects of a <code>switch</code>. Releasing a deeply nested value no longer overflows the stack when its type holds itself through a <code>List</code>, a <code>Map</code> or an <code>Owned&lt;T&gt;</code> box; nesting through an <code>Owned&lt;dyn I&gt;</code>, a <code>Result</code> or an error payload still can. Some values are still not freed, such as strings held in lists, maps and structs.</p>
+
+<h2 id="language-059">Language (0.5.9)</h2>
+<p><code>try</code> is a prefix operator over the call after it, so <code>try f() + 1</code> needs no parentheses. <code>e.name</code> is the name of an error's case. A required parameter without a particle is labeled by its own name. <code>case not null let x</code> binds a present optional. <code>@discardable</code> on a builder method lets a caller leave out its result.</p>
+<pre><code>import std.text
+
+union error StockError {
+    empty
+}
+
+i64 stock() fails StockError {
+    fail .empty
+}
+
+i64 total() fails StockError =&gt; try stock() + 1
+
+void transfer(i64 amount, i64 fee) uses console, alloc {
+    print($"{amount} {fee}")
+}
+
+void main() {
+    transfer(7, fee: 2)                  // 7 2
+    print(Text.uppercased("straße"))     // STRASSE
+    let n = total() catch switch {
+        let e =&gt; e.name.length,
+    }
+    print($"{n}")                        // 5
+}</code></pre>
+
+<h2 id="std-059">Files and text (0.5.9)</h2>
+<p><code>Fs</code> gains <code>info</code>, <code>readLink</code> and <code>symlink</code>, <code>clone</code> (APFS), extended attributes (macOS and Linux), <code>syncDirectory</code> and a <code>rename</code> that can refuse to replace; <code>Io.create(path, replacing: false)</code> makes a file only if nothing has the name. On macOS <code>Fs.entries</code> is about twice as fast on a large folder. <code>std.text</code> has Unicode text operations (Unicode 16.0.0): upper, lower and title case, case folding, normalization and graphemes. <code>Io.run</code> and <code>Io.start</code> are safe to use from several threads.</p>
+
+<h2 id="tools-059">Tools (0.5.9)</h2>
+<p><code>bayan bundle --dev</code> builds a package into an ad-hoc-signed macOS app; release bundles are not built yet. <code>bayan build --link-object</code> links an object file or static library, and <code>bayan cc</code> takes <code>--cpu</code>. <code>bayan test --mutate</code> mutates only the project's own code. <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.9/skills/bayan/SKILL.md"><code>skills/bayan/SKILL.md</code></a> is a short guide for AI agents that write Bayan.</p>
 
 <h2 id="memory-058">Memory that is freed (0.5.8)</h2>
 <p>An <code>Arena</code> is now a <code>unique</code> handle, freed when its scope ends on every path. Runtime handles and arenas inside structs, lists and maps are freed with their owner. The temporaries a statement makes for a call are freed at the end of the statement unless something keeps them, and <code>Owned&lt;T&gt;</code>, <code>Result</code> values and error payloads have owners. An ownership check over the compiler's lowering runs in the test suite, and every landing runs the leak-shape cases and each new or changed <code>run/</code> case under AddressSanitizer and LeakSanitizer, with every remaining leak named and capped. What a build checks, what leaks by design and what is trusted is written down in <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.8/docs/bayan-guarantees.md">the guarantees</a>. Still leaking: strings in containers and string results that are not fresh (0.6), and a few call results that a <code>for</code> loop, a <code>switch</code> arm or a list query keeps (0.5.9).</p>

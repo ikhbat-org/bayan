@@ -10,7 +10,7 @@ File rules:
 - ✗ repeat `AGENTS.md`, `docs/bayan-contributing.md` or a code comment.
 - Each release: re-check every entry, drop what a fix/check made untrue, update the next line.
 
-Last checked: 0.5.7, dev 8157756386.
+Last checked: 0.5.9, dev 6ba68aca2d.
 
 ## 1. Compiler and generated files (cap 10)
 
@@ -25,7 +25,7 @@ Last checked: 0.5.7, dev 8157756386.
 - Golden change to a file in `tests/cases/FREEZE.tsv` needs a `tests/cases/DIVERGENCES.tsv` row in the same landing: `freeze-check.sh` passes w/o it, only the ddc job fails.
 - L043 checks a seed-picked slice: fails on a case the branch never touched → run same `--seed` on dev before calling it a regression.
 - Run `scripts/selfhost/reexport-check.sh` w/ `BAYAN_EXE` unset: else it leaks into the frozen C# run and fails most of it.
-- `laws-check.js --run` prints failing laws first, proposed last: read `failing:` lines, never `tail`.
+- `laws-check.js --run` prints in law-number order, so a failure can sit far above the end: grep `failing:`, never `tail`.
 - `tests/windows-known-failures.txt` is strict both ways (a listed test that passes fails CI). Flakes → `work/todo.md`, never there.
 - Judge `*.test.sh` by exit code, not last lines.
 
