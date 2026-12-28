@@ -4,13 +4,18 @@
 
 ## Handoff
 
-2026-12-28 (~09:30). Owner's instruction: work unattended until done; fix CI, use-after-free, leaks and anything else found; coordinate with Neon; document everything; commit only through worker branches or `land-direct`; leave nothing uncommitted. `main`, tags and force pushes stay the owner's.
+2026-12-28 (wrap-up: Claude 7-day limit at 2%, resets Thu 18:00). Owner's instruction: work unattended until done; fix CI, use-after-free, leaks and anything else found; coordinate with Neon; document everything; commit only through worker branches or `land-direct`; leave nothing uncommitted. `main`, tags and force pushes stay the owner's.
 
-State: queue items 1-4 done. LSan (0 over ratchet) and leak shapes (0 bytes) passed on wp1 at 6ba68aca2d. In item 5:
+State: queue items 1-4 done; item 5 in progress. No workers or jobs running. `origin/dev` is b8f7dfff6e (both CI fixes pushed, editor-gate green); later local commits are docs only and unpushed (`git push origin dev`).
 
-- Full CI run 52197760712 (`ci`, by hand on f3f22fb275, GitHub-hosted runners): `gh run view 52197760712`. Its `site` failure is fixed (b8f7dfff6e, `book-18-bgrep`). Read every other red job, fix, then rerun with `gh workflow run ci.yml --ref dev` (a push to `dev` starts no `ci`).
-- `editor-gate` failed on f3f22fb275 (stricter arena checks); fixed in the language server (b646442b6d; wp1 build, 40 bounds tests, sessions passed). Push of both fixes was in progress: check `git status -sb` and `gh run list --branch dev`; if not pushed, `git push origin dev` (pre-push runs on wp1, ~9 min; a killed push leaves it running there, `/home/sy/code/warm.lock`).
-- Then items 6-7. Cut blockers: `docs/bayan-roadmap.md` date is older than v0.5.8; `0.5.9-dev` strings remain under `docs/`. Re-measure compiler check time after the region changes (7.9 s before, 8.0-8.3 s seen).
+CI run 52197760712 (f3f22fb275), all read:
+
+- `site`: fixed (b8f7dfff6e).
+- osx-arm64 jobs "cancelled": GitHub did not give them a runner (hosted capacity). Not a code failure; rerun.
+- `windows-known-failures`: one new failure, `run/spawned-error-arena-valid`, golden 6/12 on win-x64 (case from eb694f8799). **Next: find why** (log in the run's `test-logs-win-x64-6` artifact names only the case; run it on wp1 Windows), fix, then `gh workflow run ci.yml --ref dev`.
+- Everything else passed, including all Linux and the other Windows jobs.
+
+Then items 6-7. Cut blockers: `docs/bayan-roadmap.md` date is older than v0.5.8; `0.5.9-dev` strings remain under `docs/`. Re-measure compiler check time after the region changes (7.9 s before, 8.0-8.3 s seen).
 
 Limits: Claude weekly about 3%: no Claude workers unless asked. `lead-gpt` and `reviewer-gpt` refuse memory-safety work; use Neon (`deno run -A tmp/neon-skip12.ts code|ask ...`, forces think3; think2 is signed out). `land-direct` often fails to return to `dev` on a short-lived `.git/index.lock`: wait, then run the steps it prints. `bayan-test01` did not resolve from mb1. Owner questions: `work/digest/2026-12-27-059-status-and-decisions.md`, Q1445. Follow-ups from review: thin error-payload test coverage (generics, `ref`, packages); unverified escape claims in `~/.pi/neon/state/reports/ask-202612272151-79wo.md`.
 
