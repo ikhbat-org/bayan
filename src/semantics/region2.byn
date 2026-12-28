@@ -375,7 +375,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         continue if target == -1 && !toError
         let holder = toError ? (failingSet ?? errorType()) : exprType(c, for: target)
         // A type parameter stands for types that can hold a borrow too.
-        continue if !toError && (!t41MayHold(ref c, for: holder) || !typeHasRoom(ref c, for: holder))
+        continue if !toError && !t41MayHold(ref c, for: holder)
         let into = view != -1 ? storedItem(c, for: exprType(c, for: view)) : holder
         var source = Borrow { regions: [], owners: [] }
         if pair.source == regionThis {
@@ -921,10 +921,8 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         var i64 i = 0
         // coverage-exempt: Q746
         while i < arguments.length && i < parameters.length {
-            let argType = exprType(c, for: arguments[i])
-            let isWritten = writtenArgument(c, for: parameters[i], by: arguments[i]) != -1
-                    || storesThrough(ref c, for: argType)
-            if isWritten && typeHasRoom(ref c, for: argType) {
+            if writtenArgument(c, for: parameters[i], by: arguments[i]) != -1
+                    || storesThrough(ref c, for: exprType(c, for: arguments[i])) {
                 targets.append(i)
             }
             i += 1
@@ -934,19 +932,14 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         if receiver != -1
                 && (c.functions[fn].kind == .invoke
                 ? argumentKeeper(ref c, by: receiver) is not null
-                : c.functions[fn].isMutating)
-                && typeHasRoom(ref c, for: exprType(c, for: receiver)) {
+                : c.functions[fn].isMutating) {
             targets.append(regionThis)
         }
         var sources = List<i64>()
         for k in 0..arguments.length {
-            if t41MayHold(ref c, for: exprType(c, for: arguments[k])) {
-                sources.append(k)
-            }
+            sources.append(k)
         }
-        if receiver != -1 && t41MayHold(ref c, for: exprType(c, for: receiver)) {
-            sources.append(regionThis)
-        }
+        sources.append(regionThis)
         for t in targets {
             for s in sources {
                 if s != t {
