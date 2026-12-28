@@ -375,7 +375,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         continue if target == -1 && !toError
         let holder = toError ? (failingSet ?? errorType()) : exprType(c, for: target)
         // A type parameter stands for types that can hold a borrow too.
-        continue if !toError && !t41MayHold(ref c, for: holder)
+        continue if !toError && (!t41MayHold(ref c, for: holder) || !typeHasRoom(ref c, for: holder))
         let into = view != -1 ? storedItem(c, for: exprType(c, for: view)) : holder
         var source = Borrow { regions: [], owners: [] }
         if pair.source == regionThis {
@@ -921,8 +921,10 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         var i64 i = 0
         // coverage-exempt: Q746
         while i < arguments.length && i < parameters.length {
-            if writtenArgument(c, for: parameters[i], by: arguments[i]) != -1
-                    || storesThrough(ref c, for: exprType(c, for: arguments[i])) {
+            let argType = exprType(c, for: arguments[i])
+            if (writtenArgument(c, for: parameters[i], by: arguments[i]) != -1
+                    || storesThrough(ref c, for: argType))
+                    && typeHasRoom(ref c, for: argType) {
                 targets.append(i)
             }
             i += 1
@@ -932,14 +934,19 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         if receiver != -1
                 && (c.functions[fn].kind == .invoke
                 ? argumentKeeper(ref c, by: receiver) is not null
-                : c.functions[fn].isMutating) {
+                : c.functions[fn].isMutating)
+                && typeHasRoom(ref c, for: exprType(c, for: receiver)) {
             targets.append(regionThis)
         }
         var sources = List<i64>()
         for k in 0..arguments.length {
-            sources.append(k)
+            if t41MayHold(ref c, for: exprType(c, for: arguments[k])) {
+                sources.append(k)
+            }
         }
-        sources.append(regionThis)
+        if receiver != -1 && t41MayHold(ref c, for: exprType(c, for: receiver)) {
+            sources.append(regionThis)
+        }
         for t in targets {
             for s in sources {
                 if s != t {
@@ -951,6 +958,7 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         addLends(ref c, for: fn, from: c.bCalls[ci].receiver, to: ref result)
         return result
     }
+    let method = templateOf(ref c, for: fn) ?? fn
     var pairs = List<StorePair>()
     for body in bodies {
         readSummary(ref c, for: body)
@@ -965,8 +973,8 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
             }
             continue if known
             var pair = p
-            // The caller's diagnostic names the first body.
-            pair.site = null if body != bodies[0]
+            // The caller's diagnostic names `method`, so only keep sites from `method`'s own body.
+            pair.site = null if body != method
             pairs.append(pair)
         }
     }
@@ -1330,19 +1338,36 @@ bool isBroadCall(ref Ctx c, for FuncId fn, by BExpr recv) {
 }
 
 /// The templates of the bodies a call of `fn` on `recv` may run, `fn`'s own first; none when one of them is not known. A
-/// method an interface gives a body may run any body a type of the program gives it.
+/// method of an interface called through `dyn ref`, a type parameter or another default body may run any body a
+/// conforming type of the program gives it (and its own default body, if it has one).
 List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
     let method = templateOf(ref c, for: fn) ?? fn
-    return [] if t41IsBroad(c, for: fn) || c.functions[method].body == -1
-    var List<FuncId> bodies = [method]
-    return bodies if !isBroadCall(ref c, for: fn, by: recv)
+    return [] if c.functions[fn].kind == .invoke || (c.functions[fn].modifiers & 128) != 0
+    if c.functions[method].iface == -1 {
+        return [] if c.functions[method].body == -1 || c.functions[method].file == -1
+        return [method]
+    }
+    if !isBroadCall(ref c, for: fn, by: recv) {
+        return [] if c.functions[method].body == -1 || c.functions[method].file == -1
+        return [method]
+    }
+    // A library may have conformers in downstream consumers not present in this compilation.
+    return [] if c.library
+    var List<FuncId> bodies = []
+    if c.functions[method].body != -1 && c.functions[method].file != -1 {
+        bodies.append(method)
+    }
     for k in 0..c.conformances.length {
         for declared in keysOf(c.conformances[k].witnesses) {
             continue if declared != fn && (templateOf(ref c, for: declared) ?? declared) != method
             let witness = c.conformances[k].witnesses[declared]
             let body = templateOf(ref c, for: witness) ?? witness
-            return [] if c.functions[body].body == -1
+            return [] if c.functions[body].body == -1 || c.functions[body].file == -1
             bodies.append(body) if !t37HasId(bodies, for: body)
+        }
+        for (declared, _) in c.conformances[k].fieldWitnesses {
+            continue if declared != fn && (templateOf(ref c, for: declared) ?? declared) != method
+            return []
         }
     }
     return bodies

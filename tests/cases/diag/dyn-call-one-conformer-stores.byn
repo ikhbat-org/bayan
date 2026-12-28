@@ -1,0 +1,32 @@
+// When any conformer of an interface stores a borrowed view in a `dyn ref` call, the call must still be rejected.
+interface IReceiver {
+    void accept(ref this, ReadOnlySpan<u8> text, to ref List<ReadOnlySpan<u8>> out) uses alloc
+}
+
+struct Ignorer : IReceiver {
+    public void accept(ref this, ReadOnlySpan<u8> text, to ref List<ReadOnlySpan<u8>> out) uses alloc {
+        let _ = text.length
+    }
+}
+
+struct Keeper : IReceiver {
+    public void accept(ref this, ReadOnlySpan<u8> text, to ref List<ReadOnlySpan<u8>> out) uses alloc {
+        out.append(text)
+    }
+}
+
+void run(dyn ref IReceiver receiver) uses alloc {
+    var line = List<u8>()
+    line.append(65)
+    var kept = List<ReadOnlySpan<u8>>()
+    receiver.accept(line.span, to: ref kept)
+    line.clear()
+    let _ = kept.length
+}
+
+void main() uses alloc {
+    var a = Ignorer {}
+    var b = Keeper {}
+    run(a)
+    run(b)
+}
