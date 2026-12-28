@@ -1,0 +1,40 @@
+error BYN3305: arena `arena` does not live as long as `box`, which borrows it
+
+  35 │     let box = Box<i64> { tag: 1, items: [a.mutableSpan()] }
+     │               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end
+     │                                                             of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `wrap`, which borrows it
+
+  36 │     let wrap = Wrap<Holder> { inner: Holder { items: [b.mutableSpan()] } }
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is
+     │                                                                            freed at the end
+     │                                                                            of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `a`, which borrows it
+
+  20 │         items[0][0] = $"arena-{1}"
+     │                       ------------ `run` stores what it allocates into `this` here
+     │
+  40 │             box.run()
+     │             ^^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `b`, which borrows it
+
+  28 │         inner.run()
+     │         ----------- `run` stores what it allocates into `this` here
+     │
+  41 │             wrap.run()
+     │             ^^^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
