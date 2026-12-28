@@ -695,9 +695,11 @@ public struct Workspace {
             at = free.removeLast()
         } else {
             at = docs.length
-            docs.append(Document.empty())
-            slotKeys.append("")
             arenas.append(Arena())
+            provide allocator: arenas[at] {
+                docs.append(Document.empty())
+            }
+            slotKeys.append("")
         }
         chars += d.text.length
         put(d, at: at, as: fk)
@@ -717,21 +719,15 @@ public struct Workspace {
         index[slotKeys[at]] = at
     }
 
-    /// Moves the slot's document, whatever allocator its parts are in, into the slot's arena alone.
-    void commit(ref this, i64 at) uses alloc {
-        using let scratch = Arena()
-        provide allocator: scratch {
-            put(docs[at].copy(), at: at, as: slotKeys[at].copy())
-        }
-    }
-
     void removeSlot(ref this, i64 at) uses alloc {
         invalidate()
         chars -= docs[at].text.length
         let _ = index.remove(slotKeys[at])
         slotKeys[at] = ""
-        docs[at] = Document.empty()
         arenas[at].reset()
+        provide allocator: arenas[at] {
+            docs[at] = Document.empty()
+        }
         free.append(at)
     }
 
@@ -792,11 +788,12 @@ public struct Workspace {
         using let scratch = Arena()
         provide allocator: scratch {
             if at >= 0 && docs[at].uri == uri {
-                docs[at].isOpen = true
-                chars += docs[at].replace(move text)
-                docs[at].set(version)
+                var d = docs[at].copy()
+                d.isOpen = true
+                chars += d.replace(move text)
+                d.set(version)
                 invalidate()
-                commit(at)
+                put(d, at: at, as: slotKeys[at].copy())
             } else {
                 at = add(k, from: Document.create(uri, from: move text, at: version, as: true))
             }
@@ -808,30 +805,33 @@ public struct Workspace {
     public void set(ref this, i64 at, to i32 version) uses alloc {
         using let scratch = Arena()
         provide allocator: scratch {
-            docs[at].set(version)
-            commit(at)
+            var d = docs[at].copy()
+            d.set(version)
+            put(d, at: at, as: slotKeys[at].copy())
         }
         invalidate()
     }
 
-    /// A full-sync change to the document at `at`, not analysed. The UTF-16 copy of `text` is made in a scratch arena and `commit`
+    /// A full-sync change to the document at `at`, not analysed. The UTF-16 copy of `text` is made in a scratch arena and `put`
     /// copies it out, so a didChange with many full changes keeps none of them in the message arena.
     public void replace(ref this, string text, at i64 at) uses alloc {
         using let scratch = Arena()
         provide allocator: scratch {
-            chars += docs[at].replaceText(text)
-            commit(at)
+            var d = docs[at].copy()
+            chars += d.replaceText(text)
+            put(d, at: at, as: slotKeys[at].copy())
         }
     }
 
-    /// An incremental change to the document at `at`, not analysed. The new text is built in a scratch arena and `commit` copies it out,
+    /// An incremental change to the document at `at`, not analysed. The new text is built in a scratch arena and `put` copies it out,
     /// so a didChange with many changes keeps none of them in the message arena.
     public void apply(ref this, at i64 at, from i32 startLine, by i32 startChar, to i32 endLine, through i32 endChar, as ReadOnlySpan<u16> text)
             uses alloc {
         using let scratch = Arena()
         provide allocator: scratch {
-            chars += docs[at].apply(startLine, at: startChar, to: endLine, through: endChar, by: text)
-            commit(at)
+            var d = docs[at].copy()
+            chars += d.apply(startLine, at: startChar, to: endLine, through: endChar, by: text)
+            put(d, at: at, as: slotKeys[at].copy())
         }
     }
 
@@ -843,8 +843,9 @@ public struct Workspace {
         docs[at].isOpen = false
         using let scratch = Arena()
         provide allocator: scratch {
-            docs[at].release()
-            commit(at)
+            var d = docs[at].copy()
+            d.release()
+            put(d, at: at, as: slotKeys[at].copy())
         }
         // The index refers to symbols by position, which `release` moves.
         invalidate()
