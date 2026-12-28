@@ -951,6 +951,7 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         addLends(ref c, for: fn, from: c.bCalls[ci].receiver, to: ref result)
         return result
     }
+    let method = templateOf(ref c, for: fn) ?? fn
     var pairs = List<StorePair>()
     for body in bodies {
         readSummary(ref c, for: body)
@@ -965,8 +966,8 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
             }
             continue if known
             var pair = p
-            // The caller's diagnostic names the first body.
-            pair.site = null if body != bodies[0]
+            // The caller's diagnostic names `method`, so only keep sites from `method`'s own body.
+            pair.site = null if body != method
             pairs.append(pair)
         }
     }
@@ -1330,19 +1331,40 @@ bool isBroadCall(ref Ctx c, for FuncId fn, by BExpr recv) {
 }
 
 /// The templates of the bodies a call of `fn` on `recv` may run, `fn`'s own first; none when one of them is not known. A
-/// method an interface gives a body may run any body a type of the program gives it.
+/// method of an interface called through `dyn ref`, a type parameter or another default body may run any body a
+/// conforming type of the program gives it (and its own default body, if it has one).
 List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
     let method = templateOf(ref c, for: fn) ?? fn
-    return [] if t41IsBroad(c, for: fn) || c.functions[method].body == -1
-    var List<FuncId> bodies = [method]
-    return bodies if !isBroadCall(ref c, for: fn, by: recv)
+    return [] if c.functions[fn].kind == .invoke || (c.functions[fn].modifiers & 128) != 0
+    if c.functions[method].iface == -1 {
+        return [] if c.functions[method].body == -1 || c.functions[method].file == -1
+        return [method]
+    }
+    if !isBroadCall(ref c, for: fn, by: recv) {
+        return [] if c.functions[method].body == -1 || c.functions[method].file == -1
+        return [method]
+    }
+    // A library may have conformers in downstream consumers not present in this compilation.
+    return [] if c.library
+    var List<FuncId> bodies = []
+    if c.functions[method].body != -1 && c.functions[method].file != -1 {
+        bodies.append(method)
+    }
     for k in 0..c.conformances.length {
         for declared in keysOf(c.conformances[k].witnesses) {
             continue if declared != fn && (templateOf(ref c, for: declared) ?? declared) != method
             let witness = c.conformances[k].witnesses[declared]
             let body = templateOf(ref c, for: witness) ?? witness
-            return [] if c.functions[body].body == -1
+            return [] if c.functions[body].body == -1 || c.functions[body].file == -1
             bodies.append(body) if !t37HasId(bodies, for: body)
+        }
+        var fields = List<FuncId>()
+        for (declared, _) in c.conformances[k].fieldWitnesses {
+            fields.append(declared)
+        }
+        for declared in fields {
+            continue if declared != fn && (templateOf(ref c, for: declared) ?? declared) != method
+            return []
         }
     }
     return bodies
@@ -3332,10 +3354,25 @@ List<i64> usesAfter(
     by List<List<TextSpan>> arms,
     at List<TextSpan> loops,
     with List<TextSpan> defers,
-    to i64 declared
+    to i64 declared,
+    for List<TextSpan> guardThens,
+    as List<TextSpan> guardConds
 ) {
-    return copyIds(all) if declared == -1
     var others = List<TextSpan>()
+    // A postfix `if`/`unless` condition runs before its guarded statement, so a use in the condition does not run after
+    // a mutation in the guarded statement unless an enclosing loop that the holder outlives runs the statement again.
+    for g in 0..guardThens.length {
+        let then = guardThens[g]
+        let cond = guardConds[g]
+        continue if !(then.start <= mutation.start && mutation.end <= then.end)
+        var once = true
+        for loop in loops {
+            let around = loop.start <= then.start && cond.end <= loop.end
+            once = once && !(around && !(loop.start <= declared && declared < loop.end))
+        }
+        others.append(cond) if once
+    }
+    if declared != -1 {
     for spans in arms {
         var own = -1
         for k in 0..spans.length {
@@ -3362,6 +3399,7 @@ List<i64> usesAfter(
             }
             others.append(arm) if once
         }
+    }
     }
     var after = List<i64>()
     for use in all {
@@ -3506,6 +3544,8 @@ void checkMutations(ref Regions r, through ref Ctx c) {
     var targetSpans = List<TextSpan>()
     var merges = List<BNode>()
     var arms = List<List<TextSpan>>()
+    var guardThens = List<TextSpan>()
+    var guardConds = List<TextSpan>()
     let nodes = descendants(in c, for: c.functions[r.fn].body)
     for node in nodes {
         let k = boundKind(node)
@@ -3560,6 +3600,10 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             // A branch is conditional even when it is a bare statement (`s = xs.span if i > 3`).
             let i = boundIndex(node)
             scopes.append(nodeSpan(c, for: c.bIfs[i].then))
+            if c.bIfs[i].guarded {
+                guardThens.append(nodeSpan(c, for: c.bIfs[i].then))
+                guardConds.append(nodeSpan(c, for: c.bIfs[i].condition))
+            }
             if c.bIfs[i].elseBranch != -1 {
                 scopes.append(nodeSpan(c, for: c.bIfs[i].elseBranch))
                 merges.append(node)
@@ -3843,8 +3887,24 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                     until: mSpan,
                     from: created,
                 )
-                continue if end < mSpan.end || end == mSpan.end && !storesAt(c, for: nodes, at: end, by: holder)
-                if holder != -1 {
+                var guardUse = -1
+                if holder != -1 && useOf.contains(holder) && (end < mSpan.end || end == mSpan.end && !storesAt(c, for: nodes, at: end, by: holder)) {
+                    // A mutation in a postfix `if`/`unless` condition runs before the guarded statement.
+                    for g in 0..guardConds.length {
+                        let cond = guardConds[g]
+                        let then = guardThens[g]
+                        continue if !(cond.start <= mSpan.start && mSpan.end <= cond.end)
+                        for u in useLists[useOf[holder]] {
+                            guardUse = u if then.start <= u && u < then.end && u > guardUse
+                        }
+                    }
+                }
+                if guardUse != -1 {
+                    end = guardUse
+                } else {
+                    continue if end < mSpan.end || end == mSpan.end && !storesAt(c, for: nodes, at: end, by: holder)
+                }
+                if holder != -1 && guardUse == -1 {
                     // Of the uses, only those a path reaches after the mutation count.
                     var reached = List<List<i64>>()
                     let home = r.declaredAt.tryGet(at: holder) ?? -1
@@ -3856,6 +3916,8 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                             at: loops,
                             with: defers,
                             to: home,
+                            for: guardThens,
+                            as: guardConds,
                         ),
                     )
                     if reached[0].length < useLists[useOf[holder]].length {

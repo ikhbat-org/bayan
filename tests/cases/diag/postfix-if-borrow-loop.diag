@@ -1,0 +1,6 @@
+error BYN3323: `s` is modified while `p` still borrows it
+
+  17 │             s.b = null if p.value.path != $"{i}"
+     │             ^^^^^^^^^^ `p` is used again on line 18
+     │
+  help: finish using `p` first, or copy what it needs before changing `s`

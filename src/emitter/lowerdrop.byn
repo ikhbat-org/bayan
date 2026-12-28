@@ -692,13 +692,15 @@ bool ldBlockKeepsBorrows(ref Ctx c, through in LCtx l) uses alloc {
 /// released when the enclosing block ends if views cannot escape it (`blockRead`), else kept.
 void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let type = semantics.exprType(in c, for: e)
-    // Release 0.5.8: the bytes of a string or the span of a list (`$"{x}".bytes`, `make().asSpan()`) borrow their
-    // receiver only while the loop runs, when the loop variable copies plain items.
-    if semantics.kindOf(type) == .span && !ltree.isLowered(e) && semantics.boundKind(e) == .builtinCall {
-        let i = i64(e & 0xFFFFFFFF)
-        if c.bBuiltinCalls[i].member is .stringBytes or .listAsSpan
-                && plainValue(ref c, for: c.spanTypes[i64(type & 0xFFFFFFFF)].element, at: 0) {
-            ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].receiver)
+    // Release 0.5.8/0.5.9: the bytes of a string, the span of a list/array, or a slice (`$"{x}".bytes`,
+    // `make().span`, `make()[1..4]`) borrow their owner only while the loop runs, when the loop variable copies plain items.
+    if semantics.kindOf(type) == .span && !ltree.isLowered(e)
+            && plainValue(ref c, for: c.spanTypes[i64(type & 0xFFFFFFFF)].element, at: 0) {
+        let kind = semantics.boundKind(e)
+        if kind == .slice
+                || (kind == .builtinCall
+                    && (c.bBuiltinCalls[i64(e & 0xFFFFFFFF)].member is .stringBytes or .listAsSpan or .arrayAsSpan)) {
+            ldMarkTemporary(ref c, through: ref l, for: e)
         }
         return
     }
@@ -788,6 +790,8 @@ void ldMarkTemporary(
                 core = c.bUnionFields[i].receiver
             case .index:
                 core = c.bIndexes[i].target
+            case .slice:
+                core = c.bSlices[i].target
             case .builtinCall:
                 // Release 0.5.6/0.5.8: fresh-owning builtin members (`take`, `copy`, `removeLast`) own their result.
                 if ldFreshMember(c.bBuiltinCalls[i].member) {
@@ -805,12 +809,14 @@ void ldMarkTemporary(
                 }
                 // Release 0.5.8: an `Owned` value read for a member (`box().count()`) borrows the box.
                 // Spec 036 R1: a `Result`'s value or error read for a member borrows the `Result`.
-                // Release 0.5.9: `make().span` views the list as the list itself passed there would be viewed.
+                // Release 0.5.9: `.span`, `.bytes`, and `.arrayAsSpan` view their owner as the owner itself passed there would be viewed.
                 return if !(c.bBuiltinCalls[i].member is .mapIndex
                     or .ownedValue
                     or .resultValue
                     or .resultError
-                    or .listAsSpan)
+                    or .listAsSpan
+                    or .stringBytes
+                    or .arrayAsSpan)
                 core = c.bBuiltinCalls[i].receiver
             case .conditional:
                 // Release 0.5.8 (G5), 0.5.9 for every type: the arm that ran may have made its value; the other arm's
@@ -1122,8 +1128,10 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     let core = ldStrip(in c, for: e)
     return if core == -1 || ltree.isLowered(core)
     let i = i64(core & 0xFFFFFFFF)
-    // Release 0.5.9: `let w = make().span` borrows the list the same way.
-    if semantics.boundKind(core) == .builtinCall && c.bBuiltinCalls[i].member == .listAsSpan {
+    // Release 0.5.9: `let w = make().span`, `let b = $"...".bytes`, and `let s = make()[1..4]` borrow their owner the same way.
+    if semantics.boundKind(core) == .slice
+            || (semantics.boundKind(core) == .builtinCall
+                && (c.bBuiltinCalls[i].member is .listAsSpan or .stringBytes or .arrayAsSpan)) {
         ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: true)
         return
     }

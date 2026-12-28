@@ -1,0 +1,15 @@
+error BYN3323: `s` is modified while `p` still borrows it
+
+  6 │         s.b = null if p.value.path != now
+    │         ^^^^^^^^^^ `p` is used again on line 7
+    │
+  help: finish using `p` first, or copy what it needs before changing `s`
+
+error BYN6003: `f` uses `console` but does not declare it
+
+  7 │         print(p.value.path)
+    │         ^^^^^^^^^^^^^^^^^^^ uses `console`
+    │
+  help: add `console` to the `uses` clause, or remove the call
+    │ 4 │ void f(ref S s, by string now) uses alloc, console {
+    │   │                                          +++++++++

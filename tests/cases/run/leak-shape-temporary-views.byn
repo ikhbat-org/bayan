@@ -1,0 +1,69 @@
+// mode: debug
+// Release 0.5.9: temporary owners viewed through `.bytes`, `.span`, slicing `[a..b]`, temporaries returned by
+// function calls, and method receivers are released at statement or block end without leaking or freeing early.
+// `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+struct Holder {
+    List<i64> items
+
+    ReadOnlySpan<i64> slice() => this.items[1..4]
+}
+
+i64 byteLen(ReadOnlySpan<u8> a) => a.length
+
+i64 spanSum(ReadOnlySpan<i64> s) {
+    var t = 0
+    for x in s {
+        t += x
+    }
+    return t
+}
+
+ReadOnlySpan<u8> subBytes(ReadOnlySpan<u8> a) => a[1..5]
+
+ReadOnlySpan<i64> subSpan(ReadOnlySpan<i64> s) => s[1..3]
+
+string makeText(i64 i) uses alloc => $"temporary text number {i} long enough"
+
+List<i64> makeList(i64 n) uses alloc {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Holder makeHolder(i64 n) uses alloc => Holder { items: makeList(n) }
+
+void main() uses alloc, console {
+    var total = 0
+    for i in 0..200 {
+        // Interpolation viewed through `.bytes` and sliced
+        total += byteLen($"temporary text number {i} long enough".bytes)
+        total += byteLen($"temporary text number {i} long enough".bytes[1..8])
+        total += $"temporary text number {i} long enough"[1..8].length
+        // Fresh text returned by a function call viewed through `.bytes` and sliced
+        total += byteLen(makeText(i).bytes)
+        total += byteLen(subBytes(makeText(i).bytes))
+        // Fresh list viewed through `.span` and sliced
+        total += spanSum(makeList(8).span)
+        total += spanSum(makeList(8)[1..5])
+        total += spanSum(subSpan(makeList(8)[1..6]))
+        // Method receiver on a temporary owner returning a view
+        total += spanSum(makeHolder(8).slice())
+        // Bound views kept alive for the block
+        let b = $"temporary text number {i} long enough".bytes
+        total += byteLen(b)
+        let s = makeList(8)[1..5]
+        total += spanSum(s)
+        let r = subBytes(makeText(i).bytes)
+        total += byteLen(r)
+        // Iterating over a sliced temporary view
+        for x in makeList(6)[1..4] {
+            total += x
+        }
+        for c in $"temporary text number {i} long enough".bytes[0..4] {
+            total += i64(c)
+        }
+    }
+    print($"{total}")
+}

@@ -1,0 +1,30 @@
+// A `dyn ref` call whose conforming bodies do not store a borrowed view does not hold the view after the call.
+struct Glyph {
+    i64 id
+}
+
+interface IShaper {
+    void shape(ref this, ReadOnlySpan<u8> text, to ref List<Glyph> sink) uses alloc
+}
+
+struct DummyShaper : IShaper {
+    public void shape(ref this, ReadOnlySpan<u8> text, to ref List<Glyph> sink) uses alloc {
+        for b in text {
+            sink.append(Glyph { id: i64(b) })
+        }
+    }
+}
+
+void run(dyn ref IShaper shaper) uses alloc, console {
+    var line = List<u8>()
+    line.append(65)
+    var glyphs = List<Glyph>()
+    shaper.shape(line.span, to: ref glyphs)
+    line.clear()
+    print($"{glyphs.length}")
+}
+
+void main() uses alloc, console {
+    var shaper = DummyShaper {}
+    run(shaper)
+}

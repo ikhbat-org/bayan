@@ -1,8 +1,4 @@
 == diags.iface-default
-BYN3305 34:5 arena `a2` does not live as long as `g`, which borrows it
-  label arena `a2` is freed at the end of its block
-  help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough
-  related 5:9-5:24 `twice` stores `t` into `this` here
 BYN3305 41:16 arena `a2` does not live as long as `kept`, which borrows it
   label arena `a2` is freed at the end of its block
   help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough
@@ -13,4 +9,3 @@ returns pair 1
 returns twice
 store grow -1 0 225..226
 store twice -1 0 112..127
-store twice 0 -1 112..127
