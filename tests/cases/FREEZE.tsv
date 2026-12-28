@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1605
+cases	diag	1606
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -14686,6 +14686,7 @@ file	5026ee308b989e3633dc1dc5cef98b48368eea60	tests/cases/diag/duration-plus-upt
 file	0f2ac06177cdc71f9f962f54ca4f2b6a6e83a9ff	tests/cases/diag/dyn-by-value.diag
 file	52229d9a46b19e931040abe3b8b062d60b08bbb0	tests/cases/diag/dyn-call-default-method-stores.diag
 file	132a5ddbd4badedf4cff38cdcb9ff285d8d7972f	tests/cases/diag/dyn-call-one-conformer-stores.diag
+file	213126fe630617ca878be0535946b63437178b23	tests/cases/diag/dyn-closure-allocates-in-arena.diag
 file	9af387801ba59244e1fb7e90056e7ac641d64fc3	tests/cases/diag/dyn-not-dyn-safe.diag
 file	7706e41f0af2fef4979e7f42206665459deb8700	tests/cases/diag/dyn-readonly-mutation.diag
 file	fb06f5f731b160769419fce9951ca624a36e01e8	tests/cases/diag/dyn-ref-borrow.diag
