@@ -922,9 +922,9 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         // coverage-exempt: Q746
         while i < arguments.length && i < parameters.length {
             let argType = exprType(c, for: arguments[i])
-            if (writtenArgument(c, for: parameters[i], by: arguments[i]) != -1
-                    || storesThrough(ref c, for: argType))
-                    && typeHasRoom(ref c, for: argType) {
+            let isWritten = writtenArgument(c, for: parameters[i], by: arguments[i]) != -1
+                    || storesThrough(ref c, for: argType)
+            if isWritten && typeHasRoom(ref c, for: argType) {
                 targets.append(i)
             }
             i += 1
@@ -1365,7 +1365,11 @@ List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
             return [] if c.functions[body].body == -1 || c.functions[body].file == -1
             bodies.append(body) if !t37HasId(bodies, for: body)
         }
+        var fields = List<FuncId>()
         for (declared, _) in c.conformances[k].fieldWitnesses {
+            fields.append(declared)
+        }
+        for declared in fields {
             continue if declared != fn && (templateOf(ref c, for: declared) ?? declared) != method
             return []
         }
