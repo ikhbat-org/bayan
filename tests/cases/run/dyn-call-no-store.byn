@@ -4,13 +4,13 @@ struct Glyph {
 }
 
 interface IShaper {
-    void shape(ref this, ReadOnlySpan<u8> text, to ref List<Glyph> out) uses alloc
+    void shape(ref this, ReadOnlySpan<u8> text, to ref List<Glyph> sink) uses alloc
 }
 
 struct DummyShaper : IShaper {
-    public void shape(ref this, ReadOnlySpan<u8> text, to ref List<Glyph> out) uses alloc {
+    public void shape(ref this, ReadOnlySpan<u8> text, to ref List<Glyph> sink) uses alloc {
         for b in text {
-            out.append(Glyph { id: i64(b) })
+            sink.append(Glyph { id: i64(b) })
         }
     }
 }
