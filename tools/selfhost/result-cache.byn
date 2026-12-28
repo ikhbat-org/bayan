@@ -2759,7 +2759,7 @@ string linkedPath(string raw, by bool follow, to ref TraceState state) uses allo
         continue if target == ""
         steps += 1
         if steps > linkSteps {
-            state.unresolved = kept(normalized(raw))
+            state.unresolved = Symbol.intern(normalized(raw)).text
             state.looped = true
             return ""
         }
@@ -2796,12 +2796,12 @@ string tracedPath(List<string> args, at i64 index, by i64 dirfdIndex, from strin
         let table = tableOf(pid, for: ref state)
         base = state.fds.tryGet(at: $"{table}:{args[dirfdIndex]}") ?? ""
         if base == "" {
-            state.unresolved = kept($"{args[dirfdIndex]}/{path}")
+            state.unresolved = Symbol.intern($"{args[dirfdIndex]}/{path}").text
             return ""
         }
     } else if state.orphans.contains(pid) && !state.cwd.contains(pid) {
         // an orphan's working directory is its parent's, unknown until a fork returns it: not the checkout's
-        state.unresolved = kept($"AT_FDCWD/{path}")
+        state.unresolved = Symbol.intern($"AT_FDCWD/{path}").text
         return ""
     } else {
         base = state.cwd.tryGet(at: pid) ?? top
@@ -2818,26 +2818,26 @@ string tableOf(string pid, for ref TraceState state) {
 /// A forked or cloned process (the parent's call `call` returned the child's pid) starts with its parent's working
 /// directory and open file descriptors, the way the kernel copies them; a `clone`/`clone3` with `CLONE_FILES` (a
 /// thread) copies no fds but shares its parent's table, so an fd either opens, closes or dups later is the other's too.
-void childState(at string pid, for string child, by string call, to ref TraceState state) uses alloc {
+void childState(at string pid, for string child, by string call, to ref TraceState state, into Arena heads) uses alloc {
     // a child already seen ran before its parent's fork returned: it took the parent's state then, and may have moved on;
     // an orphan (several forks waited) took none, and takes it now under what it opened or moved to since
     if state.known.contains(child) {
         return unless state.orphans.contains(child)
         let _ = state.orphans.remove(child)
     }
-    state.known[kept(child)] = true
+    state.known[Symbol.intern(child).text] = true
     let work = state.cwd.tryGet(at: pid) ?? ""
-    state.cwd[kept(child)] = kept(work) if work != "" && !state.cwd.contains(child)
+    state.cwd[Symbol.intern(child).text] = Symbol.intern(work).text if work != "" && !state.cwd.contains(child)
     let table = tableOf(pid, for: ref state)
     let own = state.opened.tryGet(at: child) ?? ""
     if (call.startsWith("clone(") || call.startsWith("clone3(")) && call.contains("CLONE_FILES") {
         for fd in words(own) {
-            state.fds[kept($"{table}:{fd}")] = state.fds.tryGet(at: $"{child}:{fd}") ?? ""
-            state.opened[kept(table)] = withFd(state.opened.tryGet(at: table) ?? "", for: fd)
+            state.fds[Symbol.intern($"{table}:{fd}").text] = state.fds.tryGet(at: $"{child}:{fd}") ?? ""
+            state.opened[Symbol.intern(table).text] = withFd(state.opened.tryGet(at: table) ?? "", for: fd).copy(to: heads)
         }
         let _ = state.opened.remove(child)
-        state.tables[kept(pid)] = kept(table)
-        state.tables[kept(child)] = kept(table)
+        state.tables[Symbol.intern(pid).text] = Symbol.intern(table).text
+        state.tables[Symbol.intern(child).text] = Symbol.intern(table).text
         return
     }
     var numbers = own
@@ -2846,10 +2846,10 @@ void childState(at string pid, for string child, by string call, to ref TraceSta
         for n in words(own) { mine = true if n == fd }
         continue if mine
         let known = state.fds.tryGet(at: $"{table}:{fd}") ?? ""
-        state.fds[kept($"{child}:{fd}")] = kept(known) if known != ""
+        state.fds[Symbol.intern($"{child}:{fd}").text] = Symbol.intern(known).text if known != ""
         numbers = withFd(numbers, for: fd)
     }
-    state.opened[kept(child)] = numbers if numbers != ""
+    state.opened[Symbol.intern(child).text] = numbers.copy(to: heads) if numbers != ""
 }
 
 /// Each process's unfinished call and open fd list copied into `heads`, which the caller has just emptied: only the live
@@ -2862,12 +2862,6 @@ void rehome(ref TraceState state, to Arena heads) uses alloc {
     pids = List<string>()
     for (pid, numbers) in state.opened { pids.append(pid) if numbers != "" }
     for pid in pids { state.opened[pid] = state.opened[pid].copy(to: heads) }
-}
-
-/// `s` copied out of the per-window arena of `parseTrace` into storage that lives for the run, one copy per distinct
-/// text: every string the judge or the trace state keeps past its line goes through this (T13a).
-string kept(string s) uses alloc {
-    return Symbol.intern(s).text
 }
 
 /// `numbers` (a process's open fds, space-separated) with `fd` in it once. A process that opens and closes a million
@@ -3020,7 +3014,7 @@ string shownPath(ref TraceJudge judge, for string path) uses alloc {
 void traceFail(ref TraceJudge judge, at string word, for string path, as string reason, by string how) uses console, alloc {
     let key = $"{word}\t{path}"
     return if judge.reported.contains(key)
-    judge.reported[kept(key)] = true
+    judge.reported[Symbol.intern(key).text] = true
     judge.failed = true
     let line = how == "" ? $"{word}: {judge.part} {path}" : $"{word}: {judge.part} {path} {how}"
     let row = $"bar\t{judge.part}\t{reason}"
@@ -3031,9 +3025,9 @@ void traceFail(ref TraceJudge judge, at string word, for string path, as string 
     }
     let slot = word == "UNDECLARED" ? (judge.looked.tryGet(at: path) ?? -1) : -1
     if slot >= 0 {
-        judge.held[slot] = kept($"{line}\n{row}")
+        judge.held[slot] = Symbol.intern($"{line}\n{row}").text
     } else {
-        judge.held.append(kept($"{line}\n{row}"))
+        judge.held.append(Symbol.intern($"{line}\n{row}").text)
     }
 }
 
@@ -3081,8 +3075,8 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         if judge.top != "" && within(path, at: judge.top) && path != judge.top {
             let rel = $"{path[judge.top.length + 1..path.length]}"
             if !judge.marked.contains(rel) {
-                judge.marked[kept(rel)] = true
-                judge.writes.append(kept(rel))
+                judge.marked[Symbol.intern(rel).text] = true
+                judge.writes.append(Symbol.intern(rel).text)
             }
         }
         return
@@ -3091,7 +3085,7 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
     // or a rename target is the file itself, so a no-follow open or stat of a foreign one still reads what it holds
     let mine = createdByTree(ref judge, at: path) || (own && judge.symlinks.contains(path) && !foreignAt(ref judge, at: Path.directoryName(path) ?? ""))
     if kind == "read" && !mine {
-        judge.reads[kept(path)] = true
+        judge.reads[Symbol.intern(path).text] = true
     }
     return if mine
     if judge.top != "" && within(path, at: judge.top) && path != judge.top {
@@ -3102,9 +3096,9 @@ void observed(ref TraceJudge judge, for string kind, at string seen, by bool own
         if kind == "lookup-failed" {
             // judged at the end (`laterLookups`): the run may make a `tmp/` one later, which excuses it, or read it later
             if !judge.looked.contains(rel) {
-                judge.looked[kept(rel)] = judge.held.length
+                judge.looked[Symbol.intern(rel).text] = judge.held.length
                 judge.held.append("")
-                judge.lookups.append(kept(path))
+                judge.lookups.append(Symbol.intern(path).text)
             }
             return
         }
@@ -3225,18 +3219,18 @@ void forgetMade(ref TraceJudge judge, at string path) uses alloc {
     return unless judge.made.contains(path)
     let _ = judge.made.remove(path)
     let rel = shownPath(ref judge, for: path)
-    judge.unmade[kept(rel)] = true if judge.looked.contains(rel)
+    judge.unmade[Symbol.intern(rel).text] = true if judge.looked.contains(rel)
 }
 
 /// Marks `path`, which the tree moved or linked in, as `foreign`, and every directory the tree made above it as holding
 /// one (`createdByTree`).
 void markForeign(ref TraceJudge judge, at string path) uses alloc {
-    judge.foreign[kept(path)] = true
+    judge.foreign[Symbol.intern(path).text] = true
     var p = path
     while true {
         let parent = Path.directoryName(p) ?? ""
         return if parent == "" || parent == p
-        judge.createdDirs[kept(parent)] = true if judge.createdDirs.contains(parent)
+        judge.createdDirs[Symbol.intern(parent).text] = true if judge.createdDirs.contains(parent)
         p = parent
     }
 }
@@ -3252,7 +3246,7 @@ void forgetForeign(ref TraceJudge judge, at string path) uses alloc {
         if judge.createdDirs.contains(parent) && judge.createdDirs[parent] {
             var holds = false
             for (other, _) in judge.foreign { holds = true if within(other, at: parent) }
-            judge.createdDirs[parent] = holds
+            judge.createdDirs[Symbol.intern(parent).text] = holds
         }
         p = parent
     }
@@ -3299,7 +3293,7 @@ bool followsLast(string name, by List<string> args) {
 /// process; a fork or clone hands the child its parent's directory and fds; a write is an `O_WRONLY`/`O_RDWR` open, a
 /// rename or an unlink, a create an `O_CREAT` open, a `mkdir` or the target of a rename or a link (R3); `socket` and
 /// `connect` with an AF_INET or AF_INET6 address are network use (R11).
-void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref TraceState state) uses alloc, console, fs {
+void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref TraceState state, into Arena heads) uses alloc, console, fs {
     let eq = lastPosition(rest, for: " = ")
     return if eq < 0
     let open = rest.position("(", from: 0) ?? -1
@@ -3337,9 +3331,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         let flags = flagIndex < args.length ? args[flagIndex] : ""
         return if path == ""
         if digits(result) {
-            state.fds[kept($"{table}:{result}")] = kept(path)
+            state.fds[Symbol.intern($"{table}:{result}").text] = Symbol.intern(path).text
             let numbers = state.opened.tryGet(at: table) ?? ""
-            state.opened[kept(table)] = withFd(numbers, for: result)
+            state.opened[Symbol.intern(table).text] = withFd(numbers, for: result).copy(to: heads)
         }
         return if flags.contains("O_DIRECTORY")
         // O_NOFOLLOW, or O_CREAT with O_EXCL, acts on a final symlink itself, not on its target
@@ -3347,11 +3341,11 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         // only O_EXCL (the file was not there) or O_TRUNC (its old bytes are gone) makes the path the tree's own (R3); a
         // bare O_CREAT may open a file that was there, which a later read still reads
         if flags.contains("O_CREAT") && (flags.contains("O_EXCL") || flags.contains("O_TRUNC")) {
-            judge.created[kept(judgedPath(ref judge, at: path, by: own))] = true
+            judge.created[Symbol.intern(judgedPath(ref judge, at: path, by: own)).text] = true
             observed(ref judge, for: "create", at: path, by: own)
         } else if flags.contains("O_CREAT") || flags.contains("O_WRONLY") || flags.contains("O_RDWR") {
             // only a checkout path can be an UNDECLARED read, so only one is kept
-            judge.made[kept(path)] = true if flags.contains("O_CREAT") && judge.top != "" && within(path, at: judge.top)
+            judge.made[Symbol.intern(path).text] = true if flags.contains("O_CREAT") && judge.top != "" && within(path, at: judge.top)
             observed(ref judge, for: "write", at: path, by: own)
         } else {
             observed(ref judge, for: "read", at: path, by: own)
@@ -3400,8 +3394,8 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     if name == "mkdir" || name == "mkdirat" {
         if path != "" {
             let made = judgedPath(ref judge, at: path, by: true)
-            judge.created[kept(made)] = true
-            judge.createdDirs[kept(made)] = false
+            judge.created[Symbol.intern(made).text] = true
+            judge.createdDirs[Symbol.intern(made).text] = false
             observed(ref judge, for: "create", at: path, by: true)
         }
         return
@@ -3453,14 +3447,14 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 }
                 for suffix in madeAtPath { let _ = judge.made.remove($"{path}{suffix}") }
                 for suffix in madeAtMoved { let _ = judge.made.remove($"{moved}{suffix}") }
-                for suffix in madeAtPath { judge.made[kept($"{moved}{suffix}")] = true }
-                for suffix in madeAtMoved { judge.made[kept($"{path}{suffix}")] = true }
+                for suffix in madeAtPath { judge.made[Symbol.intern($"{moved}{suffix}").text] = true }
+                for suffix in madeAtMoved { judge.made[Symbol.intern($"{path}{suffix}").text] = true }
             }
             // what the tree made itself and moves into place (a cache's temp directory renamed to its final name) stays
             // the tree's at the new path: a directory keeps its flag, so foreign content inside it is still judged;
             // anything else moved in may hold what the trace never saw written, so it is foreign
             let own = path != "" && !judge.foreign.contains(path) && createdByTree(ref judge, at: path)
-            judge.created[kept(moved)] = true
+            judge.created[Symbol.intern(moved).text] = true
             // the tree's symlinks move with the rename (the path itself or ones inside a moved directory); whatever stood
             // at the new name is replaced
             var links = List<string>()
@@ -3468,7 +3462,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             for other in links {
                 let _ = judge.symlinks.remove(other)
                 if path != "" && (other == path || within(other, at: path)) {
-                    judge.symlinks[kept($"{moved}{other[path.length..other.length]}")] = true
+                    judge.symlinks[Symbol.intern($"{moved}{other[path.length..other.length]}").text] = true
                 }
             }
             // and so do their targets (`linkedPath`): each one moved keeps its text, each one replaced ends there
@@ -3477,7 +3471,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             var gone = List<string>()
             for (other, target) in state.links {
                 if path != "" && (other == path || within(other, at: path)) {
-                    renamed.append(kept($"{moved}{other[path.length..other.length]}"))
+                    renamed.append(Symbol.intern($"{moved}{other[path.length..other.length]}").text)
                     targets.append(target)
                     gone.append(other)
                 } else if other == moved || within(other, at: moved) {
@@ -3485,33 +3479,33 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 }
             }
             for other in gone { let _ = state.links.remove(other) }
-            for k in 0..renamed.length { state.links[renamed[k]] = targets[k] }
+            for k in 0..renamed.length { state.links[Symbol.intern(renamed[k]).text] = Symbol.intern(targets[k]).text }
             if own {
                 let _ = judge.foreign.remove(moved)
-                judge.createdDirs[kept(moved)] = judge.createdDirs[path] if judge.createdDirs.contains(path)
+                judge.createdDirs[Symbol.intern(moved).text] = judge.createdDirs[path] if judge.createdDirs.contains(path)
                 if judge.createdDirs.contains(path) && judge.createdDirs[path] {
                     // the foreign paths inside move with it, so `forgetForeign` still finds them under the new name
                     var inside = List<string>()
                     for (other, _) in judge.foreign { inside.append(other) if within(other, at: path) }
                     for other in inside {
                         let _ = judge.foreign.remove(other)
-                        judge.foreign[kept($"{moved}{other[path.length..other.length]}")] = true
+                        judge.foreign[Symbol.intern($"{moved}{other[path.length..other.length]}").text] = true
                     }
                 }
             } else {
                 markForeign(ref judge, at: moved)
             }
             if exchange {
-                for k in 0..swappedLinks.length { state.links[kept($"{path}{swappedLinks[k]}")] = swappedTargets[k] }
-                for suffix in swappedSymlinks { judge.symlinks[kept($"{path}{suffix}")] = true }
-                judge.created[kept(path)] = true
+                for k in 0..swappedLinks.length { state.links[Symbol.intern($"{path}{swappedLinks[k]}").text] = Symbol.intern(swappedTargets[k]).text }
+                for suffix in swappedSymlinks { judge.symlinks[Symbol.intern($"{path}{suffix}").text] = true }
+                judge.created[Symbol.intern(path).text] = true
                 if movedOwn { let _ = judge.foreign.remove(path) } else { markForeign(ref judge, at: path) }
                 // the foreign paths and the directory flag that stood inside `moved` now stand inside `path`
                 var stale = List<string>()
                 for (other, _) in judge.foreign { stale.append(other) if within(other, at: path) }
                 for other in stale { let _ = judge.foreign.remove(other) }
                 for suffix in swappedForeign { markForeign(ref judge, at: $"{path}{suffix}") }
-                if movedHasDir { judge.createdDirs[kept(path)] = movedDir } else { let _ = judge.createdDirs.remove(path) }
+                if movedHasDir { judge.createdDirs[Symbol.intern(path).text] = movedDir } else { let _ = judge.createdDirs.remove(path) }
                 observed(ref judge, for: "create", at: path, by: true)
             }
             observed(ref judge, for: "create", at: moved, by: true)
@@ -3540,24 +3534,24 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             // link to anything else, may reach what the trace never saw written, so it is foreign
             let hard = name == "link" || name == "linkat"
             let own = hard && path != "" && !judge.foreign.contains(path) && createdByTree(ref judge, at: path)
-            judge.created[kept(link)] = true
+            judge.created[Symbol.intern(link).text] = true
             markForeign(ref judge, at: link) if !own
             if hard {
                 // a hard link of a symlink the tree made is that symlink: it keeps the target
                 let held = path != "" ? (state.links.tryGet(at: path) ?? "") : ""
                 if held != "" {
-                    judge.symlinks[kept(link)] = true
-                    state.links[kept(link)] = kept(held)
+                    judge.symlinks[Symbol.intern(link).text] = true
+                    state.links[Symbol.intern(link).text] = Symbol.intern(held).text
                 } else {
                     let _ = judge.symlinks.remove(link)
                     let _ = state.links.remove(link)
                 }
             } else {
-                judge.symlinks[kept(link)] = true
+                judge.symlinks[Symbol.intern(link).text] = true
                 // the target text as written (argument 0 of symlink and symlinkat), resolved by each later walk through it
                 let target = args.length > 0 && args[0].startsWith("\"") ? unquoted(args[0]) : ""
                 if target != "" {
-                    state.links[kept(link)] = kept(target)
+                    state.links[Symbol.intern(link).text] = Symbol.intern(target).text
                 } else {
                     let _ = state.links.remove(link)
                 }
@@ -3567,7 +3561,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         return
     }
     if name == "chdir" {
-        state.cwd[kept(pid)] = kept(path) if path != ""
+        state.cwd[Symbol.intern(pid).text] = Symbol.intern(path).text if path != ""
         return
     }
     if name == "fchdir" {
@@ -3578,15 +3572,15 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 unresolvedCall(ref judge, for: name, at: $"{args[0]}/")
                 return
             }
-            state.cwd[kept(pid)] = kept(dir)
+            state.cwd[Symbol.intern(pid).text] = Symbol.intern(dir).text
         }
         return
     }
     if name == "close" {
         if args.length > 0 && digits(args[0]) {
-            state.fds[kept($"{table}:{args[0]}")] = ""
+            state.fds[Symbol.intern($"{table}:{args[0]}").text] = ""
             let numbers = state.opened.tryGet(at: table) ?? ""
-            state.opened[kept(table)] = withoutFd(numbers, for: args[0]) if numbers != ""
+            state.opened[Symbol.intern(table).text] = withoutFd(numbers, for: args[0]).copy(to: heads) if numbers != ""
         }
         return
     }
@@ -3595,15 +3589,15 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
             let copied = name == "dup" ? result : (args.length > 1 ? args[1] : "")
             if digits(copied) {
                 let known = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
-                state.fds[kept($"{table}:{copied}")] = kept(known) if known != ""
+                state.fds[Symbol.intern($"{table}:{copied}").text] = Symbol.intern(known).text if known != ""
                 let numbers = state.opened.tryGet(at: table) ?? ""
-                state.opened[kept(table)] = withFd(numbers, for: copied)
+                state.opened[Symbol.intern(table).text] = withFd(numbers, for: copied).copy(to: heads)
             }
         }
         return
     }
     if name == "clone" || name == "clone3" || name == "fork" || name == "vfork" {
-        childState(at: pid, for: result, by: rest, to: ref state) if digits(result)
+        childState(at: pid, for: result, by: rest, to: ref state, into: heads) if digits(result)
         return
     }
     if name == "socket" {
@@ -3626,7 +3620,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
 /// one is counted in `nOdd`, since it may be any process's), an `<unfinished …>`/`<… resumed>`
 /// pair of one process joined into the call it is, and the call handed to `tracedCall`. A signal, exit or strace note is
 /// dropped; any other line `tracedCall` does not read is counted in `nOdd`, which fails the parse at its end.
-void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) uses alloc, console, fs {
+void traceLine(string line, to ref TraceJudge judge, for ref TraceState state, into Arena heads) uses alloc, console, fs {
     let whole = stripped(line)
     return if whole == ""
     var rest = whole
@@ -3652,7 +3646,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         // rather than guessed (owner 2026-11-30); the nightly records with `strace -f -o`, which prefixes every line.
         // A note (exit, signal, strace's own) names no path, so it is no read to misattribute
         judge.nOdd += 1
-        judge.firstOdd = kept($"{whole} (no pid after a line that had one: record with strace -f -o)") if judge.firstOdd == ""
+        judge.firstOdd = Symbol.intern($"{whole} (no pid after a line that had one: record with strace -f -o)").text if judge.firstOdd == ""
         return
     }
     state.prefixed = true if pid != ""
@@ -3662,32 +3656,32 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             // a child that runs before its parent's fork returned: it starts from the parent's state
             var parent = ""
             for (forker, _) in state.forkers { parent = forker }
-            childState(at: parent, for: pid, by: state.pending.tryGet(at: parent) ?? "", to: ref state)
+            childState(at: parent, for: pid, by: state.pending.tryGet(at: parent) ?? "", to: ref state, into: heads)
         } else if state.forkers.length > 1 && !mainResumes {
             // several forks wait (one process's thread and another's child): which made it is known when one returns it
-            state.known[kept(pid)] = true
-            state.orphans[kept(pid)] = true
+            state.known[Symbol.intern(pid).text] = true
+            state.orphans[Symbol.intern(pid).text] = true
         } else if state.main == "" {
             // the main process: strace prefixes its lines once a second process exists, so its unprefixed state
             // (working directory, fds, an unfinished call) is its own
-            childState(at: "", for: pid, by: "", to: ref state)
+            childState(at: "", for: pid, by: "", to: ref state, into: heads)
             // the same process: a table its unprefixed lines share with a thread stays shared
-            state.tables[kept(pid)] = state.tables[""] if state.tables.contains("")
+            state.tables[Symbol.intern(pid).text] = state.tables[""] if state.tables.contains("")
             let waiting = state.pending.tryGet(at: "") ?? ""
-            state.pending[kept(pid)] = waiting if waiting != ""
-            state.main = kept(pid)
+            state.pending[Symbol.intern(pid).text] = waiting if waiting != ""
+            state.main = Symbol.intern(pid).text
             if state.forkers.contains("") {
                 let _ = state.forkers.remove("")
-                state.forkers[kept(pid)] = true
+                state.forkers[Symbol.intern(pid).text] = true
             }
         }
         // else no fork waits and the main process is named: left unknown, so the fork that returns it sets its state
     }
     if rest.endsWith(unfinishedMark) {
         let head = $"{rest[0..rest.length - unfinishedMark.length]}"
-        state.pending[kept(pid)] = head
+        state.pending[Symbol.intern(pid).text] = head.copy(to: heads)
         if head.startsWith("clone(") || head.startsWith("clone3(") || head.startsWith("fork(") || head.startsWith("vfork(") {
-            state.forkers[kept(pid)] = true
+            state.forkers[Symbol.intern(pid).text] = true
         }
         return
     }
@@ -3734,7 +3728,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
             }
         }
     }
-    tracedCall(rest, at: pid, to: ref judge, for: ref state) if joined
+    tracedCall(rest, at: pid, to: ref judge, for: ref state, into: heads) if joined
     return if judge.nCalls > before
     if note && pid != "" && (rest.startsWith("+++ exited ") || rest.startsWith("+++ killed by ")) {
         // an exited process resumes nothing and holds no fd: its entries leave the maps `rehome` copies every window,
@@ -3754,7 +3748,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
     return if !joined && (rest.startsWith("<... execve resumed>") || rest.startsWith("<... execveat resumed>"))
     // neither a call the parser read nor a note: the trace is not in the format verify judges (R27)
     judge.nOdd += 1
-    judge.firstOdd = kept(whole) if judge.firstOdd == ""
+    judge.firstOdd = Symbol.intern(whole).text if judge.firstOdd == ""
 }
 
 /// The trace `trace` parsed window by window, one complete line at a time (the last unterminated line at the end): the
@@ -3785,38 +3779,59 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         // each window's read, lines and per-line temporaries are freed with the window (T13a: 1.5 KB a line kept
         // before, 15 GB at 16M lines); what outlives it is copied into `keep`
         using let window = Arena()
+        var chunkWhy = ""
         provide allocator: window {
-            let chunk = windowOf(trace, at: skip, by: ref why)
-            if why != "" {
-                why = Symbol.intern(why).text
+            let chunk = windowOf(trace, at: skip, by: ref chunkWhy)
+            if chunkWhy != "" {
+                why = Symbol.intern(chunkWhy).text
                 done = true
             } else if chunk == "" {
-                traceLine(carry, to: ref judge, for: ref state) if carry != ""
+                if carry != "" {
+                    if skip % 2 == 0 {
+                        traceLine(carry, to: ref judge, for: ref state, into: odd)
+                    } else {
+                        traceLine(carry, to: ref judge, for: ref state, into: even)
+                    }
+                }
                 done = true
             } else {
                 skip += 1
                 let text = $"{carry}{chunk}"
+                if skip % 2 == 0 {
+                    // emptied here, not in `rehome`: a call passing `state` (which borrows both arenas) and a
+                    // `ref` arena is BYN3326
+                    even.reset()
+                    carry = ""
+                } else {
+                    // emptied here, not in `rehome`: a call passing `state` (which borrows both arenas) and a
+                    // `ref` arena is BYN3326
+                    odd.reset()
+                    carry = ""
+                }
                 var i64 from = 0
                 var at = text.position("\n", from: from) ?? -1
                 while at >= 0 {
-                    traceLine($"{text[from..at]}", to: ref judge, for: ref state)
+                    if skip % 2 == 0 {
+                        traceLine($"{text[from..at]}", to: ref judge, for: ref state, into: even)
+                    } else {
+                        traceLine($"{text[from..at]}", to: ref judge, for: ref state, into: odd)
+                    }
                     from = at + 1
                     at = text.position("\n", from: from) ?? -1
                 }
                 let rest = $"{text[from..text.length]}"
                 if skip % 2 == 0 {
-                    // emptied here, not in `rehome`: a call passing `state` (which borrows both arenas) and a
-                    // `ref` arena is BYN3326
-                    even.reset()
-                    rehome(ref state, to: even)
                     carry = rest.copy(to: even)
                 } else {
-                    // emptied here, not in `rehome`: a call passing `state` (which borrows both arenas) and a
-                    // `ref` arena is BYN3326
-                    odd.reset()
-                    rehome(ref state, to: odd)
                     carry = rest.copy(to: odd)
                 }
+            }
+        }
+        if !done {
+            if skip % 2 == 0 {
+                rehome(ref state, to: even)
+            } else {
+                rehome(ref state, to: odd)
             }
         }
     }
@@ -7372,30 +7387,31 @@ test "verify keeps each open fd of a process once, drops it on close and drops a
         orphans: Map<string, bool>(),
         links: Map<string, string>(),
     }
+    using let heads = Arena()
     for i in 0..2000 {
-        traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
-        traceLine("4242  close(3) = 0", to: ref judge, for: ref state)
+        traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state, into: heads)
+        traceLine("4242  close(3) = 0", to: ref judge, for: ref state, into: heads)
     }
     assert((state.opened.tryGet(at: "4242") ?? "?") == "")
-    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state)
-    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 4", to: ref judge, for: ref state)
-    traceLine("4242  dup2(3, 4) = 4", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_RDONLY) = 3", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 4", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  dup2(3, 4) = 4", to: ref judge, for: ref state, into: heads)
     assert((state.fds.tryGet(at: "4242:4") ?? "?") == "/t13a-top/a")
     assert((state.opened.tryGet(at: "4242") ?? "?") == "3 4")
-    traceLine("4242  close(3) = 0", to: ref judge, for: ref state)
-    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 3", to: ref judge, for: ref state)
+    traceLine("4242  close(3) = 0", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/b\", O_RDONLY) = 3", to: ref judge, for: ref state, into: heads)
     assert((state.opened.tryGet(at: "4242") ?? "?") == "4 3")
-    traceLine("4242  close(4) = 0", to: ref judge, for: ref state)
-    traceLine("4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243", to: ref judge, for: ref state)
+    traceLine("4242  close(4) = 0", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  clone(child_stack=NULL, flags=SIGCHLD) = 4243", to: ref judge, for: ref state, into: heads)
     assert((state.opened.tryGet(at: "4243") ?? "?") == "3")
     assert((state.fds.tryGet(at: "4243:3") ?? "?") == "/t13a-top/b")
-    traceLine("4243  read(3, <unfinished ...>", to: ref judge, for: ref state)
+    traceLine("4243  read(3, <unfinished ...>", to: ref judge, for: ref state, into: heads)
     assert(state.pending.contains("4243"))
-    traceLine("4243  <... read resumed>\"\", 1) = 0", to: ref judge, for: ref state)
+    traceLine("4243  <... read resumed>\"\", 1) = 0", to: ref judge, for: ref state, into: heads)
     assert(!state.pending.contains("4243"))
-    traceLine("4243  read(3, <unfinished ...>", to: ref judge, for: ref state)
-    traceLine("4243  +++ killed by SIGKILL +++", to: ref judge, for: ref state)
-    traceLine("4242  +++ exited with 0 +++", to: ref judge, for: ref state)
+    traceLine("4243  read(3, <unfinished ...>", to: ref judge, for: ref state, into: heads)
+    traceLine("4243  +++ killed by SIGKILL +++", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  +++ exited with 0 +++", to: ref judge, for: ref state, into: heads)
     assert(!state.pending.contains("4243"))
     assert(!state.opened.contains("4243"))
     assert(!state.opened.contains("4242"))
@@ -7434,12 +7450,13 @@ test "verify keeps in `made` only the bare O_CREAT paths inside the checkout, no
         orphans: Map<string, bool>(),
         links: Map<string, string>(),
     }
+    using let heads = Arena()
     judge.toolRoots.append("/tmp")
-    traceLine("4242  openat(AT_FDCWD, \"/tmp/zz\", O_WRONLY|O_CREAT, 0644) = 3", to: ref judge, for: ref state)
-    traceLine("4242  openat(AT_FDCWD, \"/tmp/zz\", O_RDONLY) = 4", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/tmp/zz\", O_WRONLY|O_CREAT, 0644) = 3", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  openat(AT_FDCWD, \"/tmp/zz\", O_RDONLY) = 4", to: ref judge, for: ref state, into: heads)
     assert(judge.made.length == 0)
     assert(!judge.failed)
-    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_WRONLY|O_CREAT, 0644) = 5", to: ref judge, for: ref state)
+    traceLine("4242  openat(AT_FDCWD, \"/t13a-top/a\", O_WRONLY|O_CREAT, 0644) = 5", to: ref judge, for: ref state, into: heads)
     assert(judge.made.contains("/t13a-top/a"))
 }
 
