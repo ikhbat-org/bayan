@@ -1,7 +1,7 @@
 # Open language questions: decision brief for the owner
 
 Status: open for the owner
-Snapshot: 2026-12-24, `dev` at 3686e1ee73, compiler 0.5.9-dev
+Snapshot: 2026-12-24, `dev` at 3686e1ee73, compiler from the 0.5.9 development cycle
 Sources: `docs/bayan-questions.md`, `docs/bayan-spec.md` (Appendix A), `docs/decisions/`, `docs/bayan-design-round-4-inventory.md` (answers of 2026-11-06), the coordination board; small programs run on this compiler on 2026-12-24
 
 **59 questions still need your word. 43 more look open in the file and can be closed**, besides the old porting notes (lists at the end).
@@ -742,4 +742,4 @@ They only need to move to `docs/decisions/`: Q114, Q1284, Q1287, Q1312, Q1317, Q
 
 ## What I checked, and what I did not
 
-I ran about 125 small programs on the 0.5.9-dev compiler, and read the entries, decisions, spec sections and board lines they cite. I did not run a test suite, build the compiler, or test on Windows or Linux. Counts of uses are text searches, so they are estimates. Statements about other languages are from memory.
+I ran about 125 small programs on that development build, and read the entries, decisions, spec sections and board lines they cite. I did not run a test suite, build the compiler, or test on Windows or Linux. Counts of uses are text searches, so they are estimates. Statements about other languages are from memory.

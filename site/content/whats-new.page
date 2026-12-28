@@ -689,6 +689,7 @@ void main() {
 <p><code>Fs</code> gains <code>info</code>, <code>readLink</code> and <code>symlink</code>, <code>clone</code> (APFS), extended attributes (macOS and Linux), <code>syncDirectory</code> and a <code>rename</code> that can refuse to replace; <code>Io.create(path, replacing: false)</code> makes a file only if nothing has the name. On macOS <code>Fs.entries</code> is about twice as fast on a large folder. <code>std.text</code> has Unicode text operations (Unicode 16.0.0): upper, lower and title case, case folding, normalization and graphemes. <code>Io.run</code> and <code>Io.start</code> are safe to use from several threads.</p>
 
 <h2 id="tools-059">Tools (0.5.9)</h2>
+<p>The borrow checker rechecks a function only when something it depends on changes. In a check of the compiler itself, this cut CPU time from about 42 seconds to 17 seconds compared with a 0.5.9 development build, not with 0.5.8.</p>
 <p><code>bayan bundle --dev</code> builds a package into an ad-hoc-signed macOS app; release bundles are not built yet. <code>bayan build --link-object</code> links an object file or static library, and <code>bayan cc</code> takes <code>--cpu</code>. <code>bayan test --mutate</code> mutates only the project's own code. <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.9/skills/bayan/SKILL.md"><code>skills/bayan/SKILL.md</code></a> is a short guide for AI agents that write Bayan.</p>
 
 <h2 id="memory-058">Memory that is freed (0.5.8)</h2>

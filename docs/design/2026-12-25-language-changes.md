@@ -1,7 +1,7 @@
 # Bayān 0.5.9: what the language looks like after the open-questions answers
 
 Status: for the owner's review
-Snapshot: 2026-12-25, `feat/059-language-answers`, compiler 0.5.9-dev
+Snapshot: 2026-12-25, `feat/059-language-answers`, compiler from the 0.5.9 development cycle
 
  Every change here can be reversed or altered.
 Sources: `docs/design/2026-12-24-open-questions-brief.md`, two independent reviews (mine and Neon's), branch `feat/059-language-answers`.
