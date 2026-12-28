@@ -340,8 +340,8 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     let broad = isBroadCall(ref c, for: fn, by: recv)
     let bodies = bodiesOf(ref c, for: fn, by: recv)
     let stores = t41Stores(ref c, for: fn, by: call)
-    // A call through a plain function value (Q367 (e)).
-    let calledValue = recv != -1 && c.functions[fn].kind == .invoke
+    // A call through a plain function value (Q367 (e)) or a `dyn F` closure box (`IFn__N.invoke`).
+    let calledValue = recv != -1 && isInvoke(c, for: fn)
     var failed = Borrow { regions: [], owners: [] }
     let failingSet = failureType(ref c, for: fn)
     for pair in stores {
@@ -930,7 +930,7 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         // coverage-exempt: Q746
         let receiver = c.bCalls[ci].receiver
         if receiver != -1
-                && (c.functions[fn].kind == .invoke
+                && (isInvoke(c, for: fn)
                 ? argumentKeeper(ref c, by: receiver) is not null
                 : c.functions[fn].isMutating) {
             targets.append(regionThis)
@@ -1335,7 +1335,7 @@ bool isBroadCall(ref Ctx c, for FuncId fn, by BExpr recv) {
 /// conforming type of the program gives it (and its own default body, if it has one).
 List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
     let method = templateOf(ref c, for: fn) ?? fn
-    return [] if c.functions[fn].kind == .invoke || (c.functions[fn].modifiers & 128) != 0
+    return [] if isInvoke(c, for: fn) || (c.functions[fn].modifiers & 128) != 0
     if c.functions[method].iface == -1 {
         return [] if c.functions[method].body == -1 || c.functions[method].file == -1
         return [method]
@@ -1467,7 +1467,7 @@ Borrow uncaughtBorrow(ref Ctx c, for Borrow error, from BExpr operand, by Varian
 /// of the program's implementations does. A function value may lend its result any `ref` argument; it stores none
 /// (`checkLambdaStores`, `checkFunctionRef`).
 void addLends(ref Ctx c, for FuncId fn, from BExpr recv, to ref List<StorePair> pairs) {
-    if c.functions[fn].kind == .invoke {
+    if isInvoke(c, for: fn) {
         let parameters = copyIds(c.functions[fn].parameters)
         for k in 0..parameters.length {
             if t37RefOrOut(c, for: parameters[k]) {
@@ -2503,6 +2503,11 @@ bool tupleViewsLocals(Ctx c, for Type t, bool inside) {
     }
     return false
 }
+
+/// Whether `fn` is a call through a function value or a `dyn F` closure's synthetic `IFn__N.invoke` method.
+bool isInvoke(Ctx c, for FuncId fn) =>
+    c.functions[fn].kind == .invoke
+    || c.functions[fn].iface != -1 && c.interfaces[c.functions[fn].iface].closureFunction >= 0
 
 /// The function type of `callee`, a function value or a closure.
 Type calledType(Ctx c, by BExpr callee) {
