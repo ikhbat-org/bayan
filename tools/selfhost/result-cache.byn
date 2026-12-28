@@ -3591,7 +3591,8 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
                 let known = state.fds.tryGet(at: $"{table}:{args[0]}") ?? ""
                 state.fds[Symbol.intern($"{table}:{copied}").text] = Symbol.intern(known).text if known != ""
                 let numbers = state.opened.tryGet(at: table) ?? ""
-                state.opened[Symbol.intern(table).text] = withFd(numbers, for: copied).copy(to: heads)
+                let updated = withFd(numbers, for: copied)
+                state.opened[Symbol.intern(table).text] = updated.copy(to: heads) if updated != numbers
             }
         }
         return
