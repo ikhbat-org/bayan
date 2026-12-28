@@ -4,19 +4,11 @@
 
 ## Handoff
 
-2026-12-28 (wrap-up: Claude 7-day limit at 2%, resets Thu 18:00). Owner's instruction: work unattended until done; fix CI, use-after-free, leaks and anything else found; coordinate with Neon; document everything; commit only through worker branches or `land-direct`; leave nothing uncommitted. `main`, tags and force pushes stay the owner's.
+2026-12-28 night. Owner's instruction: work unattended until done; fix CI, use-after-free, leaks and anything else found; coordinate with Neon; document everything; commit only through worker branches or `land-direct`; leave nothing uncommitted. `main`, tags and force pushes stay the owner's.
 
-State: queue items 1-4 done; item 5 nearly done (2026-12-28 17:40). No workers or jobs running. `dev` is pushed through 839172928d.
+State: `dev` pushed at c04fb53600 with the consumer blockers fixed (dyn-call store summaries, postfix-`if` borrow order, temporary-view leak, `Time` help). Digest: `work/digest/2026-12-28-059-blockers-fixed.md`. Gates passed on 4f2dca4fea: leak shapes, Fil-C (copy `tmp/ci/filc-gate.sh` into the wp1 clone first). Running: full suite wp1 and wlt1, CI 52323959714.
 
-CI run 52235899934 (`ci`, by hand on 839172928d):
-
-- All Linux, Windows and site jobs passed; macOS passed except golden 2, 4 and 8 of 12, which never got a GitHub runner (hosted capacity). Rerun requested with `gh run rerun 52235899934 --failed`: **check it**, and rerun again while the only cause is "not acquired by Runner".
-- Fixed: `run/spawned-error-arena-valid` on win-x64 (compute workers are not supported on Windows; that part is now `run/spawned-error-arena-compute-valid`, unix only).
-- Open, one-off: linux golden 5/12 once reported `timeout` instead of `killed` for a mutant of `cli/MutatorTests/TestBodiesAndSkippedFilesYieldNoSites`; passed on rerun, not reproduced in 150 runs on wp1. If it returns, look for a hang (the per-test limit is 60 s).
-
-Next: items 6-7. Cut blockers: `docs/bayan-roadmap.md` date is older than v0.5.8; `0.5.9-dev` strings remain under `docs/`. Re-measure compiler check time after the region changes (7.9 s before, 8.0-8.3 s seen). A stale empty `.git/index.lock` once blocked commits (no holder found); `land-direct` also hits short-lived ones.
-
-Limits: Claude weekly about 3%: no Claude workers unless asked. `lead-gpt` and `reviewer-gpt` refuse memory-safety work; use Neon (`deno run -A tmp/neon-skip12.ts code|ask ...`, forces think3; think2 is signed out). `land-direct` often fails to return to `dev` on a short-lived `.git/index.lock`: wait, then run the steps it prints. `bayan-test01` did not resolve from mb1. Owner questions: `work/digest/2026-12-27-059-status-and-decisions.md`, Q1445. Follow-ups from review: thin error-payload test coverage (generics, `ref`, packages); unverified escape claims in `~/.pi/neon/state/reports/ask-202612272151-79wo.md`.
+Left before the cut: those three results; frozen re-export; check-time re-measure; the unverified Dalil `file-ops.byn:164` error and the `parentPath` borrow (false positive?); then `ship.sh gates` and `cut`.
 
 ### Queue (in order)
 
