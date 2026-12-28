@@ -14,6 +14,8 @@ Bayān 0.5.9 closes memory-safety holes in views and borrows, and changes a few 
 - A plain function parameter is for the call only; take `dyn` to keep it. (BYN3318)
 - A value with a live writable view cannot be read or viewed another way. (BYN3327)
 - Changing what is viewed or borrowed is refused in more places: through writable views, methods, function values and tasks. (BYN3305, BYN3323, BYN3326, BYN3324)
+- A method on `this` cannot take `ref` to a field of `this` (`fill(to: ref other)`): take the value out, pass the local and put it back (`var x = other.take()` … `other = move x`). (BYN3326)
+- A list cannot be replaced inside a `for` loop over it, even when the loop returns on the next line: record a flag or the index, and replace it after the loop. (BYN3323)
 - A view of a narrowed optional field borrows the field: setting it to `null` or appending to it while the view lives, or passing part of it to a method that may change it, is an error. (BYN3323, BYN3326)
 - An error payload that borrows from an arena cannot be stored past it, failed with, passed on by `try` or returned in a `Result` out of its block, also from a spawned call or a partial `catch`; some programs need `.copy(to: …)`. (BYN3305, BYN3306)
 - More stores are checked: through writable views, `dyn ref` and function values, including under `provide allocator:`. Some correct programs are refused too. (BYN3305, BYN3323, BYN3327)
