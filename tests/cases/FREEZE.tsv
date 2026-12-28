@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1613
+cases	diag	1615
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	989
+cases	run	992
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14644,6 +14644,7 @@ file	a5877ec0c83c4e3e2b0547b696eb50786b90ca4a	tests/cases/diag/dep-grammar-not-w
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-grammar-own-ok/src/app/main.diag
 file	09972b0f97b949dbd6ab311b57aef28e25854338	tests/cases/diag/dep-import-cycle-across/src/app/main.diag
 file	1557737ce48056446d07b9901796ddb0f70a0a40	tests/cases/diag/dep-lib-dyn-ref-in-arena/src/libarena/main.diag
+file	e484e84fd3a1aea56604acf01bef2e4c4e32eef0	tests/cases/diag/dep-lib-nonalloc-fail-in-arena/src/libnoallocfail/main.diag
 file	6ef383bb6075c20dc92feca47868143423c5a699	tests/cases/diag/dep-local-unknown-path/src/app/main.diag
 file	a5fc87bd0f294b37a974e25a4638cb1eb55aea29	tests/cases/diag/dep-manifest-error/src/app/main.diag
 file	3356ff5e7ce6efda99d388120dfbc93daf40e1fb	tests/cases/diag/dep-name-mismatch/src/app/main.diag
@@ -15686,6 +15687,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-join-reassi
 file	4264674bf189e88c4232eb9dcd20aaf3671ba75d	tests/cases/diag/spawn-lambda-in-collectall.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-name-in-condition.diag
 file	8b963a6069e8c54162a18f0c11ab05d035f13944	tests/cases/diag/spawn-offset-other-file/main.diag
+file	a94aae86b03e1d8c094d9526ddff5748ae6746f3	tests/cases/diag/spawn-outlives-conditional-arena.diag
 file	3ba4b5c9994310d8d81722287c5861b2c3fe9210	tests/cases/diag/spawn-outlives-provided-arena.diag
 file	048177794f64d889502e9e9708aae7b840d1def5	tests/cases/diag/spawn-outside-scope.diag
 file	423c4fa460f6293f96ab83fb7669b835110e9e9f	tests/cases/diag/spawn-readonly-borrow-mutated.diag
@@ -49672,6 +49674,8 @@ file	038865bf6938c37e783f0c7edbdaddb34c2a8234	tests/cases/run/borrowed-result-es
 file	c64171f4db9c1dcc4979aa6881ce2fbcb54da036	tests/cases/run/builtin-list-operands.stdout
 file	fa8b8854ea2914b98e88378358319867ee2e23e8	tests/cases/run/c-ulong-complement.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-plain-struct.stdout
+file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/callbacks-noop-in-arena.stdout
+file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-scoped-unregister-in-arena.stdout
 file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
 file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
 file	3a01f5180bb69bf7a7a850664ccd03b281486a37	tests/cases/run/cancel-defer-shield.stdout
@@ -50673,6 +50677,7 @@ file	e081cf2a93207e7df9f7a0cf6d90f8fd555f2597	tests/cases/run/spawn-readonly-vie
 file	c7b35bb623b4877a15ff89a7aa270f7aa89bce20	tests/cases/run/spawn-reads-views.stdout
 file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-union.stdout
 file	cbe06a025763ff1eda85753655b60977b60df4d5	tests/cases/run/spawn-script-local.stdout
+file	d81cc0710eb6cf9efd5b920a8453e1e07157b6cd	tests/cases/run/spawn-shadowed-and-noalloc-arena.stdout
 file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
 file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
