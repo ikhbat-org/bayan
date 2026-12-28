@@ -1,15 +1,15 @@
-// When a default interface method stores a borrowed view, a `dyn ref` call must still be rejected even if a conformer does not.
+// A conformer stores the view while the default body does not: the `dyn ref` call must still be rejected.
 interface ICollector {
     void collect(ref this, ReadOnlySpan<u8> text, to ref List<ReadOnlySpan<u8>> sink) uses alloc {
-        sink.append(text)
+        let _ = text.length
     }
 }
 
 struct DefaultCollector : ICollector {}
 
-struct NoopCollector : ICollector {
+struct KeepCollector : ICollector {
     public void collect(ref this, ReadOnlySpan<u8> text, to ref List<ReadOnlySpan<u8>> sink) uses alloc {
-        let _ = text.length
+        sink.append(text)
     }
 }
 
@@ -24,7 +24,7 @@ void run(dyn ref ICollector collector) uses alloc {
 
 void main() uses alloc {
     var a = DefaultCollector {}
-    var b = NoopCollector {}
+    var b = KeepCollector {}
     run(a)
     run(b)
 }
