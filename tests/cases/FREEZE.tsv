@@ -15114,7 +15114,7 @@ file	a0dacbf686171b0f2330c05184a56e870f71ac90	tests/cases/diag/lambda-escapes-re
 file	41e01966b6d91b8f9f1ddf223daa457d340c17a7	tests/cases/diag/lambda-generic-inference.diag
 file	bb57ee3926efda35b094f376268f0b0786aefdb7	tests/cases/diag/lambda-into-ref-this-leaks.diag
 file	69ce6252de48523f7a1c814be15dd0700e1a1669	tests/cases/diag/lambda-keeps-capture.diag
-file	9fb14fd8ec4ac0c8a1ce7fabe493ca5578760675	tests/cases/diag/lambda-keeps-parameter.diag
+file	c499783f2bb2711de5d4b60648a38672742d4adb	tests/cases/diag/lambda-keeps-parameter.diag
 file	32291712c794d858cecfa08bd6b181e834ebbc60	tests/cases/diag/lambda-member-not-lambda.diag
 file	2f1ad56a77b99678492a931d86cef48487b421ac	tests/cases/diag/lambda-modifier-mismatch.diag
 file	de0de1a400cb6e81865b12dd64410e15e66642c3	tests/cases/diag/lambda-move.diag
