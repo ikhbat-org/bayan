@@ -503,11 +503,14 @@ bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
         // so it cannot leak child-arena pointers into parent memory.
         case .handle:
             let hk = c.handleTypes[i].kind
+            return true if hk is .scopedKey or .permanentKey or .unregisterKey
             return (hk == .channel || hk == .sender) && semantics.t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
         case .span:
             return true if !c.spanTypes[i].readOnly
             return t68Writable(ref c, for: c.spanTypes[i].element, at: depth + 1)
-        case .dynRef: return !c.dynRefTypes[i].readOnly
+        case .dynRef:
+            return true if !c.dynRefTypes[i].readOnly
+            return semantics.storesThrough(ref c, for: type)
         case .unitType: return t68Writable(ref c, for: c.units[i].storage, at: depth + 1)
         case .optional: return t68Writable(ref c, for: c.optionalTypes[i], at: depth + 1)
         case .array: return t68Writable(ref c, for: c.arrayTypes[i].element, at: depth + 1)

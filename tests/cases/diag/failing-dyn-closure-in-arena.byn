@@ -1,0 +1,21 @@
+// A failing `dyn F` closure that allocates can return an error payload allocated
+// from an enclosing arena (Q1444).
+union error Bad {
+    text(string s)
+}
+
+void main() uses alloc, console {
+    var List<Bad> sink = []
+    var dyn(() -> void uses alloc fails Bad) f = move () => {
+        fail Bad.text($"arena-{1}")
+    }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            f() catch switch {
+                Bad err => sink.append(err)
+            }
+        }
+    }
+    print($"{sink.length}")
+}

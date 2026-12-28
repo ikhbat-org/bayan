@@ -78,18 +78,57 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     changeStarts.append(r.changes.length)
     // Q1444: `xs.any(f)` passes the items to a function that may store them where its captures point.
     for k in 0..arguments.length {
-        continue if recv == -1
-            || c.functions[fn].builtin == .none
+        continue if c.functions[fn].builtin == .none
             || kindOf(exprType(c, for: arguments[k])) != .function
-        // Or store what it allocates in the items.
-        if r.contexts.length > 0
-                && !r.unsafeContext
-                && writtenByCall(ref c, by: arguments[k]).length > 0
-                && storesThrough(ref c, for: exprType(c, for: recv)) {
-            let memory = t37CopyBorrow(r.contexts[r.contexts.length - 1])
-            storeThrough(ref r, with: ref c, for: recv, by: memory, from: t37CopyBorrow(receiver), at: span)
+        // Or store what it allocates in the items, a callback handler, or what the function value captured.
+        if r.contexts.length > 0 && !r.unsafeContext {
+            let written = writtenByCall(ref c, by: arguments[k])
+            if written.length > 0 {
+                let memory = t37CopyBorrow(r.contexts[r.contexts.length - 1])
+                var writesParam = false
+                for t in written {
+                    if t == regionThis {
+                        storeThrough(
+                            ref r,
+                            with: ref c,
+                            for: arguments[k],
+                            by: t37CopyBorrow(memory),
+                            from: t37CopyBorrow(args[k]),
+                            at: span,
+                        )
+                    } else if t >= 0 {
+                        writesParam = true
+                    }
+                }
+                if writesParam {
+                    if recv != -1 && storesThrough(ref c, for: exprType(c, for: recv)) {
+                        storeThrough(ref r, with: ref c, for: recv, by: memory, from: t37CopyBorrow(receiver), at: span)
+                    } else if arguments.length > 0
+                            && (c.functions[fn].builtin == .callbacksCall
+                                || c.functions[fn].builtin == .callbacksCallShared) {
+                        let key = arguments[0]
+                        storeThrough(
+                            ref r,
+                            with: ref c,
+                            for: key,
+                            by: t37CopyBorrow(memory),
+                            from: t37CopyBorrow(args[0]),
+                            at: span,
+                        )
+                        let kt = exprType(c, for: key)
+                        if r.reporting && kindOf(kt) == .handle {
+                            let hk = c.handleTypes[typeIndex(kt)].kind
+                            if hk is .permanentKey or .unregisterKey {
+                                let root = rootLocal(ref c, for: key)
+                                let holder = root != -1 ? c.locals[root].name : "the callback handler"
+                                t41CheckOutlives(ref r, through: ref c, for: memory, by: 0, as: holder, at: span)
+                            }
+                        }
+                    }
+                }
+            }
         }
-        continue if argumentKeeper(ref c, by: arguments[k]) is null
+        continue if recv == -1 || argumentKeeper(ref c, by: arguments[k]) is null
         let item = itemBorrow(ref c, for: receiver, as: spreadItem(c, for: exprType(c, for: recv)))
         storeThrough(ref r, with: ref c, for: arguments[k], by: item, from: t37CopyBorrow(args[k]), at: span)
     }
@@ -932,7 +971,9 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         if receiver != -1
                 && (isInvoke(c, for: fn)
                 ? argumentKeeper(ref c, by: receiver) is not null
-                : c.functions[fn].isMutating) {
+                : c.functions[fn].isMutating
+                    || c.functions[fn].builtin == .none
+                        && storesThrough(ref c, for: exprType(c, for: receiver))) {
             targets.append(regionThis)
         }
         var sources = List<i64>()
@@ -940,6 +981,12 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
             sources.append(k)
         }
         sources.append(regionThis)
+        if c.functions[fn].builtin == .none
+                && !isInvoke(c, for: fn)
+                && (c.library || (c.functions[fn].modifiers & 128) != 0)
+                && (fn < c.allocates.length && c.allocates[fn] || t41PassesAllocating(ref c, for: fn, from: arguments)) {
+            sources.append(regionAmbient)
+        }
         for t in targets {
             for s in sources {
                 if s != t {
@@ -1317,6 +1364,12 @@ bool t41BroadAllocates(ref Ctx c, for FuncId fn, by BExpr recv, from List<BExpr>
     if recv != -1 && kindOf(exprType(c, for: recv)) == .function {
         return functionMayAllocate(ref c, for: exprType(c, for: recv))
     }
+    if recv != -1 && isInvoke(c, for: fn) {
+        let called = calledType(c, by: recv)
+        if called >= 0 && kindOf(called) == .function {
+            return functionMayAllocate(ref c, for: called)
+        }
+    }
     // An interface method or `extern` function has no body for the effects pass to fill `allocates` from: assume it allocates.
     return true
 }
@@ -1420,7 +1473,8 @@ void addFailures(
     by List<BExpr> arguments,
     to ref List<StorePair> pairs
 ) {
-    return if failureType(ref c, for: fn) is null || c.functions[fn].isAbstract
+    return if failureType(ref c, for: fn) is null
+        || c.functions[fn].isAbstract && !isInvoke(c, for: fn) && !c.library
     let builtin = c.functions[fn].builtin
     var allocates = builtin is .ioRun or .ioRunBatch or .taskJoin
     if builtin == .none {
@@ -2530,7 +2584,7 @@ KeepingLambda? argumentKeeper(ref Ctx c, by BExpr callee) {
 
 /// Whether a value of `t` has a writable view of storage that can hold a borrow (a `Span<string>`, a writable `dyn ref`,
 /// a function that returns one), at any depth: storing through it reaches that storage.
-bool storesThrough(ref Ctx c, for Type t) uses alloc {
+public bool storesThrough(ref Ctx c, for Type t) uses alloc {
     if !c.storesThroughOf.contains(t) {
         let read = c.keepersRead
         c.keepersRead = false
@@ -2831,17 +2885,44 @@ public bool holdsWritableView(ref Ctx c, for Type t) uses alloc {
     return c.writableViewOf[t]
 }
 
-/// `holdsWritableView`; with `storing`, only a writable `dyn ref` and a writable `Span<T>` whose items can hold a borrow count; with `freeing`, only a writable `Span<T>` whose items own storage counts, and nothing hidden does.
+/// True when a value of interface `iface` may hide a conformer that stores through a view (e.g. a `List<Span<string>>`
+/// field). In a library build, downstream conformers are unseen, so this is conservative.
+bool interfaceStoresThrough(ref Ctx c, for InterfaceId iface, by ref List<Type> seen) {
+    return true if c.library
+    let target = c.interfaces[iface].template != -1 ? c.interfaces[iface].template : iface
+    let t = interfaceTypeOf(iface)
+    return false if t37HasId(seen, for: t)
+    seen.append(t)
+    for k in 0..c.conformances.length {
+        let ci = c.conformances[k].iface
+        continue if ci != iface && (c.interfaces[ci].template != -1 ? c.interfaces[ci].template : ci) != target
+        return true if holdsView(ref c, for: structTypeOf(c.conformances[k].type), by: ref seen, storing: true)
+    }
+    return false
+}
+
+/// `holdsWritableView`; with `storing`, only a writable `dyn ref` (or `dyn ref readonly` whose interface has a
+/// view-holding conformer), a callback key, and a writable `Span<T>` whose items can hold a borrow count; with
+/// `freeing`, only a writable `Span<T>` whose items own storage counts, and nothing hidden does.
 bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = false, bool storing = false) {
     let i = typeIndex(t)
     var types = List<Type>()
     switch kindOf(t) {
         case .typeParam: return !freeing
-        case .interfaceType: return !freeing && !storing
+        case .interfaceType:
+            return interfaceStoresThrough(ref c, for: i, by: ref seen) if storing
+            return !freeing
         case .dynRef:
             return !freeing if !storing
-            return !c.dynRefTypes[i].readOnly if c.dynRefTypes[i].function < 0
+            if c.dynRefTypes[i].function < 0 {
+                return true if !c.dynRefTypes[i].readOnly
+                return interfaceStoresThrough(ref c, for: c.dynRefTypes[i].iface, by: ref seen)
+            }
             types.append(c.dynRefTypes[i].function)
+        case .handle:
+            return false if !storing
+            let hk = c.handleTypes[i].kind
+            return hk is .scopedKey or .permanentKey or .unregisterKey
         case .function:
             return !freeing if !storing
             c.keepersRead = true
@@ -4421,13 +4502,13 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
     switch kindOf(t) {
         case .primitive:
             return isString(t)
-        case .span or .list or .map or .owned or .dynRef or .textView or .function:
+        case .span or .list or .map or .owned or .dynRef or .interfaceType or .textView or .function:
             return true
         // Spec 027 T242: a guard borrows its mutex.
         case .handle:
             // A task's result may borrow what its arguments do (`s = t.join()`).
             return mayBorrow(ref c, for: c.handleTypes[i].item, by: ref seen) if c.handleTypes[i].kind == .task
-            return c.handleTypes[i].kind is .mutexGuard or .asyncMutexGuard
+            return c.handleTypes[i].kind is .mutexGuard or .asyncMutexGuard or .scopedKey or .permanentKey or .unregisterKey
         case .builtin:
             return t == builtinType(.strBuf) || t == builtinType(.processResult)
         case .untrusted:
@@ -5334,6 +5415,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     var Map<LocalId, i64> declared = []
     var blocks = List<TextSpan>()
     var loops = List<TextSpan>()
+    var contexts = List<BNode>()
     var stores = List<SpawnStore>()
     var thisCalls = List<BNode>()
     for node in nodes {
@@ -5398,6 +5480,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             declared[c.bLocalDecls[i].local] = nodeSpan(in c, for: node).start
         } else if k == .block {
             blocks.append(blockSpan(c, for: node))
+        } else if k == .contextStmt && c.bContexts[i].allocator != -1 {
+            contexts.append(node)
         } else if k == .ifStmt && letHoldsValue(in c, for: c.bIfs[i].condition) {
             declareHeld(ref c, from: c.bIfs[i].condition, for: c.bIfs[i].then, to: ref declared, with: ref blocks)
         } else if k == .switchStmt {
@@ -5508,6 +5592,15 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
             let parameterType = c.locals[c.functions[fn].parameters[a]].type
             holdViews(to: ref borrows, by: r, with: ref c, for: arguments[a], as: parameterType)
+        }
+        // A spawned fiber inherits `byn_context` (`byn_sched_spawn`), so any enclosing `provide allocator:` must
+        // outlive the task and stay unmodified while it runs.
+        for ctxNode in contexts {
+            let bodySpan = nodeSpan(c, for: c.bContexts[boundIndex(ctxNode)].body)
+            continue if !(bodySpan.start <= span.start && span.end <= bodySpan.end)
+            let alloc = c.bContexts[boundIndex(ctxNode)].allocator
+            let root = t41Root(ref r, through: ref c, for: alloc)
+            borrows.append(SpawnBorrow { local: root, exclusive: false, at: span, view: true }) if root != -1
         }
         for borrow in borrows {
             let name = borrow.whole ? "this" : t41RootName(r, through: c, for: borrow.local)

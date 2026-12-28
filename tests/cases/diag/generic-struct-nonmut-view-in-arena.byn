@@ -1,0 +1,45 @@
+// Non-mutating methods on generic structs that hold a writable view directly or
+// through a type parameter can store arena allocations through `this` (Q1444).
+interface ISink {
+    void run() uses alloc
+}
+
+struct Holder : ISink {
+    List<Span<string>> items
+
+    void run() uses alloc {
+        items[0][0] = $"arena-{1}"
+    }
+}
+
+struct Box<T> {
+    T tag
+    List<Span<string>> items
+
+    void run() uses alloc {
+        items[0][0] = $"arena-{1}"
+    }
+}
+
+struct Wrap<T> where T: ISink {
+    T inner
+
+    void run() uses alloc {
+        inner.run()
+    }
+}
+
+void main() uses alloc, console {
+    var a = ["init"]
+    var b = ["init"]
+    let box = Box<i64> { tag: 1, items: [a.mutableSpan()] }
+    let wrap = Wrap<Holder> { inner: Holder { items: [b.mutableSpan()] } }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            box.run()
+            wrap.run()
+        }
+    }
+    print($"{a[0]} {b[0]}")
+}

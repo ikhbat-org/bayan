@@ -217,6 +217,11 @@ void analyzeEffects(ref Ctx c) {
             c.allocates[fn] = source == -1 || listContainsString(t23Visible(ref c, by: e, for: source), by: "alloc")
         }
     }
+    // Interface methods are not in any module's `allFunctions`; fill their declared `alloc` effect for library builds.
+    for fn in 0..c.allocates.length {
+        continue if c.functions[fn].iface == -1 || !c.functions[fn].isAbstract
+        c.allocates[fn] = listContainsString(t23Visible(ref c, by: e, for: fn), by: "alloc")
+    }
     // Likewise `usesSuspend`, for every function: an interface method is in no module's `allFunctions`, and a call
     // through `dyn ref` reads its `uses`. An instance with no template to read is taken not to suspend.
     for fn in 0..c.usesSuspend.length {

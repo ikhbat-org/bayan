@@ -1,0 +1,9 @@
+Package {
+    name: "local/libarena",
+    version: "0.1.0",
+    edition: 2027,
+    kind: .lib,
+    capabilities: [],
+    deps: [],
+    dist: Dist { targets: [.host], mode: .safe },
+}

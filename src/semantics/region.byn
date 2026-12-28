@@ -758,10 +758,25 @@ bool t41ThisTarget(ref Ctx c, for FuncId fn) {
     let owner = c.functions[fn].owner
     if owner == -1 {
         return c.functions[fn].isMutating
+            || c.functions[fn].iface != -1 && storesThrough(ref c, for: interfaceTypeOf(c.functions[fn].iface))
     }
     let type = structTypeOf(owner)
-    return (c.functions[fn].isMutating || !occurs(ref c, by: type) && storesThrough(ref c, for: type))
-        && t41MayHold(ref c, for: type)
+    return false if !t41MayHold(ref c, for: type)
+    return true if c.functions[fn].isMutating
+    return storesThrough(ref c, for: type) if !occurs(ref c, by: type)
+    return structStoresThrough(ref c, for: owner)
+}
+
+/// True when a generic struct template `s` can store through a writable view on at least one instantiation (or in a
+/// library build). Avoids treating bare type-parameter receivers like `Box<i64>` as store targets while still covering
+/// generic structs with view fields or view-holding type arguments.
+bool structStoresThrough(ref Ctx c, for StructId s) {
+    return true if c.library && storesThrough(ref c, for: structTypeOf(s))
+    for k in 0..c.structs.length {
+        continue if c.structs[k].template != s
+        return true if storesThrough(ref c, for: structTypeOf(k))
+    }
+    return false
 }
 
 bool t41IsTarget(ref Ctx c, for LocalId p) =>

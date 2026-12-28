@@ -1,0 +1,23 @@
+// In a library package, downstream conformers are unseen, so non-mutating and
+// failing interface methods on `dyn ref` / `dyn ref readonly` may store or return
+// arena allocations (Q1444).
+public union error Bad {
+    text(string s)
+}
+
+public interface ISink {
+    void put(string s)
+    void run() uses alloc
+    void parse() uses alloc fails Bad
+}
+
+public void runInArena(dyn ref ISink r, dyn ref readonly ISink p, ref List<Bad> sink) uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        r.run()
+        r.put($"arena-{1}")
+        p.parse() catch switch {
+            Bad err => sink.append(err)
+        }
+    }
+}
