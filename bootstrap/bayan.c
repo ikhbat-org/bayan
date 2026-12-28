@@ -178728,27 +178728,27 @@ break_17:;
     (void)bynh_add_list_str(&l1_candidates, BYN_STR("Io", 2));
 #line 2271 "semantics/express.byn"
     l37_s = byn_semantics__suggest(l0_nameText, l1_candidates);
-#line 2272 "semantics/express.byn"
-    if ((!(!l37_s.has))) {
-#line 2278 "semantics/express.byn"
+#line 2273 "semantics/express.byn"
+    if (((!(!l37_s.has)) && (!byn_str_eq(l0_nameText, BYN_STR("Time", 4))))) {
+#line 2279 "semantics/express.byn"
         t39 = ((bynt_tup5_str_str_str_str_str){l0_nameText, BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0)});
-#line 2279 "semantics/express.byn"
+#line 2280 "semantics/express.byn"
         t38 = byn_strbuf_temp(byn_context);
-#line 2279 "semantics/express.byn"
+#line 2280 "semantics/express.byn"
         {
             byn_writer* w = &t38;
             w->file = byn_file_50;
-            w->line = 2279;
+            w->line = 2280;
             byn_w_str(w, BYN_STR("did you mean `", 14));
             byn_w_str(w, l37_s.value);
             byn_w_str(w, BYN_STR("`\077", 2));
         }
-#line 2273 "semantics/express.byn"
+#line 2274 "semantics/express.byn"
         (void)byn_semantics__report(&(*p_b), &(*p_c), ((byn_semantics_SemaCode)3), p_nameSpan, t39, BYN_STR("", 0), byn_strbuf_text(t38), true, ((bynt_opt_lexer__TextSpan){true, p_nameSpan}), l37_s.value);
     } else {
-#line 2285 "semantics/express.byn"
-        l40_help = (byn_str_eq(l0_nameText, BYN_STR("Time", 4)) ? BYN_STR("use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day", 90) : BYN_STR("", 0));
 #line 2286 "semantics/express.byn"
+        l40_help = (byn_str_eq(l0_nameText, BYN_STR("Time", 4)) ? BYN_STR("use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day", 90) : BYN_STR("", 0));
+#line 2287 "semantics/express.byn"
         (void)byn_semantics__report(&(*p_b), &(*p_c), ((byn_semantics_SemaCode)3), p_nameSpan, ((bynt_tup5_str_str_str_str_str){l0_nameText, BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0)}), BYN_STR("", 0), l40_help, false, ((bynt_opt_lexer__TextSpan){0}), BYN_STR("", 0));
     }
 #line 2234 "semantics/express.byn"
@@ -178772,91 +178772,91 @@ bynt_opt_str byn_semantics__suggest(byn_str p_name, bynt_list_str p_candidates) 
     int64_t t12 = {0};
     int32_t l13_limit = {0};
     bynt_opt_str t14 = {0};
-#line 2291 "semantics/express.byn"
-    l0_best = ((bynt_opt_str){0});
 #line 2292 "semantics/express.byn"
-    l1_bestDistance = INT64_C(2147483647);
+    l0_best = ((bynt_opt_str){0});
 #line 2293 "semantics/express.byn"
+    l1_bestDistance = INT64_C(2147483647);
+#line 2294 "semantics/express.byn"
     l2_seen = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 2294 "semantics/express.byn"
+#line 2295 "semantics/express.byn"
     t4 = p_candidates;
-#line 2294 "semantics/express.byn"
+#line 2295 "semantics/express.byn"
     t5 = INT64_C(0);
-#line 2294 "semantics/express.byn"
+#line 2295 "semantics/express.byn"
     for (;;) {
-#line 2294 "semantics/express.byn"
+#line 2295 "semantics/express.byn"
         if ((!(t5 < t4.len))) {
-#line 2294 "semantics/express.byn"
+#line 2295 "semantics/express.byn"
             goto break_1;
         }
-#line 2294 "semantics/express.byn"
+#line 2295 "semantics/express.byn"
         l3_c = t4.ptr[t5];
-#line 2295 "semantics/express.byn"
-        if (byn_semantics__listContainsString(l2_seen, l3_c)) {
-#line 2295 "semantics/express.byn"
-            goto continue_2;
-        }
 #line 2296 "semantics/express.byn"
-        (void)bynh_add_list_str(&l2_seen, l3_c);
-#line 2297 "semantics/express.byn"
-        if (byn_str_eq(l3_c, p_name)) {
-#line 2297 "semantics/express.byn"
+        if (byn_semantics__listContainsString(l2_seen, l3_c)) {
+#line 2296 "semantics/express.byn"
             goto continue_2;
         }
+#line 2297 "semantics/express.byn"
+        (void)bynh_add_list_str(&l2_seen, l3_c);
 #line 2298 "semantics/express.byn"
-        t7 = byn_str_case(p_name, false, byn_context);
+        if (byn_str_eq(l3_c, p_name)) {
 #line 2298 "semantics/express.byn"
-        l6_d = byn_semantics__t17Distance(t7, byn_str_case(l3_c, false, byn_context));
+            goto continue_2;
+        }
 #line 2299 "semantics/express.byn"
+        t7 = byn_str_case(p_name, false, byn_context);
+#line 2299 "semantics/express.byn"
+        l6_d = byn_semantics__t17Distance(t7, byn_str_case(l3_c, false, byn_context));
+#line 2300 "semantics/express.byn"
         if ((l6_d < l1_bestDistance)) {
-#line 2300 "semantics/express.byn"
-            t8 = ((bynt_opt_str){true, l3_c});
-#line 2300 "semantics/express.byn"
-            l0_best = t8;
 #line 2301 "semantics/express.byn"
+            t8 = ((bynt_opt_str){true, l3_c});
+#line 2301 "semantics/express.byn"
+            l0_best = t8;
+#line 2302 "semantics/express.byn"
             l1_bestDistance = l6_d;
         }
     continue_2:;
-#line 2294 "semantics/express.byn"
+#line 2295 "semantics/express.byn"
         t5 = byn_addw_i64(t5, INT64_C(1));
     }
 break_1:;
-#line 2304 "semantics/express.byn"
+#line 2305 "semantics/express.byn"
     l9_nameLength = ((int32_t)0);
-#line 2305 "semantics/express.byn"
+#line 2306 "semantics/express.byn"
     t11 = ((byn_text_view){p_name, {NULL, 0}, 0, 0});
-#line 2305 "semantics/express.byn"
+#line 2306 "semantics/express.byn"
     t12 = INT64_C(0);
-#line 2305 "semantics/express.byn"
+#line 2306 "semantics/express.byn"
     for (;;) {
-#line 2305 "semantics/express.byn"
+#line 2306 "semantics/express.byn"
         if ((!byn_view_more(t11, t12, 1))) {
-#line 2305 "semantics/express.byn"
+#line 2306 "semantics/express.byn"
             goto break_3;
         }
-#line 2305 "semantics/express.byn"
-        l10__ = byn_utf16_next(&t11, &t12);
 #line 2306 "semantics/express.byn"
-        l9_nameLength = byn_add_i32(l9_nameLength, ((int32_t)1), byn_file_50, 2306);
+        l10__ = byn_utf16_next(&t11, &t12);
+#line 2307 "semantics/express.byn"
+        l9_nameLength = byn_add_i32(l9_nameLength, ((int32_t)1), byn_file_50, 2307);
     continue_4:;
     }
 break_3:;
-#line 2308 "semantics/express.byn"
-    l13_limit = ((byn_div_i32(l9_nameLength, ((int32_t)3), byn_file_50, 2308) > ((int32_t)1)) ? byn_div_i32(l9_nameLength, ((int32_t)3), byn_file_50, 2308) : ((int32_t)1));
 #line 2309 "semantics/express.byn"
+    l13_limit = ((byn_div_i32(l9_nameLength, ((int32_t)3), byn_file_50, 2309) > ((int32_t)1)) ? byn_div_i32(l9_nameLength, ((int32_t)3), byn_file_50, 2309) : ((int32_t)1));
+#line 2310 "semantics/express.byn"
     if (((!(!l0_best.has)) && (l1_bestDistance <= ((int64_t)l13_limit)))) {
-#line 2309 "semantics/express.byn"
+#line 2310 "semantics/express.byn"
         t14 = l0_best;
-#line 2293 "semantics/express.byn"
+#line 2294 "semantics/express.byn"
         bynh_rel_list_str(&l2_seen);
-#line 2309 "semantics/express.byn"
+#line 2310 "semantics/express.byn"
         return t14;
     }
-#line 2293 "semantics/express.byn"
+#line 2294 "semantics/express.byn"
     bynh_rel_list_str(&l2_seen);
-#line 2310 "semantics/express.byn"
+#line 2311 "semantics/express.byn"
     return ((bynt_opt_str){0});
-#line 2293 "semantics/express.byn"
+#line 2294 "semantics/express.byn"
     bynh_rel_list_str(&l2_seen);
 }
 #line 178863 "main.c"
@@ -178890,159 +178890,159 @@ int64_t byn_semantics__t17Distance(byn_str p_a, byn_str p_b) {
     int64_t l25_minVal = {0};
     bynt_list_i64 t26 = {0};
     int64_t t27 = {0};
-#line 2314 "semantics/express.byn"
+#line 2315 "semantics/express.byn"
     l0_aBytes = ((bynt_list_u16){NULL, 0, 0, byn_context});
-#line 2315 "semantics/express.byn"
+#line 2316 "semantics/express.byn"
     t2 = ((byn_text_view){p_a, {NULL, 0}, 0, 0});
-#line 2315 "semantics/express.byn"
+#line 2316 "semantics/express.byn"
     t3 = INT64_C(0);
-#line 2315 "semantics/express.byn"
+#line 2316 "semantics/express.byn"
     for (;;) {
-#line 2315 "semantics/express.byn"
+#line 2316 "semantics/express.byn"
         if ((!byn_view_more(t2, t3, 1))) {
-#line 2315 "semantics/express.byn"
+#line 2316 "semantics/express.byn"
             goto break_1;
         }
-#line 2315 "semantics/express.byn"
-        l1_u = byn_utf16_next(&t2, &t3);
 #line 2316 "semantics/express.byn"
+        l1_u = byn_utf16_next(&t2, &t3);
+#line 2317 "semantics/express.byn"
         (void)bynh_add_list_u16(&l0_aBytes, l1_u);
     continue_2:;
     }
 break_1:;
-#line 2318 "semantics/express.byn"
+#line 2319 "semantics/express.byn"
     l4_bBytes = ((bynt_list_u16){NULL, 0, 0, byn_context});
-#line 2319 "semantics/express.byn"
+#line 2320 "semantics/express.byn"
     t6 = ((byn_text_view){p_b, {NULL, 0}, 0, 0});
-#line 2319 "semantics/express.byn"
+#line 2320 "semantics/express.byn"
     t7 = INT64_C(0);
-#line 2319 "semantics/express.byn"
+#line 2320 "semantics/express.byn"
     for (;;) {
-#line 2319 "semantics/express.byn"
+#line 2320 "semantics/express.byn"
         if ((!byn_view_more(t6, t7, 1))) {
-#line 2319 "semantics/express.byn"
+#line 2320 "semantics/express.byn"
             goto break_3;
         }
-#line 2319 "semantics/express.byn"
-        l5_u = byn_utf16_next(&t6, &t7);
 #line 2320 "semantics/express.byn"
+        l5_u = byn_utf16_next(&t6, &t7);
+#line 2321 "semantics/express.byn"
         (void)bynh_add_list_u16(&l4_bBytes, l5_u);
     continue_4:;
     }
 break_3:;
-#line 2322 "semantics/express.byn"
-    l8_aLen = l0_aBytes.len;
 #line 2323 "semantics/express.byn"
+    l8_aLen = l0_aBytes.len;
+#line 2324 "semantics/express.byn"
     l9_bLen = l4_bBytes.len;
-#line 2325 "semantics/express.byn"
+#line 2326 "semantics/express.byn"
     l10_prev = ((bynt_list_i64){NULL, 0, 0, byn_context});
-#line 2326 "semantics/express.byn"
+#line 2327 "semantics/express.byn"
     t12 = INT64_C(0);
-#line 2326 "semantics/express.byn"
-    t13 = byn_add_i64(l9_bLen, INT64_C(1), byn_file_50, 2326);
-#line 2326 "semantics/express.byn"
+#line 2327 "semantics/express.byn"
+    t13 = byn_add_i64(l9_bLen, INT64_C(1), byn_file_50, 2327);
+#line 2327 "semantics/express.byn"
     for (;;) {
-#line 2326 "semantics/express.byn"
+#line 2327 "semantics/express.byn"
         if ((!(t12 < t13))) {
-#line 2326 "semantics/express.byn"
+#line 2327 "semantics/express.byn"
             goto break_5;
         }
-#line 2326 "semantics/express.byn"
-        l11_j = t12;
 #line 2327 "semantics/express.byn"
+        l11_j = t12;
+#line 2328 "semantics/express.byn"
         (void)bynh_add_list_i64(&l10_prev, l11_j);
     continue_6:;
-#line 2326 "semantics/express.byn"
+#line 2327 "semantics/express.byn"
         t12 = byn_addw_i64(t12, INT64_C(1));
     }
 break_5:;
-#line 2330 "semantics/express.byn"
+#line 2331 "semantics/express.byn"
     t15 = INT64_C(1);
-#line 2330 "semantics/express.byn"
-    t16 = byn_add_i64(l8_aLen, INT64_C(1), byn_file_50, 2330);
-#line 2330 "semantics/express.byn"
+#line 2331 "semantics/express.byn"
+    t16 = byn_add_i64(l8_aLen, INT64_C(1), byn_file_50, 2331);
+#line 2331 "semantics/express.byn"
     for (;;) {
-#line 2330 "semantics/express.byn"
+#line 2331 "semantics/express.byn"
         if ((!(t15 < t16))) {
-#line 2330 "semantics/express.byn"
+#line 2331 "semantics/express.byn"
             goto break_7;
         }
-#line 2330 "semantics/express.byn"
-        l14_i = t15;
 #line 2331 "semantics/express.byn"
-        l17_curr = ((bynt_list_i64){NULL, 0, 0, byn_context});
+        l14_i = t15;
 #line 2332 "semantics/express.byn"
+        l17_curr = ((bynt_list_i64){NULL, 0, 0, byn_context});
+#line 2333 "semantics/express.byn"
         (void)bynh_add_list_i64(&l17_curr, l14_i);
-#line 2333 "semantics/express.byn"
+#line 2334 "semantics/express.byn"
         t19 = INT64_C(1);
-#line 2333 "semantics/express.byn"
-        t20 = byn_add_i64(l9_bLen, INT64_C(1), byn_file_50, 2333);
-#line 2333 "semantics/express.byn"
+#line 2334 "semantics/express.byn"
+        t20 = byn_add_i64(l9_bLen, INT64_C(1), byn_file_50, 2334);
+#line 2334 "semantics/express.byn"
         for (;;) {
-#line 2333 "semantics/express.byn"
+#line 2334 "semantics/express.byn"
             if ((!(t19 < t20))) {
-#line 2333 "semantics/express.byn"
+#line 2334 "semantics/express.byn"
                 goto break_9;
             }
-#line 2333 "semantics/express.byn"
-            l18_j = t19;
 #line 2334 "semantics/express.byn"
-            l21_cost = (((*bynh_at_list_u16(l0_aBytes, (int64_t)byn_sub_i64(l14_i, INT64_C(1), byn_file_50, 2334), false, byn_file_50, 2334)) == (*bynh_at_list_u16(l4_bBytes, (int64_t)byn_sub_i64(l18_j, INT64_C(1), byn_file_50, 2334), false, byn_file_50, 2334))) ? ((int32_t)0) : ((int32_t)1));
+            l18_j = t19;
 #line 2335 "semantics/express.byn"
-            l22_del = byn_add_i64((*bynh_at_list_i64(l10_prev, (int64_t)l18_j, false, byn_file_50, 2335)), INT64_C(1), byn_file_50, 2335);
+            l21_cost = (((*bynh_at_list_u16(l0_aBytes, (int64_t)byn_sub_i64(l14_i, INT64_C(1), byn_file_50, 2335), false, byn_file_50, 2335)) == (*bynh_at_list_u16(l4_bBytes, (int64_t)byn_sub_i64(l18_j, INT64_C(1), byn_file_50, 2335), false, byn_file_50, 2335))) ? ((int32_t)0) : ((int32_t)1));
 #line 2336 "semantics/express.byn"
-            l23_ins = byn_add_i64((*bynh_at_list_i64(l17_curr, (int64_t)byn_sub_i64(l18_j, INT64_C(1), byn_file_50, 2336), false, byn_file_50, 2336)), INT64_C(1), byn_file_50, 2336);
+            l22_del = byn_add_i64((*bynh_at_list_i64(l10_prev, (int64_t)l18_j, false, byn_file_50, 2336)), INT64_C(1), byn_file_50, 2336);
 #line 2337 "semantics/express.byn"
-            l24_sub = byn_add_i64((*bynh_at_list_i64(l10_prev, (int64_t)byn_sub_i64(l18_j, INT64_C(1), byn_file_50, 2337), false, byn_file_50, 2337)), ((int64_t)l21_cost), byn_file_50, 2337);
+            l23_ins = byn_add_i64((*bynh_at_list_i64(l17_curr, (int64_t)byn_sub_i64(l18_j, INT64_C(1), byn_file_50, 2337), false, byn_file_50, 2337)), INT64_C(1), byn_file_50, 2337);
 #line 2338 "semantics/express.byn"
-            l25_minVal = l22_del;
+            l24_sub = byn_add_i64((*bynh_at_list_i64(l10_prev, (int64_t)byn_sub_i64(l18_j, INT64_C(1), byn_file_50, 2338), false, byn_file_50, 2338)), ((int64_t)l21_cost), byn_file_50, 2338);
 #line 2339 "semantics/express.byn"
-            if ((l23_ins < l25_minVal)) {
+            l25_minVal = l22_del;
 #line 2340 "semantics/express.byn"
+            if ((l23_ins < l25_minVal)) {
+#line 2341 "semantics/express.byn"
                 l25_minVal = l23_ins;
             }
-#line 2342 "semantics/express.byn"
-            if ((l24_sub < l25_minVal)) {
 #line 2343 "semantics/express.byn"
+            if ((l24_sub < l25_minVal)) {
+#line 2344 "semantics/express.byn"
                 l25_minVal = l24_sub;
             }
-#line 2345 "semantics/express.byn"
+#line 2346 "semantics/express.byn"
             (void)bynh_add_list_i64(&l17_curr, l25_minVal);
         continue_10:;
-#line 2333 "semantics/express.byn"
+#line 2334 "semantics/express.byn"
             t19 = byn_addw_i64(t19, INT64_C(1));
         }
     break_9:;
-#line 2347 "semantics/express.byn"
+#line 2348 "semantics/express.byn"
         t26 = l17_curr;
-#line 2347 "semantics/express.byn"
+#line 2348 "semantics/express.byn"
         l17_curr = (bynt_list_i64){0};
-#line 2347 "semantics/express.byn"
+#line 2348 "semantics/express.byn"
         bynh_rel_list_i64(&l10_prev);
-#line 2347 "semantics/express.byn"
+#line 2348 "semantics/express.byn"
         l10_prev = t26;
-#line 2331 "semantics/express.byn"
+#line 2332 "semantics/express.byn"
         bynh_rel_list_i64(&l17_curr);
     continue_8:;
-#line 2330 "semantics/express.byn"
+#line 2331 "semantics/express.byn"
         t15 = byn_addw_i64(t15, INT64_C(1));
     }
 break_7:;
-#line 2349 "semantics/express.byn"
-    t27 = (*bynh_at_list_i64(l10_prev, (int64_t)l9_bLen, false, byn_file_50, 2349));
-#line 2325 "semantics/express.byn"
+#line 2350 "semantics/express.byn"
+    t27 = (*bynh_at_list_i64(l10_prev, (int64_t)l9_bLen, false, byn_file_50, 2350));
+#line 2326 "semantics/express.byn"
     bynh_rel_list_i64(&l10_prev);
-#line 2318 "semantics/express.byn"
+#line 2319 "semantics/express.byn"
     bynh_rel_list_u16(&l4_bBytes);
-#line 2314 "semantics/express.byn"
+#line 2315 "semantics/express.byn"
     bynh_rel_list_u16(&l0_aBytes);
-#line 2349 "semantics/express.byn"
+#line 2350 "semantics/express.byn"
     return t27;
-#line 2325 "semantics/express.byn"
+#line 2326 "semantics/express.byn"
     bynh_rel_list_i64(&l10_prev);
-#line 2318 "semantics/express.byn"
+#line 2319 "semantics/express.byn"
     bynh_rel_list_u16(&l4_bBytes);
-#line 2314 "semantics/express.byn"
+#line 2315 "semantics/express.byn"
     bynh_rel_list_u16(&l0_aBytes);
 }
 #line 179049 "main.c"
@@ -179082,201 +179082,201 @@ double byn_semantics__t17LiteralToF64(byn_str p_text, bool p_negate) {
     int64_t t31 = {0};
     double t32 = {0};
     double t33 = {0};
-#line 2355 "semantics/express.byn"
-    l0_b = bynh_str_bytes(p_text);
 #line 2356 "semantics/express.byn"
-    l1_base = UINT64_C(10);
+    l0_b = bynh_str_bytes(p_text);
 #line 2357 "semantics/express.byn"
-    l2_i = INT64_C(0);
+    l1_base = UINT64_C(10);
 #line 2358 "semantics/express.byn"
-    if (((l0_b.len >= INT64_C(2)) && ((*bynh_at_span_u8(l0_b, (int64_t)INT64_C(0), false, byn_file_50, 2358)) == ((uint8_t)48)))) {
+    l2_i = INT64_C(0);
 #line 2359 "semantics/express.byn"
-        t3 = (*bynh_at_span_u8(l0_b, (int64_t)INT64_C(1), false, byn_file_50, 2359));
-#line 2359 "semantics/express.byn"
-        if (((t3 == ((uint8_t)120)) || (t3 == ((uint8_t)88)))) {
+    if (((l0_b.len >= INT64_C(2)) && ((*bynh_at_span_u8(l0_b, (int64_t)INT64_C(0), false, byn_file_50, 2359)) == ((uint8_t)48)))) {
 #line 2360 "semantics/express.byn"
-            l1_base = UINT64_C(16);
+        t3 = (*bynh_at_span_u8(l0_b, (int64_t)INT64_C(1), false, byn_file_50, 2360));
+#line 2360 "semantics/express.byn"
+        if (((t3 == ((uint8_t)120)) || (t3 == ((uint8_t)88)))) {
 #line 2361 "semantics/express.byn"
+            l1_base = UINT64_C(16);
+#line 2362 "semantics/express.byn"
             l2_i = INT64_C(2);
         } else {
-#line 2362 "semantics/express.byn"
-            t4 = (*bynh_at_span_u8(l0_b, (int64_t)INT64_C(1), false, byn_file_50, 2362));
-#line 2362 "semantics/express.byn"
-            if (((t4 == ((uint8_t)98)) || (t4 == ((uint8_t)66)))) {
 #line 2363 "semantics/express.byn"
-                l1_base = UINT64_C(2);
+            t4 = (*bynh_at_span_u8(l0_b, (int64_t)INT64_C(1), false, byn_file_50, 2363));
+#line 2363 "semantics/express.byn"
+            if (((t4 == ((uint8_t)98)) || (t4 == ((uint8_t)66)))) {
 #line 2364 "semantics/express.byn"
+                l1_base = UINT64_C(2);
+#line 2365 "semantics/express.byn"
                 l2_i = INT64_C(2);
             }
         }
     }
-#line 2367 "semantics/express.byn"
+#line 2368 "semantics/express.byn"
     l5_limbs = ((bynt_list_u64){NULL, 0, 0, byn_context});
-#line 2368 "semantics/express.byn"
+#line 2369 "semantics/express.byn"
     for (;;) {
-#line 2368 "semantics/express.byn"
+#line 2369 "semantics/express.byn"
         if ((!(l2_i < l0_b.len))) {
-#line 2368 "semantics/express.byn"
+#line 2369 "semantics/express.byn"
             goto break_1;
         }
-#line 2369 "semantics/express.byn"
-        l6_ch = (*bynh_at_span_u8(l0_b, (int64_t)l2_i, false, byn_file_50, 2369));
 #line 2370 "semantics/express.byn"
-        l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_50, 2370);
+        l6_ch = (*bynh_at_span_u8(l0_b, (int64_t)l2_i, false, byn_file_50, 2370));
 #line 2371 "semantics/express.byn"
+        l2_i = byn_add_i64(l2_i, INT64_C(1), byn_file_50, 2371);
+#line 2372 "semantics/express.byn"
         if ((l6_ch == ((uint8_t)95))) {
-#line 2371 "semantics/express.byn"
+#line 2372 "semantics/express.byn"
             goto continue_2;
         }
-#line 2372 "semantics/express.byn"
-        l7_dv = UINT64_C(0);
 #line 2373 "semantics/express.byn"
+        l7_dv = UINT64_C(0);
+#line 2374 "semantics/express.byn"
         if (((l6_ch >= ((uint8_t)48)) && (l6_ch <= ((uint8_t)57)))) {
-#line 2374 "semantics/express.byn"
-            t8 = ((uint64_t)byn_sub_u8(l6_ch, ((uint8_t)48), byn_file_50, 2374));
-#line 2374 "semantics/express.byn"
+#line 2375 "semantics/express.byn"
+            t8 = ((uint64_t)byn_sub_u8(l6_ch, ((uint8_t)48), byn_file_50, 2375));
+#line 2375 "semantics/express.byn"
             l7_dv = t8;
         } else {
-#line 2375 "semantics/express.byn"
+#line 2376 "semantics/express.byn"
             if (((l6_ch >= ((uint8_t)97)) && (l6_ch <= ((uint8_t)102)))) {
-#line 2376 "semantics/express.byn"
-                t9 = ((uint64_t)byn_sub_u8(l6_ch, ((uint8_t)87), byn_file_50, 2376));
-#line 2376 "semantics/express.byn"
+#line 2377 "semantics/express.byn"
+                t9 = ((uint64_t)byn_sub_u8(l6_ch, ((uint8_t)87), byn_file_50, 2377));
+#line 2377 "semantics/express.byn"
                 l7_dv = t9;
             } else {
-#line 2377 "semantics/express.byn"
+#line 2378 "semantics/express.byn"
                 if (((l6_ch >= ((uint8_t)65)) && (l6_ch <= ((uint8_t)70)))) {
-#line 2378 "semantics/express.byn"
-                    t10 = ((uint64_t)byn_sub_u8(l6_ch, ((uint8_t)55), byn_file_50, 2378));
-#line 2378 "semantics/express.byn"
+#line 2379 "semantics/express.byn"
+                    t10 = ((uint64_t)byn_sub_u8(l6_ch, ((uint8_t)55), byn_file_50, 2379));
+#line 2379 "semantics/express.byn"
                     l7_dv = t10;
                 }
             }
         }
-#line 2380 "semantics/express.byn"
+#line 2381 "semantics/express.byn"
         l11_carry = l7_dv;
-#line 2381 "semantics/express.byn"
+#line 2382 "semantics/express.byn"
         t13 = INT64_C(0);
-#line 2381 "semantics/express.byn"
+#line 2382 "semantics/express.byn"
         t14 = l5_limbs.len;
-#line 2381 "semantics/express.byn"
+#line 2382 "semantics/express.byn"
         for (;;) {
-#line 2381 "semantics/express.byn"
+#line 2382 "semantics/express.byn"
             if ((!(t13 < t14))) {
-#line 2381 "semantics/express.byn"
+#line 2382 "semantics/express.byn"
                 goto break_3;
             }
-#line 2381 "semantics/express.byn"
-            l12_j = t13;
 #line 2382 "semantics/express.byn"
-            l15_v = byn_add_u64(byn_mul_u64((*bynh_at_list_u64(l5_limbs, (int64_t)l12_j, false, byn_file_50, 2382)), l1_base, byn_file_50, 2382), l11_carry, byn_file_50, 2382);
+            l12_j = t13;
 #line 2383 "semantics/express.byn"
+            l15_v = byn_add_u64(byn_mul_u64((*bynh_at_list_u64(l5_limbs, (int64_t)l12_j, false, byn_file_50, 2383)), l1_base, byn_file_50, 2383), l11_carry, byn_file_50, 2383);
+#line 2384 "semantics/express.byn"
             t16 = ((uint64_t)(l15_v & UINT64_C(4294967295)));
-#line 2383 "semantics/express.byn"
-            (*bynh_at_list_u64(l5_limbs, (int64_t)l12_j, false, byn_file_50, 2383)) = t16;
 #line 2384 "semantics/express.byn"
+            (*bynh_at_list_u64(l5_limbs, (int64_t)l12_j, false, byn_file_50, 2384)) = t16;
+#line 2385 "semantics/express.byn"
             t17 = byn_shr_u64(l15_v, (int64_t)(((int32_t)32)));
-#line 2384 "semantics/express.byn"
+#line 2385 "semantics/express.byn"
             l11_carry = t17;
         continue_4:;
-#line 2381 "semantics/express.byn"
+#line 2382 "semantics/express.byn"
             t13 = byn_addw_i64(t13, INT64_C(1));
         }
     break_3:;
-#line 2386 "semantics/express.byn"
-        if ((l11_carry > UINT64_C(0))) {
 #line 2387 "semantics/express.byn"
+        if ((l11_carry > UINT64_C(0))) {
+#line 2388 "semantics/express.byn"
             (void)bynh_add_list_u64(&l5_limbs, l11_carry);
         }
     continue_2:;
     }
 break_1:;
-#line 2390 "semantics/express.byn"
+#line 2391 "semantics/express.byn"
     if ((l5_limbs.len == INT64_C(0))) {
-#line 2367 "semantics/express.byn"
+#line 2368 "semantics/express.byn"
         bynh_rel_list_u64(&l5_limbs);
-#line 2390 "semantics/express.byn"
+#line 2391 "semantics/express.byn"
         return (0.0);
     }
-#line 2391 "semantics/express.byn"
-    l18_k = byn_mul_i64(byn_sub_i64(l5_limbs.len, INT64_C(1), byn_file_50, 2391), INT64_C(32), byn_file_50, 2391);
 #line 2392 "semantics/express.byn"
-    l19_top = (*bynh_at_list_u64(l5_limbs, (int64_t)byn_sub_i64(l5_limbs.len, INT64_C(1), byn_file_50, 2392), false, byn_file_50, 2392));
+    l18_k = byn_mul_i64(byn_sub_i64(l5_limbs.len, INT64_C(1), byn_file_50, 2392), INT64_C(32), byn_file_50, 2392);
 #line 2393 "semantics/express.byn"
+    l19_top = (*bynh_at_list_u64(l5_limbs, (int64_t)byn_sub_i64(l5_limbs.len, INT64_C(1), byn_file_50, 2393), false, byn_file_50, 2393));
+#line 2394 "semantics/express.byn"
     for (;;) {
-#line 2393 "semantics/express.byn"
+#line 2394 "semantics/express.byn"
         if ((!(l19_top > UINT64_C(0)))) {
-#line 2393 "semantics/express.byn"
+#line 2394 "semantics/express.byn"
             goto break_5;
         }
-#line 2394 "semantics/express.byn"
-        l18_k = byn_add_i64(l18_k, INT64_C(1), byn_file_50, 2394);
 #line 2395 "semantics/express.byn"
+        l18_k = byn_add_i64(l18_k, INT64_C(1), byn_file_50, 2395);
+#line 2396 "semantics/express.byn"
         t20 = byn_shr_u64(l19_top, (int64_t)(((int32_t)1)));
-#line 2395 "semantics/express.byn"
+#line 2396 "semantics/express.byn"
         l19_top = t20;
     continue_6:;
     }
 break_5:;
-#line 2397 "semantics/express.byn"
-    l21_n = ((l18_k < INT64_C(53)) ? l18_k : INT64_C(53));
 #line 2398 "semantics/express.byn"
+    l21_n = ((l18_k < INT64_C(53)) ? l18_k : INT64_C(53));
+#line 2399 "semantics/express.byn"
     l22_m = UINT64_C(0);
-#line 2399 "semantics/express.byn"
+#line 2400 "semantics/express.byn"
     t24 = INT64_C(0);
-#line 2399 "semantics/express.byn"
+#line 2400 "semantics/express.byn"
     t25 = l21_n;
-#line 2399 "semantics/express.byn"
+#line 2400 "semantics/express.byn"
     for (;;) {
-#line 2399 "semantics/express.byn"
+#line 2400 "semantics/express.byn"
         if ((!(t24 < t25))) {
-#line 2399 "semantics/express.byn"
+#line 2400 "semantics/express.byn"
             goto break_7;
         }
-#line 2399 "semantics/express.byn"
-        l23_p = t24;
 #line 2400 "semantics/express.byn"
-        l26_idx = byn_sub_i64(byn_sub_i64(l18_k, INT64_C(1), byn_file_50, 2400), l23_p, byn_file_50, 2400);
+        l23_p = t24;
 #line 2401 "semantics/express.byn"
-        t27 = ((uint64_t)(byn_shl_u64(l22_m, (int64_t)(((int32_t)1))) | ((uint64_t)(byn_shr_u64((*bynh_at_list_u64(l5_limbs, (int64_t)byn_div_i64(l26_idx, INT64_C(32), byn_file_50, 2401), false, byn_file_50, 2401)), (int64_t)(byn_cast_u64_i((int64_t)byn_rem_i64(l26_idx, INT64_C(32), byn_file_50, 2401), byn_file_50, 2401))) & UINT64_C(1)))));
-#line 2401 "semantics/express.byn"
+        l26_idx = byn_sub_i64(byn_sub_i64(l18_k, INT64_C(1), byn_file_50, 2401), l23_p, byn_file_50, 2401);
+#line 2402 "semantics/express.byn"
+        t27 = ((uint64_t)(byn_shl_u64(l22_m, (int64_t)(((int32_t)1))) | ((uint64_t)(byn_shr_u64((*bynh_at_list_u64(l5_limbs, (int64_t)byn_div_i64(l26_idx, INT64_C(32), byn_file_50, 2402), false, byn_file_50, 2402)), (int64_t)(byn_cast_u64_i((int64_t)byn_rem_i64(l26_idx, INT64_C(32), byn_file_50, 2402), byn_file_50, 2402))) & UINT64_C(1)))));
+#line 2402 "semantics/express.byn"
         l22_m = t27;
     continue_8:;
-#line 2399 "semantics/express.byn"
+#line 2400 "semantics/express.byn"
         t24 = byn_addw_i64(t24, INT64_C(1));
     }
 break_7:;
-#line 2403 "semantics/express.byn"
+#line 2404 "semantics/express.byn"
     l28_d = ((double)l22_m);
-#line 2404 "semantics/express.byn"
+#line 2405 "semantics/express.byn"
     t30 = INT64_C(0);
-#line 2404 "semantics/express.byn"
-    t31 = byn_sub_i64(l18_k, l21_n, byn_file_50, 2404);
-#line 2404 "semantics/express.byn"
+#line 2405 "semantics/express.byn"
+    t31 = byn_sub_i64(l18_k, l21_n, byn_file_50, 2405);
+#line 2405 "semantics/express.byn"
     for (;;) {
-#line 2404 "semantics/express.byn"
+#line 2405 "semantics/express.byn"
         if ((!(t30 < t31))) {
-#line 2404 "semantics/express.byn"
+#line 2405 "semantics/express.byn"
             goto break_9;
         }
-#line 2404 "semantics/express.byn"
+#line 2405 "semantics/express.byn"
         l29_p = t30;
-#line 2405 "semantics/express.byn"
+#line 2406 "semantics/express.byn"
         t32 = (l28_d * (2.0));
-#line 2405 "semantics/express.byn"
+#line 2406 "semantics/express.byn"
         l28_d = t32;
     continue_10:;
-#line 2404 "semantics/express.byn"
+#line 2405 "semantics/express.byn"
         t30 = byn_addw_i64(t30, INT64_C(1));
     }
 break_9:;
-#line 2407 "semantics/express.byn"
+#line 2408 "semantics/express.byn"
     t33 = (p_negate ? (-l28_d) : l28_d);
-#line 2367 "semantics/express.byn"
+#line 2368 "semantics/express.byn"
     bynh_rel_list_u64(&l5_limbs);
-#line 2407 "semantics/express.byn"
+#line 2408 "semantics/express.byn"
     return t33;
-#line 2367 "semantics/express.byn"
+#line 2368 "semantics/express.byn"
     bynh_rel_list_u64(&l5_limbs);
 }
 #line 179283 "main.c"
@@ -267293,27 +267293,27 @@ int64_t byn_semantics__resolveNamed(bynt_semantics__Ctx* p_c, bynt_semantics__Ty
 #line 698 "semantics/typeresolve.byn"
         l68_help = BYN_STR("", 0);
 #line 699 "semantics/typeresolve.byn"
-        if ((!(!l67_suggestion.has))) {
+        if (byn_str_eq(l2_text, BYN_STR("Time", 4))) {
 #line 700 "semantics/typeresolve.byn"
-            t69 = byn_strbuf_temp(byn_context);
-#line 700 "semantics/typeresolve.byn"
-            {
-                byn_writer* w = &t69;
-                w->file = byn_file_74;
-                w->line = 700;
-                byn_w_str(w, BYN_STR("did you mean `", 14));
-                byn_w_str(w, l67_suggestion.value);
-                byn_w_str(w, BYN_STR("`\077", 2));
-            }
-#line 700 "semantics/typeresolve.byn"
-            t70 = byn_strbuf_text(t69);
-#line 700 "semantics/typeresolve.byn"
-            l68_help = t70;
+            l68_help = BYN_STR("use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day", 90);
         } else {
 #line 701 "semantics/typeresolve.byn"
-            if (byn_str_eq(l2_text, BYN_STR("Time", 4))) {
+            if ((!(!l67_suggestion.has))) {
 #line 702 "semantics/typeresolve.byn"
-                l68_help = BYN_STR("use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day", 90);
+                t69 = byn_strbuf_temp(byn_context);
+#line 702 "semantics/typeresolve.byn"
+                {
+                    byn_writer* w = &t69;
+                    w->file = byn_file_74;
+                    w->line = 702;
+                    byn_w_str(w, BYN_STR("did you mean `", 14));
+                    byn_w_str(w, l67_suggestion.value);
+                    byn_w_str(w, BYN_STR("`\077", 2));
+                }
+#line 702 "semantics/typeresolve.byn"
+                t70 = byn_strbuf_text(t69);
+#line 702 "semantics/typeresolve.byn"
+                l68_help = t70;
             }
         }
 #line 704 "semantics/typeresolve.byn"
