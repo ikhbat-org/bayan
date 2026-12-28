@@ -229567,7 +229567,7 @@ bool byn_semantics__t41ThisTarget(bynt_semantics__Ctx* p_c, int64_t p_fn) {
 #line 762 "semantics/region.byn"
     l1_type = byn_semantics__structTypeOf(l0_owner);
 #line 763 "semantics/region.byn"
-    return (((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)p_fn, false, byn_file_66, 763)).isMutating || byn_semantics__storesThrough(&(*p_c), l1_type)) && byn_semantics__t41MayHold(&(*p_c), l1_type));
+    return (((*bynh_at_list_semantics__FunctionSymbol((*p_c).functions, (int64_t)p_fn, false, byn_file_66, 763)).isMutating || ((!byn_semantics__occurs(&(*p_c), l1_type)) && byn_semantics__storesThrough(&(*p_c), l1_type))) && byn_semantics__t41MayHold(&(*p_c), l1_type));
 }
 #line 229573 "main.c"
 

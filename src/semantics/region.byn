@@ -760,7 +760,7 @@ bool t41ThisTarget(ref Ctx c, for FuncId fn) {
         return c.functions[fn].isMutating
     }
     let type = structTypeOf(owner)
-    return (c.functions[fn].isMutating || storesThrough(ref c, for: type))
+    return (c.functions[fn].isMutating || !occurs(ref c, by: type) && storesThrough(ref c, for: type))
         && t41MayHold(ref c, for: type)
 }
 
