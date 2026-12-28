@@ -37,5 +37,5 @@ Bayān 0.5.9 closes memory-safety holes in views and borrows, and changes a few 
 
 ### Known limits
 - Some values are still not freed: strings held in lists, maps and structs, some temporaries borrowed by a stored result, and a viewed `StrBuf` block.
-- A write to an item of a list while a task reads that list is now BYN3323. Reading an item while a task writes the list through a writable view, and two tasks with writable views of the same items, are still accepted, as in 0.5.8.
+- A write to an item of a list while a task reads that list is now BYN3323. Reading an item while a task writes the list through a writable view, and two tasks with writable views of the same items, are still accepted, as in 0.5.8. So is a `.compute` child in a nested scope, or in a function a sibling task calls, reading a list that a task writes through a writable view.
 - The full list is "Known holes" in `docs/bayan-guarantees.md`.
