@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1603
+cases	diag	1604
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -15846,6 +15846,7 @@ file	fc9ccc4b577b65c3b5e0e453ac5588a8a14426d6	tests/cases/diag/this-outside-meth
 file	30811f2b3b10ee6f43acb8e2ad1dff90ee6c07a5	tests/cases/diag/this-ref-call-modifies-borrowed-field.diag
 file	ae64dfc5ef01371dd50ead51f8fb0b89f01610d6	tests/cases/diag/time-is-instant.diag
 file	eac4cb13f82eb29aab08d6d5b729e7ed5918fa12	tests/cases/diag/time-now-needs-clock.diag
+file	62545986c8a81a3ba7a9c262727fa970bb0d5538	tests/cases/diag/time-renamed-beside-std-time.diag
 file	1f34fb14c855851380940a9a72b912c20738db63	tests/cases/diag/to-string-call.diag
 file	c29f7e9c0973d597420954f8ef0b4729b972d8a5	tests/cases/diag/too-many-arguments.diag
 file	0a39e2bcacb96179760119d3be45dadfb4025fc7	tests/cases/diag/top-level-statement-attribute-twice.diag
