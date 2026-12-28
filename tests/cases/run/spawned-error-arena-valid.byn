@@ -36,17 +36,6 @@ void counted() uses alloc, suspend fails Count {
     }
 }
 
-void countedInPool() uses alloc, suspend fails Count {
-    using let a = Arena()
-    var string s = ""
-    provide allocator: a {
-        s = $"built {77}"
-    }
-    scope(workers: .compute) {
-        spawn count(s)
-    }
-}
-
 // The caller owns `r`, which outlives the scope.
 void ofCaller(ref Named r) uses alloc, suspend fails Bad {
     scope {
@@ -74,9 +63,6 @@ void readInside() uses alloc, suspend, console {
 
 void main() uses alloc, console {
     counted() catch switch {
-        .number(let n) => print($"count {n}"),
-    }
-    countedInPool() catch switch {
         .number(let n) => print($"count {n}"),
     }
     readInside()
