@@ -1,0 +1,26 @@
+// A `dyn F` closure (`IFn__N.invoke`) that captures a writable view and allocates
+// from the caller's arena must be rejected (Q1444).
+struct Holder {
+    dyn(() -> void uses alloc) cb
+
+    void run(ref this) uses alloc {
+        cb()
+    }
+}
+
+void main() uses alloc, console {
+    var a = ["init"]
+    var b = ["init"]
+    let spA = a.mutableSpan()
+    let spB = b.mutableSpan()
+    var dyn(() -> void uses alloc) f = move () => { spA[0] = $"arena-text-{1}" }
+    var h = Holder { cb: move () => { spB[0] = $"arena-text-{2}" } }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            f()
+            h.run()
+        }
+    }
+    print($"{a[0]} {b[0]}")
+}

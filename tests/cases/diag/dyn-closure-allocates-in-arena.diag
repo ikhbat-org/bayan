@@ -1,0 +1,52 @@
+error BYN3305: arena `arena` does not live as long as `spA`, which borrows it
+
+  14 │     let spA = a.mutableSpan()
+     │               ^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `spB`, which borrows it
+
+  15 │     let spB = b.mutableSpan()
+     │               ^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `f`, which borrows it
+
+  16 │     var dyn(() -> void uses alloc) f = move () => { spA[0] = $"arena-text-{1}" }
+     │                                             ^^^^^ arena `arena` is freed at the end of its
+     │                                                   block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `h`, which borrows it
+
+  17 │     var h = Holder { cb: move () => { spB[0] = $"arena-text-{2}" } }
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed
+     │                                                                      at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `a`, which borrows it
+
+  21 │             f()
+     │             ^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `b`, which borrows it
+
+   7 │         cb()
+     │         ---- `run` stores what it allocates into `this` here
+     │
+  22 │             h.run()
+     │             ^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
