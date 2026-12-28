@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1604
+cases	diag	1605
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -15300,6 +15300,7 @@ file	4c07251de7d31fee3d6eebea2aafa6045abdef9c	tests/cases/diag/non-exhaustive-un
 file	e6705de102514c74249ae760ce9d25859b334a91	tests/cases/diag/non-exhaustive-wildcard-help.diag
 file	1b3d2004334c4dc146f51678c0fd3ef752171557	tests/cases/diag/non-exhaustive.diag
 file	04db21517605d7a713a2d29308e564d8491a5e36	tests/cases/diag/non-struct-conformance.diag
+file	0f21fb12fa7ff30b744c08b9049fdb54cda05c77	tests/cases/diag/nonmut-method-view-in-arena.diag
 file	df4d80f667033c9a862ad2ab5f67158f50bdfac5	tests/cases/diag/nosuspend-removed.diag
 file	5d488fda3e02b1629bd0956a5adc569dc9f52feb	tests/cases/diag/not-a-struct.diag
 file	91ed80737e1fe521cf7d442984fca0d1cc3107db	tests/cases/diag/not-a-value.diag

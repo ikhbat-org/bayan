@@ -748,10 +748,20 @@ bool t41HasTargets(ref Ctx c, for FuncId fn) {
     for p in ps {
         return true if t41IsTarget(ref c, for: p)
     }
+    return t41ThisTarget(ref c, for: fn)
+}
+
+/// Whether a method's `this` can be written through by the method: a `ref this` receiver that can hold a borrow,
+/// or a non-mutating receiver that holds a writable view of storage that can hold one.
+bool t41ThisTarget(ref Ctx c, for FuncId fn) {
+    return false if !functionHasThis(ref c, by: fn)
     let owner = c.functions[fn].owner
-    return c.functions[fn].isMutating
-        && functionHasThis(ref c, by: fn)
-        && (owner == -1 || t41MayHold(ref c, for: structTypeOf(owner)))
+    if owner == -1 {
+        return c.functions[fn].isMutating
+    }
+    let type = structTypeOf(owner)
+    return (c.functions[fn].isMutating || storesThrough(ref c, for: type))
+        && t41MayHold(ref c, for: type)
 }
 
 bool t41IsTarget(ref Ctx c, for LocalId p) =>
