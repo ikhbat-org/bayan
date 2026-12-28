@@ -1,0 +1,6 @@
+error BYN3323: `s` is modified while `p` still borrows it
+
+  16 │         print(p.value.path) if drop(ref s)
+     │                                         ^ `p` is used again on line 16
+     │
+  help: finish using `p` first, or copy what it needs before changing `s`

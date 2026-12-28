@@ -1,0 +1,6 @@
+error BYN3323: `line` is modified while `kept` still borrows it
+
+  23 │     line.clear()
+     │     ^^^^^^^^^^^^ `kept` is used again on line 24
+     │
+  help: finish using `kept` first, or copy what it needs before changing `line`

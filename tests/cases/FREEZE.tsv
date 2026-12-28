@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1598
+cases	diag	1603
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	985
+cases	run	988
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14684,6 +14684,8 @@ file	765f62520d0c8071bcd956192a9f927abb1cc4c7	tests/cases/diag/duplicate-union-v
 file	09741ea83cb3860bca5ca4469353ee7d31775cdc	tests/cases/diag/duplicate-union-variant.diag
 file	5026ee308b989e3633dc1dc5cef98b48368eea60	tests/cases/diag/duration-plus-uptime.diag
 file	0f2ac06177cdc71f9f962f54ca4f2b6a6e83a9ff	tests/cases/diag/dyn-by-value.diag
+file	52229d9a46b19e931040abe3b8b062d60b08bbb0	tests/cases/diag/dyn-call-default-method-stores.diag
+file	132a5ddbd4badedf4cff38cdcb9ff285d8d7972f	tests/cases/diag/dyn-call-one-conformer-stores.diag
 file	9af387801ba59244e1fb7e90056e7ac641d64fc3	tests/cases/diag/dyn-not-dyn-safe.diag
 file	7706e41f0af2fef4979e7f42206665459deb8700	tests/cases/diag/dyn-readonly-mutation.diag
 file	fb06f5f731b160769419fce9951ca624a36e01e8	tests/cases/diag/dyn-ref-borrow.diag
@@ -15394,6 +15396,9 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/positional-exempt
 file	672ddab38e5d3da51da7b33a8887a24554c75cb8	tests/cases/diag/positional-off-struct.diag
 file	415d9adc025390eb196c8f3e10f9bdd18d188675	tests/cases/diag/positional-states.diag
 file	b716bee2b792826a95cbd214ae7ba8fb432d8dd3	tests/cases/diag/postfix-chained.diag
+file	2d5d3976039ccfecd2f8436f8ec7c4d077775940	tests/cases/diag/postfix-if-borrow-loop.diag
+file	4a478e319dbf5a6552ccc81a8302f0c0c33c9ffa	tests/cases/diag/postfix-if-borrow-still-used.diag
+file	a787b86cbf5a7eb439694d8db7e75159f4aa58a8	tests/cases/diag/postfix-if-condition-mutates.diag
 file	93a363e2dbb7096a5402a86de7bcf7609c1a4722	tests/cases/diag/postfix-not-simple.diag
 file	6d29f8cb1b945069841f1269a89b73039a6eea70	tests/cases/diag/postfix-on-new-line.diag
 file	2e4b1f749c0c38abbb067f7af8ad5702407d7a60	tests/cases/diag/prefix-pointer-input.diag
@@ -28085,7 +28090,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	e1ed30169d99d32993a81eb8348bbffcda3736a6	tests/cases/emit/run-c.sha256
+file	838381932d53b9b09a54867700aa59f9ee476621	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49820,6 +49825,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/division-by-zero.e
 file	93cd67d0adb76ccdb710255059b755172d14fc42	tests/cases/run/division-by-zero.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/division-by-zero.stdout
 file	6f735e3c0fe24950b1fd40b71d75d68d34e4f183	tests/cases/run/duration-pure.stdout
+file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/dyn-call-no-store.stdout
 file	2fb73a07ec2d7b737fbb6c160ff8bc78dadb6930	tests/cases/run/dyn-ref-argument-plain-field.stdout
 file	dc0f58b713ba701b74d1944a9ec3b9b009ac994e	tests/cases/run/dyn-ref-dispatch.stdout
 file	121c0f1fff652aa19f433234bf4945c90816b10c	tests/cases/run/dyn-ref-fails.stdout
@@ -50260,6 +50266,7 @@ file	03b568ef314a3d69a37e9835f34e88fef87aeeea	tests/cases/run/leak-shape-string-
 file	7808a66b6df34c975a616b5cfb56723e9c1087c8	tests/cases/run/leak-shape-string-result.stdout
 file	fbe35bb528d0551fda31bc335b57d0ecc313bdae	tests/cases/run/leak-shape-string.stdout
 file	8b99ad96ed1e52497900d633d4994fb43be80bc7	tests/cases/run/leak-shape-switch-move-parts.stdout
+file	87383a4b4a1fab7d42e09d09936ec71e816c924f	tests/cases/run/leak-shape-temporary-views.stdout
 file	a9ddab9c4c1d698514e18b2c712485ad60cbe64a	tests/cases/run/leak-shape-text-holes.stdout
 file	401d0576428b8e6d5c18d8ee53f30c8b67b8f3aa	tests/cases/run/leak-shape-text-list.stdout
 file	b09565ce095e11bd21d1c76888c67132adbf0771	tests/cases/run/leak-shape-text-structs.stdout
@@ -50516,6 +50523,7 @@ file	36007de17a62d3149b1a778822a54b784f1a5036	tests/cases/run/pointer-value-span
 file	c2c6e71741e9a9a9a430f0ef62495749fe650172	tests/cases/run/pointer-value-stable.stdout
 file	6391eca492c9333e6c96b8d9aa5bf7459402267b	tests/cases/run/positional-requires.stdout
 file	ebcee1a506db729ea7b0e0b6e9b0be36806d16bd	tests/cases/run/positional.stdout
+file	ff71b0255a6deca919a491b68cf8db6e60cc68f5	tests/cases/run/postfix-if-borrow-order.stdout
 file	ddca7894808e76c79a6e66a5e6059fcd509a641c	tests/cases/run/postfix-modifiers.stdout
 file	bd41fff6415da3c508af6a7fff6393171c12f23f	tests/cases/run/print-flushed-at-c-exit.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/print-stderr.exitcode
@@ -52442,7 +52450,7 @@ file	88be251de924bdae356472fd9e9da5f07b7bb1ae	tests/cases/sem/SelfhostPathT4Test
 file	ed9e6546aee0c915ff95e2f4c8712f0d67cc25f1	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-526/expected.sections
 file	1860ae0a31fd2f20a9a5ef95a389f73ad0667691	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-527/expected.sections
 file	d04e5b9e708b867fea14f61b8f14e758fd3ef917	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-528/expected.sections
-file	96ec43b13ad115687dba5c1b841094cca0631c80	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-529/expected.sections
+file	e355b670600a2883a0688945de587465f3e98dcf	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-529/expected.sections
 file	8b9c2d9e7309d3d1462833a2647cd201ea336130	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-53/expected.sections
 file	63fc4bbff8381bc32dbf261c97c47e1e844762b6	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-530/expected.sections
 file	ceea1096182a85ffcf3609334015f75d2727028b	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-531/expected.sections
@@ -52673,7 +52681,7 @@ file	161c74ab911f0bbf066b0528e5d0ec8b3783a842	tests/cases/sem/SelfhostPathT4Test
 file	c3d1b99c02638c9a762c64507818dc0aae54b20b	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-734/expected.sections
 file	42f6e0d31b44641b60c7afe8f51b76b54e133cda	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-735/expected.sections
 file	b781f6ee5cd1dc5dfd59e608e59056065c238bfa	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-736/expected.sections
-file	e90718a787e69a2b87fe12ff57552a97a25075b7	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-737/expected.sections
+file	4e270bc5daa24cf6d268942faae05fe11a950ca1	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-737/expected.sections
 file	4d2450664e0b8cf6e74b3dd82967782335e259a5	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-738/expected.sections
 file	c9252e44f35c50c88293f22e959ccfe62e2c244c	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-739/expected.sections
 file	ce3ad96627f4f6ce8df0180393823b80ce346bc0	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-74/expected.sections
@@ -57711,7 +57719,7 @@ file	3d4301a3435a37ee21b161001293aa04bd4acff4	tests/cases/sem/SelfhostSemanticsT
 file	44f57d115d154c47d46c69276152c9b8c5e5e824	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-789/expected.sections
 file	776d3213a884db2488e04f5646416d19576e4103	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-79/expected.sections
 file	c887af62facb64bc3b32f2137b7cc19cdc1148da	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-790/expected.sections
-file	96ec43b13ad115687dba5c1b841094cca0631c80	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-791/expected.sections
+file	e355b670600a2883a0688945de587465f3e98dcf	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-791/expected.sections
 file	0f94915dee4545b361d6f887b63474f3302160be	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-792/expected.sections
 file	b93defce7f31d7d7e7a6704cd79070951c06b62e	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-793/expected.sections
 file	c4376061135b82c8d3b2baff7cf4acf07206d3e5	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-794/expected.sections
@@ -57855,7 +57863,7 @@ file	35917ca3f8d89506a18c365267da35224814150c	tests/cases/sem/SelfhostSemanticsT
 file	f452bc686c1411926080963d9a0f8863cfcd6804	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-918/expected.sections
 file	f7e2438a3ddbefb0a77b15a4b0071003fc3606e8	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-919/expected.sections
 file	98ddc58888dcbb0402fabf582d562887d1da8184	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-92/expected.sections
-file	e90718a787e69a2b87fe12ff57552a97a25075b7	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-920/expected.sections
+file	4e270bc5daa24cf6d268942faae05fe11a950ca1	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-920/expected.sections
 file	4908aa1efe455e5c8f7d5eefd962e0bf1eb3bbd2	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-921/expected.sections
 file	6cd5bacf8095ea063b403f03fb91f49af73bbcef	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-922/expected.sections
 file	c0cef9141cf9eb2d1bf43bdaac3a09a1941ef0d5	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-923/expected.sections
