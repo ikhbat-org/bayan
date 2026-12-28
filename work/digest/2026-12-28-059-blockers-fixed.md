@@ -21,7 +21,7 @@
 
 ### Q1. May 0.5.9 ship with the lambda/arena hole documented?
 - [ ] Yes (recommended): narrow, also in 0.5.8
-- [ ] No, hold until it is closed
+- [x] No, hold until it is closed
 
 Meanwhile: I prepare the cut; `main` and the tag stay yours. (Same question as Q3 in the 2026-12-27 digest.)
-Note:
+Note: Use Neon workers whatever you have to to close it. In fact, I think you should to a handoff for continuing and I'll restart with another worker.
