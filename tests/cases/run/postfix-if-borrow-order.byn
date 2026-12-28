@@ -1,0 +1,14 @@
+struct Check { string path }
+struct S { Arc<Check>? b = null }
+
+void f(ref S s, by string now) uses alloc {
+    if let p = s.b {
+        s.b = null if p.value.path != now
+    }
+}
+
+void main() uses alloc {
+    var s = S { b: Arc(Check { path: "x" }) }
+    f(ref s, by: "y")
+    print(s.b is null ? "cleared" : "kept")
+}
