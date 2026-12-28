@@ -1,0 +1,59 @@
+error BYN3305: arena `arena` does not live as long as `h1`, which borrows it
+
+  27 │     let h1 = Holder { items: [a.mutableSpan()] }
+     │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its
+     │                                                  block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `h2`, which borrows it
+
+  28 │     var h2 = Holder { items: [b.mutableSpan()] }
+     │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its
+     │                                                  block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `h3`, which borrows it
+
+  29 │     var h3 = Holder { items: [c.mutableSpan()] }
+     │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its
+     │                                                  block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `a`, which borrows it
+
+  11 │         items[0][0] = $"arena-text-{1}"
+     │                       ----------------- `run` stores what it allocates into `this` here
+     │
+  33 │             h1.run()
+     │             ^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `b`, which borrows it
+
+  20 │     r.run()
+     │     ------- `dispatch` stores what it allocates into `r` here
+     │
+  34 │             dispatch(h2)
+     │             ^^^^^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `c`, which borrows it
+
+  15 │         items[0][0] = $"arena-text-{2}"
+     │                       ----------------- `update` stores what it allocates into `this` here
+     │
+  35 │             h3.update()
+     │             ^^^^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
