@@ -4,7 +4,12 @@
   "compaction": {
     "modelOverrides": {
       "claude-bridge/claude-sonnet-5-6": { "reserveTokens": 880000 },
-      "claude-bridge/claude-opus-5-6": { "reserveTokens": 880000 }
+      "claude-bridge/claude-opus-5-6": { "reserveTokens": 880000 },
+      "google-ai-ultra/gemini-helium": { "reserveTokens": 928576 },
+      "google-ai-ultra/gemini-4-neon": { "reserveTokens": 928576 },
+      "google-ai-ultra/gemini-4-hydrogen": { "reserveTokens": 928576 },
+      "google-ai-ultra/gemini-4-carbon": { "reserveTokens": 928576 },
+      "google-ai-ultra/gemini-3.5-flash-lite": { "reserveTokens": 928576 }
     }
   }
 }
