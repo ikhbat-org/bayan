@@ -2269,7 +2269,8 @@ void t17ReportUndefined(ref Binder b, through ref Ctx c, for TextSpan nameSpan) 
     candidates.append("todo")
     candidates.append("Io")
     let s = suggest(nameText, by: in candidates)
-    if s is not null {
+    // `Time` was the moment type: `Instant`, never a near name such as the `time` module.
+    if s is not null && nameText != "Time" {
         report(
             ref b,
             through: ref c,
