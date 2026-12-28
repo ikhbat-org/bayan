@@ -1,0 +1,6 @@
+import std.time
+
+void main() uses console, clock {
+    let now = Time.now()
+    print($"{now.nanos}")
+}
