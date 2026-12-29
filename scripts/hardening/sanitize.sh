@@ -37,7 +37,11 @@
 # path-relative-cases.exe looped on `AddressSanitizer:DEADLYSIGNAL` and wrote 25 GB in 68 min; 0 of 30 with -R (2026-11-27). Each runner
 # also runs under `ulimit -f` ($HARDEN_FSIZE blocks of 512 bytes, default 2000000, about 1 GB), so a loop stops at SIGXFSZ. Overrides
 # for the tests: $HARDEN_DIR (default tmp/hardening), $HARDEN_RUNSH (default runtime/tests/run.sh).
-usage() { echo "usage: BAYAN_EXE=<driver> $0 --ubsan|--asan|--tsan|--lsan [--lsan-update|--lsan-seed]|--all [--only <case filter>] (default filter run/, --tsan: the threaded run/ cases) | --leak-shapes [--also <file>]" >&2; exit 2; }
+# --tools [--lsan-update|--lsan-seed]: builds and smoke-tests `bayan`, `bayan-lsp`, and `bayan-mcp` through cc-wrap.sh with
+# ASan (and LSan on Linux). Any build/smoke failure exits 1; any ASan error exits 3. On Linux, per-tool LSan bytes are written
+# to tmp/tools-lsan-measured.tsv ($HARDEN_TOOLS_LSAN_MEASURED) and compared against scripts/hardening/tools-lsan-ratchet.tsv
+# ($HARDEN_TOOLS_LSAN_RATCHET) when present (or created with --lsan-seed).
+usage() { echo "usage: BAYAN_EXE=<driver> $0 --ubsan|--asan|--tsan|--lsan [--lsan-update|--lsan-seed]|--all [--only <case filter>] (default filter run/, --tsan: the threaded run/ cases) | --leak-shapes [--also <file>] | --tools [--lsan-update|--lsan-seed]" >&2; exit 2; }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Plan 033: these cells run with the process memory ceiling off (a run/ case's own env file still sets one).
@@ -48,12 +52,14 @@ runsh="${HARDEN_RUNSH:-$root/runtime/tests/run.sh}"
 fsize="${HARDEN_FSIZE:-2000000}"
 ratchet="${HARDEN_LSAN_RATCHET:-$root/scripts/hardening/lsan-ratchet.tsv}"
 measured="${HARDEN_LSAN_MEASURED:-$root/tmp/lsan-measured.tsv}"
+tools_ratchet="${HARDEN_TOOLS_LSAN_RATCHET:-$root/scripts/hardening/tools-lsan-ratchet.tsv}"
+tools_measured="${HARDEN_TOOLS_LSAN_MEASURED:-$root/tmp/tools-lsan-measured.tsv}"
 . "$root/scripts/hardening/lsan-lib.sh"
 norand=()
 sa="${HARDEN_SETARCH:-setarch}"
 if "$sa" "$(uname -m)" -R true >/dev/null 2>&1; then norand=("$sa" "$(uname -m)" -R); fi
 [ -n "$BAYAN_EXE" ] || usage
-modes=""; only="run/"; update=0; shapes=0; onlyset=0; also=""
+modes=""; only="run/"; update=0; shapes=0; tools=0; onlyset=0; also=""
 progress="${HARDEN_PROGRESS_S:-60}"
 addmode() { case " $modes " in *" $1 "*) ;; *) modes="$modes $1" ;; esac; }
 while [ $# -gt 0 ]; do
@@ -66,6 +72,7 @@ while [ $# -gt 0 ]; do
         --lsan-seed) update=2 ;;
         --all) addmode ubsan; addmode asan ;;
         --leak-shapes) shapes=1 ;;
+        --tools) tools=1 ;;
         --also) [ $# -ge 2 ] || usage; also=$2; shift ;;
         --only) [ $# -ge 2 ] || usage; only=$2; onlyset=1; shift ;;
         *) usage ;;
@@ -74,6 +81,10 @@ while [ $# -gt 0 ]; do
 done
 [ -z "$also" ] || [ $shapes = 1 ] || usage
 only_args=(--only "$only")
+if [ $tools = 1 ]; then
+    [ -z "$modes" ] && [ $shapes = 0 ] && [ $onlyset = 0 ] || usage
+    modes=" tools"
+fi
 if [ $shapes = 1 ]; then
     [ -z "$modes" ] && [ $update = 0 ] && [ $onlyset = 0 ] || usage
     if [ "$(uname -s)" != Linux ]; then echo "leak-shapes: skipped (LeakSanitizer needs Linux)"; exit 0; fi
@@ -129,7 +140,7 @@ case "$modes" in *tsan*)
         [ ${#only_args[@]} -gt 0 ] || { echo "sanitize: --tsan found no threaded run/ case" >&2; exit 1; }
     fi ;;
 esac
-case "$modes" in *lsan*) ;; *) [ $update = 0 ] || usage ;; esac
+case "$modes" in *lsan*|*tools*) ;; *) [ $update = 0 ] || usage ;; esac
 if [ $update != 0 ] && [ "$only" != "run/" ]; then
     echo "sanitize: --lsan-update and --lsan-seed rewrite the whole ratchet, so they need the default filter (got --only $only)" >&2; exit 2
 fi
@@ -224,8 +235,129 @@ cell() {
     sed -n 's/^FAIL \([^:]*\).*/  runtime failed \1/p' "$dir/log/runtime.txt" 2>/dev/null
 }
 
+# tools_cell: builds and smoke-runs `bayan`, `bayan-lsp`, and `bayan-mcp` with ASan (and LSan on Linux).
+tools_cell() {
+    local dir="$base/tools" os
+    os=$(uname -s)
+    if [ "$os" = Linux ]; then
+        local probe pre=() setarch_bin=${HARDEN_SETARCH:-setarch}
+        probe=$(mktemp -d "${TMPDIR:-/tmp}/tools-asan-probe.XXXXXX") || { harness=1; return; }
+        printf 'int main(void) { return 0; }\n' > "$probe/p.c"
+        "$setarch_bin" "$(uname -m)" -R true 2>/dev/null && pre=("$setarch_bin" "$(uname -m)" -R)
+        if ! ${HARDEN_CC:-cc} -fsanitize=address -o "$probe/p" "$probe/p.c" >"$probe/log" 2>&1 \
+            || ! (ulimit -f 20000; timeout 30 "${pre[@]}" "$probe/p" >>"$probe/log" 2>&1); then
+            echo "tools: FAILED (${HARDEN_CC:-cc} cannot build or run an ASan program; nothing was checked)"
+            head -c 2000 "$probe/log" | sed 's/^/  /'
+            rm -rf "$probe"; harness=1; return
+        fi
+        rm -rf "$probe"
+    fi
+    rm -rf "$dir"; mkdir -p "$dir/log" "$dir/bin" "$dir/cache"
+    local detect=0
+    [ "$os" = Linux ] && detect=1
+    local asan_opts="detect_leaks=$detect:detect_stack_use_after_return=0:abort_on_error=0:log_path=$dir/log/san:log_exe_name=1"
+    local lsan_opts="exitcode=0:use_stacks=0:use_registers=0"
+    local built=0 smoked=0 total=3
+
+    # Build bayan, bayan-lsp, and bayan-mcp through cc-wrap.sh with -fsanitize=address.
+    local spec name pkg entry
+    for spec in \
+        "bayan:$root/src:$root/src/driver" \
+        "bayan-lsp:$root/editors/language-server/src:$root/editors/language-server/src/app" \
+        "bayan-mcp:$root/tools/mcp/src:$root/tools/mcp/src/app"; do
+        name=${spec%%:*}; local rest=${spec#*:}; pkg=${rest%%:*}; entry=${rest#*:}
+        if (cd "$root" && env BAYAN_CC="$wrap" HARDEN_CFLAGS="-fsanitize=address" HARDEN_STRIP="" BAYAN_CACHE="$dir/cache" \
+            "$BAYAN_EXE" build --mode safe --package "$pkg" -o "$dir/bin/$name" "$entry") >"$dir/log/build-$name.txt" 2>&1; then
+            built=$((built + 1))
+        else
+            echo "  harness build $name: failed (see $dir/log/build-$name.txt)"
+            tail -n 3 "$dir/log/build-$name.txt" | sed 's/^/    /'
+            harness=1
+        fi
+    done
+
+    # Deterministic smoke payloads for LSP (`bayan lsp` and `bayan-lsp`) and MCP (`bayan-mcp`).
+    _lsp_frame() { printf 'Content-Length: %d\r\n\r\n%s' "${#1}" "$1"; }
+    local init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}'
+    local inited='{"jsonrpc":"2.0","method":"initialized","params":{}}'
+    local open='{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///tmp/smoke.byn","languageId":"bayan","version":1,"text":"void main() {\n    let x = 1\n}\n"}}}'
+    local change='{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///tmp/smoke.byn","version":2},"contentChanges":[{"text":"void main() {\n    let x = 2\n}\n"}]}}'
+    local close='{"jsonrpc":"2.0","method":"textDocument/didClose","params":{"textDocument":{"uri":"file:///tmp/smoke.byn"}}}'
+    local shut='{"jsonrpc":"2.0","id":2,"method":"shutdown"}'
+    local ex='{"jsonrpc":"2.0","method":"exit"}'
+    { _lsp_frame "$init"; _lsp_frame "$inited"; _lsp_frame "$open"; _lsp_frame "$change"; _lsp_frame "$close"; _lsp_frame "$shut"; _lsp_frame "$ex"; } >"$dir/lsp.in"
+    local meta='"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}'
+    {
+        printf '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{%s}}\n' "$meta"
+        printf '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{%s}}\n' "$meta"
+        printf '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{%s,"name":"explain","arguments":{"code":"BYN1005"}}}\n' "$meta"
+    } >"$dir/mcp.in"
+
+    if [ -x "$dir/bin/bayan" ]; then
+        if (cd "$dir" && ulimit -f "$fsize" && ${norand[@]+"${norand[@]}"} env "ASAN_OPTIONS=$asan_opts" "LSAN_OPTIONS=$lsan_opts" "$dir/bin/bayan" --version \
+            && ${norand[@]+"${norand[@]}"} env "ASAN_OPTIONS=$asan_opts" "LSAN_OPTIONS=$lsan_opts" "$dir/bin/bayan" explain BYN1005 \
+            && ${norand[@]+"${norand[@]}"} env "ASAN_OPTIONS=$asan_opts" "LSAN_OPTIONS=$lsan_opts" "$dir/bin/bayan" lsp < "$dir/lsp.in") >"$dir/log/smoke-bayan.txt" 2>&1; then
+            smoked=$((smoked + 1))
+        else
+            echo "  harness smoke bayan: exited non-zero (see $dir/log/smoke-bayan.txt)"
+            harness=1
+        fi
+    fi
+    if [ -x "$dir/bin/bayan-lsp" ]; then
+        if (cd "$dir" && ulimit -f "$fsize" && ${norand[@]+"${norand[@]}"} env "ASAN_OPTIONS=$asan_opts" "LSAN_OPTIONS=$lsan_opts" "$dir/bin/bayan-lsp" < "$dir/lsp.in") >"$dir/log/smoke-bayan-lsp.txt" 2>&1; then
+            smoked=$((smoked + 1))
+        else
+            echo "  harness smoke bayan-lsp: exited non-zero (see $dir/log/smoke-bayan-lsp.txt)"
+            harness=1
+        fi
+    fi
+    if [ -x "$dir/bin/bayan-mcp" ]; then
+        if (cd "$dir" && ulimit -f "$fsize" && ${norand[@]+"${norand[@]}"} env BAYAN_EXE="$BAYAN_EXE" "ASAN_OPTIONS=$asan_opts" "LSAN_OPTIONS=$lsan_opts" "$dir/bin/bayan-mcp" < "$dir/mcp.in") >"$dir/log/smoke-bayan-mcp.txt" 2>&1; then
+            smoked=$((smoked + 1))
+        else
+            echo "  harness smoke bayan-mcp: exited non-zero (see $dir/log/smoke-bayan-mcp.txt)"
+            harness=1
+        fi
+    fi
+
+    local complete=1
+    [ "$built" = "$total" ] && [ "$smoked" = "$total" ] || complete=0
+    if [ "$os" = Linux ]; then
+        if [ -f "$tools_ratchet" ] || [ "$update" != 0 ]; then
+            local out rc2=0
+            out=$(lsan_report "$dir/log" "$tools_ratchet" "$update" "$complete") || rc2=$?
+            [ ! -f "$dir/log/leaks.tsv" ] || { mkdir -p "$(dirname "$tools_measured")"; cp "$dir/log/leaks.tsv" "$tools_measured"; }
+            [ $rc2 = 0 ] || { [ $rc2 = 1 ] && harness=1 || lsan_rc=3; }
+            echo "tools: built $built/$total, smoke $smoked/$total; $(printf '%s\n' "$out" | head -n 1)"
+            printf '%s\n' "$out" | tail -n +2
+        else
+            local fatal found counts
+            fatal=$(lsan_fatal "$dir/log")
+            [ -z "$fatal" ] || { harness=1; printf '%s\n' "$fatal"; }
+            fatal=$(lsan_truncated "$dir/log")
+            [ -z "$fatal" ] || { harness=1; printf '%s\n' "$fatal"; }
+            lsan_leaks "$dir/log" > "$dir/log/leaks.tsv"
+            mkdir -p "$(dirname "$tools_measured")"; cp "$dir/log/leaks.tsv" "$tools_measured"
+            found=$(lsan_findings "$dir/log")
+            [ -z "$found" ] || lsan_rc=3
+            counts=$(awk -F'\t' 'NF { k++; b += $2 } END { printf "%d keys, %.0f bytes", k + 0, b + 0 }' "$dir/log/leaks.tsv")
+            echo "tools: built $built/$total, smoke $smoked/$total; leaking $counts (unratcheted); findings $([ -z "$found" ] && echo 0 || printf '%s\n' "$found" | wc -l | tr -d ' ')"
+            [ -z "$found" ] || printf '%s\n' "$found"
+        fi
+    else
+        local found
+        found=$(lsan_findings "$dir/log")
+        local n=0
+        [ -z "$found" ] || { n=$(printf '%s\n' "$found" | wc -l | tr -d ' '); lsan_rc=3; }
+        echo "tools: built $built/$total, smoke $smoked/$total; findings $n (LSan needs Linux)"
+        [ -z "$found" ] || printf '%s\n' "$found"
+    fi
+}
+
 for m in $modes; do
     case $m in
+        tools)
+            tools_cell ;;
         ubsan)
             cell ubsan-wrapv "-fsanitize=undefined -fno-sanitize-recover=undefined" "" UBSAN_OPTIONS print_stacktrace=1
             cell ubsan-nowrapv "-fsanitize=undefined -fno-sanitize-recover=undefined" "-fwrapv" UBSAN_OPTIONS print_stacktrace=1 ;;

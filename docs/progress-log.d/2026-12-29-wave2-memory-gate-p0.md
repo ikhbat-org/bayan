@@ -1,0 +1,3 @@
+# 2026-12-29: Wave 2.1 memory-gate audit P0
+
+On `fix/wave2-memory-gate-p0`: wrapped `bayan lsp` message read/handle/frame in a per-message `Arena` backed by a fixed 64 KiB `LspReader`, removed dead write-only `server.documents[uri]` state, added a 500×64 KB `didChange` bound in `src/driver/bounds.byn`, extended `tests/tooling/mcp/bound.sh` to drive 2,000 requests through `"$BAYAN_EXE" mcp`, added `--tools` ASan/LSan instrumentation (`bayan`, `bayan-lsp`, `bayan-mcp`) in `scripts/hardening/sanitize.sh`, wired `leak-shapes-linux-x64` (`--leak-shapes` + `--tools`) into `.github/workflows/ci.yml`, and regenerated `bootstrap/bayan.c`.
