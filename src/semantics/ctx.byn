@@ -735,6 +735,8 @@ public struct Ctx {
     public Map<FuncId, TestBody> testBodies         = []
     /// C# `Options.IncludeTests` and `Options.SkipOwnershipCheck` (T11 sets them when it creates the compilation).
     public bool                  includeTests       = false
+    /// `bayan check` on a project: check `tests/` too, while still requiring `main` for an app.
+    public bool                  requireMain        = false
     public bool                  skipOwnershipCheck = false
     /// `CompilationOptions.doctests`: each loaded file's doc-comment fences join its module as `test` blocks (doctest.byn).
     public bool                  doctests           = false
@@ -1094,6 +1096,10 @@ public struct Binder {
     public List<(i64, LocalId, Type)>     stateFacts
     /// The variant a local's error value was narrowed to.
     public Map<LocalId, VariantId>        errorNarrowed
+    /// Active `?.` substitutions `(MemberExpr.span, unwrapped receiver BLocal)` while binding an optional chain.
+    public List<(TextSpan, BExpr)>        optChainSubs   = []
+    /// True inside `t34Try` so `bindOptionalChain` propagates failing calls under `try` but not `catch`.
+    public bool                           inTry          = false
 
     // ── Per-task binder state (Q710), as in `Ctx`.
     // ── T15 state

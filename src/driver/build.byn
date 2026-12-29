@@ -295,7 +295,8 @@ semantics.Ctx t5Compile(
     bool styleLints = false,
     in List<u8>? script = null,
     in semantics.DepGraph? deps = null,
-    bool doctests = false
+    bool doctests = false,
+    bool requireMain = false
 ) uses alloc, clock, console, env, fs {
     let style = DStyle { ascii: ascii, width: width }
     var progress = start(in style, by: isTty, through: o.json, for: "compiling")
@@ -358,6 +359,7 @@ semantics.Ctx t5Compile(
             styleLints: styleLints,
             deps: in deps,
             doctests: doctests,
+            requireMain: requireMain,
         )
         done(ref progress)
         return compiled

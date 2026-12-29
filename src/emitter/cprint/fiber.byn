@@ -598,7 +598,7 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
         let name = $"bynh_join_{suffix}_e"
         let outParam = value ? $", {ctype}* out" : ""
         var body = StrBuf()
-        let zero = value ? $"if (out) *out = ({ctype}){{0}};\n    " : ""
+        let zero = value ? $"if (out) *out = ({ctype}){zeroInit(in c, for: type)};\n    " : ""
         body.append($"{{\n    {head}* k = p;\n    {err} e = {{0}};\n    if (!k) {{\n        {zero}return e;\n    }}\n")
         body.append(
             $"    uint32_t st = byn_task_join({task});\n    if (st == BYN_STATUS_CANCELED) {{\n        {zero}return e;\n    }}\n",
@@ -622,7 +622,7 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
     if value {
         let joined = t235Joined(ref cc, from: ref c, for: type, at: arena)
         body.append(
-            $"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    {end}({task});\n    return r;\n}}\n",
+            $"    {ctype} r = {zeroInit(in c, for: type)};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    {end}({task});\n    return r;\n}}\n",
         )
     } else {
         body.append($"    if (!k) return;\n    (void)byn_task_join({task});\n    {end}({task});\n}}\n")
@@ -730,7 +730,7 @@ string t235OwnedBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<str
     let release = ldReleaseHelper(ref cc, from: ref c, for: returnType)
     let keep = result == "" ? $"{release}(&r);" : $"*{result} = r;"
     var body = StrBuf()
-    body.append($"    {cType(ref cc, from: ref c, for: returnType)} r = {{0}};\n")
+    body.append($"    {cType(ref cc, from: ref c, for: returnType)} r = {zeroInit(in c, for: returnType)};\n")
     let canceled = $"    if (byn_fiber_check_canceled() != 0) {{\n        {release}(&r);\n        return BYN_STATUS_CANCELED;\n    }}\n"
     if c.functions[fn].hasFails {
         passed.append("&r")

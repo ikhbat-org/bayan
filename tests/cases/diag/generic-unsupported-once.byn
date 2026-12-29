@@ -1,5 +1,5 @@
-struct P { i64 v }
-i64 peek<T>(T x, from P? p) => p?.v ?? 0
+bool peek<T>(T x, from ReadOnlySpan<i64> xs) => xs is [1]
 void main() {
-    print($"{peek(1, from: null)}")
+    let i64[1] xs = [1]
+    print($"{peek(1, from: xs)}")
 }

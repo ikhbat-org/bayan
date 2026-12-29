@@ -615,9 +615,17 @@ Expr parsePostfix(ref Parser p, by move Expr first) {
             let _ = p.advance()
             let span = p.spanFrom(start)
             let member = expectName(ref p, "a member name")
-            expr = Expr.memberExpr(
-                Owned(MemberExpr { span: span, target: move expr, member: member, nullConditional: true }),
-            )
+            var typeArgs = List<TypeSyntax>()
+            if p.kind() == .less && isTypeArgsBeforeCall(ref p) {
+                typeArgs = parseTypeArgs(ref p)
+            }
+            expr = Expr.memberExpr(Owned(MemberExpr {
+                span: span,
+                target: move expr,
+                member: member,
+                nullConditional: true,
+                typeArgs: move typeArgs,
+            }))
         } else if kind == .openParen {
             let args = parseArguments(ref p)
             var call = CallExpr { span: p.spanFrom(start), callee: move expr, args: move args }

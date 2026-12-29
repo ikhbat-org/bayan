@@ -221,13 +221,209 @@ BExpr bindImplicitThisMember(ref Binder b, through ref Ctx c, for in parser.Name
     }
 }
 
+/// True when `span` is already substituted by an active `bindOptionalChain` frame.
+bool optChainHasSub(in List<(TextSpan, BExpr)> subs, at TextSpan span) {
+    for sub in subs {
+        return true if sub.item1 == span
+    }
+    return false
+}
+
+/// True when the postfix chain `e` contains a `?.` not yet substituted in `subs`.
+bool hasOptionalChain(in parser.Expr e, by in List<(TextSpan, BExpr)> subs) {
+    switch e {
+        case .memberExpr(let m):
+            return true if m.value.nullConditional && !optChainHasSub(in subs, at: m.value.span)
+            return hasOptionalChain(in m.value.target, by: in subs)
+        case .callExpr(let call):
+            return hasOptionalChain(in call.value.callee, by: in subs)
+        case .indexExpr(let idx):
+            return hasOptionalChain(in idx.value.target, by: in subs)
+        default:
+            return false
+    }
+}
+
+/// Span of the `?.` token in `m` (2 bytes), for the BYN2921 fix-it to `.`.
+TextSpan qDotSpanOf(in Ctx c, from FileId file, for in parser.MemberExpr m) {
+    let bytes = c.files[file].text.span
+    if m.span.end >= 2 && m.span.end <= bytes.length
+            && bytes[m.span.end - 2] == 63 && bytes[m.span.end - 1] == 46 {
+        return TextSpan { start: m.span.end - 2, length: 2 }
+    }
+    var i = m.member.start - 1
+    while i >= 1 {
+        return TextSpan { start: i - 1, length: 2 } if bytes[i - 1] == 63 && bytes[i] == 46
+        i -= 1
+    }
+    return m.span
+}
+
+/// Binds the leftmost unskipped `?.` in postfix chain `e` by evaluating its receiver once, short-circuiting the
+/// remaining chain when null, flattening `V?`, rejecting `ref this` through the borrowed receiver, and warning BYN2921
+/// (fix-it to `.`) when the receiver is provably non-null (spec §3.6, T31 B1).
+BExpr bindOptionalChain(ref Binder b, through ref Ctx c, for in parser.Expr e, to Type expected) {
+    return bindOptionalChainStep(ref b, through: ref c, for: in e, at: in e, to: expected)
+}
+
+/// Walks `cur` down the postfix spine of `root` to find the leftmost unskipped `?.` and binds `root` around it.
+BExpr bindOptionalChainStep(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.Expr root,
+    at in parser.Expr cur,
+    to Type expected
+) {
+    switch cur {
+        case .memberExpr(let m):
+            if hasOptionalChain(in m.value.target, by: in b.optChainSubs) {
+                return bindOptionalChainStep(ref b, through: ref c, for: in root, at: in m.value.target, to: expected)
+            }
+            return bindOptionalChainAt(ref b, through: ref c, for: in root, by: in m.value, to: expected)
+        case .callExpr(let call):
+            return bindOptionalChainStep(ref b, through: ref c, for: in root, at: in call.value.callee, to: expected)
+        case .indexExpr(let idx):
+            return bindOptionalChainStep(ref b, through: ref c, for: in root, at: in idx.value.target, to: expected)
+        default:
+            let span = parser.exprSpan(in root)
+            return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), from: in root)
+    }
+}
+
+BExpr bindOptionalChainAt(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.Expr root,
+    by in parser.MemberExpr m,
+    to Type expected
+) {
+    let exprSpan = parser.exprSpan(in root)
+    let targetSpan = parser.exprSpan(in m.target)
+    let qDotSpan = qDotSpanOf(in c, from: b.file, for: in m)
+    let rawBase = bindExpr(ref b, through: ref c, for: in m.target)
+    let base = testedRead(
+        ref b,
+        through: ref c,
+        for: rawBase,
+        by: "`?.` is never null",
+        hasFix: true,
+        fixSpan: qDotSpan,
+        fixReplacement: ".",
+    )
+    let baseType = exprType(in c, for: base)
+    if isError(baseType) {
+        return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: exprSpan }), from: in root)
+    }
+    return base if isNever(baseType)
+    if kindOf(baseType) == .nullType {
+        report(ref b, through: ref c, for: .cannotInferType, at: targetSpan, by: ("null", "", "", "", ""))
+        return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: exprSpan }), from: in root)
+    }
+    if isVoid(baseType) {
+        let name = t18Text(in c, from: b.file, at: m.member)
+        report(ref b, through: ref c, for: .unknownMember, at: m.member, by: (name, "void", "", "", ""))
+        return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: exprSpan }), from: in root)
+    }
+    let isOpt = kindOf(baseType) == .optional
+    let innerType = isOpt ? c.optionalTypes[typeIndex(baseType)] : baseType
+    unless isOpt {
+        report(
+            ref b,
+            through: ref c,
+            for: .alwaysHoldsValue,
+            at: targetSpan,
+            by: (t15Text(in c, from: b.file, at: targetSpan), "`?.` is never null", "", "", ""),
+            help: "use `.` instead of `?.`",
+            hasFix: true,
+            fixSpan: qDotSpan,
+            fixReplacement: ".",
+        )
+    }
+    let local = declareDiscard(ref b, through: ref c, at: targetSpan, as: innerType, for: .patternVariable)
+    c.locals[local].borrowsSubject = true
+    c.locals[local].isOptionalChain = true
+    let localRef = addLocal(ref c, from: BLocal { span: targetSpan, local: local, type: innerType })
+    b.optChainSubs.append((m.span, localRef))
+    var body = bindExpr(ref b, through: ref c, for: in root, to: -1)
+    let _ = b.optChainSubs.removeLast()
+    if b.inTry && b.handled == exprSpan && boundKind(body) == .call
+            && c.functions[c.bCalls[boundIndex(body)].function].hasFails {
+        b.tryStepsHit += 1
+        body = recordSyntax(
+            ref c,
+            for: addTry(ref c, from: BTry { span: exprSpan, operand: body, type: exprType(in c, for: body) }),
+            from: in root,
+        )
+    }
+    let bodyType = exprType(in c, for: body)
+    if isError(bodyType) {
+        return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: exprSpan }), from: in root)
+    }
+    var Type resultType = -1
+    if isVoid(bodyType) {
+        resultType = prim(.void)
+    } else if isNever(bodyType) {
+        resultType = expected != -1 && kindOf(expected) == .optional ? expected : prim(.void)
+    } else if kindOf(bodyType) == .nullType {
+        if expected != -1 && kindOf(expected) == .optional {
+            resultType = expected
+        } else {
+            report(ref b, through: ref c, for: .cannotInferType, at: exprSpan, by: ("null", "", "", "", ""))
+            return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: exprSpan }), from: in root)
+        }
+    } else if kindOf(bodyType) == .optional {
+        resultType = bodyType
+    } else {
+        resultType = internOptional(ref c, by: bodyType)
+    }
+    if !isVoid(resultType) && !isNever(bodyType) && bodyType != resultType {
+        let convKind = kindOf(bodyType) == .nullType ? ConversionKind.nullToOptional : ConversionKind.toOptional
+        body = addConversion(ref c, from: BConversion { span: exprSpan, operand: body, type: resultType, kind: convKind })
+    }
+    let presentPat = addPropertyPattern(ref c, from: BPropertyPattern {
+        span: targetSpan,
+        inputType: baseType,
+        valueType: innerType,
+        subpatterns: List<BSubpattern>(),
+        designation: local,
+    })
+    var arms = List<BSwitchArm>()
+    arms.append(BSwitchArm { span: exprSpan, pattern: presentPat, guard: -1, value: body })
+    if isOpt {
+        let wildPat = addBindPattern(ref c, from: BBindPattern { span: exprSpan, inputType: baseType, local: -1 })
+        var BExpr nullValue = -1
+        if isVoid(resultType) {
+            let emptyBlock = addBlock(ref c, from: BBlock { span: exprSpan, statements: List<BStmt>() })
+            nullValue = addBlockExpr(ref c, from: BBlockExpr { span: exprSpan, block: emptyBlock, type: prim(.void) })
+        } else {
+            nullValue = addDefault(ref c, from: BDefault { span: exprSpan, type: resultType })
+        }
+        arms.append(BSwitchArm { span: exprSpan, pattern: wildPat, guard: -1, value: nullValue })
+    }
+    return recordSyntax(
+        ref c,
+        for: addSwitchExpr(ref c, from: BSwitchExpr { span: exprSpan, value: base, arms: move arms, type: resultType }),
+        from: in root,
+    )
+}
+
 BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
     let syntax = syntaxOfMember(ref c, from: in m)
+    var BExpr target = -1
     if m.nullConditional {
-        report(ref b, through: ref c, for: .unsupported, at: m.span, by: ("`?.`", "", "", "", ""))
-        return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
+        for sub in b.optChainSubs {
+            if sub.item1 == m.span {
+                target = sub.item2
+                break
+            }
+        }
+        if target == -1 {
+            report(ref b, through: ref c, for: .unsupported, at: m.span, by: ("`?.`", "", "", "", ""))
+            return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
+        }
+    } else {
+        target = bindExprOrType(ref b, through: ref c, for: in m.target)
     }
-    let target = bindExprOrType(ref b, through: ref c, for: in m.target)
     let name = t18Text(in c, from: b.file, at: m.member)
     let bk = boundKind(target)
     return target if bk == .errorExpr

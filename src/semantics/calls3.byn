@@ -65,6 +65,8 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
     let savedHit = b.tryStepsHit
     b.tryStepsHit = 0
     let savedSteps = b.trySteps.length
+    let savedInTry = b.inTry
+    b.inTry = true
     collectTrySteps(in inner, to: ref b.trySteps) if !(t.operand is .parenExpr(_))
     var BExpr operand = -1
     if !handles(in inner) {
@@ -75,6 +77,7 @@ BExpr t34Try(ref Binder b, through ref Ctx c, for in parser.TryExpr t, from in p
         operand = bindExpr(ref b, through: ref c, for: in inner, to: expected)
         b.handled = saved
     }
+    b.inTry = savedInTry
     let covered = b.covered.take() ?? List<CoveredCall>()
     b.covered = move savedCovered
     let stepsFail = b.tryStepsHit > 0
@@ -269,7 +272,7 @@ BExpr t34Catch(
     let savedSteps = b.catchSteps.length
     addCatchSteps(ref b, with: ref c, for: in e, from: in inner)
     var BExpr operand = -1
-    if handles(in inner) {
+    if handles(in inner) && !hasOptionalChain(in inner, by: in b.optChainSubs) {
         let saved = b.handled
         b.handled = parser.exprSpan(in inner)
         operand = bindExpr(ref b, through: ref c, for: in inner, to: expected)

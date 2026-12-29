@@ -327,11 +327,11 @@ type distinct UserId = i64       // a unit without arithmetic
 - Hashing is **seeded** by default (hash-flooding resistance); tests use a fixed seed.
 
 ### 3.6 Optionals
-`T?` for any type. References are non-null; `null` is the literal for "none" of an optional. `??`, `?.` (not in 0.5), `is null` / `is not null` (with narrowing, §7.2) and `?? return/break/continue` apply. A call's non-null result is bound with `let order = db.find(id) ?? return .notFound`, not `is { } order`.
+`T?` for any type. References are non-null; `null` is the literal for "none" of an optional. `??`, `?.`, `is null` / `is not null` (with narrowing, §7.2) and `?? return/break/continue` apply. A call's non-null result is bound with `let order = db.find(id) ?? return .notFound`, not `is { } order`.
 
 > Round 2 §4: one null-check spelling; `x == null` is an input form. Codes: BYN2804.
 
-**Optional chaining `?.`** (not in 0.5; specified for a later release, LLM-oracle handoff B1):
+**Optional chaining `?.`** (LLM-oracle handoff B1):
 
 ```csharp
 let label = order?.coupon?.code ?? "none"     // string? flattens; `??` yields string

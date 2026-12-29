@@ -381,8 +381,9 @@ public struct LocalSymbol {
     public LocalKind kind           = .letKeyword
     public bool      isUsing        = false
     public i64       id             = -1
-    public bool      borrowsSubject = false
-    public bool      isCatch        = false
+    public bool      borrowsSubject  = false
+    public bool      isOptionalChain = false
+    public bool      isCatch         = false
     public TextSpan? keywordSpan    = null
     public TextSpan? guardSpan      = null
     public bool      written        = false

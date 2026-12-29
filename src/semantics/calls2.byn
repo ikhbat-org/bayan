@@ -1149,6 +1149,23 @@ BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr o
     let at = nodeSpan(in c, for: operand)
     if k == .local {
         let l = c.bLocals[i].local
+        if c.locals[l].isOptionalChain {
+            report(
+                ref b,
+                through: ref c,
+                for: .mutateTemporary,
+                at: at,
+                by: ("", "", "", "", ""),
+                label: "cannot move through `?.`",
+                help: "check for null before moving, for example `if x is not null { … }`",
+            )
+            return recordMoveSyntax(
+                ref c,
+                for: addMove(ref c, from: BMove { span: span, operand: operand }),
+                at: syntax,
+                by: span,
+            )
+        }
         if c.locals[l].borrowsSubject && isUnique(ref c, for: c.locals[l].type) {
             report(
                 ref b,
