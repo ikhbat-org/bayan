@@ -1,7 +1,7 @@
 # Plan 032: release the `List`/`Map` storage list-drop missed (Q1380 leftovers other than `StrBuf`)
 
-Status: implemented on `feat/drop-leftovers`, not merged.
-Release: unscheduled
+Status: done (merged and shipped in 0.5.3)
+Release: 0.5.3
 Sources: brief `docs/handoffs/2026-12-12-1000-ccc-drop-leftovers.md`; plan 031 (`2026-12-11-031-list-drop.md`, landing
 `c55a83fa03`); Q1229, Q1380, Q745; spec §3.11, §9.3, §9.4; spec 030 R7; coordination board lines 18 and 29 (Lawh heap,
 Midad per-frame RSS).

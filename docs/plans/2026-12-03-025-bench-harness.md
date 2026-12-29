@@ -1,7 +1,7 @@
 # Plan 025: benchmark harness (tasklist T11)
 
-Status: draft
-Release: unscheduled
+Status: done (waves 1–2 landed in 0.4.4)
+Release: 0.4.4
 Sources: Neon design 2026-12-03 (owner relayed), work/tasklist.md T11
 
 ## Decisions

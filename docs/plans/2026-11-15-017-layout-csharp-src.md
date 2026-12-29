@@ -1,7 +1,7 @@
 # Plan 017: `src/` → `csharp/`, `selfhost/` → `src/`, tests beside their code
 
-Status: in progress
-Release: unscheduled
+Status: done (shipped in 0.3.1)
+Release: 0.3.1
 Sources: user decisions 2026-11-15 ("src => csharp-src or something equiv, selfhost => src"; name `csharp`; "shared tests stay in tests"; "move / reorganize first then style spec"; "land everything you can merge back to dev and then start with a clean slate"; "The move has to be done properly through git, so the histories follow").
 
 ## Goal

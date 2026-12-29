@@ -1,7 +1,7 @@
 # 024 — Plan
 Spec: ./024-spec.md
-Status: draft
-Release: unscheduled
+Status: done (phase 1)
+Release: 0.4.0 (phase 1 in tree, no user-visible flag)
 Sources: ./024-spec.md; an independent Fable review of this plan (2026-11-16), applied
 
 ## Approach
