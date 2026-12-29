@@ -2,6 +2,235 @@
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-29
+
+Bayān 0.5.9 closes memory-safety holes in views and borrows, and changes a few parts of the language that let mistakes through. Code that 0.5.8 accepted may need small edits.
+
+### Highlights
+- A value with a live writable view, a field that is replaced while something views it, and a task's views are now protected; code that read freed memory is refused.
+- New in the standard library: much more of `Fs` (links, `info`, clone, extended attributes, safe rename and create) and Unicode text operations in `std.text`.
+- Language: `try` is a prefix operator (`try f() + 1`), `e.name` names an error's case, `case not null let x` binds a present optional, `@discardable` on builder methods, and a required parameter without a particle is labeled by its own name.
+- Tools: `bayan bundle --dev` builds a macOS app, and `bayan build --link-object` links object files.
+- A list or map moves between tasks without copying its storage, and more temporaries are freed. The borrow checker rechecks functions only when a dependency changes.
+
+### Before you upgrade
+"Moving from 0.5.8 to 0.5.9" in `site/content/whats-new.page` has before and after examples.
+- Every diagnostic code has a new number. Scripts, CI checks and `@allow(BYN…)` that name a code need the new one; `bayan explain <old code>` gives it. Replace all numbers in one pass, since many old numbers now name another diagnostic.
+- `Time` is now `Instant` (`Instant.now()`); `Time` is kept for a time of day. (BYN2001)
+- A plain function parameter is for the call only; take `dyn` to keep it. (BYN3318)
+- A value with a live writable view cannot be read or viewed another way. (BYN3327)
+- Changing what is viewed or borrowed is refused in more places: through writable views, methods, function values and tasks. (BYN3305, BYN3323, BYN3326, BYN3324)
+- A method on `this` cannot take `ref` to a field of `this` (`fill(to: ref other)`): take the value out, pass the local and put it back (`var x = other.take()` … `other = move x`). (BYN3326)
+- A list cannot be replaced inside a `for` loop over it, even when the loop returns on the next line: record a flag or the index, and replace it after the loop. (BYN3323)
+- A view of a narrowed optional field borrows the field: setting it to `null` or appending to it while the view lives, or passing part of it to a method that may change it, is an error. (BYN3323, BYN3326)
+- An error payload that borrows from an arena cannot be stored past it, failed with, passed on by `try` or returned in a `Result` out of its block, also from a spawned call or a partial `catch`; some programs need `.copy(to: …)`. (BYN3305, BYN3306)
+- More stores are checked: through writable views, `dyn ref` and function values, including under `provide allocator:`. Some correct programs are refused too. (BYN3305, BYN3323, BYN3327)
+- A task that holds `this`, a field or a map entry of it keeps that storage; a view returned by a method on `this` keeps the field borrowed. (BYN3323, BYN3324, BYN6214)
+- In a script, a top-level `defer` keeps what it reads borrowed to the end of the script. (BYN3323)
+- While a task holds a writable slice of a list, a write elsewhere in the list is refused too: views are compared by field, not by range. (BYN3323)
+- `move this` needs a value you own, and a closure cannot move a capture out. (BYN3204)
+- After `this.finish()`, a `move this` method that uses `this` up, `this` cannot be read. (BYN3203)
+- Calling `close`, `wait` or `unlock` on a handle in a field, tuple item or list element of a `let` is an error; declare it with `var`. (BYN3100)
+- `stop() catch { … }` on a `never … fails` call: the handler starts from the state before the call, the code after it is checked as reachable, and a handler that gives no value where one is needed is an error. (BYN3203, BYN4403, BYN2325, BYN4003)
+- A struct whose state payload owns storage is unique (BYN3223); `switch move` on a copyable error value lends its payload (BYN3325).
+- `case { } x` is now `case not null let x`; `bayan fix` rewrites it. (BYN1844)
+- A comparison, `&&` or `||` after `catch` needs parentheses. (BYN1304)
+- `Io.stdin.readAll()` and `readAllBytes()` return untrusted values. (BYN8103)
+- A constant that does not fit its integer conversion is a compile error. (BYN2313)
+- A struct of only `static` members is never constructed. (BYN2208)
+- `expects` and `requires` must be pure. (BYN7203)
+- Interface implementations keep the interface's labels (BYN2715); a parameter's name may not repeat another's particle (BYN5102).
+- `bayan cc` refuses a `.byn` input; build it with `bayan build`, linking C objects with `--link-object`.
+- Behavior: regex `\s` matches all Unicode spaces, `Fs.entries` marks Finder-hidden files as `hidden` on macOS, `bayan test --only` that would run nothing fails, a second `join` of a task panics, BYN5905 is now a warning on public members only, and there are new warnings for `through` on a value that does not end a range (BYN5931) and for parameter names such as `source` and `via` (BYN5932).
+
+### Known limits
+- Some values are still not freed: strings held in lists, maps and structs, some temporaries borrowed by a stored result, and a viewed `StrBuf` block.
+- A write to an item of a list while a task reads that list is now BYN3323. Reading an item while a task writes the list through a writable view, and two tasks with writable views of the same items, are still accepted, as in 0.5.8. So is a `.compute` child in a nested scope, or in a function a sibling task calls, reading a list that a task writes through a writable view.
+- Releasing a deeply nested value through an `Owned<dyn I>`, a `Result` or an error payload can still overflow the stack.
+- The full list is "Known holes" in `docs/bayan-guarantees.md`.
+
+### Fixed
+- Debug builds: the ownership checker's bookkeeping for a value moved or returned now releases the owning storage in the payload of a struct's current state, as it does for a union's.
+- `StrBuf` growth checks its capacity arithmetic: an append that would pass the largest block size panics with `out of memory` instead of overflowing.
+- `if let ys = f()` and `while let ys = f()` release the value when `f` returns an optional that owns storage (`List<T>?`, `Map<K, V>?`, a struct holding one): at the end of the `if`, or of each pass of the loop, however it is left. It leaked before (Q1417).
+- Releasing a deeply nested value no longer overflows the stack when its type holds itself through a `List`, a `Map` or an `Owned<T>` box: a chain of 300,000 nodes is released in bounded stack (Q1413).
+- `Owned(move x)` and `Untrusted(move x)` take their type from `x`. Without an expected type, or with an optional one (`next: Owned(move top)`), the compiler stopped with "cannot lower BoundErrorExpr".
+- A list that a call returns is released when only its `.span` is read: `total(makeList(16).span)`, `let w = makeList(16).span`.
+- Compiling a `std.regex` pattern that ignores case no longer leaks the strings of its case mappings.
+- A box made by `Owned(…)` that nothing keeps (an argument, a member read) is released with its statement; it leaked before.
+- A value holding a `File` that a call reads from a place (`pick(docs[0].holder, at: docs[0].index)`, a map entry, or a local wrapped into an optional parameter) is no longer released when the statement ends. It was freed twice, so the program read garbage or crashed. A fresh value wrapped into an optional parameter was also released twice.
+- On macOS, `Io.start(…, directory:)` on a compute worker no longer blocks the signals of the whole process: `wait()` sees the child exit, and SIGTERM, SIGINT and SIGHUP work again.
+- Spec §13.7 and §13.8 now say what the runtime does on POSIX: dropping a running `Child`, or an abort, kills the child alone, not the processes it started.
+- In a `void` function, `catch (Set.variant)` of a set's only case no longer fails to build with an internal error (BYN9003).
+- `bayan clean`, `bayan dist` and `bayan bundle` on Windows remove a link or junction to a directory without deleting what it points to (Q1084).
+- Help texts and machine fixes that did not compile now do: `.copy()` for a list (a `Map` or `StrBuf` names its allocator), `let _ = f()`, `f64(…)` for a conversion, `Text.graphemes(s)`. BYN2802 offers interpolation only, BYN7104 names the `expects` clause of a function, BYN1105 covers a trailing comma, and BYN1501 lists every attribute.
+- An implementation whose parameter labels differ from the interface's is BYN2715. It crashed the compiler, or swapped arguments silently. The object's own name may still differ.
+- A parameter's name may not repeat another parameter's particle (BYN5102), and a type argument `bool` no longer turns a parameter into a flag.
+- When a later argument, element or field fails with `try`, the values already made in that expression are released.
+- The help for `try` before a `switch`, and for `catch` after a chain, no longer suggests code that does not compile.
+- Memory safety, found by an adversarial review:
+  - A view of a value that `if let` or `while let` binds from a call (`if let a = make() { kept = a.span }`) can no longer be kept past the block, where it read freed memory: BYN3305. The same holds for giving such a value, or an item of a new list in a `for` loop, to a task that outlives the block.
+  - `f() catch own` and `f() ?? own` read in place (`(f() catch own).length`) no longer free `own`; the value the call returned is still released.
+  - `if let a = c ? make() : null` no longer leaks the list.
+- The compiler no longer crashes with a stack overflow on a loop whose body nests about 26 blocks or more.
+- The leak ratchet no longer hides a leak behind a stale address on a stack or in a register: the LeakSanitizer run ignores both (Q1418).
+- `send(move xs)` leaked the sender's list, and so did a task that returned a list it was given.
+- A `Sender` inside a list is now closed when its `send` fails or is canceled, or when the channel is dropped with the list still in it. Its channel stayed open before, and a `receive` on it could wait forever.
+- `trySend` of a list without `move` on a full channel gave back the sender's own list, which was then freed twice; it gives back a copy.
+- `trySend` from two threads at once could lose or repeat an item: it did not take the channel's lock (runtime 40).
+- `bayan test --only <selector>` that selects only `@nightly` tests without `--nightly` now fails with a message instead of passing with nothing run (Q1330).
+- Memory safety, found by an adversarial review:
+  - A closure can no longer move a captured value out (BYN3204): a second call found it gone, or freed it again. Declare it `var` and use `take()`.
+  - A struct whose state payload owns storage (`opened(List<i64> buf)`) is unique, like a struct with such a field: copying it freed the list twice. Its payload is now released, and changing the state while a view of the payload is in use is BYN3323.
+  - `switch move` on a copyable error value binds views of its payload, which cannot be moved (BYN3325).
+  - A `Sender`, lock guard or child process used after it was closed, unlocked or waited for panics with a clear message; it crashed before.
+- Debug builds no longer crash when tasks on several workers own lists: the ownership checker's table now has a lock.
+- `Io.run` and `Io.start` are safe to use from several threads at once:
+  - A program no longer inherits the pipes of a program that another thread is starting. `Io.run` could wait for output until that unrelated program ended.
+  - Every program run with `timeout:` is now stopped when this process is interrupted. Two that started at the same moment could take the same entry, and one was forgotten.
+  - Writing input to a program that does not read it can no longer end this process with `SIGPIPE` while another thread does the same.
+- `Io.run` and interrupts:
+  - A program started by `Io.run` on a worker thread can be ended by a signal. It started with every signal blocked, so a passed `timeout:` ended it only after the two seconds of grace, and `kill` had no effect.
+  - When Ctrl-C ends a program while its threads start others with a `timeout:`, none of those is left running.
+  - A file that `Io.read` or `Io.write` has open is no longer given to a program started meanwhile by another thread.
+  - A program started without a standard input or output gives its own children working ones.
+  - Up to 256 programs with a `timeout:` may run at once (was 8).
+- `BAYAN_UPDATE=1` leaves an expected file alone when its case already passes, so a refresh on Linux no longer writes the host name into files made on macOS.
+- Four kinds of unnamed value no longer leak: the lists in `for xs in [make(1), make(2)]`, the value of `f() ?? v` read for a field, the list behind `let w = words()[3]`, and a list passed to `Hex.encode` or `Io.run` (Q1415).
+- Two tasks that read the same struct no longer count as writing it: `spawn peek(h)` twice, then `h.xs.mutableSpan()` after the `scope`, was BYN3323.
+- A change in one arm of an `if` or a `switch` no longer ends a borrow that only a sibling arm uses (spec 9.4 rule 5). A loop that the borrow outlives, or a `defer`, still ends it.
+- Constructing a built-in namespace struct (`Hex {}`, `Utf8 {}`, `Fs()`) is BYN2208, as for a declared one; it was "unknown type" or "cannot be called".
+- Changing the place an `if let` or `case` binding views while a task still reads the binding is BYN3323; it compiled and could free what the task read.
+- A `join()` in an assignment (`n = t.join()`, `n += t.join()`) ends the task's borrows, as one in a `let` does.
+- A task that is given a view (`xs.span`, a slice) or an item that owns storage holds the place it comes from until it ends: clearing, growing, replacing or moving that place is BYN3323 or BYN3324. It compiled and the task read freed memory. The same goes for a change in a `defer` of the `scope` and in a `while` loop around the `spawn`.
+- `s = t.join()` keeps what the task's arguments lent, as `let s = t.join()` does: changing it before the last use of `s` is BYN3323.
+- Memory safety, a name that views a field while the field is replaced:
+  - `if let ns = names { reset(); ns[0] }`, where `reset()` replaces the field `names`, read freed memory. It is now BYN3323, as are the same mistake in `while let`, a `switch` arm, `not null let`, a loop, a view or a closure, through a nested field, a list or map item or an `Owned`, and when a free function, a function value or a writable `dyn ref` makes the change. Use the name before the call, copy it, or `take()` the field. A call that changes only other fields stays legal.
+  - One call can no longer take such a name, or a method receiver inside a struct, beside the struct by `ref` when the callee replaces the field (`t.cells.replaceIn(t: ref t)`): BYN3326.
+- **Replacing an item while its storage is borrowed is refused through a view too (Q1436).** `let v = s[0].span`, then `s[0] = [7]`, `s[0].append(1)`, `fill(s)` or a lambda that stores into `s`, then `v[0]` read freed memory when `s` was a `Span` of lists; it is now BYN3323, also inside `for row in s`.
+- **A method called on `this` that replaces a field or an item of it ends borrows of that field (Q1436).** `let v = items[0].span`, `put()`, `v[0]`, where `put` does `items[0] = [7]` or `items = []`, read freed memory; it is now BYN3323.
+- `count(move x)`, where `count` only borrows its parameter, releases `x` when the statement ends. It leaked before, and a `Sender` handed over this way never ended its channel (Q1437).
+- A local list of structs releases the text its items hold when every item is appended as a struct literal with freshly built text (`rows.append(Row { name: $"row {i}" })`) and items are only read field by field. Other strings held in lists, maps and structs are still not freed (Q1400).
+- **A `switch` on a new value with a `not null let x` arm released nothing when a guard failed or another arm ran.** `switch find(n) { case not null let xs when xs.length > 5: … default: … }` leaked the list. A `switch` expression with a plain result (a number, `bool`, enum) now also releases a new subject such an arm owns.
+- A view of a narrowed `T?` borrows the optional: in `if o.xs is not null { let t = spawn sum(o.xs.span) … }`, `o.xs = null` before the task ends is BYN3323, and so is appending to a narrowed list while a local views it. Both compiled and could read freed memory.
+- Passing part of a narrowed field to a method that may change it (`table.serve(table.guest.name)`) is BYN3326, as it is for a field that is not optional: copy the value into a local first. It compiled, and could read freed memory.
+- A task given a `let` that holds a view of one field (`let s = h.data.span`) leaves the other fields of `h` free, as `spawn sum(h.data.span)` does.
+- A task may borrow the first local of a script: `let List<i64> xs = [1, 2, 3]`, then `spawn size(xs.span)` in a top-level `scope`, was BYN3305, though the same code in `main` compiled.
+- A top-level `defer` runs after the script's last statement, and the borrow check now knows it: changing a list that a `defer` before it reads through a view is BYN3323, as in `main`. It compiled, and could read freed memory.
+- A task that views one field (`spawn sum(h.xs.span)`) leaves the other fields of the struct free: `h.ys = [2]` and `h.ys.append(3)` were BYN3323.
+- Storing into a list or array that a task views (`h.xs[0] = 4`, `h.names[0] = "b"`, `bump(ref h.xs[0])`, a method that does so, or a writable view of it) is BYN3323, as it was when the task was given the struct. It compiled, and was a data race under `scope(workers: .compute)`.
+- A new list or map passed straight to a task (`spawn rows([[1]])`) is freed when the `scope` ends; it leaked. One passed in a loop inside the `scope` still leaks.
+- An item read through a `Span` (`show(s[0], by: set(s))`) is read before a later argument or operand changes it. The C compiler chose the order, so the call could see the new value, or panic when the item was a list that had been emptied (L072).
+- The path given to `Io.readText`, `Fs.readLink` and `Fs.realPath`, and the text they return when the same statement only reads it, are released. So is an empty text read from a file or standard input, a new value sent as `tx.send(make() catch other)`, and a caught error passed only to functions that read it.
+- The failing path of `try` or `catch` on a call of a `never … fails` function starts from the state before the call. `i64 f() { stop() catch {} }` compiled and returned garbage; it is an error now. A value moved before the call is moved in the handler and in a `defer failing` (BYN3203), a null check is not proven by such a call, and code after `stop() catch {}` is no longer reported as unreachable (Q1287).
+- Cap oversized background worker reports in Bayān's Pi sessions so a large diffstat cannot fill the model's context in one turn.
+- `spawn` of a method, constructor, built-in or function value is now error BYN6207 instead of a compiler panic; write a module-level function that makes the call and spawn that. A `spawn` in a lambda body without its own `scope` is BYN6203.
+- Inside a `move this` method, a use of `this` or its fields after another `move this` method was called on it is BYN3203, also through a branch, a loop or a `defer`. It read a value that was already used up (Q1420).
+- Reject access to a receiver field a spawned task holds by `ref`, mutation of a field while a view returned by a method on `this` still borrows it, and consuming method calls while a view still borrows the receiver.
+- The borrow check now sees these stores, which compiled and could read freed memory. What is stored must live as long as where it is kept (BYN3305), and may not change while it is used (BYN3323):
+  - through a writable `dyn ref` or a function value held in a tuple, a list, an optional or a local;
+  - by a type's own body for an interface method that has a default body, called through `dyn ref`, a type parameter or another default body;
+  - of an item copied out of a list of views (`let x = mid[0]`, `for s in spans`), which still views what the item views;
+  - through the result of a call (`same(into)[0] = v`) when several parameters may be the target;
+  - of text a function or method builds while its caller has `provide allocator: arena` in force, into what the caller passed by `ref`, as `ref this`, as a writable `Span` or as `dyn ref`;
+  - of text a function value builds under such a `provide`: a function used as a value or a lambda that stores it in its own parameter (`apply(ref xs, with: fill)`), and one that returns it to a function that stores it (`put(ref xs, with: () => $"…")`). A parameter's type need not say `uses alloc`, so any function or lambda of the program with the same parameter types that allocates counts.
+- A lambda that stores the text it is passed, or text it builds, through what it captured (`(v) => { s[0] = v }`) is still allowed, but a call of a function value that may be that lambda now counts as storing it: passing it text of an arena or a buffer that ends sooner is refused (BYN3305). Any function value with the same parameter types counts, so a function may be refused because of a lambda elsewhere in the program; store `v.copy()` in the lambda.
+- A function that stores a view of one `ref` parameter in another can no longer be used as a function value (BYN3305), nor can a lambda do so: its type does not tell the callers.
+- `unsafe because` does not turn off the check on what a callee allocates and stores under a `provide` written there (Q1445). To keep what a function builds under an arena, let it return the text and store a copy made outside the `provide`.
+- `for (_, v) in counts() { … }` releases the storage of the map the call returned; it leaked. Text built for its keys still does (`docs/bayan-guarantees.md`).
+- Two errors about the same type in a `.compute` scope (BYN6403, BYN6404) could name it with damaged text in the second one: the compiler read memory it had freed.
+- A store through a narrowed optional (`if held is not null { held[0] = [4, 5, 6] }`) releases the value it replaces, as it does for any other place. So does one through a span a call returns (`all(ref s)[0] = v`).
+- A temporary borrowed by a `var` local (`var xs = wrap(fresh().span)`) is released at the end of the block when parts of the local are read or passed as `ref` (`read(ref xs[i])`), unless the function called could keep a view of it.
+- An error whose payload owns storage (`held(List<i64> items)`) is freed only when no other place can hold it. A function
+  that returned or failed with an error it was lent, such as `Bad pass(Bad e) => e`, `fail this.e` or a `Result` made from
+  a parameter, handed its caller a second name for the same storage; the caller freed it, and the first name then read
+  freed memory or freed it again. 0.5.8 has the bug too. Such an error now stays allocated instead.
+- An error held in a local that is only passed to functions that read it is freed at the end of its block; it leaked.
+- On Linux, `scripts/hardening/sanitize.sh --leak-shapes` fails when the C compiler cannot build and run an AddressSanitizer
+  program. It printed `skipped` and passed, so the release gate could pass with nothing checked.
+- `Fs.entries` on macOS checks each record a file system returns before reading it, and reports an error for one that does
+  not hold what it says it does.
+- A task that holds `this`, a field of it, or a map entry of it (`spawn bump(ref nums.slot(1))`) now keeps that storage: passing `ref this` on, calling a method that changes the field, storing an item, or using the map before the task ends is refused (BYN3323, BYN6214, BYN3324). These programs compiled before and could read freed memory.
+- A spawn in one arm of an `if` or `switch` no longer refuses a change in the other arm, unless a loop runs both.
+- A function that stores a view through a writable `Span` (`void keep(Span<ReadOnlySpan<i64>> into, with ReadOnlySpan<i64> v) { into[0] = v }`), or into a `ref List<...>?` narrowed by `is not null`, is now known to its callers as storing it. A caller whose list would outlive the stored view's source, or that changes that source while the list is used, is refused (BYN3305, BYN3323). These programs compiled before and could read freed memory (Q1444).
+- A lambda may no longer store its own `Span` parameter through a captured `Span` (BYN3305): write a loop in its place, or store a copy.
+- Two new refusals come with this. A text view (`sb.view`), arena text or an array literal that a helper stores into a longer-lived list through a writable `Span` is refused (BYN3305). So is passing one value as `dyn ref I` next to a writable view of a list, when the function calls a method that could store one in the other (BYN3327): the compiler cannot see which type's method runs, so it assumes the store. Call the method on the value itself, or take the type instead of `dyn ref I`.
+- Copying items between two lists is not affected: merging, sorting, swapping or copying `string` and view items between two lists, or two fields of one `this`, through `mutableSpan()` compiles. An item keeps a borrow of what it points into, not of the list it was read from, so `into[0] = from[0]` on two span locals now also compiles when the source list is freed first (it was BYN3305 before).
+- Calls through `dyn ref` and interface methods now summarize all conforming implementations (plus default interface bodies) instead of falling back to assuming every argument is stored into every writable argument, and the fallback skips pairs whose source cannot borrow or whose target has no room for a borrow.
+- A postfix `if`/`unless` condition now follows execution order in borrow-liveness checking: a borrow used in the condition is no longer treated as used after a modification in the guarded statement (`s.b = null if p.value.path != now`), unless an enclosing loop can re-enter the condition; conversely, a borrow used in the guarded statement after a modification in its postfix condition is still rejected (BYN3323).
+- Temporary owners viewed through `.bytes`, `.span`, or slicing (`[a..b]`) — including interpolations (`$"...".bytes`), fresh text or lists returned by function calls, and method receivers — are now released at the end of their statement (or enclosing block when bound to a non-escaping local) instead of leaking.
+- The borrow check now follows what the payload of an error borrows, as it does for a `union`. A program could build text under `provide allocator: arena`, keep it in an error and read it after the arena was freed; 0.5.8 accepts that. Refused now:
+  - storing such an error in something that outlives the arena, directly, in a called function, through a function value or from a `catch` (BYN3305);
+  - failing with it, passing it on with `try`, or returning it in a `Result`, out of the arena's block (BYN3306). That includes `try Io.run(…)` in the block, since `IoError.signaled` holds the child's output. `defer failing (e)` that stores `e` is checked too.
+- The same check now covers a spawned call: a `scope` fails with its error whether the task is joined or not, so the error cannot carry memory of an arena that ends before the caller reads it (BYN3306, or BYN3305 at the `catch` that keeps it). An error a task takes from its own `ref` argument counts at `join()` too. A payload that is copied when the call ends goes into the allocator the call was spawned with, and the check does not count on a copy, so failing with text from an arena of the enclosing function needs a `.copy(to: …)`.
+- `catch (Set.variant)` passes the cases it does not handle on to the caller, so they are checked like those of `try` (BYN3306). Only what they can hold counts: a `catch` that handles the one case with text may stand in an arena.
+- An error that borrows nothing from the arena may leave it: a literal, a number, a case without a payload, or text copied with `.copy(to: outer)`. The error of a function value or an `extern` function counts as borrowing any argument it could hold, since its body is not known; call the function by its name, or catch the error and fail with a new one.
+- Closed the remaining arena-escape use-after-free paths (Q1444): storing arena-allocated data through `dyn F` closures, non-mutating methods on structs/interfaces/generics holding writable views, cross-package `dyn ref` calls, `Callbacks.call` registrations (including pre-`.arm()`, branch/defer/catch/`ref`-param key overwrites), and spawned tasks sharing a provided arena or receiving a `Callbacks` key or a read-only `dyn ref` backed by a writable view.
+- Guarded `t25FreesStorage` in region analysis against cyclic struct, union, and error types so invalid self-containing types emit `BYN2036` instead of overflowing the compiler stack.
+
+### Changed
+- Recorded how to retry the 0.5.8 macOS checks when GitHub cannot assign a hosted runner, without bypassing the release gates.
+- `bayan test --mutate` mutates only the project's own code. Each site in std or a dependency cost a whole-program recompile, so a project with dependencies looked hung (Midad). It prints `mutate: N sites in M files` and `mutate: type-checking mutant k/N` on stderr (spec §19.2, §20).
+- `scripts/release/cut.sh` refuses a release without `changelog.d/summary.md` (highlights, what to do before upgrading, known limits) and puts it above the change list, so the release notes open with it. `ship.sh next-dev` no longer stops at the bootstrap commit when it regenerates on another host.
+- A comparison, `&&` or `||` in a `catch` fallback must be inside parentheses (BYN1304): `ready() catch false && on` meant `ready() catch (false && on)`. `bayan format` adds the parentheses without changing the meaning, and `catch (…)` around an operator expression is now that fallback (Q1314).
+- Every diagnostic code has a new number whose digits have a meaning (spec §21.1, "Reading a code"): the first digit is the kind of mistake, the second the topic, the third the group, and `x8xx` is an old or foreign spelling, `x9xx` a lint. This happens once. `bayan explain <old code>` names the new one, and the site has the whole table. **Before you upgrade:** a script or CI check that looks for a `BYN` number, in text or in `--diagnostics json`, needs the new one, and so does `@allow(BYN…)`. Replace all numbers in one pass: many old numbers now name another diagnostic (old BYN3004 is BYN3323, and BYN3004 is a read before assignment).
+- BYN7103 (a contract that is not `bool`) names the clause it is about: an `expects` clause is no longer called a `requires` clause (Q1272).
+- Converting a constant that does not fit to an integer type is now a compile-time error (BYN2313) instead of a panic on every run: `u8(300.0)`, `u8(-1.0)`, `i32(1.0 / 0.0)`, and also `u8(200 + 100)` or a constant's name (Q1332).
+- On macOS `Fs.entries` now reports `hidden` for files with the Finder's hidden flag (`chflags hidden`), not only for dot files (Q1392).
+- **Breaking:** the built-in moment type is `Instant` (`Instant.now()`, `Instant.fromNanos(n)`); `Time` is gone, with no alias, and is kept for a time of day. Code that still says `Time` gets an error whose help names `Instant` (decision 035).
+- **Breaking:** a plain function parameter is for the call only. Storing it, returning it inside a value or capturing it in a stored closure is the new error BYN3318, where it happens. To keep a function, take `dyn (A -> B)` (decision 035). In return, a `dyn` closure can now be passed as a plain function to any Bayān function, and a lambda held in a local can be passed to a builder inside a loop.
+- **Breaking:** a `move this` method can no longer be called on part of a value or on a borrowed one (`bag.items.finish()`, or a parameter that is not `move`): BYN3204, as `move` of the same place. Such code could read freed memory. Call it on a local variable that owns the value. The built-in `close`, `join`, `wait` and `unlock` still work on a field, tuple item or list element that can be written.
+- The name `if let` or `while let` binds to a call's result now owns it, so it can be moved, closed or given to a `move this` method.
+- `take()` works on an optional of any unique type, a struct that holds a `Sender` or a `List` too; it was refused for structs (BYN3205).
+- Joining a task a second time through a list, a field or a loop variable panics ("join of a task that was already joined"); it read freed memory. `for t in tasks { t.join() }` works as before (runtime 38).
+- Moving a list or map between tasks no longer copies its storage: `send(move xs)` and `receive()`, a `move` argument of a `spawn` with `workers: .compute`, and a result that `join()` returns hand the buffer over. Handing over 100,000 integers through a channel takes under a microsecond (0.14 ms before). A `string` inside is still copied, by `send`, and again by a `receive()` in a child task. For 100,000 structs with a string, `send` takes longer (2.3 ms, 1.4 ms before) and `receive()` in `main` almost nothing (2.4 ms before); when a child receives them, the two together take about a quarter longer than before.
+- `guard.value.items.take()` and `removeLast()` on a `Mutex` or `AsyncMutex` can be returned or stored past the guard; BYN3306 refused it, so programs had to copy.
+- Constructing a struct whose members are all `static` (`Tools {}`, `Tools()`) is now an error (BYN2208). A struct with no members is still constructible (Q1315).
+- A required parameter without a particle is labeled by its own name: `void transfer(i64 amount, i64 fee)` compiles and is called `transfer(7, fee: 2)`. It was an error before (BYN5004 and BYN5006, both retired). A call that leaves the label out is BYN5104. `bayan check` suggests a particle for the names `source`, `src`, `destination`, `dest`, `via` and `using` (BYN5932, `particles.ownName`).
+- `bayan check` now warns when `through` labels something that is not the last value of a range (BYN5931, `particles.through`), and says what to write instead. Set `lints: ["particles.through": .none]` in `package.byn` to turn it off. Builds are not affected.
+- `bayan check --count-lint <name>` prints how often a style lint fires, whatever its severity.
+- BYN5905 (`sorted` on a `ref this` member) is a warning now and checks only `public` members of `public` structs, as decided on 2026-12-04.
+- An `expects` clause and a `requires` rule must be pure (BYN7203): no printing, files, waiting or other effect, and in `expects` no new memory. Move such a check into the body: `fail .unknownAccount unless lookup(payer)`.
+- In `std.regex`, `\s` and `\S` now cover every Unicode `White_Space` rune (the vertical tab, U+00A0 and U+3000 included), as `\w`, `\d` and `\b` already cover all scripts (Q1391).
+- The spec now says that struct literal fields are evaluated in written order (Q1324) and no longer lists `where` and `select` on a list as lazy (Q1393).
+- `Io.stdin.readAll()` and `Io.stdin.readAllBytes()` now return untrusted values, as `readLine` does: clear the mark with `.trustUnchecked() because "…"` after checking them. `Untrusted(x)` of an already untrusted `x` is now `x` (Q60).
+- `try` is a prefix operator over the call after it and what is chained to that call (spec §8, approved in revision 0028):
+  - `try f() + 1`, `try f() + try g()`, `assert try f() == 42` and `try f() ?? 0` compile without parentheses. Code that has them compiles as before.
+  - A failing call in the middle of a chain is handled: `try load().port`.
+  - BYN4305 now means "`try` on an operand that cannot fail", such as `try !f()` or `try (f() + 1)`. Its fix moves `try` to the call that fails.
+- **Breaking: a value with a live writable view is out of reach.** While `let s = xs.mutableSpan()`, a `Span<T>` from a slice or a writable `dyn ref` is still used later, any other use of `xs` (a read, `xs.length`, another view) is BYN3327, and one call cannot take a writable view of a list and the list. Taking a writable view of a list of lists while another borrow is live is BYN3323. Before, `let v = xs[0].span; s[0] = [7]; print($"{v[0]}")` compiled and read freed memory. Use the view (`s.length`), or use `xs` before it or after its last use (Q1320).
+- `bayan cc` refuses a `.byn` input and says to build it with `bayan build`, linking C objects with `--link-object` (before: the C compiler's own error).
+- **Breaking:** `close`, `wait` and `unlock` on a field, tuple item or list element (`link.sender.close()`) need a place that can be written: through a `let` or a plain `move` parameter it is BYN3100, as other changes of it are. Declare the variable with `var`. Closing a whole `let` still works (Q1435).
+- `bayan check` is faster on large programs: about 17 s instead of 42 s of processor time on the compiler itself. The 42 s is the 0.5.9 development version before this change, not the released 0.5.8. The borrow check looks at a function again only when something it depends on has changed.
+
+### Added
+- `bayan build --link-object <file>` links an object file or static library, such as the Objective-C glue `bayan cc -c glue.m -o glue.o` makes. `bayan cc` takes `--cpu baseline|native` as `bayan build` does and shares its zig cache, so `bayan clean --cache` covers both. When no C compiler can build for a target, `build`, `run`, `test`, `dist` and `cc` all report BYN9106, which says what is missing and how to fix it (before: an uncoded `bayan:` line).
+- `scripts/release/ship.sh local-ci <run-id>` runs, on an Apple silicon Mac, the macOS golden shards that GitHub canceled for lack of a runner; `cut` and `merge-release` accept those recorded passes in place of the missing jobs, and nothing else.
+- `skills/bayan/SKILL.md`: a short guide for AI agents that write Bayān, with examples that CI compiles.
+- `bayan bundle --dev` builds a package into an ad-hoc-signed macOS app, `out/<mode>/<target>/<name>.app`, so a program can test what macOS gives only to apps (notifications, the Dock, permissions). The identifier comes from `bundle: Bundle { id: "org.example.tally" }` in `package.byn` or from `--id`. A `locales` directory of the package goes with it. Release bundles are not built yet.
+- `@discardable` on a builder method lets a caller leave out its result: `ui.label(text, to: row)` needs no `let _ =`. It is only for a `ref this` method that cannot fail and returns a struct of plain values, such as an id (decision 035).
+- `e.name` is the name of an error's case, as on an enum: `"timeout"` for `DbError.timeout`, payload or not. It works on a caught error and on `Result.err`, so a failure report needs no mapping of its own. Where the case is known and has a payload field named `name`, that field is still what `e.name` reads.
+- `Fs.clone(path, to: target)` makes a copy that shares its disk blocks with the original until one changes, on APFS (macOS). Elsewhere it fails `IoError.unsupported`; it never copies the bytes itself.
+- `Io.create(path, replacing: false)` makes a file only if nothing has the name, and fails `IoError.alreadyExists` otherwise.
+- `Fs.syncDirectory(path)` flushes a folder to disk, so a rename in it lasts through a power cut. On Windows, which has no such call, it only checks the path.
+- On macOS `Fs.entries` reads a folder many entries at a time (`getattrlistbulk`) instead of asking for each name: about half the time on a folder of 2,131 files, with the same results.
+- Extended attributes on macOS and Linux: `Fs.extendedAttribute(path, name:)`, `Fs.setExtendedAttribute(path, name:, to:)`, `Fs.extendedAttributes(path)` and `Fs.removeExtendedAttribute(path, name:)`. On Windows they fail `IoError.unsupported`.
+- `Fs.info(path)` gives a `FileInfo`: kind (file, directory, link, fifo, socket, device), size, times, mode, device and file number. `followingLinks: false` reads a link itself.
+- `Fs.readLink(path)` reads the text of a link; `Fs.symlink(path, to: target)` makes one.
+- `Fs.rename(path, to: target, replacing: false)` fails `IoError.alreadyExists` when the target exists and moves nothing. The system decides in one step, so no other program can take the name in between. A file system that cannot do this fails `unsupported`.
+- **`not null let x` in `switch` arms and nested patterns.** `case not null let guest:` matches a present optional and binds it as a `T`; it also works in a `switch` expression, `Pair { a: not null let x }` and `.booked(not null let guest)`. `case { } x:` is now BYN1844, and `bayan fix` rewrites it (Q1387).
+- `import std.text` has Unicode text operations that depend on no language or machine (Unicode 16.0.0): `Text.uppercased`, `lowercased` and `titlecased` with the full mappings (`ß` gives `SS`, a final `Σ` gives `ς`), `Text.caseFolded` and `Text.equalsCaseless(a, to: b)`, `Text.normalized(s, as: .nfc)` or `.nfd` and `Text.isNormalized`, `Text.graphemes(s)` for the characters a reader sees, and the simple case mappings of one `rune`. Text with nothing to change is returned without a copy, by all but `titlecased`.
+
+### Revisions
+- 0038 — Diagnostic codes that can be read (`docs/revisions/0038-diagnostic-codes.md`)
+
+### Status changes
+- BYN3104 (cannot modify this value) (Features): new, built
+- Naming checks BYN5003, BYN5005, BYN5905, BYN5902 (Other features): new, built
+- Style lints BYN1901, BYN1911–BYN1932 and `bayan fix` (Other features): new, built
+- `Fs.rename` and `Io.create` with `replacing: false`, `Fs.syncDirectory`, `Fs.info`, `Fs.readLink`, `Fs.symlink`, extended attributes, `Fs.clone` (Other features): new, built; run on macOS only so far
+- `std.text` (Other features): new, partial
+
 ## [0.5.8] - 2026-12-23
 
 ### Fixed

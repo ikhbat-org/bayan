@@ -1,1 +1,0 @@
-- Closed three receiver-borrow gaps for 0.5.9: spawned `ref` borrows of receiver fields, span loans returned through calls on `this`, and consuming `move this` calls with live receiver loans. Added diagnostic regressions and a valid control. Regenerate the bootstrap when landing.

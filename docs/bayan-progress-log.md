@@ -2957,3 +2957,332 @@ exist for dev's exact commit.
 - Added golden cases `tests/cases/run/leak-shape-text-list.byn` (freed shapes including early return) and `tests/cases/run/text-list-kept.byn` (kept shapes proving no use-after-free), and updated `docs/memory-leaks.md`.
 
 - **2026-12-22 — Debug ownership checker: wrapped returns.** A function handing over an owned local under an implicit conversion (`List<i64>` to `List<i64>?`) or in a `fail` payload cleared the local but left the checker's record, because `returned` asked `ownsStorage`, which stops at optionals, arrays, unions, `Result`s and errors. `returned` now asks `handsOverStorage`, which looks through them, and `fail` goes through it too. Places still claim by value only (`ownsStorage`), so what the checker can catch is unchanged. Case: `run/verifier-return-wrapped`; found through `std.regex` `findAll`.
+
+## 2026-12-22 — 0.5.9 follow-up: state payloads in the debug ownership bookkeeping
+
+`handsOverStorage` and `t7AppendOwnStatements` (`src/emitter/cprint/own.byn`) walked a struct's fields but not its state
+payloads (`semantics/region2.byn` walks both). Both now do; the release statements are behind the state's tag, only for
+the payload of that state. Debug builds only; `claim` and `drop` are unchanged, as for unions. Case:
+`tests/cases/run/debug-state-payload-return.byn`; its `.stdout` came from the 0.5.7 compiler (the program's output does
+not depend on the fix). Pending on a build of this tree: `bayan test tests/cases --only 'run/debug-state-payload-return/'`.
+
+- Verified that release run 51069343392 and CI run 51069350054 on `8157756386` lost ten macOS arm64 jobs before any steps ran because GitHub could not assign hosted runners. Retried the release memory job and the unsuccessful CI jobs on the same commit. At the scheduled follow-up, both attempt 2 runs had finished: the slow script tests passed, but eight CI jobs and the macOS memory gate were again canceled before execution. Verified the hosted-runner acquisition annotation on all nine jobs, retried only the remaining jobs, and confirmed both workflows queued for attempt 3 on `8157756386`. No further retry was scheduled. The release remains on hold until both workflows pass; no heavy tests ran on mb1, and no self-hosted runner was registered there.
+
+- **2026-12-22 — checked `StrBuf` capacity arithmetic (0.5.9 follow-up).** `byn_w_bytes` computed `len + n`, `cap * 2` and
+  `grown + 1` unchecked. Both growth paths now use `byn_strbuf_grown`: doubling saturates at the limit and an append past
+  it panics with `out of memory`. The limit is the smaller of `INT64_MAX` and `SIZE_MAX`, less one where the block holds
+  the viewed mark; `byn_strbuf_sized` uses the same limit. Test: `runtime/tests/strbuf-limits.c`.
+
+## 2026-12-23: `bayan cc` phase B, and the bundled toolchain measured (spec 034)
+
+`bayan build` and `bayan cc` now share one named refusal, BYN4004. `bayan cc` takes `--cpu` and uses the build's zig cache.
+`bayan build --link-object` links the object files `bayan cc -c` makes (Q1419 asks which other commands should). Law L080
+(proposed) says the two commands give the C compiler the same flags. Q1409 (`.byn` inputs) has a recommendation: stay C-only.
+
+For phase C, `docs/specs/034-bayan-cc/034-toolchain.md` has the sizes, the discovery order, Apple's terms and the licenses. A
+Mac without zig on `PATH` built ten `run/` programs for linux-x64 with only LLVM's clang and lld and the musl that
+`tools/link-inputs/musl.byn` builds; all gave the expected output on Linux. mingw-w64 and macOS stubs are not started.
+
+## 2026-12-23: owned optionals in `if let`, and deep releases (Q1417, Q1413)
+
+- `ldLetValue` finds the value `if let` and `while let` bind; the statement holds it as a temporary. A `while let` opens a scope per pass, so `continue`, `break` and `return` release it.
+- `src/emitter/cprint/drop.byn`: the release helper of a type on a cycle is a wrapper around a worker that takes a `byn_rel`. At `BYN_REL_DEPTH` (96) a `List`, `Map` or box is set aside in it; the wrapper releases those afterwards. The state is a local, not a thread-local, because a `drop` can suspend its fiber. A lock or an `Arc` rejects recursive types (BYN6017), so `t291ReleaseHelper` is unchanged.
+- Runtime version 37. The macOS signal fix had changed `runtime/` without regenerating `src/driver/runtime.byn`, so the compiler still embedded the old runtime; `scripts/selfhost/gen-driver-files.sh --write` fixed that.
+- `Owned(move x)` with no expected type bound to an error expression with no diagnostic; it now infers the type as `Mutex(move x)` does.
+- Cases: `run/if-let-owned-optional`, `run/release-deep-values`, `run/owned-move-inferred`; the json test nests 1,000,000 levels again.
+- `ldMarkTemporary` looks through `.listAsSpan`, and `ldMarkBoundCall` handles `let w = make().span`: the verifier's `viewOf(makeList(..).span)` gap is closed. Case `run/span-of-fresh-list`.
+- `Owned(…)` counts as a fresh value (`ldFreshBuiltin`), so its box is a statement temporary. Found by LeakSanitizer on `run/owned-move-inferred` (80 bytes). Case `run/owned-fresh-argument`.
+
+## 2026-12-23: early release of borrowed values, and macOS signal masks (0.5.9)
+
+Both came from Midad (handoffs `midad-bayan-2026-12-19` and `-23`). `ldHoldFile` judged ownership from the lowered value, where a spill
+or a conversion of a place looks like a fresh value. It now takes the bound operand: one that reads a place (`ldNamed`, through
+`t24IsPlace`) is never held, and neither is one whose call is held already under a conversion (`l.heldExprs`). A probe of the forms found
+map entries and optional wraps crashing too, with no second argument needed. Case: `run/file-holder-place-argument`.
+The runtime now uses `pthread_sigmask` everywhere. Case: `run/child-directory-worker-signals`, which hangs on the 0.5.8 runtime on macOS.
+Left open: a mixed operand (`place ?? fresh`) does not close its fresh side (`work/todo.md`).
+
+## 2026-12-23: `test --mutate` skips std and dependencies; `std.regex` case folding leaks nothing
+
+- `mutateTests` passes the files of `<std>/` modules and dependency packages as skipped (`schemaSiteOf` and `schemaFinish` split out of `buildSchema`).
+- `std.regex`'s `addCases` builds its case-mapping strings in an arena freed on return.
+
+- **2026-12-23 — 0.5.8 published; 0.5.9 opened.** The owner published `v0.5.8` (`0884d27ced`); the public checksums match the draft that was checked, and it is installed on mb1. Its notes went out without the summary `docs/RELEASING.md` asks for, so `cut.sh` now refuses without one. `ship.sh next-dev 0.5.9` stopped at the bootstrap commit: on the remote-host path it did not set `GIT_ALLOW_PROTECTED`, which its local path does; the commit was finished by hand the same way and the script fixed. Owner decisions the same day: all breaking changes go in 0.5.9, every `BYN` code is renumbered once there, and `bayan cc` with a bundled compiler is worked on beside the release, which does not wait for it.
+
+## 2026-12-23: `ship.sh` accepts local macOS golden shards
+
+CI run 51069350054 for 0.5.8 lost macOS golden shards to GitHub's macOS capacity through six attempts, and no job failed. The owner
+asked for `ship.sh` to accept a GitHub or a local result. `local-ci <run-id>` runs only the shards GitHub canceled without a runner,
+on the tested commit with that run's compiler, and records each pass with the run, tree and log hash. `cut` and `merge-release`
+check the record; every other non-green job, and `release.yml`, still refuses. `scripts/release/ship.test.sh` covers the refusals.
+
+- **2026-12-23 — Spec 038 approved.** The owner keeps the letters `BYN`, moves naming lints to `59xx`, accepts the last-digit rule and wants the scheme documented in the book, the reference and the docs; new errors take free numbers in the existing groups. Added revision 0038 (draft until applied), the groups table, the reader text and `scripts/ci/diagnostic-map.test.sh`, which found two new numbers that reused retired ones (2026, 2707); they are 2028 and 2709 now.
+
+- **2026-12-23 — Spec 038, diagnostic codes that can be read (draft).** The owner asked for numbers whose digits mean something, changed once in 0.5.9. Neon and Fable reviewed the 2026-12-04 proposal independently; the spec keeps its areas, adds the 103 codes newer than it, and maps 477 codes (`038-map.tsv`). Three choices are open: the letters, the naming lints, and the last digit.
+
+## 2026-12-23 — agent context trimmed (docs only)
+
+- Kept `CLAUDE.md` as the one line `@AGENTS.md`: without it Claude Code loads `AGENTS.md` only if the user's `agents-md` plugin is on. Rewrote `AGENTS.md` as rules in four sections; sessions now read the spec, milestones, memory-leaks and coordination board by section or filter instead of whole. Diagnostic target areas and renderer tests moved to `docs/bayan-contributing.md`. Method, map of removed text and leftovers: `docs/handoffs/2026-12-23-agents-trim-guide.md`.
+- Added `docs/lessons/for-ai.md` (capped per section, re-checked every release). `AGENTS.md` keeps heavy runs off mb1 unless the owner allows one. Closed backlog entries moved to `work/archive/2026-12-23-todo-closed.md`; `work/tasklist.md` and `work/status/` now describe 0.5.8.
+
+### 2026-12-24: `skills/bayan/SKILL.md`
+
+A guide for agents that write Bayān programs. `scripts/ci/diagnostic-codes.test.sh` compiles each example. Writing it showed that the `try` rule of revision 0028 (L8) was never built (Q1422).
+
+# `bayan bundle --dev` (2026-12-24)
+
+- `src/driver/bundle.byn`: the build is `buildCommand` with `-o` into a hidden stage directory in `out/<mode>/<target>/`, then `Info.plist`, `locales`, `codesign`, and a rename. Asked by Lawh on 2026-12-20.
+- `codesign -s - --force` refuses text files under `Contents/MacOS`, so `locales` is in `Contents/Resources` with a link beside the executable.
+- The `BayanDevBundle` key of `Info.plist` marks an app the command may replace.
+- `package.byn` has a new field, `bundle: Bundle { id: … }`; its list of fields is in `manifest/unknown-field` and two `sem/SelfhostSemanticsT10Tests` cases. Choices left to the owner: Q1433.
+
+### 2026-12-24: preparation for the renumbering (spec 038)
+
+- T2: BYN5001 is a lint on the public API (Q1319 closed).
+- T3b: `scripts/agents/alloc-id.sh diag --group NNN` gives the lowest free number of a group of the new scheme.
+- T4: the lexer codes are an explicit table, so a rewrite by table lookup reaches them.
+
+T5: `scripts/docs/renumber-codes.sh` (with `tools/renumber-codes.byn`) applies the map: a dry run by default, `--write`, and `--prove REF`. A trial on the whole tree changed about 31,000 files and renamed the 908 input blobs and the trees that name them; the proof found no other difference in 176,000 files, and `input-blobs.test.sh` passed. `scripts/docs/renumber-codes.test.sh` tests it.
+
+T7: `bayan explain` adds "Before 0.5.9, BYN2202 was TypeMismatch, now BYN2300." once the map is applied: `gen-driver-files.sh` writes `src/driver/oldcodes.byn` from the map, empty until `typeMismatch` has its new number.
+
+### 2026-12-24: `@discardable`
+
+Decision 035 item 7b, for 0.5.9, spec §4.4 first. The mark is kept by file and name (`Ctx.discardable`), so an instance of a generic type has it too; the result type is checked once types are known (`t035CheckDiscardable`). Lawh asked for it for calls such as `ui.label(…)`.
+
+# `e.name` on an error value (2026-12-24)
+
+- A new `BuiltinMember.errorName` on error sets and error unions reads the static table `byn_error_names` by the error's code; the table is emitted only when a program uses it. The text is static for the region checks, and reading it keeps no copy of the error. Asked by Dalil on 2026-12-20.
+- `switch` on a caught error as an expression already works: `OpError e => e switch { … }` and `let e => e switch { … }`.
+- Found, not fixed: a composed set's own name as the arm (`AnyError e =>` with `union error AnyError = A, B`) is refused with "`A | B` cannot match `A | B`"; `let e =>` is the way today. `.name` on a plain union is in spec §3.12 and not built (Q1434).
+
+### 2026-12-24: `Instant`, and plain function parameters for the call only
+
+Decision 035 items 4 and 1, for 0.5.9. `Time` became `Instant` in two bootstrap steps (accept both, then rename), because the compiler that builds the next one has to know the name first.
+
+BYN3227 is reported in the function that keeps the parameter, so a call needs no rule about what the callee might do: the BYN2022 refusal of a `dyn` closure passed as a plain function now covers only `extern` callees. Each plain function parameter, and each plain function a lambda captured, has a region of its own (`lentFunctions` in `region.byn`). A lambda may return a function it captured; the result still carries the region, so keeping that result is reported. A struct literal in a local that holds the parameter is refused too, the strict reading of "stored". Freeing a closure while it runs, by passing its owner by `ref` in the same call, is still BYN3005.
+
+# 2026-12-24: borrows of `if let` values, and `catch` with a place as fallback
+
+- Findings 1, 2 and part of 7 of the adversarial memory-safety review.
+- `letHoldsValue` and `partOfNewValue` (`src/semantics/region.byn`): the let-binding of a new value is declared one level deeper. A binding of what a place holds keeps its depth, so views of it still compile. `declareHeld` (`region2.byn`) does the same for `spawn` arguments, `switch` arms and `for` items.
+- `ldOwnedPart` (`src/emitter/lowerdrop.byn`): when the other side of `catch` or `??` may read a place, a second local holds the call's value and is the one released.
+- Left open: a view taken from a `switch` on a new list leaks the list; `if let a = n switch { … make() }`, `[make(1), make(2)][1].span`, an assignment from `(a() ?? b()).span`, and a loop over a literal of new lists whose items a task borrows still leak and trip the verifier.
+
+### 2026-12-24: `move this` receivers (Q1420)
+
+Lawh's `channel sender dropped twice` came from `l.report.close()` on an `if let` view of a field. The receiver of a `move this` method now passes the same check as an operand of `move` (`t24CheckConsumed`). While porting the compiler's own calls to the rule, `if let sin = child.takeStdin() { sin.close() }` turned out to close twice since Q1417 (dev only, never released): the statement released the value its name had already closed. The name now owns a new value and is released as an arm of `switch move` releases its bindings (`ownsLetValue`, `ldOwnLetBinding`).
+
+The wp1 golden run of 2026-12-24 found that the new rule refused `for t in tasks { t.join() }` (five `run/` cases). `join` freed the task's record even when a list still named it, so a second join was a use after free in 0.5.8 too. A join in place now keeps the record until the scope ends (`byn_task_keep`, runtime 38) and is exempt from the rule. wp1's `~/code/warm/tmp/zig-local` (17 GB of compiler cache, never trimmed) was cleared, because the disk had fallen under the 30 GB floor.
+- The suite's random L023 corpus found a stack overflow: `scanLoopStmt` and `scanLoopExpr` took the binder and the context with `in`, which copies both into every frame (300 KB a level on x86-64). They take `ref` now (case `diag/loop-scan-deep-nesting`).
+
+## 2026-12-24: moving between tasks takes the storage
+
+- `send(move xs)`, a compute child's `move` argument and a task's result hand over list and map buffers that live in the general heap (`t68Move`, `t246MoveToGeneral`); a channel slot holds the item itself, with no arena. Texts are still copied: by `send`, and again by a `receive()` in a child. Design, soundness and figures: `docs/design/2026-12-24-moving-between-tasks.md`.
+- Released now, leaked before: a sent list's original, items left in a dropped channel with the `Sender`s in them, a value whose `send` failed or was canceled, a compute result nobody joined (`byn_task.drop`).
+- `take()` and `removeLast()` in a lock give a value that may leave the guard (`region.byn`). `trySend` locks the channel (`byn_channel_try_room`, runtime 40).
+- Found, not fixed: in debug builds the ownership checker's table (`byn_own_table`) has no lock, so two compute children that own lists can crash it (ThreadSanitizer: `byn_own_insert`; seen before this change too).
+
+### 2026-12-24: own-name labels and the `through:` default (decision 033 P2, P3)
+
+`t12FromSyntax` gives every plain required parameter after the first its own name as label, so matching, overloads and BYN5005 needed no change of their own; BYN5004 and BYN5006 are retired (Q1312). A sole parameter may be written with or without its name (Q1421, open). BYN5108 is a warning by default; `src/package.byn` opts out, and `scripts/ci/std-naming-lints.test.sh` fails when the count of misused `through:` labels in `src/` and `lib/std` goes over 843. The spec 038 map moves BYN5003 to 5005, since 5004 is now a retired number.
+
+- **2026-12-25 — worker lang-builder: pre-0.5.9 language items.** Q1314 (BYN1094), Q1332 (BYN2203 for constants), Q1315 (BYN2836), Q60 (all of stdin untrusted), Q1391 (`\s`), Q1330 (`--only` over `@nightly` alone fails), Q1392 (`UF_HIDDEN`), Q1324/Q1393 spec text, and BYN4001 after `catch` of a set's only case. Open at landing: golden was not run to the end (wp1 run stopped on the time limit), so expected files over the repointed frozen `arithmetic.byn` input (was 756f2d856af4) still need `--update` and `DIVERGENCES.tsv` rows.
+
+# 2026-12-24: the two interrupted review patches, checked and covered
+
+- `worker/lead-v0v8` (findings 3 to 6 of the memory review) and `worker/lead-z05l` (labels and prefix `try`) stopped at the usage limit. All 236 probe programs of both were rerun on the merged compiler under the ownership verifier, scribbling malloc and `leaks`: no crash or wrong read is left. Eleven regression cases were added.
+- Left: small leaks through `?:`, `??` and `switch` expressions, a spread or map literal left halfway by a failing element, and a `Sender` still open when a panic ends the program.
+- `byn_own_table` has a lock: `run/ownership-across-workers` in debug mode failed 16 of 30 runs before it, 0 of 30 after.
+- Q1084 closed, checked on Windows with a junction.
+- Help texts found wrong by the documentation audits are corrected. Left as they are: BYN1052 (`where`) and BYN8001 on `@allow` (both as the spec says), BYN5001 on `doubled`, BYN5105 when two names shorten to one, BYN6005 naming `main$lambda1`, BYN2743, and the `alreadyExists` text (in 1,640 frozen files).
+- `wasm32` does not build and did not in 0.5.8; the spec (§1) has it outside 0.5.
+
+# `Io.run` from several threads (2026-12-24)
+
+Two coordination asks (Dalil 2026-12-23, inherited pipe ends; Lawh 2026-12-21, `byn_groups` slots) and a third race found
+while reading the code: the `SIGPIPE` disposition was set and restored for the whole process around each run with input.
+
+- `byn_pipe`: `pipe2(O_CLOEXEC)` on Linux and FreeBSD; on macOS a read-write lock keeps opening a pipe and starting a program apart.
+- `byn_group_reserve`: the slot is reserved under a lock before the start. The list still holds 8 groups: a ninth timed run at once is refused.
+- `byn_nosigpipe_begin`/`_end`: the descriptor's switch on macOS, a blocked signal in the writing thread elsewhere.
+- Test: `runtime/tests/io-run-threads.c`. On the old runtime, 6 to 17 of 480 children inherited a pipe end, 8 timed children were
+  listed as 1, and 2 of 3 runs died of `SIGPIPE`.
+
+# 2026-12-24: `Io.run` on workers and interrupts
+
+- Found by an adversarial review of the `Io.run` thread fixes; each defect was reproduced on the old runtime with `runtime/tests/io-run-threads.c`.
+- `byn_io_run_impl` gives every child an empty mask (§13.11). `byn_dying` stops new listed starts once the interrupt handler runs, and the handler waits for the starts in flight, so its scan of `byn_groups` is complete; an entry is removed by slot, once.
+- `byn_io_open` opens close-on-exec, `byn_pipe` keeps its ends above 2, the `Io.Hosted` helper thread blocks signals as workers do, and `byn_sigrecv_close` waits for a handler that still holds the receiver.
+- Left open: on Windows both starts pass every inheritable handle, with no handle list. Only a C host with several threads can meet it, since Bayān has no Windows workers yet.
+
+# File system in std (2026-12-24)
+
+Asked by Dalil, Lawh and Midad. Design: `docs/design/2026-12-24-std-file-system.md`. Runtime version 39.
+
+- `Fs.rename(replacing: false)` (Q1423). An option with a default is a second builtin under its own key, picked by the option's name (`t9NamedForm`), so existing calls emit the same C.
+- `Io.create(replacing: false)` and `Fs.syncDirectory` (Q1424).
+- `Fs.entries` reads in bulk on macOS (Q1425). `runtime/tests/fs-entries-bulk.c` compares both roads; mount points and firmlinks differ in the bulk answer and keep their own `fstatat`.
+- `Fs.info`, `FileInfo`, `FileKind`, `Fs.readLink`, `Fs.symlink` (Q1426). `t9DirEntry` and `t9FileInfo` share `t9Struct`.
+- Extended attributes: get, set, list, remove (Q1427).
+- `Fs.clone` on APFS (Q1428).
+- Tested on macOS only. The runtime compiles for `x86_64-windows-gnu`, `x86_64-linux-gnu` and `x86_64-linux-musl`; nothing ran there.
+
+- Trimmed `docs/lessons/for-ai.md` and the coordination board (owner asked: context cost). The board is no longer listed at session start: the `board` skill (`.claude/skills/board/`, linked from `.pi/skills/`) loads it on demand.
+
+# `try` as a prefix operator (2026-12-24)
+
+- `parsePrefixed` parses the operand of `try` as a prefix expression plus a trailing `with { … }`, instead of everything down to `??`.
+- `collectTrySteps` lists the calls and literals a chain goes through; `bindTryStep` wraps each failing one in its own `BTry`, as `(try a()).b()` would. The bound tree has no new node, so lowering is unchanged.
+- `try f() catch g()` is still an error (Q1314 stays open).
+
+### 2026-12-24: `std.text`, Unicode text operations
+
+`import std.text` gives `Text`: full upper, lower and title case, case folding and `equalsCaseless`, NFC and NFD with a quick check, grapheme clusters, and the simple mappings of a `rune`, all from Unicode 16.0.0, the version of the lexer, `std.regex` and the runtime (asked by Dalil and Lawh).
+
+- `tools/unicode/gen-text-tables.byn` writes `lib/std/text/tables.byn` from the files of one Unicode version; `bayan format` on it then gives the committed text. The tables are 106,757 bytes: a property is found in three stages (blocks of 64 code points), a case or normalization record by number.
+- `tools/unicode/check-text.byn` runs the module against the official files. All rows passed: UnicodeData.txt 40,116 (the 6 surrogate rows are counted and hold nothing to check), SpecialCasing.txt 119 (16 of them conditional), CaseFolding.txt 1,590, NormalizationTest.txt 19,965 and the 1,094,979 code points its part 1 leaves out, GraphemeBreakTest.txt 1,093. A copy with the private `wordEnd` made public passed the 1,826 of WordBreakTest.txt.
+- `checkWords` (BYN5014) skips the standard library, as BYN5104 to BYN5107 do (Q1191): a program that imports `std.text` got eight warnings it could not fix.
+- Open: Q1429 (`titlecased` in `std`), Q1430 (a struct, not members of `string`), Q1431 (caseless and normalization), Q1432 (final sigma beside U+0345). `words`, `truncated` and the rest of §16.4's `std.text` are not built.
+
+## 2026-12-24: the ownership verifier over test blocks (Q1415)
+
+`bayan test` honors `BAYAN_VERIFY_OWNERSHIP=1` (`src/driver/test.byn`). Over the test blocks of `src/`, `lib/std/` and `tools/*.byn` it found 23 sites of five shapes. Four were real leaks and are fixed in `src/emitter/lowerdrop.byn` and `lowerexpr.byn` (`ldMarkIterable`, `ldMarkTemporary`, `ldMarkBoundCall`, `ldMarkBuiltinArguments`); the fifth, a list literal as a `catch` handler's value, was a gap in the verifier. One site in `golden.byn` binds its list first.
+
+Regenerated the merged 0.5.9 bootstrap on wp1 and verified 37 distinct focused cases, including two BYN2802 regressions for generic and reordered interface labels. Refreshed and verified all 937 emitted-C digest entries. Review of the interrupted worker patches and full host gates remain; `dev` is unchanged.
+
+Collected the 0.5.9 worker branches in six non-fast-forward merges on `integrate/059-worker-handoff`. The [handoff](../handoffs/2026-12-24-worker-integration.md) separates completed deliverables, interrupted patches, and older work preserved separately. Freeze and static inventory checks passed. Bootstrap regeneration, goldens, and host gates remain before landing on `dev`.
+
+## 2026-12-24: merged worktrees removed, two small 0.5.9 fixes stacked
+
+- 34 worktrees whose commits were on `dev` were removed; their branches remain. Those with uncommitted files or unlanded commits stay.
+- `fix/059-small` (on `feat/059-language`) takes `fix/059-strbuf-growth` and `feat/059-debug-state-ownership`, finished on 2026-12-22 and never landed.
+
+- Q1320: a borrow carries the places it views writably (`Borrow.writable`), so a loan knows them (`Loan.viewed`). Once a function has such a loan, each use of a place in its body is checked against it as a change is (`addPlaceUses`, BYN3008): loops, `defer` and rebound views follow the same code. A method call uses only the fields its body touches (`touchedFields`). Lambdas need no rule, since they capture no `var` and no field.
+- A store through a view (`s[0] = xs.length`) now counts as a use of `s` after its value, so `s[0] = xs.removeLast()` is BYN3004.
+- Q1387: `not null let x` parses to the property pattern `{ } x` was, marked `notNull`, so binding, coverage and lowering are shared. In a `switch` on a new unique value the name owns it, as with `if let`.
+- Left open: Q1436 (a borrow of an item taken through the view itself, and a self call that assigns an item).
+
+## 2026-12-25: 0.5.9 false rejections
+
+- Two tasks that read `h`, then `h.xs.mutableSpan()` after the `scope`, are legal again. `Regions.mutations` holds plain
+  uses since Q1320; `checkSpawnBorrows` counted them as writes. A writable view taken while a task still reads the place
+  is BYN3004 (0.5.8 accepted it).
+- A change in one arm of an `if` or `switch` no longer ends a borrow for a sibling arm (`usesAfter`, `region2.byn`).
+- New rejection, a use-after-free before: the viewed place changes while a task still reads the pattern binding.
+- `n = t.join()` and `n += t.join()` end the task's borrows, as `let n = t.join()` does; `n ??= t.join()` does not.
+- `Hex {}` and the other built-in namespace structs are BYN2836.
+- The five `narrowing-*dyn-ref*` cases already match: their expected files were updated in 21823b50b5 (cause 351519a97f).
+- The 79 reviewed campaign programs have no other false rejection than the two-task shape.
+- Not done: the `switch` leaks of Q1401 (`(move x) switch`, a new subject with a non-plain result); they stay in the 0.6
+  row of plan 061. A `List<string>` in an optional struct field also leaks its strings, in 0.5.8 too.
+- After a review: a spawned call holds what each argument views (`Regions.held`, `holdViews`), not only the local it names;
+  this closes the use-after-free the arm rule opened for `spawn f(xs.span)` in a loop, and the older ones in 0.5.8.
+  Items that own no freed storage (strings) stay free to outlive a `clear()`.
+- `checkSpawnBorrows` never saw a `while` or `do` loop, whose span is only its keyword, nor when a `defer` runs. Both fixed.
+- A `List` slice has the type `Span`; one that only becomes a `ReadOnlySpan` or is only read no longer counts as a write
+  beside a task (`readViews`). The conversion leaves no bound node, so the receiving type decides.
+- Not reported, as before: a store of a plain item (`h.xs[0] = 4`) while a task holds only a view of `h.xs`. It frees nothing.
+
+- **2026-12-25 — Q1409: `bayan cc` refuses `.byn` inputs** (case `cli/BayanCcTests/ABayanInputIsAUsageError`). `run/ffi-callback-reserve-in-call` (roadmap 1.4) did not reproduce on 646412673e: it passes on macOS arm64 (0.5.8, stage 1, and a stage-2 build in debug, safe and fast) and on wp1.
+
+- Review of 351519a97f (Q1320, Q1387): a new `switch` subject with a `not null let x` arm is held and released as a `switch move` one is (`ldSwitchOwner`); it leaked, it was never freed twice.
+- Q1436: an item read through a span keeps the span's owners (`Regions.itemOwners`), so a borrow of the item is a loan on them, and a store, a mutating member or a call through the view is a `Mutation.stored` of them. A parameter's view stands for what it views (`argPathGiven`). `directChanges` counts an assignment that frees storage.
+- Left open: a pattern binding that views a field of `this`, across a self call that replaces the field.
+
+- Q1436, the rest: a pattern binding that views a place is a share of that place (`src/semantics/regionshare.byn`), and every change of it ends the share: an assignment, a method (by the fields it changes), a `ref`, `out` or writable `dyn ref` argument (by the fields its parameter changes, `parameterChanges`), a move. A use after that is BYN3004, or BYN3006 for a move.
+- The same call: a value that views storage beside the `ref` that frees it, or a receiver inside it, is BYN3005 (`t25SameCall`).
+- The compiler's own source broke the rule while it held syntax of `c.files`: the builtin module is now made by `declare` only (`t9Create`; a lookup before it, `t9Module`, finds an empty module, so the stored programs that bind without `declare` call `t9Create`), and `loadModule` copies a file's imports before it resolves them.
+- Stricter than needed: a change on a branch that then returns still ends the binding for later lines, as it does for a span.
+
+## 2026-12-25: the open-questions brief, agreed rows
+
+Built rows 1–7, 19, 48 and the spec sentences of decision 036 (new BYN3008, BYN1094, BYN2836; BYN1093 and BYN2203 widened;
+standard input `Untrusted`; `\s` Unicode). Checked Midad, Dalil and Lawh's programs with the new compiler: one new
+error, Midad `src/window/blame.byn:98` (BYN3004). The owner's document is `docs/design/2026-12-25-language-changes.md`.
+Open: the queued rows (`work/todo.md`), renumbering (spec 038 T8), and telling Midad on the coordination board.
+
+- The use after free on a narrowed `T?`: `rootLocal`, `isThisRooted`, `thisFieldSymbol` and `t41Roots` stopped at the `.narrow` conversion, so a view of `o.a.xs` borrowed nothing. They step through it now, as `argPath` did. Shown with AddressSanitizer on the dev compiler for a local, a field and a nested optional.
+- `run/narrowing-field-path` made such a call (BYN3005 now) and copies the name into a local first; its output is unchanged. AddressSanitizer reports the use after free on the dev compiler when the callee clears the field.
+- `Regions.letPaths` holds the place a `let` span names (`namedPath`), so `viewedPath` keeps the field of `let s = h.data.span`.
+- Checking a struct of 800 methods that call each other, with one empty `scope`: 7.2 s before, 0.14 s after (`findTaskFields`).
+
+## 2026-12-26 — Pi worker reports overflowed Bayān sessions
+
+Three Bayān sessions received a roughly 2.7 MB Git diffstat in a background worker report just before Claude Sonnet returned `Prompt is too long`. In the latest case, the preceding successful response used about 96,000 tokens; the report pushed Pi's estimate past 734,000. This was a single oversized report, not normal context growth or a Bayān compiler issue.
+
+The shared worker fix (`~/.pi` commit `54cd50a`) caps the landing diffstat at 30 file entries plus the summary. On `worker/lead-gpt-ze99`, its command reports 36,017 changed files in 32 lines. But the Claude bridge log confirms that the full 2,737,307-character worker report still reached Claude 45 minutes after the fix was on disk. That Pi process started before the fix; an update on disk does not bound later messages from a running process.
+
+Bayān's project extension now caps background worker results at 12,000 characters on delivery, before Pi saves them, and on the normal model-request path when replaying older results. It retains the start and end, strips duplicate oversized renderer details, and leaves other messages alone. The worker's own report and branch remain intact. The regression test covers both hooks; replaying the actual failure through Pi 1.12's SDK with an offline provider verified that both delivery and history replay reached the provider with about 12 KB of report text instead of 2.7 MB.
+
+The guard loads in trusted Bayān sessions. If an already-affected session still fails during automatic compaction of its old history, start clean without `--continue` or `--resume` and carry over the handoff and worker ID. The guard does not rewrite saved history or fix unrelated context overflows.
+
+- `bindMain` gave the block of a script's statements the span of the first one only. The borrow checks read from a block's end where a local dies and where a `defer` runs, so a script's first local was too short-lived for a task (BYN3002), and a top-level `defer` was taken to run where it stands (use after free accepted). The bound span stays (the frozen `sem` output records it); the checks ask `blockSpan` in `region2.byn`, which ends that block one place after the last statement, as at a written `main`'s `}`.
+
+## 2026-12-26: spawn targets the emitter cannot lower (BYN6026)
+
+`t56LowerSpawn` panicked on a spawned method, constructor, built-in or function value, and on a `spawn` in a lambda body; a kept built-in call or union case reached the C compiler (BYN4001). `bindSpawn` now reports BYN6026 (BYN6009 for the lambda) in `checkSpawnTarget`. Method spawns, which spec §13.2 mentions, are Q1442.
+
+- A task's view keeps its field path (`SpawnBorrow.path`), and a `Mutation` the path of the place it changes; `checkSpawnBorrows` skips a pair of known paths that share no storage. An empty path stands for the whole local: a view from a `var` or a call, and one whose items may hold a view of a sibling.
+- Stores that free nothing are collected apart (`SpawnStore`), with the fields of `this` a called method writes (`addMethodStores`), read once per method (`Ctx.taskFields`) and only where a function spawns.
+- `t56HoldSpawnHandles` holds a new list or map argument until the scope has joined its tasks (`t56LendsFresh`).
+- Left open: tasks with writable views of plain items (Q1439), a new list passed to a task in a loop (Q1440).
+
+- Closed three receiver-borrow gaps for 0.5.9: spawned `ref` borrows of receiver fields, span loans returned through calls on `this`, and consuming `move this` calls with live receiver loans. Added diagnostic regressions and a valid control. Regenerate the bootstrap when landing.
+
+- A build no longer copies the whole generated C for `--link-object` when there is none (spec 034 B5, `t9AppendSource`), nor again for the cache key (`sha256Joined`). `ldRing` (Q1413) walks a type's insides once, not again for every type inside.
+- Self-build, `--mode fast`, on wp1: `alloc_bytes` 81.8 to 29.7 MB, resident when the C compiler starts 99.0 to 48.2 MB, peak 3.12 to 2.23 GB. The bound "build frees the frontend before the C compiler starts" went from 100 to 70 MB.
+- What is left of the growth follows the size of the generated C: 16.9 MB on 12-09, 25.6 MB on 12-27.
+
+## 2026-12-27: CI false alarms and red nightlies
+
+From `docs/audits/2026-12-27-release-time-and-ci-failures.md`. No gate or bound changed.
+
+Fixed:
+- `windows-known-failures` says `not checked` (and still fails) when a Windows job was skipped or cancelled or a report is missing,
+  instead of listing every absent listed test as `now passes`.
+- The golden runner's bound test no longer counts the regular file `tmp/golden-history.tsv` (kept on purpose since efad607fec) as left-over
+  scratch; a directory or link at that path still counts.
+- A scheduled `laws-nightly` run takes `dev`, not `main`; its `commit` job reads the tip once for every job. GitHub reads the schedule's workflow from `main`, so this and the
+  history fix reach the nightly only after the workflow is on `main`.
+- `result-cache` verify no longer exits 2 on strace's `???()  = ?` line (golden shards 2-4 of run 51863057237): it bars the part,
+  as the `<... ??? resumed>` form already does.
+
+Diagnosed only:
+- `result-cache-nightly` (run 51863057237): every golden test passed in all four shards; shard 1 is red on three
+  `UNDECLARED:` reads of `.git` (`.git`, `tmp/.git`, `tmp/result-record/.git`), reader not yet identified. Zig's directory on
+  `PATH` also yields many `VOLATILE:` bar rows. The bayan part fails on `bound: build frees the frontend before the C compiler
+  starts`, which held 98 MB of its then 100 MB bound on wp1 (94 MB at de332f370). The build-memory fix (c06582783d) has since lowered
+  it to 49 MB and the bound to 70 MB; the nightly itself was not rerun here.
+- `bench-nightly`: `build_compiler` alloc_bytes against a 35.9 MB baseline: 36.3 MB (12-09), 43.7 (12-10), 46.9 (12-11), 54.4
+  (12-14), 61.4 (12-23), 86.4 (12-24, `0d157fd04..de332f370`, alloc_calls 1570 -> 2101, check_s 7.5 -> 14.9), 91.1 (12-26). Source
+  lines grew 43% over the period. `text_bytes` moved 1% in the 12-24 step, so that step is compile-time allocation, not code size.
+
+- 2026-12-27, Q1444 (rest), release 0.5.9: every store the review found hidden from the borrow check was reproduced with AddressSanitizer and is refused: nested `dyn ref` and function values, interface methods with a default body, text passed to a lambda that keeps it, items copied out of a list, stores through a call's result, and text a callee allocates under the caller's `provide`.
+- A function's summary has a source for what it allocates (`regionAmbient`). The compiler's own arena runs that undo their writes (`t42Undo`) stand in `unsafe because`.
+- A lambda that stores its argument or its own allocation through a capture is not refused itself: `summarizeRegions` collects such lambdas (`Ctx.keepingLambdas`) and a call of a function value of the same parameter types counts as storing. `run/temp-stored-*` pass unchanged.
+- The reported leak in `writesThis` (a `for` over a list a call returns) did not reproduce: such lists are released, on an early `return` too. A map a call returns did leak; `ldMarkIterable` now holds it. Text built for a returned map's keys still leaks, with a bound map too.
+- 2026-12-27, after the review: a function value that allocates into its own parameter, or returns what it built to a callee that stores it, is refused under the caller's `provide` too. A call on an interface method with a default body uses the summaries of the bodies the program's types give it, so a printing method takes arena text again. Summaries are taken again only when something they read has changed, and three answers per type are kept: `bayan check src/driver` takes 17 s of processor time, against 42-49 s before Q1444 (rest) and 57 s with its first form, on the same loaded machine.
+
+- Two leaks of the shape matrix are closed in the lowering. `ldStablePlace` gave up on a lowered `LOptionalValue`, so a store through a narrowed optional never released the old value (7 `*-narrowed-own` cells); it now names the place again through the optional (and a union's payload field), and holds a span no place holds.
+- `ldScanBorrow` saw `ref xs[i]` as an escape, so a temporary borrowed by a `var` local stayed allocated (`closure-loop-borrow`). A part of the local now counts by what is done with the part, and a `ref` argument is a read when the call has nowhere else to put a view. A test in `lowerdrop-verify.test.byn` guards the uses that must still keep the temporary.
+- The LSan gate failed on bayan-test01 with five rows 1 to 6 bytes over, because the leaked text held a pid and that host's pids now have 7 digits. The four `child-*` cases print the pid 7 digits wide, so their rows (66, 132, 192, 7) are the same on every host. `runtime/program` was `test-temp-dir.test`, whose paths hold the run's pid; it builds them in an arena now, and the row fell from 222 to 22. Checked on wp1 (pids of 3 to 5 digits) and bayan-test01 (7 digits): the same bytes on both.
+
+- Plan 062 item 0.2: `tools/fuzz/shape-matrix.byn`, 220 fixed programs (value kind x way to move or borrow it) under ASan + LSan. Today: 91 clean, 107 refused (each with an accepted live control), 22 leaking, 16 live controls leaking, no ASan error; not wired into a gate. Findings and repros: `docs/audits/2026-12-27-shape-matrix.md`.
+
+# 2026-12-28: 0.5.9 consumer blockers
+
+Done, on `dev` (c04fb53600): store summaries for `dyn ref` and interface calls (false errors in Lawh's consumers), a temporary-view leak, a false BYN3323 on postfix `if`, the `Time` help beside `import std.time`. Golden on wp1 (e4ceca2ecc): 43399 passed, 0 failed. Consumer rewrites posted on the coordination board.
+
+Open: the owner holds 0.5.9 until the lambda/arena use-after-free is closed (not reproduced on c04fb53600 so far). Handoff: `work/status/current.md`.
+
+## 2026-12-28: 0.5.9 release docs
+
+- Re-checked the agent lessons at `2788e6ee3c`, updated the roadmap and checked the site and summary against the release fragments.
+- Reworded five development-version references outside the version mirrors so the cut can leave the historical observations intact.
+
+# 2026-12-29: Q1444 arena UAF closure and 0.5.9 gates
+
+Done, on `dev` (`fa3a268a64`): recovered and finished `worker/lead-gem-neon-ciyb` (Q1444), closed the three `reviewer-gpt-rfhh` findings plus the `ref`-parameter callback-key overwrite, `switch`-guard, and short-circuit `never` edge cases, fixed the `t25FreesStorage` cyclic-type stack overflow (`laws / laws` SIGSEGV), updated `emit/run-c.sha256` and `bootstrap/bayan.c`, and resolved the `through:` lint ratchet and `spawn-readonly-view` 16-byte LSan leak.
+
+Verified on `wp1` and `wlt1`: ASan/LSan `leakshapes` + 10 new Q1444 `run/` cases (56 passed, 0 bytes leaked), Fil-C gate (`rc=0`, 0 findings), TSan gate (0 findings across 85 golden + 85 runtime tests), `std-naming-lints`, `result-cache` R22 (4/4), `bayan` test blocks, `parity`, `repo`, `runtime`, `docs`, and `wlt1` shard 2/2 (21,311 passed, 0 real failures). Running `ship.sh gates 0.5.9` next.
