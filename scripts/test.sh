@@ -4,7 +4,7 @@
 #   bash scripts/test.sh [--jobs N] [--only golden|bayan|parity|scripts|repo|runtime|docs] [--skip <part>]... [--shard i/n] [--coverage]
 # Parts, in order:
 #   golden   $BAYAN_EXE test tests/cases --jobs N (the self-hosted golden runner, src/driver/golden.byn)
-#   bayan    $BAYAN_EXE test --package src src/<m> for each src/<m> with a test block, then test lib/std/<m> for each module
+#   bayan    $BAYAN_EXE test --package src src/<m> for each src/<m> with a test block, then test lib/std/<m> for each module, and tools/fuzz/region-gen.byn
 #   parity   scripts/parity/run.sh <tool> --impl $BAYAN_EXE for each tests/parity/cli-<tool> (spec 019 T25); skipped on Windows
 #   scripts  scripts/ci/script-tests.sh: unix on macOS and Linux; SCRIPT_TESTS_GROUPS replaces the groups
 #            (ci.yml: `fast` or `fast docs` in the other-parts job, `slow` in the slow job), less the docs group (its own
@@ -202,6 +202,7 @@ bayan_tests() {
     d=${d%/}
     echo "== $d"; "$driver" test "$d" || rc=1
   done
+  echo "== tools/fuzz/region-gen.byn"; "$driver" test tools/fuzz/region-gen.byn || rc=1
   return $rc
 }
 
@@ -372,8 +373,8 @@ if [ -n "${TEST_SH_GOLDEN:-}" ]; then part golden "$TEST_SH_GOLDEN" "golden case
 else part golden "" "bayan test tests/cases --jobs $jobs$shard_detail" with_shard golden_run; fi
 
 if [ -n "${TEST_SH_BAYAN:-}" ]; then part bayan "$TEST_SH_BAYAN" "Bayān tests" "$TEST_SH_BAYAN"
-elif [ $coverage = 1 ]; then part bayan "" "test blocks of src/ under coverage and the ratchet, and of lib/std/" bayan_tests
-else part bayan "" "test blocks of src/ and lib/std/" bayan_tests; fi
+elif [ $coverage = 1 ]; then part bayan "" "test blocks of src/ under coverage and the ratchet, lib/std/ and tools/fuzz/region-gen.byn" bayan_tests
+else part bayan "" "test blocks of src/, lib/std/ and tools/fuzz/region-gen.byn" bayan_tests; fi
 
 if [ -n "${TEST_SH_PARITY:-}" ]; then part parity "$TEST_SH_PARITY" "CLI parity cases" "$TEST_SH_PARITY"
 elif [ $os = windows ]; then skip parity "the CLI parity cases run on Linux and macOS only (bash steps, symlinks)"

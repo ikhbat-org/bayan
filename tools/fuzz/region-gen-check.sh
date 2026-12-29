@@ -14,7 +14,7 @@
 # Bash 3.2 safe.
 #
 # Plan 023 step 5: --tasks is the region family with the task functions added (cases in tmp/fuzz/<seed>-tasks);
-# BYN6213 and BYN6214 count as region codes too.
+# BYN6213, BYN6214 and BYN6403 count as region codes too.
 #
 # Spec 027's interleaving fuzz: the fibers family (cases in tmp/fuzz/fibers-<seed>) is built, not checked: each case
 # once through scripts/hardening/cc-wrap.sh with ASan+UBSan (build.log beside it), then run unseeded and with
@@ -191,7 +191,7 @@ while [ "$i" -lt "$count" ]; do
         for c in $found; do
             case $family:$c in
                 region:BYN3303|region:BYN3305|region:BYN3306|region:BYN3323|region:BYN3324|region:BYN3326|region:BYN3327) echo "$c" >> "$codes" ;;
-                region:BYN6213|region:BYN6214) if [ -n "$tasks" ]; then echo "$c" >> "$codes"; else bad=1; fi ;;
+                region:BYN6213|region:BYN6214|region:BYN6403) if [ -n "$tasks" ]; then echo "$c" >> "$codes"; else bad=1; fi ;;
                 narrowing:BYN2300|narrowing:BYN2325|narrowing:BYN2705|narrowing:BYN2327|narrowing:BYN2921|narrowing:BYN3901) echo "$c" >> "$codes" ;;
                 generators:BYN470[45678]|generators:BYN471[45]|generators:BYN921[345]) echo "$c" >> "$codes" ;;
                 *) bad=1 ;;
