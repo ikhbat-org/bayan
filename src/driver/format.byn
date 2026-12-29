@@ -117,6 +117,8 @@ i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, r
     files.sort()
     var Map<string, T6Found?> manifests = []
     var Map<string, Map<string, bool>> packageNamesByRoot = []
+    let csPrims = cSharpPrimitives()
+    let szPrims = sizedPrimitives()
     for file in files {
         continue if Path.fileName(file) == "package.byn"
         let package = manifestFor(file, through: ref manifests) catch switch {
@@ -145,73 +147,97 @@ i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, r
                 trailingCommas: package.trailingCommas,
             }
             unless packageNamesByRoot.contains(package.dir) {
-                packageNamesByRoot[package.dir] = packageNames(package.dir)
+                // `restyle` only queries `declared` for primitive-type spellings, so keep only those keys.
+                var Map<string, bool> keptNames = []
+                for (name, _) in packageNames(package.dir) {
+                    if csPrims.contains(name) || szPrims.contains(name) {
+                        keptNames[name] = true
+                    }
+                }
+                packageNamesByRoot[package.dir] = move keptNames
             }
             for (name, _) in packageNamesByRoot[package.dir] {
                 declared[name] = true
             }
         }
-        // Read and write the file the kernel opens, not the one a lexical `..` collapse names.
-        let real = realPath(file) catch switch {
-            IoError e => {
-                Io.stderr.write($"bayan: {file}: {e}\n")
-                exit = exitFailure
-                continue
-            }
-        }
-        let original = Io.readFile(real) catch switch {
-            IoError e => {
-                Io.stderr.write($"bayan: {file}: {e}\n")
-                exit = exitFailure
-                continue
-            }
-        }
-        var unfixable = false
-        // One arena per file: what formatting a file allocates is freed before the next (2026-12-13: `format --check src`
-        // went past the 4 GB BAYAN_MAX_MEMORY default, about 140 MB kept per file of src/semantics).
+        // One arena per file: reading, parsing, restyling, and laying out a file are freed before the next.
         var failed = false
         {
             using let scratch = Arena()
             provide allocator: scratch {
-                let formatted = formatFile(
+                failed = t8FormatOneFile(
                     file,
-                    from: in original,
                     by: booleans,
                     for: primitives,
                     at: in declared,
                     until: d.maxPasses,
-                    to: ref unfixable,
                     as: layout,
+                    check: check,
                     inputOnly: inputOnly,
                 )
-                if formatted is not null {
-                    if unfixable {
-                        failed = true
-                    }
-                    if !t8SameBytes(in formatted, as: in original) {
-                        if check {
-                            Io.stdout.write($"would format {file}\n")
-                            failed = true
-                        } else {
-                            var written = true
-                            writeReplacing(real, from: in formatted) catch switch {
-                                IoError e => {
-                                    Io.stderr.write($"bayan: {file}: {e}\n")
-                                    failed = true
-                                    written = false
-                                }
-                            }
-                            Io.stdout.write($"formatted {file}\n") if written
-                        }
-                    }
-                } else {
-                    failed = true
-                }
             }
         }
         exit = exitFailure if failed
     }
     return exit
+}
+
+/// Reads, formats, and optionally checks or rewrites one file inside the caller's per-file arena; true on failure.
+bool t8FormatOneFile(
+    string file,
+    by semantics.BooleanStyle booleans,
+    for semantics.PrimitiveStyle primitives,
+    at in Map<string,
+    bool> declared,
+    until i64 maxPasses,
+    as LayoutOptions layout,
+    bool check,
+    bool inputOnly
+) uses alloc, console, fs, random {
+    // Read and write the file the kernel opens, not the one a lexical `..` collapse names.
+    let real = realPath(file) catch switch {
+        IoError e => {
+            Io.stderr.write($"bayan: {file}: {e}\n")
+            return true
+        }
+    }
+    let original = Io.readFile(real) catch switch {
+        IoError e => {
+            Io.stderr.write($"bayan: {file}: {e}\n")
+            return true
+        }
+    }
+    var unfixable = false
+    let formatted = formatFile(
+        file,
+        from: in original,
+        by: booleans,
+        for: primitives,
+        at: in declared,
+        until: maxPasses,
+        to: ref unfixable,
+        as: layout,
+        inputOnly: inputOnly,
+    )
+    return true if formatted is null
+    var failed = unfixable
+    if !t8SameBytes(in formatted, as: in original) {
+        if check {
+            Io.stdout.write($"would format {file}\n")
+            failed = true
+        } else {
+            var written = true
+            writeReplacing(real, from: in formatted) catch switch {
+                IoError e => {
+                    Io.stderr.write($"bayan: {file}: {e}\n")
+                    failed = true
+                    written = false
+                }
+            }
+            Io.stdout.write($"formatted {file}\n") if written
+        }
+    }
+    return failed
 }
 
 /// `formatted.AsSpan().SequenceEqual(original)`: the same bytes in the same order.
@@ -418,84 +444,102 @@ List<u8>? formatFile(
         current.append(b)
     }
     for pass in 0..maxPasses {
-        var p = t8Parser(file, from: in current)
-        let root = parser.parseCompilationUnit(ref p)
-        let lints = parser.lintLineJoins(ref p)
-        // `tree.Diagnostics`: a report the parser withdrew (`unreport`, Q440) is gone from the C# bag. Every parser code is an error.
-        var blocking = List<T8Diagnostic>()
-        for d in p.lexed.diagnostics {
-            if !d.code.isEmpty && !inputForms(d.code) {
-                blocking.append(d)
-            }
-        }
-        if blocking.length > 0 {
-            // After a rewrite the positions and snippets would point at text the file on disk does not hold.
-            // coverage-exempt: Q1122 through `rewriting it made it unparsable`
-            if pass == 0 {
-                Io.stderr.write(t8RenderAll(file, from: in current, for: in blocking))
-            } else {
-                Io.stderr.write(
-                    $"bayan: {file}: rewriting it made it unparsable, so the rewrite was abandoned and the file left unchanged\n",
-                )
-            }
-            return null
-        }
-        var fixes = List<T8Fix>()
-        for d in p.lexed.diagnostics {
-            // coverage-exempt: Q1123
-            if !d.code.isEmpty && inputForms(d.code) && d.hasFix && (!inputOnly || d.code == "BYN1821") {
-                fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
-            }
-        }
-        for d in lints {
-            continue if inputOnly
-            fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
-        }
-        // Spec 031 R15: a redundant `@link` `os:` in a `comptime if` branch (BYN0902) goes; the parser found it from the text.
-        for n in root.comptimeNotes {
-            if n.kind == .redundantLinkOs && n.hasFix {
-                fixes.append(T8Fix { span: n.fixSpan, replacement: n.fixReplacement })
-            }
-        }
-        var next = List<u8>()
-        if fixes.length > 0 {
-            next = applyFixes(in current, for: in fixes)
-        } else if inputOnly {
-            next = current.copy()
-        } else {
-            next = restyle(
-                file,
-                from: in current,
-                by: in root,
-                through: ref p,
-                for: booleans,
-                as: primitives,
-                at: in declared,
-            )
-        }
-        if !inputOnly && fixes.length == 0 && t8SameBytes(in next, as: in current) {
-            let laid = layoutApply(current, by: layout)
-            if let reason = laid.skipReason {
-                Io.stderr.write($"bayan format: layout skipped for {file}: {reason}\n")
-            }
-            next = laid.output.copy()
-        }
-        if t8SameBytes(in next, as: in current) {
-            var fixless = List<T8Diagnostic>()
-            for d in p.lexed.diagnostics {
-                // coverage-exempt: Q1123
-                if !d.code.isEmpty && inputForms(d.code) && (!inputOnly || d.code == "BYN1821") {
-                    fixless.append(d)
+        var abandoned = false
+        var done = false
+        var nextOut = List<u8>()
+        {
+            using let passArena = Arena()
+            provide allocator: passArena {
+                var p = t8Parser(file, from: in current)
+                let root = parser.parseCompilationUnit(ref p)
+                let lints = parser.lintLineJoins(ref p)
+                // `tree.Diagnostics`: a report the parser withdrew (`unreport`, Q440) is gone from the C# bag. Every parser code is an error.
+                var blocking = List<T8Diagnostic>()
+                for d in p.lexed.diagnostics {
+                    if !d.code.isEmpty && !inputForms(d.code) {
+                        blocking.append(d)
+                    }
+                }
+                if blocking.length > 0 {
+                    // After a rewrite the positions and snippets would point at text the file on disk does not hold.
+                    // coverage-exempt: Q1122 through `rewriting it made it unparsable`
+                    if pass == 0 {
+                        Io.stderr.write(t8RenderAll(file, from: in current, for: in blocking))
+                    } else {
+                        Io.stderr.write(
+                            $"bayan: {file}: rewriting it made it unparsable, so the rewrite was abandoned and the file left unchanged\n",
+                        )
+                    }
+                    abandoned = true
+                }
+                unless abandoned {
+                    var fixes = List<T8Fix>()
+                    for d in p.lexed.diagnostics {
+                        // coverage-exempt: Q1123
+                        if !d.code.isEmpty && inputForms(d.code) && d.hasFix && (!inputOnly || d.code == "BYN1821") {
+                            fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
+                        }
+                    }
+                    for d in lints {
+                        continue if inputOnly
+                        fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
+                    }
+                    // Spec 031 R15: a redundant `@link` `os:` in a `comptime if` branch (BYN0902) goes; the parser found it from the text.
+                    for n in root.comptimeNotes {
+                        if n.kind == .redundantLinkOs && n.hasFix {
+                            fixes.append(T8Fix { span: n.fixSpan, replacement: n.fixReplacement })
+                        }
+                    }
+                    var next = List<u8>()
+                    if fixes.length > 0 {
+                        next = applyFixes(in current, for: in fixes)
+                    } else if inputOnly {
+                        next = current.copy()
+                    } else {
+                        next = restyle(
+                            file,
+                            from: in current,
+                            by: in root,
+                            through: ref p,
+                            for: booleans,
+                            as: primitives,
+                            at: in declared,
+                        )
+                    }
+                    if !inputOnly && fixes.length == 0 && t8SameBytes(in next, as: in current) {
+                        let laid = layoutApply(current, by: layout)
+                        if let reason = laid.skipReason {
+                            Io.stderr.write($"bayan format: layout skipped for {file}: {reason}\n")
+                        }
+                        next = laid.output.copy()
+                    }
+                    if t8SameBytes(in next, as: in current) {
+                        var fixless = List<T8Diagnostic>()
+                        for d in p.lexed.diagnostics {
+                            // coverage-exempt: Q1123
+                            if !d.code.isEmpty && inputForms(d.code) && (!inputOnly || d.code == "BYN1821") {
+                                fixless.append(d)
+                            }
+                        }
+                        if fixless.length > 0 {
+                            Io.stderr.write(t8RenderAll(file, from: in current, for: in fixless))
+                            unfixable = true
+                        }
+                        done = true
+                    } else {
+                        for b in next {
+                            nextOut.append(b)
+                        }
+                    }
                 }
             }
-            if fixless.length > 0 {
-                Io.stderr.write(t8RenderAll(file, from: in current, for: in fixless))
-                unfixable = true
-            }
+        }
+        return null if abandoned
+        if done {
             converged = true
             break
         }
-        current = move next
+        current = move nextOut
     }
     // coverage-exempt: Q1122 through `unfixable = true`
     if !converged {
@@ -519,28 +563,23 @@ List<u8> restyle(
     bool> declared
 ) uses alloc {
     let names = primitives == .sized ? cSharpPrimitives() : sizedPrimitives()
-    var copy = List<u8>()
-    for b in bytes {
-        copy.append(b)
-    }
-    var lexed = lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build())
-    let tokens = lexed.tokens.copy()
     // Only a type, or a callee or receiver (`int(x)`, `i64.max`), is renamed: a field, binding, label or member spelled like a primitive
     // keeps its name. A callee or receiver is kept when the file, or another file of its package, uses the spelling as anything else,
     // since it may then be that binding.
     let typeNames = t8Starts(parser.typeNames(in tree, from: ref p))
     let calleeNames = t8Starts(parser.calleeAndReceiverNames(in tree, from: ref p))
-    var others = otherUses(file, from: in bytes, by: in tree, through: ref p)
+    var others = t8OtherUsesFrom(in typeNames, by: in calleeNames, through: ref p)
     for (name, _) in declared {
         others[name] = true
     }
     var renames = List<T8Fix>()
     var operators = List<T8Fix>()
-    for i in 0..tokens.length {
-        let token = tokens[i]
+    let tokenCount = p.lexed.tokens.length
+    for i in 0..tokenCount {
+        let token = p.lexed.tokens[i]
         var renamed = false
         if token.kind == .identifier && (typeNames.contains(token.start) || calleeNames.contains(token.start)) {
-            let text = lexed.source.getText(T8TextSpan.fromBounds(token.start, until: token.end))
+            let text = p.lexed.source.getText(T8TextSpan.fromBounds(token.start, until: token.end))
             if names.contains(text) && (typeNames.contains(token.start) || !others.contains(text)) {
                 renames.append(
                     T8Fix { span: T8TextSpan { start: token.start, length: token.length }, replacement: names[text] },
@@ -549,7 +588,7 @@ List<u8> restyle(
             }
         }
         if !renamed {
-            if let fix = operatorFix(in bytes, from: in tokens, at: i, by: booleans) {
+            if let fix = operatorFix(in bytes, from: in p.lexed.tokens, at: i, by: booleans) {
                 operators.append(fix)
             }
         }
@@ -562,20 +601,37 @@ List<u8> restyle(
     }
     return result if operators.length == 0
     let before = shape(in tree, from: ref p)
-    let all = applyFixes(in bytes, for: in operators)
-    var allParser = t8Parser(file, from: in all)
-    let allRoot = parser.parseCompilationUnit(ref allParser)
-    return all if shape(in allRoot, from: ref allParser) == before
+    // Run each candidate parse + AST dump in its own arena so pattern `or`/`and`/`not` probes do not pile up.
+    var allMatched = false
+    {
+        using let probe = Arena()
+        provide allocator: probe {
+            let all = applyFixes(in bytes, for: in operators)
+            var allParser = t8Parser(file, from: in all)
+            let allRoot = parser.parseCompilationUnit(ref allParser)
+            allMatched = shape(in allRoot, from: ref allParser) == before
+        }
+    }
+    return applyFixes(in bytes, for: in operators) if allMatched
     // Some operator is not a boolean one: try each alone, last first, so earlier offsets stay valid.
     var i = operators.length - 1
     while i >= 0 {
-        var single = List<T8Fix>()
-        single.append(operators[i])
-        let one = applyFixes(in result, for: in single)
-        var oneParser = t8Parser(file, from: in one)
-        let oneRoot = parser.parseCompilationUnit(ref oneParser)
-        if shape(in oneRoot, from: ref oneParser) == before {
-            result = move one
+        var matched = false
+        {
+            using let probe = Arena()
+            provide allocator: probe {
+                var single = List<T8Fix>()
+                single.append(operators[i])
+                let one = applyFixes(in result, for: in single)
+                var oneParser = t8Parser(file, from: in one)
+                let oneRoot = parser.parseCompilationUnit(ref oneParser)
+                matched = shape(in oneRoot, from: ref oneParser) == before
+            }
+        }
+        if matched {
+            var single = List<T8Fix>()
+            single.append(operators[i])
+            result = applyFixes(in result, for: in single)
         }
         i -= 1
     }
@@ -591,6 +647,25 @@ Map<i64, bool> t8Starts(in List<T8TextSpan> names) uses alloc {
     return starts
 }
 
+/// `otherUses` given `p`'s already-lexed tokens and precomputed `typeNames`/`calleeNames`.
+Map<string, bool> t8OtherUsesFrom(
+    in Map<i64,
+    bool> typeNames,
+    by in Map<i64,
+    bool> calleeNames,
+    through ref parser.Parser p
+) uses alloc {
+    var Map<string, bool> found = []
+    let n = p.lexed.tokens.length
+    for i in 0..n {
+        let t = p.lexed.tokens[i]
+        continue if t.kind != .identifier || typeNames.contains(t.start) || calleeNames.contains(t.start)
+        continue if i > 0 && (p.lexed.tokens[i - 1].kind == .dot || p.lexed.tokens[i - 1].kind == .questionDot)
+        found[p.lexed.source.getText(T8TextSpan.fromBounds(t.start, until: t.end))] = true
+    }
+    return found
+}
+
 /// Format.cs:407 `OtherUses`: every identifier the file spells other than as a type, a callee or receiver, or a member after a dot (the C#
 /// `HashSet<string>`, as the keys of a map). The signature is walk.byn `t6OtherUses`'s.
 Map<string, bool> otherUses(
@@ -599,22 +674,9 @@ Map<string, bool> otherUses(
     by in parser.CompilationUnit tree,
     through ref parser.Parser p
 ) uses alloc {
-    var copy = List<u8>()
-    for b in bytes {
-        copy.append(b)
-    }
-    var lexed = lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build())
-    let tokens = lexed.tokens.copy()
     let typeNames = t8Starts(parser.typeNames(in tree, from: ref p))
     let calleeNames = t8Starts(parser.calleeAndReceiverNames(in tree, from: ref p))
-    var Map<string, bool> found = []
-    for i in 0..tokens.length {
-        let t = tokens[i]
-        continue if t.kind != .identifier || typeNames.contains(t.start) || calleeNames.contains(t.start)
-        continue if i > 0 && (tokens[i - 1].kind == .dot || tokens[i - 1].kind == .questionDot)
-        found[lexed.source.getText(T8TextSpan.fromBounds(t.start, until: t.end))] = true
-    }
-    return found
+    return t8OtherUsesFrom(in typeNames, by: in calleeNames, through: ref p)
 }
 
 /// A blank of `SpaceBefore`/`SpaceAfter` (Format.cs:428-429): space, tab, line feed or carriage return.

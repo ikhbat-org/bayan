@@ -120,59 +120,86 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
         refused.append(false)
     }
     for _ in 0..maxPasses {
-        let typed = try typedFixes(dir)
         var changed = false
-        for k in 0..files.length {
-            continue if refused[k]
-            let real = try realPath(files[k])
-            let bytes = try Io.readFile(real)
-            var p = t8Parser(files[k], from: in bytes)
-            p.keepBindLints = true
-            let _ = parser.parseCompilationUnit(ref p)
-            let blocking = fixBlocking(in p.lexed.diagnostics)
-            if blocking.length > 0 {
-                Io.stderr.write(t8RenderAll(files[k], from: in bytes, for: in blocking))
-                refused[k] = true
-                exit = exitFailure
-                continue
-            }
-            parser.lintBanners(ref p)
-            parser.keepComments(ref p)
-            var fixes = List<T8Fix>()
-            for lint in p.styleLints {
-                if lint.hasFix {
-                    fixes.append(T8Fix { span: lint.fixSpan, replacement: lint.fixReplacement })
+        {
+            using let passArena = Arena()
+            provide allocator: passArena {
+                let typed = try typedFixes(dir)
+                for k in 0..files.length {
+                    continue if refused[k]
+                    var fileRefused = false
+                    var fileFailed = false
+                    var i64 fileApplied = 0
+                    var fileChanged = false
+                    // One arena per file: parsing, lints, rewrite, and verification parse are freed before the next file.
+                    {
+                        using let scratch = Arena()
+                        provide allocator: scratch {
+                            let real = try realPath(files[k])
+                            let bytes = try Io.readFile(real)
+                            var p = t8Parser(files[k], from: in bytes)
+                            p.keepBindLints = true
+                            let _ = parser.parseCompilationUnit(ref p)
+                            let blocking = fixBlocking(in p.lexed.diagnostics)
+                            if blocking.length > 0 {
+                                Io.stderr.write(t8RenderAll(files[k], from: in bytes, for: in blocking))
+                                fileRefused = true
+                                fileFailed = true
+                            } else {
+                                parser.lintBanners(ref p)
+                                parser.keepComments(ref p)
+                                var fixes = List<T8Fix>()
+                                for lint in p.styleLints {
+                                    if lint.hasFix {
+                                        fixes.append(T8Fix { span: lint.fixSpan, replacement: lint.fixReplacement })
+                                    }
+                                }
+                                // Q1387: `case { } k:` and a nested `{ } k` become `not null let k`.
+                                for d in p.lexed.diagnostics {
+                                    if d.hasFix && d.code == "BYN1844" {
+                                        fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
+                                    }
+                                }
+                                for t in typed {
+                                    if t.path == real {
+                                        fixes.append(t.fix)
+                                    }
+                                }
+                                unless fixes.length == 0 {
+                                    var i64 applied = 0
+                                    let fixedBytes = applyFixesCounting(in bytes, for: in fixes, to: ref applied)
+                                    unless t8SameBytes(in fixedBytes, as: in bytes) {
+                                        var check = t8Parser(files[k], from: in fixedBytes)
+                                        let _ = parser.parseCompilationUnit(ref check)
+                                        if fixBlocking(in check.lexed.diagnostics).length > 0 {
+                                            // coverage-exempt: Q1286 through `rewriting it made it unparsable` (Q1122)
+                                            Io.stderr.write(
+                                                $"bayan: {files[k]}: rewriting it made it unparsable, so the rewrite was abandoned and the file left unchanged\n",
+                                            )
+                                            fileRefused = true
+                                            fileFailed = true
+                                        } else {
+                                            try writeReplacing(real, from: in fixedBytes)
+                                            fileApplied = applied
+                                            fileChanged = true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if fileRefused {
+                        refused[k] = true
+                    }
+                    if fileFailed {
+                        exit = exitFailure
+                    }
+                    if fileChanged {
+                        counts[k] += fileApplied
+                        changed = true
+                    }
                 }
             }
-            // Q1387: `case { } k:` and a nested `{ } k` become `not null let k`.
-            for d in p.lexed.diagnostics {
-                if d.hasFix && d.code == "BYN1844" {
-                    fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
-                }
-            }
-            for t in typed {
-                if t.path == real {
-                    fixes.append(t.fix)
-                }
-            }
-            continue if fixes.length == 0
-            var i64 applied = 0
-            let fixedBytes = applyFixesCounting(in bytes, for: in fixes, to: ref applied)
-            continue if t8SameBytes(in fixedBytes, as: in bytes)
-            var check = t8Parser(files[k], from: in fixedBytes)
-            let _ = parser.parseCompilationUnit(ref check)
-            if fixBlocking(in check.lexed.diagnostics).length > 0 {
-                // coverage-exempt: Q1286 through `rewriting it made it unparsable` (Q1122)
-                Io.stderr.write(
-                    $"bayan: {files[k]}: rewriting it made it unparsable, so the rewrite was abandoned and the file left unchanged\n",
-                )
-                refused[k] = true
-                exit = exitFailure
-                continue
-            }
-            try writeReplacing(real, from: in fixedBytes)
-            counts[k] += applied
-            changed = true
         }
         unless changed {
             break
@@ -186,17 +213,26 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
     // #123: a BYN1844 no fix removed (`X is { } k && k > 1`, a nested `{ } k`) is an error the file still holds.
     for k in 0..files.length {
         continue if refused[k]
-        let bytes = try Io.readFile(try realPath(files[k]))
-        var p = t8Parser(files[k], from: in bytes)
-        let _ = parser.parseCompilationUnit(ref p)
-        var left = List<T8Diagnostic>()
-        for d in p.lexed.diagnostics {
-            if d.code == "BYN1844" {
-                left.append(d)
+        var fileFailed = false
+        {
+            using let scratch = Arena()
+            provide allocator: scratch {
+                let bytes = try Io.readFile(try realPath(files[k]))
+                var p = t8Parser(files[k], from: in bytes)
+                let _ = parser.parseCompilationUnit(ref p)
+                var left = List<T8Diagnostic>()
+                for d in p.lexed.diagnostics {
+                    if d.code == "BYN1844" {
+                        left.append(d)
+                    }
+                }
+                if left.length > 0 {
+                    Io.stderr.write(t8RenderAll(files[k], from: in bytes, for: in left))
+                    fileFailed = true
+                }
             }
         }
-        if left.length > 0 {
-            Io.stderr.write(t8RenderAll(files[k], from: in bytes, for: in left))
+        if fileFailed {
             exit = exitFailure
         }
     }
@@ -226,51 +262,74 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
             paths.append(try realPath(f))
         }
     }
-    var semantics.Ctx? best = null
+    // That lint is opt-in, so its fix is applied only where the package asks for it (plan 027).
+    let qualify = semantics.importsQualifiedNear(dir) != .none
+    var bestFixes = List<T9PathFix>()
+    var hasBest = false
     var i64 bestErrors = 0
     for root in fixRoots(dir) {
-        var sources = List<lexer.SourceText>()
-        for path in paths {
-            let bytes = try Io.readFile(path)
-            sources.append(lexer.SourceText.create(path, from: move bytes))
+        // Each root trial compiles in its own arena; only the small fix list leaves it.
+        var i64 errors = 0
+        var packed = StrBuf()
+        var spans = List<T8TextSpan>()
+        var pathLens = List<i64>()
+        var replLens = List<i64>()
+        {
+            using let scratch = Arena()
+            provide allocator: scratch {
+                var sources = List<lexer.SourceText>()
+                for path in paths {
+                    let bytes = try Io.readFile(path)
+                    sources.append(lexer.SourceText.create(path, from: move bytes))
+                }
+                let options = T5CompilationOptions { includeTests: true, keepBindLints: true }
+                let c = semantics.create(from: move sources, at: root, by: in options)
+                errors = fixErrorCount(in c)
+                if !hasBest || errors < bestErrors {
+                    for lint in c.styleLints {
+                        if lint.hasFix && (qualify || lint.code != "BYN1941") {
+                            let p = c.files[lint.file].path
+                            let r = lint.fixReplacement
+                            packed.append(p)
+                            packed.append(r)
+                            pathLens.append(p.length)
+                            replLens.append(r.length)
+                            spans.append(lint.fixSpan)
+                        }
+                    }
+                    // Spec 031: a target compared or used as a `string` (BYN0504), a `comptime if` condition spelled with `==`
+                    // (BYN0503) and a redundant `@link` `os:` (BYN0902) migrate by their fixes.
+                    for diag in c.diagnostics {
+                        if diag.hasFix && (diag.code is "BYN0503" or "BYN0504" or "BYN0902") {
+                            let p = c.files[diag.file].path
+                            let r = diag.fixReplacement
+                            packed.append(p)
+                            packed.append(r)
+                            pathLens.append(p.length)
+                            replLens.append(r.length)
+                            spans.append(diag.fixSpan)
+                        }
+                    }
+                }
+            }
         }
-        let options = T5CompilationOptions { includeTests: true, keepBindLints: true }
-        let c = semantics.create(from: move sources, at: root, by: in options)
-        let errors = fixErrorCount(in c)
-        if best is null || errors < bestErrors {
+        if !hasBest || errors < bestErrors {
+            hasBest = true
             bestErrors = errors
-            best = move c
+            bestFixes = List<T9PathFix>()
+            let buf = packed.finish()
+            var i64 off = 0
+            for idx in 0..spans.length {
+                let p = buf[off..off + pathLens[idx]]
+                off += pathLens[idx]
+                let r = buf[off..off + replLens[idx]]
+                off += replLens[idx]
+                bestFixes.append(T9PathFix { path: p, fix: T8Fix { span: spans[idx], replacement: r } })
+            }
         }
         break if errors == 0
     }
-    var fixes = List<T9PathFix>()
-    // That lint is opt-in, so its fix is applied only where the package asks for it (plan 027).
-    let qualify = semantics.importsQualifiedNear(dir) != .none
-    if let found = best {
-        for lint in found.styleLints {
-            if lint.hasFix && (qualify || lint.code != "BYN1941") {
-                fixes.append(
-                    T9PathFix {
-                        path: found.files[lint.file].path,
-                        fix: T8Fix { span: lint.fixSpan, replacement: lint.fixReplacement },
-                    },
-                )
-            }
-        }
-        // Spec 031: a target compared or used as a `string` (BYN0504), a `comptime if` condition spelled with `==`
-        // (BYN0503) and a redundant `@link` `os:` (BYN0902) migrate by their fixes.
-        for diag in found.diagnostics {
-            if diag.hasFix && (diag.code is "BYN0503" or "BYN0504" or "BYN0902") {
-                fixes.append(
-                    T9PathFix {
-                        path: found.files[diag.file].path,
-                        fix: T8Fix { span: diag.fixSpan, replacement: diag.fixReplacement },
-                    },
-                )
-            }
-        }
-    }
-    return fixes
+    return bestFixes
 }
 
 // FixCommand.cs: ErrorCount
