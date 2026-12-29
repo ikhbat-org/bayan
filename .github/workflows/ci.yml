@@ -1,10 +1,9 @@
 name: ci
 
 on:
-  # dev is reached by pull request (scripts/ci/open-dev-pr.sh, owner 2026-11-30): the pull request run is dev's, and a push to
-  # dev starts none, so a batch is tested once. By hand on dev or any branch: gh workflow run ci.yml --ref <branch>.
-  push:
-    branches: [main]
+  # Both dev (scripts/ci/open-dev-pr.sh, owner 2026-11-30) and main (docs/RELEASING.md) are reached only by pull request:
+  # the pull request run already passed ci.yml, so a push starts none and each batch or release is tested once.
+  # By hand on dev or any branch: gh workflow run ci.yml --ref <branch>.
   pull_request:
   workflow_dispatch:
 
