@@ -1,0 +1,50 @@
+// Unit tests for compiler-backed code-graph query helpers (src/driver/query.byn).
+
+test "qLineCol maps byte offsets to 1-based line and column" {
+    var starts = List<i64>()
+    starts.append(0)
+    starts.append(4)
+    starts.append(10)
+    let p0 = qLineCol(starts, at: 0)
+    assert(p0.line == 1 && p0.col == 1)
+    let p1 = qLineCol(starts, at: 3)
+    assert(p1.line == 1 && p1.col == 4)
+    let p2 = qLineCol(starts, at: 4)
+    assert(p2.line == 2 && p2.col == 1)
+    let p3 = qLineCol(starts, at: 12)
+    assert(p3.line == 3 && p3.col == 3)
+}
+
+test "qMatchTarget prioritizes exact qualified, then container.name, then bare name" {
+    var syms = List<QSymbol>()
+    syms.append(QSymbol {
+        name: "run",
+        qualified: "a.run",
+        kind: "function",
+        container: "",
+        visibility: "public",
+        file: "a.byn",
+        line: 1,
+        endLine: 3,
+        signature: "public void run()",
+    })
+    syms.append(QSymbol {
+        name: "run",
+        qualified: "b.Runner.run",
+        kind: "method",
+        container: "Runner",
+        visibility: "public",
+        file: "b.byn",
+        line: 2,
+        endLine: 4,
+        signature: "public void run()",
+    })
+    let exact = qMatchTarget(syms, for: "a.run", by: "")
+    assert(exact.length == 1 && exact[0] == 0)
+    let member = qMatchTarget(syms, for: "Runner.run", by: "")
+    assert(member.length == 1 && member[0] == 1)
+    let bare = qMatchTarget(syms, for: "run", by: "")
+    assert(bare.length == 2)
+    let byKind = qMatchTarget(syms, for: "run", by: "method")
+    assert(byKind.length == 1 && byKind[0] == 1)
+}

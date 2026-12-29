@@ -1,0 +1,9 @@
+import math
+
+i64 compute(math.Vec p) => math.scaleSum(p, by: 2) + p.length()
+
+void main() {
+    let v = Vec { x: 3, y: 4 }
+    let _ = compute(v)
+    let _ = math.recurse(2)
+}
