@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # The release workflow's Linux steps that ci.yml does not run, before the owner is asked to merge main and dispatch a dry run
 # (they first ran in release dry run 46162921184, which failed both).
-#   bash scripts/release/preflight.sh [--host local|wp1|bt01|wsl[,...]] [--dry-run]
+#   bash scripts/release/preflight.sh [--host local|wp1|bt01|wsl[,...]] [--only <step[,...]>] [--dry-run]
 #   bash scripts/release/preflight.sh --status [--host ...]
-# Steps:
-#   memory-gate  release.yml's memory-gate job: bash scripts/release/memory-gate.sh, without the caller's BAYAN_TEST_TIMEOUT_MS
-#                and BAYAN_TEST_TIME_SCALE (the job sets neither; wp1-test.sh sets both), with the zig cache of scripts/ci/env.sh
-#   laws          laws-nightly.yml's "Laws (full tier)" step: scripts/selfhost/pre-push-laws.sh with that step's env
-#   nightly-modes laws-nightly.yml's "Run cases under coverage, mutate, ownership and libc" step: scripts/ci/nightly-modes.sh --jobs 4
+# Steps (Linux hosts: local, bt01, wsl):
+#   memory-gate     release.yml's memory-gate job: bash scripts/release/memory-gate.sh, without the caller's BAYAN_TEST_TIMEOUT_MS
+#                   and BAYAN_TEST_TIME_SCALE (the job sets neither; wp1-test.sh sets both), with the zig cache of scripts/ci/env.sh
+#   nightly-modes   laws-nightly.yml's "Run cases under coverage, mutate, ownership and libc" step: scripts/ci/nightly-modes.sh --jobs 4
+#   laws            laws-nightly.yml's "Laws (full tier)" step: scripts/selfhost/pre-push-laws.sh with that step's env
+#   lsan            release.yml's leak-check job: scripts/hardening/sanitize.sh --lsan with the stage-1 driver (spec 039 R4)
+#   filc            release.yml's filc job: cached Fil-C via scripts/hardening/install-filc.sh + scripts/hardening/filc.sh (spec 039 R4)
+#   freeze-reexport local frozen-file manifest and re-export metadata check (scripts/ci/freeze-check.sh HEAD + ddc.yml prerequisites, spec 039 R4)
+# --only <step[,...]> (alias --step, repeatable) runs only the named step(s) for targeted re-runs.
 # laws and nightly-modes run through the stage-1 driver of scripts/bootstrap-build.sh, as laws-nightly.yml's build step does;
 # release.yml calls laws-nightly.yml, and before 2026-12-11 neither ran anywhere before the tag (v0.5.2 failed both after tagging).
 # (laws-nightly.yml's l028 shards left with L028's retirement, 6003198bc.)
@@ -40,7 +44,9 @@ export BAYAN_RESULT_CACHE=off
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 2
 
-hosts=""; dry=0; status_only=0
+hosts=""; only_steps=""; dry=0; status_only=0
+all_steps="memory-gate nightly-modes laws lsan filc freeze-reexport"
+wp1_default_steps="memory-gate nightly-modes laws"
 while [ $# -gt 0 ]; do
   case "$1" in
     (--host) [ $# -ge 2 ] || { echo "preflight: --host expects local, wp1, bt01 or wsl (comma list)" >&2; exit 2; }
@@ -49,9 +55,19 @@ while [ $# -gt 0 ]; do
         case "$h" in (wp1|bt01|wsl|local) ;; (*) echo "preflight: unknown host '$h' (local, wp1, bt01, wsl)" >&2; exit 2 ;; esac
       done
       hosts=$(echo "$2" | tr , ' '); shift 2 ;;
+    (--only|--step) [ $# -ge 2 ] || { echo "preflight: $1 expects a step name (comma list)" >&2; exit 2; }
+      case ",$2," in (*,,*|,,) echo "preflight: empty step in '$2'" >&2; exit 2 ;; esac
+      for st in $(echo "$2" | tr , ' '); do
+        case "$st" in
+          (memory-gate|nightly-modes|laws|lsan|filc|freeze-reexport)
+            case " $only_steps " in (*" $st "*) ;; (*) only_steps="${only_steps:+$only_steps }$st" ;; esac ;;
+          (*) echo "preflight: unknown step '$st' ($all_steps)" >&2; exit 2 ;;
+        esac
+      done
+      shift 2 ;;
     (--dry-run) dry=1; shift ;;
     (--status) status_only=1; shift ;;
-    (*) echo "preflight: unexpected argument '$1' (--host local|wp1|bt01|wsl[,...], --dry-run, --status)" >&2; exit 2 ;;
+    (*) echo "preflight: unexpected argument '$1' (--host local|wp1|bt01|wsl[,...], --only <step[,...]>, --dry-run, --status)" >&2; exit 2 ;;
   esac
 done
 sd=tmp/release-preflight
@@ -81,8 +97,15 @@ if [ $status_only = 1 ]; then
 fi
 [ -n "$hosts" ] || hosts=local
 
-# laws-nightly.yml's order: nightly-modes before laws (owner 2026-12-12, ask 9 (a))
-steps="memory-gate nightly-modes laws"
+# laws-nightly.yml's order: nightly-modes before laws (owner 2026-12-12, ask 9 (a)), followed by Linux release hardening
+# and frozen-reexport metadata checks (spec 039 R4).
+steps_for_host() {
+  if [ -n "$only_steps" ]; then echo "$only_steps"; return 0; fi
+  case "$1" in
+    (wp1) echo "$wp1_default_steps" ;;
+    (*) echo "$all_steps" ;;
+  esac
+}
 # laws-nightly.yml's "Laws (full tier)" env, verbatim; its job env PINNED_BAYAN_REF=HEAD holds for laws and nightly-modes
 laws_left="L043 L004 L011 L014"
 
@@ -92,7 +115,33 @@ cmd() {
     (memory-gate) echo "env -u BAYAN_TEST_TIMEOUT_MS -u BAYAN_TEST_TIME_SCALE bash scripts/release/memory-gate.sh" ;;
     (laws) echo "PINNED_BAYAN_REF=HEAD BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT=\"$laws_left\" bash scripts/selfhost/pre-push-laws.sh" ;;
     (nightly-modes) echo "PINNED_BAYAN_REF=HEAD bash scripts/ci/nightly-modes.sh --jobs 4" ;;
+    (lsan) echo "bash scripts/hardening/sanitize.sh --lsan" ;;
+    (filc) echo 'FILC_CC="$(bash scripts/hardening/install-filc.sh)" bash scripts/hardening/filc.sh' ;;
+    (freeze-reexport) echo "bash scripts/ci/freeze-check.sh HEAD (plus ddc.yml re-export metadata check)" ;;
   esac
+}
+
+# Local frozen-manifest + ddc.yml re-export prerequisites check (spec 039 R4).
+freeze_reexport_check() {
+  local export_sha freeze_sha
+  bash scripts/ci/freeze-check.sh HEAD || return $?
+  [ -f tests/cases/FREEZE.tsv ] || { echo "freeze-reexport: missing tests/cases/FREEZE.tsv" >&2; return 1; }
+  [ -s tests/cases/EXPORT.tsv ] || { echo "freeze-reexport: missing or empty tests/cases/EXPORT.tsv" >&2; return 1; }
+  [ -f scripts/selfhost/reexport-check.sh ] || { echo "freeze-reexport: missing scripts/selfhost/reexport-check.sh" >&2; return 1; }
+  export_sha="$(awk -F'\t' '$1 == "export" { print $3 }' tests/cases/FREEZE.tsv)"
+  case "$export_sha" in
+    ([0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;;
+    (*) echo "freeze-reexport: invalid export sha '$export_sha' in tests/cases/FREEZE.tsv" >&2; return 1 ;;
+  esac
+  freeze_sha="$(sed -n 's/^freeze="\${REEXPORT_FREEZE:-\([0-9a-f]*\)}"$/\1/p' scripts/selfhost/reexport-check.sh)"
+  case "$freeze_sha" in
+    ([0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;;
+    (*) echo "freeze-reexport: invalid REEXPORT_FREEZE sha '$freeze_sha' in scripts/selfhost/reexport-check.sh" >&2; return 1 ;;
+  esac
+  if [ -f src/semantics/codes.byn ] && grep -q '"BYN2300"' src/semantics/codes.byn; then
+    [ -f scripts/docs/renumber-codes.sh ] || { echo "freeze-reexport: missing scripts/docs/renumber-codes.sh for BYN2300 re-export" >&2; return 1; }
+  fi
+  echo "freeze-reexport: ok (export=${export_sha:0:12} freeze=${freeze_sha:0:12})"
 }
 
 # status_write <host> <step> <started> <ended|""> <last>: the one-line status files
@@ -116,23 +165,26 @@ remote_step() { local s; s=$(grep -a '^preflight: .* start' "$1" 2>/dev/null | t
 last_line() { grep -av '^[[:space:]]*$' "$1" 2>/dev/null | tail -1; }
 
 dry_host() {
-  local br
+  local br hsteps only_arg=""
+  hsteps="$(steps_for_host "$1")"
+  [ -z "$only_steps" ] || only_arg=" --only $(echo "$only_steps" | tr ' ' ,)"
   case "$1" in
-    (local) for s in $steps; do echo "$s: $(cmd "$s")"; done ;;
+    (local) for s in $hsteps; do echo "$s: $(cmd "$s")"; done ;;
     (wp1) br="$(git rev-parse --abbrev-ref HEAD)"
-      echo "wp1: ${PREFLIGHT_WP1:-bash scripts/selfhost/wp1-test.sh} $br script:scripts/release/preflight.sh --host local"
-      for s in $steps; do echo "  $s: $(cmd "$s")"; done ;;
-    (bt01) echo "bt01: ${PREFLIGHT_BT01:-bash scripts/hosts/run.sh} --host bayan-test01 --clone preflight --log $sd/bt01.log script scripts/release/preflight.sh --host local"
-      for s in $steps; do echo "  $s: $(cmd "$s")"; done ;;
-    (wsl) echo "wsl: ${PREFLIGHT_BT01:-bash scripts/hosts/run.sh} --host wp1 --mem ${PREFLIGHT_WSL_MEM:-16G} --clone preflight --log $sd/wsl.log script scripts/release/preflight.sh --host local"
-      for s in $steps; do echo "  $s: $(cmd "$s")"; done ;;
+      echo "wp1: ${PREFLIGHT_WP1:-bash scripts/selfhost/wp1-test.sh} $br script:scripts/release/preflight.sh --host local$only_arg"
+      for s in $hsteps; do echo "  $s: $(cmd "$s")"; done ;;
+    (bt01) echo "bt01: ${PREFLIGHT_BT01:-bash scripts/hosts/run.sh} --host bayan-test01 --clone preflight --log $sd/bt01.log script scripts/release/preflight.sh --host local$only_arg"
+      for s in $hsteps; do echo "  $s: $(cmd "$s")"; done ;;
+    (wsl) echo "wsl: ${PREFLIGHT_BT01:-bash scripts/hosts/run.sh} --host wp1 --mem ${PREFLIGHT_WSL_MEM:-16G} --clone preflight --log $sd/wsl.log script scripts/release/preflight.sh --host local$only_arg"
+      for s in $hsteps; do echo "  $s: $(cmd "$s")"; done ;;
   esac
 }
 
 # remote_host <host>: wp1, bt01 or wsl; runs `preflight.sh --host local` there, mirrors its log, prints the remote step lines and the result
 remote_host() {
-  local h=$1 br run rec log rlog t0 pid rc t how pfx=""
+  local h=$1 br run rec log rlog t0 pid rc t how pfx="" only_csv=""
   [ "$(echo $hosts | wc -w | tr -d ' ')" -le 1 ] || pfx="[$h] "
+  [ -z "$only_steps" ] || only_csv="$(echo "$only_steps" | tr ' ' ,)"
   br="$(git rev-parse --abbrev-ref HEAD)"
   [ "$br" != HEAD ] || { echo "preflight: --host $h needs a branch checked out (it ships a branch)" >&2; return 2; }
   mkdir -p "$sd"; log="$sd/$h.log"; rlog="$sd/$h.runner.log"; : > "$log"
@@ -142,14 +194,26 @@ remote_host() {
     rec="tmp/${WIN_HOST:-wp1}/$(git rev-parse HEAD).script.out"; rm -f "$rec"  # an earlier run's record must not stand for this one
     echo "preflight: wp1 runs Git Bash, where memory-gate.sh's bound blocks (bayan-lsp, driver bound:, spec 027) are pending and its pending/none-passed checks are skipped"
     echo "preflight: wp1 start $(stamp); live log: tail -f $log"
-    $run "$br" script:scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+    if [ -n "$only_csv" ]; then
+      $run "$br" script:scripts/release/preflight.sh --host local --only "$only_csv" > "$rlog" 2>&1 &
+    else
+      $run "$br" script:scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+    fi
   else
     run="${PREFLIGHT_BT01:-bash scripts/hosts/run.sh}"; rec="$log"
     echo "preflight: $h start $(stamp); live log: tail -f $log"
     if [ "$h" = wsl ]; then
-      $run --host wp1 --mem "${PREFLIGHT_WSL_MEM:-16G}" --clone preflight --log "$log" script scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+      if [ -n "$only_csv" ]; then
+        $run --host wp1 --mem "${PREFLIGHT_WSL_MEM:-16G}" --clone preflight --log "$log" script scripts/release/preflight.sh --host local --only "$only_csv" > "$rlog" 2>&1 &
+      else
+        $run --host wp1 --mem "${PREFLIGHT_WSL_MEM:-16G}" --clone preflight --log "$log" script scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+      fi
     else
-      $run --host bayan-test01 --clone preflight --log "$log" script scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+      if [ -n "$only_csv" ]; then
+        $run --host bayan-test01 --clone preflight --log "$log" script scripts/release/preflight.sh --host local --only "$only_csv" > "$rlog" 2>&1 &
+      else
+        $run --host bayan-test01 --clone preflight --log "$log" script scripts/release/preflight.sh --host local > "$rlog" 2>&1 &
+      fi
     fi
   fi
   pid=$!
@@ -175,18 +239,31 @@ remote_host() {
 
 # local_host: the steps here
 local_host() {
-  local s t0 t0h rc t exe brc log failed=0
+  local s t0 t0h rc t exe="" brc=0 log failed=0 run_steps needs_build=0
   . scripts/ci/env.sh
   mkdir -p "$sd"
   t0h=$(now)
-  # laws and nightly-modes need the stage-1 driver; after a failed build every step is skipped
-  t0=$(now)
-  echo "preflight: build start $(stamp)"
-  status_write local build "$t0" "" "build: see $sd/build.log"
-  exe="$(bash scripts/bootstrap-build.sh 2> "$sd/build.log")"; brc=$?
-  if [ $brc = 0 ]; then echo "preflight: build PASS $(( $(now) - t0 ))s"
-  else echo "preflight: build FAIL $(( $(now) - t0 ))s (exit $brc; $sd/build.log)"; failed=1; fi
-  for s in $steps; do
+  if [ -n "$only_steps" ]; then
+    run_steps="$only_steps"
+  else
+    case "$(uname -s)" in
+      (MINGW*|MSYS*|CYGWIN*) run_steps="$wp1_default_steps" ;;
+      (*) run_steps="$all_steps" ;;
+    esac
+  fi
+  for s in $run_steps; do
+    case "$s" in (freeze-reexport) ;; (*) needs_build=1 ;; esac
+  done
+  # laws, nightly-modes, lsan, and filc need the stage-1 driver; after a failed build every step is skipped
+  if [ $needs_build = 1 ]; then
+    t0=$(now)
+    echo "preflight: build start $(stamp)"
+    status_write local build "$t0" "" "build: see $sd/build.log"
+    exe="$(bash scripts/bootstrap-build.sh 2> "$sd/build.log")"; brc=$?
+    if [ $brc = 0 ]; then echo "preflight: build PASS $(( $(now) - t0 ))s"
+    else echo "preflight: build FAIL $(( $(now) - t0 ))s (exit $brc; $sd/build.log)"; failed=1; fi
+  fi
+  for s in $run_steps; do
     log="$sd/$s.log"
     if [ $brc != 0 ]; then echo "preflight: $s SKIP (build failed)"; continue; fi
     t0=$(now)
@@ -197,6 +274,13 @@ local_host() {
       (laws) PINNED_BAYAN_REF=HEAD BAYAN_EXE="$exe" BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT="$laws_left" \
                bash scripts/selfhost/pre-push-laws.sh 2>&1 | stream local "$s" "$t0" "$log" ;;
       (nightly-modes) PINNED_BAYAN_REF=HEAD BAYAN_EXE="$exe" bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | stream local "$s" "$t0" "$log" ;;
+      (lsan) BAYAN_EXE="$exe" bash scripts/hardening/sanitize.sh --lsan 2>&1 | stream local "$s" "$t0" "$log" ;;
+      (filc)
+        (
+          filc_cc="$(bash scripts/hardening/install-filc.sh)" || exit $?
+          BAYAN_EXE="$exe" FILC_CC="$filc_cc" bash scripts/hardening/filc.sh
+        ) 2>&1 | stream local "$s" "$t0" "$log" ;;
+      (freeze-reexport) freeze_reexport_check 2>&1 | stream local "$s" "$t0" "$log" ;;
     esac
     rc=${PIPESTATUS[0]}
     t=$(( $(now) - t0 ))

@@ -25,6 +25,8 @@ case "$*" in (*" shadow "*) cp "${@: -2:1}" "$FAKE_LOG.units" ;; esac
 if [ "$FAKE_MODE" = bar ]; then
   echo "UNDECLARED: golden docs/notes.md read"; echo "SOUNDNESS: golden 1f2e: the cache would have reused it and the run ended fail"
   printf 'bar\tgolden\tread docs/notes.md outside the declared inputs\n'; exit 1
+elif [ "$FAKE_MODE" = suite ]; then
+  echo "test: golden FAIL 1s (exit 1)"; exit 1
 fi
 echo "verify: every read declared"
 EOF
@@ -40,22 +42,31 @@ row=$'bar\tgolden\tread docs/notes.md outside the declared inputs'
 rc=$(run "$t/g" verify-golden "Verify golden \${{ matrix.shard }}/4" FAKE_MODE=bar)
 [ "$rc" = 1 ] || fail "verify golden with a bar row exited $rc, not 1: $(cat "$t/g/out.txt")"
 [ "$(cat "$t/g/tmp/nightly/bar/golden-2.txt" 2>/dev/null)" = "$row" ] || fail "verify golden did not write its bar row to tmp/nightly/bar/golden-2.txt"
+grep -q '^tracking	verify-golden-2	' "$t/g/tmp/nightly/status/verify-golden-2.tsv" || fail "verify golden did not record tracking status row"
 grep -q -- '--shard 2/4' "$t/g/fake.log" || fail "verify golden did not pass --shard 2/4"
+rc=$(run "$t/gs" verify-golden "Verify golden \${{ matrix.shard }}/4" FAKE_MODE=suite)
+[ "$rc" = 1 ] || fail "verify golden with a suite failure exited $rc, not 1: $(cat "$t/gs/out.txt")"
+grep -q '^suite	verify-golden-2	' "$t/gs/tmp/nightly/status/verify-golden-2.tsv" || fail "verify golden did not record suite status row"
 rc=$(run "$t/gp" verify-golden "Verify golden \${{ matrix.shard }}/4" FAKE_MODE=pass)
-[ "$rc" = 0 ] && [ ! -s "$t/gp/tmp/nightly/bar/golden-2.txt" ] || fail "verify golden that passed exited $rc or wrote a bar row"
+[ "$rc" = 0 ] && [ ! -s "$t/gp/tmp/nightly/bar/golden-2.txt" ] && [ ! -e "$t/gp/tmp/nightly/status/verify-golden-2.tsv" ] || fail "verify golden that passed exited $rc or wrote a bar/status row"
 
 rc=$(run "$t/o" verify-others "Verify bayan, parity, scripts, runtime" FAKE_MODE=bar)
 [ "$rc" = 1 ] || fail "verify others with a bar row exited $rc, not 1: $(cat "$t/o/out.txt")"
 [ "$(cat "$t/o/tmp/nightly/bar/bayan.txt" 2>/dev/null)" = "$row" ] || fail "verify others did not write its bar row to tmp/nightly/bar/bayan.txt"
+grep -q '^tracking	verify-others/bayan	' "$t/o/tmp/nightly/status/verify-others.tsv" || fail "verify others did not record tracking status row"
 [ ! -e "$t/o/tmp/nightly/parity.log" ] || fail "verify others went on after a part with a bar row"
+rc=$(run "$t/os" verify-others "Verify bayan, parity, scripts, runtime" FAKE_MODE=suite)
+[ "$rc" = 1 ] || fail "verify others with a suite failure exited $rc, not 1: $(cat "$t/os/out.txt")"
+grep -q '^suite	verify-others/bayan	' "$t/os/tmp/nightly/status/verify-others.tsv" || fail "verify others did not record suite status row"
 rc=$(run "$t/op" verify-others "Verify bayan, parity, scripts, runtime" FAKE_MODE=pass)
-[ "$rc" = 0 ] && [ -e "$t/op/tmp/nightly/runtime.log" ] || fail "verify others that passed exited $rc or did not reach runtime"
+[ "$rc" = 0 ] && [ -e "$t/op/tmp/nightly/runtime.log" ] && [ ! -e "$t/op/tmp/nightly/status/verify-others.tsv" ] || fail "verify others that passed exited $rc or did not reach runtime"
 
 mkdir -p "$t/s/tmp/test.aaaaaa"
 printf 'golden\tfail\t3\t12\nbayan\tskip\t0\t0\nparity\tskip\t0\t0\n' > "$t/s/tmp/test.aaaaaa/units.tsv"
 rc=$(run "$t/s" record "Shadow the copy" FAKE_MODE=bar RECORD=failure SHARD=2/4 SLICE=golden-2)
 [ "$rc" = 1 ] || fail "shadow with a SOUNDNESS: line exited $rc, not 1: $(cat "$t/s/out.txt")"
 [ "$(cat "$t/s/tmp/nightly/bar/shadow-golden-2.txt" 2>/dev/null)" = "$row" ] || fail "shadow did not write its bar row to tmp/nightly/bar/shadow-golden-2.txt"
+grep -q '^tracking	shadow-golden-2	' "$t/s/tmp/nightly/status/shadow-golden-2.tsv" || fail "shadow did not record tracking status row"
 [ "$(cat "$t/s/fake.log.units")" = $'golden\tfail\t3\t12' ] || fail "shadow was handed the skip rows: $(cat "$t/s/fake.log.units")"
 grep -qx 'shard=2/4' "$t/s/fake.log" || fail "shadow under golden shard 2/4 did not see BAYAN_TEST_SHARD=2/4"
 mkdir -p "$t/so/tmp/test.bbbbbb"; printf 'golden\tskip\t0\t0\nbayan\tfail\t9\t40\n' > "$t/so/tmp/test.bbbbbb/units.tsv"

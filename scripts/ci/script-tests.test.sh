@@ -21,59 +21,102 @@ done
 ci="$root/.github/workflows/ci.yml"
 grep -qx '        run: bash scripts/test.sh \$TEST_ARGS' "$ci" || fail "ci.yml's Test step does not run scripts/test.sh"
 job() { awk -v j="  $1:" '$0==j{r=1; next} r&&/^  [^ #]/{exit} r' "$ci"; }  # one job's block of ci.yml
-grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other)" || fail "ci.yml's other-parts job does not run the parts but golden"
+grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other-linux-x64)" || fail "ci.yml's other-linux-x64 job does not run the parts but golden"
+grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other-osx-arm64)" || fail "ci.yml's other-osx-arm64 job does not run the parts but golden"
 ! grep -n 'script-tests.sh' "$ci" || fail "ci.yml runs script-tests.sh beside scripts/test.sh, so the script tests run twice"
 grep -q 'scripts/ci/script-tests.sh \$sgroups' "$root/scripts/test.sh" || fail "scripts/test.sh does not run script-tests.sh"
 grep -qx 'groups="unix"; \[ \$os = linux \] && groups="unix docs"' "$root/scripts/test.sh" || fail "scripts/test.sh does not run the docs group on Linux"
 grep -qx '\[ -z "\${SCRIPT_TESTS_GROUPS:-}" \] || groups=\$SCRIPT_TESTS_GROUPS' "$root/scripts/test.sh" || fail "scripts/test.sh ignores SCRIPT_TESTS_GROUPS"
-grep -qx "          SCRIPT_TESTS_GROUPS: \${{ matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}" <<<"$(job other)" || fail "ci.yml's other-parts job does not run the fast script tests"
-# Plan 024 step 1: stage 1 is built once per OS, and each OS's golden shards and slow job wait for that OS's build alone,
-# download it and unpack it where scripts/bootstrap-build.sh puts it.
+grep -qx '          SCRIPT_TESTS_GROUPS: fast docs' <<<"$(job other-linux-x64)" || fail "ci.yml's other-linux-x64 job does not run the fast docs script tests"
+grep -qx '          SCRIPT_TESTS_GROUPS: fast' <<<"$(job other-osx-arm64)" || fail "ci.yml's other-osx-arm64 job does not run the fast script tests"
+# Spec 039 R3: docs-only PR short-circuit via changes job (named promisor remote for --filter=blob:none + fail-closed git show).
+chg="$(job changes)"
+[ -n "$chg" ] || fail "ci.yml has no changes job"
+grep -qx '      docs_only: ${{ steps.classify.outputs.docs_only }}' <<<"$chg" || fail "ci.yml's changes job does not output docs_only"
+grep -qF 'git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"' <<<"$chg" || fail "ci.yml's changes job does not add named origin remote for partial clone"
+grep -qF 'git fetch -q --filter=blob:none --no-tags origin "$BASE_SHA" "$HEAD_SHA"' <<<"$chg" || fail "ci.yml's changes job does not fetch partial clone from origin"
+grep -qF 'scripts/ci/changes.sh' <<<"$chg" || fail "ci.yml's changes job does not run scripts/ci/changes.sh"
+grep -qx '          TEST_ARGS: --only docs' <<<"$(job other-linux-x64)" || fail "ci.yml's other-linux-x64 job does not run docs-only tests"
+# Plan 024 step 1 + Spec 039 R2/R3: stage 1 is built once per OS (skipped on docs-only PRs), and each OS's golden shards,
+# other, slow, and site jobs wait for that OS's build alone, download it and unpack it where scripts/bootstrap-build.sh puts it.
 for r in linux-x64 osx-arm64 win-x64; do
   x=""; [ $r != win-x64 ] || x=.exe
+  grep -qx '    needs: changes' <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r job does not need changes"
+  grep -qx "    if: needs.changes.outputs.docs_only != 'true'" <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r job is not gated on docs_only"
   grep -qx "          name: compiler-$r" <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r job does not upload compiler-$r"
   ! grep -nE -- '--cpu|native|BAYAN_NATIVE' <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r job builds stage 1 for its own CPU, not the baseline"
-  js="golden-$r"; [ $r = win-x64 ] || js="$js slow-$r"
+  grep -q 'key: zig-global-compiler-' <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r job does not use zig-global-compiler- cache key"
+  js="golden-$r other-$r"; [ $r = win-x64 ] || js="$js slow-$r"
   for j in $js; do
-    grep -qx "    needs: compiler-$r" <<<"$(job $j)" || fail "ci.yml's $j job does not need compiler-$r alone"
-    grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$(job $j)" | grep -qx "          name: compiler-$r" || fail "ci.yml's $j job does not download compiler-$r"
+    if [ "$j" = "other-linux-x64" ] || [ "$j" = "other-osx-arm64" ]; then
+      grep -qx "    needs: \[changes, compiler-$r\]" <<<"$(job $j)" || fail "ci.yml's $j job does not need [changes, compiler-$r]"
+    else
+      grep -qx "    needs: compiler-$r" <<<"$(job $j)" || fail "ci.yml's $j job does not need compiler-$r alone"
+    fi
+    grep -A3 -x '      - uses: actions/download-artifact@v8' <<<"$(job $j)" | grep -qx "          name: compiler-$r" || fail "ci.yml's $j job does not download compiler-$r"
     grep -qxF "          echo \"BAYAN_EXE=\$PWD/tmp/bootstrap-build/bayan-stage1$x\" >> \"\$GITHUB_ENV\"" <<<"$(job $j)" || fail "ci.yml's $j job does not run the unpacked stage 1"
+    grep -q 'key: zig-global-test-' <<<"$(job $j)" || fail "ci.yml's $j job does not use zig-global-test- cache key"
   done
   grep -qx '      fail-fast: false' <<<"$(job golden-$r)" || fail "ci.yml's golden-$r matrix lacks fail-fast: false"
 done
-# The slow script tests (owner 2026-12-11): push and dispatch only, the scripts and repo parts alone.
+grep -qx "    if: needs.changes.outputs.docs_only != 'true'" <<<"$(job other-osx-arm64)" || fail "ci.yml's other-osx-arm64 is not skipped on docs_only"
+! grep -q 'key: zig-global-\${{' "$ci" || fail "ci.yml still has an unsplit zig-global- cache key"
+# Spec 039 R2/R3: site reuses compiler-linux-x64 instead of installing zig and rebuilding from bootstrap, and skips on docs_only.
+site_blk="$(job site)"
+grep -qx '    needs: \[changes, compiler-linux-x64\]' <<<"$site_blk" || fail "ci.yml's site job does not need [changes, compiler-linux-x64]"
+grep -qx "    if: needs.changes.outputs.docs_only != 'true'" <<<"$site_blk" || fail "ci.yml's site job is not skipped on docs_only"
+grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$site_blk" | grep -qx '          name: compiler-linux-x64' || fail "ci.yml's site job does not download compiler-linux-x64"
+! grep -qE 'install-zig\.sh|bootstrap-build\.sh' <<<"$site_blk" || fail "ci.yml's site job still installs zig or builds from bootstrap"
+# The slow script tests (owner 2026-12-11): release PRs into main and dispatch only, the scripts and repo parts alone.
 for r in linux-x64 osx-arm64; do
-  grep -qx "    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'" <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job runs on pull requests"
+  grep -qx "    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')" <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job does not run on workflow_dispatch and pull_request to main"
   grep -qx '          SCRIPT_TESTS_GROUPS: slow' <<<"$(job slow-$r)" || fail "ci.yml does not split the script tests into fast (other parts) and slow"
   grep -qx '          TEST_ARGS: --skip golden --skip bayan --skip parity --skip runtime' <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job does not run the scripts and repo parts alone"
 done
-# windows-known-failures needs the Windows jobs alone and reads a report from other-win-x64 and every golden-win-x64 shard.
+# windows-known-failures runs on ubuntu-latest (spec 039 R2), needs changes and the Windows jobs, and reads a report from
+# other-win-x64 and every golden-win-x64 shard.
 wkf="$(job windows-known-failures)"
-grep -qx '    needs: \[compiler-win-x64, other-win-x64, golden-win-x64\]' <<<"$wkf" || fail "ci.yml's windows-known-failures job does not need the Windows jobs alone"
+grep -qx '    runs-on: ubuntu-latest' <<<"$wkf" || fail "ci.yml's windows-known-failures job does not run on ubuntu-latest"
+grep -qx '    needs: \[changes, compiler-win-x64, other-win-x64, golden-win-x64\]' <<<"$wkf" || fail "ci.yml's windows-known-failures job does not need changes and the Windows jobs"
 parts="$(sed -n 's/^        part: \[\(.*\)\]$/\1/p' <<<"$(job golden-win-x64)" | tr -d ,)"
 [ -n "$parts" ] && grep -qxF "          for p in other $parts; do" <<<"$wkf" || fail "ci.yml's windows-known-failures does not read other and golden-win-x64's shards ($parts)"
-for j in COMPILER OTHER GOLDEN; do
-  grep -qF "case \"\$${j}_RESULT\" in (skipped|cancelled)" <<<"$wkf" || fail "ci.yml's windows-known-failures passes a skipped or cancelled $j job"
+grep -qF 'python3 -I scripts/ci/known-failures.py' <<<"$wkf" || fail "ci.yml's windows-known-failures does not invoke python3 -I"
+for j in CHANGES COMPILER OTHER GOLDEN; do
+  grep -qF "case \"\$${j}_RESULT\" in" <<<"$wkf" || fail "ci.yml's windows-known-failures does not check ${j}_RESULT"
 done
-# Its check step, run with a stub python: a skipped or cancelled job, or a missing report, is "not checked" and fails without
-# comparing the list; with every report and job present the list is compared.
+# Its check step, run with a stub python3: on docs-only PR with all Windows jobs skipped, exits 0; otherwise a skipped or
+# cancelled job, or a missing report, is "not checked" and fails without comparing the list (cancelled upstreams emit a
+# distinct ::notice::); with every report and job present the list is compared.
 k="$root/tmp/known-failures-step"; rm -rf "$k"; mkdir -p "$k/bin"
-printf '#!/bin/sh\necho COMPARED\nexit "${STUB_RC:-0}"\n' > "$k/bin/python"; chmod +x "$k/bin/python"
+printf '#!/bin/sh\necho COMPARED\nexit "${STUB_RC:-0}"\n' > "$k/bin/python3"; chmod +x "$k/bin/python3"
 awk '/- name: Check known failures \(Windows\)/{s=1} s && /^        run: \|$/{r=1; next} r && !/^          /{exit} r' <<<"$wkf" > "$k/step.sh"
 for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do : > "$k/test-report-$p.txt"; done
-wkf_step() { (cd "$k" && PATH="$k/bin:$PATH" COMPILER_RESULT=$1 OTHER_RESULT=$2 GOLDEN_RESULT=$3 bash -e step.sh 2>&1); }
+wkf_step() { (cd "$k" && PATH="$k/bin:$PATH" CHANGES_RESULT="${CHANGES_RESULT:-success}" DOCS_ONLY="${DOCS_ONLY:-false}" COMPILER_RESULT=$1 OTHER_RESULT=$2 GOLDEN_RESULT=$3 bash -e step.sh 2>&1); }
 out="$(wkf_step success success failure)" && [ "$out" = COMPARED ] || fail "windows-known-failures does not compare the list when every report is there: $out"
 for want in 1 2; do
   rc=0; out="$(STUB_RC=$want wkf_step success success failure)" || rc=$?
   [ $rc = $want ] && [ "$out" = COMPARED ] || fail "windows-known-failures does not propagate the comparator's exit $want: exit $rc: $out"
 done
+# Docs-only PR skips Windows jobs and exits 0 (even with no reports present).
+rm -f "$k"/test-report-*.txt
+out="$(DOCS_ONLY=true CHANGES_RESULT=success wkf_step skipped skipped skipped)" || fail "windows-known-failures failed on docs-only skipped run: $out"
+grep -qF "docs-only PR" <<<"$out" || fail "windows-known-failures docs-only output missing explanation: $out"
+# Fail closed if changes failed or a Windows job was cancelled even when DOCS_ONLY=true.
+rc=0; out="$(DOCS_ONLY=true CHANGES_RESULT=failure wkf_step skipped skipped skipped)" || rc=$?
+[ $rc = 1 ] || fail "windows-known-failures passed when changes failed: exit $rc: $out"
+rc=0; out="$(DOCS_ONLY=true CHANGES_RESULT=success wkf_step cancelled skipped skipped)" || rc=$?
+[ $rc = 1 ] || fail "windows-known-failures passed when compiler-win-x64 was cancelled on docs_only: exit $rc: $out"
+for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do : > "$k/test-report-$p.txt"; done
 i=0
 for job in compiler-win-x64 other-win-x64 golden-win-x64; do
-  for result in skipped cancelled; do
-    args=(success success success); args[i]=$result
-    rc=0; out="$(wkf_step "${args[@]}")" || rc=$?
-    [ $rc = 1 ] && [ "$out" = "known-failures: not checked; $job $result" ] || fail "windows-known-failures with $job $result: exit $rc: $out"
-  done
+  args=(success success success); args[i]=skipped
+  rc=0; out="$(wkf_step "${args[@]}")" || rc=$?
+  [ $rc = 1 ] && [ "$out" = "known-failures: not checked; $job skipped" ] || fail "windows-known-failures with $job skipped: exit $rc: $out"
+  args=(success success success); args[i]=cancelled
+  rc=0; out="$(wkf_step "${args[@]}")" || rc=$?
+  [ $rc = 1 ] && grep -qF "::notice::known-failures: not checked (upstream canceled: $job) — not a test regression" <<<"$out" \
+    && grep -qF "known-failures: not checked (upstream canceled: $job); $job cancelled" <<<"$out" \
+    || fail "windows-known-failures with $job cancelled: exit $rc: $out"
   i=$((i + 1))
 done
 rm "$k/test-report-3.txt"

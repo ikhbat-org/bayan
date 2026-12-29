@@ -101,23 +101,25 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
    **Leak ratchet.** The `leak-check` job compares each case's leaked bytes with `scripts/hardening/lsan-ratchet.tsv` and uploads
    the measured table as the artifact `lsan-measured`. Seed or raise rows from that CI artifact, never from wp1 (decision 029). A
    `# skip <key>` line exempts a stress case whose bytes are a memory ceiling, not a leak.
-4. **Gates, then commit.** `leak-check` (full LSan) and `ddc/reexport` run only in `release.yml`, never on `dev`, so first
-   run them on `dev` itself: `bash scripts/release/ship.sh gates X.Y.Z [--rc N]` (needs local `dev` equal to `origin/dev`)
-   dispatches a `release.yml` dry run (`X.Y.Z-rc.N`) and `ci.yml` on `dev`. Wait until both are green; `cut` refuses unless
-   both ran green on `dev`'s exact commit (step `release-gates`; no override). One substitute exists, for
-   when GitHub has no free macOS machine: if all that the newest `ci.yml` run of that commit lacks is macOS golden shards
+4. **Cut and commit.** `bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts `release/X.Y.Z` from `dev`,
+   runs `cut.sh`, regenerates `bootstrap/bayan.c`, runs `check.sh` and `bootstrap-check.sh`, and commits as up to three
+   commits (release, expected output, bootstrap). The `release/X.Y.Z` pull request into `main` (step 5) is the single
+   verification gate, running `ci.yml` and the `release.yml` dry run once; by default `cut` skips prior `dev` gate checks
+   and remote preflight. Pass `--preflight` to run `preflight.sh --host bt01` during `cut` (wp1's Git Bash preflight is a
+   manual check since decision 035: `scripts/hosts/run.sh --host wp1 check`), or `--require-dev-gates` to enforce prior green
+   `dev` runs from `bash scripts/release/ship.sh gates X.Y.Z [--rc N]` (which needs local `dev` equal to `origin/dev`). One
+   substitute exists when GitHub has no free macOS machine: if all that the newest `ci.yml` run lacks is macOS golden shards
    GitHub canceled before giving them a runner, run `bash scripts/release/ship.sh local-ci <run-id>` on an Apple silicon Mac
    within a day of the run (it uses the compiler that run built). It runs only those shards, one at a time under a 24 GB
-   memory cap (`LOCAL_CI_MEM_MB`), and records each pass; `cut` then accepts the run and names the shards in the release commit.
-   `merge-release` does the same for the pull request's `ci.yml` run, as long as `main` has not moved. A job that started and failed,
-   any other job, and `release.yml` always need GitHub's own green result. Then commit the release as one commit on
-   `release/X.Y.Z` (`bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts the branch, regenerates `bootstrap/bayan.c`, runs `check.sh`, `bootstrap-check.sh`, and `preflight.sh --host bt01`, and commits; wp1's Git Bash preflight is a manual check since decision 035: `scripts/hosts/run.sh --host wp1 check`).
-5. **Dry run.** Push `release/X.Y.Z` and open a pull request into `main` (`bash scripts/release/ship.sh dry-run X.Y.Z`; `--dispatch` also triggers a `workflow_dispatch` dry run for `X.Y.Z-rc.N`). Every pull request into `main` runs `release.yml` as a dry run (including `laws`), and the tag reuses its result by tree hash: a tag whose tree differs from the dry-run tree fails `laws-reuse` and needs a new dry run. Once PR checks are green, merge into `main` (`bash scripts/release/ship.sh merge-release X.Y.Z`; it finds the open PR whose head is `release/X.Y.Z`, else `chore/release-X.Y.Z`, or take `--pr N`). It works from any checkout: it never switches your branch, and fast-forwards a local `main` only when that is not checked out in another worktree.
+   memory cap (`LOCAL_CI_MEM_MB`), and records each pass; `merge-release` (and `cut --require-dev-gates`) then accepts the
+   run, as long as `main` has not moved for a pull request run. A job that started and failed, any other job, and
+   `release.yml` always need GitHub's own green result.
+5. **Dry run.** Push `release/X.Y.Z` and open a pull request into `main` (`bash scripts/release/ship.sh dry-run X.Y.Z`; `--dispatch` also triggers a `workflow_dispatch` dry run for `X.Y.Z-rc.N`). Every pull request into `main` runs `ci.yml` and `release.yml` as a dry run (including all six verification gates: `memory-gate`, `leak-check`, `filc`, `editor-gate`, `laws`, and `ddc`), and the tag push reuses that green dry run by tree hash: a tag whose tree differs from the dry-run tree fails `gates-reuse` and needs a new dry run. Once PR checks are green, merge into `main` (`bash scripts/release/ship.sh merge-release X.Y.Z`; it finds the open PR whose head is `release/X.Y.Z`, else `chore/release-X.Y.Z`, or take `--pr N`). It works from any checkout: it never switches your branch, and fast-forwards a local `main` only when that is not checked out in another worktree.
 6. **Tag** `main` with `vX.Y.Z` and push the tag (`bash scripts/release/ship.sh tag X.Y.Z` verifies `VERSION`, the absent tag and a green dry run for `origin/main`'s tree first, tags that commit, and works from any checkout or worktree; a local `main` must equal `origin/main` or be fast-forwardable to it).
 7. **The workflow.** The tag starts `.github/workflows/release.yml`:
    - `package.sh check-tag` refuses a tag that is not `v` + `VERSION`, or a prerelease `VERSION`; `scripts/docs/check.sh` refuses a `VERSION` its mirrors do not match;
    - each target builds the self-hosted compiler (stage 1 from `bootstrap/bayan.c`, stage 2 from `src/driver`), smoke-tests `--version` and packs `bayan-X.Y.Z-<target>.tar.gz` (`.zip` on Windows); binary and `README.md` at the root, docs under `share/doc/bayan/`: `SPEC.md`, `GRAMMAR.md`, `STYLE.md`, `DIAGNOSTICS.md`, `STATUS.md`, `CHANGELOG.md`;
-   - the memory gate runs on Linux and macOS; the editor gate (`bayan-lsp` memory tests, the extension under a size bound) on Linux; every enacted law's full tier (`laws-nightly.yml`, up to 180 minutes) runs on the dry run, not on the tag: the tag's `laws-reuse` job runs `scripts/ci/laws-green-for-tree.sh` and passes only when the dry run left a green `laws-green-<tree hash>` artifact for the tagged tree;
+   - the six verification gates (`memory-gate` on Linux and macOS, `leak-check`, `filc`, `editor-gate` on Linux, every enacted law's full tier in `laws`, and `ddc`) run on the dry run (`pull_request` or `workflow_dispatch`), not again on the tag push: the tag's `gates-reuse` job runs `scripts/ci/release-gates-green-for-tree.sh` and passes only when a green `release.yml` dry run exists for the exact tagged tree;
    - a red R27 run (diverse double-compiling) means its environment changed (SDK download, runner image): fix that and re-run; the release is not broken (decided 2026-11-17);
    - the release job adds `bayan-X.Y.Z-docs.tar.gz` (the six docs plus every other release doc at its `docs/` path, including `specs/README.md` and `bayan-feature-history.md`, under `bayan-X.Y.Z-docs/share/doc/bayan/`) and `SHA256SUMS`, and opens a draft GitHub Release with the CHANGELOG section as notes; while the major version is 0 it is a prerelease (`package.sh release-flags`; user, 2026-11-14).
 
