@@ -46,7 +46,7 @@ grep -qE '^lists=scripts/selfhost/result-cache.tsv$' "$bar" || fail "result-cach
 [ "$(grep -cE '^[^#]*git (add|commit|rm|mv)\b' "$bar" || true)" = 1 ] || fail "result-cache-bar.sh stages more than its one commit"
 [ "$(grep -E '^[^#]*git push' "$bar" | grep -vc 'refs/heads/\$pr"' || true)" = 0 ] || fail "result-cache-bar.sh pushes to something other than its result-cache/bar branch"
 grep -qE '^[^#]*git commit -q -m .* -- "\$lists"' "$bar" || fail "result-cache-bar.sh does not commit the lists file alone"
-grep -qE '^[^#]*git commit|git push|git add' <<< "$(job record; job verify-golden; job verify-others; job gate; job done; job prune)" && fail "a job other than bar commits or pushes"
+grep -qE '^[^#]*git commit|git push|git add' <<< "$(job compiler; job record; job verify-golden; job verify-others; job gate; job done; job prune)" && fail "a job other than bar commits or pushes"
 ups=$(grep -c 'uses: actions/upload-artifact@' "$wf" || true); keeps=$(grep -cx '          retention-days: 14' "$wf" || true)
 [ "$ups" -gt 0 ] && [ "$ups" = "$keeps" ] && [ "$(grep -c 'retention-days:' "$wf" || true)" = "$ups" ] || fail "$ups uploads, $keeps of them kept 14 days"
 grep -qE "^    - cron: '[0-9]+ [0-9]+ \* \* \*'" "$wf" || fail "no nightly schedule"
@@ -67,11 +67,25 @@ want=$(for i in $(seq 1 "$count"); do echo "- { slice: golden-$i, args: --only g
   echo "- { slice: others, args: --skip golden, shard: '' }")
 [ "$(job record | sed -n 's/^          \(- { slice: .*\)$/\1/p')" = "$want" ] || fail "the record slices are not golden-1..$count with --only golden --shard i/$count and others with --skip golden"
 grep -qF 'bash scripts/test.sh ${{ matrix.args }} ' <<<"$(step record "Record the suite")" || fail "the record step does not run the slice's arguments"
+# Spec 039 R6-R7: single compiler job builds stage 1 once and shares nightly-stage1-linux-x64 with verify-* and record.
+comp="$(job compiler)"
+[ -n "$comp" ] || fail "result-cache-nightly.yml has no compiler job"
+grep -qx '    needs: gate' <<<"$comp" || fail "compiler does not need gate"
+grep -q 'name: nightly-stage1-linux-x64' <<<"$comp" || fail "compiler does not upload nightly-stage1-linux-x64"
+grep -q 'bash scripts/bootstrap-build.sh' <<<"$comp" || fail "compiler does not build stage 1 with bootstrap-build.sh"
+grep -q 'key: stage1-' <<<"$comp" && grep -q 'key: zig-' <<<"$comp" && grep -q 'key: zig-global-compiler-' <<<"$comp" \
+  || fail "compiler lacks stage1/zig/zig-global caches"
+grep -qE '^env	BAYAN_EXE	' "$root/scripts/selfhost/result-cache.tsv" || fail "result-cache.tsv lost env BAYAN_EXE row"
+grep -qE '^input	tmp/bootstrap-build	' "$root/scripts/selfhost/result-cache.tsv" || fail "result-cache.tsv lost input tmp/bootstrap-build row"
 for j in verify-golden verify-others record; do
   step "$j" "Checkout dev" | sed -n '/^ *git checkout -q --detach FETCH_HEAD$/,$p' | grep -qxE ' *git update-ref refs/heads/dev HEAD' || fail "$j does not point a local dev at the checkout right after it"
   t=$(job "$j" | sed -n 's/^    timeout-minutes: //p')
   for m in $(grep -oE '[0-9]+' <<< "$t"); do [ "$m" -lt 360 ] || fail "$j's timeout-minutes '$t' is not under 6 h"; done
   [ -n "$t" ] || fail "$j has no timeout-minutes"
+  job "$j" | grep -q 'name: nightly-stage1-linux-x64' || fail "$j does not download nightly-stage1-linux-x64"
+  job "$j" | grep -qF 'echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"' || fail "$j does not unpack stage 1 into tmp/bootstrap-build/bayan-stage1"
+  ! job "$j" | grep -q 'scripts/bootstrap-build.sh' || fail "$j still rebuilds stage 1 with bootstrap-build.sh"
+  job "$j" | grep -q 'key: zig-' || fail "$j does not cache zig"
   job "$j" | grep -q 'tools/selfhost/result-canary.byn -- prove' || fail "$j does not prove the recorder"
   step "$j" "Strip PATH" | grep -qF 'echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"' || fail "$j does not cut PATH to the system dirs and zig's (owner decision 2026-12-13)"
   job "$j" | awk '/- name: Install zig/{z=NR} /- name: Strip PATH/{s=NR} /- name: Prove the recorder/{p=NR} END{exit !(z && s>z && p>s)}' || fail "$j's Strip PATH step is not between Install zig and Prove the recorder"
@@ -79,10 +93,11 @@ for j in verify-golden verify-others record; do
   job "$j" | grep -qF "grep -qE '^(SOUNDNESS|UNDECLARED):'" || fail "$j does not fail on a SOUNDNESS: or UNDECLARED: line"
 done
 ! grep -q 'PINNED_BAYAN_REF' <<< "$code" || fail "the workflow sets PINNED_BAYAN_REF, which a part's environment drops"
-grep -qx '    needs: \[gate, verify-golden, verify-others\]' <<<"$(job record)" || fail "record does not need the verify jobs"
+grep -qx '    needs: \[gate, compiler, verify-golden, verify-others\]' <<<"$(job record)" || fail "record does not need gate, compiler and the verify jobs"
 grep -qE '^    if: always\(\) ' <<<"$(job record)" || fail "record does not run after a verify failure"
+grep -qF "needs.compiler.result == 'success'" <<<"$(job record)" || fail "record does not require compiler to succeed"
 steps=$(job record | sed -n 's/^      - name: //p' | paste -sd '|' -)
-[ "$steps" = "Checkout dev|Install strace|Install zig|Build from the bootstrap|Restore the store|Strip PATH|Prove the recorder|Copy the store|Record the suite|Shadow the copy|Print the store size|Save the store|Upload the bar rows|Upload the failure status|Upload the logs" ] || fail "the record job's steps are out of order: $steps"
+[ "$steps" = "Checkout dev|Install strace|Cache zig|Install zig|Cache zig global|Download stage 1|Unpack stage 1|Restore the store|Strip PATH|Prove the recorder|Copy the store|Record the suite|Shadow the copy|Print the store size|Save the store|Upload the bar rows|Upload the failure status|Upload the logs" ] || fail "the record job's steps are out of order: $steps"
 kept="        if: always() && (steps.record.outcome == 'success' || steps.record.outcome == 'failure')"
 grep -qx '        id: record' <<<"$(step record "Record the suite")" || fail "the record step has no id: record"
 o1="$(step record "Print the store size")"; o2="$(step record "Print the store size")"; grep -qxF "$kept" <<<"$o1" && grep -q 'du -sh "$BAYAN_RESULT_CACHE_DIR"' <<<"$o2" || fail "the store's size is not printed after a record step that ran"
@@ -113,9 +128,9 @@ o1="$(step record "Shadow the copy")"; o2="$(step record "Shadow the copy")"; gr
 ! grep -q 'every part passed, nothing to compare' <<<"$(step record "Shadow the copy")" || fail "shadow still exits 0 when every part passed"
 # alert
 a=$(job alert)
-grep -qx "    needs: \[gate, verify-golden, verify-others, record, prune, bar, done\]" <<< "$a" || fail "alert does not need every other job"
+grep -qx "    needs: \[gate, compiler, verify-golden, verify-others, record, prune, bar, done\]" <<< "$a" || fail "alert does not need every other job"
 others=$(awk '/^  [a-z-]+:$/{gsub(/[ :]/,""); print}' <<< "$(sed -n '/^jobs:/,$p' "$wf")" | grep -vx alert | sort | paste -sd ' ' -)
-[ "$others" = "bar done gate prune record verify-golden verify-others" ] || fail "the jobs are '$others': alert's needs list is stale"
+[ "$others" = "bar compiler done gate prune record verify-golden verify-others" ] || fail "the jobs are '$others': alert's needs list is stale"
 grep -qxF "    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')" <<< "$a" || fail "alert's condition is wrong"
 grep -qx '      issues: write' <<< "$a" && grep -qx '          GH_TOKEN: ${{ github.token }}' <<< "$a" || fail "alert lacks issues: write or GH_TOKEN"
 grep -qF 'pattern: nightly-status-*' <<< "$a" || fail "alert does not download nightly-status-* artifacts"

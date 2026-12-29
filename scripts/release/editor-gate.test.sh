@@ -89,5 +89,8 @@ grep -q 'branches: \[dev\]' "$g" || fail "editor-gate.yml does not run on push t
 grep -q 'workflow_call:' "$g" || fail "editor-gate.yml is not callable"
 grep -q 'install-dotnet' "$g" && fail "editor-gate.yml still installs the .NET SDK (019 T44a)"
 grep -q 'uses: ./.github/workflows/editor-gate.yml' "$wf" || fail "release.yml does not call editor-gate.yml"
+grep -q 'stage1_artifact: release-stage1-linux-x64' "$wf" || fail "release.yml does not pass stage1_artifact to editor-gate.yml"
+grep -q 'path: ~/.npm' "$g" || fail "editor-gate.yml does not cache ~/.npm"
+grep -q 'stage1_artifact:' "$g" || fail "editor-gate.yml does not accept stage1_artifact input"
 grep -q 'editor-gate' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need editor-gate"
 echo PASS

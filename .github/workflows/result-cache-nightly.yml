@@ -79,10 +79,76 @@ jobs:
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
 
+  # Single stage-1 compiler build for the night (spec 039 R6-R7): shared with all 4 verify-golden, 1 verify-others, and
+  # 5 record jobs (1 build instead of 10). Unpacked to tmp/bootstrap-build/bayan-stage1, matching result-cache.tsv's
+  # declared `input tmp/bootstrap-build` and `env BAYAN_EXE`.
+  compiler:
+    name: build stage 1
+    needs: gate
+    if: needs.gate.outputs.skip != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout dev
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" ${{ needs.gate.outputs.sha }}
+          git checkout -q --detach FETCH_HEAD
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        uses: actions/cache@v5
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Cache zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
+      - name: Install zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build from the bootstrap
+        if: steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: |
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Pack stage 1
+        shell: bash
+        run: |
+          s1=""
+          for f in bayan-stage1 bayan-stage1.exe; do if [ -f "tmp/bootstrap-build/$f" ]; then s1=$f; fi; done
+          [ -n "$s1" ] || { echo "no stage 1 binary in tmp/bootstrap-build" >&2; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$s1"
+      - name: Upload stage 1
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-stage1-linux-x64
+          path: compiler.tar
+          if-no-files-found: error
+          retention-days: 14
+
   # The golden part under strace, one shard of 4 per job, each into its own fresh store (the verifier writes no entry).
   verify-golden:
     name: verify golden ${{ matrix.shard }}/4
-    needs: gate
+    needs: [gate, compiler]
     if: needs.gate.outputs.skip != '1'
     strategy:
       fail-fast: false
@@ -111,14 +177,23 @@ jobs:
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           df -h /
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
-      - name: Build from the bootstrap
+      - name: Download stage 1
+        uses: actions/download-artifact@v8
+        with:
+          name: nightly-stage1-linux-x64
+      - name: Unpack stage 1
         shell: bash
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
           echo "BAYAN_RESULT_CACHE_DIR=$RUNNER_TEMP/bayan-results" >> "$GITHUB_ENV"
       # Owner decision 2026-12-13 (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): PATH is an env row, so the part
       # and the keys see this value; it names only the system dirs under result-cache.tsv's volatile rows and the zig toolchain
@@ -183,7 +258,7 @@ jobs:
   # bayan, parity, scripts and runtime under strace, one after the other; the first part with a bar row ends the job.
   verify-others:
     name: verify the other parts
-    needs: gate
+    needs: [gate, compiler]
     if: needs.gate.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -208,14 +283,23 @@ jobs:
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           df -h /
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
-      - name: Build from the bootstrap
+      - name: Download stage 1
+        uses: actions/download-artifact@v8
+        with:
+          name: nightly-stage1-linux-x64
+      - name: Unpack stage 1
         shell: bash
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
           echo "BAYAN_RESULT_CACHE_DIR=$RUNNER_TEMP/bayan-results" >> "$GITHUB_ENV"
       # Owner decision 2026-12-13 (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): PATH is an env row, so the part
       # and the keys see this value; it names only the system dirs under result-cache.tsv's volatile rows and the zig toolchain
@@ -284,8 +368,8 @@ jobs:
   # entry holds its BAYAN_TEST_SHARD (an env row of scripts/selfhost/result-cache.tsv) and the slices run on separate runners.
   record:
     name: record and shadow ${{ matrix.slice }}
-    needs: [gate, verify-golden, verify-others]
-    if: always() && needs.gate.result == 'success' && needs.gate.outputs.skip != '1'
+    needs: [gate, compiler, verify-golden, verify-others]
+    if: always() && needs.gate.result == 'success' && needs.gate.outputs.skip != '1' && needs.compiler.result == 'success'
     strategy:
       fail-fast: false
       matrix:
@@ -310,14 +394,30 @@ jobs:
       - name: Install strace
         shell: bash
         run: command -v strace || { sudo apt-get update -q && sudo apt-get install -y -q strace; }
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
-      - name: Build from the bootstrap
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-test-${{ runner.os }}-${{ runner.arch }}-
+      - name: Download stage 1
+        uses: actions/download-artifact@v8
+        with:
+          name: nightly-stage1-linux-x64
+      - name: Unpack stage 1
         shell: bash
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
           echo "BAYAN_RESULT_CACHE_DIR=$HOME/.cache/bayan-results-nightly" >> "$GITHUB_ENV"
       # The slice's nightly store (R21: outside the checkout): the newest cache with its prefix.
       - name: Restore the store
@@ -507,7 +607,7 @@ jobs:
 
   # The state for the next night's gate, saved only when every job passed.
   done:
-    needs: [gate, verify-golden, verify-others, record]
+    needs: [gate, compiler, verify-golden, verify-others, record]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -527,7 +627,7 @@ jobs:
   # scripts/ci/nightly-alert.sh takes the issue title from the workflow name, so laws-nightly.yml can use it too.
   alert:
     name: alert on failure
-    needs: [gate, verify-golden, verify-others, record, prune, bar, done]
+    needs: [gate, compiler, verify-golden, verify-others, record, prune, bar, done]
     if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10

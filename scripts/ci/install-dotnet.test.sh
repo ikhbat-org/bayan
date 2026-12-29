@@ -36,6 +36,11 @@ dir="$(DOTNET_BASE_URL="file://$tmp/site" DOTNET_SHA512="$good" "$script" "$tmp/
 grep -qx 10.0.404 "$tmp/err" || fail "dotnet version not reported on stderr"
 [ ! -e "$tmp/good/$name.tar.gz" ] || fail "archive not removed after unpacking"
 
+# Already installed at the right version: reuses it without downloading, still prints dotnet root and version.
+dir2="$(DOTNET_BASE_URL="file://$tmp/nonexistent" "$script" "$tmp/good" 2>"$tmp/err2")" || fail "cached install was not reused: $(cat "$tmp/err2")"
+[ "$dir2" = "$dir" ] || fail "cached stdout was '$dir2', want '$dir'"
+grep -qx 10.0.404 "$tmp/err2" || fail "cached dotnet version not reported on stderr"
+
 # A destination path holding a backslash, as Windows runners' RUNNER_TEMP does.
 DOTNET_BASE_URL="file://$tmp/site" DOTNET_SHA512="$good" "$script" "$tmp/back\\slash" >/dev/null 2>"$tmp/err" || fail "backslash path refused: $(cat "$tmp/err")"
 
