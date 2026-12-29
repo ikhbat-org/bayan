@@ -8118,3 +8118,24 @@ run/lambda-fails	774c533a61	parser	input rewritten to type-first bindings (774c5
 run/overflow-fast	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler does not build type-first binding syntax
 sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-57	Q1444	semantics	region2 walks both branches of `.conditional` (06b485685b, Q1444), so `diags.loop-alloc`'s `both` now summarizes as `returns both 1 2`; the frozen C# export records `returns both`
 sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-92	Q1444	semantics	region2 walks both branches of `.conditional` (06b485685b, Q1444), so `diags.loop-alloc`'s `both` now summarizes as `returns both 1 2`; the frozen C# export records `returns both`
+cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCliOnTheCorpus-1017	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCliOnTheCorpus-610	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+cli/SelfhostDriverT2Tests/CheckAsCliApp-516	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+cli/SelfhostDriverT2Tests/CheckAsCliApp-522	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+diag/generic-unsupported-once	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); case updated to list pattern BYN9200
+diag/unsupported	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); case updated to list pattern BYN9200
+emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_generic-unsupported-once.byn --all	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_generic-unsupported-once.byn --diagnostics json	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_unsupported.byn --all	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_unsupported.byn --diagnostics json	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_generic-unsupported-once.byn	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_unsupported.byn	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostPathT4Tests/DiagnosticsAreTheCSharps-17	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-717	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-952	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostSemanticsParityTests/CheckParity-diag_generic-unsupported-once.byn	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostSemanticsParityTests/CheckParity-diag_unsupported.byn	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostSemanticsParityTests/GoldenParity-diag_generic-unsupported-once.byn	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostSemanticsParityTests/GoldenParity-diag_unsupported.byn	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-307	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
+sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-748	T31-B1	semantics	`?.` optional chaining implemented (spec §3.6, T31 B1); frozen C# reported BYN9200
