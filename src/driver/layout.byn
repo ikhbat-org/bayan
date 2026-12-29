@@ -105,8 +105,21 @@ struct LayoutTokenText {
 /// Layout.cs: Apply. Lays out `source`, spacing each product written tight (`a*b`). When that fails `layoutCheck` (`u8*p` is a pointer
 /// to the parser), the file is laid out again with each such gap as written.
 LayoutResult layoutApply(List<u8> source, by LayoutOptions options) uses alloc {
-    let spaced = layoutApplyWith(source, by: options, for: true)
-    return spaced if spaced.skipReason is null
+    var laidOut = List<u8>()
+    var ok = false
+    {
+        using let scratch = Arena()
+        provide allocator: scratch {
+            let spaced = layoutApplyWith(source, by: options, for: true)
+            if spaced.skipReason is null {
+                ok = true
+                for b in spaced.output {
+                    laidOut.append(b)
+                }
+            }
+        }
+    }
+    return LayoutResult { output: move laidOut, skipReason: null } if ok
     return layoutApplyWith(source, by: options, for: false)
 }
 
@@ -136,36 +149,66 @@ LayoutResult layoutApplyWith(List<u8> source, by LayoutOptions options, for bool
     let tree = parser.parseCompilationUnit(ref p)
     var engine = layoutEngine(source.copy(), from: move tokens, by: move gaps, at: bom, for: options, as: spaceProducts)
     var output = engine.render(tree)
-    for round in 1..layoutRounds {
-        let roundLexed = layoutLex(output, by: keywords)
-        let roundTokens = roundLexed.tokens.copy()
-        var roundGaps = List<LayoutGap>()
-        unless layoutGaps(output, from: roundTokens, at: bom, to: ref roundGaps) {
-            break
-        }
-        var roundParser = parser.Parser.create(move roundLexed)
-        let roundTree = parser.parseCompilationUnit(ref roundParser)
-        var roundEngine = layoutEngine(
-            output.copy(),
-            from: move roundTokens,
-            by: move roundGaps,
-            at: bom,
-            for: options,
-            as: spaceProducts,
-        )
-        let next = roundEngine.render(roundTree)
-        break if t8SameBytes(in next, as: in output)
-        output = move next
+    // Already-formatted files produce identical bytes on round 0; further rounds and layoutCheck are trivially no-ops.
+    if t8SameBytes(in output, as: in source) {
+        return LayoutResult { output: move output, skipReason: null }
     }
-    if let reason = layoutCheck(
-        source,
-        from: engine.tokens,
-        by: engine.gaps,
-        at: tree,
-        through: ref p,
-        for: output,
-    ) {
-        return LayoutResult { output: source.copy(), skipReason: reason }
+    for round in 1..layoutRounds {
+        var nextOut = List<u8>()
+        var stop = false
+        {
+            using let roundArena = Arena()
+            provide allocator: roundArena {
+                let roundLexed = layoutLex(output, by: keywords)
+                let roundTokens = roundLexed.tokens.copy()
+                var roundGaps = List<LayoutGap>()
+                if layoutGaps(output, from: roundTokens, at: bom, to: ref roundGaps) {
+                    var roundParser = parser.Parser.create(move roundLexed)
+                    let roundTree = parser.parseCompilationUnit(ref roundParser)
+                    var roundEngine = layoutEngine(
+                        output.copy(),
+                        from: move roundTokens,
+                        by: move roundGaps,
+                        at: bom,
+                        for: options,
+                        as: spaceProducts,
+                    )
+                    let next = roundEngine.render(roundTree)
+                    if t8SameBytes(in next, as: in output) {
+                        stop = true
+                    } else {
+                        for b in next {
+                            nextOut.append(b)
+                        }
+                    }
+                } else {
+                    stop = true
+                }
+            }
+        }
+        break if stop
+        output = move nextOut
+    }
+    var hasReason = false
+    var reasonBuf = StrBuf()
+    {
+        using let checkArena = Arena()
+        provide allocator: checkArena {
+            if let reason = layoutCheck(
+                source,
+                from: engine.tokens,
+                by: engine.gaps,
+                at: tree,
+                through: ref p,
+                for: output,
+            ) {
+                hasReason = true
+                reasonBuf.append(reason)
+            }
+        }
+    }
+    if hasReason {
+        return LayoutResult { output: source.copy(), skipReason: reasonBuf.finish() }
     }
     return LayoutResult { output: move output, skipReason: null }
 }

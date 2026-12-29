@@ -1670,10 +1670,79 @@ test "bound: bayan lsp handles 500x64 KB didChange messages under 64 MB" {
             clean += 1
         }
     }
-    print($"bayan lsp 500x64 KB didChange peaked at {run.peakKb} KB ({replies} replies, {clean} clean), bound 64 MB\n{run.stderr}")
+    print(
+        $"bayan lsp 500x64 KB didChange peaked at {run.peakKb} KB ({replies} replies, {clean} clean), bound 64 MB\n{run.stderr}",
+    )
     assert(run.exit == 0)
     assert(replies == 504)
     assert(clean == 502)
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
+// Wave 0.3f (2026-12-29): `bayan format --check` on `src/semantics/types.byn` (53 KB, ~70 pattern `or`/`not` tokens)
+// previously peaked at ~248 MB (253,760 KB on macOS arm64) because `restyle` ran every candidate parse and AST dump in
+// the outer per-file arena. With per-probe arenas in `restyle` and per-round/check arenas in `layout`, it peaks at ~20 MB.
+test "bound: format on a file with many pattern or/not tokens stays under 64 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("format-types-bound")
+    let source = Io.readText(Path.fullPath("src/semantics/types.byn")) catch {
+        panic("cannot read src/semantics/types.byn")
+    }
+    goldenWrite(root, for: "types.byn", as: source)
+    let run = boundStart(
+        boundList([exe, "format", "--check", "types.byn"]),
+        at: root,
+        as: boundList(["BAYAN_MAX_MEMORY=512M"]),
+    )
+    deleteWorkDir(root)
+    print($"format --check types.byn peaked at {run.peakKb} KB, bound 64 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
+// Wave 0.3f (2026-12-29): `bayan fix` runs each module's `typedFixes` root trial, each per-file parse/rewrite/check, and
+// each final BYN1844 scan in its own `Arena`, keeping peak RSS bounded across multiple modules and files.
+test "bound: bayan fix across multiple modules stays under 64 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("fix-multi-module-bound")
+    let sample = """
+        i32? valueOf(i32 n) => n > 0 ? n : null
+
+        i32 readValue(i32 n) {
+            switch valueOf(n) {
+                case { } k: return k
+                case null: return 0
+            }
+        }
+
+        """
+    for m in 0..8 {
+        goldenWrite(root, for: $"m{m}/a.byn", as: sample)
+        goldenWrite(
+            root,
+            for: $"m{m}/b.byn",
+            as: sample.replaced("valueOf", by: "otherOf").replaced("readValue", by: "readOther"),
+        )
+    }
+    let run = boundStart(
+        boundList([exe, "fix", "."]),
+        at: root,
+        as: boundList(["BAYAN_MAX_MEMORY=512M"]),
+    )
+    let fixed = Io.readText(Path.combine(root, "m0/a.byn")) catch ""
+    deleteWorkDir(root)
+    print($"bayan fix across 8 modules peaked at {run.peakKb} KB, bound 64 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout.contains("fixed "))
+    assert(fixed.contains("case not null let k:"))
     assert(run.peakKb > 0)
     assert(run.peakKb < 64 * 1024)
 }
