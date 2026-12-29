@@ -8,8 +8,9 @@
 #   gen-diagnostics.sh --write    write docs/DIAGNOSTICS.md
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-. "$root/scripts/release/version.sh"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="${BAYAN_DOCS_ROOT:-$here}"
+. "$here/scripts/release/version.sh"
 die() { echo "gen-diagnostics: $*" >&2; exit 1; }
 facts_tsv="$root/scripts/docs/data/csharp-facts.tsv"
 lists="$root/docs/diagnostics-allocated.txt"

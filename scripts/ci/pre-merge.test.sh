@@ -102,6 +102,67 @@ merge docs && fail "a failing docs check merged"
 grep -q 'docs-check' "$t/err" || fail "the refusal does not name the docs check"
 git merge --abort
 
+# every gate script runs as dev (HEAD) has it: a branch cannot switch off golden-commit-check, bootstrap-fresh,
+# freeze-check (nor bypass it by deleting FREEZE.tsv), or docs/check.sh
+git checkout -q -b golden-off "$base"
+mkdir -p tests/cases/lex
+echo x >> src/m.byn; echo x >> tests/cases/lex/m.tokens; echo 'exit 0' > scripts/ci/golden-commit-check.sh
+git add -A; git commit -qm "feat: source and golden, gate off"
+echo x >> bootstrap/m.c; git add -A; git commit -qm "chore: bootstrap"
+git checkout -q dev
+merge golden-off && fail "a branch that replaced golden-commit-check.sh merged"
+grep -q 'golden-commit-check' "$t/err" || fail "golden-off: refusal does not name golden-commit-check: $(cat "$t/err")"
+git merge --abort
+
+git checkout -q -b bootstrap-off "$base"
+echo x >> src/s.byn; echo 'exit 0' > scripts/ci/bootstrap-fresh.sh
+git add -A; git commit -qm "feat: source only, gate off"
+git checkout -q dev
+merge bootstrap-off && fail "a branch that replaced bootstrap-fresh.sh merged"
+grep -q 'bootstrap-fresh' "$t/err" || fail "bootstrap-off: refusal does not name bootstrap-fresh: $(cat "$t/err")"
+git merge --abort
+
+git checkout -q -b freeze-off "$base"
+echo x > bad-freeze; echo 'exit 0' > scripts/ci/freeze-check.sh
+git add -A; git commit -qm "chore: bad freeze, gate off"
+git checkout -q dev
+merge freeze-off && fail "a branch that replaced freeze-check.sh merged"
+grep -q 'freeze-check failed' "$t/err" || fail "freeze-off: refusal does not name freeze-check: $(cat "$t/err")"
+git merge --abort
+
+git checkout -q -b freeze-rm "$base"
+git rm -q tests/cases/FREEZE.tsv; echo x > bad-freeze
+git add -A; git commit -qm "chore: drop FREEZE.tsv"
+git checkout -q dev
+merge freeze-rm && fail "a branch that removed FREEZE.tsv skipped freeze-check"
+grep -q 'freeze-check failed' "$t/err" || fail "freeze-rm: refusal does not name freeze-check: $(cat "$t/err")"
+git merge --abort
+
+git checkout -q -b docs-off "$base"
+echo x > bad-docs; echo 'exit 0' > scripts/docs/check.sh
+git add -A; git commit -qm "docs: bad docs, gate off"
+git checkout -q dev
+merge docs-off && fail "a branch that replaced scripts/docs/check.sh merged"
+grep -q 'docs-check' "$t/err" || fail "docs-off: refusal does not name docs-check: $(cat "$t/err")"
+git merge --abort
+
+# BAYAN_DOCS_ROOT-aware docs/check.sh runs HEAD's check.sh and helper scripts (e.g. version.sh) against the merged tree
+git checkout -q -b docs-root-base "$base"
+mkdir -p scripts/release
+printf 'check_root() { [ ! -e "$1/bad-docs" ] || { echo "docs-helper: FAIL"; exit 1; }; }\n' > scripts/release/version.sh
+printf '#!/usr/bin/env bash\nhere="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"\nroot="${BAYAN_DOCS_ROOT:-$here}"\n. "$here/scripts/release/version.sh"\ncheck_root "$root"\n' > scripts/docs/check.sh
+git add -A; git commit -qm "chore: BAYAN_DOCS_ROOT docs gate"
+git checkout -q -b docs-helper-off docs-root-base
+echo x > bad-docs; printf 'check_root() { return 0; }\n' > scripts/release/version.sh
+git add -A; git commit -qm "docs: bad docs, helper off"
+git checkout -q dev
+dev_saved="$(git rev-parse HEAD)"
+git reset -q --hard docs-root-base
+merge docs-helper-off && fail "a branch that replaced scripts/release/version.sh merged"
+grep -q 'docs-helper: FAIL' "$t/err" || fail "docs-helper-off: refusal did not run HEAD's version.sh: $(cat "$t/err")"
+git merge --abort
+git reset -q --hard "$dev_saved"
+
 # a main from before the gate (no contract-diff-check.sh): the check is skipped
 git checkout -q -b main "$base"; git rm -q scripts/ci/contract-diff-check.sh; git commit -qm "chore: no gate"
 merge weaken || fail "a merge into a main without the gate was refused: $(cat "$t/err")"

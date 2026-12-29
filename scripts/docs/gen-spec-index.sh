@@ -7,8 +7,9 @@
 #   gen-spec-index.sh --write    rewrite docs/specs/README.md
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-. "$root/scripts/release/version.sh"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="${BAYAN_DOCS_ROOT:-$here}"
+. "$here/scripts/release/version.sh"
 die() { echo "gen-spec-index: $*" >&2; exit 1; }
 v="$(bayan_version "$root")"
 out="$root/docs/specs/README.md"

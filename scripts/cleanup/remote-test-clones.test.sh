@@ -195,8 +195,10 @@ for v in RTC_IGNORE_CTIME=0 RTC_IGNORE_CTIME=1 RTC_PROC_ROOT="$p0" RTC_NO_READAB
   out="$(env "$v" FAKE_SSH_ARGS="$r/args" PATH="$r/bin:$PATH" "$BASH" "$script" --host wp1 --root "$r/q'r" --match 't-*' 2>&1)" || rc=$?
   [ $rc = 2 ] && echo "$out" | grepq "^refuse:" && [ ! -e "$r/args" ] || fail "remote with $v: rc=$rc or ssh called"
 done
-rc=0; out="$(RTC_IGNORE_CTIME=0 run 2>&1)" || rc=$?
-[ $rc = 2 ] && echo "$out" | grepq "^refuse:" || fail "local RTC_IGNORE_CTIME=0 rc=$rc"
+for bad in 0 yes true 2; do
+  rc=0; out="$(RTC_IGNORE_CTIME="$bad" run 2>&1)" || rc=$?
+  [ $rc = 2 ] && echo "$out" | grepq "^refuse:" || fail "local RTC_IGNORE_CTIME=$bad rc=$rc"
+done
 rc=0; out="$(RTC_PROC_ROOT="$r/nope" run 2>&1)" || rc=$?
 [ $rc = 2 ] && echo "$out" | grepq "^refuse:" || fail "local missing RTC_PROC_ROOT rc=$rc"
 rm -f "$r/args"
@@ -229,15 +231,23 @@ echo "$out" | grepq "^keep:  t-b (a process runs in it)$" || fail "R1b fd link"
 echo "$out" | grepq "^keep:  t-c (a process runs in it)$" || fail "R1c exe"
 echo "$out" | grepq "^would delete: t-d " || fail "R1d vanished pid blocked"
 echo x > "$r/proc/70/cwd"
-out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c")"
+out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c" 2>&1)"
 echo "$out" | grepq "^keep:  t-a (cannot read process 70)$" || fail "R1a unreadable cwd"
+echo "$out" | grepq "No such file or directory" && fail "R1a missing cmdline leaked stderr"
 echo "(sd-pam)" > "$r/proc/70/comm"
-out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c")"
+out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c" 2>&1)"
 echo "$out" | grepq "^would delete: t-a " || fail "R1a sd-pam with unreadable cwd blocked"
 echo "sd-pamx" > "$r/proc/70/comm"
-out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c")"
+out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c" 2>&1)"
 echo "$out" | grepq "^keep:  t-a (cannot read process 70)$" || fail "R1a other comm not kept"
 rm -f "$r/proc/70/comm"
+printf '/usr/lib/systemd/systemd\0--user\0' > "$r/proc/70/cmdline"
+out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c" 2>&1)"
+echo "$out" | grepq "^would delete: t-a " || fail "R1a systemd --user with unreadable cwd blocked"
+printf '/usr/lib/systemd/systemd\0--user\0--extra\0' > "$r/proc/70/cmdline"
+out="$(RTC_PROC_ROOT="$r/proc" run --root "$r/c" 2>&1)"
+echo "$out" | grepq "^keep:  t-a (cannot read process 70)$" || fail "R1a other cmdline not kept"
+rm -f "$r/proc/70/cmdline"
 # a cwd whose readlink fails with ENOENT (zombie, vanished) does not block: fake readlink fails on it, cd into it sees ENOENT
 rm -f "$r/proc/70/cwd"; mkdir -p "$r/proc/90" "$r/bin"
 ln -s /nonexistent-rtc-zz "$r/proc/90/cwd"
