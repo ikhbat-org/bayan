@@ -161,6 +161,148 @@ static void byn_lock_fini(byn_lock* l) {
 
 /* ── Panics ──────────────────────────────────────────────────────────────── */
 
+#if defined(BYN_FIBER_THREAD)
+/* Per-carrier state for the thread-per-fiber backend (Plan 030, spec 027 P2W1-3): each OS worker thread (and main)
+ * owns one carrier; every fiber pthread spawned on it sets byn_carrier_self to that carrier on entry and runs only
+ * while holding carrier->baton, so all per-worker state behaves as _Thread_local on ASM while distinct workers still
+ * run concurrently. */
+struct byn_sched_state;
+struct byn_worker;
+struct byn_worker_set;
+struct byn_loop_wait;
+struct byn_loop_child;
+
+typedef struct byn_fiber_carrier {
+    bool inited;
+    pthread_mutex_t baton;
+    /* Panics */
+    bool panicking;
+    char panic_text[1024];
+    byn_panic_info panic_now;
+    const char* panic_file;
+    int panic_line;
+    byn_panic_handler* panic_handlers;
+    uint8_t* panic_long;
+    bool aborting_here;
+    /* Memory limit */
+    int64_t mem_count;
+    int64_t mem_step;
+    bool mem_checking;
+    /* Context allocator */
+    byn_alloc* context;
+    /* Callback thread anchor (address identifies the worker) */
+    int cb_thread_anchor;
+    /* Fibers */
+    byn_fiber* fiber_thread;
+    byn_fiber* fiber_now;
+    /* Scheduler & workers */
+    struct byn_sched_state* sched_outermost;
+    struct byn_sched_state* sched_current;
+    struct byn_worker* worker_now;
+    struct byn_worker_set* worker_set_now;
+    bool sched_seeded;
+    uint64_t sched_rng;
+    /* POSIX event loop */
+    struct pollfd* loop_pfds;
+    struct byn_loop_wait* loop_waits;
+    int64_t loop_nfds;
+    int64_t loop_fdcap;
+    struct byn_loop_child* loop_children;
+    int64_t loop_nchildren;
+    int64_t loop_childcap;
+    int64_t loop_child_waiters;
+    int loop_wake[2];
+    /* Io.Hosted */
+    void* hosted_next;
+    void (*hosted_next_wake)(void*);
+    void (*hosted_next_drop)(void*);
+    /* Streamed children */
+    byn_child* children_live;
+    /* Mutex holder token (address identifies the worker) */
+    char mutex_token;
+} byn_fiber_carrier;
+
+static _Thread_local byn_fiber_carrier byn_carrier_home;
+static _Thread_local byn_fiber_carrier* byn_carrier_self;
+static pthread_key_t byn_carrier_key;
+static pthread_once_t byn_carrier_key_once = PTHREAD_ONCE_INIT;
+
+static void byn_fiber_thread_free(byn_fiber* f);
+
+static void byn_carrier_destroy(void* p) {
+    byn_fiber_carrier* c = p;
+    if (!c || !c->inited) return;
+    if (c->fiber_thread) {
+        byn_fiber_thread_free(c->fiber_thread);
+        c->fiber_thread = NULL;
+    }
+    free(c->sched_outermost);
+    c->sched_outermost = NULL;
+    pthread_mutex_destroy(&c->baton);
+    c->inited = false;
+}
+
+static void byn_carrier_key_make(void) {
+    if (pthread_key_create(&byn_carrier_key, byn_carrier_destroy) != 0) abort();
+}
+
+static byn_fiber_carrier* byn_carrier_now(void) {
+    byn_fiber_carrier* c = byn_carrier_self;
+    if (c) return c;
+    c = &byn_carrier_home;
+    if (!c->inited) {
+        c->inited = true;
+        c->context = &byn_general;
+        c->loop_wake[0] = -1;
+        c->loop_wake[1] = -1;
+        if (pthread_mutex_init(&c->baton, NULL) != 0) abort();
+        pthread_once(&byn_carrier_key_once, byn_carrier_key_make);
+        pthread_setspecific(byn_carrier_key, c);
+    }
+    byn_carrier_self = c;
+    return c;
+}
+
+static byn_fiber* byn_fiber_thread_ptr(void);
+static struct byn_sched_state* byn_sched_outermost_ptr(void);
+
+byn_panic_handler** byn_panic_handlers_slot(void) { return &byn_carrier_now()->panic_handlers; }
+byn_alloc** byn_context_slot(void) { return &byn_carrier_now()->context; }
+
+#define byn_panicking (byn_carrier_now()->panicking)
+#define byn_panic_text (byn_carrier_now()->panic_text)
+#define byn_panic_now (byn_carrier_now()->panic_now)
+#define byn_panic_file (byn_carrier_now()->panic_file)
+#define byn_panic_line (byn_carrier_now()->panic_line)
+#define byn_panic_long (byn_carrier_now()->panic_long)
+#define byn_aborting_here (byn_carrier_now()->aborting_here)
+#define byn_mem_count (byn_carrier_now()->mem_count)
+#define byn_mem_step (byn_carrier_now()->mem_step)
+#define byn_mem_checking (byn_carrier_now()->mem_checking)
+#define byn_cb_thread_anchor (byn_carrier_now()->cb_thread_anchor)
+#define byn_fiber_thread (*byn_fiber_thread_ptr())
+#define byn_fiber_now (byn_carrier_now()->fiber_now)
+#define byn_sched_outermost (*byn_sched_outermost_ptr())
+#define byn_sched_current (byn_carrier_now()->sched_current)
+#define byn_worker_now (byn_carrier_now()->worker_now)
+#define byn_worker_set_now (byn_carrier_now()->worker_set_now)
+#define byn_sched_seeded (byn_carrier_now()->sched_seeded)
+#define byn_sched_rng (byn_carrier_now()->sched_rng)
+#define byn_loop_pfds (byn_carrier_now()->loop_pfds)
+#define byn_loop_waits (byn_carrier_now()->loop_waits)
+#define byn_loop_nfds (byn_carrier_now()->loop_nfds)
+#define byn_loop_fdcap (byn_carrier_now()->loop_fdcap)
+#define byn_loop_children (byn_carrier_now()->loop_children)
+#define byn_loop_nchildren (byn_carrier_now()->loop_nchildren)
+#define byn_loop_childcap (byn_carrier_now()->loop_childcap)
+#define byn_loop_child_waiters (byn_carrier_now()->loop_child_waiters)
+#define byn_loop_wake (byn_carrier_now()->loop_wake)
+#define byn_hosted_next (byn_carrier_now()->hosted_next)
+#define byn_hosted_next_wake (byn_carrier_now()->hosted_next_wake)
+#define byn_hosted_next_drop (byn_carrier_now()->hosted_next_drop)
+#define byn_children_live (byn_carrier_now()->children_live)
+#define byn_mutex_token (byn_carrier_now()->mutex_token)
+#else
 /* The panic in progress: its message (copied, since it may live in the panicking frame the handlers jump over) and
  * location. A second panic while it is set comes from a handler or `Panic.handler`, and aborts at once with both. */
 static _Thread_local bool byn_panicking;
@@ -169,6 +311,7 @@ static _Thread_local byn_panic_info byn_panic_now;
 static _Thread_local const char* byn_panic_file;
 static _Thread_local int byn_panic_line;
 _Thread_local byn_panic_handler* byn_panic_handlers;
+#endif
 void (*byn_on_panic)(byn_panic_info);
 void (*byn_cov_flush)(void);
 
@@ -247,13 +390,17 @@ static void byn_shield_drop_all(void);
 
 /* The last message kept whole past byn_panic_text (byn_panic_with_diff): malloc'd, never freed (byn_panic_raise_as);
  * held here so it stays reachable. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local uint8_t* byn_panic_long;
+#endif
 
 static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned);
 /* Set by the first panic of the process, on whichever worker (spec 027 P7). */
 static int64_t byn_aborting;
 /* Set on the thread whose panic set byn_aborting: its other fibers' panics run as before instead of waiting. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local bool byn_aborting_here;
+#endif
 
 /* A second worker's panic: parks this thread until the first one's abort ends the process. */
 static BYN_NORETURN void byn_abort_wait(void) {
@@ -513,9 +660,20 @@ static byn_lock byn_out_lock = BYN_LOCK_INIT;
 
 static void byn_stdout_flush_locked(void) {
     byn_stdio_binary();
-    if (byn_out_len > 0) fwrite(byn_out_buf, 1, (size_t)byn_out_len, stdout);
+    bool epipe = false;
+    if (byn_out_len > 0) {
+        errno = 0;
+        if (fwrite(byn_out_buf, 1, (size_t)byn_out_len, stdout) != (size_t)byn_out_len && errno == EPIPE) epipe = true;
+    }
     byn_out_len = 0;
-    fflush(stdout);
+    errno = 0;
+    if (fflush(stdout) != 0 && errno == EPIPE) epipe = true;
+#if defined(BYN_FIBER_THREAD) && defined(__APPLE__)
+    /* macOS sends SIGPIPE to the process, so a parked thread may take it after this one has gone on (to abort()). */
+    if (epipe) raise(SIGPIPE);
+#else
+    (void)epipe;
+#endif
 }
 
 /* C `exit()` runs atexit handlers but not byn_out_buf's flush: this one does, unless another thread holds the lock
@@ -3218,9 +3376,11 @@ static int64_t byn_mem_limit = -1; /* bytes, 0 for none; -1 until the first chec
 static int64_t byn_mem_read;       /* set by the first thread to warn about a malformed $BAYAN_MAX_MEMORY */
 static int64_t byn_mem_baked = -1; /* the package's `memoryLimit` in bytes, -1 when it sets none */
 static int64_t byn_mem_by_call;    /* set once `Memory.setLimit` chose the limit */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local int64_t byn_mem_count; /* bytes asked for since this thread's last check */
 static _Thread_local int64_t byn_mem_step;  /* 0 until this thread's first check */
 static _Thread_local bool byn_mem_checking;
+#endif
 
 /* `s` ($BAYAN_MAX_MEMORY) in bytes; null or empty is the default. Anything else that is not a size, or one past
  * INT64_MAX, clears *ok and gives the default. */
@@ -3417,7 +3577,9 @@ static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, in
 }
 
 byn_alloc byn_general = {byn_general_resize};
+#ifndef BYN_FIBER_THREAD
 _Thread_local byn_alloc* byn_context = &byn_general;
+#endif
 
 void byn_release(byn_alloc* from, void* p) {
     if (from != &byn_general) return;
@@ -3534,7 +3696,9 @@ static bool byn_cb_at_exit_set;
  * its panic without racing the owner. It is never held across a handler call, a handler drop or a panic. */
 static byn_lock byn_cb_lock = BYN_LOCK_INIT;
 /* Its address names the calling thread; it is never read. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local int byn_cb_thread_anchor;
+#endif
 #define BYN_CB_THIS_THREAD ((const void*)&byn_cb_thread_anchor)
 
 static uint64_t byn_cb_key_index(void* key) { return (uint64_t)(uintptr_t)key >> BYN_CB_KEY_BITS; }
@@ -9414,9 +9578,12 @@ byn_time byn_time_now(void) {
 
 #if defined(_WIN32)
 #define BYN_FIBER_WINDOWS
-#elif (defined(__x86_64__) || defined(__aarch64__)) && !defined(__FILC__)
-/* Fil-C rejects inline assembly and has no ucontext: under it the runtime falls to the stub below, so the Fil-C gate
-   (scripts/hardening/filc.sh) builds every case and lists the fiber cases as unchecked until a Fil-C backend exists. */
+#elif defined(BYN_FIBER_THREAD)
+/* Fil-C rejects inline assembly and has no ucontext, so under it (and under BYN_FIBER_FORCE_THREAD) each fiber is an OS
+ * thread that runs only while it holds its carrier's baton; bayan-rt.h decides it, and bayan-rt.c keeps per-worker
+ * state in byn_fiber_carrier so multiple workers still run concurrently. */
+#include <sys/resource.h>
+#elif defined(__x86_64__) || defined(__aarch64__)
 #define BYN_FIBER_ASM
 #include <sys/mman.h>
 #include <sys/resource.h>
@@ -9622,6 +9789,54 @@ static size_t byn_fiber_page(void) {
     return got;
 }
 
+#elif defined(BYN_FIBER_THREAD)
+
+/* A fiber is an OS thread with `size` bytes of stack. It runs while its `run` is set and waits on `turn` otherwise;
+ * `run` and `dead` are read and written only under carrier->baton, which only a handoff holds. */
+struct byn_fiber {
+    byn_fiber* creator;
+    byn_fiber_fn* fn;
+    void* arg;
+    bool done;
+    byn_fiber_carrier* carrier;
+    pthread_t thread;
+    pthread_cond_t turn;
+    bool run;
+    bool dead; /* destroyed before it was done: it leaves when woken */
+    BYN_FIBER_SCHED_FIELDS
+};
+
+static size_t byn_fiber_page(void) {
+    static size_t page;
+    size_t got = __atomic_load_n(&page, __ATOMIC_RELAXED);
+    if (!got) {
+        long n = sysconf(_SC_PAGESIZE);
+        got = n > 0 ? (size_t)n : 4096;
+        __atomic_store_n(&page, got, __ATOMIC_RELAXED);
+    }
+    return got;
+}
+
+static byn_fiber* byn_fiber_thread_ptr(void) {
+    byn_fiber_carrier* c = byn_carrier_now();
+    if (!c->fiber_thread) {
+        byn_fiber* ft = calloc(1, sizeof *ft);
+        if (!ft) byn_panic("out of memory", NULL, 0);
+        if (pthread_cond_init(&ft->turn, NULL) != 0) {
+            free(ft);
+            byn_panic("out of memory", NULL, 0);
+        }
+        ft->carrier = c;
+        c->fiber_thread = ft;
+    }
+    return c->fiber_thread;
+}
+
+static void byn_fiber_thread_free(byn_fiber* f) {
+    pthread_cond_destroy(&f->turn);
+    free(f);
+}
+
 #else
 
 struct byn_fiber {
@@ -9633,8 +9848,10 @@ struct byn_fiber {
 #endif
 
 /* The thread itself, as the creator of the fibers it creates; byn_fiber_now is NULL while it runs. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local byn_fiber byn_fiber_thread;
 static _Thread_local byn_fiber* byn_fiber_now;
+#endif
 
 static byn_fiber* byn_fiber_self(void) {
     return byn_fiber_now ? byn_fiber_now : &byn_fiber_thread;
@@ -9859,6 +10076,107 @@ void* byn_fiber_guard(const byn_fiber* f) {
     return f->base;
 }
 
+#elif defined(BYN_FIBER_THREAD)
+
+/* With carrier->baton held: waits until it is f's turn; a fiber destroyed before it was done leaves its thread here,
+ * touching nothing shared, its stack dropped unwound as the ASM backend drops one. */
+static void byn_fiber_wait(byn_fiber* f) {
+    byn_fiber_carrier* c = f->carrier;
+    while (!f->run) pthread_cond_wait(&f->turn, &c->baton);
+    if (f->dead) {
+        pthread_mutex_unlock(&c->baton);
+        pthread_exit(NULL);
+    }
+}
+
+static void* byn_fiber_start(void* p) {
+    byn_fiber* f = p;
+    byn_carrier_self = f->carrier;
+    pthread_mutex_lock(&f->carrier->baton);
+    byn_fiber_wait(f);
+    pthread_mutex_unlock(&f->carrier->baton);
+    f->fn(f->arg);
+    f->done = true;
+    byn_fiber_return(); /* hands off without waiting, as f is done */
+    return NULL;
+}
+
+size_t byn_fiber_main_stack(void) {
+    struct rlimit rl;
+    if (getrlimit(RLIMIT_STACK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur > BYN_FIBER_MAIN_STACK)
+        return ((size_t)rl.rlim_cur + byn_fiber_page() - 1) & ~(byn_fiber_page() - 1);
+    return BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
+    byn_fiber_carrier* c = byn_carrier_now();
+    (void)byn_fiber_thread_ptr(); /* ensure the carrier's root fiber and its turn condvar exist */
+    byn_fiber* f = calloc(1, sizeof *f);
+    if (!f) byn_panic("out of memory", NULL, 0);
+    f->creator = byn_fiber_self();
+    f->fn = fn;
+    f->arg = arg;
+    f->carrier = c;
+    f->saved = (byn_fiber_saved){.context = byn_context};
+    if (pthread_cond_init(&f->turn, NULL) != 0) {
+        free(f);
+        byn_panic("out of memory", NULL, 0);
+    }
+    pthread_attr_t attr;
+    int rc = pthread_attr_init(&attr);
+    if (rc == 0) {
+        size_t page = byn_fiber_page();
+        size_t stack = (size + page - 1) & ~(page - 1);
+#ifdef PTHREAD_STACK_MIN
+        if (stack < (size_t)PTHREAD_STACK_MIN) stack = (size_t)PTHREAD_STACK_MIN;
+#endif
+        rc = pthread_attr_setstacksize(&attr, stack);
+        if (rc == 0) rc = pthread_create(&f->thread, &attr, byn_fiber_start, f);
+        pthread_attr_destroy(&attr);
+    }
+    if (rc != 0) {
+        pthread_cond_destroy(&f->turn);
+        free(f);
+        byn_panic("cannot start a thread for a fiber", NULL, 0);
+    }
+    return f;
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    byn_fiber* from = byn_fiber_self();
+    if (to == from) return;
+    if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_carrier* c = from->carrier;
+    byn_fiber_swap_state(from, to);
+    byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+    pthread_mutex_lock(&c->baton);
+    to->run = true;
+    pthread_cond_signal(&to->turn);
+    from->run = false;
+    if (!from->done) byn_fiber_wait(from);
+    pthread_mutex_unlock(&c->baton);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+    byn_fiber_carrier* c = f->carrier;
+    if (!f->done) {
+        pthread_mutex_lock(&c->baton);
+        f->dead = true;
+        f->run = true;
+        pthread_cond_signal(&f->turn);
+        pthread_mutex_unlock(&c->baton);
+    }
+    pthread_join(f->thread, NULL);
+    pthread_cond_destroy(&f->turn);
+    free(f);
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    (void)f;
+    return NULL;
+}
+
 #else
 
 size_t byn_fiber_main_stack(void) {
@@ -9928,8 +10246,19 @@ typedef struct byn_sched_state {
     byn_fiber* turn_caller;
 } byn_sched_state;
 
+#if defined(BYN_FIBER_THREAD)
+static byn_sched_state* byn_sched_outermost_ptr(void) {
+    byn_fiber_carrier* c = byn_carrier_now();
+    if (!c->sched_outermost) {
+        c->sched_outermost = calloc(1, sizeof *c->sched_outermost);
+        if (!c->sched_outermost) byn_panic("out of memory", NULL, 0);
+    }
+    return c->sched_outermost;
+}
+#else
 static _Thread_local byn_sched_state byn_sched_outermost;
 static _Thread_local byn_sched_state* byn_sched_current;
+#endif
 
 static byn_sched_state* byn_sched_state_now(void) {
     return byn_sched_current ? byn_sched_current : &byn_sched_outermost;
@@ -10050,8 +10379,10 @@ struct byn_worker {
 };
 
 /* This thread's worker (NULL outside any set) and its innermost set. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local byn_worker* byn_worker_now;
 static _Thread_local struct byn_worker_set* byn_worker_set_now;
+#endif
 static uint64_t byn_fiber_next_id;
 static int64_t byn_worker_alive;
 void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached_before, int cached_after);
@@ -10148,8 +10479,10 @@ static void byn_sched_push(byn_fiber* f) {
 /* The interleaving fuzz's schedule seed (spec 027, tools/fuzz/region-gen-check.sh): BAYAN_SCHED_SEED, read when the
  * outermost scheduler starts (byn_sched_run_io). Set, byn_sched_pop takes a ready fiber picked by splitmix64 from it
  * instead of the queue head, so one seed replays one order; unset or empty, the queue stays FIFO. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local bool byn_sched_seeded;
 static _Thread_local uint64_t byn_sched_rng;
+#endif
 
 static uint64_t byn_sched_rng_next(void) {
     uint64_t z = (byn_sched_rng += 0x9E3779B97F4A7C15ull);
@@ -10434,6 +10767,7 @@ typedef struct byn_loop_child {
 
 /* byn_loop_pfds[0] is the wake pipe's read end (-1, which poll skips, until it exists); byn_loop_pfds[i + 1] is the
  * descriptor byn_loop_waits[i] is parked on. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local struct pollfd* byn_loop_pfds;
 static _Thread_local byn_loop_wait* byn_loop_waits;
 static _Thread_local int64_t byn_loop_nfds;
@@ -10446,6 +10780,7 @@ static _Thread_local int64_t byn_loop_child_waiters;
  * byte. Opened on the thread's first need, or handed over from a stopped worker's (byn_wake_pool): a wake pipe is never
  * closed, so the SIGCHLD handler, which writes every one ever opened, never writes to a reused descriptor. */
 static _Thread_local int byn_loop_wake[2] = {-1, -1};
+#endif
 static bool byn_loop_sigchld;
 
 /* Every wake pipe's write end, in chunks that are never freed; a slot is written once (release) before the handler can
@@ -11778,9 +12113,11 @@ void byn_io_provide_exit(byn_io_frame* fr) {
 /* ── Io.Hosted (spec §18.1 rules 23, 24) ─────────────────────────────────── */
 
 /* The host of the next Io.Hosted enter (byn_io_hosted_prepare). */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local void* byn_hosted_next;
 static _Thread_local void (*byn_hosted_next_wake)(void*);
 static _Thread_local void (*byn_hosted_next_drop)(void*);
+#endif
 
 void byn_io_hosted_prepare(void* host, void (*wake)(void*), void (*drop)(void*)) {
     if (byn_hosted_next && byn_hosted_next_drop) byn_hosted_next_drop(byn_hosted_next); /* an Io.Hosted never entered */
@@ -12009,7 +12346,9 @@ struct byn_child_pipe {
 /* Every started child of this worker not yet waited for or dropped, newest first (spec 027 P7: each worker keeps its
  * own). The abort path and the fatal-signal handler, which may run on any thread and take no lock, read the process's
  * slot table instead (POSIX; Windows runs one worker, so its abort path walks this list). */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local byn_child* byn_children_live;
+#endif
 
 #ifndef _WIN32
 /* The child slot table (P7): chunks of slots, never freed, so a reader in a signal handler never touches freed memory.
@@ -15513,7 +15852,9 @@ byn_str byn_decimal_string(byn_decimal d, byn_alloc* to) {
 #define BYN_LOCK_PAYLOAD(T) (((int64_t)sizeof(T) + 15) & ~(int64_t)15)
 
 /* A token per thread, its address: what byn_mutex records as the holder, so a second lock on the same thread is seen. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local char byn_mutex_token;
+#endif
 
 struct byn_mutex {
     byn_lock lock;

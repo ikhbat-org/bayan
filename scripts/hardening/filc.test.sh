@@ -46,14 +46,14 @@ out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/fi
 [ $rc = 3 ]; check "every case failing to build exits 3, not a clean pass" $?
 grep -q 'findings 0; did not build 1; fibers unchecked 0$' <<<"$out"; check "0 findings with an unbuilt case is reported as such" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-values 2>&1); rc=$?
-[ $rc = 0 ]; check "a fiber-stub case is visibly excluded and exits 0 by default" $?
-grep -qx '  unchecked run/assert-values' <<<"$out"; check "excluded fiber-stub case is still listed as unchecked" $?
+[ $rc = 3 ]; check "a fiber-stub case fails the gate (exit 3) by default" $?
+grep -qx '  unchecked run/assert-values' <<<"$out"; check "a fiber-stub case is listed as unchecked" $?
 out=$(FAKE_GOLDEN='failed run/assert-values' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-values 2>&1); rc=$?
-[ $rc = 0 ]; check "an unchecked case's golden failure (the stub's panic) is dropped and exits 0" $?
+[ $rc = 3 ]; check "an unchecked case fails exit 3 even with its golden result dropped" $?
 grep -q 'golden 0 passed, 0 failed;' <<<"$out"; check "an unchecked case's golden result is in no total" $?
 grep -q 'golden failed run/assert-values' <<<"$out"; [ $? != 0 ]; check "an unchecked case is not listed as a golden failure" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --strict-fibers --only run/assert-values 2>&1); rc=$?
-[ $rc = 3 ]; check "with --strict-fibers, a case expecting 134 that stopped at the fiber stub exits 3" $?
+[ $rc = 3 ]; check "--strict-fibers remains accepted and exits 3 on a fiber-stub case" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-pass 2>&1); rc=$?
 [ $rc = 0 ]; check "filc.sh exits 0 when every case built and none is a finding" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/extern-c- 2>&1); rc=$?
@@ -61,25 +61,20 @@ grep -qx '  excluded run/extern-c-abs (extern C asm labels)' <<<"$out"; check "a
 grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "an excluded case's golden result is not counted" $?
 grep -qE 'golden failed run/extern-c-abs|unbuilt run/extern-c-|finding run/extern-c-' <<<"$out"; [ $? != 0 ]
 check "an excluded case is neither a golden failure, unbuilt nor a finding" $?
-out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/workers-percore 2>&1); rc=$?
-grep -qx '  excluded run/workers-percore (no Fil-C fiber backend)' <<<"$out"; check "a case marked .filc-no-fibers is named as excluded" $?
-grep -q 'excluded 1 (no Fil-C fiber backend:' <<<"$out"; check "the marked cases are counted on the excluded line" $?
-grep -q 'golden 0 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0$' <<<"$out"; check "a marked case is in no total and is not built" $?
-[ $rc = 0 ]; check "a marked case does not fail the gate" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/leak-shape-map 2>&1); rc=$?
 grep -qx '  excluded run/leak-shape-map (too slow under Fil-C: 2,000-iteration leak shape; covered by the ASan/LSan leak-shape gate)' <<<"$out"; check "a case marked .filc-slow is named as excluded with its reason" $?
 grep -q 'golden 0 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0$' <<<"$out"; check "a .filc-slow case is in no total and is not built" $?
-out=$(FAKE_GOLDEN='passed run/stdin-ok
-failed run/stdin-two-readers
-timed out run/stdin-readline-then-readall' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/stdin- 2>&1)
-grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "a marked case the runner ran is not counted, whatever its result" $?
-grep -qE 'golden (failed|timed out) run/stdin-' <<<"$out"; [ $? != 0 ]; check "a marked case the runner ran is not reported as a golden failure" $?
-grep -qE 'finding run/stdin-two-readers|unbuilt run/stdin-two-readers' <<<"$out"; [ $? != 0 ]; check "a marked case is no finding or unbuilt case" $?
-out=$(FAKE_GOLDEN='failed run/workers-percore' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only workers-percore 2>&1); rc=$?
+[ $rc = 0 ]; check "a .filc-slow case does not fail the gate" $?
+out=$(FAKE_GOLDEN='passed run/leak-shape-ok
+failed run/leak-shape-map' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/leak-shape-map 2>&1); rc=$?
+grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "a marked .filc-slow case the runner ran is not counted, whatever its result" $?
+grep -qE 'golden (failed|timed out) run/leak-shape-map' <<<"$out"; [ $? != 0 ]; check "a marked .filc-slow case the runner ran is not reported as a golden failure" $?
+grep -qE 'finding run/leak-shape-map|unbuilt run/leak-shape-map' <<<"$out"; [ $? != 0 ]; check "a marked .filc-slow case is no finding or unbuilt case" $?
+out=$(FAKE_GOLDEN='failed run/leak-shape-map' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only leak-shape-map 2>&1); rc=$?
 grep -q 'the golden runner did not run' <<<"$out"; [ $? != 0 ]; check "a filter selecting only marked cases is not 'did not run'" $?
 grep -q 'golden 0 passed, 0 failed;' <<<"$out"; check "a filter selecting only marked cases counts nothing" $?
 [ $rc = 0 ]; check "a filter selecting only marked cases exits 0" $?
-out=$(FAKE_GOLDEN='boom' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only workers-percore 2>&1); rc=$?
+out=$(FAKE_GOLDEN='boom' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only leak-shape-map 2>&1); rc=$?
 [ $rc = 1 ]; check "a runner that printed no result line and failed is 'did not run' (exit 1)" $?
 
 # helpers (sourced): exact-name golden tally, --only overlap, reason labels
@@ -101,9 +96,9 @@ printf 'run/fiber-sleep\n' >"$tmp/m3"
 printf '%s\n' 'fiber /x/fiber.byn' 'fiber-sleep /x/fiber-sleep.byn' | filc_any_checked run/fiber "$tmp/m3"; check "an unmarked case selected by the same substring is checked" $?
 printf '%s\n' 'fiber-sleep /x/fiber-sleep.byn' | filc_any_checked run/fiber "$tmp/m3"; [ $? = 1 ]
 check "a marked case selected only by substring overlap does not count as checked" $?
-printf 'run/extern-c-abs\n' >"$tmp/e"; printf 'run/zz\n' >"$tmp/nf"
-filc_excluded_lines "$tmp/e" "$tmp/nf" >"$tmp/ex"
-printf '%s\n' '  excluded run/extern-c-abs (extern C asm labels)' '  excluded run/zz (no Fil-C fiber backend)' | cmp -s - "$tmp/ex"; check "each excluded case carries its reason" $?
+printf 'run/extern-c-abs\n' >"$tmp/e"; printf 'run/zz\ttoo slow\n' >"$tmp/sl"
+filc_excluded_lines "$tmp/e" "$tmp/sl" >"$tmp/ex"
+printf '%s\n' '  excluded run/extern-c-abs (extern C asm labels)' '  excluded run/zz (too slow under Fil-C: too slow)' | cmp -s - "$tmp/ex"; check "each excluded case carries its reason" $?
 
 # --compiler: a fake Fil-C clang writes a fake stage 0 whose behaviour $FAKE picks.
 cat >"$tmp/filc-cc" <<'F'
