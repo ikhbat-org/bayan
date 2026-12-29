@@ -438,7 +438,7 @@ public BoundKind boundKind(BNode n) => BoundKind.fromOrdinal(n >> 32) ?? .errorE
 
 i64 boundIndex(BNode n) => n & 0xFFFFFFFF
 
-public bool isStmtKind(BoundKind k) => k.ordinal >= BoundKind.block.ordinal && k.ordinal <= BoundKind.errorStmt.ordinal
+public bool isStmtKind(BoundKind k) => (k.ordinal >= BoundKind.block.ordinal && k.ordinal <= BoundKind.errorStmt.ordinal) || k == .yieldStmt
 
 public bool isPatternKind(BoundKind k) {
     switch k {
