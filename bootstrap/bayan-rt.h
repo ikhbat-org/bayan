@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 40
+#define BYN_RUNTIME_VERSION 41
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -22,6 +22,16 @@
 #define BYN_NORETURN _Noreturn
 #define BYN_COLD
 #define BYN_UNLIKELY(x) (x)
+#endif
+
+/* The fiber backend that runs each fiber on its own OS thread (bayan-rt.c, Fibers): chosen under Fil-C, which rejects
+ * inline assembly, and under BYN_FIBER_FORCE_THREAD, to test it on a plain compiler; Windows keeps its own fibers.
+ * Each OS thread (main or worker) owns a carrier holding its per-worker state; fibers created on it share that carrier
+ * through a thread-local pointer and take turns under the carrier's baton, so multiple workers still run concurrently. */
+#if !defined(_WIN32) && !defined(__wasm32__) && (defined(__FILC__) || defined(BYN_FIBER_FORCE_THREAD))
+#ifndef BYN_FIBER_THREAD
+#define BYN_FIBER_THREAD
+#endif
 #endif
 
 /* ── Strings ─────────────────────────────────────────────────────────────── */
@@ -101,7 +111,12 @@ typedef struct byn_panic_handler {
 #define BYN_PANIC_CATCH(h) setjmp((h)->jump)
 #endif
 
+#if defined(BYN_FIBER_THREAD)
+byn_panic_handler** byn_panic_handlers_slot(void);
+#define byn_panic_handlers (*byn_panic_handlers_slot())
+#else
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
+#endif
 /* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
 /* `Process.cleanup = f` (§7.6): set from a leading statement of `main`; installs the fatal-signal handler. */
@@ -336,7 +351,12 @@ struct byn_alloc {
 extern byn_alloc byn_general;
 /* `context.allocator`; set by `context (allocator: …)`. One per thread (spec 027 P7): each worker has its own, and the
  * fiber switch saves and restores it per fiber. */
+#if defined(BYN_FIBER_THREAD)
+byn_alloc** byn_context_slot(void);
+#define byn_context (*byn_context_slot())
+#else
 extern _Thread_local byn_alloc* byn_context;
+#endif
 /* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
  * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
  * leaks under it. */
@@ -1004,8 +1024,10 @@ bool byn_rt_flock_holds_on(int64_t f_type);
 /* ── Fibers (internal, spec 027 T25) ─────────────────────────────────────── */
 
 /* A fiber: its own 1 MiB stack (main's: the thread's stack size, byn_fiber_main_stack), run by switching to it from the thread or another fiber of the same thread. On
- * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
- * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
+ * x86-64 and AArch64 outside Windows and Fil-C the stack is mmap'd with one PROT_NONE guard page below it and the
+ * switch is the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber; under Fil-C (or
+ * BYN_FIBER_FORCE_THREAD) each fiber is an OS thread that runs only while it holds its carrier's baton
+ * (BYN_FIBER_THREAD). Elsewhere (wasm32) creating one panics.
  * Each switch also saves the 027 T24 per-fiber items (the panic in flight, byn_panic_handlers, byn_context) into the
  * outgoing fiber, or the thread, and restores them from the incoming one; a new fiber starts with no panic and no
  * handlers, and with its creator's byn_context. */

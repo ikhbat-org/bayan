@@ -54,7 +54,7 @@ The ASM backend also has `byn_fiber_swap` / `byn_fiber_entry` in assembly (`:503
   cancel target, scope, shield, channel wait, `sched`, deadlock-panic site, live list links).
 - `byn_fiber_thread` and `byn_fiber_now` (`:5129-5130`), `byn_fiber_self` (`:5132`).
 - `byn_fiber_swap_state` (`:5137-5154`): saves the per-fiber items into `from`, loads them from `to`. Every switch
-  calls it just before it moves.
+  calls it right before it moves.
 - `byn_fiber_return` (`:5156`), `byn_fiber_done` (`:5162`), `byn_fiber_cache_count` (`:5166`).
 
 ### How the rest of the runtime calls the backend
@@ -166,6 +166,8 @@ Per-thread state that stays per-thread and needs a check, not a save:
   inherits its creator's mask. Check that no `byn_fiber_create` or `byn_fiber_switch` runs between a block and its
   restore (`:5772-5781`, `:6583`). The SIGCHLD handler (`:5719`) only writes to the wake pipe, so any thread may run it.
 - **errno.** Per thread, so now per fiber. No code may rely on `errno` across a switch; none should today.
+- **SIGPIPE on macOS.** The one change allowed outside the fiber backend (owner, 2026-12-09): under `BYN_FIBER_THREAD` on `__APPLE__`, `byn_stdout_flush_locked` clears `errno` before `fwrite` and before `fflush`, records `EPIPE` immediately after each call, and calls `raise(SIGPIPE)` when either fails with `EPIPE`. macOS sends SIGPIPE to the process, not the writing thread, so a parked thread could take it after the writer had gone on to `abort()` (`child-abort.c` closed-stdout died of SIGABRT).
+- **Multi-worker rebase (0.5.10).** Spec 027 phase 2 added concurrent worker threads (`Io.Evented(workers: n)`) and `Io.Hosted` after this plan was drafted. Instead of dropping `_Thread_local` to process-wide globals, `BYN_FIBER_THREAD` keeps per-worker state and the baton mutex in a per-carrier struct (`byn_fiber_carrier`) shared by a worker's OS thread and all fiber pthreads it spawns, so distinct workers still run concurrently.
 
 ### Panics across the handoff
 
