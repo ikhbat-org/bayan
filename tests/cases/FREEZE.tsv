@@ -28109,7 +28109,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	c40ab62dbc1a44fb0f1543625eaf775e1c38498d	tests/cases/emit/run-c.sha256
+file	74a8c5a0217d0a7acac308617ce498125f0f2b45	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50686,7 +50686,7 @@ file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/run/spawn-compute-plai
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-parent-memory.stdout
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/run/spawn-private-arena-plain-return.stdout
 file	29863ce3e0a64166bfccb34c0b500265157ac756	tests/cases/run/spawn-readers-then-span.stdout
-file	e081cf2a93207e7df9f7a0cf6d90f8fd555f2597	tests/cases/run/spawn-readonly-view.stdout
+file	af08abc3246178c5b3c75866269b4f28a157ecc8	tests/cases/run/spawn-readonly-view.stdout
 file	c7b35bb623b4877a15ff89a7aa270f7aa89bce20	tests/cases/run/spawn-reads-views.stdout
 file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-union.stdout
 file	cbe06a025763ff1eda85753655b60977b60df4d5	tests/cases/run/spawn-script-local.stdout

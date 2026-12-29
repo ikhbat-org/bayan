@@ -258,7 +258,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             continue
         }
         if boundKind(written) == .local {
-            invalidateCallbackKey(ref r, through: ref c, for: c.bLocals[boundIndex(written)].local)
+            invalidateCallbackKey(ref r, with: ref c, for: c.bLocals[boundIndex(written)].local)
         }
         t25StateChanges(ref r, with: ref c, for: written, at: argSpan)
         let before = r.mutations.length
@@ -1942,12 +1942,12 @@ void mergeKeyReserved(
 
 /// Unions every possible `Reserved<K>` owner of `expr` into `r.keyReserved[local]` (`-1` marks an unknown/external
 /// owner). Returns true when `r.keyReserved[local]` gained a new entry.
-bool unionCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BExpr expr) {
+bool unionCallbackKey(ref Regions r, with ref Ctx c, for LocalId local, by BExpr expr) {
     let t = c.locals[local].type
     return false if kindOf(t) != .handle
         || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
     var found = List<LocalId>()
-    callbackKeyReservedAll(r, through: ref c, for: expr, to: ref found)
+    callbackKeyReservedAll(r, with: ref c, for: expr, to: ref found)
     found.append(-1) if found.length == 0
     var current = r.keyReserved.contains(local) ? copyIds(in r.keyReserved[local]) : List<LocalId>()
     var grew = false
@@ -1968,7 +1968,7 @@ bool unionCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BE
 
 /// Marks callback-key local `local` as possibly holding an unknown/external owner (`-1`), e.g. when passed by `ref`
 /// or `out` to a callee that may overwrite it.
-void invalidateCallbackKey(ref Regions r, through ref Ctx c, for LocalId local) {
+void invalidateCallbackKey(ref Regions r, with ref Ctx c, for LocalId local) {
     let t = c.locals[local].type
     return if kindOf(t) != .handle
         || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
@@ -1984,7 +1984,7 @@ void invalidateCallbackKey(ref Regions r, through ref Ctx c, for LocalId local) 
 
 /// Unions every callback-key declaration and assignment inside `stmt` into `r.keyReserved` until fixed point, so loop
 /// back-edges, deferred blocks, and block-exit defers see every owner a key local may receive.
-void seedKeyAssignments(ref Regions r, through ref Ctx c, for BStmt stmt) {
+void seedKeyAssignments(ref Regions r, with ref Ctx c, for BStmt stmt) {
     return if stmt == -1
     let nodes = descendants(in c, for: stmt)
     var assigns = List<(LocalId, BExpr)>()
@@ -2017,7 +2017,7 @@ void seedKeyAssignments(ref Regions r, through ref Ctx c, for BStmt stmt) {
                 while j < nArgs && j < nParams {
                     let arg = c.bCalls[idx].arguments[j]
                     if t37RefOrOut(in c, for: c.functions[callFn].parameters[j]) && boundKind(arg) == .local {
-                        invalidateCallbackKey(ref r, through: ref c, for: c.bLocals[boundIndex(arg)].local)
+                        invalidateCallbackKey(ref r, with: ref c, for: c.bLocals[boundIndex(arg)].local)
                     }
                     j += 1
                 }
@@ -2028,7 +2028,7 @@ void seedKeyAssignments(ref Regions r, through ref Ctx c, for BStmt stmt) {
     for _ in 0..(assigns.length + 1) {
         var grew = false
         for (loc, rhs) in assigns {
-            grew = unionCallbackKey(ref r, through: ref c, for: loc, by: rhs) || grew
+            grew = unionCallbackKey(ref r, with: ref c, for: loc, by: rhs) || grew
         }
         break if !grew
     }
@@ -2036,23 +2036,23 @@ void seedKeyAssignments(ref Regions r, through ref Ctx c, for BStmt stmt) {
 
 /// Updates `r.keyReserved[local]` on a declaration or assignment: replaces the owner set on straight-line definite
 /// assignments (`r.keyLoopDepth == 0`) and unions inside loops (`r.keyLoopDepth > 0`).
-void trackCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BExpr expr) {
+void trackCallbackKey(ref Regions r, with ref Ctx c, for LocalId local, by BExpr expr) {
     if r.keyLoopDepth > 0 {
-        let _ = unionCallbackKey(ref r, through: ref c, for: local, by: expr)
+        let _ = unionCallbackKey(ref r, with: ref c, for: local, by: expr)
         return
     }
     let t = c.locals[local].type
     return if kindOf(t) != .handle
         || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
     var found = List<LocalId>()
-    callbackKeyReservedAll(r, through: ref c, for: expr, to: ref found)
+    callbackKeyReservedAll(r, with: ref c, for: expr, to: ref found)
     found.append(-1) if found.length == 0
     r.keyReserved[local] = move found
 }
 
 /// Collects every `Reserved<K>` local a callback key expression `expr` may come from into `found`, appending `-1` when
 /// any branch or source has an unknown/external owner (or the worklist cap is reached).
-void callbackKeyReservedAll(Regions r, through ref Ctx c, for BExpr expr, to ref List<LocalId> found) {
+void callbackKeyReservedAll(Regions r, with ref Ctx c, for BExpr expr, to ref List<LocalId> found) {
     var work = List<BExpr>()
     var Map<BExpr, bool> seen = []
     work.append(expr)
@@ -2111,7 +2111,7 @@ void callbackKeyReservedAll(Regions r, through ref Ctx c, for BExpr expr, to ref
 /// `view` (`PermanentKey` and any unprovable/external/ambiguous owner fall back to depth 0).
 void checkCallbackKeyStore(
     ref Regions r,
-    through ref Ctx c,
+    with ref Ctx c,
     for BExpr view,
     by Borrow value,
     at TextSpan span,
@@ -2124,7 +2124,7 @@ void checkCallbackKeyStore(
     var holder = root != -1 ? c.locals[root].name : "the callback handler"
     if hk != .permanentKey {
         var reserveds = List<LocalId>()
-        callbackKeyReservedAll(r, through: ref c, for: view, to: ref reserveds)
+        callbackKeyReservedAll(r, with: ref c, for: view, to: ref reserveds)
         if reserveds.length > 0 {
             var i64 minDepth = -1
             var minHolder = holder
@@ -2134,7 +2134,7 @@ void checkCallbackKeyStore(
                     minHolder = holder
                     break
                 }
-                var owner = callbackHandlerOwner(r, through: ref c, for: res, isUnregister: hk == .unregisterKey)
+                var owner = callbackHandlerOwner(r, with: ref c, for: res, isUnregister: hk == .unregisterKey)
                 if owner != -1 {
                     let ownerDecl = r.declaredAt.tryGet(at: owner) ?? -1
                     if !ownerEncloses(c, for: r.fn, at: ownerDecl, by: span) {
@@ -2217,7 +2217,7 @@ bool ownerEncloses(Ctx c, for FuncId fn, at i64 declPos, by TextSpan span) {
 /// When `reserved` (`Reserved<UnregisterKey<I>>` or `Reserved<ScopedKey<I>>`) has a provably local lifetime in `r.fn`,
 /// returns the local whose drop releases the callback slot (`reg` from `let reg = reserved.arm(...)`, or `reserved`
 /// itself if never armed and never moved); otherwise -1 (caller treats the handler as program-long).
-LocalId callbackHandlerOwner(in Regions r, through ref Ctx c, for LocalId reserved, bool isUnregister) {
+LocalId callbackHandlerOwner(in Regions r, with ref Ctx c, for LocalId reserved, bool isUnregister) {
     return -1 if reserved == -1 || c.functions[r.fn].body == -1
     let nodes = descendants(in c, for: c.functions[r.fn].body)
     var LocalId reg = -1
@@ -2283,7 +2283,7 @@ LocalId callbackHandlerOwner(in Regions r, through ref Ctx c, for LocalId reserv
 /// Every local root an allocator expression may evaluate to: direct locals (following `dyn ref` borrows), branches of
 /// `?:`, `??`, and `switch`, conversions (`.identity`, `.narrow`, `.toDynRef`, `.toOwnedDyn`), and `t41Roots` places.
 /// Uses an iterative worklist bounded at 4096 nodes; returns false when capped so callers fail closed.
-bool allocatorRoots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<LocalId> roots) {
+bool allocatorRoots(ref Regions r, with ref Ctx c, for BExpr e, to ref List<LocalId> roots) {
     return true if e == -1
     var work = List<BExpr>()
     var Map<BExpr, bool> seen = []
@@ -2336,7 +2336,7 @@ bool allocatorRoots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<L
 
 Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, by Borrow borrow) {
     var roots = List<LocalId>()
-    let complete = allocatorRoots(ref r, through: ref c, for: allocator, to: ref roots)
+    let complete = allocatorRoots(ref r, with: ref c, for: allocator, to: ref roots)
     return t37CopyBorrow(borrow) if complete && roots.length == 0
     var regions = List<Region>()
     // coverage-exempt: Q746
@@ -2894,7 +2894,7 @@ void storeThrough(
     let vt = exprType(c, for: view)
     if kindOf(vt) == .handle
             && (c.handleTypes[typeIndex(vt)].kind is .permanentKey or .unregisterKey or .scopedKey) {
-        checkCallbackKeyStore(ref r, through: ref c, for: view, by: value, at: span, note: note)
+        checkCallbackKeyStore(ref r, with: ref c, for: view, by: value, at: span, note: note)
         return
     }
     t41CheckOutlives(
@@ -6129,7 +6129,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             var allocRoots = List<LocalId>()
             let complete = allocatorRoots(
                 ref r,
-                through: ref c,
+                with: ref c,
                 for: c.bContexts[boundIndex(activeCtx)].allocator,
                 to: ref allocRoots,
             )
