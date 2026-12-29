@@ -1,29 +1,42 @@
-// The MCP server (specification revision 2026-07-28, stateless: no `initialize`, each request carries its protocol version and client
-// capabilities in `params._meta`). Its tools run the `bayan` CLI on paths inside one root.
+// The MCP server: supports standard MCP `initialize` / `notifications/initialized` handshake (revisions 2024-11-05,
+// 2025-03-26, 2025-06-18, 2025-11-25) alongside stateless MCP revision 2026-07-28 (`server/discover` and `params._meta`).
+// Its tools run the `bayan` CLI on paths inside one root, including compiler-backed code-graph queries.
 
 import transport
 
-/// The protocol revision this server speaks.
+/// The stateless protocol revision this server speaks.
 const string protocolVersion = "2026-07-28"
+
+/// The latest standard MCP `initialize` revision this server negotiates.
+const string latestStandardVersion = "2025-11-25"
 
 /// The `version` of tools/mcp/package.byn (a test block checks the two agree).
 const string serverVersion = "0.0.1"
 
-const string versionKey = "io.modelcontextprotocol/protocolVersion"
+const string versionKey      = "io.modelcontextprotocol/protocolVersion"
 const string capabilitiesKey = "io.modelcontextprotocol/clientCapabilities"
 
 /// The JSON-RPC and MCP error codes the server answers with.
-const i64 parseError = -32700
-const i64 invalidRequest = -32600
-const i64 methodNotFound = -32601
-const i64 invalidParams = -32602
+const i64 parseError         = -32700
+const i64 invalidRequest     = -32600
+const i64 methodNotFound     = -32601
+const i64 invalidParams      = -32602
 const i64 unsupportedVersion = -32022
 
 /// How long a child may run: `test` gets 600 s, the other tools 120 s.
 const i64 childSeconds = 120
-const i64 testSeconds = 600
+const i64 testSeconds  = 600
 
-/// A tool: its argument names (all strings; the first `required` of them are required) and the exit codes that are not an error.
+/// Negotiates a standard MCP protocol version for `initialize`. Always returns a static string literal (arena-safe).
+public string negotiateVersion(string asked) {
+    return "2024-11-05" if asked == "2024-11-05"
+    return "2025-03-26" if asked == "2025-03-26"
+    return "2025-06-18" if asked == "2025-06-18"
+    return "2025-11-25" if asked == "2025-11-25"
+    return latestStandardVersion
+}
+
+/// A tool: its argument names (strings or integers; the first `mandatory` of them are required) and the exit codes that are not an error.
 struct Tool {
     string       name
     string       title
@@ -31,6 +44,7 @@ struct Tool {
     bool         writes
     List<string> args
     List<string> argDocs
+    List<bool>   argInt
     i64          mandatory
     List<i32>    exitsOk
 }
@@ -77,6 +91,67 @@ List<Tool> allTools() uses alloc {
         at: ["A file or directory inside the server's root; a relative path is taken against the root."],
         through: [0, 1],
     ))
+    all.append(graphTool(
+        "symbols",
+        for: "List or search symbols",
+        as: "Lists or searches compiler-resolved declarations (functions, methods, structs, unions, error unions, enums, interfaces, fields, properties, constants, tests) with file paths, line ranges, and signatures.",
+        from: ["path", "query", "kind", "file", "limit", "maxBytes"],
+        at: [
+            "A file or directory inside the server's root; a relative path is taken against the root.",
+            "Optional case-insensitive substring filter on symbol name or qualified name.",
+            "Optional kind filter (function, method, constructor, struct, union, error_union, enum, interface, field, property, const, test).",
+            "Optional relative file path suffix filter.",
+            "Optional maximum number of symbols to return (1..200, default 50).",
+            "Optional approximate JSON byte cap for token budgeting (256..65536, default 16384).",
+        ],
+        isInt: [false, false, false, false, true, true],
+        mandatory: 1,
+    ))
+    all.append(graphTool(
+        "definition",
+        for: "Resolve symbol definition",
+        as: "Resolves a symbol's exact compiler-backed definition location(s) (file, line range, kind, container, signature).",
+        from: ["path", "symbol", "kind", "limit", "maxBytes"],
+        at: [
+            "A file or directory inside the server's root; a relative path is taken against the root.",
+            "Target symbol name: bare (`foo`), member (`Type.method`), or qualified (`module.name`).",
+            "Optional kind filter.",
+            "Optional maximum number of definitions to return (1..200, default 20).",
+            "Optional approximate JSON byte cap for token budgeting (256..65536, default 16384).",
+        ],
+        isInt: [false, false, false, true, true],
+        mandatory: 2,
+    ))
+    all.append(graphTool(
+        "references",
+        for: "Find references and callers",
+        as: "Finds compiler-resolved inbound callers and references to a symbol across a file or project, with depth-bounded transitive caller traversal and impacted files.",
+        from: ["path", "symbol", "depth", "limit", "maxBytes"],
+        at: [
+            "A file or directory inside the server's root; a relative path is taken against the root.",
+            "Target symbol name: bare (`foo`), member (`Type.method`), or qualified (`module.name`).",
+            "Optional caller traversal depth (1 = direct references/callers, up to 8; default 1).",
+            "Optional maximum number of references to return (1..200, default 50).",
+            "Optional approximate JSON byte cap for token budgeting (256..65536, default 16384).",
+        ],
+        isInt: [false, false, true, true, true],
+        mandatory: 2,
+    ))
+    all.append(graphTool(
+        "callees",
+        for: "Trace callees and impact",
+        as: "Traces compiler-resolved outbound callees and transitive impact (reachable functions/methods and impacted files) from a symbol.",
+        from: ["path", "symbol", "depth", "limit", "maxBytes"],
+        at: [
+            "A file or directory inside the server's root; a relative path is taken against the root.",
+            "Starting function or method name: bare (`foo`), member (`Type.method`), or qualified (`module.name`).",
+            "Optional outbound traversal depth (1 = direct callees, up to 8 for transitive impact; default 1).",
+            "Optional maximum number of callees to return (1..200, default 50).",
+            "Optional approximate JSON byte cap for token budgeting (256..65536, default 16384).",
+        ],
+        isInt: [false, false, true, true, true],
+        mandatory: 2,
+    ))
     all.append(tool(
         "format",
         for: "Format Bayān code",
@@ -108,8 +183,10 @@ Tool tool(
     through ReadOnlySpan<i32> exitsOk
 ) uses alloc {
     var names = List<string>()
+    var argInt = List<bool>()
     for a in args {
         names.append(a.copy())
+        argInt.append(false)
     }
     var argDocs = List<string>()
     for d in docs {
@@ -126,7 +203,44 @@ Tool tool(
         writes: writes,
         args: move names,
         argDocs: move argDocs,
+        argInt: move argInt,
         mandatory: 1,
+        exitsOk: move ok,
+    }
+}
+
+Tool graphTool(
+    string name,
+    for string title,
+    as string description,
+    from ReadOnlySpan<string> args,
+    at ReadOnlySpan<string> docs,
+    ReadOnlySpan<bool> isInt,
+    i64 mandatory
+) uses alloc {
+    var names = List<string>()
+    for a in args {
+        names.append(a.copy())
+    }
+    var argDocs = List<string>()
+    for d in docs {
+        argDocs.append(d.copy())
+    }
+    var argInt = List<bool>()
+    for b in isInt {
+        argInt.append(b)
+    }
+    var ok = List<i32>()
+    ok.append(0)
+    return Tool {
+        name: name,
+        title: title,
+        description: description,
+        writes: false,
+        args: move names,
+        argDocs: move argDocs,
+        argInt: move argInt,
+        mandatory: mandatory,
         exitsOk: move ok,
     }
 }
@@ -147,17 +261,26 @@ public MetaError? checkMeta(transport.JsonDocument msg, at transport.JsonElement
     let meta = metaFound ?? return missingMeta
     return missingMeta if !(msg.kind(meta) is .object)
     let versionFound = msg.find(versionKey, at: meta) catch { return missingMeta }
-    let version = versionFound ?? return MetaError { code: invalidParams, message: $"Invalid params: missing _meta \"{versionKey}\"" }
+    let version = versionFound
+        ?? return MetaError { code: invalidParams, message: $"Invalid params: missing _meta \"{versionKey}\"" }
     let capsFound = msg.find(capabilitiesKey, at: meta) catch { return missingMeta }
-    let caps = capsFound ?? return MetaError { code: invalidParams, message: $"Invalid params: missing _meta \"{capabilitiesKey}\"" }
+    let caps = capsFound
+        ?? return MetaError { code: invalidParams, message: $"Invalid params: missing _meta \"{capabilitiesKey}\"" }
     let notText = MetaError { code: invalidParams, message: $"Invalid params: _meta \"{versionKey}\" is not a string" }
     return notText if !(msg.kind(version) is .text)
     let sentFound = msg.text(version) catch { return notText }
     let sent = sentFound ?? return notText
     if !(msg.kind(caps) is .object) {
-        return MetaError { code: invalidParams, message: $"Invalid params: _meta \"{capabilitiesKey}\" is not an object" }
+        return MetaError {
+            code: invalidParams,
+            message: $"Invalid params: _meta \"{capabilitiesKey}\" is not an object",
+        }
     }
-    return MetaError { code: unsupportedVersion, message: "Unsupported protocol version", requested: sent } if sent != protocolVersion
+    return MetaError {
+        code: unsupportedVersion,
+        message: "Unsupported protocol version",
+        requested: sent,
+    } if sent != protocolVersion
     return null
 }
 
@@ -203,11 +326,14 @@ struct Outcome {
 
 Outcome failure(string text) => Outcome { failed: true, text: text }
 
-/// The server: its root (a real path), whether the writing tools are on, and the `bayan` it runs.
+/// The server: its root (a real path), whether the writing tools are on, the `bayan` it runs, and standard MCP session state.
 public struct Server {
-    string     root
-    bool       allowWrite
-    string     exe
+    string root
+    bool   allowWrite
+    string exe
+    /// Non-empty (always a static string literal) after standard MCP `initialize`; empty for stateless `2026-07-28`.
+    string sessionVersion    = ""
+    bool   clientInitialized = false
 
     public static Server create(string root, by bool allowWrite, as string exe) uses alloc => Server {
         root: root,
@@ -215,7 +341,7 @@ public struct Server {
         exe: exe,
     }
 
-    /// Answers lines until the end of input; returns the exit code.
+    /// Answers lines until the end of input; returns 1 if reading stdin failed, else 0.
     public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs, process, suspend {
         while true {
             // Each line is read, answered and dropped inside its own arena.
@@ -224,7 +350,9 @@ public struct Server {
             provide allocator: arena {
                 more = step(ref rpc)
             }
-            return 0 if !more
+            if !more {
+                return rpc.hasReadFailed ? 1 : 0
+            }
         }
     }
 
@@ -283,27 +411,34 @@ public struct Server {
             fault(badId ? "null" : id, as: invalidRequest, for: "Invalid Request")
             return
         }
-        // A notification (including notifications/cancelled): never answered.
-        return if idFound is null
+        // A notification (including notifications/initialized and notifications/cancelled): never answered.
+        if idFound is null {
+            if method == "notifications/initialized" {
+                clientInitialized = true
+            }
+            return
+        }
         let paramsFound = msg.find("params", at: root) catch { return }
         let params = paramsFound ?? transport.JsonElement.missing()
         if method == "initialize" {
             initialize(msg, at: params, for: id)
             return
         }
-        let refused = checkMeta(msg, at: params)
-        if refused is not null {
-            if refused.code == unsupportedVersion {
-                var data = supported()
-                data.writeString(refused.requested, for: "requested")
-                fault(id, as: refused.code, for: refused.message, by: transport.finish(ref data))
-            } else {
-                fault(id, as: refused.code, for: refused.message)
+        if sessionVersion.length == 0 {
+            let refused = checkMeta(msg, at: params)
+            if refused is not null {
+                if refused.code == unsupportedVersion {
+                    var data = supported()
+                    data.writeString(refused.requested, for: "requested")
+                    fault(id, as: refused.code, for: refused.message, by: transport.finish(ref data))
+                } else {
+                    fault(id, as: refused.code, for: refused.message)
+                }
+                return
             }
-            return
         }
         if method == "server/discover" {
-            var r = result()
+            var r = result(standard: sessionVersion.length > 0)
             r.writeStartArray(for: "supportedVersions")
             r.writeStringValue(protocolVersion)
             r.writeEndArray()
@@ -311,6 +446,9 @@ public struct Server {
             r.writeStartObject(for: "tools")
             r.writeEndObject()
             r.writeEndObject()
+            reply(ref r, to: id)
+        } else if method == "ping" {
+            var r = result(standard: sessionVersion.length > 0)
             reply(ref r, to: id)
         } else if method == "tools/list" {
             list(id)
@@ -321,22 +459,45 @@ public struct Server {
         }
     }
 
-    /// Legacy `initialize`: refused, naming the version this server speaks and the one the client asked for.
-    void initialize(ref this, transport.JsonDocument msg, at transport.JsonElement params, for string id) uses alloc, console {
-        var data = supported()
-        if msg.kind(params) is .object {
-            let asked = msg.find("protocolVersion", at: params) catch null
-            if asked is not null {
-                data.writePropertyName("requested")
-                msg.write(asked, to: ref data) catch {}
-            }
+    /// Standard MCP `initialize`: negotiates a supported protocol revision and enters standard session mode.
+    void initialize(ref this, transport.JsonDocument msg, at transport.JsonElement params, for string id)
+            uses alloc, console {
+        if !(msg.kind(params) is .object) {
+            fault(id, as: invalidParams, for: "Invalid params: initialize requires an object")
+            return
         }
-        fault(id, as: unsupportedVersion, for: "Unsupported protocol version", by: transport.finish(ref data))
+        let asked = msg.find("protocolVersion", at: params) catch null
+        if asked is null {
+            fault(id, as: invalidParams, for: "Invalid params: missing protocolVersion")
+            return
+        }
+        if !(msg.kind(asked) is .text) {
+            fault(id, as: invalidParams, for: "Invalid params: protocolVersion must be a string")
+            return
+        }
+        let askedText = (msg.text(asked) catch null) ?? ""
+        if askedText.length == 0 {
+            fault(id, as: invalidParams, for: "Invalid params: protocolVersion must not be empty")
+            return
+        }
+        sessionVersion = negotiateVersion(askedText)
+        var r = transport.JsonWriter.create()
+        r.writeStartObject()
+        r.writeString(sessionVersion, for: "protocolVersion")
+        r.writeStartObject(for: "capabilities")
+        r.writeStartObject(for: "tools")
+        r.writeEndObject()
+        r.writeEndObject()
+        r.writeStartObject(for: "serverInfo")
+        r.writeString("bayan-mcp", for: "name")
+        r.writeString(serverVersion, for: "version")
+        r.writeEndObject()
+        reply(ref r, to: id)
     }
 
     /// `tools/list`: every tool, the writing ones only with `--allow-write`; one page.
     void list(ref this, string id) uses alloc, console {
-        var r = result()
+        var r = result(standard: sessionVersion.length > 0)
         r.writeStartArray(for: "tools")
         for t in allTools() {
             continue if t.writes && !allowWrite
@@ -349,7 +510,7 @@ public struct Server {
             r.writeStartObject(for: "properties")
             for i in 0..t.args.length {
                 r.writeStartObject(for: t.args[i])
-                r.writeString("string", for: "type")
+                r.writeString(t.argInt[i] ? "integer" : "string", for: "type")
                 r.writeString(t.argDocs[i], for: "description")
                 r.writeEndObject()
             }
@@ -369,7 +530,8 @@ public struct Server {
 
     /// `tools/call`: an unknown tool (or a writing one without `--allow-write`) is a protocol error; bad arguments and a failed child are
     /// a result with `isError`.
-    void call(ref this, transport.JsonDocument msg, at transport.JsonElement params, for string id) uses alloc, console, fs, process {
+    void call(ref this, transport.JsonDocument msg, at transport.JsonElement params, for string id)
+            uses alloc, console, fs, process {
         let nameFound = msg.find("name", at: params) catch null
         var string? name = null
         if nameFound is not null && msg.kind(nameFound) is .text {
@@ -395,7 +557,8 @@ public struct Server {
     }
 
     /// Checks the `arguments` of a call to tool `t` against its schema (strings only, the required ones present, no other) and runs it.
-    Outcome apply(ref this, Tool t, from transport.JsonDocument msg, at transport.JsonElement params) uses alloc, fs, process {
+    Outcome apply(ref this, Tool t, from transport.JsonDocument msg, at transport.JsonElement params)
+            uses alloc, fs, process {
         let argsFound = msg.find("arguments", at: params) catch null
         var values = List<string>()
         var given = List<bool>()
@@ -420,12 +583,23 @@ public struct Server {
                     return failure($"Invalid arguments: unknown argument `{keyText}`")
                 }
                 let value = msg.valueOf(key)
-                let text = msg.kind(value) is .text ? (msg.text(value) catch null) : null
-                if text is null {
-                    return failure($"Invalid arguments: argument `{keyText}` must be a string")
+                if t.argInt[slot] {
+                    if !(msg.kind(value) is .number) {
+                        return failure($"Invalid arguments: argument `{keyText}` must be an integer")
+                    }
+                    let n = msg.int32(value) catch {
+                        return failure($"Invalid arguments: argument `{keyText}` must be an integer")
+                    }
+                    values[slot] = $"{n}"
+                    given[slot] = true
+                } else {
+                    let text = msg.kind(value) is .text ? (msg.text(value) catch null) : null
+                    if text is null {
+                        return failure($"Invalid arguments: argument `{keyText}` must be a string")
+                    }
+                    values[slot] = text
+                    given[slot] = true
                 }
-                values[slot] = text
-                given[slot] = true
             }
         }
         for i in 0..t.mandatory {
@@ -441,7 +615,9 @@ public struct Server {
         var args = List<string>()
         if t.name == "explain" {
             let code = values[0]
-            return failure($"Invalid arguments: argument `code` must be BYN and four digits, not `{code}`") if !isCode(code)
+            return failure(
+                $"Invalid arguments: argument `code` must be BYN and four digits, not `{code}`",
+            ) if !isCode(code)
             args.append("explain")
             args.append(code)
             return text(t, by: args)
@@ -451,10 +627,10 @@ public struct Server {
             return failure($"Invalid arguments: argument `only` must not start with `-`, not `{values[1]}`")
         }
         let path = resolve(values[0], at: root) catch switch {
-            .empty => return failure("Invalid arguments: argument `path` is empty"),
-            .nul => return failure("Invalid arguments: argument `path` holds a NUL character"),
+            .empty    => return failure("Invalid arguments: argument `path` is empty"),
+            .nul      => return failure("Invalid arguments: argument `path` holds a NUL character"),
             .notFound => return failure($"Path not found: {values[0]}"),
-            .outside => return failure($"Path outside the root: {values[0]}"),
+            .outside  => return failure($"Path outside the root: {values[0]}"),
             .unresolved(let reason) => return failure($"Path cannot be resolved: {values[0]}: {reason}"),
         }
         if t.name == "check" {
@@ -464,7 +640,81 @@ public struct Server {
             args.append(path)
             return check(t, by: args)
         }
-        return output(t, by: childArgs(t, by: path, from: values, at: given), at: t.name == "test" ? testSeconds : childSeconds)
+        if t.name is "symbols" or "definition" or "references" or "callees" {
+            return queryGraph(t, by: path, from: values, at: given)
+        }
+        return output(
+            t,
+            by: childArgs(t, by: path, from: values, at: given),
+            at: t.name == "test" ? testSeconds : childSeconds,
+        )
+    }
+
+    /// Runs `bayan query <op> <path> [options]` and returns its compact JSON object verbatim.
+    Outcome queryGraph(
+        ref this,
+        Tool t,
+        by string path,
+        from in List<string> values,
+        at in List<bool> given
+    ) uses alloc, process {
+        var args = List<string>()
+        args.append("query")
+        args.append(t.name)
+        args.append(path)
+        for i in 1..t.args.length {
+            continue if !given[i]
+            let name = t.args[i]
+            let val = values[i]
+            if !t.argInt[i] && val.contains("\0") {
+                return failure($"Invalid arguments: argument `{name}` holds a NUL character")
+            }
+            if name == "symbol" {
+                return failure("Invalid arguments: argument `symbol` is empty") if val.length == 0
+                args.append("--symbol")
+                args.append(val)
+            } else if name == "query" && val.length > 0 {
+                args.append("--query")
+                args.append(val)
+            } else if name == "kind" && val.length > 0 {
+                args.append("--kind")
+                args.append(val)
+            } else if name == "file" && val.length > 0 {
+                args.append("--file")
+                args.append(val)
+            } else if name == "depth" {
+                let n = i64.tryParse(val) ?? -1
+                if n < 1 || n > 8 {
+                    return failure($"Invalid arguments: argument `depth` must be between 1 and 8, not `{val}`")
+                }
+                args.append("--depth")
+                args.append(val)
+            } else if name == "limit" {
+                let n = i64.tryParse(val) ?? -1
+                if n < 1 || n > 200 {
+                    return failure($"Invalid arguments: argument `limit` must be between 1 and 200, not `{val}`")
+                }
+                args.append("--limit")
+                args.append(val)
+            } else if name == "maxBytes" {
+                let n = i64.tryParse(val) ?? -1
+                if n < 256 || n > 65536 {
+                    return failure($"Invalid arguments: argument `maxBytes` must be between 256 and 65536, not `{val}`")
+                }
+                args.append("--max-bytes")
+                args.append(val)
+            }
+        }
+        var printed = ""
+        var errors = ""
+        var i32 code = 0
+        let ran = spawn(t, by: args, at: childSeconds, for: ref printed, to: ref errors, as: ref code)
+        return ran if ran.failed
+        let jsonOut = printed.trimmed()
+        if !isDiagnostic(jsonOut) {
+            return failure($"`bayan query {t.name}` did not return JSON\n{printed}{errors}")
+        }
+        return Outcome { failed: false, text: jsonOut }
     }
 
     /// `check`: the diagnostics, one JSON object per line of the child's stderr (spec: `--diagnostics json`), kept as the child wrote
@@ -529,7 +779,9 @@ public struct Server {
     ) uses alloc, process {
         let shown = $"bayan {args[0]}"
         let r = Io.run(exe, args.span, timeout: Milliseconds(seconds * 1000)) catch switch {
-            .timeout(_, let o, let e) => return failure($"timeout: `{shown}` ran past {seconds} s and was stopped\n{o}{e}"),
+            .timeout(_, let o, let e) => return failure(
+                $"timeout: `{shown}` ran past {seconds} s and was stopped\n{o}{e}",
+            ),
             .signaled(let s, let o, let e) => return failure($"signaled: `{shown}` was ended by signal {s}\n{o}{e}"),
             IoError e => return failure($"cannot run `{exe}`: {e}"),
         }
@@ -540,6 +792,41 @@ public struct Server {
             return Outcome { failed: false, text: "" } if ok == code
         }
         return failure($"`{shown}` exited with code {code}\n{printed}{errors}")
+    }
+
+    /// Ends the result `r` (adding `2026-07-28` `_meta` in stateless mode) and writes the reply to request `id`.
+    void reply(ref this, ref transport.JsonWriter r, to string id) uses alloc, console {
+        if sessionVersion.length == 0 {
+            r.writeStartObject(for: "_meta")
+            r.writeStartObject(for: "io.modelcontextprotocol/serverInfo")
+            r.writeString("bayan-mcp", for: "name")
+            r.writeString(serverVersion, for: "version")
+            r.writeEndObject()
+            r.writeEndObject()
+        }
+        var w = transport.begin(id)
+        w.writePropertyName("result")
+        w.writeRawValue(transport.finish(ref r).bytes)
+        transport.send(ref w)
+    }
+
+    /// The result of a tool call: its structured content (in 2025-06-18+ and 2026-07-28) and the same JSON as text, or its error text with `isError`.
+    void answer(ref this, Outcome o, to string id) uses alloc, console {
+        let standard = sessionVersion.length > 0
+        var r = result(standard: standard)
+        r.writeStartArray(for: "content")
+        r.writeStartObject()
+        r.writeString("text", for: "type")
+        r.writeString(o.text, for: "text")
+        r.writeEndObject()
+        r.writeEndArray()
+        let includeStructured = !standard || sessionVersion == "2025-06-18" || sessionVersion == "2025-11-25"
+        if !o.failed && includeStructured {
+            r.writePropertyName("structuredContent")
+            r.writeRawValue(o.text.bytes)
+        }
+        r.writeBoolean(value: o.failed, for: "isError")
+        reply(ref r, to: id)
     }
 }
 
@@ -589,11 +876,13 @@ public bool isCode(string code) {
     return true
 }
 
-/// A result object, started: `resultType` written.
-transport.JsonWriter result() uses alloc {
+/// A result object, started: `resultType` written only in stateless `2026-07-28` mode.
+transport.JsonWriter result(bool standard = false) uses alloc {
     var w = transport.JsonWriter.create()
     w.writeStartObject()
-    w.writeString("complete", for: "resultType")
+    if !standard {
+        w.writeString("complete", for: "resultType")
+    }
     return w
 }
 
@@ -605,37 +894,6 @@ transport.JsonWriter supported() uses alloc {
     w.writeStringValue(protocolVersion)
     w.writeEndArray()
     return w
-}
-
-/// Ends the result `r` with the server's `_meta` and writes the reply to request `id`.
-void reply(ref transport.JsonWriter r, to string id) uses alloc, console {
-    r.writeStartObject(for: "_meta")
-    r.writeStartObject(for: "io.modelcontextprotocol/serverInfo")
-    r.writeString("bayan-mcp", for: "name")
-    r.writeString(serverVersion, for: "version")
-    r.writeEndObject()
-    r.writeEndObject()
-    var w = transport.begin(id)
-    w.writePropertyName("result")
-    w.writeRawValue(transport.finish(ref r).bytes)
-    transport.send(ref w)
-}
-
-/// The result of a tool call: its structured content and the same JSON as text, or its error text with `isError`.
-void answer(Outcome o, to string id) uses alloc, console {
-    var r = result()
-    r.writeStartArray(for: "content")
-    r.writeStartObject()
-    r.writeString("text", for: "type")
-    r.writeString(o.text, for: "text")
-    r.writeEndObject()
-    r.writeEndArray()
-    if !o.failed {
-        r.writePropertyName("structuredContent")
-        r.writeRawValue(o.text.bytes)
-    }
-    r.writeBoolean(value: o.failed, for: "isError")
-    reply(ref r, to: id)
 }
 
 /// An error reply to request `id` (JSON text, `null` when it is not known), with `data` (JSON text) when given.
@@ -691,8 +949,12 @@ test "params._meta needs both keys, a string version, an object of capabilities 
     assert(metaOf($"{{\"_meta\":{{{c}:{{}}}}}}") == $"-32602 Invalid params: missing _meta {v}")
     assert(metaOf($"{{\"_meta\":{{{v}:\"2026-07-28\"}}}}") == $"-32602 Invalid params: missing _meta {c}")
     assert(metaOf($"{{\"_meta\":{{{v}:20260728,{c}:{{}}}}}}") == $"-32602 Invalid params: _meta {v} is not a string")
-    assert(metaOf($"{{\"_meta\":{{{v}:\"2026-07-28\",{c}:true}}}}") == $"-32602 Invalid params: _meta {c} is not an object")
-    assert(metaOf($"{{\"_meta\":{{{v}:\"2025-11-25\",{c}:{{}}}}}}") == "-32022 Unsupported protocol version (2025-11-25)")
+    assert(
+        metaOf($"{{\"_meta\":{{{v}:\"2026-07-28\",{c}:true}}}}") == $"-32602 Invalid params: _meta {c} is not an object"
+    )
+    assert(
+        metaOf($"{{\"_meta\":{{{v}:\"2025-11-25\",{c}:{{}}}}}}") == "-32022 Unsupported protocol version (2025-11-25)"
+    )
     // Both keys must be present before the version is compared.
     assert(metaOf($"{{\"_meta\":{{{v}:\"2025-11-25\"}}}}") == $"-32602 Invalid params: missing _meta {c}")
 }
@@ -715,10 +977,10 @@ test "a real path is inside the root when it is the root or under root and a sep
 /// What `resolve` says of `path` under `root`: the real path relative to the root (`.` for the root), or the error.
 string resolved(string path, at string root) uses alloc, fs {
     let real = resolve(path, at: root) catch switch {
-        .empty => return "empty",
-        .nul => return "nul",
+        .empty    => return "empty",
+        .nul      => return "nul",
         .notFound => return "notFound",
-        .outside => return "outside",
+        .outside  => return "outside",
         .unresolved(let reason) => return $"unresolved: {reason}",
     }
     return real == root ? "." : real[root.length + 1..real.length]
@@ -802,27 +1064,55 @@ test "diagnostics are truncated only when the capture was cut: a line that is no
     writeDiagnostics(ref cut, from: $"{d}\n{{\"code\":\"BY\n… 1234 bytes omitted …\nN2001\"}}\n{d}\n")
     assert(transport.finish(ref cut) == $"{{\"diagnostics\":[{d},{d}],\"truncated\":true}}")
     assert(isOmitted("… 1234 bytes omitted …") && isOmitted("… 0 bytes omitted …"))
-    assert(!isOmitted("… bytes omitted …") && !isOmitted("… 12a bytes omitted …") && !isOmitted("x … 1 bytes omitted …"))
+    assert(!isOmitted("… bytes omitted …")
+        && !isOmitted("… 12a bytes omitted …")
+        && !isOmitted("x … 1 bytes omitted …"))
 }
 
 test "a tool code is BYN and four ASCII digits" {
     assert(isCode("BYN2001") && isCode("BYN0000"))
-    assert(!isCode("BYN201") && !isCode("BYN20011") && !isCode("byn2001") && !isCode("BYN20a1") && !isCode("") && !isCode("XYZ2001"))
+    assert(!isCode("BYN201")
+        && !isCode("BYN20011")
+        && !isCode("byn2001")
+        && !isCode("BYN20a1")
+        && !isCode("")
+        && !isCode("XYZ2001"))
 }
 
 test "serverVersion is the version in tools/mcp/package.byn" {
-    let text = Io.readText("tools/mcp/package.byn") catch { panic("run from the repository root: tools/mcp/package.byn not found") }
+    let text = Io.readText(
+        "tools/mcp/package.byn",
+    ) catch { panic("run from the repository root: tools/mcp/package.byn not found") }
     assert(text.contains($"    version: \"{serverVersion}\",\n"))
 }
 
-test "tools/list lists four read-only tools, and format and fix only with --allow-write" {
+test "tools/list lists eight read-only tools, and format and fix only with --allow-write" {
     var names = List<string>()
     for t in allTools() {
         if !t.writes {
             names.append(t.name)
         }
     }
-    assert(names.length == 4 && names[0] == "check" && names[1] == "explain" && names[2] == "test" && names[3] == "format_check")
+    assert(names.length == 8 && names[0] == "check" && names[1] == "explain" && names[2] == "test"
+        && names[3] == "format_check" && names[4] == "symbols" && names[5] == "definition"
+        && names[6] == "references" && names[7] == "callees")
     let all = allTools()
-    assert(all.length == 6 && all[4].name == "format" && all[4].writes && all[5].name == "fix" && all[5].writes)
+    assert(all.length == 10 && all[8].name == "format" && all[8].writes && all[9].name == "fix" && all[9].writes)
+}
+
+test "negotiateVersion keeps supported standard MCP revisions and falls back to latestStandardVersion" {
+    assert(negotiateVersion("2024-11-05") == "2024-11-05")
+    assert(negotiateVersion("2025-03-26") == "2025-03-26")
+    assert(negotiateVersion("2025-06-18") == "2025-06-18")
+    assert(negotiateVersion("2025-11-25") == "2025-11-25")
+    assert(negotiateVersion("2024-01-01") == latestStandardVersion)
+    assert(negotiateVersion("2099-01-01") == latestStandardVersion)
+}
+
+test "Server.run exits 1 on a transport read error and 0 on clean EOF" {
+    var s = Server.create("/nonexistent-root", by: false, as: "bayan")
+    var eof = transport.Transport.reading(transport.bytesOf(""))
+    assert(s.run(ref eof) == 0)
+    var err = transport.Transport.failing()
+    assert(s.run(ref err) == 1)
 }

@@ -1,0 +1,2 @@
+section: Added
+- `bayan-mcp` (`tools/mcp/`) now supports the standard MCP `initialize` / `notifications/initialized` handshake (revisions `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`, plus `ping`) alongside stateless `2026-07-28` (`server/discover`), adds four compiler-backed read-only code-graph tools (`symbols`, `definition`, `references`, `callees`) backed by `bayan query` with deterministic JSON and `limit`/`maxBytes` caps, and exits 1 on stdin read errors. `bayan mcp` now looks for `bayan-mcp` beside the running `bayan` binary before `PATH` (Q1328).

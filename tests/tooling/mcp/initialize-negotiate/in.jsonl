@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":123}}
+{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"old","version":"1"}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"explain","arguments":{"code":"BYN1005"}}}
+{"jsonrpc":"2.0","id":4,"method":"initialize","params":{"protocolVersion":"2024-01-01","capabilities":{},"clientInfo":{"name":"older","version":"1"}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"explain","arguments":{"code":"BYN1005"}}}

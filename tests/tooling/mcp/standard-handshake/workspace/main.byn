@@ -1,0 +1,12 @@
+public struct Counter {
+    public i64 count = 0
+
+    public i64 next() => count + 1
+}
+
+public i64 helper(i64 x) => x + 1
+
+void main() {
+    let c = Counter { count: helper(1) }
+    let _ = c.next()
+}
