@@ -1,0 +1,8 @@
+after first: size=6
+after second: size=13 idSize=13 read=13
+first
+second
+
+dir: is directory
+nul: invalid input
+missing parent: not found

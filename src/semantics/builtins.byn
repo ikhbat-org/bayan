@@ -985,6 +985,7 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         case .fsRename: return (option: "replacing", form: t9Function(ref c, for: "Fs.rename(replacing)"))
         case .ioCreate: return (option: "replacing", form: t9Function(ref c, for: "Io.create(replacing)"))
         case .fsInfo: return (option: "followingLinks", form: t9Function(ref c, for: "Fs.info(followingLinks)"))
+        case .testAssertPanics: return (option: "with", form: findTestAssertPanicsContaining(ref c))
         default: return null
     }
 }
@@ -2041,10 +2042,57 @@ FuncId findMemory(ref Ctx c, for string name) {
     return -1
 }
 
+/// `Test.assertPanics(body)` made lazily on first use so earlier builtin ids stay unchanged.
+FuncId findTestAssertPanics(ref Ctx c) {
+    let f = t9Function(ref c, for: "Test.assertPanics")
+    return f if f >= 0
+    let m = t9Module(ref c)
+    let bodyType = internFunction(
+        ref c,
+        for: in List<Type>(),
+        to: prim(.void),
+        by: in List<ErrorSetId>(),
+        as: in List<string>(),
+    )
+    return t9Make(
+        ref c,
+        by: m,
+        for: "assertPanics",
+        as: .testAssertPanics,
+        to: prim(.void),
+        from: t9One("body", as: bodyType),
+        at: "Test.assertPanics",
+    )
+}
+
+/// `Test.assertPanics(body, with:)` made lazily on first use.
+FuncId findTestAssertPanicsContaining(ref Ctx c) {
+    let f = t9Function(ref c, for: "Test.assertPanics(with)")
+    return f if f >= 0
+    let m = t9Module(ref c)
+    let bodyType = internFunction(
+        ref c,
+        for: in List<Type>(),
+        to: prim(.void),
+        by: in List<ErrorSetId>(),
+        as: in List<string>(),
+    )
+    return t9Make(
+        ref c,
+        by: m,
+        for: "assertPanics",
+        as: .testAssertPanicsContaining,
+        to: prim(.void),
+        from: t9Two("body", as: bodyType, for: "with", to: prim(.string)),
+        at: "Test.assertPanics(with)",
+    )
+}
+
 /// A static member of `Test`, or -1.
 FuncId findTest(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Test.tempDir") if name == "tempDir"
     return t9Function(ref c, for: "Test.skip") if name == "skip"
+    return findTestAssertPanics(ref c) if name == "assertPanics"
     return -1
 }
 
@@ -2092,6 +2140,20 @@ FuncId intParse(ref Ctx c, for PrimitiveKind t) {
 
 /// A static member of `Io`, or -1.
 FuncId findIo(ref Ctx c, for string name) {
+    if name == "append" {
+        let f = t9Function(ref c, for: "Io.append")
+        return f if f >= 0
+        let m = t9Module(ref c)
+        return t9MakeIo(
+            ref c,
+            by: m,
+            for: "append",
+            as: .ioAppend,
+            to: builtinType(.file),
+            from: t9One("path", as: prim(.string)),
+            at: typeIndex(t9Type(ref c, for: "IoError")),
+        )
+    }
     switch name {
         case "readFile"
             or "readText"
@@ -2121,6 +2183,7 @@ FuncId findIo(ref Ctx c, for string name) {
 }
 
 FuncId? find(ref Ctx c, for string name) {
+    return findTestAssertPanics(ref c) if name == "assertPanics"
     switch name {
         case "print"
             or "log"

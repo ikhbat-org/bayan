@@ -32,6 +32,8 @@ static const struct {
     {38, 15u}, /* Q1420: `byn_task_keep`, `byn_task.joined`; error codes unchanged */
     {39, 15u}, /* `Fs.rename(replacing:)`: byn_fs_rename_to; `Io.create(replacing:)`, `Fs.syncDirectory`, `Fs.readLink`, `Fs.symlink`, `Fs.info` (byn_fs_info), extended attributes (byn_fs_xattr_*), `Fs.clone`; error codes unchanged */
     {40, 15u}, /* `byn_channel_try_room`, `byn_channel_try_send` under the channel's lock, `byn_task.drop`; error codes unchanged */
+    {41, 15u}, /* thread-per-fiber backend under BYN_FIBER_THREAD (Plan 030); error codes unchanged */
+    {42, 15u}, /* `byn_panic_catch` (`Test.assertPanics`), `byn_file_append` (Q1390), same-file `Fs.rename` (Q1423); error codes unchanged */
 };
 
 int main(void) {

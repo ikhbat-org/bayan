@@ -172,6 +172,16 @@ struct byn_worker_set;
 struct byn_loop_wait;
 struct byn_loop_child;
 
+typedef struct byn_panic_catch_frame {
+    struct byn_panic_catch_frame* prev;
+#ifndef __wasi__
+    jmp_buf jump;
+#endif
+    byn_panic_handler* saved_handlers;
+    char message[1024];
+    int64_t message_len;
+} byn_panic_catch_frame;
+
 typedef struct byn_fiber_carrier {
     bool inited;
     pthread_mutex_t baton;
@@ -182,6 +192,7 @@ typedef struct byn_fiber_carrier {
     const char* panic_file;
     int panic_line;
     byn_panic_handler* panic_handlers;
+    byn_panic_catch_frame* panic_catch;
     uint8_t* panic_long;
     bool aborting_here;
     /* Memory limit */
@@ -274,6 +285,7 @@ byn_alloc** byn_context_slot(void) { return &byn_carrier_now()->context; }
 #define byn_panic_now (byn_carrier_now()->panic_now)
 #define byn_panic_file (byn_carrier_now()->panic_file)
 #define byn_panic_line (byn_carrier_now()->panic_line)
+#define byn_panic_catch_top (byn_carrier_now()->panic_catch)
 #define byn_panic_long (byn_carrier_now()->panic_long)
 #define byn_aborting_here (byn_carrier_now()->aborting_here)
 #define byn_mem_count (byn_carrier_now()->mem_count)
@@ -311,6 +323,16 @@ static _Thread_local byn_panic_info byn_panic_now;
 static _Thread_local const char* byn_panic_file;
 static _Thread_local int byn_panic_line;
 _Thread_local byn_panic_handler* byn_panic_handlers;
+typedef struct byn_panic_catch_frame {
+    struct byn_panic_catch_frame* prev;
+#ifndef __wasi__
+    jmp_buf jump;
+#endif
+    byn_panic_handler* saved_handlers;
+    char message[1024];
+    int64_t message_len;
+} byn_panic_catch_frame;
+static _Thread_local byn_panic_catch_frame* byn_panic_catch_top;
 #endif
 void (*byn_on_panic)(byn_panic_info);
 void (*byn_cov_flush)(void);
@@ -433,6 +455,19 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
         byn_cov_flush_once();
         abort();
     }
+    if (byn_panic_catch_top) {
+        byn_panicking = true;
+        if (len > sizeof byn_panic_text) {
+            len = sizeof byn_panic_text;
+            while (len > 0 && (msg[len] & 0xC0) == 0x80) len--;
+        }
+        memcpy(byn_panic_text, msg, len);
+        if (owned) free(owned);
+        byn_panic_now.message = (byn_str){(const uint8_t*)byn_panic_text, (int64_t)len};
+        byn_panic_file = file;
+        byn_panic_line = line;
+        byn_panic_resume();
+    }
     /* One abort for the process (spec 027 P7, R12c): the first worker to panic sets the flag and goes on; a worker
      * that panics meanwhile runs none of its handlers and waits for that abort. Another fiber of the first worker
      * (its `defer` handler may suspend) goes on as in phase 1. */
@@ -468,6 +503,21 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
 byn_panic_info byn_panic_current(void) { return byn_panic_now; }
 
 void byn_panic_resume(void) {
+#ifndef __wasi__
+    byn_panic_catch_frame* cf = byn_panic_catch_top;
+    if (cf) {
+        byn_panic_handler* h = byn_panic_handlers;
+        if (h && h != cf->saved_handlers) {
+            byn_panic_handlers = h->prev;
+            longjmp(h->jump, 1);
+        }
+        int64_t n = byn_panic_now.message.len;
+        if (n > (int64_t)sizeof cf->message) n = (int64_t)sizeof cf->message;
+        if (n > 0) memcpy(cf->message, byn_panic_now.message.ptr, (size_t)n);
+        cf->message_len = n;
+        longjmp(cf->jump, 1);
+    }
+#endif
     byn_cb_close_at_exit(); /* rule 20: on abort the registry closes before any handler, the hook or a flush runs */
 #ifndef __wasi__
     byn_panic_handler* h = byn_panic_handlers;
@@ -486,6 +536,49 @@ void byn_panic_resume(void) {
     fflush(stderr);
     byn_cov_flush_once();
     abort();
+}
+
+static bool byn_bytes_contains(const char* hay, int64_t hay_len, const uint8_t* needle, int64_t needle_len) {
+    if (needle_len <= 0) return true;
+    if (hay_len < needle_len) return false;
+    for (int64_t i = 0; i <= hay_len - needle_len; i++) {
+        if (memcmp(hay + i, needle, (size_t)needle_len) == 0) return true;
+    }
+    return false;
+}
+
+void byn_panic_catch(void (*byn_fn)(void*), void* env, bool has_expected, byn_str expected, const char* file, int line) {
+#ifdef __wasi__
+    (void)byn_fn;
+    (void)env;
+    (void)has_expected;
+    (void)expected;
+    byn_panic("Test.assertPanics is not supported on wasm32-wasi", file, line);
+#else
+    byn_panic_catch_frame frame;
+    frame.prev = byn_panic_catch_top;
+    frame.saved_handlers = byn_panic_handlers;
+    frame.message_len = 0;
+    byn_panic_catch_top = &frame;
+    if (setjmp(frame.jump) == 0) {
+        byn_fn(env);
+        byn_panic_catch_top = frame.prev;
+        byn_panic("expected a panic, but none occurred", file, line);
+    }
+    byn_panic_catch_top = frame.prev;
+    byn_panic_handlers = frame.saved_handlers;
+    byn_panicking = false;
+    if (has_expected && !byn_bytes_contains(frame.message, frame.message_len, expected.ptr, expected.len)) {
+        char buf[1024];
+        int64_t elen = expected.len > 300 ? 300 : expected.len;
+        int64_t glen = frame.message_len > 500 ? 500 : frame.message_len;
+        int n = snprintf(buf, sizeof buf, "expected panic containing \"%.*s\", got \"%.*s\"",
+                         (int)elen, (const char*)expected.ptr, (int)glen, frame.message);
+        if (n < 0) n = 0;
+        if ((size_t)n >= sizeof buf) n = (int)(sizeof buf - 1);
+        byn_panic_str((byn_str){(const uint8_t*)buf, (int64_t)n}, file, line);
+    }
+#endif
 }
 
 void byn_panic(const char* msg, const char* file, int line) {
@@ -5995,6 +6088,87 @@ static uint32_t byn_fs_close(HANDLE h, uint32_t r) {
 }
 #endif
 
+#ifdef _WIN32
+/* Whether `wfrom` and `wto` name the same directory entry (same file/dir object, not two distinct hard links). */
+static bool byn_fs_same_win_entry(const wchar_t* wfrom, const wchar_t* wto, bool* is_dir) {
+    HANDLE hf = CreateFileW(wfrom, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (hf == INVALID_HANDLE_VALUE) return false;
+    HANDLE ht = CreateFileW(wto, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (ht == INVALID_HANDLE_VALUE) {
+        CloseHandle(hf);
+        return false;
+    }
+    BY_HANDLE_FILE_INFORMATION ifrom, ito;
+    BOOL okf = GetFileInformationByHandle(hf, &ifrom);
+    BOOL okt = GetFileInformationByHandle(ht, &ito);
+    CloseHandle(hf);
+    CloseHandle(ht);
+    if (!okf || !okt) return false;
+    if (ifrom.dwVolumeSerialNumber != ito.dwVolumeSerialNumber || ifrom.nFileIndexHigh != ito.nFileIndexHigh ||
+        ifrom.nFileIndexLow != ito.nFileIndexLow)
+        return false;
+    *is_dir = (ifrom.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    if (*is_dir || ifrom.nNumberOfLinks <= 1) return true;
+    return CompareStringOrdinal(wfrom, -1, wto, -1, TRUE) == CSTR_EQUAL;
+}
+#elif defined(__linux__) && defined(SYS_renameat2)
+/* Splits `p` (trailing slashes trimmed, except root) into parent directory slice and basename slice. */
+static void byn_fs_split_parent(const char* p, const char** dir, size_t* dir_len, const char** base, size_t* base_len) {
+    size_t n = strlen(p);
+    while (n > 1 && p[n - 1] == '/') n--;
+    size_t slash = n;
+    while (slash > 0 && p[slash - 1] != '/') slash--;
+    if (slash == 0) {
+        *dir = ".";
+        *dir_len = 1;
+        *base = p;
+        *base_len = n;
+    } else if (slash == 1) {
+        *dir = "/";
+        *dir_len = 1;
+        *base = p + 1;
+        *base_len = n - 1;
+    } else {
+        *dir = p;
+        *dir_len = slash - 1;
+        *base = p + slash;
+        *base_len = n - slash;
+    }
+}
+
+/* Whether `from` and `to` name the same directory entry (Q1423): identical inode, and either no other hard links
+ * exist (covers case-only rename on a case-insensitive mount) or both resolve to the same parent dir and basename. */
+static bool byn_fs_same_entry(const char* from, const char* to, bool* same_name) {
+    *same_name = false;
+    struct stat sf, st;
+    if (lstat(from, &sf) != 0 || lstat(to, &st) != 0) return false;
+    if (sf.st_dev != st.st_dev || sf.st_ino != st.st_ino) return false;
+    const char *df, *bf, *dt, *bt;
+    size_t dfl, bfl, dtl, btl;
+    byn_fs_split_parent(from, &df, &dfl, &bf, &bfl);
+    byn_fs_split_parent(to, &dt, &dtl, &bt, &btl);
+    bool same_parent = false;
+    char* pdf = (char*)malloc(dfl + 1);
+    char* pdt = (char*)malloc(dtl + 1);
+    if (pdf && pdt) {
+        memcpy(pdf, df, dfl);
+        pdf[dfl] = 0;
+        memcpy(pdt, dt, dtl);
+        pdt[dtl] = 0;
+        struct stat spf, spt;
+        if (stat(pdf, &spf) == 0 && stat(pdt, &spt) == 0 && spf.st_dev == spt.st_dev && spf.st_ino == spt.st_ino)
+            same_parent = true;
+    }
+    free(pdf);
+    free(pdt);
+    *same_name = same_parent && bfl == btl && memcmp(bf, bt, bfl) == 0;
+    if (*same_name) return true;
+    return same_parent && ((sf.st_mode & S_IFMT) == S_IFDIR || sf.st_nlink <= 1);
+}
+#endif
+
 uint32_t byn_fs_rename(byn_str path, byn_str dest) {
     if (byn_has_nul(path) || byn_has_nul(dest)) return BYN_IO_INVALID_INPUT;
 #ifdef _WIN32
@@ -6002,9 +6176,12 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest) {
     wchar_t* wto = byn_wide(dest.ptr, dest.len);
     BOOL ok = MoveFileExW(wfrom, wto, MOVEFILE_REPLACE_EXISTING);
     DWORD e = ok ? 0 : GetLastError();
+    bool same = false;
+    bool is_dir = false;
+    if (!ok && e == ERROR_ACCESS_DENIED) same = byn_fs_same_win_entry(wfrom, wto, &is_dir);
     free(wfrom);
     free(wto);
-    if (ok) return 0;
+    if (ok || same) return 0;
     if (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS || e == ERROR_DIR_NOT_EMPTY) return BYN_IO_ALREADY_EXISTS;
     if (e == ERROR_ACCESS_DENIED) {
         /* MoveFileExW does not replace a directory; it fails access denied when `dest` is one. */
@@ -6036,6 +6213,18 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
     wchar_t* wto = byn_wide(dest.ptr, dest.len);
     BOOL ok = MoveFileExW(wfrom, wto, 0);
     DWORD e = ok ? 0 : GetLastError();
+    if (!ok && (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS || e == ERROR_ACCESS_DENIED)) {
+        bool is_dir = false;
+        if (byn_fs_same_win_entry(wfrom, wto, &is_dir)) {
+            if (is_dir) {
+                ok = TRUE;
+                e = 0;
+            } else {
+                ok = MoveFileExW(wfrom, wto, MOVEFILE_REPLACE_EXISTING);
+                e = ok ? 0 : GetLastError();
+            }
+        }
+    }
     free(wfrom);
     free(wto);
     if (ok) return 0;
@@ -6053,6 +6242,18 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
     /* The system call itself: glibc before 2.28 and older musl have no renameat2. The flag is RENAME_NOREPLACE. */
     rc = (int)syscall(SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 1u);
     e = rc == 0 ? 0 : errno;
+    if (rc != 0 && e == EEXIST) {
+        bool same_name = false;
+        if (byn_fs_same_entry(from, to, &same_name)) {
+            if (same_name) {
+                rc = 0;
+                e = 0;
+            } else {
+                rc = rename(from, to);
+                e = rc == 0 ? 0 : errno;
+            }
+        }
+    }
     /* EINVAL is a file system without the flag, and also a directory moved into itself, which stays EINVAL as on macOS
      * when the paths show it; ENOSYS is a kernel before 3.15. */
     size_t held = strlen(from);
@@ -7126,11 +7327,12 @@ struct byn_file {
     int fd;
 #endif
     bool writable;
-    int64_t at; /* where the next write goes */
+    bool append;
+    int64_t at; /* where the next write goes (when !append) */
 };
 
 /* What byn_file_open_as does with a file that is there and one that is not. */
-enum { BYN_FILE_READ, BYN_FILE_CREATE, BYN_FILE_CREATE_NEW };
+enum { BYN_FILE_READ, BYN_FILE_CREATE, BYN_FILE_CREATE_NEW, BYN_FILE_APPEND };
 
 static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
     bool create = how != BYN_FILE_READ;
@@ -7138,8 +7340,11 @@ static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
 #ifdef _WIN32
     wchar_t* w = byn_wide(path.ptr, path.len);
     DWORD access = create ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ;
-    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-                           how == BYN_FILE_CREATE_NEW ? CREATE_NEW : create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    DWORD disp = how == BYN_FILE_CREATE_NEW ? CREATE_NEW
+               : how == BYN_FILE_APPEND     ? OPEN_ALWAYS
+               : create                     ? CREATE_ALWAYS
+                                            : OPEN_EXISTING;
+    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, disp, FILE_ATTRIBUTE_NORMAL, NULL);
     DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     /* A directory is refused with access denied; say what it is, as POSIX does. */
     DWORD attrs = h == INVALID_HANDLE_VALUE && e == ERROR_ACCESS_DENIED ? GetFileAttributesW(w) : INVALID_FILE_ATTRIBUTES;
@@ -7153,7 +7358,11 @@ static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
 #else
     char* c = byn_cstr(path);
     int fd;
-    do fd = create ? open(c, O_RDWR | O_CREAT | (how == BYN_FILE_CREATE_NEW ? O_EXCL : O_TRUNC) | O_CLOEXEC, 0666) : open(c, O_RDONLY | O_CLOEXEC);
+    int flags = how == BYN_FILE_READ       ? (O_RDONLY | O_CLOEXEC)
+              : how == BYN_FILE_CREATE_NEW ? (O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC)
+              : how == BYN_FILE_APPEND     ? (O_RDWR | O_CREAT | O_APPEND | O_CLOEXEC)
+                                           : (O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC);
+    do fd = create ? open(c, flags, 0666) : open(c, flags);
     while (fd < 0 && errno == EINTR);
     int e = fd < 0 ? errno : 0;
     free(c);
@@ -7177,6 +7386,7 @@ static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
     f->fd = fd;
 #endif
     f->writable = create;
+    f->append = how == BYN_FILE_APPEND;
     f->at = 0;
     if (out) *out = f;
     else byn_file_drop(f);
@@ -7189,6 +7399,10 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
 
 uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out) {
     return byn_file_open_as(path, replacing ? BYN_FILE_CREATE : BYN_FILE_CREATE_NEW, out);
+}
+
+uint32_t byn_file_append(byn_str path, byn_file** out) {
+    return byn_file_open_as(path, BYN_FILE_APPEND, out);
 }
 
 uint32_t byn_file_size(byn_file* f, int64_t* out) {
@@ -7247,7 +7461,7 @@ uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len
 uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len) {
     if (!f->writable) return BYN_IO_INVALID_INPUT;
     /* A write whose end would pass INT64_MAX writes nothing (f->at only grows, so f->at + len cannot overflow below). */
-    if (len < 0 || len > INT64_MAX - f->at) return BYN_IO_INVALID_INPUT;
+    if (len < 0 || (!f->append && len > INT64_MAX - f->at)) return BYN_IO_INVALID_INPUT;
     int64_t n = 0;
     while (n < len) {
         int64_t want = len - n > ((int64_t)1 << 30) ? ((int64_t)1 << 30) : len - n;
@@ -7255,20 +7469,30 @@ uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len) {
 #ifdef _WIN32
         OVERLAPPED o;
         memset(&o, 0, sizeof o);
-        o.Offset = (DWORD)((uint64_t)at & 0xFFFFFFFFu);
-        o.OffsetHigh = (DWORD)((uint64_t)at >> 32);
+        if (f->append) {
+            o.Offset = 0xFFFFFFFFu;
+            o.OffsetHigh = 0xFFFFFFFFu;
+        } else {
+            o.Offset = (DWORD)((uint64_t)at & 0xFFFFFFFFu);
+            o.OffsetHigh = (DWORD)((uint64_t)at >> 32);
+        }
         DWORD one = 0;
         if (!WriteFile(f->h, ptr + n, (DWORD)want, &one, &o)) return byn_win_error(GetLastError());
 #else
-        if (sizeof(off_t) < 8 && at > (int64_t)INT32_MAX) return BYN_IO_INVALID_INPUT;
         ssize_t one;
-        do one = pwrite(f->fd, ptr + n, (size_t)want, (off_t)at);
-        while (one < 0 && errno == EINTR);
+        if (f->append) {
+            do one = write(f->fd, ptr + n, (size_t)want);
+            while (one < 0 && errno == EINTR);
+        } else {
+            if (sizeof(off_t) < 8 && at > (int64_t)INT32_MAX) return BYN_IO_INVALID_INPUT;
+            do one = pwrite(f->fd, ptr + n, (size_t)want, (off_t)at);
+            while (one < 0 && errno == EINTR);
+        }
         if (one < 0) return byn_io_error(errno);
 #endif
         if (one == 0) return BYN_IO_OTHER;
         n += (int64_t)one;
-        f->at += (int64_t)one;
+        if (!f->append) f->at += (int64_t)one;
     }
     return 0;
 }
@@ -9629,6 +9853,7 @@ typedef struct byn_fiber_saved {
     const char* panic_file;
     int panic_line;
     byn_panic_handler* panic_handlers;
+    byn_panic_catch_frame* panic_catch;
     byn_alloc* context;
 } byn_fiber_saved;
 
@@ -9868,6 +10093,7 @@ static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
     s->panic_file = byn_panic_file;
     s->panic_line = byn_panic_line;
     s->panic_handlers = byn_panic_handlers;
+    s->panic_catch = byn_panic_catch_top;
     s->context = byn_context;
     s = &to->saved;
     byn_panicking = s->panicking;
@@ -9877,6 +10103,7 @@ static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
     byn_panic_file = s->panic_file;
     byn_panic_line = s->panic_line;
     byn_panic_handlers = s->panic_handlers;
+    byn_panic_catch_top = s->panic_catch;
     byn_context = s->context;
 }
 

@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	998
+cases	run	1002
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -28109,7 +28109,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	74a8c5a0217d0a7acac308617ce498125f0f2b45	tests/cases/emit/run-c.sha256
+file	2f5ef84b11a89ea02a6d7258c9e126327b8d53df	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49646,6 +49646,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-nested.stdo
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-or-skipped.exitcode
 file	393265a813672264fe8d14df58c9029e9cecf203	tests/cases/run/assert-or-skipped.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-or-skipped.stdout
+file	e739496c2d5c3c7bf18b7177d7efd55a0a5ff616	tests/cases/run/assert-panics.stdout
 file	b0aad4deb5bb3fb6b422e222ec14bf5e4b99babe	tests/cases/run/assert-pass.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-plain.exitcode
 file	843f311aa7bd8040563591791f86bcc55acb30a2	tests/cases/run/assert-plain.stderr
@@ -49969,6 +49970,7 @@ file	9183bf03fccab013c0805dd51f7ea97bbb86de5d	tests/cases/run/fiber-main-stack-d
 file	2ea5e36d27a4cc49385bfe1706cb3a9845e04285	tests/cases/run/fiber-sleep.stdout
 file	dcf3f09dd062369b7f9d90f80e07d697af2c4c85	tests/cases/run/fiber-yield-interleave.stdout
 file	0586d9f1556dacb97f07f1951aec985277cf7d82	tests/cases/run/field-write-own-indirect.stdout
+file	002f38de4f79db820100a39d6b81dde218df914c	tests/cases/run/file-append.stdout
 file	fb009c4c00c5bda6d52c9c9aee2082ccc5555366	tests/cases/run/file-container-drop-closes.stdout
 file	3638b3f6bd9e49c99c1f36a4f2bacaabfe4f2652	tests/cases/run/file-create-write.stdout
 file	9d541fd47f1c4ee62b0d2b0b2d47ab9d7b839be5	tests/cases/run/file-discarded-closes.stdout
@@ -50072,6 +50074,7 @@ file	9c88751475293cf565fd5f6ee070e76c259a8a22	tests/cases/run/fs-modified.stdout
 file	0ede831897ef34e7a9533b55086ff6d11951ca6f	tests/cases/run/fs-real-path.stdout
 file	b070b86206d22c6e3617539c68aedea59b0a48fb	tests/cases/run/fs-rename-exists.stdout
 file	08e92b0e99c098ebcea8989d4b7e34c13c8cfea7	tests/cases/run/fs-rename-replacing.stdout
+file	766691db2b34f5b04b2a25e1aa6369e0502eada9	tests/cases/run/fs-rename-same-file.stdout
 file	bf6f836c4c9dd53e0b5fe78078ca115235d97b4d	tests/cases/run/fs-rename.stdout
 file	b91da6a79a6483439fee752dded797b184f55a70	tests/cases/run/fs-set-modified.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-nested-fails.stdout
@@ -50704,6 +50707,7 @@ file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdo
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout
 file	6545b0c0fe7c7a1a77c815b4efaa63722762169d	tests/cases/run/std-regex-flags.stdout
 file	f82c6f716c12fae8aff190f5a4893d49416dab8d	tests/cases/run/std-regex-unicode.stdout
+file	605915eacc291a182e8b4ecc3ad29d3da37cc7f6	tests/cases/run/std-set.stdout
 file	721748b277d857196fa22ad3ed5bd65a13ac3f15	tests/cases/run/stdin-read-message.stdout
 file	d6b1cfb924efabecb0004424637bc6a3934515c1	tests/cases/run/stdin-read-simulated.test.stdout
 file	42c5d1aeac72fe525ec6dfd0f38f9cdadbc847d1	tests/cases/run/stdin-readall-trusted.stdout

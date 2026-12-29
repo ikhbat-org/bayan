@@ -1638,3 +1638,42 @@ test "bound: a child streaming 100 MB through readLine stays under 10 MB" {
     assert(run.peakKb > 0)
     assert(run.peakKb < 10 * 1024)
 }
+
+/// Generates an LSP session with `initialize`, `didOpen`, 500x64 KB `didChange`, `didClose`, `shutdown`, and `exit`.
+const string boundLspGen = "#!/bin/sh\nset -eu\nframe() { printf 'Content-Length: %d\\r\\n\\r\\n%s' \"${#1}\" \"$1\"; }\npad=$(head -c 65450 /dev/zero | tr '\\0' 'a')\nsrc=\"// ${pad}\\\\nvoid main() {\\\\n    let x = 1\\\\n    assert(x == 1)\\\\n}\\\\n\"\ninit='{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"processId\":null,\"rootUri\":null,\"capabilities\":{}}}'\nopen=\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"method\\\":\\\"textDocument/didOpen\\\",\\\"params\\\":{\\\"textDocument\\\":{\\\"uri\\\":\\\"file:///tmp/bound.byn\\\",\\\"languageId\\\":\\\"bayan\\\",\\\"version\\\":1,\\\"text\\\":\\\"${src}\\\"}}}\"\nclose='{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\",\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/bound.byn\"}}}'\nshut='{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"shutdown\"}'\nex='{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}'\n{\n  frame \"$init\"\n  frame \"$open\"\n  i=2\n  while [ \"$i\" -le 501 ]; do\n    change=\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"method\\\":\\\"textDocument/didChange\\\",\\\"params\\\":{\\\"textDocument\\\":{\\\"uri\\\":\\\"file:///tmp/bound.byn\\\",\\\"version\\\":${i}},\\\"contentChanges\\\":[{\\\"text\\\":\\\"${src}\\\"}]}}\"\n    frame \"$change\"\n    i=$((i + 1))\n  done\n  frame \"$close\"\n  frame \"$shut\"\n  frame \"$ex\"\n} > \"$1\"\n"
+
+// Memory-gate audit P0 (2026-12-28): 500x64 KB `textDocument/didChange` messages through `bayan lsp`.
+// Each message is read, handled, and framed in its own `Arena` with no document text retained between messages;
+// without per-message arenas, 500x64 KB leaks >150 MB over the session.
+test "bound: bayan lsp handles 500x64 KB didChange messages under 64 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("lsp-didchange")
+    goldenWrite(root, for: "gen.sh", as: boundLspGen)
+    boundSh("sh \"$1/gen.sh\" \"$1/session.in\"", at: root)
+    let run = boundStart(
+        boundList(["sh", "-c", "exec \"$1\" lsp < session.in > session.out", "sh", exe]),
+        at: root,
+        as: List<string>(),
+    )
+    let text = Io.readText(Path.combine(root, "session.out")) catch ""
+    deleteWorkDir(root)
+    var i64 replies = 0
+    var i64 clean = 0
+    for line in text.parts(by: "\r\n") {
+        if line.contains("Content-Length: ") {
+            replies += 1
+        }
+        if line.contains("\"diagnostics\":[]") {
+            clean += 1
+        }
+    }
+    print($"bayan lsp 500x64 KB didChange peaked at {run.peakKb} KB ({replies} replies, {clean} clean), bound 64 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(replies == 504)
+    assert(clean == 502)
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}

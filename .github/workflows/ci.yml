@@ -1304,3 +1304,43 @@ jobs:
           path: tmp/hardening/filc-cell/log/
           if-no-files-found: ignore
 
+  # Memory-leak hardening on every CI build (memory-gate audit P0): runs ASan+LSan leak-shapes gate
+  # (`run/leak-shape-*`) and instruments `bayan`, `bayan-lsp`, and `bayan-mcp` for ASan+LSan smoke checks.
+  # Reuses compiler-linux-x64 to avoid a second bootstrap.
+  leak-shapes-linux-x64:
+    name: linux-x64 leak-shapes & tools asan
+    needs: compiler-linux-x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          for i in 1 2 3; do git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiler-linux-x64
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      - name: Leak shapes (ASan + LSan)
+        shell: bash
+        run: BAYAN_EXE="$BAYAN_EXE" bash scripts/hardening/sanitize.sh --leak-shapes
+      - name: Tools ASan + LSan smoke (bayan, bayan-lsp, bayan-mcp)
+        shell: bash
+        run: BAYAN_EXE="$BAYAN_EXE" bash scripts/hardening/sanitize.sh --tools
+      - name: Upload leak-shapes and tools ASan logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: leak-shapes-tools-logs-linux-x64
+          path: |
+            tmp/hardening/leak-shapes/log/
+            tmp/hardening/tools/log/
+            tmp/tools-lsan-measured.tsv
+          if-no-files-found: ignore
+

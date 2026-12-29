@@ -2,13 +2,15 @@
 # Sourced by sanitize.sh and sanitize.test.sh (plan 035): the LeakSanitizer report parsing and the leaked-bytes ratchet. It
 # sets no shell options and runs nothing when sourced.
 
-# lsan_key <report file>: the ratchet key of a report log/san.<program>.<pid>: run_<case> is <case>, any other program
+# lsan_key <report file>: the ratchet key of a report log/san.<program>.<pid>: run_<case> is <case>,
+# driver/tooling binaries (bayan, bayan-lsp, bayan-mcp) are tools/<name>, any other program
 # (runtime/tests/run.sh builds <name>.exe) is runtime/<name>.
 lsan_key() {
     local prog=${1##*/san.}
     prog=${prog%.*}
     case $prog in
         run_*) echo "${prog#run_}" ;;
+        bayan|bayan-lsp|bayan-mcp) echo "tools/$prog" ;;
         *) echo "runtime/${prog%.exe}" ;;
     esac
 }

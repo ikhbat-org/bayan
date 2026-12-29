@@ -1,0 +1,37 @@
+// `Io.append(path)` (Q1390): creates if missing, appends without truncating an existing file, supports `read`, `size`,
+// `sync`, `identity`, and fails `isDirectory` / `invalidInput` / `notFound` like `Io.create`.
+void main() uses fs, console, alloc fails IoError {
+    let dir = "file-append.tmp"
+    let path = $"{dir}/log.txt"
+    try Io.createDirectory(dir)
+    {
+        var f = try Io.append(path)
+        try f.write("first\n".bytes)
+        try f.sync()
+        print($"after first: size={try f.size()}")
+    }
+    {
+        var f = try Io.append(path)
+        try f.write("second\n".bytes)
+        let id = try f.identity()
+        var u8[32] buf = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        let n = try f.read(at: 0, to: buf.mutableSpan())
+        print($"after second: size={try f.size()} idSize={id.size} read={n}")
+    }
+    print(try Io.readText(path))
+    print($"dir: {appendOutcome(dir)}")
+    print($"nul: {appendOutcome("file-append\0.tmp")}")
+    print($"missing parent: {appendOutcome($"{dir}/nope/log.txt")}")
+    try Io.remove(path)
+    try Io.removeDirectory(dir)
+}
+
+string appendOutcome(string path) uses fs, alloc {
+    let _ = Io.append(path) catch switch {
+        .isDirectory => return "is directory",
+        .invalidInput => return "invalid input",
+        .notFound => return "not found",
+        _ => return "other",
+    }
+    return "ok"
+}
