@@ -114,9 +114,31 @@ grep -qF 'bash scripts/release/package.sh check-tag "$RELEASE_TAG"' <<<"$vc" || 
 grep -qF 'bash scripts/release/package.sh check-tag "v$(head -n 1 VERSION)"' <<<"$vc" || fail "version-check does not check PR VERSION"
 grep -qF 'bash scripts/release/package.sh check-dry-run-tag "$RELEASE_TAG"' <<<"$vc" || fail "version-check does not check dry-run tag"
 grep -qF 'bash scripts/docs/check.sh' <<<"$vc" || fail "version-check does not run scripts/docs/check.sh"
-for dep in memory-gate leak-check filc editor-gate laws gates-reuse ddc; do
+for dep in gates-reuse ddc; do
   blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
   grep -qx '    needs: version-check' <<<"$blk" || fail "release.yml's $dep job does not need version-check"
+done
+# Spec 039 R6-R7: exact-commit stage-1 artifacts per shared OS, reused by build, memory-gate, leak-check, filc, editor-gate, laws.
+grep -qx '  BAYAN_RESULT_CACHE: off' "$wf" || fail "release.yml does not enforce BAYAN_RESULT_CACHE: off (Spec 020 R13)"
+for s1 in stage1-linux-x64 stage1-macos-arm64; do
+  s1blk=$(awk -v j="  $s1:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
+  [ -n "$s1blk" ] || fail "release.yml has no $s1 job"
+  grep -qx '    needs: \[version-check, gates-reuse\]' <<<"$s1blk" || fail "release.yml's $s1 job does not need [version-check, gates-reuse]"
+  grep -qx "          name: release-$s1" <<<"$s1blk" || fail "release.yml's $s1 job does not upload release-$s1"
+  ! grep -nE -- '--cpu|native|BAYAN_NATIVE' <<<"$s1blk" || fail "release.yml's $s1 job builds stage 1 for native CPU instead of baseline"
+done
+for dep in leak-check filc editor-gate laws; do
+  blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
+  grep -qx '    needs: \[version-check, stage1-linux-x64\]' <<<"$blk" || fail "release.yml's $dep job does not need [version-check, stage1-linux-x64]"
+done
+for dep in leak-check filc; do
+  blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
+  grep -qx '          name: release-stage1-linux-x64' <<<"$blk" || fail "release.yml's $dep job does not download release-stage1-linux-x64"
+  ! grep -q 'scripts/release/build-driver.sh' <<<"$blk" || fail "release.yml's $dep job still rebuilds driver with build-driver.sh"
+done
+for dep in editor-gate laws; do
+  blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
+  grep -qx '      stage1_artifact: release-stage1-linux-x64' <<<"$blk" || fail "release.yml's $dep job does not pass stage1_artifact: release-stage1-linux-x64"
 done
 # Tree-hash gate reuse on tag push: the six verification jobs run on non-push only; gates-reuse verifies a prior green dry run.
 for vjob in memory-gate leak-check filc editor-gate laws ddc; do
@@ -136,9 +158,11 @@ grep -qw 'gates-reuse' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "
 # spec 019 R24/R25: no .NET in the build job, which builds from the bootstrap, nor in the memory gate (its bayan-lsp part
 # runs the Bayān server since T38b)
 build=$(awk '/^  build:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
-grep -qx '    needs: \[version-check, gates-reuse\]' <<<"$build" || fail "release.yml's build job does not need [version-check, gates-reuse]"
-grep -qF "!cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" <<<"$build" \
-  || fail "release.yml's build job does not wait on gates-reuse on push while staying unblocked on dry-run"
+grep -qx '    needs: \[version-check, gates-reuse, stage1-linux-x64, stage1-macos-arm64\]' <<<"$build" || fail "release.yml's build job does not need [version-check, gates-reuse, stage1-linux-x64, stage1-macos-arm64]"
+grep -qF "!cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" <<<"$build" \
+  || fail "release.yml's build job does not wait on gates-reuse on push and shared stage1 artifacts while staying unblocked on dry-run"
+grep -qF "release-stage1-linux-x64" <<<"$build" && grep -qF "release-stage1-macos-arm64" <<<"$build" \
+  || fail "release.yml's build job does not reuse shared stage1 artifacts for linux-x64 and osx-arm64"
 grep -qi 'dotnet' <<<"$build" && fail "release.yml's build job still uses .NET"
 ! grep -qE 'package\.sh check-(dry-run-)?tag|scripts/docs/check\.sh' <<<"$build" || fail "release.yml's build job still duplicates version/docs checks"
 grep -q 'bash scripts/bootstrap-build.sh' <<<"$build" || fail "release.yml's build job does not build from the bootstrap"
@@ -156,6 +180,8 @@ grep -qF 'BAYAN="$BAYAN_EXE" bash scripts/release/docs-pdf.sh' <<<"$docs" || fai
 ! grep -nE 'install-zig|bootstrap-build' <<<"$docs" || fail "release.yml's docs job builds stage 1 itself"
 mg=$(awk '/^  memory-gate:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
 [ -n "$mg" ] || fail "release.yml has no memory-gate job"
+grep -qx '    needs: \[version-check, stage1-linux-x64, stage1-macos-arm64\]' <<<"$mg" || fail "release.yml's memory-gate job does not need [version-check, stage1-linux-x64, stage1-macos-arm64]"
+grep -qF "release-stage1-linux-x64" <<<"$mg" && grep -qF "release-stage1-macos-arm64" <<<"$mg" || fail "release.yml's memory-gate job does not reuse shared stage1 artifacts"
 grep -qi 'dotnet' <<<"$mg" && fail "release.yml's memory-gate job still uses .NET"
 grep -qi 'dotnet' "$root/scripts/dist.sh" && fail "scripts/dist.sh still uses .NET"
 echo PASS

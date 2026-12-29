@@ -24,6 +24,10 @@ concurrency:
 permissions:
   contents: read
 
+# Spec 020 R13: release gates never reuse test results and never record to a result cache.
+env:
+  BAYAN_RESULT_CACHE: off
+
 jobs:
   # Fast pre-build version and docs gate (spec 039 R1): fail once in seconds on a tag/VERSION/docs mismatch instead of
   # failing all 6 target runners in `build`.
@@ -60,10 +64,138 @@ jobs:
         shell: bash
         run: bash scripts/docs/check.sh
 
-  build:
+  # Exact-commit stage-1 compiler for Linux x64 (spec 039 R6-R7): built once (with warm cache) and shared with build
+  # (linux-x64), memory-gate (ubuntu-24.04), leak-check, filc, editor-gate and laws. Shipped Linux archives still build
+  # stage-2 with glibc-cc.sh and pass glibc-check.sh.
+  stage1-linux-x64:
     needs: [version-check, gates-reuse]
     if: >-
       !cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        uses: actions/cache@v5
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Cache zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
+      - name: Install zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build from the bootstrap
+        if: steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: |
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Pack stage 1
+        shell: bash
+        run: |
+          s1=""
+          for f in bayan-stage1 bayan-stage1.exe; do if [ -f "tmp/bootstrap-build/$f" ]; then s1=$f; fi; done
+          [ -n "$s1" ] || { echo "no stage 1 binary in tmp/bootstrap-build" >&2; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$s1"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-stage1-linux-x64
+          path: compiler.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  # Exact-commit stage-1 compiler for macOS arm64 (spec 039 R6-R7): shared with build (osx-arm64) and memory-gate (macos-15).
+  stage1-macos-arm64:
+    needs: [version-check, gates-reuse]
+    if: >-
+      !cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        uses: actions/cache@v5
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Cache zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
+      - name: Install zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build from the bootstrap
+        if: steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: |
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Pack stage 1
+        shell: bash
+        run: |
+          s1=""
+          for f in bayan-stage1 bayan-stage1.exe; do if [ -f "tmp/bootstrap-build/$f" ]; then s1=$f; fi; done
+          [ -n "$s1" ] || { echo "no stage 1 binary in tmp/bootstrap-build" >&2; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$s1"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-stage1-macos-arm64
+          path: compiler.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: [version-check, gates-reuse, stage1-linux-x64, stage1-macos-arm64]
+    if: >-
+      !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
     strategy:
       fail-fast: false
       matrix:
@@ -84,14 +216,39 @@ jobs:
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
       # No .NET (spec 019 R24): zig is the C compiler where a runner has no cc (Windows) and the cross-build driver.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
-      # The shipped `bayan` is the self-hosted compiler (spec 017, 019 R25). Stage 0 is bootstrap/bayan.c built by a C
-      # compiler, stage 1 is src/driver built by stage 0 (scripts/bootstrap-build.sh), stage 2 is src/driver built by
-      # stage 1, native for this runner (no --target).
-      - name: Build stage 1 from the bootstrap
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-release-${{ runner.os }}-${{ runner.arch }}-
+      # The shipped `bayan` is the self-hosted compiler (spec 017, 019 R25). linux-x64 and osx-arm64 reuse the exact-commit
+      # stage-1 artifact built once above (spec 039 R7); the other four targets build stage 0+1 natively with cached zig.
+      - name: Download stage 1
+        if: matrix.rid == 'linux-x64' || matrix.rid == 'osx-arm64'
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.rid == 'linux-x64' && 'release-stage1-linux-x64' || 'release-stage1-macos-arm64' }}
+      - name: Unpack stage 1
+        if: matrix.rid == 'linux-x64' || matrix.rid == 'osx-arm64'
         shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "STAGE1=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      - name: Build stage 1 from the bootstrap
+        if: matrix.rid != 'linux-x64' && matrix.rid != 'osx-arm64'
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: |
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
           echo "STAGE1=$s1" >> "$GITHUB_ENV"
@@ -104,6 +261,8 @@ jobs:
         run: echo "BAYAN_CC=$(bash scripts/release/glibc-cc.sh ${{ matrix.rid }})" >> "$GITHUB_ENV"
       - name: Build stage 2 (the shipped bayan)
         shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: |
           mkdir -p publish
           "$STAGE1" build --mode safe --package src -o publish/${{ matrix.exe }} src/driver
@@ -113,6 +272,8 @@ jobs:
       # bayan-lsp ships beside bayan, built by this release's own bayan (spec 019 R37); package.sh refuses an archive without it.
       - name: Build bayan-lsp
         shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: ./publish/${{ matrix.exe }} build --package editors/language-server/src -o publish/${{ matrix.lsp }} editors/language-server/src/app
       # Fails the build when a Linux binary needs a glibc symbol newer than 2.28 (the step lists every version it needs).
       - name: Check glibc symbol versions
@@ -137,7 +298,7 @@ jobs:
   # requests (no bound of their own, each `bayan explain` child at the server's 120 s: about a minute), checkout and zig, with
   # a margin: 150.
   memory-gate:
-    needs: version-check
+    needs: [version-check, stage1-linux-x64, stage1-macos-arm64]
     if: github.event_name != 'push'
     timeout-minutes: 150
     strategy:
@@ -152,17 +313,38 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
-      # No .NET (spec 019 R24): the bayan-lsp bounds run on the Bayān server since T38b; the pinned bayan comes from the bootstrap.
+      # No .NET (spec 019 R24): the bayan-lsp bounds run on the Bayān server since T38b; stage-1 comes from release-stage1-*.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-test-${{ runner.os }}-${{ runner.arch }}-
+      - name: Download stage 1
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ runner.os == 'Linux' && 'release-stage1-linux-x64' || 'release-stage1-macos-arm64' }}
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: Memory gate
         shell: bash
         run: bash scripts/release/memory-gate.sh
 
   # The LeakSanitizer ratchet (plan 035): bytes each run/ case and runtime test leaks, against scripts/hardening/lsan-ratchet.tsv.
   leak-check:
-    needs: version-check
+    needs: [version-check, stage1-linux-x64]
     if: github.event_name != 'push'
     # Placeholder until the wp1 measurement; the landing step sets it to measured x 1.5 (law L028).
     timeout-minutes: 90
@@ -174,15 +356,35 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
-      - name: Build the driver
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-test-${{ runner.os }}-${{ runner.arch }}-
+      - name: Download stage 1
+        uses: actions/download-artifact@v8
+        with:
+          name: release-stage1-linux-x64
+      - name: Unpack stage 1
         shell: bash
-        run: bash scripts/release/build-driver.sh "$PWD/tmp/leak-check/bayan"
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: LeakSanitizer ratchet
         shell: bash
-        run: BAYAN_EXE="$PWD/tmp/leak-check/bayan" bash scripts/hardening/sanitize.sh --lsan
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: bash scripts/hardening/sanitize.sh --lsan
       - name: Upload the measured leak table
         if: always()
         uses: actions/upload-artifact@v7
@@ -192,7 +394,7 @@ jobs:
 
   # Fil-C memory-safety gate on every release build (pinned in scripts/hardening/versions.env, cached via actions/cache@v5).
   filc:
-    needs: version-check
+    needs: [version-check, stage1-linux-x64]
     if: github.event_name != 'push'
     timeout-minutes: 90
     runs-on: ubuntu-24.04
@@ -203,9 +405,21 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-test-${{ runner.os }}-${{ runner.arch }}-
       - name: Restore Fil-C toolchain
         uses: actions/cache@v5
         with:
@@ -215,26 +429,38 @@ jobs:
         id: filc
         shell: bash
         run: echo "cc=$(bash scripts/hardening/install-filc.sh)" >> "$GITHUB_OUTPUT"
-      - name: Build the driver
+      - name: Download stage 1
+        uses: actions/download-artifact@v8
+        with:
+          name: release-stage1-linux-x64
+      - name: Unpack stage 1
         shell: bash
-        run: bash scripts/release/build-driver.sh "$PWD/tmp/filc-gate/bayan"
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: Fil-C memory-safety gate
         shell: bash
-        run: BAYAN_EXE="$PWD/tmp/filc-gate/bayan" FILC_CC="${{ steps.filc.outputs.cc }}" bash scripts/hardening/filc.sh
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: FILC_CC="${{ steps.filc.outputs.cc }}" bash scripts/hardening/filc.sh
 
   # The memory gate of the VS Code extension and bayan-lsp (editor-gate.yml, also run on every push to dev).
   editor-gate:
-    needs: version-check
+    needs: [version-check, stage1-linux-x64]
     if: github.event_name != 'push'
     uses: ./.github/workflows/editor-gate.yml
+    with:
+      stage1_artifact: release-stage1-linux-x64
 
-  # The full tier of every enacted law (laws-nightly.yml, also its nightly schedule): 37 min on wp1, 180 min allowed. It runs
-  # once per release, on the dry run (a pull request into main or a dispatch); the tag push does not run the six verification
-  # gates again but reuses the green dry run by tree hash (gates-reuse).
+  # The full tier of every enacted law (laws-nightly.yml, also its nightly schedule): parallelized into nightly-modes +
+  # 4 laws-shard jobs sharing release-stage1-linux-x64 (spec 039 R7-R8). Runs once per release on the dry run; the tag push
+  # reuses the green dry run by tree hash (gates-reuse).
   laws:
-    needs: version-check
+    needs: [version-check, stage1-linux-x64]
     if: github.event_name != 'push'
     uses: ./.github/workflows/laws-nightly.yml
+    with:
+      stage1_artifact: release-stage1-linux-x64
 
   # The tag's verification gate: a green release.yml dry run (pull_request or workflow_dispatch) of the exact tree being
   # tagged must exist (scripts/ci/release-gates-green-for-tree.sh). A tag whose tree differs from the dry run's (main moved,

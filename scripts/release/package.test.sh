@@ -153,11 +153,11 @@ l_sm="$(yline '        run: ./publish/${{ matrix.exe }} --version | grep -Fx "ba
 [ -n "$l_s2" ] || fail "release.yml lacks the stage 2 build"
 [ -n "$l_sm" ] || fail "release.yml smoke test does not check the exact bayan <VERSION> line"
 [ "$l_zig" -lt "$l_s1" ] && [ "$l_s1" -lt "$l_s2" ] && [ "$l_s2" -lt "$l_sm" ] && [ "$l_sm" -lt "$l_pkg" ] || fail "release.yml: zig, stage 1, stage 2, smoke test and Package are out of order"
-grep -qxF -- '    needs: [version-check, gates-reuse]' "$y" || fail "build job does not need [version-check, gates-reuse]"
+grep -qxF -- '    needs: [version-check, gates-reuse, stage1-linux-x64, stage1-macos-arm64]' "$y" || fail "build job does not need [version-check, gates-reuse, stage1-linux-x64, stage1-macos-arm64]"
 l_build="$(yline '  build:')"
-l_build_if="$(grep -nF -m1 -- "!cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" "$y" | cut -d: -f1 || true)"
+l_build_if="$(grep -nF -m1 -- "!cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" "$y" | cut -d: -f1 || true)"
 [ -n "$l_build" ] && [ -n "$l_build_if" ] && [ "$l_build_if" -gt "$l_build" ] && [ "$l_build_if" -lt "$l_mg" ] \
-  || fail "build job does not gate on gates-reuse on tag push without blocking dry-run"
+  || fail "build job does not gate on gates-reuse on tag push and shared stage1 artifacts without blocking dry-run"
 grep -qxF -- '    needs: [version-check, build, memory-gate, leak-check, filc, editor-gate, laws, gates-reuse, ddc, docs]' "$y" || fail "release job no longer needs version-check, build, memory-gate, leak-check, filc, editor-gate, laws, gates-reuse, ddc and docs"
 # The dry run: workflow_dispatch with a version input, one tag value per job, the release job only on a tag push or a non-dry dispatch (which refuse-draft.sh stops).
 for line in '  workflow_dispatch:' "      version: { description: 'Dry-run version (e.g. 0.3.0-rc.1)', required: true }" \
