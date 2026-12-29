@@ -838,7 +838,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
         }
     }
     if hasOptionalChain(in e, by: in b.optChainSubs) {
-        return bindOptionalChain(ref b, through: ref c, for: in e, to: expected)
+        return bindOptionalChain(ref b, with: ref c, for: in e, to: expected)
     }
     switch e {
         case .literalExpr(let l):

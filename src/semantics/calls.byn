@@ -1988,7 +1988,7 @@ List<BExpr> t21BindArgumentList(
                     for: in ps,
                     by: in args,
                     at: ai,
-                    through: in given,
+                    with: in given,
                     as: fn,
                     rest: rest,
                     enforceNames: enforceNames,
@@ -2007,7 +2007,7 @@ List<BExpr> t21BindArgumentList(
                     fixReplacement: s ?? "",
                 )
                 if let expectedLabel = s {
-                    setMismatchLast(in b, through: ref c, for: "label", by: expectedLabel, as: text)
+                    setMismatchLast(in b, with: ref c, for: "label", by: expectedLabel, as: text)
                 }
                 let _ = t20BindArgumentValue(ref b, through: ref c, for: args[ai], as: -1)
                 mismatched = true
@@ -2063,7 +2063,7 @@ List<BExpr> t21BindArgumentList(
                     fixSpan: TextSpan { start: argSpan.start, length: 0 },
                     fixReplacement: $"{particle}: ",
                 )
-                setMismatchLast(in b, through: ref c, for: "label", by: particle, as: "")
+                setMismatchLast(in b, with: ref c, for: "label", by: particle, as: "")
             } else if enforceNames
                     && !inInstance
                     && (fn == -1 ? isBool(c.locals[p].type) : isFlagParameter(in c, for: p, from: fn))
@@ -2306,7 +2306,7 @@ string? t20ExpectedSlotLabel(
     for in List<LocalId> ps,
     by in List<parser.Argument> args,
     at i64 ai,
-    through in List<bool> given,
+    with in List<bool> given,
     as FuncId fn,
     LocalId rest,
     bool enforceNames,

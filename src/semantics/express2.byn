@@ -262,14 +262,14 @@ TextSpan qDotSpanOf(in Ctx c, from FileId file, for in parser.MemberExpr m) {
 /// Binds the leftmost unskipped `?.` in postfix chain `e` by evaluating its receiver once, short-circuiting the
 /// remaining chain when null, flattening `V?`, rejecting `ref this` through the borrowed receiver, and warning BYN2921
 /// (fix-it to `.`) when the receiver is provably non-null (spec §3.6, T31 B1).
-BExpr bindOptionalChain(ref Binder b, through ref Ctx c, for in parser.Expr e, to Type expected) {
-    return bindOptionalChainStep(ref b, through: ref c, for: in e, at: in e, to: expected)
+BExpr bindOptionalChain(ref Binder b, with ref Ctx c, for in parser.Expr e, to Type expected) {
+    return bindOptionalChainStep(ref b, with: ref c, for: in e, at: in e, to: expected)
 }
 
 /// Walks `cur` down the postfix spine of `root` to find the leftmost unskipped `?.` and binds `root` around it.
 BExpr bindOptionalChainStep(
     ref Binder b,
-    through ref Ctx c,
+    with ref Ctx c,
     for in parser.Expr root,
     at in parser.Expr cur,
     to Type expected
@@ -277,13 +277,13 @@ BExpr bindOptionalChainStep(
     switch cur {
         case .memberExpr(let m):
             if hasOptionalChain(in m.value.target, by: in b.optChainSubs) {
-                return bindOptionalChainStep(ref b, through: ref c, for: in root, at: in m.value.target, to: expected)
+                return bindOptionalChainStep(ref b, with: ref c, for: in root, at: in m.value.target, to: expected)
             }
-            return bindOptionalChainAt(ref b, through: ref c, for: in root, by: in m.value, to: expected)
+            return bindOptionalChainAt(ref b, with: ref c, for: in root, by: in m.value, to: expected)
         case .callExpr(let call):
-            return bindOptionalChainStep(ref b, through: ref c, for: in root, at: in call.value.callee, to: expected)
+            return bindOptionalChainStep(ref b, with: ref c, for: in root, at: in call.value.callee, to: expected)
         case .indexExpr(let idx):
-            return bindOptionalChainStep(ref b, through: ref c, for: in root, at: in idx.value.target, to: expected)
+            return bindOptionalChainStep(ref b, with: ref c, for: in root, at: in idx.value.target, to: expected)
         default:
             let span = parser.exprSpan(in root)
             return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), from: in root)
@@ -292,7 +292,7 @@ BExpr bindOptionalChainStep(
 
 BExpr bindOptionalChainAt(
     ref Binder b,
-    through ref Ctx c,
+    with ref Ctx c,
     for in parser.Expr root,
     by in parser.MemberExpr m,
     to Type expected
