@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1606
+cases	diag	1622
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	988
+cases	run	998
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14481,6 +14481,12 @@ file	9300a5d843b30cdd840f750d334ea4993c1e3b5a	tests/cases/diag/c-ulong-all-bits-
 file	4c473671dd53c14762341523d1aa2cf90f64dfed	tests/cases/diag/c-ulong-literal.diag
 file	f5b25aae26c83f9167dfd48117f9b7161bf60415	tests/cases/diag/c-void-not-pointer.diag
 file	cb872b6b48273ad1a2bc0290fb3eadd7d0d98ac5	tests/cases/diag/call-result-borrows-ref-argument.diag
+file	736ff249c952a5b15a9abfc97ac0c9913b45c113	tests/cases/diag/callbacks-branch-unregister-in-arena.diag
+file	f487cd990fc0f1b59b090ac9f99499f003d22a33	tests/cases/diag/callbacks-call-in-arena.diag
+file	b4d141b7ea82d2a3ae7f08b0bf75358ad97f6e5f	tests/cases/diag/callbacks-catch-never-in-arena.diag
+file	15527d9bccf94f23630b8db15b92203ecdddafd4	tests/cases/diag/callbacks-defer-overwrite-in-arena.diag
+file	eb37ce19c40f652459e2d08608eb79f54c054302	tests/cases/diag/callbacks-prearm-store-in-arena.diag
+file	8f987bbf2ae0a4ab316a36161b69ac329fade30e	tests/cases/diag/callbacks-ref-param-overwrite-in-arena.diag
 file	397b42548a4e9f323d57532226de9cc4eda2949f	tests/cases/diag/callee-allocates-in-arena.diag
 file	7d5f88e82f4fcca9475ade1cff01df755f52805a	tests/cases/diag/cancel-source-copied.diag
 file	1796b4a14e9bdfcd2c5e4169c42e8eb0f16c6f25	tests/cases/diag/cannot-infer-type.diag
@@ -14608,6 +14614,7 @@ file	22b15b139a049003fda6cf0f3a9327599baba466	tests/cases/diag/cstr-not-equatabl
 file	970b6929e061774a82bdb021bfef6f7fda1d7af5	tests/cases/diag/cstr-not-formattable.diag
 file	43652bc557081a176a4c66c1f129b13d16348ff9	tests/cases/diag/cstr-reserved-type-name.diag
 file	597bc4e40d58834edd153f3889b9a8221bdba189	tests/cases/diag/cstr-switch-pattern.diag
+file	541bfcc01174dc35bfadd39c4599263f16c82205	tests/cases/diag/cyclic-type-frees-storage.diag
 file	de37cd5916df736cab83c5128b2c94f8a702bab3	tests/cases/diag/dec-from-float-literal.diag
 file	7f1668c18a9cfd31bf3abef708463681c985c5ea	tests/cases/diag/dec-from-float-value.diag
 file	de91627886a5f36c9c34ab5d32472bf45b38f702	tests/cases/diag/dec-invalid-casts.diag
@@ -14642,6 +14649,8 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-entry-manifes
 file	a5877ec0c83c4e3e2b0547b696eb50786b90ca4a	tests/cases/diag/dep-grammar-not-widened/src/app/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-grammar-own-ok/src/app/main.diag
 file	09972b0f97b949dbd6ab311b57aef28e25854338	tests/cases/diag/dep-import-cycle-across/src/app/main.diag
+file	1557737ce48056446d07b9901796ddb0f70a0a40	tests/cases/diag/dep-lib-dyn-ref-in-arena/src/libarena/main.diag
+file	e484e84fd3a1aea56604acf01bef2e4c4e32eef0	tests/cases/diag/dep-lib-nonalloc-fail-in-arena/src/libnoallocfail/main.diag
 file	6ef383bb6075c20dc92feca47868143423c5a699	tests/cases/diag/dep-local-unknown-path/src/app/main.diag
 file	a5fc87bd0f294b37a974e25a4638cb1eb55aea29	tests/cases/diag/dep-manifest-error/src/app/main.diag
 file	3356ff5e7ce6efda99d388120dfbc93daf40e1fb	tests/cases/diag/dep-name-mismatch/src/app/main.diag
@@ -14696,6 +14705,7 @@ file	d8069e9d2d3cb94249c70a8e8e14929b44510461	tests/cases/diag/dyn-ref-list-elem
 file	dc304e0ce463d7067d341704efeaff217a629363	tests/cases/diag/dyn-ref-local-argument-modified.diag
 file	a73407fb1a5d91285d942eef144023b8258bb8fe	tests/cases/diag/dyn-ref-local-receiver-modified.diag
 file	36ea8089f7586d985f77e5bd2faa9e49cc9a8f2a	tests/cases/diag/dyn-ref-read-while-live.diag
+file	5dcb45092f73aabb8df40ca9a48bc2ab15a4e784	tests/cases/diag/dyn-ref-readonly-view-in-arena.diag
 file	7810c4c95c4b807859626544b825b0886fc16e26	tests/cases/diag/dyn-ref-ref-argument-outlived.diag
 file	d7e3a724ced186dc173adf0d7f7028ee50630085	tests/cases/diag/dyn-ref-returned-local.diag
 file	a99bf6e22381f4c45019ae982557481e987cbf9b	tests/cases/diag/dyn-ref-this-argument-changed-fields.diag
@@ -14807,6 +14817,7 @@ file	289631ee28ab09e29e7dbab39e4451c7ba7ed64a	tests/cases/diag/extern-signature-
 file	f28f0fc753fdc2e3907751bab8b167a8226b25e9	tests/cases/diag/fail-from-infallible.diag
 file	f00afd8e49a78d9a7eb3880c20688ca89ab1490f	tests/cases/diag/fail-in-defer.diag
 file	2044b0e133ab3a9dc408c1d51ab9fd46957aa262	tests/cases/diag/fail-undeclared-case.diag
+file	d143855c5dd18c41eefae52fd076d7fa8bac36dd	tests/cases/diag/failing-dyn-closure-in-arena.diag
 file	3e92805a99744adc06b7d36ed5d20534161c06bb	tests/cases/diag/fails-shorthand-before-uses.diag
 file	8dfa57132c92577d00ddaed85800bb77ce98f09f	tests/cases/diag/fails-shorthand-comment.diag
 file	f029071e59ec258d5ce95dde889eecf7af4b7932	tests/cases/diag/fails-shorthand-two-fails.diag
@@ -14954,6 +14965,7 @@ file	02c2fe63c3fdc4e5a00d73fd2f1e99e999a905e5	tests/cases/diag/generic-guard-mut
 file	432a463f927aefc8642895f9c41386b444a7bc82	tests/cases/diag/generic-instantiation-rules.diag
 file	f562dff3ce4a5bcfc919bdaed699359930d3ee58	tests/cases/diag/generic-method.diag
 file	05d0898263d935a9eec1978546cae641964f0d3e	tests/cases/diag/generic-ref-changes-state.diag
+file	ee72da31c5f084936b43507d6cc7651d581401d6	tests/cases/diag/generic-struct-nonmut-view-in-arena.diag
 file	8e94ba4110bc85dea967495905922ec8fead0f0e	tests/cases/diag/generic-unsupported-once.diag
 file	5ae7044cc5023177542b1b0d74e635745e350356	tests/cases/diag/getter-mutates.diag
 file	8573e4098cda4967f28dcadc74b0b597aa43acc6	tests/cases/diag/getter-named-like-method.diag
@@ -14974,6 +14986,7 @@ file	7faf04a4ad1a678ffc68e7feea9ec3a94ee8d41a	tests/cases/diag/if-let-owner-used
 file	fa43e8db6d3abb9419752f36d7ba0a378911cf52	tests/cases/diag/if-let-postfix-same-line.diag
 file	f2e4c4dbeda6c90e8570875fe34481274229c5a9	tests/cases/diag/if-let-second-binding.diag
 file	958a50189cc71043bd0d12809f64de6201792736	tests/cases/diag/if-let-spawn-escapes.diag
+file	d7e644b60ab4649c8c599f295c692041292611bf	tests/cases/diag/iface-default-nonmut-view-in-arena.diag
 file	6fdb2adaf184fe2fbf5d620285adc5fae2db730f	tests/cases/diag/immutable-assignment.diag
 file	975ae6e920226ce78411da2b3785504a4fd472b8	tests/cases/diag/import-cycle/main.diag
 file	da30ba3541393e441b2c3dd08d51f89ce5c5773a	tests/cases/diag/import-name-collision-qualified/main.diag
@@ -15680,6 +15693,9 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-join-reassi
 file	4264674bf189e88c4232eb9dcd20aaf3671ba75d	tests/cases/diag/spawn-lambda-in-collectall.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-name-in-condition.diag
 file	8b963a6069e8c54162a18f0c11ab05d035f13944	tests/cases/diag/spawn-offset-other-file/main.diag
+file	a94aae86b03e1d8c094d9526ddff5748ae6746f3	tests/cases/diag/spawn-outlives-conditional-arena.diag
+file	ed627609f4dad2d3385ac5c17654ad8cb8f40f63	tests/cases/diag/spawn-outlives-deep-conditional-arena.diag
+file	3ba4b5c9994310d8d81722287c5861b2c3fe9210	tests/cases/diag/spawn-outlives-provided-arena.diag
 file	048177794f64d889502e9e9708aae7b840d1def5	tests/cases/diag/spawn-outside-scope.diag
 file	423c4fa460f6293f96ab83fb7669b835110e9e9f	tests/cases/diag/spawn-readonly-borrow-mutated.diag
 file	fedb2597842eecdf385084b479eed65aaaa7fb06	tests/cases/diag/spawn-receiver-used-by-parent.diag
@@ -28093,7 +28109,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	838381932d53b9b09a54867700aa59f9ee476621	tests/cases/emit/run-c.sha256
+file	c40ab62dbc1a44fb0f1543625eaf775e1c38498d	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49665,6 +49681,12 @@ file	038865bf6938c37e783f0c7edbdaddb34c2a8234	tests/cases/run/borrowed-result-es
 file	c64171f4db9c1dcc4979aa6881ce2fbcb54da036	tests/cases/run/builtin-list-operands.stdout
 file	fa8b8854ea2914b98e88378358319867ee2e23e8	tests/cases/run/c-ulong-complement.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-plain-struct.stdout
+file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-helper-scoped-unregister-in-arena.stdout
+file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-loop-defer-in-arena.stdout
+file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/callbacks-named-noop-in-arena.stdout
+file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/callbacks-noop-in-arena.stdout
+file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-overwrite-key-in-arena.stdout
+file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-scoped-unregister-in-arena.stdout
 file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
 file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
 file	3a01f5180bb69bf7a7a850664ccd03b281486a37	tests/cases/run/cancel-defer-shield.stdout
@@ -50660,11 +50682,15 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-inclusive-ma
 file	056a762feb83927b3b77665d5317d26b80586b6c	tests/cases/run/span-of-fresh-list.stdout
 file	34eb8f767dfa416f3ea04d2d78390a99c2e20ea5	tests/cases/run/span-views-mutability.stdout
 file	c1c96eca37c42e2cf6482c4029e87a526800d826	tests/cases/run/spawn-channel-send-parent-memory.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/run/spawn-compute-plain-return.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-parent-memory.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/run/spawn-private-arena-plain-return.stdout
 file	29863ce3e0a64166bfccb34c0b500265157ac756	tests/cases/run/spawn-readers-then-span.stdout
+file	e081cf2a93207e7df9f7a0cf6d90f8fd555f2597	tests/cases/run/spawn-readonly-view.stdout
 file	c7b35bb623b4877a15ff89a7aa270f7aa89bce20	tests/cases/run/spawn-reads-views.stdout
 file	1c8892532ba47a5f5a1bf5186d526695c449ea7c	tests/cases/run/spawn-result-map-union.stdout
 file	cbe06a025763ff1eda85753655b60977b60df4d5	tests/cases/run/spawn-script-local.stdout
+file	d81cc0710eb6cf9efd5b920a8453e1e07157b6cd	tests/cases/run/spawn-shadowed-and-noalloc-arena.stdout
 file	4d7deeb6682a52fc6f0ad3590e656a94f9ae0b39	tests/cases/run/spawn-span-in-map-parent-memory.stdout
 file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span-parent-memory.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout

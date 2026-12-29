@@ -1,0 +1,24 @@
+#!/usr/bin/env bayan
+// A `.compute` spawned worker runs in its own runtime-owned arena; when its return and error types
+// need no relocation (`t68Shape == 0`), it never borrows the enclosing `provide allocator:` (Q1444).
+i64 worker() uses alloc, suspend {
+    let s = $"hi-{1}"
+    return s.length
+}
+
+void main() uses alloc, suspend, console {
+    var i64 total = 0
+    scope(workers: .compute) {
+        var Task<i64>? task = null
+        {
+            using let arena = Arena()
+            provide allocator: arena {
+                task = spawn worker()
+            }
+        }
+        if let pending = task {
+            total = pending.join()
+        }
+    }
+    print($"{total}")
+}

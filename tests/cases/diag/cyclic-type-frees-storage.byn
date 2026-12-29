@@ -1,0 +1,17 @@
+#!/usr/bin/env bayan
+// Assigning over a cyclic struct or union emits BYN2036 instead of overflowing the stack in region analysis (Q1229).
+struct SelfStruct {
+    SelfStruct next
+}
+
+union SelfUnion {
+    wrap(SelfUnion inner)
+}
+
+void clearStruct(ref SelfStruct? s) {
+    s = null
+}
+
+void clearUnion(ref SelfUnion? u) {
+    u = null
+}

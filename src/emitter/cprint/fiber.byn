@@ -435,26 +435,8 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
     return $"{name}({v}, {a})"
 }
 
-/// The relocation shape of the payloads `fn` can fail with: the most of `t68Shape` over every field of every variant
-/// of its error sets, -1 when one cannot be relocated.
-i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc {
-    var i64 shape = 0
-    let sets = t9Copy(c.functions[fn].errorSets)
-    for set in sets {
-        let variants = t9Copy(c.errorSets[set].variants)
-        for v in variants {
-            let fields = t9Copy(c.errorVariants[v].fields)
-            for field in fields {
-                let s = semantics.t68Shape(ref c, for: c.locals[field].type, at: 0)
-                return -1 if s < 0
-                if s > 0 {
-                    shape = 1
-                }
-            }
-        }
-    }
-    return shape
-}
+/// The relocation shape of the payloads `fn` can fail with (delegates to `semantics.t68ErrorShape`).
+i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc => semantics.t68ErrorShape(ref c, for: fn)
 
 /// The statements that relocate the payload of the error `e` that `fn` failed with into `a`.
 string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a) uses alloc {
@@ -482,77 +464,11 @@ string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a)
     return sb.finish()
 }
 
-/// Whether a value of `type` reaches a place the caller can see and the child can write: a mutable `Span<T>` or a
-/// `dyn ref I` that is not read-only, through optionals, tuples, fixed arrays, lists, read-only spans, maps, results,
-/// `Owned`, `Untrusted` and struct fields, and a `Channel<T>` or `Sender<T>`, whose `send` copies the item
-/// shallowly into memory the parent reads (a `Task<T>`'s result is relocated at the join, a `Receiver<T>` only
-/// reads). A kind not listed counts as writable (fail closed).
-bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
-    return true if depth > 16
-    let i = i64(type & 0xFFFFFFFF)
-    var parts = List<Type>()
-    switch semantics.kindOf(type) {
-        case .primitive or .enumType or .textView or .range or .nullType: return false
-        // T81: `CancelSource`, `Child`, `ChildStdin` and `ChildReader` write only their runtime-heap cells or OS pipes,
-        // never storing child-arena pointers into parent memory.
-        case .builtin:
-            let bk = semantics.builtinKindOf(i)
-            return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader && bk != .file
-                && bk != .signalReceiver
-        // A `Channel<T>` or `Sender<T>` whose item is relocatable (shape >= 0) copies into its own slot arena on send,
-        // so it cannot leak child-arena pointers into parent memory.
-        case .handle:
-            let hk = c.handleTypes[i].kind
-            return (hk == .channel || hk == .sender) && semantics.t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
-        case .span:
-            return true if !c.spanTypes[i].readOnly
-            return t68Writable(ref c, for: c.spanTypes[i].element, at: depth + 1)
-        case .dynRef: return !c.dynRefTypes[i].readOnly
-        case .unitType: return t68Writable(ref c, for: c.units[i].storage, at: depth + 1)
-        case .optional: return t68Writable(ref c, for: c.optionalTypes[i], at: depth + 1)
-        case .array: return t68Writable(ref c, for: c.arrayTypes[i].element, at: depth + 1)
-        case .list: return t68Writable(ref c, for: c.listTypes[i], at: depth + 1)
-        case .owned: return t68Writable(ref c, for: c.ownedTypes[i], at: depth + 1)
-        case .untrusted: return t68Writable(ref c, for: c.untrustedTypes[i], at: depth + 1)
-        case .map:
-            parts.append(c.mapTypes[i].key)
-            parts.append(c.mapTypes[i].value)
-        case .result:
-            parts.append(c.resultTypes[i].value)
-            parts.append(c.resultTypes[i].error)
-        case .structType:
-            for f in c.structs[i].fields {
-                parts.append(c.fields[f].type)
-            }
-        case .tuple:
-            for f in c.tupleTypes[i] {
-                parts.append(f.type)
-            }
-        default: return true
-    }
-    for p in parts {
-        return true if t68Writable(ref c, for: p, at: depth + 1)
-    }
-    return false
-}
+/// Whether a value of `type` reaches a place the caller can see and the child can write (delegates to `semantics.t68Writable`).
+bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc => semantics.t68Writable(ref c, for: type, at: depth)
 
-/// Whether a child running `fn` gets an arena of its own: every argument is by value (or a `ref` to a runtime
-/// handle) and reaches no mutable `Span<T>` or writable `dyn ref I` (`t68Writable`), and its result and error payloads
-/// can be relocated.
-bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
-    let parameters = t9Copy(c.functions[fn].parameters)
-    for p in parameters {
-        let type = c.locals[p].type
-        let kind = semantics.kindOf(type)
-        return false if semantics.paramByPointer(ref c, by: p) && kind != .handle
-        return false if t68Writable(ref c, for: type, at: 0)
-    }
-    let returnType = c.functions[fn].returnType
-    if !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
-        return false if semantics.t68Shape(ref c, for: returnType, at: 0) < 0
-    }
-    return !c.functions[fn].hasFails || t68ErrorShape(ref c, for: fn) >= 0
-}
+/// Whether a child running `fn` gets an arena of its own (delegates to `semantics.t68OwnArena`).
+bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc => semantics.t68OwnArena(ref c, for: fn)
 
 /// `t56RunBody` for a child with its own arena: the call runs with `byn_context` on the arena, then the result kept
 /// through `result` and a failure's payload are relocated into the allocator the child started with, and the arena

@@ -78,18 +78,47 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     changeStarts.append(r.changes.length)
     // Q1444: `xs.any(f)` passes the items to a function that may store them where its captures point.
     for k in 0..arguments.length {
-        continue if recv == -1
-            || c.functions[fn].builtin == .none
+        continue if c.functions[fn].builtin == .none
             || kindOf(exprType(c, for: arguments[k])) != .function
-        // Or store what it allocates in the items.
-        if r.contexts.length > 0
-                && !r.unsafeContext
-                && writtenByCall(ref c, by: arguments[k]).length > 0
-                && storesThrough(ref c, for: exprType(c, for: recv)) {
-            let memory = t37CopyBorrow(r.contexts[r.contexts.length - 1])
-            storeThrough(ref r, with: ref c, for: recv, by: memory, from: t37CopyBorrow(receiver), at: span)
+        // Or store what it allocates in the items, a callback handler, or what the function value captured.
+        if r.contexts.length > 0 && !r.unsafeContext {
+            let written = writtenByCall(ref c, by: arguments[k])
+            if written.length > 0 {
+                let memory = t37CopyBorrow(r.contexts[r.contexts.length - 1])
+                var writesParam = false
+                for t in written {
+                    if t == regionThis {
+                        storeThrough(
+                            ref r,
+                            with: ref c,
+                            for: arguments[k],
+                            by: t37CopyBorrow(memory),
+                            from: t37CopyBorrow(args[k]),
+                            at: span,
+                        )
+                    } else if t >= 0 {
+                        writesParam = true
+                    }
+                }
+                if writesParam {
+                    if recv != -1 && storesThrough(ref c, for: exprType(c, for: recv)) {
+                        storeThrough(ref r, with: ref c, for: recv, by: memory, from: t37CopyBorrow(receiver), at: span)
+                    } else if arguments.length > 0
+                            && (c.functions[fn].builtin == .callbacksCall
+                                || c.functions[fn].builtin == .callbacksCallShared) {
+                        storeThrough(
+                            ref r,
+                            with: ref c,
+                            for: arguments[0],
+                            by: t37CopyBorrow(memory),
+                            from: t37CopyBorrow(args[0]),
+                            at: span,
+                        )
+                    }
+                }
+            }
         }
-        continue if argumentKeeper(ref c, by: arguments[k]) is null
+        continue if recv == -1 || argumentKeeper(ref c, by: arguments[k]) is null
         let item = itemBorrow(ref c, for: receiver, as: spreadItem(c, for: exprType(c, for: recv)))
         storeThrough(ref r, with: ref c, for: arguments[k], by: item, from: t37CopyBorrow(args[k]), at: span)
     }
@@ -227,6 +256,9 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         if written == -1 {
             i += 1
             continue
+        }
+        if boundKind(written) == .local {
+            invalidateCallbackKey(ref r, through: ref c, for: c.bLocals[boundIndex(written)].local)
         }
         t25StateChanges(ref r, with: ref c, for: written, at: argSpan)
         let before = r.mutations.length
@@ -932,7 +964,9 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         if receiver != -1
                 && (isInvoke(c, for: fn)
                 ? argumentKeeper(ref c, by: receiver) is not null
-                : c.functions[fn].isMutating) {
+                : c.functions[fn].isMutating
+                    || c.functions[fn].builtin == .none
+                        && storesThrough(ref c, for: exprType(c, for: receiver))) {
             targets.append(regionThis)
         }
         var sources = List<i64>()
@@ -940,6 +974,12 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
             sources.append(k)
         }
         sources.append(regionThis)
+        if c.functions[fn].builtin == .none
+                && !isInvoke(c, for: fn)
+                && (c.library || (c.functions[fn].modifiers & 128) != 0)
+                && (fn < c.allocates.length && c.allocates[fn] || t41PassesAllocating(ref c, for: fn, from: arguments)) {
+            sources.append(regionAmbient)
+        }
         for t in targets {
             for s in sources {
                 if s != t {
@@ -1317,7 +1357,16 @@ bool t41BroadAllocates(ref Ctx c, for FuncId fn, by BExpr recv, from List<BExpr>
     if recv != -1 && kindOf(exprType(c, for: recv)) == .function {
         return functionMayAllocate(ref c, for: exprType(c, for: recv))
     }
-    // An interface method or `extern` function has no body for the effects pass to fill `allocates` from: assume it allocates.
+    if recv != -1 && isInvoke(c, for: fn) {
+        let called = calledType(c, by: recv)
+        if called >= 0 && kindOf(called) == .function {
+            return functionMayAllocate(ref c, for: called)
+        }
+    }
+    if c.functions[fn].iface != -1 && fn < c.allocates.length {
+        return c.allocates[fn]
+    }
+    // An `extern` function has no body for the effects pass to fill `allocates` from: assume it allocates.
     return true
 }
 
@@ -1370,9 +1419,42 @@ List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
     return bodies
 }
 
+/// Unwraps transparent function conversions to expose a directly named lambda or function reference.
+BExpr knownCallee(in Ctx c, by BExpr e) {
+    var cur = e
+    for _ in 0..8 {
+        break if boundKind(cur) != .conversion
+        let kind = c.bConversions[boundIndex(cur)].kind
+        break if !(kind is .identity or .toFunction or .functionToClosure or .closureToFunction)
+        cur = c.bConversions[boundIndex(cur)].operand
+    }
+    return cur
+}
+
 /// Where a call of the function value `callee` may store what it allocates: parameters by index, `regionThis` for what
-/// it captured.
+/// it captured. Uses the exact lambda or named function's summary when the callee is statically known.
 List<i64> writtenByCall(ref Ctx c, by BExpr callee) {
+    let known = knownCallee(c, by: callee)
+    if boundKind(known) == .lambda {
+        let lambda = c.bLambdas[boundIndex(known)].lambda
+        c.keepersRead = true
+        return c.lambdaWritten.contains(lambda) ? copyIds(in c.lambdaWritten[lambda]) : []
+    }
+    if boundKind(known) == .functionRef {
+        let fn = c.bFunctionRefs[boundIndex(known)].function
+        let template = templateOf(ref c, for: fn) ?? fn
+        if c.functions[template].body != -1 && c.functions[template].iface == -1 {
+            readSummary(ref c, for: template)
+            var exact = List<i64>()
+            if c.storeSummaries.contains(template) {
+                for pair in copyPairs(c.storeSummaries[template]) {
+                    continue if pair.source != regionAmbient || pair.target < 0
+                    exact.append(pair.target) if !t37HasId(exact, for: pair.target)
+                }
+            }
+            return exact
+        }
+    }
     var targets = List<i64>()
     let type = calledType(c, by: callee)
     c.keepersRead = true
@@ -1420,7 +1502,8 @@ void addFailures(
     by List<BExpr> arguments,
     to ref List<StorePair> pairs
 ) {
-    return if failureType(ref c, for: fn) is null || c.functions[fn].isAbstract
+    return if failureType(ref c, for: fn) is null
+        || c.functions[fn].isAbstract && !isInvoke(c, for: fn) && !c.library
     let builtin = c.functions[fn].builtin
     var allocates = builtin is .ioRun or .ioRunBatch or .taskJoin
     if builtin == .none {
@@ -1807,39 +1890,492 @@ Borrow allocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator) {
     return t41AllocatedFrom(ref r, through: ref c, for: allocator, by: borrow)
 }
 
+/// Deep-copies a callback-key owner map for control-flow snapshotting.
+Map<LocalId, List<LocalId>> copyKeyReserved(Ctx c, for FuncId fn, from Map<LocalId, List<LocalId>> m) {
+    var Map<LocalId, List<LocalId>> dst = []
+    return dst if m.length == 0
+    for k in c.functions[fn].locals {
+        if m.contains(k) {
+            dst[k] = copyIds(in m[k])
+        }
+    }
+    for k in c.functions[fn].captures {
+        if m.contains(k) && !dst.contains(k) {
+            dst[k] = copyIds(in m[k])
+        }
+    }
+    return dst
+}
+
+/// Joins `src`'s callback-key owner sets into `dst` (unioning per local; a local missing in one branch retains the
+/// other branch's owners, and outer locals present in `before` keep their pre-branch owners).
+void mergeKeyReserved(
+    Ctx c,
+    for FuncId fn,
+    to ref Map<LocalId, List<LocalId>> dst,
+    from Map<LocalId, List<LocalId>> src
+) {
+    return if src.length == 0
+    var keys = copyIds(in c.functions[fn].locals)
+    for k in c.functions[fn].captures {
+        keys.append(k) if !t37HasId(keys, for: k)
+    }
+    for k in keys {
+        continue if !src.contains(k)
+        if !dst.contains(k) {
+            dst[k] = copyIds(in src[k])
+            continue
+        }
+        var current = copyIds(in dst[k])
+        var grew = false
+        for item in src[k] {
+            if !t37HasId(current, for: item) {
+                current.append(item)
+                grew = true
+            }
+        }
+        if grew {
+            dst[k] = move current
+        }
+    }
+}
+
+/// Unions every possible `Reserved<K>` owner of `expr` into `r.keyReserved[local]` (`-1` marks an unknown/external
+/// owner). Returns true when `r.keyReserved[local]` gained a new entry.
+bool unionCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BExpr expr) {
+    let t = c.locals[local].type
+    return false if kindOf(t) != .handle
+        || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
+    var found = List<LocalId>()
+    callbackKeyReservedAll(r, through: ref c, for: expr, to: ref found)
+    found.append(-1) if found.length == 0
+    var current = r.keyReserved.contains(local) ? copyIds(in r.keyReserved[local]) : List<LocalId>()
+    var grew = false
+    for item in found {
+        if !t37HasId(current, for: item) {
+            current.append(item)
+            grew = true
+        }
+    }
+    if grew {
+        r.keyReserved[local] = move current
+        if !r.reporting && !r.keySnapshot {
+            r.dirty = true
+        }
+    }
+    return grew
+}
+
+/// Marks callback-key local `local` as possibly holding an unknown/external owner (`-1`), e.g. when passed by `ref`
+/// or `out` to a callee that may overwrite it.
+void invalidateCallbackKey(ref Regions r, through ref Ctx c, for LocalId local) {
+    let t = c.locals[local].type
+    return if kindOf(t) != .handle
+        || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
+    var current = r.keyReserved.contains(local) ? copyIds(in r.keyReserved[local]) : List<LocalId>()
+    if !t37HasId(current, for: -1) {
+        current.append(-1)
+        r.keyReserved[local] = move current
+        if !r.reporting && !r.keySnapshot {
+            r.dirty = true
+        }
+    }
+}
+
+/// Unions every callback-key declaration and assignment inside `stmt` into `r.keyReserved` until fixed point, so loop
+/// back-edges, deferred blocks, and block-exit defers see every owner a key local may receive.
+void seedKeyAssignments(ref Regions r, through ref Ctx c, for BStmt stmt) {
+    return if stmt == -1
+    let nodes = descendants(in c, for: stmt)
+    var assigns = List<(LocalId, BExpr)>()
+    for node in nodes {
+        let k = boundKind(node)
+        let idx = boundIndex(node)
+        if k == .localDecl {
+            let init = c.bLocalDecls[idx].initializer
+            continue if init == -1
+            let loc = c.bLocalDecls[idx].local
+            let t = c.locals[loc].type
+            if kindOf(t) == .handle && (c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey) {
+                assigns.append((loc, init))
+            }
+        } else if k == .assign {
+            let target = c.bAssigns[idx].target
+            if boundKind(target) == .local {
+                let loc = c.bLocals[boundIndex(target)].local
+                let t = c.locals[loc].type
+                if kindOf(t) == .handle && (c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey) {
+                    assigns.append((loc, c.bAssigns[idx].value))
+                }
+            }
+        } else if k == .call {
+            let callFn = c.bCalls[idx].function
+            if callFn != -1 {
+                let nArgs = c.bCalls[idx].arguments.length
+                let nParams = c.functions[callFn].parameters.length
+                var i64 j = 0
+                while j < nArgs && j < nParams {
+                    let arg = c.bCalls[idx].arguments[j]
+                    if t37RefOrOut(in c, for: c.functions[callFn].parameters[j]) && boundKind(arg) == .local {
+                        invalidateCallbackKey(ref r, through: ref c, for: c.bLocals[boundIndex(arg)].local)
+                    }
+                    j += 1
+                }
+            }
+        }
+    }
+    return if assigns.length == 0
+    for _ in 0..(assigns.length + 1) {
+        var grew = false
+        for (loc, rhs) in assigns {
+            grew = unionCallbackKey(ref r, through: ref c, for: loc, by: rhs) || grew
+        }
+        break if !grew
+    }
+}
+
+/// Updates `r.keyReserved[local]` on a declaration or assignment: replaces the owner set on straight-line definite
+/// assignments (`r.keyLoopDepth == 0`) and unions inside loops (`r.keyLoopDepth > 0`).
+void trackCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BExpr expr) {
+    if r.keyLoopDepth > 0 {
+        let _ = unionCallbackKey(ref r, through: ref c, for: local, by: expr)
+        return
+    }
+    let t = c.locals[local].type
+    return if kindOf(t) != .handle
+        || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
+    var found = List<LocalId>()
+    callbackKeyReservedAll(r, through: ref c, for: expr, to: ref found)
+    found.append(-1) if found.length == 0
+    r.keyReserved[local] = move found
+}
+
+/// Collects every `Reserved<K>` local a callback key expression `expr` may come from into `found`, appending `-1` when
+/// any branch or source has an unknown/external owner (or the worklist cap is reached).
+void callbackKeyReservedAll(Regions r, through ref Ctx c, for BExpr expr, to ref List<LocalId> found) {
+    var work = List<BExpr>()
+    var Map<BExpr, bool> seen = []
+    work.append(expr)
+    var i64 steps = 0
+    while work.length > 0 {
+        if steps >= 4096 {
+            found.append(-1) if !t37HasId(found, for: -1)
+            return
+        }
+        steps += 1
+        let cur = work[work.length - 1]
+        let _ = work.removeLast()
+        continue if cur == -1 || seen.contains(cur)
+        seen[cur] = true
+        let i = boundIndex(cur)
+        switch boundKind(cur) {
+            case .conversion:
+                if c.bConversions[i].kind is .identity or .narrow {
+                    work.append(c.bConversions[i].operand)
+                } else {
+                    found.append(-1) if !t37HasId(found, for: -1)
+                }
+            case .conditional:
+                work.append(c.bConditionals[i].whenTrue)
+                work.append(c.bConditionals[i].whenFalse)
+            case .coalesce:
+                work.append(c.bCoalesces[i].left)
+                work.append(c.bCoalesces[i].right)
+            case .switchExpr:
+                for arm in c.bSwitchExprs[i].arms {
+                    work.append(arm.value)
+                }
+            case .builtinCall:
+                if c.bBuiltinCalls[i].member == .reservedKey {
+                    let root = rootLocal(ref c, for: c.bBuiltinCalls[i].receiver)
+                    found.append(root) if !t37HasId(found, for: root)
+                } else {
+                    found.append(-1) if !t37HasId(found, for: -1)
+                }
+            case .local:
+                let loc = c.bLocals[i].local
+                if r.keyReserved.contains(loc) && r.keyReserved[loc].length > 0 {
+                    for res in r.keyReserved[loc] {
+                        found.append(res) if !t37HasId(found, for: res)
+                    }
+                } else {
+                    found.append(-1) if !t37HasId(found, for: -1)
+                }
+            default:
+                found.append(-1) if !t37HasId(found, for: -1)
+        }
+    }
+}
+
+/// Checks that `value` stored through callback key `view` outlives every possible handler registration reachable from
+/// `view` (`PermanentKey` and any unprovable/external/ambiguous owner fall back to depth 0).
+void checkCallbackKeyStore(
+    ref Regions r,
+    through ref Ctx c,
+    for BExpr view,
+    by Borrow value,
+    at TextSpan span,
+    Related? note = null
+) {
+    let kt = exprType(c, for: view)
+    let hk = c.handleTypes[typeIndex(kt)].kind
+    var i64 targetDepth = 0
+    let root = rootLocal(ref c, for: view)
+    var holder = root != -1 ? c.locals[root].name : "the callback handler"
+    if hk != .permanentKey {
+        var reserveds = List<LocalId>()
+        callbackKeyReservedAll(r, through: ref c, for: view, to: ref reserveds)
+        if reserveds.length > 0 {
+            var i64 minDepth = -1
+            var minHolder = holder
+            for res in reserveds {
+                if res == -1 {
+                    minDepth = 0
+                    minHolder = holder
+                    break
+                }
+                var owner = callbackHandlerOwner(r, through: ref c, for: res, isUnregister: hk == .unregisterKey)
+                if owner != -1 {
+                    let ownerDecl = r.declaredAt.tryGet(at: owner) ?? -1
+                    if !ownerEncloses(c, for: r.fn, at: ownerDecl, by: span) {
+                        // `.arm()` does not dominate `span` (e.g. runs in a later block or later in this block):
+                        // fall back to `res` when `res` encloses `span`, else conservative depth 0.
+                        let resDecl = r.declaredAt.tryGet(at: res) ?? -1
+                        if owner != res && r.depthOf.contains(res) && ownerEncloses(c, for: r.fn, at: resDecl, by: span) {
+                            owner = res
+                        } else {
+                            owner = -1
+                        }
+                    }
+                }
+                if owner == -1 || !r.depthOf.contains(owner) {
+                    minDepth = 0
+                    minHolder = holder
+                    break
+                }
+                var d = r.depthOf[owner]
+                // Same block: if `owner` was declared before an enclosing arena, that arena is freed before `owner`
+                // drops (reverse declaration order).
+                let ownerDecl = r.declaredAt.tryGet(at: owner) ?? -1
+                if ownerDecl != -1 {
+                    for ctxRoots in r.contextRoots {
+                        for allocRoot in ctxRoots {
+                            let allocDepth = r.depthOf.tryGet(at: allocRoot) ?? 0
+                            let allocDecl = r.declaredAt.tryGet(at: allocRoot) ?? -1
+                            if allocDepth == d && allocDecl != -1 && ownerDecl < allocDecl {
+                                d = allocDepth - 1
+                            }
+                        }
+                    }
+                }
+                if minDepth == -1 || d < minDepth {
+                    minDepth = d
+                    minHolder = c.locals[owner].name
+                }
+            }
+            if minDepth != -1 {
+                targetDepth = minDepth
+                holder = minHolder
+            }
+        }
+    }
+    t41CheckOutlives(ref r, through: ref c, for: value, by: targetDepth, as: holder, at: span, note: note)
+}
+
+/// True when the lexical scope declaring a local at `declPos` encloses `span` AND `declPos` precedes `span.start`,
+/// proving the local is already live at `span` and its drop runs when that enclosing scope exits.
+bool ownerEncloses(Ctx c, for FuncId fn, at i64 declPos, by TextSpan span) {
+    let real = t40RealSpan(c, for: span)
+    return false if declPos < 0 || declPos >= real.start || c.functions[fn].body == -1
+    let nodes = descendants(in c, for: c.functions[fn].body)
+    var best = TextSpan.fromBounds(0, until: 0)
+    var found = false
+    for node in nodes {
+        let k = boundKind(node)
+        if k == .block {
+            let bl = blockSpan(c, for: node)
+            if bl.start <= declPos && declPos < bl.end && (!found || bl.length < best.length) {
+                best = bl
+                found = true
+            }
+        } else if k == .switchStmt {
+            for sec in c.bSwitches[boundIndex(node)].sections {
+                continue if sec.body.length == 0
+                let first = nodeSpan(c, for: sec.body[0])
+                let last = nodeSpan(c, for: sec.body[sec.body.length - 1])
+                let bl = TextSpan.fromBounds(first.start, until: last.end)
+                if bl.start <= declPos && declPos < bl.end && (!found || bl.length < best.length) {
+                    best = bl
+                    found = true
+                }
+            }
+        }
+    }
+    return found && best.start <= real.start && real.end <= best.end
+}
+
+/// When `reserved` (`Reserved<UnregisterKey<I>>` or `Reserved<ScopedKey<I>>`) has a provably local lifetime in `r.fn`,
+/// returns the local whose drop releases the callback slot (`reg` from `let reg = reserved.arm(...)`, or `reserved`
+/// itself if never armed and never moved); otherwise -1 (caller treats the handler as program-long).
+LocalId callbackHandlerOwner(in Regions r, through ref Ctx c, for LocalId reserved, bool isUnregister) {
+    return -1 if reserved == -1 || c.functions[r.fn].body == -1
+    let nodes = descendants(in c, for: c.functions[r.fn].body)
+    var LocalId reg = -1
+    var i64 armCalls = 0
+    var i64 reservedRefs = 0
+    var i64 safeReservedRefs = 0
+    for node in nodes {
+        let k = boundKind(node)
+        let idx = boundIndex(node)
+        if k == .local && c.bLocals[idx].local == reserved {
+            reservedRefs += 1
+        } else if k == .builtinCall && c.bBuiltinCalls[idx].member == .reservedKey {
+            let recv = c.bBuiltinCalls[idx].receiver
+            if boundKind(recv) == .local && c.bLocals[boundIndex(recv)].local == reserved {
+                safeReservedRefs += 1
+            }
+        } else if k == .localDecl {
+            var init = c.bLocalDecls[idx].initializer
+            continue if init == -1
+            if boundKind(init) == .conversion && c.bConversions[boundIndex(init)].kind == .identity {
+                init = c.bConversions[boundIndex(init)].operand
+            }
+            if boundKind(init) == .call {
+                let ci = boundIndex(init)
+                if c.functions[c.bCalls[ci].function].builtin == .reservedArm {
+                    var recv = c.bCalls[ci].receiver
+                    if boundKind(recv) == .moveExpr {
+                        recv = c.bMoves[boundIndex(recv)].operand
+                    }
+                    if boundKind(recv) == .local && c.bLocals[boundIndex(recv)].local == reserved {
+                        reg = c.bLocalDecls[idx].local
+                    }
+                }
+            }
+        } else if k == .call {
+            if c.functions[c.bCalls[idx].function].builtin == .reservedArm {
+                var recv = c.bCalls[idx].receiver
+                if boundKind(recv) == .moveExpr {
+                    recv = c.bMoves[boundIndex(recv)].operand
+                }
+                if boundKind(recv) == .local && c.bLocals[boundIndex(recv)].local == reserved {
+                    armCalls += 1
+                    safeReservedRefs += 1
+                }
+            }
+        }
+    }
+    // Any other reference to `reserved` (move, return, store, pass) may extend its lifetime past its block.
+    return -1 if reservedRefs != safeReservedRefs
+    if !isUnregister {
+        return armCalls == 0 ? reserved : -1
+    }
+    return reserved if armCalls == 0
+    return -1 if armCalls != 1 || reg == -1
+    // `Registration<U>` has no non-moving operations; if `reg` is never referenced as a local expression anywhere in
+    // the function, it stays in `reg` and is dropped at the end of `reg`'s block.
+    for node in nodes {
+        return -1 if boundKind(node) == .local && c.bLocals[boundIndex(node)].local == reg
+    }
+    return reg
+}
+
+/// Every local root an allocator expression may evaluate to: direct locals (following `dyn ref` borrows), branches of
+/// `?:`, `??`, and `switch`, conversions (`.identity`, `.narrow`, `.toDynRef`, `.toOwnedDyn`), and `t41Roots` places.
+/// Uses an iterative worklist bounded at 4096 nodes; returns false when capped so callers fail closed.
+bool allocatorRoots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<LocalId> roots) {
+    return true if e == -1
+    var work = List<BExpr>()
+    var Map<BExpr, bool> seen = []
+    work.append(e)
+    var i64 steps = 0
+    while work.length > 0 {
+        return false if steps >= 4096
+        steps += 1
+        let cur = work[work.length - 1]
+        let _ = work.removeLast()
+        continue if cur == -1 || seen.contains(cur)
+        seen[cur] = true
+        let root = t41Root(ref r, through: ref c, for: cur)
+        if root != -1 {
+            if kindOf(c.locals[root].type) == .dynRef && r.locals.contains(root) && r.locals[root].owners.length > 0 {
+                for owner in r.locals[root].owners {
+                    roots.append(owner) if !t37HasId(roots, for: owner)
+                }
+            } else {
+                roots.append(root) if !t37HasId(roots, for: root)
+            }
+            continue
+        }
+        let i = boundIndex(cur)
+        switch boundKind(cur) {
+            case .conditional:
+                work.append(c.bConditionals[i].whenTrue)
+                work.append(c.bConditionals[i].whenFalse)
+            case .coalesce:
+                work.append(c.bCoalesces[i].left)
+                work.append(c.bCoalesces[i].right)
+            case .switchExpr:
+                for arm in c.bSwitchExprs[i].arms {
+                    work.append(arm.value)
+                }
+            case .conversion:
+                if c.bConversions[i].kind is .identity or .narrow or .toDynRef or .toOwnedDyn {
+                    work.append(c.bConversions[i].operand)
+                }
+            default:
+                var found = List<LocalId>()
+                t41Roots(ref r, through: ref c, for: cur, to: ref found)
+                for item in found {
+                    roots.append(item) if !t37HasId(roots, for: item)
+                }
+        }
+    }
+    return true
+}
+
 Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, by Borrow borrow) {
-    let root = t41Root(ref r, through: ref c, for: allocator)
-    return t37CopyBorrow(borrow) if root == -1
-    let depth = r.depthOf.tryGet(at: root) ?? 0
+    var roots = List<LocalId>()
+    let complete = allocatorRoots(ref r, through: ref c, for: allocator, to: ref roots)
+    return t37CopyBorrow(borrow) if complete && roots.length == 0
     var regions = List<Region>()
     // coverage-exempt: Q746
     for x in borrow.regions {
         regions.append(x)
     }
-    if depth > 0 {
-        let region = Region { depth: depth, name: $"arena `{c.locals[root].name}`" }
-        // coverage-exempt: Q746
-        if !t37HasRegion(in regions, for: in region) {
-            regions.append(region)
-        }
-    }
-    // In a summary, memory from an allocator parameter borrows that parameter.
-    if r.summary {
-        let ps = copyIds(c.functions[r.fn].parameters)
-        for index in 0..ps.length {
-            continue if ps[index] != root
-            let region = Region { depth: 0, name: "the caller's data", source: index }
-            // coverage-exempt: Q746
-            if !t37HasRegion(regions, for: region) {
-                regions.append(region)
-            }
-            break
+    if !complete {
+        let cap = Region { depth: r.depth, name: "the provided allocator" }
+        if !t37HasRegion(in regions, for: in cap) {
+            regions.append(cap)
         }
     }
     var owners = copyIds(in borrow.owners)
-    // coverage-exempt: Q746
-    if !t37HasId(in owners, for: root) {
-        owners.append(root)
+    for root in roots {
+        let depth = r.depthOf.tryGet(at: root) ?? 0
+        if depth > 0 {
+            let region = Region { depth: depth, name: $"arena `{c.locals[root].name}`" }
+            // coverage-exempt: Q746
+            if !t37HasRegion(in regions, for: in region) {
+                regions.append(region)
+            }
+        }
+        // In a summary, memory from an allocator parameter borrows that parameter.
+        if r.summary {
+            let ps = copyIds(c.functions[r.fn].parameters)
+            for index in 0..ps.length {
+                continue if ps[index] != root
+                let region = Region { depth: 0, name: "the caller's data", source: index }
+                // coverage-exempt: Q746
+                if !t37HasRegion(regions, for: region) {
+                    regions.append(region)
+                }
+                break
+            }
+        }
+        // coverage-exempt: Q746
+        if !t37HasId(in owners, for: root) {
+            owners.append(root)
+        }
     }
     return Borrow { regions: move regions, owners: move owners }
 }
@@ -2355,6 +2891,12 @@ void storeThrough(
         continue if inside && (region.depth > 0 || !given)
         depth = region.depth if depth == -1 || region.depth < depth
     }
+    let vt = exprType(c, for: view)
+    if kindOf(vt) == .handle
+            && (c.handleTypes[typeIndex(vt)].kind is .permanentKey or .unregisterKey or .scopedKey) {
+        checkCallbackKeyStore(ref r, through: ref c, for: view, by: value, at: span, note: note)
+        return
+    }
     t41CheckOutlives(
         ref r,
         through: ref c,
@@ -2530,7 +3072,7 @@ KeepingLambda? argumentKeeper(ref Ctx c, by BExpr callee) {
 
 /// Whether a value of `t` has a writable view of storage that can hold a borrow (a `Span<string>`, a writable `dyn ref`,
 /// a function that returns one), at any depth: storing through it reaches that storage.
-bool storesThrough(ref Ctx c, for Type t) uses alloc {
+public bool storesThrough(ref Ctx c, for Type t) uses alloc {
     if !c.storesThroughOf.contains(t) {
         let read = c.keepersRead
         c.keepersRead = false
@@ -2831,17 +3373,51 @@ public bool holdsWritableView(ref Ctx c, for Type t) uses alloc {
     return c.writableViewOf[t]
 }
 
-/// `holdsWritableView`; with `storing`, only a writable `dyn ref` and a writable `Span<T>` whose items can hold a borrow count; with `freeing`, only a writable `Span<T>` whose items own storage counts, and nothing hidden does.
-bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = false, bool storing = false) {
+/// True when a value of interface `iface` may hide a conformer that stores through a view (e.g. a `List<Span<string>>`
+/// field). In a library build, downstream conformers are unseen, so this is conservative. Bounded at `depth > 32`.
+bool interfaceStoresThrough(ref Ctx c, for InterfaceId iface, by ref List<Type> seen, i64 depth = 0) {
+    return true if c.library || depth > 32
+    let target = c.interfaces[iface].template != -1 ? c.interfaces[iface].template : iface
+    let t = interfaceTypeOf(iface)
+    return false if t37HasId(seen, for: t)
+    seen.append(t)
+    for k in 0..c.conformances.length {
+        let ci = c.conformances[k].iface
+        continue if ci != iface && (c.interfaces[ci].template != -1 ? c.interfaces[ci].template : ci) != target
+        return true if holdsView(
+            ref c,
+            for: structTypeOf(c.conformances[k].type),
+            by: ref seen,
+            storing: true,
+            depth: depth + 1,
+        )
+    }
+    return false
+}
+
+/// `holdsWritableView`; with `storing`, only a writable `dyn ref` (or `dyn ref readonly` whose interface has a
+/// view-holding conformer), a callback key, and a writable `Span<T>` whose items can hold a borrow count; with
+/// `freeing`, only a writable `Span<T>` whose items own storage counts, and nothing hidden does. Bounded at `depth > 32`.
+bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = false, bool storing = false, i64 depth = 0) {
+    return !freeing if depth > 32
     let i = typeIndex(t)
     var types = List<Type>()
     switch kindOf(t) {
         case .typeParam: return !freeing
-        case .interfaceType: return !freeing && !storing
+        case .interfaceType:
+            return interfaceStoresThrough(ref c, for: i, by: ref seen, depth: depth + 1) if storing
+            return !freeing
         case .dynRef:
             return !freeing if !storing
-            return !c.dynRefTypes[i].readOnly if c.dynRefTypes[i].function < 0
+            if c.dynRefTypes[i].function < 0 {
+                return true if !c.dynRefTypes[i].readOnly
+                return interfaceStoresThrough(ref c, for: c.dynRefTypes[i].iface, by: ref seen, depth: depth + 1)
+            }
             types.append(c.dynRefTypes[i].function)
+        case .handle:
+            return false if !storing
+            let hk = c.handleTypes[i].kind
+            return hk is .scopedKey or .permanentKey or .unregisterKey
         case .function:
             return !freeing if !storing
             c.keepersRead = true
@@ -2898,7 +3474,7 @@ bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = fal
         default: return false
     }
     for ft in types {
-        return true if holdsView(ref c, for: ft, by: ref seen, freeing: freeing, storing: storing)
+        return true if holdsView(ref c, for: ft, by: ref seen, freeing: freeing, storing: storing, depth: depth + 1)
     }
     return false
 }
@@ -4421,13 +4997,13 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
     switch kindOf(t) {
         case .primitive:
             return isString(t)
-        case .span or .list or .map or .owned or .dynRef or .textView or .function:
+        case .span or .list or .map or .owned or .dynRef or .interfaceType or .textView or .function:
             return true
         // Spec 027 T242: a guard borrows its mutex.
         case .handle:
             // A task's result may borrow what its arguments do (`s = t.join()`).
             return mayBorrow(ref c, for: c.handleTypes[i].item, by: ref seen) if c.handleTypes[i].kind == .task
-            return c.handleTypes[i].kind is .mutexGuard or .asyncMutexGuard
+            return c.handleTypes[i].kind is .mutexGuard or .asyncMutexGuard or .scopedKey or .permanentKey or .unregisterKey
         case .builtin:
             return t == builtinType(.strBuf) || t == builtinType(.processResult)
         case .untrusted:
@@ -5305,6 +5881,29 @@ i64 runsAt(i64 position, by List<(TextSpan span, i64 last)> delayed) {
 
 const string spawnBorrowHelp = "finish with the task first by ending its `scope`, or give the task its own copy"
 
+/// True when a spawned call to `fn` may allocate from its inherited `byn_context`: `fn` allocates, receives an
+/// allocating function value, or returns/fails with a heap payload that child-arena relocation copies into `parent`.
+/// A plain child with its own arena (`t68OwnArena`) runs `fn` on its private arena and only touches `parent` if its
+/// result or failure payload needs relocation (`t68Shape > 0` / `t68ErrorShape > 0`).
+bool spawnUsesAllocator(ref Ctx c, for FuncId fn, by BExpr recv, from List<BExpr> arguments, bool isCompute) {
+    let ret = c.functions[fn].returnType
+    let retShape = isVoid(ret) || isNever(ret) ? 0 : t68Shape(ref c, for: ret, at: 0)
+    let errShape = c.functions[fn].hasFails ? t68ErrorShape(ref c, for: fn) : 0
+    if retShape > 0 || errShape > 0 {
+        return true
+    }
+    if isCompute && retShape == 0 && errShape == 0 {
+        return false
+    }
+    if !isCompute && recv == -1 && c.functions[fn].owner == -1 && t68OwnArena(ref c, for: fn) {
+        return false
+    }
+    if t41IsBroad(c, for: fn) {
+        return t41BroadAllocates(ref c, for: fn, by: recv, from: arguments)
+    }
+    return fn >= c.allocates.length || c.allocates[fn] || t41PassesAllocating(ref c, for: fn, from: arguments)
+}
+
 /// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
 /// what it borrows (R2). A `ref` borrow is exclusive: the parent and the siblings may not use the local (BYN6214) and
 /// may not move it (BYN3324); a read-only borrow forbids writes (BYN3323) and moves (BYN3324) by either. A local that
@@ -5334,6 +5933,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     var Map<LocalId, i64> declared = []
     var blocks = List<TextSpan>()
     var loops = List<TextSpan>()
+    var contexts = List<BNode>()
     var stores = List<SpawnStore>()
     var thisCalls = List<BNode>()
     for node in nodes {
@@ -5398,6 +5998,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             declared[c.bLocalDecls[i].local] = nodeSpan(in c, for: node).start
         } else if k == .block {
             blocks.append(blockSpan(c, for: node))
+        } else if k == .contextStmt && c.bContexts[i].allocator != -1 {
+            contexts.append(node)
         } else if k == .ifStmt && letHoldsValue(in c, for: c.bIfs[i].condition) {
             declareHeld(ref c, from: c.bIfs[i].condition, for: c.bIfs[i].then, to: ref declared, with: ref blocks)
         } else if k == .switchStmt {
@@ -5508,6 +6110,43 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
             let parameterType = c.locals[c.functions[fn].parameters[a]].type
             holdViews(to: ref borrows, by: r, with: ref c, for: arguments[a], as: parameterType)
+        }
+        // A spawned fiber inherits `byn_context` (`byn_sched_spawn`), so the effective (innermost) enclosing
+        // `provide allocator:` must outlive the task and stay unmodified while it runs when the child allocates or
+        // relocates a heap result/error payload into the parent allocator.
+        var BNode activeCtx = -1
+        var i64 activeSize = -1
+        for ctxNode in contexts {
+            let bodySpan = nodeSpan(c, for: c.bContexts[boundIndex(ctxNode)].body)
+            continue if !(bodySpan.start <= span.start && span.end <= bodySpan.end)
+            if activeSize == -1 || bodySpan.length < activeSize {
+                activeCtx = ctxNode
+                activeSize = bodySpan.length
+            }
+        }
+        let isCompute = c.computeScopes.contains(declKey(r.source, at: scopeStart))
+        if activeCtx != -1 && spawnUsesAllocator(ref c, for: fn, by: receiver, from: arguments, isCompute: isCompute) {
+            var allocRoots = List<LocalId>()
+            let complete = allocatorRoots(
+                ref r,
+                through: ref c,
+                for: c.bContexts[boundIndex(activeCtx)].allocator,
+                to: ref allocRoots,
+            )
+            if !complete {
+                regionReport(
+                    ref r,
+                    through: ref c,
+                    for: .borrowOutlivesSource,
+                    at: span,
+                    by: ("the provided allocator", c.functions[fn].name, "", "", ""),
+                    label: "allocator expression is too deeply nested to prove it outlives the task's scope",
+                    help: spawnBorrowHelp,
+                )
+            }
+            for root in allocRoots {
+                borrows.append(SpawnBorrow { local: root, exclusive: false, at: span, view: true })
+            }
         }
         for borrow in borrows {
             let name = borrow.whole ? "this" : t41RootName(r, through: c, for: borrow.local)
@@ -6434,6 +7073,91 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
         }
     }
     return shape
+}
+
+/// The relocation shape of the payloads `fn` can fail with: the most of `t68Shape` over every field of every variant
+/// of its error sets, -1 when one cannot be relocated.
+public i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc {
+    var i64 shape = 0
+    for set in copyIds(c.functions[fn].errorSets) {
+        for v in copyIds(c.errorSets[set].variants) {
+            for field in copyIds(c.errorVariants[v].fields) {
+                let s = t68Shape(ref c, for: c.locals[field].type, at: 0)
+                return -1 if s < 0
+                if s > 0 {
+                    shape = 1
+                }
+            }
+        }
+    }
+    return shape
+}
+
+/// Whether a value of `type` reaches a place the caller can see and a spawned child can write (mutable `Span<T>`,
+/// writable `dyn ref I`, callback key handle, non-relocatable `Channel<T>`/`Sender<T>`, or any container holding one).
+/// Shared between the emitter (`t68OwnArena`) and spawn lifetime checks (`spawnUsesAllocator`).
+public bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
+    return true if depth > 16
+    let i = typeIndex(type)
+    var parts = List<Type>()
+    switch kindOf(type) {
+        case .primitive or .enumType or .textView or .range or .nullType: return false
+        case .builtin:
+            let bk = builtinKindOf(i)
+            return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader && bk != .file
+                && bk != .signalReceiver
+        case .handle:
+            let hk = c.handleTypes[i].kind
+            return true if hk is .scopedKey or .permanentKey or .unregisterKey
+            return (hk == .channel || hk == .sender) && t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
+        case .span:
+            return true if !c.spanTypes[i].readOnly
+            return t68Writable(ref c, for: c.spanTypes[i].element, at: depth + 1)
+        case .dynRef:
+            return true if !c.dynRefTypes[i].readOnly
+            return storesThrough(ref c, for: type)
+        case .unitType: return t68Writable(ref c, for: c.units[i].storage, at: depth + 1)
+        case .optional: return t68Writable(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return t68Writable(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .list: return t68Writable(ref c, for: c.listTypes[i], at: depth + 1)
+        case .owned: return t68Writable(ref c, for: c.ownedTypes[i], at: depth + 1)
+        case .untrusted: return t68Writable(ref c, for: c.untrustedTypes[i], at: depth + 1)
+        case .map:
+            parts.append(c.mapTypes[i].key)
+            parts.append(c.mapTypes[i].value)
+        case .result:
+            parts.append(c.resultTypes[i].value)
+            parts.append(c.resultTypes[i].error)
+        case .structType:
+            for f in c.structs[i].fields {
+                parts.append(c.fields[f].type)
+            }
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                parts.append(f.type)
+            }
+        default: return true
+    }
+    for p in parts {
+        return true if t68Writable(ref c, for: p, at: depth + 1)
+    }
+    return false
+}
+
+/// Whether a spawned child running `fn` gets an arena of its own: every argument is by value (or a `ref` to a runtime
+/// handle) and reaches no writable view (`t68Writable`), and its result and error payloads can be relocated.
+public bool t68OwnArena(ref Ctx c, for FuncId fn) uses alloc {
+    for p in copyIds(c.functions[fn].parameters) {
+        let type = c.locals[p].type
+        let kind = kindOf(type)
+        return false if paramByPointer(ref c, by: p) && kind != .handle
+        return false if t68Writable(ref c, for: type, at: 0)
+    }
+    let returnType = c.functions[fn].returnType
+    if !isVoid(returnType) && !isNever(returnType) {
+        return false if t68Shape(ref c, for: returnType, at: 0) < 0
+    }
+    return !c.functions[fn].hasFails || t68ErrorShape(ref c, for: fn) >= 0
 }
 
 /// Spec 027 R9, R16 (P10, T225): `NotSendable` at each `Channel<T>.open` whose `T` cannot move to another thread,

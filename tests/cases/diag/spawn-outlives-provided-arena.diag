@@ -1,0 +1,6 @@
+error BYN3305: `arena` does not live as long as `worker`, which borrows it
+
+  12 │                 let _ = spawn worker()
+     │                               ^^^^^^^^ declared in a block that ends before the task's scope
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

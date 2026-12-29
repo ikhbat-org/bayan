@@ -916,6 +916,9 @@ public struct Ctx {
     /// or function used as a value that stores what it allocates: a call of a function value of its type may do so
     /// (`summarizeRegions`).
     public List<KeepingLambda>          keepingLambdas  = []
+    /// Per-lambda write targets (`regionThis` or parameter index) for what each lambda allocates, filled by
+    /// `findKeepingLambdas` so calls with a known lambda callee don't inherit unrelated lambdas of the same signature.
+    public Map<FuncId, List<i64>>       lambdaWritten   = []
     /// The types, each once, of the lambdas and of the functions used as values that use `alloc`: a parameter's type
     /// need not say so (R16).
     public List<Type>                   allocatingTypes = []

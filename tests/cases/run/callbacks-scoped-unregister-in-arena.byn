@@ -1,0 +1,41 @@
+// An `UnregisterKey` handler whose `Registration` is created and dropped entirely inside an
+// enclosing arena does not outlive the arena (Q1444).
+interface IHandler {
+    void save(ref this, string s)
+    string current()
+}
+
+struct Sink : IHandler {
+    string saved
+
+    void save(ref this, string s) {
+        saved = s
+    }
+
+    string current() => saved
+}
+
+struct Tag {
+    i64 id
+}
+
+void detach(Tag tag) {
+    let _ = tag.id
+}
+
+void main() uses alloc, console {
+    var i64 len = 0
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            let Reserved<UnregisterKey<IHandler>> reserved = Callbacks.reserve(Owned(Sink { saved: "init" }))
+            let key = reserved.key
+            let reg = reserved.arm(Tag { id: 1 }, unregister: detach)
+            len = Callbacks.call(key, else: i64(0), h => {
+                h.save($"scoped-{1}")
+                return h.current().length
+            })
+        }
+    }
+    print($"{len}")
+}

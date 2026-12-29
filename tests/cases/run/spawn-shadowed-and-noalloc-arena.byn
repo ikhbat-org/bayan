@@ -1,0 +1,25 @@
+// A spawned task inherits only the innermost active `provide allocator:`, and a non-allocating
+// task with a plain return value does not use an enclosing arena (Q1444).
+string allocWorker() uses alloc, suspend {
+    return $"ok-{1}"
+}
+
+i64 plainWorker(i64 x) => x + 1
+
+void main() uses alloc, suspend, console {
+    using let outer = Arena()
+    scope {
+        {
+            using let inner = Arena()
+            provide allocator: inner {
+                // Shadowed by `outer`: the spawned worker never inherits `inner`.
+                provide allocator: outer {
+                    let _ = spawn allocWorker()
+                }
+                // Non-allocating worker with plain return value: never allocates from `inner`.
+                let task = spawn plainWorker(41)
+                print($"{task.join()}")
+            }
+        }
+    }
+}

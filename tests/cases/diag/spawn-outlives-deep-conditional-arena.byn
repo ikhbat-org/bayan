@@ -1,0 +1,25 @@
+// Deeply nested conditional allocator expressions (>64 levels) must still discover every arena
+// branch in `allocatorRoots` and reject spawns that outlive a nested arena (Q1444).
+string worker() uses alloc, suspend {
+    return $"hello-{1}"
+}
+
+void work(bool cond) uses alloc, suspend {
+    using let other = Arena()
+    scope {
+        var Task<string>? task = null
+        {
+            using let arena = Arena()
+            provide allocator: (cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : cond ? other : arena) {
+                task = spawn worker()
+            }
+        }
+        if let pending = task {
+            let _ = pending.join()
+        }
+    }
+}
+
+void main() uses alloc, suspend {
+    work(cond: false)
+}
