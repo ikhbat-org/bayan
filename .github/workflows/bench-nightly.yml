@@ -59,10 +59,24 @@ jobs:
             echo "no new commits: dev is still at $SHA"
             echo "SKIP=1" >> "$GITHUB_ENV"
           fi
+      - name: Cache zig
+        if: env.SKIP != '1'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         if: env.SKIP != '1'
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        if: env.SKIP != '1'
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-bench-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-bench-${{ runner.os }}-${{ runner.arch }}-
       - name: Install Go
         if: env.SKIP != '1'
         uses: actions/setup-go@v5
@@ -73,6 +87,8 @@ jobs:
       - name: Benchmark
         if: env.SKIP != '1'
         shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: |
           mkdir -p tmp/bench-state
           BENCH_RESULTS=tmp/bench-out bash bench/run.sh 2>&1 | tee tmp/bench-table.txt

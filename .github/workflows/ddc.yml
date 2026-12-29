@@ -42,20 +42,45 @@ jobs:
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "refs/tags/$DDC_REF:refs/tags/$DDC_REF"
+      - name: Cache .NET SDK
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/install-dotnet.sh', 'global.json') }}
       - name: Install .NET SDK
         shell: bash
         run: |
           dotnet_root="$(bash scripts/ci/install-dotnet.sh "$RUNNER_TEMP/dotnet")"
           echo "DOTNET_ROOT=$dotnet_root" >> "$GITHUB_ENV"
           echo "$dotnet_root" >> "$GITHUB_PATH"
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: nuget-ddc-${{ runner.os }}-${{ runner.arch }}-${{ inputs.ref || 'csharp-final' }}-${{ hashFiles('scripts/ci/install-dotnet.sh', 'global.json') }}
+          restore-keys: |
+            nuget-ddc-${{ runner.os }}-${{ runner.arch }}-${{ inputs.ref || 'csharp-final' }}-
       # The C# compiler's `build` of src/driver needs a C compiler; zig is the one release.yml installs.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-ddc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-ddc-${{ runner.os }}-${{ runner.arch }}-
       - name: Diverse double-compiling
         shell: bash
         env:
           BAYAN_TEST_TIME_SCALE: 3
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: bash scripts/ci/ddc.sh "$DDC_REF"
   # L043 (spec 019 T59): the C# compiler at the export head tests/cases/FREEZE.tsv names re-exports one class per kind
   # (seeded by the ISO week), or every class on a dispatch with `full`; each compared frozen file must match the tree.
@@ -71,21 +96,46 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
+      - name: Cache .NET SDK
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/install-dotnet.sh', 'global.json') }}
       - name: Install .NET SDK
         shell: bash
         run: |
           dotnet_root="$(bash scripts/ci/install-dotnet.sh "$RUNNER_TEMP/dotnet")"
           echo "DOTNET_ROOT=$dotnet_root" >> "$GITHUB_ENV"
           echo "$dotnet_root" >> "$GITHUB_PATH"
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: nuget-reexport-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/install-dotnet.sh', 'global.json', 'tests/cases/FREEZE.tsv') }}
+          restore-keys: |
+            nuget-reexport-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-reexport-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-reexport-${{ runner.os }}-${{ runner.arch }}-
       - name: Frozen files re-export
         shell: bash
         env:
           BAYAN_TEST_TIME_SCALE: 3
           REEXPORT_FULL: ${{ inputs.full && '--full' || '' }}
           PINNED_BAYAN_REF: HEAD  # the golden runner's compiler; a depth-1 checkout has no dev branch
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: |
           sha="$(awk -F'\t' '$1 == "export" { print $3 }' tests/cases/FREEZE.tsv)"
           # the freeze commit: its FREEZE.tsv rows are the frozen files the flat replay reads

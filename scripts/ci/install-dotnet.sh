@@ -39,6 +39,16 @@ esac
 name="dotnet-sdk-$version-$rid"
 sum="${DOTNET_SHA512:-$sum}"
 
+# Skip download if the pinned version is already present (e.g. restored from CI cache).
+dotnet_bin=""
+if [ -x "$dest/dotnet" ]; then dotnet_bin="$dest/dotnet"
+elif [ -x "$dest/dotnet.exe" ]; then dotnet_bin="$dest/dotnet.exe"; fi
+if [ -n "$dotnet_bin" ] && [ "$("$dotnet_bin" --version 2>/dev/null || true)" = "$version" ]; then
+  echo "$version" >&2
+  echo "$dest"
+  exit 0
+fi
+
 mkdir -p "$dest"
 archive="$dest/$name.$ext"
 curl -fsSL --retry 3 -o "$archive" "$base/$version/$name.$ext"
