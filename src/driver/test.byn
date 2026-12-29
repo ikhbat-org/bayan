@@ -369,8 +369,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         Io.stderr.write("bayan: unexpected argument `--run`\n")
         return exitUsage
     }
-    if o.mutate && (o.coverage || o.testJson) {
-        Io.stderr.write($"bayan: unexpected argument `{o.coverage ? "--coverage" : "--json"}`\n")
+    if o.mutate && o.coverage {
+        Io.stderr.write("bayan: unexpected argument `--coverage`\n")
         return exitUsage
     }
     return mutateTests(in o, through: ref compiled, by: ref d) if o.mutate

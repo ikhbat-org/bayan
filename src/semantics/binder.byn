@@ -233,6 +233,16 @@ void report(
     c.sink = outer
 }
 
+/// Sets an expected/actual mismatch (`label`, `state`, etc.) on the diagnostic just reported by `b`.
+void setMismatchLast(in Binder b, through ref Ctx c, for string kind, by string expected, as string actual) {
+    let outer = c.sink
+    if b.held > 0 {
+        c.sink = b.held - 1
+    }
+    setMismatchLast(ref c, for: kind, by: expected, as: actual)
+    c.sink = outer
+}
+
 void checkValueName(ref Binder b, through ref Ctx c, at TextSpan name) {
     let outer = c.sink
     if b.held > 0 {

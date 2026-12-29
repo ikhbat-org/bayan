@@ -1,0 +1,23 @@
+// Spec 040 R2: wrong particle / own-name label in an unambiguous positional slot emits label mismatch and replacement fix-it JSON.
+void insert(i64 item, at i64 index, with i64 value) {
+    print($"{item} {index} {value}")
+}
+
+void transfer(i64 amount, i64 payer, i64 payee) {
+    print($"{amount} {payer} {payee}")
+}
+
+void shift(i64 x, to i64 dst) {
+    print($"{x} {dst}")
+}
+
+void shift(i64 x, by i64 delta) {
+    print($"{x} {delta}")
+}
+
+void main() {
+    insert(1, on: 0, with: 42)
+    insert(1, 0, with: 42)
+    transfer(5, from: 1, payee: 2)
+    shift(1, on: 2)
+}

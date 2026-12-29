@@ -43,8 +43,9 @@ struct ExternalResult {
 struct MutantResult {
     ExternalSite site
     MutantStatus status
-    i64          runs     = 0
-    i64?         killedBy = null
+    i64          runs         = 0
+    i64?         killedBy     = null
+    i64          elapsedNanos = 0
 }
 
 /// `MutationResult` (MutationRunner.cs).
@@ -141,6 +142,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
         t5ReportToolchain(native.result, by: o.json, for: t19Symbols(in d.styleErr))
         return exitToolchain
     }
+    let buildNanos = Io.monotonicNanos() - built
     let executable = native.exe
     let path = emitter.sitesPath(executable)
     // `File.WriteAllText` throws, uncaught, when the site map cannot be written.
@@ -153,14 +155,20 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
         ) ? full : Path.directoryName(full)
             ?? ""
         let map = externalSiteReadAll(sites) ?? panic("the site map just written is not one")
-        return runExternal(
+        return runExternalWithFiles(
             in map,
             by: in shellCommand(run),
             for: executable,
             through: "bayan test --mutate --run",
             to: Path.combine(Path.combine(root, "out"), "test"),
-            as: Io.monotonicNanos() - built,
+            as: buildNanos,
+            from: in compiled.files,
             minMutation: t13MinMutation(in compiled),
+            testJson: o.testJson,
+            writeResults: true,
+            package: compiled.manifest is not null ? compiled.packageName : null,
+            mode: o.mode,
+            target: host,
         )
     }
     let work = Path.combine(t9TempPath(), $"bayan-mutate-{t9Unique(ref d)}")
@@ -185,6 +193,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     // the build's key (cache.byn `t9Key`): compiler version, mode, `--cpu`, C compiler and its identity, flags, runtime C and the
     // schemata C, so a change to any of them misses every cached mutant
     let sourceHash = useCache ? native.key : ""
+    let runStart = Io.monotonicNanos()
     let result = mutationRun(
         executable,
         by: in schema,
@@ -195,35 +204,62 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
         ownLimit: testOwnLimit(in compiled.manifest),
         cacheDir: cacheDir,
         sourceHash: sourceHash,
+        quiet: o.testJson,
     )
+    let totalNanos = Io.monotonicNanos() - runStart
     testRunEnd(runId)
     for t in result.excluded {
         Io.stderr.write($"test {compiled.tests[program.tests[t]].title} does not pass unmutated; left out\n")
     }
-    var counts = [0, 0, 0, 0, 0, 0]
+    var mutantSeconds = List<f64>()
     for m in result.mutants {
-        counts[t13Index(m.status)] += 1
+        if m.runs > 0 || m.elapsedNanos > 0 {
+            mutantSeconds.append(f64(m.elapsedNanos / 100) / 1e7)
+        }
     }
-    print(
-        $"{counts[0]} killed, {counts[1]} survived, {counts[2]} timeout, {counts[3]} not reached, {counts[4]} marked, {counts[5]} not emitted",
+    let report = qualityMutationResult(
+        "bayan test --mutate",
+        from: in result,
+        by: in schema,
+        through: buildNanos,
+        for: in mutantSeconds,
+        as: totalNanos,
     )
+    let warnings = qualityStructuredWarnings(in result, by: in schema, for: in compiled, from: in program.tests)
+    let resultJson = qualityMutationResultJson(
+        in report,
+        by: in warnings,
+        from: in compiled.files,
+        package: compiled.manifest is not null ? compiled.packageName : null,
+        mode: o.mode,
+        target: host,
+    )
+    if o.testJson {
+        Io.stdout.write(resultJson)
+    } else {
+        var counts = [0, 0, 0, 0, 0, 0]
+        for m in result.mutants {
+            counts[t13Index(m.status)] += 1
+        }
+        print(
+            $"{counts[0]} killed, {counts[1]} survived, {counts[2]} timeout, {counts[3]} not reached, {counts[4]} marked, {counts[5]} not emitted",
+        )
+    }
+    if compiled.manifest is not null {
+        let testDir = Path.combine(Path.combine(compiled.displayRoot, "out"), "test")
+        // coverage-exempt: Q1258 an IO failure
+        Io.createDirectory(testDir) catch { panic($"cannot create the directory {testDir}") }
+        let resultsPath = Path.combine(testDir, "results.json")
+        t11ReplaceText(resultsPath, from: resultJson, through: ref d) catch { panic($"cannot write {resultsPath}") }
+        let qualityPath = Path.combine(testDir, "bayan-quality.json")
+        t11ReplaceText(qualityPath, from: qualityMutationJson(in report), through: ref d) catch {
+            panic($"cannot write {qualityPath}")
+        }
+    }
     // CliApp.cs:878-879, inside the `try` whose `finally` deletes the work directory.
     var failed = false
     if let min = t13MinMutation(in compiled) {
-        let noSeconds = List<f64>()
-        failed = reportGates(
-            in gatesMutation(
-                in qualityMutationResult(
-                    "bayan test --mutate",
-                    from: in result,
-                    by: in schema,
-                    through: 0,
-                    for: in noSeconds,
-                    as: 0,
-                ),
-                by: min,
-            ),
-        )
+        failed = reportGates(in gatesMutation(in report, by: min))
     }
     deleteWorkDir(work)
     return failed ? exitTestFailure : exitOk
@@ -508,6 +544,39 @@ i32 runExternal(
     i64 jobs = 1,
     string driver = ""
 ) uses alloc, clock, console, env, fs, process, random, suspend {
+    let noFiles = List<semantics.SourceFile>()
+    return runExternalWithFiles(
+        in sites,
+        by: in command,
+        for: binary,
+        through: tool,
+        to: reportDir,
+        as: buildNanos,
+        from: in noFiles,
+        minMutation: minMutation,
+        jobs: jobs,
+        driver: driver,
+    )
+}
+
+/// `runExternal` with optional `files` for byte-offset spans and `--json` / `out/test/results.json` emission (spec 040 R1).
+i32 runExternalWithFiles(
+    in List<ExternalSite> sites,
+    by in List<string> command,
+    for string binary,
+    through string tool,
+    to string reportDir,
+    as i64 buildNanos,
+    from in List<semantics.SourceFile> files,
+    i64? minMutation = null,
+    i64 jobs = 1,
+    string driver = "",
+    bool testJson = false,
+    bool writeResults = false,
+    string? package = null,
+    string mode = "safe",
+    string target = ""
+) uses alloc, clock, console, env, fs, process, random, suspend {
     let total = Io.monotonicNanos()
     let results = mutationRunExternal(
         in sites,
@@ -516,15 +585,33 @@ i32 runExternal(
         as: testTimeout(),
         jobs: jobs,
         driver: driver,
+        quiet: testJson,
     )
         ?? return t13BaselineFailed()
     let report = qualityMutation(tool, from: in results, by: buildNanos, as: Io.monotonicNanos() - total)
-    let none = List<string>()
-    Io.stdout.write(qualitySummary(in report, by: in none))
+    let warnings = qualityExternalWarnings(in results)
+    let resultJson = qualityMutationResultJson(
+        in report,
+        by: in warnings,
+        from: in files,
+        package: package,
+        mode: mode,
+        target: target,
+    )
+    if testJson {
+        Io.stdout.write(resultJson)
+    } else {
+        let none = List<string>()
+        Io.stdout.write(qualitySummary(in report, by: in none))
+    }
     // coverage-exempt: Q1258 through `Io.writeFile(path, qualityMutationJson` an IO failure the C# lets escape
     Io.createDirectory(reportDir) catch { panic($"cannot create the directory {reportDir}") }
     let path = Path.combine(reportDir, "bayan-quality.json")
     Io.writeFile(path, qualityMutationJson(in report).bytes) catch { panic($"cannot write {path}") }
+    if writeResults {
+        let resultsPath = Path.combine(reportDir, "results.json")
+        Io.writeFile(resultsPath, resultJson.bytes) catch { panic($"cannot write {resultsPath}") }
+    }
     return reportGates(in gatesMutation(in report, by: minMutation)) ? exitTestFailure : exitOk
 }
 
@@ -594,7 +681,8 @@ MutationResult mutationRun(
     string? runId = null,
     bool ownLimit = false,
     string? cacheDir = null,
-    string sourceHash = ""
+    string sourceHash = "",
+    bool quiet = false
 ) uses alloc, clock, console, env, fs, process {
     var i64 processes = 0
     var Map<i64, i64> time = []
@@ -671,7 +759,9 @@ MutationResult mutationRun(
                 }
             }
         }
-        print(mutantLine(in result))
+        unless quiet {
+            print(mutantLine(in result))
+        }
         results.append(result)
     }
     return MutationResult { mutants: move results, excluded: move excluded, processes: processes }
@@ -833,6 +923,7 @@ MutantResult t13Mutant(
         return MutantResult { site: s, status: .notEmitted }
     }
     var i64 runs = 0
+    var i64 elapsedNanos = 0
     for t in tests {
         unless reach[t].contains(site.id) {
             continue
@@ -841,12 +932,13 @@ MutantResult t13Mutant(
         let outcome = t13Exec(executable, at: t, by: site.id, for: null, as: limit, runId: runId, ownLimit: ownLimit)
         runs += 1
         processes += 1
-        return MutantResult { site: s, status: .timeout, runs: runs, killedBy: t } if outcome.timedOut
-        return MutantResult { site: s, status: .killed, runs: runs, killedBy: t } if outcome.exitCode != 0
+        elapsedNanos += outcome.elapsedNanos
+        return MutantResult { site: s, status: .timeout, runs: runs, killedBy: t, elapsedNanos: elapsedNanos } if outcome.timedOut
+        return MutantResult { site: s, status: .killed, runs: runs, killedBy: t, elapsedNanos: elapsedNanos } if outcome.exitCode != 0
     }
     // A marked mutant still runs; one a test kills stays killed so the report can warn that the mark is wrong.
-    return MutantResult { site: s, status: .marked, runs: runs } if site.unobservable is not null
-    return MutantResult { site: s, status: runs == 0 ? .notReached : .survived, runs: runs }
+    return MutantResult { site: s, status: .marked, runs: runs, elapsedNanos: elapsedNanos } if site.unobservable is not null
+    return MutantResult { site: s, status: runs == 0 ? .notReached : .survived, runs: runs, elapsedNanos: elapsedNanos }
 }
 
 /// `TimeSpan.FromTicks(Math.Max(TimeSpan.TicksPerSecond, 5 * elapsed.Ticks))` in whole milliseconds, truncated as
@@ -871,7 +963,8 @@ List<ExternalResult>? mutationRunExternal(
     for string binary,
     as i64 baselineMs,
     i64 jobs = 1,
-    string driver = ""
+    string driver = "",
+    bool quiet = false
 ) uses alloc, clock, console, env, fs, process, random, suspend {
     // The command could not be started (not found, not executable).
     let baseline = t13RunCommand(in command, at: 0, by: binary, as: baselineMs) ?? return null
@@ -896,7 +989,9 @@ List<ExternalResult>? mutationRunExternal(
             let MutantStatus status = outcome.timedOut ? .timeout : outcome.exitCode != 0 ? .killed : site.unobservable is not null ? .marked : .survived
             result = ExternalResult { site: site, status: status, seconds: f64(outcome.elapsedNanos / 100) / 1e7 }
         }
-        print(externalLine(in result))
+        unless quiet {
+            print(externalLine(in result))
+        }
         results.append(result)
     }
     if dir != "" {

@@ -73,6 +73,25 @@ void addRelatedLast(ref Ctx c, by Related note) {
     }
 }
 
+/// Sets an expected/actual mismatch (`label`, `state`, etc.) on the diagnostic just added to the active sink.
+void setMismatchLast(ref Ctx c, for string kind, by string expected, as string actual) {
+    return if c.quiet
+    if c.sink >= 0 {
+        let count = c.bags[c.sink].items.length
+        if count > 0 {
+            let idx = count - 1
+            c.bags[c.sink].items[idx].mismatchKind = kind
+            c.bags[c.sink].items[idx].mismatchExpected = expected
+            c.bags[c.sink].items[idx].mismatchActual = actual
+        }
+    } else if c.diagnostics.length > 0 {
+        let idx = c.diagnostics.length - 1
+        c.diagnostics[idx].mismatchKind = kind
+        c.diagnostics[idx].mismatchExpected = expected
+        c.diagnostics[idx].mismatchActual = actual
+    }
+}
+
 /// Sets a set-valued mismatch (`effects`, `error-set`) on the diagnostic just added to the active sink.
 void setMismatchSetsLast(ref Ctx c, for string kind, by move List<string> missing, with move List<string> extra) {
     return if c.quiet
