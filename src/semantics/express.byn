@@ -178,10 +178,14 @@ BExpr convert(
         && isBool(target)
 
     if let k = exprConstant(in c, for: value) {
+        let decTarget = (isDecimal(target)
+            || kindOf(target) == .optional && isDecimal(c.optionalTypes[typeIndex(target)]))
+            && hasSyntax(in c, for: value, by: syntaxUntypedLiteral)
         if k.kind == .integer
                 && isInteger(vt)
                 && (isInteger(target)
                 || isFloat(target)
+                || decTarget
                 || (kindOf(target) == .optional && isNumeric(c.optionalTypes[typeIndex(target)]))) {
             let inner = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
             if isInteger(inner) && !fits(k.integer, for: primKindOf(typeIndex(inner))) {
@@ -196,7 +200,22 @@ BExpr convert(
                 )
                 return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
             }
-            let litVal = isFloat(inner) ? Constant { kind: .real, real: bigToF64(k.integer) } : k
+            var litVal = isFloat(inner) ? Constant { kind: .real, real: bigToF64(k.integer) } : k
+            if isDecimal(inner) {
+                let d = t17DecimalFromBig(k.integer)
+                if d is null {
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .literalOutOfRange,
+                        at: span,
+                        by: (bigText(k.integer), "`dec`", "", "", ""),
+                        help: "use a value from -79_228_162_514_264_337_593_543_950_335 to 79_228_162_514_264_337_593_543_950_335, the range of `dec`",
+                    )
+                    return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+                }
+                litVal = d
+            }
             let lit = t17SameSyntax(ref c, for: literal(ref c, at: at, as: inner, by: litVal), from: value)
             return lit if inner == target
             return t17SameSyntax(
@@ -643,7 +662,7 @@ void t17ParameterNames(in Ctx c, for FuncId fn, to ref List<string> names, by re
 }
 
 void constrain(ref Binder b, through ref Ctx c, for BExpr value, to Type target) {
-    return if !isInteger(target) && !isFloat(target) && !isString(target)
+    return if !isInteger(target) && !isFloat(target) && !isDecimal(target) && !isString(target)
     let vk = boundKind(value)
     if vk == .local {
         let l = c.bLocals[boundIndex(value)].local
@@ -1341,6 +1360,28 @@ BExpr bindLiteral(
                 ) if sk == .f32
                 return t17CheckedIntegerLiteral(ref b, through: ref c, for: in l, at: wholeSpan, by: parsed, as: sk)
             }
+            if target != -1 && isDecimal(target) {
+                let raw = bigParse(l.text)
+                if !raw.overflow {
+                    if let decVal = t17DecimalFromBig(parsed) {
+                        return t17FromLiteral(
+                            ref c,
+                            for: literal(ref c, at: l.span, as: prim(.dec), by: decVal),
+                            from: in l,
+                        )
+                    }
+                }
+                let text = raw.overflow ? $"{negate ? "-" : ""}{literalDecimalText(l.text)}" : bigText(parsed)
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .literalOutOfRange,
+                    at: wholeSpan,
+                    by: (text, "`dec`", "", "", ""),
+                    help: "use a value from -79_228_162_514_264_337_593_543_950_335 to 79_228_162_514_264_337_593_543_950_335, the range of `dec`",
+                )
+                return t17FromLiteral(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: l.span }), from: in l)
+            }
             return t17FromLiteral(
                 ref c,
                 for: literal(
@@ -1547,6 +1588,15 @@ BExpr t17FromLiteral(ref Ctx c, for BExpr n, from in parser.LiteralExpr l) {
 
 /// A `dec` literal (spec §3.1): digits, `_` separators and at most one `.`, keeping the written scale (`1.50dec` has
 /// scale 2). More than 28 fractional digits, a coefficient above `2^96 - 1` or an exponent is BYN2313.
+/// Converts a signed whole-number `Big` into a `dec` constant (`scale = 0`), or null if `|value| > 2^96 - 1` (Q1377).
+Constant? t17DecimalFromBig(Big value) {
+    let neg = bigIsNeg(value)
+    let abs = neg ? bigNeg(value) : value
+    return null if abs.hi > 0xFFFFFFFF
+    let zero = abs.lo == 0 && abs.hi == 0
+    return Constant { kind: .decimal, integer: abs, flag: neg && !zero, rune: 0 }
+}
+
 BExpr t17DecimalLiteral(ref Binder b, through ref Ctx c, for parser.LiteralExpr l, at TextSpan span, bool negate) {
     let max = Big { lo: 0xFFFFFFFFFFFFFFFF, hi: 0xFFFFFFFF }
     let bytes = l.text.replaced("_", by: "").bytes

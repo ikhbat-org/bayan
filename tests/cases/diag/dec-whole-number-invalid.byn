@@ -1,0 +1,10 @@
+// Q1377: only unsuffixed whole-number literals adopt `dec`; typed constants, suffixed literals, floats, and
+// out-of-range whole numbers remain errors.
+const i64 n = 2
+let dec a = n
+let dec b = 2l
+let dec c = 1.5
+let dec huge = 79_228_162_514_264_337_593_543_950_336
+let dec negHuge = -79_228_162_514_264_337_593_543_950_336
+let d = 1.5dec * n
+print($"{a} {b} {c} {huge} {negHuge} {d}")

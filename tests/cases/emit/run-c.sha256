@@ -167,6 +167,7 @@ e16fdda97a5e18658a6dacde18b8e43c1a2178410dc6f544c85f34fc08984fcb  run/dec-trap-r
 73cd4c4c84ed1c43b514263a07d8c0eb703cb3f69b4248c11da7ec77a7e309e6  run/dec-trap-rounded-digits.byn
 e2167b20f58bfc1ad26564da82ee492e66ec7a1bf74a82b2e2b17c7d639cbead  run/dec-trap-to-int-range.byn
 b1ee7b7c8bc2270ff22bff9e61970100b7c1a783adcaed503a85a51345d3bce3  run/dec-values.byn
+d0e540b5e54472a1ba6a06d8bc470073d7fb8a2213edac5c792e0c2261839132  run/dec-whole-number-literals.byn
 f5d5657611b9f982818568ef02f2d4e290c53d63cc06dc56ecdf64765742f907  run/defer-body-temps.byn
 28945349b8397001f1f57f6c51f00b2db0198eb043538b5bc25ac6952482cd99  run/defer-call-named-failing.byn
 f88dd50c7abd377a1221cf0151d5d0a95ed29952ac37f2d7743feb535f51a663  run/defer-modifier-errdefer.byn
@@ -702,6 +703,7 @@ fd98a2a2dca81e906ec67a65f1bc4faa9c31a8d674957c168d7ae605179ff269  run/ownership-
 2e7aa800797de1b74562fa28e358aee956c753d8347b35cbb44cd5f57752f4e0  run/panic-message-utf8-cut.byn
 bab9f248f6a37696b27fdbde00fbd578fa9287342287fe16231b82d880efbf64  run/panic-second-fiber-same-worker.byn
 bd695d9535ffee729f67281606b42371cf628d60fc8ddf7f43b7fc099e73cd43  run/panic-two-workers.byn
+5e574e6d2e5dafae7b8cf5d94cee503a009bbdee477aea62fde8db0946e5a687  run/param-trailing-comma.byn
 6768963f2c53f8ce3b1d21998b9f66d667e87e34a1b9de991fb2eb06e834d861  run/partial-catch-arena-valid.byn
 0c993185aeec1e93082ee18f02ee71da69e15cf2bd2f1a25914075e09d122386  run/path-combine-span.byn
 0b1b9f5b3dd5b41010a6013f13cdd1f0d03812752ce1b7011163af717e33dd2d  run/path-combine.byn
@@ -770,6 +772,7 @@ e5e2fc1bb9f8f0cd6747bca28e6efce763d29dae8a7b0e8994a674b34d79596c  run/round2-nam
 did not compile  run/rt-internal-run-group/main.byn
 25afe2ca37e601749cab47a846c910cb2f4278de119cda8f58c7c85ee9a05f69  run/runtime-handle-drop-borrowed.byn
 d6a3161560708892d9f960f1258035e45a851ea9878c12d10990416418a3d4ef  run/runtime-handle-drop.byn
+be2f3d802ff6c6c81c8866040493c0c3c27b52b5ba07f16de0015356f9d817c3  run/saturating-from-int.byn
 1f03eb5dec5c6f2b37b60a2c89fce0e039f2097600aba25d58d7264207e3be95  run/saturating-from.byn
 125ddf7cec56c8c9bc651c69cd501db101eb92d22dc4bf899320604641cd245d  run/scope-break-continue-try.byn
 223cea9fb335cc6d3e8c2951bf168e5d60c945107506428bc0b7a1cccd37efe2  run/scope-cancel-and-timeout.byn

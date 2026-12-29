@@ -1,0 +1,9 @@
+error BYN1110: expected a type, found `,`
+
+  2 │ void a(,) {}
+    │        ^
+
+error BYN1110: expected a type, found `,`
+
+  3 │ void b(i64 x,,) {}
+    │              ^

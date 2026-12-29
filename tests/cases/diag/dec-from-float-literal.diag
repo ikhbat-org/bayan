@@ -22,5 +22,3 @@ error BYN2304: cannot convert `f32` to `dec`
     │         ^^^^^^^^^
     │
   help: write `dec.fromF64(1.5f, digits: n)` with the decimal places `n` to keep
-    │ 4 │ let c = dec.fromF64(1.5f, digits: n)
-    │   │            ++++++++++++++++++++++++
