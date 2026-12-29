@@ -175,6 +175,11 @@ struct Regions {
     /// Nesting depth inside loops while walking statements; when > 0 callback-key assignments union instead of
     /// overwriting so loop-carried and zero-trip owners stay visible.
     i64                          keyLoopDepth      = 0
+    /// True while analyzing a temporary callback-key snapshot (`defer`, `never`-returning handler) whose writes will
+    /// be discarded on restore; keeps temporary growth out of `r.dirty` so loop iteration converges.
+    bool                         keySnapshot       = false
+    /// Deferred statement bodies registered in each open block or `switch` section, applied to `keyReserved` on exit.
+    List<List<BStmt>>            deferBlocks       = []
     List<(i64, i64)>             reported          = []
     List<RestTail>               restTails         = []
     /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
@@ -887,10 +892,12 @@ void runRegions(ref Regions r, through ref Ctx c) {
     while r.raisedRead && r.raised.regions.length > seen {
         seen = r.raised.regions.length
         r.keyReserved.clear()
+        r.deferBlocks.clear()
         stmtRegions(ref r, through: ref c, for: body)
     }
     r.reporting = true
     r.keyReserved.clear()
+    r.deferBlocks.clear()
     stmtRegions(ref r, through: ref c, for: body)
     if !r.summary {
         checkMutations(ref r, through: ref c)
@@ -952,6 +959,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
     switch boundKind(s) {
         case .block:
             r.depth += 1
+            r.deferBlocks.append(List<BStmt>())
             if c.scopeOptions.contains(s) {
                 r.scopes.append(OpenScope {
                     collects: c.scopeOptions[s].collectAll,
@@ -962,6 +970,11 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let sts = copyIds(in c.bBlocks[i].statements)
             for st in sts {
                 stmtRegions(ref r, through: ref c, for: st)
+            }
+            let deferred = copyIds(in r.deferBlocks[r.deferBlocks.length - 1])
+            r.deferBlocks.remove(at: r.deferBlocks.length - 1)
+            for dBody in deferred {
+                seedKeyAssignments(ref r, through: ref c, for: dBody)
             }
             if c.scopeOptions.contains(s) {
                 let _ = r.scopes.removeLast()
@@ -1052,10 +1065,11 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             t25For(ref r, through: ref c, for: s)
         case .switchStmt:
             let value = exprRegions(ref r, through: ref c, for: c.bSwitches[i].value)
-            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            var beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
             var joinedKeys = copyKeyReserved(c, for: r.fn, from: beforeKeys)
             for k in 0..c.bSwitches[i].sections.length {
                 r.depth += 1
+                r.deferBlocks.append(List<BStmt>())
                 r.keyReserved = copyKeyReserved(c, for: r.fn, from: beforeKeys)
                 let pattern = c.bSwitches[i].sections[k].pattern
                 let guard = c.bSwitches[i].sections[k].guard
@@ -1065,18 +1079,31 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 }
                 if guard != -1 {
                     let _ = exprRegions(ref r, through: ref c, for: guard)
+                    mergeKeyReserved(c, for: r.fn, to: ref beforeKeys, from: r.keyReserved)
                 }
                 for st in body {
                     stmtRegions(ref r, through: ref c, for: st)
+                }
+                let deferred = copyIds(in r.deferBlocks[r.deferBlocks.length - 1])
+                r.deferBlocks.remove(at: r.deferBlocks.length - 1)
+                for dBody in deferred {
+                    seedKeyAssignments(ref r, through: ref c, for: dBody)
                 }
                 mergeKeyReserved(c, for: r.fn, to: ref joinedKeys, from: r.keyReserved)
                 r.depth -= 1
             }
             r.keyReserved = move joinedKeys
         case .deferStmt:
+            let dBody = c.bDefers[i].body
+            if r.deferBlocks.length > 0 {
+                r.deferBlocks[r.deferBlocks.length - 1].append(dBody)
+            }
             let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            let outerSnap = r.keySnapshot
+            r.keySnapshot = true
             seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
-            stmtRegions(ref r, through: ref c, for: c.bDefers[i].body)
+            stmtRegions(ref r, through: ref c, for: dBody)
+            r.keySnapshot = outerSnap
             r.keyReserved = move beforeKeys
         case .errdeferStmt:
             let body = c.bErrdefers[i].body
@@ -1088,8 +1115,11 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 r.raisedRead = true
             }
             let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            let outerSnap = r.keySnapshot
+            r.keySnapshot = true
             seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
             stmtRegions(ref r, through: ref c, for: body)
+            r.keySnapshot = outerSnap
             r.keyReserved = move beforeKeys
         case .panicDefer:
             let body = c.bPanicDefers[i].body
@@ -1097,8 +1127,11 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 declareBorrow(ref r, through: ref c, for: c.bPanicDefers[i].panic, at: c.bPanicDefers[i].span.start)
             }
             let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            let outerSnap = r.keySnapshot
+            r.keySnapshot = true
             seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
             stmtRegions(ref r, through: ref c, for: body)
+            r.keySnapshot = outerSnap
             r.keyReserved = move beforeKeys
         case .contextStmt:
             let body = c.bContexts[i].body
@@ -1560,18 +1593,103 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
         case .switchExpr:
             let value = exprRegions(ref r, through: ref c, for: c.bSwitchExprs[i].value)
             var result = t25None()
+            var beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            var Map<LocalId, List<LocalId>> joinedKeys = []
+            var anyCompletes = false
             for k in 0..c.bSwitchExprs[i].arms.length {
                 let pattern = c.bSwitchExprs[i].arms[k].pattern
                 let guard = c.bSwitchExprs[i].arms[k].guard
                 let armValue = c.bSwitchExprs[i].arms[k].value
+                let armNever = isNever(exprType(in c, for: armValue))
+                r.keyReserved = copyKeyReserved(c, for: r.fn, from: beforeKeys)
                 t37BindPattern(ref r, through: ref c, for: pattern, by: in value, from: c.bSwitchExprs[i].value)
                 if guard != -1 {
                     let _ = exprRegions(ref r, through: ref c, for: guard)
+                    mergeKeyReserved(c, for: r.fn, to: ref beforeKeys, from: r.keyReserved)
+                }
+                let outerSnap = r.keySnapshot
+                if armNever {
+                    r.keySnapshot = true
                 }
                 let b = exprRegions(ref r, through: ref c, for: armValue)
+                r.keySnapshot = outerSnap
+                if !armNever {
+                    mergeKeyReserved(c, for: r.fn, to: ref joinedKeys, from: r.keyReserved)
+                    anyCompletes = true
+                }
                 result = unionBorrow(in result, by: in b)
             }
+            r.keyReserved = anyCompletes ? move joinedKeys : move beforeKeys
             return move result
+        case .conditional:
+            let cond = exprRegions(ref r, through: ref c, for: c.bConditionals[i].condition)
+            let whenTrue = c.bConditionals[i].whenTrue
+            let whenFalse = c.bConditionals[i].whenFalse
+            let trueNever = isNever(exprType(in c, for: whenTrue))
+            let falseNever = isNever(exprType(in c, for: whenFalse))
+            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            let outerSnap = r.keySnapshot
+            if trueNever {
+                r.keySnapshot = true
+            }
+            let bTrue = exprRegions(ref r, through: ref c, for: whenTrue)
+            r.keySnapshot = outerSnap
+            let trueKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            r.keyReserved = copyKeyReserved(c, for: r.fn, from: beforeKeys)
+            if falseNever {
+                r.keySnapshot = true
+            }
+            let bFalse = exprRegions(ref r, through: ref c, for: whenFalse)
+            r.keySnapshot = outerSnap
+            if trueNever && falseNever {
+                r.keyReserved = move beforeKeys
+            } else if trueNever {
+                // Only `whenFalse` completes normally; `r.keyReserved` already holds it.
+            } else if falseNever {
+                r.keyReserved = move trueKeys
+            } else {
+                mergeKeyReserved(c, for: r.fn, to: ref r.keyReserved, from: trueKeys)
+            }
+            let branches = unionBorrow(in bTrue, by: in bFalse)
+            return unionBorrow(in cond, by: in branches)
+        case .coalesce:
+            let left = exprRegions(ref r, through: ref c, for: c.bCoalesces[i].left)
+            let right = c.bCoalesces[i].right
+            let rightNever = isNever(exprType(in c, for: right))
+            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            let outerSnap = r.keySnapshot
+            if rightNever {
+                r.keySnapshot = true
+            }
+            let bRight = exprRegions(ref r, through: ref c, for: right)
+            r.keySnapshot = outerSnap
+            if rightNever {
+                r.keyReserved = move beforeKeys
+            } else {
+                mergeKeyReserved(c, for: r.fn, to: ref r.keyReserved, from: beforeKeys)
+            }
+            return unionBorrow(in left, by: in bRight)
+        case .binary:
+            let left = exprRegions(ref r, through: ref c, for: c.bBinaries[i].left)
+            let right = c.bBinaries[i].right
+            if c.bBinaries[i].op is .logicalAnd or .logicalOr {
+                let rightNever = isNever(exprType(in c, for: right))
+                let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+                let outerSnap = r.keySnapshot
+                if rightNever {
+                    r.keySnapshot = true
+                }
+                let bRight = exprRegions(ref r, through: ref c, for: right)
+                r.keySnapshot = outerSnap
+                if rightNever {
+                    r.keyReserved = move beforeKeys
+                } else {
+                    mergeKeyReserved(c, for: r.fn, to: ref r.keyReserved, from: beforeKeys)
+                }
+                return unionBorrow(in left, by: in bRight)
+            }
+            let bRight = exprRegions(ref r, through: ref c, for: right)
+            return unionBorrow(in left, by: in bRight)
         case .tryExpr:
             let call = c.bTries[i].operand
             let value = exprRegions(ref r, through: ref c, for: call)
@@ -1593,13 +1711,23 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 storeBorrow(ref r, through: ref c, for: binding, by: error, at: nodeSpan(c, for: c.bCatches[i].operand))
             }
             let mark = r.changes.length
+            let neverHandler = isNever(exprType(in c, for: handler))
+            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            let outerSnap = r.keySnapshot
+            if neverHandler {
+                r.keySnapshot = true
+            }
             let handled = exprRegions(ref r, through: ref c, for: handler)
-            // A handler that never completes normally (§8, BYN4403): no enclosing call runs after its changes (L072).
-            // One that yields a value feeds the enclosing call, so its changes count.
-            if isNever(exprType(in c, for: handler)) {
+            r.keySnapshot = outerSnap
+            // A handler that never completes normally (§8, BYN4403): no enclosing call runs after its changes (L072),
+            // and only the success path continues past `catch`. One that yields a value joins with the success path.
+            if neverHandler {
                 while r.changes.length > mark {
                     let _ = r.changes.removeLast()
                 }
+                r.keyReserved = move beforeKeys
+            } else {
+                mergeKeyReserved(c, for: r.fn, to: ref r.keyReserved, from: beforeKeys)
             }
             return unionBorrow(in operand, by: in handled)
         case .functionRef:

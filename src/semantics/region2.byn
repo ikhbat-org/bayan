@@ -257,6 +257,9 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             i += 1
             continue
         }
+        if boundKind(written) == .local {
+            invalidateCallbackKey(ref r, through: ref c, for: c.bLocals[boundIndex(written)].local)
+        }
         t25StateChanges(ref r, with: ref c, for: written, at: argSpan)
         let before = r.mutations.length
         t25ArgumentChanges(ref r, with: ref c, for: written, by: fn, to: i, at: argSpan)
@@ -1956,27 +1959,67 @@ bool unionCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BE
     }
     if grew {
         r.keyReserved[local] = move current
-        if !r.reporting {
+        if !r.reporting && !r.keySnapshot {
             r.dirty = true
         }
     }
     return grew
 }
 
-/// Unions every callback-key assignment inside `stmt` into `r.keyReserved` until fixed point, so loop back-edges and
-/// deferred blocks see every owner a key local may later receive.
+/// Marks callback-key local `local` as possibly holding an unknown/external owner (`-1`), e.g. when passed by `ref`
+/// or `out` to a callee that may overwrite it.
+void invalidateCallbackKey(ref Regions r, through ref Ctx c, for LocalId local) {
+    let t = c.locals[local].type
+    return if kindOf(t) != .handle
+        || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
+    var current = r.keyReserved.contains(local) ? copyIds(in r.keyReserved[local]) : List<LocalId>()
+    if !t37HasId(current, for: -1) {
+        current.append(-1)
+        r.keyReserved[local] = move current
+        if !r.reporting && !r.keySnapshot {
+            r.dirty = true
+        }
+    }
+}
+
+/// Unions every callback-key declaration and assignment inside `stmt` into `r.keyReserved` until fixed point, so loop
+/// back-edges, deferred blocks, and block-exit defers see every owner a key local may receive.
 void seedKeyAssignments(ref Regions r, through ref Ctx c, for BStmt stmt) {
     return if stmt == -1
     let nodes = descendants(in c, for: stmt)
     var assigns = List<(LocalId, BExpr)>()
     for node in nodes {
-        if boundKind(node) == .assign {
-            let target = c.bAssigns[boundIndex(node)].target
+        let k = boundKind(node)
+        let idx = boundIndex(node)
+        if k == .localDecl {
+            let init = c.bLocalDecls[idx].initializer
+            continue if init == -1
+            let loc = c.bLocalDecls[idx].local
+            let t = c.locals[loc].type
+            if kindOf(t) == .handle && (c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey) {
+                assigns.append((loc, init))
+            }
+        } else if k == .assign {
+            let target = c.bAssigns[idx].target
             if boundKind(target) == .local {
                 let loc = c.bLocals[boundIndex(target)].local
                 let t = c.locals[loc].type
                 if kindOf(t) == .handle && (c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey) {
-                    assigns.append((loc, c.bAssigns[boundIndex(node)].value))
+                    assigns.append((loc, c.bAssigns[idx].value))
+                }
+            }
+        } else if k == .call {
+            let callFn = c.bCalls[idx].function
+            if callFn != -1 {
+                let nArgs = c.bCalls[idx].arguments.length
+                let nParams = c.functions[callFn].parameters.length
+                var i64 j = 0
+                while j < nArgs && j < nParams {
+                    let arg = c.bCalls[idx].arguments[j]
+                    if t37RefOrOut(in c, for: c.functions[callFn].parameters[j]) && boundKind(arg) == .local {
+                        invalidateCallbackKey(ref r, through: ref c, for: c.bLocals[boundIndex(arg)].local)
+                    }
+                    j += 1
                 }
             }
         }
