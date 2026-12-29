@@ -1,6 +1,6 @@
 # 024 — Tasks
-Status: approved (spec and plan verified by Fable 2026-11-16; build started 2026-11-17)
-Release: unscheduled
+Status: done (18/18 phase 1 tasks done)
+Release: 0.4.0 (phase 1 in tree, no user-visible flag)
 Sources: ./024-spec.md, ./024-plan.md
 Plan: ./024-plan.md
 

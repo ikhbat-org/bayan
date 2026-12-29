@@ -1,7 +1,7 @@
 # 026 — Tasks
 
-Status: approved (not started)
-Release: unscheduled (planned for 0.4, before spec 015 T15 part 2b)
+Status: done (12/12 tasks done; shipped in 0.4.3)
+Release: 0.4.3
 Sources: `./026-spec.md`
 
 Plan: ./026-plan.md

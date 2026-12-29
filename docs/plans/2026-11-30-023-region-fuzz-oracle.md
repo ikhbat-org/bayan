@@ -1,7 +1,7 @@
 # Plan 023: property/fuzz oracle for region/borrow analysis
 
-Status: approved (owner adopted Neon process change #7 on 2026-11-29: a property/fuzz generator for region/borrow analysis before more review loops, then sabk). Tier: Standard. Branch: `feat/region-fuzz-oracle`.
-Release: unscheduled
+Status: done (steps 1–3 landed in 0.4.3; step 5 landed in 0.5.0)
+Release: 0.4.3 (steps 1–3; step 5 in 0.5.0)
 Sources: Neon (gw-think) design, 2026-11-30, from `tmp/fuzz-oracle/context.md`; its 20 ranked lines are summarized here.
 
 ## Why

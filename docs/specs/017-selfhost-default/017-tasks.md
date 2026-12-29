@@ -1,6 +1,6 @@
 # 017 — Tasks
 
-Status: in progress
+Status: done (22/22 tasks done 2026-11-12; shipped in 0.3.0)
 Release: 0.3.0
 Sources: Q3, Q565, Q919, Q1076, Q1087, Q1096, Q1107, Q1119, Q1121, Q1143, Q1217, Q1220
 

@@ -1,6 +1,6 @@
 # 018 — Tasks
 
-Status: in progress
+Status: done (11/11 tasks done 2026-11-10; shipped in 0.3.0)
 Release: 0.3.0
 Sources: Q1168, Q1175, Q1196, Q1197, Q1205, Q1207, Q1208
 

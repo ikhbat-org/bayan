@@ -1,5 +1,5 @@
 # Plan: code on more than one machine (ccc, wp1, wlt1)
-Status: in use (ccc stream 027-B running; owner request 2026-12-04)
+Status: superseded (027/020 ccc streams finished; workflow superseded by `scripts/hosts/` and `scripts/agents/land-queue.sh`)
 Release: unscheduled
 Sources: the owner (2026-12-04), docs/specs/027-concurrency/027-tasks.md, docs/specs/020-test-result-cache/020-tasks.md
 

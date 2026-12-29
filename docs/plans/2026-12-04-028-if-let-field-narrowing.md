@@ -1,7 +1,7 @@
 # `if let` and field-path narrowing
 
-Status: approved 2026-12-04 (owner), in progress (W1 merged d3305b853)
-Release: unscheduled
+Status: done (shipped in 0.5.0; `X is { } k` error in 0.5.6)
+Release: 0.5.0
 Sources: owner decision 2026-12-04 (field-path narrowing and `if let`); `docs/bayan-spec.md` §7.2, Appendix B;
 `docs/bayan-not-planned.md`; `tmp/iflet/scan.sh` on the 027 branch
 

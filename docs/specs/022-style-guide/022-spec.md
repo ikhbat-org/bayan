@@ -1,5 +1,5 @@
 # 022 — Style guide: layout in `bayan format`, idiom lints, do/don't examples
-Status: approved (unattended run, user 2026-11-15: "Spec + plan + build")
+Status: done (shipped in 0.3.2)
 Release: 0.3.2
 Sources: `docs/bayan-style-proposal.md` (decided 2026-11-04, C21 `{` ends the line); `docs/bayan-style.md`; revision 0017 (A2 code rules); user 2026-11-15 (a do and a don't example per rule; `bayan format` implements the layout rules; lints for the idiom rules; a `.git-blame-ignore-revs` entry; C21 stands)
 Created: 2026-11-15

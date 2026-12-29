@@ -1,7 +1,7 @@
 # 026 — Plan
 
-Status: approved (not started)
-Release: unscheduled (planned for 0.4, before spec 015 T15 part 2b)
+Status: done (shipped in 0.4.3)
+Release: 0.4.3
 Sources: `./026-spec.md`; Fable's report `tmp/fable-e/out.log`; commits 6fdbf256 and 18fb5caa (the held `alreadyExists` change and its revert)
 
 Spec: ./026-spec.md

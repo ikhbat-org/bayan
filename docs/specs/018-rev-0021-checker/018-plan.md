@@ -1,6 +1,6 @@
 # 018 — Plan
 
-Status: in progress
+Status: done (shipped in 0.3.0)
 Release: 0.3.0
 Sources: none recorded
 
