@@ -105,6 +105,14 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
    **Leak ratchet.** The `leak-check` job compares each case's leaked bytes with `scripts/hardening/lsan-ratchet.tsv` and uploads
    the measured table as the artifact `lsan-measured`. Seed or raise rows from that CI artifact, never from wp1 (decision 029). A
    `# skip <key>` line exempts a stress case whose bytes are a memory ceiling, not a leak.
+   **Fuzz gate.** Every release runs fixed-seed campaigns of `tools/fuzz/owner-fuzz.byn` and `tools/fuzz/region-gen.byn`
+   (Plan 062 Stage 0.4): on a Linux test host under a memory cap (never on the working machine), build the candidate commit
+   and run `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/fuzz-gate.sh` (default `--seed 7`, `--owner-count 50`,
+   `--region-count 200`). The gate runs `tools/fuzz/owner-fuzz.byn` under ASan, LeakSanitizer and the ownership verifier,
+   then checks `tools/fuzz/region-gen.byn` (`region` and `--tasks` families) through `tools/fuzz/region-gen-check.sh` for
+   byte-identical generation and expected diagnostics only. The release waits until it exits 0 (0 findings, 0 unexpected
+   diagnostics, 0 harness failures); a finding is a memory-safety or region-checker bug to fix with a `run/` or `diag/`
+   case, or to hold the release (the owner's call).
 4. **Cut and commit.** `bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts `release/X.Y.Z` from `dev`,
    runs `cut.sh`, regenerates `bootstrap/bayan.c`, runs `check.sh` and `bootstrap-check.sh`, and commits as up to three
    commits (release, expected output, bootstrap). The `release/X.Y.Z` pull request into `main` (step 5) is the single

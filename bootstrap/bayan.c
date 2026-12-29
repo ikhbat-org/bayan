@@ -104859,7 +104859,7 @@ bool byn_semantics__isStmtKind(byn_semantics_BoundKind p_k) {
         t2 = (t1 <= ((int32_t)((byn_semantics_BoundKind)63)));
     }
 #line 441 "semantics/bound.byn"
-    return t2;
+    return (t2 || (p_k == ((byn_semantics_BoundKind)78)));
 }
 #line 104865 "main.c"
 
@@ -337326,7 +337326,7 @@ int64_t byn_emitter__lowerWriteParts(bynt_semantics__Ctx* p_c, bynt_emitter__LCt
         if (((byn_semantics__kindOf(l7_t) == ((byn_semantics_TypeKind)18)) && (byn_semantics__builtinKindOf(((int64_t)(l7_t & INT64_C(4294967295)))) == ((byn_semantics_BuiltinKind)10)))) {
 #line 867 "emitter/lowerassert.byn"
             t8 = byn_emitter_ltree__spanOf((*p_c), (*p_l).tree, l6_v);
-#line 789 "emitter/lowerassert.byn"
+#line 790 "emitter/lowerassert.byn"
             t9 = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 863 "emitter/lowerassert.byn"
             (void)bynh_add_list_i64(&l2_values, byn_semantics__addBuiltinCall(&(*p_c), ((bynt_semantics__BBuiltinCall){t8, ((byn_semantics_BuiltinMember)75), l6_v, t9, byn_semantics__prim(((byn_semantics_PrimitiveKind)14))})));
