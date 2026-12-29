@@ -290,7 +290,7 @@ List<GoldenCase> goldenDiscover(string root, through ref i32 exit) uses alloc, c
 }
 
 /// The cases of `goldenDiscover(root)` that `only` matches (every case when it is empty) and that shard `index` of `count` keeps
-/// (`goldenShardCases` with `split`), added to `kept` as `<kind>\t<case>\t<input>` lines in case order; whether `only` matched a case. Each kind,
+/// (`goldenShardOf` with `split` and `map`), added to `kept` as `<kind>\t<case>\t<input>` lines in case order; whether `only` matched a case. Each kind,
 /// and each class of the exported kinds, is listed in an arena of its own, and a class's case names in a nested one, so only one class's names
 /// are held at a time (2026-11-20: 45 MB to list the 41,125 cases at once, 21 MB for lex/SelfhostLexerTests).
 bool goldenListed(
@@ -300,7 +300,8 @@ bool goldenListed(
     by i64 count,
     until i64 split,
     to ref StrBuf kept,
-    through ref i32 exit
+    through ref i32 exit,
+    from ref GoldenShardMap map
 )
         uses alloc, console, fs {
     var matched = false
@@ -324,9 +325,7 @@ bool goldenListed(
                     }
                 }
                 matched = matched || listed.length > 0
-                // a shard of `count` that is `index` places on from the first of these groups
-                let at = ((index - groups) % count + count) % count
-                for c in goldenShardCases(listed, at: at, by: count, through: split) {
+                for c in goldenShardCases(listed, at: index, by: count, through: split, from: ref map, first: groups) {
                     kept.append($"{c.kind}\t{c.name}\t{c.input}\n")
                 }
                 var last = ""
@@ -370,10 +369,10 @@ bool goldenListed(
                         hits.append(name)
                     }
                 }
-                // one group (`goldenShardCases`): in shard group mod `count`, or case j in shard (group + j) mod `count` when over `split`
+                // one group, its shard decided through `goldenShardOf` as `goldenShardCases` decides it
+                let group = $"{kind}/{cls}"
                 for j in 0..hits.length {
-                    let shard = hits.length > split ? (groups + j) % count : groups % count
-                    if shard == index {
+                    if goldenShardOf(group, at: groups, for: j, by: count, from: ref map, spread: hits.length > split) == index {
                         let path = Path.combine(at, hits[j])
                         let args = Path.combine(path, "args")
                         let input = kind == "cli" && Fs.fileExists(args) ? args : path
@@ -1438,6 +1437,14 @@ i32 goldenTest(
     var i64 index = 0
     var i64 count = 1
     let refused = goldenShard(shard, to: ref index, by: ref count)
+    // a shard map is read only for a sharded run: every shard reads the same file, or fails closed when set but unreadable
+    var map = GoldenShardMap {}
+    if refused is null && shard != "" {
+        if let text = goldenShardMapRead(Env.get("BAYAN_TEST_SHARD_MAP") ?? "", for: count, to: ref map) {
+            Io.stderr.write(text)
+            return exitUsage
+        }
+    }
     // the listing is freed class by class (`goldenListed`); the cases this run keeps leave it as `<kind>\t<case>\t<input>` lines
     var kept = StrBuf()
     let matched = goldenListed(
@@ -1448,6 +1455,7 @@ i32 goldenTest(
         until: goldenShardSplit,
         to: ref kept,
         through: ref exit,
+        from: ref map,
     )
     if only.length > 0 && !matched {
         var quoted = List<string>()
@@ -1631,12 +1639,111 @@ string goldenShardGroup(string kind, for string name) uses alloc {
     return slash < 0 ? $"{kind}/{name}" : $"{kind}/{name[0..slash]}"
 }
 
-/// The cases of `cases` (in case order, after `--only`) in shard `index` of `count`. Groups (`goldenShardGroup`) are numbered in case order
-/// (Decision 2026-11-20, Fable for the owner); a group of at most `split` cases is in shard group mod `count`, so a class's cases, and the
-/// programs they share, are in one shard and a shard prebuilds only its own classes' programs; a larger group's case j (in case order within
-/// the group) is in shard (group + j) mod `count`. The listing (`goldenDiscover`) gives a class's cases one after another, so a group starts
-/// where the previous case's group differs.
-List<GoldenCase> goldenShardCases(List<GoldenCase> cases, at i64 index, by i64 count, through i64 split) uses alloc {
+/// A shard map read from `$BAYAN_TEST_SHARD_MAP` (spec 039 R9, plan 024 step 2): when `set` is true, each named group goes to
+/// `shards[group]` (0-indexed) and any unnamed group goes to `goldenShardSlot`; when `set` is false, groups split by ordinal mod `count`.
+struct GoldenShardMap {
+    bool set = false
+    Map<string, i64> shards = []
+}
+
+/// Stable hash slot (FNV-1a 32-bit) of `group` mod `count` (0..count-1). `tools/ci/plan-shards.byn` computes the same.
+i64 goldenShardSlot(string group, by i64 count) {
+    var i64 h = 2166136261
+    for i in 0..group.length {
+        h = ((h ^ i64(group.bytes[i])) * 16777619) & 0xffffffff
+    }
+    return h % count
+}
+
+/// The shard (0..count-1) of case `caseIndex` in `group` (whose group ordinal in case order is `ordinal`) under `map`:
+/// a group over the split threshold (`spread`) always splits by case (`(ordinal + caseIndex) % count`), ignoring any map entry;
+/// otherwise a set `map` uses `map.shards[group]` when named and `goldenShardSlot(group, by: count)` when unnamed;
+/// an unset map uses `ordinal % count`. Both `goldenShardCases` and `goldenListed` call this.
+i64 goldenShardOf(
+    string group,
+    at i64 ordinal,
+    for i64 caseIndex,
+    by i64 count,
+    from ref GoldenShardMap map,
+    bool spread = false
+) {
+    return (ordinal + caseIndex) % count if spread
+    if map.set {
+        return map.shards[group] if map.shards.contains(group)
+        return goldenShardSlot(group, by: count)
+    }
+    return ordinal % count
+}
+
+/// Reads `$BAYAN_TEST_SHARD_MAP` (`path`, empty when unset) for a run of `count` shards into `map`:
+/// header `# shards=<n>` (matching `count`), then `<group>\t<shard>` rows with 1 <= shard <= count; trailing `\r` and empty lines are ignored.
+/// A malformed header, wrong shard count, out-of-range shard, duplicate group, or unparseable row refuses the whole map (warning on stderr,
+/// `map` left unset so the run falls back to the unmapped split) and returns null.
+/// When `path` is set but cannot be read, returns the error text so `goldenTest` fails closed (exit 2) without diverging from sibling shards.
+string? goldenShardMapRead(string path, for i64 count, to ref GoldenShardMap map) uses alloc, console, fs {
+    return null if path == ""
+    let text = Io.readText(path) catch return $"bayan: BAYAN_TEST_SHARD_MAP: cannot read {path}\n"
+    var Map<string, i64> shards = []
+    var header = false
+    var i64 lineNo = 0
+    var why = ""
+    for raw in text.parts(by: "\n") {
+        let line = raw.endsWith("\r") ? raw[0..raw.length - 1] : raw
+        continue if line == ""
+        lineNo += 1
+        if !header {
+            let prefix = "# shards="
+            let n = line.startsWith(prefix) ? (t9Digits(line[prefix.length..line.length], until: 64) ?? 0) : 0
+            if n < 1 {
+                why = $"line {lineNo} is not the header `# shards=<n>`"
+                break
+            }
+            if n != count {
+                why = $"it is a map of {n} shards, the run has {count}"
+                break
+            }
+            header = true
+            continue
+        }
+        let tab = goldenOffset(line, for: "\t")
+        let key = tab < 0 ? "" : line[0..tab]
+        let value = tab < 0 ? "" : line[tab + 1..line.length]
+        let number = goldenOffset(value, for: "\t") < 0 ? (t9Digits(value, until: 64) ?? 0) : 0
+        if tab <= 0 || number < 1 || number > count {
+            why = $"line {lineNo} is not `<group>\\t<shard>` with 1 <= shard <= {count}"
+            break
+        }
+        if shards.contains(key) {
+            why = $"line {lineNo} names {key} again"
+            break
+        }
+        shards[$"{key}"] = number - 1
+    }
+    if why == "" && !header {
+        why = "it has no header `# shards=<n>`"
+    }
+    if why != "" {
+        Io.stderr.write($"bayan: BAYAN_TEST_SHARD_MAP {path} is refused: {why}; the shards are split as with no map\n")
+        return null
+    }
+    map.shards = move shards
+    map.set = true
+    return null
+}
+
+/// The cases of `cases` (in case order, after `--only`) in shard `index` of `count` (`goldenShardOf`, with `map`). Groups (`goldenShardGroup`)
+/// are numbered in case order from `first` (Decision 2026-11-20, Fable for the owner); a group of at most `split` cases is in one shard, so a
+/// class's cases, and the programs they share, are in one shard and a shard prebuilds only its own classes' programs; a larger group is split
+/// by case. The listing (`goldenDiscover`) gives a class's cases one after another, so a group starts where the previous case's group differs.
+List<GoldenCase> goldenShardCases(
+    List<GoldenCase> cases,
+    at i64 index,
+    by i64 count,
+    through i64 split,
+    from ref GoldenShardMap map,
+    i64 first = 0
+)
+        uses alloc {
     var sizes = List<i64>()
     var i64 size = 0
     var last = ""
@@ -1661,7 +1768,7 @@ List<GoldenCase> goldenShardCases(List<GoldenCase> cases, at i64 index, by i64 c
             j = 0
             last = key
         }
-        let shard = sizes[group] > split ? (group + j) % count : group % count
+        let shard = goldenShardOf(key, at: first + group, for: j, by: count, from: ref map, spread: sizes[group] > split)
         j += 1
         if shard == index {
             kept.append(GoldenCase { kind: c.kind, name: c.name, input: c.input })
@@ -2267,10 +2374,10 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit, string 
                                 buildMs: buildMs,
                                 wait: false,
                             )
-                            timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "run")
                             if r.status == goldenDeferred {
                                 goldenAppended(deferred, as: $"{j - 1}\t{line}\n")
                             } else {
+                                timingsEnd($"{fields[0]}/{fields[1]}", from: t0, at: "run")
                                 elapsed = (Io.monotonicNanos() - started) / 1000000
                                 if r.buildMs >= 0 {
                                     elapsed = elapsed > r.buildMs ? elapsed - r.buildMs : 0
@@ -2331,12 +2438,14 @@ void goldenWorkerDeferred(string dir, for string list, at i64 k, by i64 limitMs,
                 }
                 if fields.length == 4 {
                     let started = Io.monotonicNanos()
+                    let t0 = timingsBegin()
                     let r = goldenResult(
                         GoldenCase { kind: fields[1], name: fields[2], input: fields[3] },
                         for: limitMs,
                         verified: verified,
                         buildMs: buildMs,
                     )
+                    timingsEnd($"{fields[1]}/{fields[2]}", from: t0, at: "run")
                     elapsed = (Io.monotonicNanos() - started) / 1000000
                     if r.buildMs >= 0 {
                         elapsed = elapsed > r.buildMs ? elapsed - r.buildMs : 0
@@ -4256,9 +4365,10 @@ test "--jobs 1 and --jobs 4 print the same report in case order, times masked, a
     assert(results[3].status == "failed" && results[4].status == "passed")
 }
 
-/// `bayan test root --jobs <jobs>` through `$BAYAN_EXE` with `$BAYAN_TEST_SHARD` set to `shard` (unset when null): its exit code, its stdout
-/// with the seconds masked (`goldenTestSeconds`) and its stderr. The child runs in the test block's `Test.tempDir()`, as `goldenJobsRun`'s.
-GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard) uses alloc, env, fs, process {
+/// `bayan test root --jobs <jobs>` through `$BAYAN_EXE` with `$BAYAN_TEST_SHARD` set to `shard` (unset when null) and
+/// `$BAYAN_TEST_SHARD_MAP` set to `mapPath` (unset when null): its exit code, its stdout with the seconds masked (`goldenTestSeconds`)
+/// and its stderr. The child runs in the test block's `Test.tempDir()`, as `goldenJobsRun`'s.
+GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard, string? mapPath = null) uses alloc, env, fs, process {
     var failure = ""
     let exe = goldenExe(through: ref failure)
     var args = List<string>()
@@ -4267,6 +4377,7 @@ GoldenOutcome goldenShardRun(string root, as string jobs, by string? shard) uses
     }
     var env = goldenEnv()
     env["BAYAN_TEST_SHARD"] = shard
+    env["BAYAN_TEST_SHARD_MAP"] = mapPath
     let r = Io.run(exe, args.span, directory: Path.fullPath(Test.tempDir()), env: env) catch return GoldenOutcome {
         stdout: failure,
         exitCode: -1,
@@ -4329,11 +4440,12 @@ test "BAYAN_TEST_SHARD puts all cases of one class in one shard, a flat case bei
         let slash = goldenOffset(name, for: "/")
         cases.append(GoldenCase { kind: name[0..slash], name: name[slash + 1..name.length], input: name })
     }
+    var emptyMap = GoldenShardMap {}
     var shards = List<string>()
     var total = 0
     for i in 0..3 {
         var sb = StrBuf()
-        for c in goldenShardCases(cases, at: i, by: 3, through: goldenShardSplit) {
+        for c in goldenShardCases(cases, at: i, by: 3, through: goldenShardSplit, from: ref emptyMap) {
             sb.append($"{c.input} ")
             total += 1
         }
@@ -4355,11 +4467,12 @@ test "BAYAN_TEST_SHARD spreads a group over the split threshold over the shards 
         let slash = goldenOffset(name, for: "/")
         cases.append(GoldenCase { kind: name[0..slash], name: name[slash + 1..name.length], input: name })
     }
+    var emptyMap = GoldenShardMap {}
     var shards = List<string>()
     var total = 0
     for i in 0..3 {
         var sb = StrBuf()
-        for c in goldenShardCases(cases, at: i, by: 3, through: 2) {
+        for c in goldenShardCases(cases, at: i, by: 3, through: 2, from: ref emptyMap) {
             sb.append($"{c.input} ")
             total += 1
         }
@@ -4395,6 +4508,13 @@ test "the listing a class at a time keeps the cases goldenShardCases keeps of go
     }
     var exit = 0
     let all = goldenDiscover(root, through: ref exit)
+    var emptyMap = GoldenShardMap {}
+    var mapped = GoldenShardMap { set: true }
+    mapped.shards["cli/Alpha"] = 2
+    mapped.shards["diag/d"] = 1
+    mapped.shards["lex/Two"] = 0
+    // lex/Big has 4 cases (> 2): spread must ignore this map entry
+    mapped.shards["lex/Big"] = 0
     var total = 0
     for pass in 0..2 {
         var only = List<string>()
@@ -4409,19 +4529,93 @@ test "the listing a class at a time keeps the cases goldenShardCases keeps of go
         }
         for i in 0..3 {
             var expected = StrBuf()
-            for c in goldenShardCases(listed, at: i, by: 3, through: 2) {
+            for c in goldenShardCases(listed, at: i, by: 3, through: 2, from: ref emptyMap) {
                 expected.append($"{c.kind}\t{c.name}\t{c.input}\n")
                 total += 1
             }
             var kept = StrBuf()
-            assert(goldenListed(root, for: only, at: i, by: 3, until: 2, to: ref kept, through: ref exit))
+            assert(goldenListed(root, for: only, at: i, by: 3, until: 2, to: ref kept, through: ref exit, from: ref emptyMap))
             assert(kept.finish() == expected.finish())
+            // With a shard map set: goldenListed and goldenShardCases still agree on every case
+            var expectedMapped = StrBuf()
+            for c in goldenShardCases(listed, at: i, by: 3, through: 2, from: ref mapped) {
+                expectedMapped.append($"{c.kind}\t{c.name}\t{c.input}\n")
+            }
+            var keptMapped = StrBuf()
+            assert(goldenListed(root, for: only, at: i, by: 3, until: 2, to: ref keptMapped, through: ref exit, from: ref mapped))
+            assert(keptMapped.finish() == expectedMapped.finish())
         }
     }
     deleteWorkDir(root)
     // cli/Alpha/one's input is its args file, cli/Alpha/two's its directory
     assert(exit == 0 && all.length == 14 && total == 14 + 7)
     assert(all[0].input.endsWith("args") && all[1].input.endsWith("two"))
+}
+
+test "goldenShardOf honors valid map, falls back to hash slot for unnamed groups, and splits >split groups" {
+    var map = GoldenShardMap { set: true }
+    map.shards["lex/One"] = 2
+    map.shards["lex/Big"] = 0
+    assert(goldenShardOf("lex/One", at: 0, for: 0, by: 3, from: ref map) == 2)
+    assert(goldenShardOf("lex/Unnamed", at: 0, for: 0, by: 3, from: ref map) == goldenShardSlot("lex/Unnamed", by: 3))
+    // spread takes precedence over map entry
+    assert(goldenShardOf("lex/Big", at: 1, for: 0, by: 3, from: ref map, spread: true) == 1)
+    assert(goldenShardOf("lex/Big", at: 1, for: 1, by: 3, from: ref map, spread: true) == 2)
+    assert(goldenShardOf("lex/Big", at: 1, for: 2, by: 3, from: ref map, spread: true) == 0)
+    // unset map uses ordinal % count
+    var unset = GoldenShardMap {}
+    assert(goldenShardOf("lex/One", at: 4, for: 0, by: 3, from: ref unset) == 1)
+}
+
+test "BAYAN_TEST_SHARD_MAP validation accepts valid LF and CRLF maps, refuses invalid ones, and fails closed when missing" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "shard-map-val")
+    // Valid LF map
+    let lfPath = Path.combine(dir, "valid-lf.tsv")
+    assert(goldenWrote(lfPath, as: "# shards=3\nlex/One\t2\nrun/a\t3\n"))
+    var map = GoldenShardMap {}
+    assert(goldenShardMapRead(lfPath, for: 3, to: ref map) is null)
+    assert(map.set && map.shards["lex/One"] == 1 && map.shards["run/a"] == 2)
+    // Valid CRLF map with blank lines
+    let crlfPath = Path.combine(dir, "valid-crlf.tsv")
+    assert(goldenWrote(crlfPath, as: "# shards=3\r\n\r\nlex/One\t1\r\nrun/a\t3\r\n"))
+    var crlfMap = GoldenShardMap {}
+    assert(goldenShardMapRead(crlfPath, for: 3, to: ref crlfMap) is null)
+    assert(crlfMap.set && crlfMap.shards["lex/One"] == 0 && crlfMap.shards["run/a"] == 2)
+    // Refused cases: wrong shard count, out of range (0 and n+1), duplicate group, empty/missing header, bad header, malformed row
+    let string[8] badMaps = [
+        "# shards=4\nlex/One\t1\n",
+        "# shards=3\nlex/One\t0\n",
+        "# shards=3\nlex/One\t4\n",
+        "# shards=3\nlex/One\t1\nlex/One\t2\n",
+        "",
+        "shards\t3\nlex/One\t1\n",
+        "# shards=3\nlex/One\n",
+        "# shards=3\nlex/One\t1\textra\n",
+    ]
+    for i in 0..8 {
+        let p = Path.combine(dir, $"bad-{i}.tsv")
+        assert(goldenWrote(p, as: badMaps[i]))
+        var refused = GoldenShardMap {}
+        assert(goldenShardMapRead(p, for: 3, to: ref refused) is null)
+        assert(!refused.set)
+    }
+    // Missing file fails closed (non-null error text)
+    var missing = GoldenShardMap {}
+    let err = goldenShardMapRead(Path.combine(dir, "does-not-exist.tsv"), for: 3, to: ref missing)
+    assert(err is not null && !missing.set)
+    // Empty path is unset, no error
+    var empty = GoldenShardMap {}
+    assert(goldenShardMapRead("", for: 3, to: ref empty) is null && !empty.set)
+}
+
+test "BAYAN_TEST_SHARD_MAP set to a missing file fails bayan test with exit 2 (fail-closed)" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-shard-missing-map")
+    goldenJobsFixture(root)
+    let missingPath = Path.combine(Path.fullPath(Test.tempDir()), "no-such-shard-map.tsv")
+    let res = goldenShardRun(root, as: "2", by: "1/2", mapPath: missingPath)
+    deleteWorkDir(root)
+    assert(res.exitCode == exitUsage)
+    assert(res.stderr.contains("BAYAN_TEST_SHARD_MAP: cannot read"))
 }
 
 test "BAYAN_TEST_PROGRESS=1 makes a --jobs 2 run say its run and each failure on stderr; unset it says nothing" {
