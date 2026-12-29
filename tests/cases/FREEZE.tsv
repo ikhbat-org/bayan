@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1618
+cases	diag	1621
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	997
+cases	run	998
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14483,7 +14483,10 @@ file	f5b25aae26c83f9167dfd48117f9b7161bf60415	tests/cases/diag/c-void-not-pointe
 file	cb872b6b48273ad1a2bc0290fb3eadd7d0d98ac5	tests/cases/diag/call-result-borrows-ref-argument.diag
 file	736ff249c952a5b15a9abfc97ac0c9913b45c113	tests/cases/diag/callbacks-branch-unregister-in-arena.diag
 file	f487cd990fc0f1b59b090ac9f99499f003d22a33	tests/cases/diag/callbacks-call-in-arena.diag
+file	b4d141b7ea82d2a3ae7f08b0bf75358ad97f6e5f	tests/cases/diag/callbacks-catch-never-in-arena.diag
+file	15527d9bccf94f23630b8db15b92203ecdddafd4	tests/cases/diag/callbacks-defer-overwrite-in-arena.diag
 file	eb37ce19c40f652459e2d08608eb79f54c054302	tests/cases/diag/callbacks-prearm-store-in-arena.diag
+file	8f987bbf2ae0a4ab316a36161b69ac329fade30e	tests/cases/diag/callbacks-ref-param-overwrite-in-arena.diag
 file	397b42548a4e9f323d57532226de9cc4eda2949f	tests/cases/diag/callee-allocates-in-arena.diag
 file	7d5f88e82f4fcca9475ade1cff01df755f52805a	tests/cases/diag/cancel-source-copied.diag
 file	1796b4a14e9bdfcd2c5e4169c42e8eb0f16c6f25	tests/cases/diag/cannot-infer-type.diag
@@ -49678,6 +49681,7 @@ file	c64171f4db9c1dcc4979aa6881ce2fbcb54da036	tests/cases/run/builtin-list-opera
 file	fa8b8854ea2914b98e88378358319867ee2e23e8	tests/cases/run/c-ulong-complement.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-plain-struct.stdout
 file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-helper-scoped-unregister-in-arena.stdout
+file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-loop-defer-in-arena.stdout
 file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/callbacks-named-noop-in-arena.stdout
 file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/callbacks-noop-in-arena.stdout
 file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-overwrite-key-in-arena.stdout
