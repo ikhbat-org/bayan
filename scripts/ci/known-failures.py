@@ -67,7 +67,8 @@ def main(argv):
                 return 2
             log_path = lm.group(1)
             if not os.path.exists(log_path):
-                log_path = os.path.join("tmp", os.path.basename(os.path.dirname(log_path)), os.path.basename(log_path))
+                norm = log_path.replace("\\", "/")
+                log_path = os.path.join("tmp", os.path.basename(os.path.dirname(norm)), os.path.basename(norm))
             try:
                 failed |= log_ids(part, read(log_path))
             except OSError as e:

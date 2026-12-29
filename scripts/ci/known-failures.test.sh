@@ -89,4 +89,11 @@ run one-report-no-summary 2 "no 'test:" "$tmp/empty.txt" "$tmp/pass.txt" "$tmp/b
 printf 'test: golden   FAIL    1s  x (exit 1; log: %s/gone.log)\n' "$tmp" > "$tmp/nolog.txt"
 run missing-log 2 "" "$list" "$tmp/nolog.txt"
 
+# Windows backslash log path resolved on Linux/macOS via tmp/<dir>/<file> fallback
+mkdir -p "$tmp/winrel/tmp/test.win123"
+printf 'failed run/one\n' > "$tmp/winrel/tmp/test.win123/golden.log"
+printf 'test: golden   FAIL    1s  x (exit 1; log: D:\\a\\bayan\\tmp\\test.win123\\golden.log)\n' > "$tmp/winrel/report.txt"
+printf 'run/one\n' > "$tmp/winrel/list.txt"
+(cd "$tmp/winrel" && python3 -I "$script" list.txt report.txt > /dev/null) || { echo "FAIL win-backslash-fallback"; exit 1; }
+
 echo PASS
